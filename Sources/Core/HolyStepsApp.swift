@@ -8,6 +8,7 @@ struct HolyStepsApp: App {
     @StateObject private var i18n = I18n.shared
     @StateObject private var appearance = Appearance.shared
     @StateObject private var notifications = NotificationRouter.shared
+    @StateObject private var updates = UpdateCheck.shared
     @Environment(\.scenePhase) private var phase
     /// Someone who already used the app before setup existed (a name saved) skips it.
     @AppStorage("onboarded") private var onboarded = UserDefaults.standard.object(forKey: "name") != nil
@@ -36,6 +37,13 @@ struct HolyStepsApp: App {
                 .environmentObject(appearance)
                 .preferredColorScheme(appearance.mode.isLight ? .light : .dark)
                 .task { await AccountStore.shared.start(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store) }
+                .task { await updates.run() }
+                // A version too old to keep working asks to update before anything else; a newer one is just offered.
+                .overlay { if updates.required { UpdateRequiredView().environmentObject(i18n) } }
+                .alert(tr("A new version is ready"), isPresented: Binding(get: { updates.offered != nil && !updates.required }, set: { if !$0 { updates.later() } })) {
+                    Button(tr("Update")) { updates.openStore(); updates.later() }
+                    Button(tr("Later"), role: .cancel) { updates.later() }
+                } message: { Text(updates.notes.isEmpty ? tr("Update HolySteps to get the latest improvements.") : updates.notes) }
                 // Invite links: the join page's "Open in HolySteps" (holysteps://join?c=…), as on Android.
                 .onOpenURL { url in
                     guard url.host == "join" || url.path.hasPrefix("/join") else { return }
@@ -45,7 +53,7 @@ struct HolyStepsApp: App {
                 .onChange(of: phase) { _, p in
                     if p != .active { shareWithWidgets() }
                     if p == .background { Backup.maybeAuto() }
-                    if p == .active { Task { await ProfileSync.run(store: store) } }
+                    if p == .active { Task { await ProfileSync.run(store: store); await updates.run() } }
                 }
         }
     }
