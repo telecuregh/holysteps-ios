@@ -266,6 +266,21 @@ final class AccountStore: ObservableObject {
         // refreshAccount() needs the id before it would ever refresh the token: get the id back from the token first.
         else if uid == nil { _ = await token(force: true) }
         await refreshAccount()
+        await autoStartTrial()
+    }
+
+    /// A new person's free week of everything starts by itself (as on Android): nobody has to tap to begin it.
+    /// Tried again next launch if the server couldn't be reached; not asked again once it started or was refused.
+    private func autoStartTrial() async {
+        let key = "trialAutoDone"
+        guard trialOpen, !UserDefaults.standard.bool(forKey: key) else { return }
+        guard let r = await post("/holysteps/api/trial/start", ["device": deviceHash]) else { return }
+        if (200..<300).contains(r.status) {
+            UserDefaults.standard.set(true, forKey: key)
+            await refreshAccount()
+        } else if (400..<500).contains(r.status), r.status != 429 {
+            UserDefaults.standard.set(true, forKey: key)   // already used on this phone or account
+        }
     }
 
     /// The account id, signing in first when there isn't one yet (no connection at launch, or a reinstall).

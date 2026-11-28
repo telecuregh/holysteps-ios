@@ -51,10 +51,20 @@ struct FriendStreakCard: View {
                         }
                         .buttonStyle(.plain)
                     }
-                    Button { canceling = s } label: {
-                        T(cancelLabel(s)).font(.hs(12, .semibold)).foregroundStyle(HS.textMuted)
+                    // A joined streak ends from a quiet link; a waiting or ended one gets a clear delete button.
+                    if s.memberUids.count < 2 {
+                        Button { canceling = s } label: {
+                            Label { T(cancelLabel(s)) } icon: { Image(systemName: "trash") }
+                                .font(.hs(12, .semibold)).foregroundStyle(Color(red: 0.90, green: 0.28, blue: 0.30))
+                                .frame(minHeight: 32)
+                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        Button { canceling = s } label: {
+                            T(cancelLabel(s)).font(.hs(12, .semibold)).foregroundStyle(HS.textMuted)
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
                 if let m = model.message { D(m).font(.hs(12)).foregroundStyle(HS.gold).onTapGesture { model.message = nil } }
                 HStack(spacing: 8) {
@@ -106,11 +116,11 @@ struct FriendStreakCard: View {
 
     private func endedByFriend(_ s: HabitCircle) -> Bool { s.memberUids.count < 2 && s.ownerUid != model.uid }
     private func cancelLabel(_ s: HabitCircle) -> String {
-        endedByFriend(s) ? "Remove" : s.memberUids.count < 2 ? "Cancel invite" : "End streak"
+        endedByFriend(s) ? "Remove" : s.memberUids.count < 2 ? "Delete invite" : "End streak"
     }
     private var cancelTitle: String {
         guard let s = canceling else { return "" }
-        return tr(endedByFriend(s) ? "Remove this streak?" : s.memberUids.count < 2 ? "Cancel this invite?" : "End this friend streak?")
+        return tr(endedByFriend(s) ? "Remove this streak?" : s.memberUids.count < 2 ? "Delete this invite?" : "End this friend streak?")
     }
     private func cancelMessage(_ s: HabitCircle) -> String {
         if endedByFriend(s) { return "Your friend ended it, so it can't grow any more." }
