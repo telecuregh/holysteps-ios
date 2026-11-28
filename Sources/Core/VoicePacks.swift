@@ -65,7 +65,9 @@ actor VoicePacks {
 
     private func get(_ url: URL, timeout: TimeInterval = 30) async throws -> Data {
         var req = URLRequest(url: url, timeoutInterval: timeout)
-        req.setValue("HolySteps-iOS", forHTTPHeaderField: "User-Agent")
+        // Builds before 1.4.46 sent the bare name and no sign-in; the server uses the version to tell them apart.
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+        req.setValue("HolySteps-iOS/\(v)", forHTTPHeaderField: "User-Agent")
         // Narration for paid sessions is only served to accounts with a plan (Android sends the same sign-in token).
         if url.lastPathComponent != "index.json", let token = await AccountStore.shared.token() {
             req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
