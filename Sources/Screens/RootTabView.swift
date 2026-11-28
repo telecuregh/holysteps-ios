@@ -155,6 +155,7 @@ struct RootTabView: View {
         case .dark: LinearGradient(colors: [HS.bgMid.opacity(0.88), HS.bgBottom.opacity(0.96)], startPoint: .top, endPoint: .bottom)
         case .light: LinearGradient(colors: [Color(hex: 0xFBF6F4, alpha: Double(0xE6) / 255), Color(hex: 0xF3EAE8, alpha: Double(0xF2) / 255)], startPoint: .top, endPoint: .bottom)
         case .pearl: LinearGradient(colors: [Color(hex: 0xFBF8F3)], startPoint: .top, endPoint: .bottom)
+        case .sea: LinearGradient(colors: [Color(hex: 0x222C37).opacity(0.92), Color(hex: 0x1B242E).opacity(0.97)], startPoint: .top, endPoint: .bottom)
         }
     }
 

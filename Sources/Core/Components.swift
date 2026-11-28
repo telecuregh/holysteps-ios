@@ -40,6 +40,15 @@ struct GlassCard<Content: View>: View {
                             }
                             LinearGradient(colors: [Color.white.opacity(0.30), .clear], startPoint: .topLeading, endPoint: UnitPoint(x: 0.5, y: 0.7))
                         }
+                    case .sea:
+                        // Sea: slate glass over the ring pattern, the same on every card.
+                        ZStack {
+                            Color(hex: 0x4A5664).opacity(warm ? 0.66 : 0.58)
+                            if let glow {
+                                RadialGradient(colors: [glow.opacity(0.28), .clear], center: UnitPoint(x: 0.12, y: 0.08), startRadius: 0, endRadius: w * 0.85)
+                            }
+                            LinearGradient(colors: [Color.white.opacity(0.07), .clear], startPoint: .topLeading, endPoint: UnitPoint(x: 0.6, y: 0.8))
+                        }
                     case .dark:
                         ZStack {
                             Color.white.opacity(warm ? 0.08 : 0.065)
@@ -63,6 +72,7 @@ struct GlassCard<Content: View>: View {
         switch HS.mode {
         case .pearl: [Color.white.opacity(0.95)]
         case .light: warm ? [Color(hex: 0xE8CFC4), Color(hex: 0xD9B49F).opacity(0.7)] : [Color.white.opacity(0.95), Color(hex: 0xE6D6D6)]
+        case .sea: [Color(hex: 0xD4BC9E).opacity(warm ? 0.8 : 0.6), Color(hex: 0xD4BC9E).opacity(0.32)]
         case .dark: warm ? [Color(hex: 0xD9B49F).opacity(0.55), Color(hex: 0xD9B49F).opacity(0.22)] : [Color.white.opacity(0.22), Color.white.opacity(0.07)]
         }
     }
@@ -78,7 +88,7 @@ struct IconBadge: View {
     var body: some View {
         ZStack {
             switch HS.mode {
-            case .dark:
+            case .dark, .sea:
                 Circle().fill(RadialGradient(colors: [Color.white.opacity(0.10), Color.black.opacity(0.30)], center: .center, startRadius: 0, endRadius: size / 2))
                 Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
                 Image(systemName: symbol).font(.system(size: size * 0.42, weight: .regular)).foregroundStyle(Color(hex: 0xE8C79E))

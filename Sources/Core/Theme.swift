@@ -10,12 +10,12 @@ extension Color {
     }
 }
 
-/// Profile › Appearance: Android's ThemeMode. Gold, Navy and Bronze were retired there, so only these three remain.
+/// Profile › Appearance: Android's ThemeMode. Gold, Navy and Bronze were retired there; Sea was added on both.
 enum ThemeMode: String, CaseIterable, Identifiable {
-    case dark, light, pearl
+    case dark, light, pearl, sea
     var id: String { rawValue }
-    var label: String { switch self { case .dark: "Dark"; case .light: "Light"; case .pearl: "Pearl" } }
-    var emoji: String { switch self { case .dark: "🌙"; case .light: "☀️"; case .pearl: "🤍" } }
+    var label: String { switch self { case .dark: "Dark"; case .light: "Light"; case .pearl: "Pearl"; case .sea: "Sea" } }
+    var emoji: String { switch self { case .dark: "🌙"; case .light: "☀️"; case .pearl: "🤍"; case .sea: "🌊" } }
     var isLight: Bool { self != .dark }
 }
 
@@ -40,36 +40,39 @@ enum HS {
     static var mode: ThemeMode = .dark
     static var isLight: Bool { mode.isLight }
     static var isPearl: Bool { mode == .pearl }
+    /// Sea: the slate page with interlaced rings, slate glass cards and champagne metal in place of gold.
+    static var isSea: Bool { mode == .sea }
     private static func pick(_ dark: UInt32, _ light: UInt32) -> Color { Color(hex: isLight ? light : dark) }
 
     // Dark matches the Android "Harmony" dark theme; Light and Pearl use Android's LightPalette.
-    static var bgTop: Color { isPearl ? Color(hex: 0xF3F1EC) : pick(0x1A1226, 0xF6EDE6) }
-    static var bgMid: Color { isPearl ? Color(hex: 0xEEEAE2) : pick(0x120D1A, 0xEFE3E0) }
-    static var bgBottom: Color { isPearl ? Color(hex: 0xE9E5DC) : pick(0x0B0810, 0xDFCCD5) }
-    static var card: Color { isLight ? Color.white.opacity(0.88) : Color(hex: 0x1C1524) }
+    static var bgTop: Color { isSea ? Color(hex: 0x25313D) : isPearl ? Color(hex: 0xF3F1EC) : pick(0x1A1226, 0xF6EDE6) }
+    static var bgMid: Color { isSea ? Color(hex: 0x1D2732) : isPearl ? Color(hex: 0xEEEAE2) : pick(0x120D1A, 0xEFE3E0) }
+    static var bgBottom: Color { isSea ? Color(hex: 0x18212B) : isPearl ? Color(hex: 0xE9E5DC) : pick(0x0B0810, 0xDFCCD5) }
+    static var card: Color { isSea ? Color(hex: 0x2B3743) : isLight ? Color.white.opacity(0.88) : Color(hex: 0x1C1524) }
     /// Edge and gold text: HarmonyGoldEdge on Dark, goldText on Light.
-    static var gold: Color { pick(0xD9B49F, 0x85633A) }
-    static let goldButton = Color(hex: 0xD8B27A)
+    static var gold: Color { isSea ? Color(hex: 0xD4BC9E) : pick(0xD9B49F, 0x85633A) }
+    static var goldButton: Color { Color(hex: isSea ? 0xD4BC9E : 0xD8B27A) }
     static let onGold = Color(hex: 0x1A1208)
     /// HarmonyAccent: soft peach on Dark, warm ink on Light.
-    static var peach: Color { pick(0xF3D5C0, 0x3A2F33) }
+    static var peach: Color { isSea ? Color(hex: 0xECDDC4) : pick(0xF3D5C0, 0x3A2F33) }
     /// The Playfair italic accent line (HarmonyItalicAccent).
-    static var italic: Color { pick(0xF3D5C0, 0x2E2328) }
-    static var text: Color { pick(0xFAF6F2, 0x2A2226) }
-    static var textSecondary: Color { pick(0xE6DDD5, 0x4A4045) }
-    static var textMuted: Color { pick(0xC4B9B0, 0x6A5F64) }
-    static var textSubtle: Color { pick(0x9F948B, 0x7D7277) }
+    static var italic: Color { isSea ? Color(hex: 0xECDDC4) : pick(0xF3D5C0, 0x2E2328) }
+    static var text: Color { isSea ? Color(hex: 0xF3EDE4) : pick(0xFAF6F2, 0x2A2226) }
+    static var textSecondary: Color { isSea ? Color(hex: 0xE2DACE) : pick(0xE6DDD5, 0x4A4045) }
+    static var textMuted: Color { isSea ? Color(hex: 0xD2C9BC) : pick(0xC4B9B0, 0x6A5F64) }
+    static var textSubtle: Color { isSea ? Color(hex: 0xB4BAC0) : pick(0x9F948B, 0x7D7277) }
     /// Card fill: HarmonyCardFill (0xA61C1524) on Dark, E0FFFFFF on Light, C2FFFFFF on Pearl.
     static var cardFill: Color {
         switch mode {
         case .dark: Color(hex: 0x1C1524, alpha: Double(0xA6) / 255)
         case .light: Color.white.opacity(Double(0xE0) / 255)
         case .pearl: Color.white.opacity(Double(0xC2) / 255)
+        case .sea: Color(hex: 0x465260, alpha: 0.62)
         }
     }
     static let cardSheen = Color(hex: 0xF7E3D4, alpha: Double(0x18) / 255)
     /// Android's SolidSurface for dialogs and sheets.
-    static var solidSurface: Color { pick(0x191322, 0xFBF7F5) }
+    static var solidSurface: Color { isSea ? Color(hex: 0x222C37) : pick(0x191322, 0xFBF7F5) }
     static var faith: Color { readable(0x9D7FEA) }
     static var body: Color { readable(0x56B892) }
     static var mind: Color { readable(0x64A5E8) }
@@ -117,7 +120,14 @@ enum HS {
 struct HSBackground: View {
     var body: some View {
         GeometryReader { g in
-            if HS.isPearl { PearlBackdrop(size: g.size) } else {
+            if HS.isSea {
+                // Sea: the ring-pattern picture fills the page, a touch darker so text and cards read.
+                ZStack {
+                    Color(hex: 0x1B2530)
+                    Image("theme_sea").resizable().scaledToFill().frame(width: g.size.width, height: g.size.height).clipped()
+                    Color(hex: 0x18212B).opacity(0.22)
+                }
+            } else if HS.isPearl { PearlBackdrop(size: g.size) } else {
                 ZStack {
                     LinearGradient(colors: HS.isLight ? [Color(hex: 0xF6EDE6), Color(hex: 0xEFE3E0), Color(hex: 0xE8DADC), Color(hex: 0xDFCCD5)]
                                    : [HS.bgTop, HS.bgMid, HS.bgBottom], startPoint: .top, endPoint: .bottom)
