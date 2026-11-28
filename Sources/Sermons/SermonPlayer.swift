@@ -16,7 +16,7 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
     @Published private(set) var playing = false
     @Published private(set) var loading = false
     @Published private(set) var finished = false
-    /// "Preacher" when the recording is playing this line, "Your phone's voice" otherwise.
+    /// "Preacher" when the recording is playing this line, empty when a line has no recording (nothing is spoken).
     @Published private(set) var reader = ""
     /// Why Joel's recording isn't playing (no plan, offline), shown under the captions; nil when it plays.
     @Published private(set) var note: String?
@@ -250,7 +250,7 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
                     reader = s.voice == nil ? tr("Preacher") : "Grace"
                     _ = await clip.play(data)
                 } else {
-                    reader = tr("Your phone's voice")
+                    reader = ""   // no recording of this line: nothing is spoken
                     await speak(captions[index])
                 }
             case .pause(let n):

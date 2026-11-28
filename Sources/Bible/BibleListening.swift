@@ -130,7 +130,7 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
             loading = false; playing = false
             return
         }
-        reader = pack != nil ? "Grace" : tr("Your phone's voice")
+        reader = "Grace"
         startChapter(book: book, ch: ch, from: from)
     }
 

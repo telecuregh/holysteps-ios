@@ -66,6 +66,10 @@ actor VoicePacks {
     private func get(_ url: URL, timeout: TimeInterval = 30) async throws -> Data {
         var req = URLRequest(url: url, timeoutInterval: timeout)
         req.setValue("HolySteps-iOS", forHTTPHeaderField: "User-Agent")
+        // Narration for paid sessions is only served to accounts with a plan (Android sends the same sign-in token).
+        if url.lastPathComponent != "index.json", let token = await AccountStore.shared.token() {
+            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
         let (data, resp) = try await URLSession.shared.data(for: req)
         guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         return data

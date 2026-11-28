@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 
 /// Android's WebPlansPaywall: why this is locked, Complete first, then each plan, family and couple, the free week
 /// and "I have a code". Payment happens on holysteps.org; the plan switches on here by itself once paid.
@@ -13,6 +14,7 @@ struct PlansView: View {
     @State private var busy: String?
     @State private var note: String?
     @State private var showRedeem = false
+    @ObservedObject private var region = StoreRegion.shared
 
     var body: some View {
         NavigationStack {
@@ -39,15 +41,17 @@ struct PlansView: View {
                         Button { showRedeem = true } label: {
                             T("Have a license key or QR code?").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(maxWidth: .infinity).padding(.vertical, 12)
                         }
-                        T("Plans are paid by card on holysteps.org (secure checkout by Stripe) and renew until you cancel. Cancel anytime at holysteps.org/manage and keep your plan to the end of the time you've paid for. Free forever: steps and walks, the daily devotional, reading the prayer wall, hymns and worship songs, Freedom support, period tracking, a safety circle with SOS. Groups, duels and circles come with any plan; your church with Complete.")
-                            .font(.hs(12)).foregroundStyle(HS.textMuted)
+                        if region.isUS {
+                            T("Plans are paid by card on holysteps.org (secure checkout by Stripe) and renew until you cancel. Cancel anytime at holysteps.org/manage and keep your plan to the end of the time you've paid for. Free forever: steps and walks, the daily devotional, reading the prayer wall, hymns and worship songs, Freedom support, period tracking, a safety circle with SOS. Groups, duels and circles come with any plan; your church with Complete.")
+                                .font(.hs(12)).foregroundStyle(HS.textMuted)
+                        }
                     }
                     .padding(20)
                 }
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } } }
             .sheet(isPresented: $showRedeem) { RedeemSheet() }
-            .task { await prices.refresh() }
+            .task { await region.refresh(); await prices.refresh() }
             .onChange(of: phase) { _, p in if p == .active { Task { await account.refreshAccount(); if let feature, account.canUse(feature) { dismiss() } } } }
         }
     }
@@ -72,7 +76,7 @@ struct PlansView: View {
                 ForEach(Plan.everyPlanPerks, id: \.self) { bullet($0) }
                 priceLine(id)
                 buy(id)
-                if yearly, let two = prices.item("complete_2yr") {
+                if region.isUS, yearly, let two = prices.item("complete_2yr") {
                     Button { checkout(two.id) } label: {
                         D(tr("Or 2 years for") + " " + two.priceText).font(.hs(13, .semibold)).foregroundStyle(HS.gold)
                     }
@@ -140,8 +144,14 @@ struct PlansView: View {
         }
     }
 
-    private func buy(_ id: String) -> some View {
-        GoldButton(title: busy == id ? "Opening checkout…" : "Finish on our website") { checkout(id) }.disabled(busy != nil)
+    @ViewBuilder private func buy(_ id: String) -> some View {
+        if region.isUS {
+            GoldButton(title: busy == id ? "Opening checkout…" : "Finish on our website") { checkout(id) }.disabled(busy != nil)
+        } else {
+            // Outside the United States the app may not link out to pay.
+            T("This plan can't be bought in the app in your country yet. A plan you already have works here, and so does a license key.")
+                .font(.hs(12)).foregroundStyle(HS.textMuted)
+        }
     }
 
     private func checkout(_ id: String) {
@@ -170,7 +180,8 @@ struct RedeemSheet: View {
                     TextField(tr("License code"), text: $code).textInputAutocapitalization(.characters).autocorrectionDisabled()
                 } footer: {
                     if done { T("Your plan is on. Thank you!") } else if let error { D(error).foregroundStyle(.red) }
-                    else { T("Codes come by email after you pay on holysteps.org, or from your church or family plan.") }
+                    else if StoreRegion.shared.isUS { T("Codes come by email after you pay on holysteps.org, or from your church or family plan.") }
+                    else { T("Codes come from your church or family plan.") }
                 }
             }
             .navigationTitle(tr("I have a code"))
@@ -330,5 +341,17 @@ struct PremiumLockCard: View {
                 .foregroundStyle(Color(hex: 0xD9B49F))
             T(text).font(.hs(13)).foregroundStyle(Color.white.opacity(0.75))
         }
+    }
+}
+
+/// Which App Store country this phone uses. Apple allows a link to checkout on our website only on the United States
+/// storefront (App Review Guideline 3.1.1(a)); everywhere else the app shows plans and license keys but no way out to pay.
+@MainActor
+final class StoreRegion: ObservableObject {
+    static let shared = StoreRegion()
+    /// True until the App Store says otherwise (it gives no answer when the phone isn't signed in to the store).
+    @Published private(set) var isUS = true
+    func refresh() async {
+        if let code = await Storefront.current?.countryCode { isUS = code == "USA" }
     }
 }
