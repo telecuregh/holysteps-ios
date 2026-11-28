@@ -17,179 +17,13 @@ struct AudioPrayerSession: Identifiable {
     }
 }
 
-let audioPrayerSessions: [AudioPrayerSession] = [
-    AudioPrayerSession(
-        id: "morning_awakening",
-        title: "Morning Awakening",
-        durationSeconds: 420,
-        category: "Morning",
-        script: """
-Good morning. Before the day begins — before notifications, before demands, before the rush — take a breath.
+/// The Sanctuary sessions Grace recorded (Android's LEGACY_AUDIO_SESSIONS; her recordings are the packs "j_<id>").
+let audioPrayerSessions: [AudioPrayerSession] = {
+    struct Item: Decodable { let id, title, category, script: String; let durationSeconds: Int }
+    guard let data = Bundle.main.resourceData("sanctuary.json"), let items = try? JSONDecoder().decode([Item].self, from: data) else { return [] }
+    return items.map { AudioPrayerSession(id: $0.id, title: $0.title, durationSeconds: $0.durationSeconds, category: $0.category, script: $0.script) }
+}()
 
-Breathe in slowly. Hold it. Release.
-
-You have been given another day. That alone is grace.
-
-Let's begin with gratitude. In your mind, name three things — just three — that you are thankful for right now. They can be small. A roof. A heartbeat. Someone who loves you.
-
-Now, bring God into this moment. The Lord your God is with you wherever you go. He did not start paying attention to you when you woke up — He watched over you through the night. He is already here.
-
-Speak this over your day: I am held by a God who does not sleep. Whatever I face today, I do not face it alone.
-
-Take one more breath. And step into this day — not in fear, but in faith.
-
-Amen.
-"""
-    ),
-    AudioPrayerSession(
-        id: "evening_surrender",
-        title: "Evening Surrender",
-        durationSeconds: 540,
-        category: "Evening",
-        script: """
-The day is done. Set it down.
-
-Whatever you carried today — the conversations that went wrong, the worries you couldn't shake, the tasks left undone — you do not have to carry them into the night.
-
-He gives sleep to those He loves. That includes you.
-
-Take a slow breath. With every exhale, release one thing. A fear. A regret. A person you're worried about. Give it to God — not because you've figured it out, but because He can hold it and you cannot.
-
-Cast all your anxiety on Him, because He cares for you. That is not a suggestion. That is a promise.
-
-Close your eyes if you haven't already. Let your breathing slow.
-
-You were enough today. Not perfect — but enough. And tomorrow, His mercies will be new.
-
-Rest now. You are not alone in the dark.
-
-Goodnight.
-"""
-    ),
-    AudioPrayerSession(
-        id: "deep_sleep_peace",
-        title: "Deep Sleep Peace",
-        durationSeconds: 720,
-        category: "Sleep",
-        script: """
-Let everything go still.
-
-Your body has worked hard today. It deserves rest. Your mind has processed a thousand things. Let it grow quiet now.
-
-Breathe in slowly — four counts. Hold — four counts. Out — four counts.
-
-Again.
-
-You are safe. The God who set the stars in place has not forgotten your name. He does not slumber or sleep — which means you can.
-
-Picture a still lake. No wind. The water perfectly calm. That is the peace He offers you right now — a peace that passes all understanding.
-
-You don't need to solve anything tonight. You don't need to plan. You don't need to worry. Those burdens belong to morning — and even then, they belong to Him.
-
-Let your thoughts drift like leaves on that still water, slowly, slowly carried away.
-
-Breathe in. And out.
-
-You are held. You are loved. You are allowed to rest.
-
-Sleep well.
-"""
-    ),
-    AudioPrayerSession(
-        id: "anxiety_anchor",
-        title: "Anxiety Anchor",
-        durationSeconds: 480,
-        category: "Crisis",
-        script: """
-If your heart is racing right now, I want you to know: you're not alone, and this will pass.
-
-Take the slowest breath you can manage. Hold it. Let it go.
-
-Anxiety tells you that something is out of control, that disaster is near, that you need to fix this right now. But anxiety lies.
-
-Here is what is true: God has not abandoned you. He has seen every hard day before this one, and He has not let you go yet.
-
-Do not be anxious about anything, but in every situation, by prayer and petition, with thanksgiving, present your requests to God. And the peace of God, which transcends all understanding, will guard your hearts and your minds in Christ Jesus.
-
-Pray it out loud if you can. Tell God exactly what you're afraid of. He already knows — but telling Him is how you release it.
-
-Name five things you can see. Four you can touch. Three you can hear. Two you can smell. One you can taste.
-
-You are here. You are breathing. You are not alone.
-
-The anchor holds.
-"""
-    ),
-    AudioPrayerSession(
-        id: "midday_reset",
-        title: "Midday Reset",
-        durationSeconds: 300,
-        category: "Morning",
-        script: """
-Pause. Right here, right now — just for five minutes.
-
-You're in the middle of your day. Maybe it's going well. Maybe it's hard. Either way, take a breath.
-
-Lord, I pause to acknowledge You in the middle of my day. You are still here. I may have rushed past You this morning, but You are still here.
-
-What do you need right now? Rest? Courage? Patience? Clarity? Ask for it. He is not too busy for a midday prayer.
-
-Breathe in what you need. Breathe out what's draining you.
-
-You can keep going. He will keep you.
-
-Back to it — but differently now. With Him.
-"""
-    ),
-    AudioPrayerSession(
-        id: "gratitude_practice",
-        title: "Gratitude Practice",
-        durationSeconds: 360,
-        category: "Evening",
-        script: """
-Gratitude is not pretending everything is fine. It is choosing to notice what is good, even when things are hard.
-
-Think back over your day. Where did grace show up? A parking spot. A kind word. A problem that didn't become a crisis. A meal. A message from a friend.
-
-These things are not accidents. Every good and perfect gift is from above.
-
-Say it: God, thank You for — and finish the sentence. Say it again. And again. Five times. Ten if you can.
-
-Now think of someone in your life. Someone you love, or someone who is struggling. Pray for them by name.
-
-Gratitude opens the hands. It reminds us that we are receivers, not self-made.
-
-End today grateful. Tomorrow will be better for it.
-
-Amen.
-"""
-    ),
-    AudioPrayerSession(
-        id: "forgiveness_healing",
-        title: "Forgiveness & Healing",
-        durationSeconds: 600,
-        category: "Crisis",
-        script: """
-There is something you're carrying. Someone who hurt you. Something you did that you haven't forgiven yourself for. Something that left a mark.
-
-This is a safe space to bring it.
-
-Forgiveness does not mean what happened was okay. It means you are choosing not to let it hold you hostage anymore.
-
-Is there a person you need to forgive? Not for their sake — for yours. Unforgiveness is a wound that keeps bleeding. Forgiveness is not excusing. It is releasing.
-
-Say it, even if you don't feel it yet: I choose to forgive. I release this to You, God. I cannot carry it, and I will not.
-
-If you need to forgive yourself — that may be harder. But hear this: there is now no condemnation for those who are in Christ Jesus. That means you. The shame does not get the last word.
-
-Healing is not instant. But it starts with a choice.
-
-Breathe. You are on your way.
-
-Rest in that freedom.
-"""
-    ),
-]
 
 // MARK: - Screen
 
@@ -201,7 +35,7 @@ struct AudioPrayerView: View {
     }()
     @State private var selectedCategory = "All"
 
-    private let categories = ["All", "Morning", "Evening", "Sleep", "Crisis"]
+    private let categories = ["All", "Morning", "Midday", "Evening", "Sleep", "Crisis", "Strength", "Relationships"]
 
     private var filtered: [AudioPrayerSession] {
         selectedCategory == "All" ? audioPrayerSessions
@@ -342,7 +176,7 @@ private struct AudioPlayerView: View {
     @State private var isPlaying = false
     @State private var elapsed = 0
     @State private var finished = false
-    @StateObject private var tts = TTSController()
+    @StateObject private var tts = GraceSessionReader()
 
     private var progress: Double { Double(elapsed) / Double(session.durationSeconds) }
     private var elapsedLabel: String { "\(elapsed / 60):\(String(format: "%02d", elapsed % 60))" }
@@ -416,6 +250,8 @@ private struct AudioPlayerView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .onDisappear { tts.stop() }
+        .onChange(of: tts.failed) { _, failed in if failed { isPlaying = false } }
+        .alert(tr("Grace's recording couldn't be loaded. Check your connection and try again."), isPresented: Binding(get: { tts.failed }, set: { if !$0 { tts.failed = false } })) { Button(tr("OK")) {} }
         .onChange(of: tts.didFinish) { _, done in
             if done && !finished {
                 finished = true
@@ -441,7 +277,7 @@ private struct AudioPlayerView: View {
             if finished || elapsed == 0 {
                 elapsed = 0
                 finished = false
-                tts.speak(session.script)
+                tts.speak(id: session.id, script: session.script)
             } else {
                 tts.resume()
             }
@@ -450,36 +286,80 @@ private struct AudioPlayerView: View {
     }
 }
 
-// MARK: - TTS controller (AVSpeechSynthesizer wrapper)
+// MARK: - Grace reads the session (never the phone's own voice)
 
+/// Plays a Sanctuary session line by line from Grace's recordings. Lines are cut the way Android's narrationItems
+/// cuts them (sentences, joined until at least 40 characters), so each one matches a recording.
 @MainActor
-final class TTSController: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
+final class GraceSessionReader: ObservableObject {
     @Published var didFinish = false
-    private let synth = AVSpeechSynthesizer()
+    @Published var failed = false
+    enum Item { case say(String), pause(Int) }
+    private var items: [Item] = []
+    private var index = 0
+    private var packId = ""
+    private var task: Task<Void, Never>?
 
-    override init() {
-        super.init()
-        synth.delegate = self
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.duckOthers, .allowBluetooth])
+    private static let sentenceEnd = try! NSRegularExpression(pattern: #"(?<=[.!?\u2026\u201D"])\s+(?=[A-Z\u201C"(])"#)
+
+    static func items(_ script: String) -> [Item] {
+        var out: [Item] = []
+        for seg in Sermon.parse(script) {
+            switch seg {
+            case .pause(let n): out.append(.pause(n))
+            case .speech(let text):
+                let ns = text as NSString
+                var parts: [String] = []
+                var last = 0
+                for m in sentenceEnd.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+                    parts.append(ns.substring(with: NSRange(location: last, length: m.range.location - last)))
+                    last = m.range.location + m.range.length
+                }
+                parts.append(ns.substring(from: last))
+                var buffer = ""
+                for p in parts.map({ $0.trimmingCharacters(in: .whitespaces) }) where !p.isEmpty {
+                    buffer = buffer.isEmpty ? p : buffer + " " + p
+                    if (buffer as NSString).length >= 40 { out.append(.say(buffer)); buffer = "" }
+                }
+                if !buffer.isEmpty { out.append(.say(buffer)) }
+            }
+        }
+        return out
+    }
+
+    func speak(id: String, script: String) {
+        stop()
+        didFinish = false; failed = false
+        items = Self.items(script); index = 0; packId = "j_" + id
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [])
         try? AVAudioSession.sharedInstance().setActive(true)
+        run()
     }
 
-    func speak(_ text: String) {
-        synth.stopSpeaking(at: .immediate)
-        didFinish = false
-        let utt = AVSpeechUtterance(string: text)
-        utt.rate = 0.47          // slightly slower than default for a calm prayer pace
-        utt.pitchMultiplier = 0.95
-        utt.voice = AVSpeechSynthesisVoice(identifier: "com.apple.ttsbundle.siri_female_en-US_premium")
-            ?? AVSpeechSynthesisVoice(language: "en-US")
-        synth.speak(utt)
+    private func run() {
+        task = Task { [weak self] in
+            guard let self else { return }
+            while self.index < self.items.count {
+                if Task.isCancelled { return }
+                switch self.items[self.index] {
+                case .say(let text):
+                    let ok = await GraceVoice.say(text, pack: self.packId)
+                    if Task.isCancelled { return }
+                    // Nothing could be played at all (offline and not downloaded yet): say so instead of sitting silent.
+                    if !ok && self.index == 0 { self.failed = true; self.task = nil; return }
+                case .pause(let n):
+                    try? await Task.sleep(nanoseconds: UInt64(max(1, n)) * 1_000_000_000)
+                    if Task.isCancelled { return }
+                }
+                self.index += 1
+            }
+            self.task = nil
+            self.didFinish = true
+        }
     }
 
-    func pause() { synth.pauseSpeaking(at: .word) }
-    func resume() { synth.continueSpeaking() }
-    func stop() { synth.stopSpeaking(at: .immediate) }
-
-    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.didFinish = true }
-    }
+    /// Pausing stops the current line; resuming starts that line again.
+    func pause() { task?.cancel(); task = nil; GraceVoice.stop() }
+    func resume() { if task == nil, index < items.count { run() } }
+    func stop() { task?.cancel(); task = nil; GraceVoice.stop(); index = 0 }
 }

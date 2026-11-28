@@ -140,6 +140,7 @@ struct ProfileView: View {
                                     .frame(maxWidth: .infinity).padding(.vertical, 12)
                                     .background(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: 0xFCA5A5).opacity(0.5), lineWidth: 1))
                             }
+                            DeleteAccountRow()
                         }
                         D("HolySteps \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")")
                             .font(.hs(12)).foregroundStyle(HS.textMuted).frame(maxWidth: .infinity).padding(.top, 20)
@@ -405,5 +406,60 @@ struct ProfileHeaderCard: View {
         }
         .clipShape(shape)
         .overlay(shape.strokeBorder(LinearGradient(colors: [Color(hex: 0x9D7FEA), Color(hex: 0xD9B49F), Color(hex: 0x9D7FEA)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5))
+    }
+}
+
+/// "Delete my account" (Android: AccountDeletion): files a deletion request that the HolySteps team carries out
+/// within 30 days, as the Privacy Policy says. Data on this phone is a separate choice ("Erase all my data").
+struct DeleteAccountRow: View {
+    enum Status { case idle, sending, requested, failed }
+    @State private var status = Status.idle
+    @State private var confirm = false
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Button(role: .destructive) { confirm = true } label: {
+                T(status == .requested ? "Account deletion requested" : status == .sending ? "Sending your request…" : "Delete my account")
+                    .font(.hs(14, .semibold)).foregroundStyle(Color(hex: 0xFCA5A5))
+                    .frame(maxWidth: .infinity).padding(.vertical, 12)
+                    .background(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: 0xFCA5A5).opacity(0.5), lineWidth: 1))
+            }
+            .disabled(status == .sending || status == .requested)
+            .accessibilityIdentifier("delete-account")
+            if status == .requested {
+                T("We'll erase your account and the data linked to it from our servers within 30 days.")
+                    .font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
+            } else if status == .failed {
+                T("Couldn't send the request. Check your connection and try again, or email support@holysteps.org.")
+                    .font(.hs(12)).foregroundStyle(Color(hex: 0xF59E0B)).multilineTextAlignment(.center)
+            }
+        }
+        .task { await check() }
+        .alert(tr("Delete my account?"), isPresented: $confirm) {
+            Button(tr("Request deletion"), role: .destructive) { Task { await request() } }
+            Button(tr("Cancel"), role: .cancel) {}
+        } message: {
+            T("This asks us to permanently erase your profile, your posts and group memberships, and your redeemed-code links from our servers within 30 days. It can't be undone once processed. Data on this phone stays until you erase it here or delete the app, and a plan paid on holysteps.org must be canceled there.")
+        }
+    }
+
+    /// Shows "requested" instead of the button when a request was already filed.
+    private func check() async {
+        guard status == .idle, let uid = AccountStore.shared.uid else { return }
+        if (try? await Firestore.get("deletionRequests/\(uid)")) != nil { status = .requested }
+    }
+
+    private func request() async {
+        status = .sending
+        guard let uid = await AccountStore.shared.ensureUid() else { status = .failed; return }
+        let version = "iOS " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
+        do {
+            try await Firestore.commit([.set("deletionRequests/\(uid)", ["uid": .string(uid), "requestedAt": .int(Firestore.nowMs),
+                                                                         "appVersion": .string(String(version.prefix(32)))], mustNotExist: true)])
+            status = .requested
+        } catch {
+            // Already filed counts as done; anything else is a failure the person can retry.
+            status = (try? await Firestore.get("deletionRequests/\(uid)")) != nil ? .requested : .failed
+        }
     }
 }
