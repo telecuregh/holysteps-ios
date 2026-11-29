@@ -43,6 +43,10 @@ struct ProfileView: View {
                         }
                         SectionHeader(title: "Appearance").padding(.top, 8)
                         ThemeModeToggle().padding(.horizontal, 20)
+                        SectionHeader(title: "Voice pace").padding(.top, 8)
+                        VoicePaceToggle().padding(.horizontal, 20)
+                        T("How fast Grace and the other voices speak. The Bible reader has its own speed.")
+                            .font(.hs(12)).foregroundStyle(HS.textMuted).padding(.horizontal, 24).padding(.top, 4)
 
                         group("About you") {
                             item(store.gender == "male" ? "person" : "person", "I am",

@@ -219,7 +219,9 @@ final class ClipPlayer: NSObject, AVAudioPlayerDelegate {
     var isPlaying: Bool { player?.isPlaying ?? false }
 
     /// Plays the clip; returns false if it couldn't play. Returns when it ends or is stopped.
-    func play(_ data: Data, rate: Float = 1.0) async -> Bool {
+    func play(_ data: Data, rate requested: Float? = nil) async -> Bool {
+        // The Bible reader passes its own speed; every other recorded voice uses the pace chosen in Profile.
+        let rate = requested ?? VoicePace.current
         stop()
         guard let p = try? AVAudioPlayer(data: data, fileTypeHint: AVFileType.mp3.rawValue) else { return false }
         p.delegate = self
