@@ -346,7 +346,7 @@ private struct AudioSessionCard: View {
 
 // MARK: - Player
 
-private struct AudioPlayerView: View {
+struct AudioPlayerView: View {
     let session: AudioPrayerSession
     let isCompleted: Bool
     let onComplete: () -> Void
