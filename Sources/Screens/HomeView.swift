@@ -20,8 +20,6 @@ struct HomeView: View {
     @State private var shortcutKeys: [String] = []
     @State private var showScan = false
     @State private var scanned: String?
-    private var scannedLink: URL? { scanned.flatMap { URL(string: $0) }.flatMap { ["https", "http"].contains($0.scheme?.lowercased() ?? "") ? $0 : nil } }
-    private var scannedOurs: Bool { scannedLink?.host?.lowercased().hasSuffix("holysteps.org") == true }
     @State private var showCheckIn = false
     @State private var showSearch = false
     @State private var showVerseImage = false
@@ -109,13 +107,7 @@ struct HomeView: View {
                 .environmentObject(I18n.shared)
             }
             .sheet(isPresented: $showSearch) { AppSearchView() }
-            .sheet(isPresented: $showScan) { QRScanSheet { text in showScan = false; scanned = text.trimmingCharacters(in: .whitespacesAndNewlines) } }
-            .alert(scannedLink != nil ? (scannedOurs ? tr("HolySteps link") : tr("Open this link?")) : tr("QR code"),
-                   isPresented: Binding(get: { scanned != nil }, set: { if !$0 { scanned = nil } })) {
-                if let u = scannedLink { Button(tr("Open")) { UIApplication.shared.open(u); scanned = nil } }
-                else { Button(tr("Copy")) { UIPasteboard.general.string = scanned; scanned = nil } }
-                Button(tr("Close"), role: .cancel) { scanned = nil }
-            } message: { D((scanned ?? "") + (scannedLink != nil && !scannedOurs ? "\n\n" + tr("Only open links you trust.") : "")) }
+            .modifier(QRScanFlow(show: $showScan, scanned: $scanned))
             .sheet(isPresented: $showVerseImage) { VerseImageView(card: verseCardData) }
             .sheet(isPresented: $showNotifications) { NotificationsView() }
             .sheet(isPresented: $showGoal) { StepGoalSheet() }
@@ -893,5 +885,25 @@ struct HolyStepsMark: View {
             ctx.fill(right, with: rg)
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// Home's QR scan: the camera sheet, then what the code held. A link shows its full address before it opens.
+private struct QRScanFlow: ViewModifier {
+    @Binding var show: Bool
+    @Binding var scanned: String?
+    private var link: URL? { scanned.flatMap { URL(string: $0) }.flatMap { ["https", "http"].contains($0.scheme?.lowercased() ?? "") ? $0 : nil } }
+    private var ours: Bool { link?.host?.lowercased().hasSuffix("holysteps.org") == true }
+    private var title: String { link == nil ? tr("QR code") : ours ? tr("HolySteps link") : tr("Open this link?") }
+    private var message: String { (scanned ?? "") + (link != nil && !ours ? "\n\n" + tr("Only open links you trust.") : "") }
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $show) { QRScanSheet { text in show = false; scanned = text.trimmingCharacters(in: .whitespacesAndNewlines) } }
+            .alert(title, isPresented: Binding(get: { scanned != nil }, set: { if !$0 { scanned = nil } })) {
+                if let u = link { Button(tr("Open")) { UIApplication.shared.open(u); scanned = nil } }
+                else { Button(tr("Copy")) { UIPasteboard.general.string = scanned; scanned = nil } }
+                Button(tr("Close"), role: .cancel) { scanned = nil }
+            } message: { Text(message) }
     }
 }

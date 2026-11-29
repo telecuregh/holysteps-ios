@@ -130,7 +130,9 @@ struct BloodPressureView: View {
     @ObservedObject private var bp = BloodPressureStore.shared
     @ObservedObject private var preg = PregnancyMode.shared
     @State private var tab = 0
-    @State private var sys = "", dia = "", pulse = ""
+    @State private var sys = ""
+    @State private var dia = ""
+    @State private var pulse = ""
     @State private var note: String?
     private var perinatal: Bool { preg.on || UserDefaults.standard.string(forKey: "cycleGoal") == "POSTPARTUM" }
 
