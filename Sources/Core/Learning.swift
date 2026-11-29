@@ -230,11 +230,13 @@ final class Learning: ObservableObject {
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000), window = Int64(RhythmsLogic.windowDays) * 86_400_000
         let half = 14.0 * 86_400_000
         var score: [String: Double] = [:]
+        var days: [String: Set<Int64>] = [:]
         for e in allEvents() where e.ms >= nowMs - window && labels[e.key] != nil {
             score[e.key, default: 0] += exp(-Double(nowMs - e.ms) / half * log(2))
+            days[e.key, default: []].insert(e.ms / 86_400_000)
         }
-        var out = score.sorted { $0.value > $1.value }.prefix(6).map(\.key)
-        for k in Learning.starters(gender: gender) where out.count < 6 && !out.contains(k) && labels[k] != nil { out.append(k) }
+        // Only what the person really does, on 3 or more different days; the app never fills the row with its own picks.
+        let out = score.filter { (days[$0.key]?.count ?? 0) >= 3 }.sorted { $0.value > $1.value }.prefix(5).map(\.key)
         defaults.set(today, forKey: "learnShortcutsDay")
         defaults.set(out, forKey: "learnShortcuts")
         return out

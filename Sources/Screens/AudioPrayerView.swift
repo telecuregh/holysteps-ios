@@ -111,6 +111,15 @@ enum ListenPlanner {
         return min(max(v, max(chosen - 90, s.range.lowerBound)), min(chosen + 90, s.range.upperBound))
     }
 
+    static func isHabit(_ s: Slot) -> Bool {
+        let cutoff = AppStore.dayKey(Date().addingTimeInterval(-30 * 86_400))
+        return Set((d.stringArray(forKey: "listen.times.\(s.rawValue)") ?? []).compactMap { e -> String? in
+            let day = String(e.split(separator: "|").first ?? ""); return day >= cutoff ? day : nil }).count >= 4
+    }
+    static func listenedToday(_ s: Slot) -> Bool {
+        (d.stringArray(forKey: "listen.times.\(s.rawValue)") ?? []).contains { $0.hasPrefix(AppStore.dayKey() + "|") }
+    }
+
     /// A gentle "for you" line when something the person told the app today points to one feeling.
     static func suggestion() -> (category: String, why: String)? {
         if let c = CheckInStore.shared.today, c.mood <= 2 || c.peace <= 2 { return ("Crisis", "You checked in feeling low today") }
@@ -187,37 +196,25 @@ struct AudioPrayerView: View {
                 // Header
                 VStack(alignment: .leading, spacing: 4) {
                     T("Guided Prayer").font(.hs(28, .semibold)).foregroundStyle(HS.text)
-                    T("Spoken guidance for morning, evening, sleep and hard moments")
+                    T("Breathe, and set your daily listening times")
                         .font(.hs(13)).foregroundStyle(HS.textMuted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20).padding(.top, 58).padding(.bottom, 16)
 
-                // Right now: one session for this part of the day.
-                let slot = ListenPlanner.Slot.now()
-                section("Right now")
-                if let now = ListenPlanner.pick(slot) {
-                    AudioSessionCard(session: now, isCompleted: completed.contains(now.id), onTap: { open(now) }).padding(.horizontal, 20)
-                    D("\(slot.emoji) " + tr("Today's \(slot.label.lowercased()) · a new one each day")).font(.hs(11)).foregroundStyle(HS.textMuted)
-                        .padding(.horizontal, 24).padding(.top, 4)
-                }
-                if let sug = ListenPlanner.suggestion(), let s = ListenPlanner.forFeeling(sug.category) {
-                    D("✨ " + tr(sug.why)).font(.hs(12, .semibold)).foregroundStyle(HS.gold).padding(.horizontal, 24).padding(.top, 12)
-                    AudioSessionCard(session: s, isCompleted: completed.contains(s.id), onTap: { open(s) }).padding(.horizontal, 20).padding(.top, 4)
-                }
-
-                section("How are you feeling?")
-                T("Tap one and the right session starts.").font(.hs(12)).foregroundStyle(HS.textMuted).padding(.horizontal, 20).padding(.bottom, 8)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(ListenPlanner.feelings, id: \.category) { f in
-                            Button { if let s = ListenPlanner.forFeeling(f.category) { open(s) } } label: {
-                                D("\(f.emoji) " + tr(f.label)).font(.hs(13, .medium)).foregroundStyle(HS.text)
-                                    .padding(.horizontal, 14).padding(.vertical, 7).background(Capsule().fill(HS.cardFill))
-                            }.buttonStyle(.plain)
+                section("Breathe")
+                NavigationLink { BreathPrayerView() } label: {
+                    HStack(spacing: 12) {
+                        T("🌬️").font(.system(size: 22))
+                        VStack(alignment: .leading, spacing: 2) {
+                            T("Breathe now").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                            D(tr(BreathAdvisor.forNow().pattern.name) + " · \(BreathAdvisor.forNow().minutes) min").font(.hs(12)).foregroundStyle(HS.textMuted)
                         }
-                    }.padding(.horizontal, 20)
-                }
+                        Spacer()
+                        Image(systemName: "play.circle.fill").font(.system(size: 28)).foregroundStyle(HS.gold)
+                    }
+                    .padding(14).background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
+                }.buttonStyle(.plain).padding(.horizontal, 20)
 
                 section("Your daily rhythm")
                 T("Turn on the ones you want. Your session arrives by itself at that time, and moves toward when you usually listen.")

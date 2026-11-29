@@ -49,6 +49,8 @@ struct HomeView: View {
                     // Only what this person does: the one thing for right now, what they usually do about now, today's
                     // four steps, the shortcuts they use most, and today's verse. Everything else lives on the tabs.
                     hero
+                    rhythmCard.padding(.horizontal, 16)
+                    feelingCard.padding(.horizontal, 16)
                     nextUp.padding(.horizontal, 16)
                     forYou.padding(.horizontal, 16)
                     SeasonHomeCard { route = .season($0.id) }.padding(.horizontal, 16)
@@ -310,28 +312,74 @@ struct HomeView: View {
     @ViewBuilder private var shortcuts: some View {
         let labels = Learning.labels(gender: store.gender)
         let keys = (shortcutKeys.isEmpty ? learning.shortcuts(gender: store.gender) : shortcutKeys).filter { labels[$0] != nil }
+        // Small icons for what this person really does often, learned on this phone. Nothing shows until there is.
         if !keys.isEmpty {
-            GlassCard(padding: 14) {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        T("Your shortcuts").font(.hs(13, .semibold)).foregroundStyle(HS.textMuted)
-                        Spacer()
-                        T("What you use most").font(.hs(11)).foregroundStyle(HS.textMuted)
+            VStack(alignment: .leading, spacing: 8) {
+                T("Your usual").font(.hs(12, .semibold)).foregroundStyle(HS.textMuted)
+                HStack(spacing: 6) {
+                    ForEach(keys, id: \.self) { k in
+                        if let l = labels[k] {
+                            Button { openLearned(k) } label: {
+                                VStack(spacing: 4) {
+                                    Image(systemName: l.symbol).font(.system(size: 16)).foregroundStyle(HS.gold)
+                                        .frame(width: 40, height: 40).background(Circle().fill(HS.overlay(0.08)))
+                                    T(l.title).font(.hs(10)).foregroundStyle(HS.textSecondary).lineLimit(1).minimumScaleFactor(0.7)
+                                }.frame(maxWidth: .infinity)
+                            }.buttonStyle(.plain)
+                        }
                     }
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                        ForEach(keys, id: \.self) { k in
-                            if let l = labels[k] {
-                                Button { openLearned(k) } label: {
-                                    VStack(spacing: 6) {
-                                        ZStack {
-                                            RoundedRectangle(cornerRadius: 12).fill(HS.overlay(0.08))
-                                            Image(systemName: l.symbol).font(.system(size: 20)).foregroundStyle(HS.gold)
-                                        }.frame(height: 48)
-                                        T(l.title).font(.hs(11, .medium)).foregroundStyle(HS.text).lineLimit(1).minimumScaleFactor(0.8)
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                            }
+                    ForEach(0..<max(0, 5 - keys.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                }
+            }
+        }
+    }
+
+    /// The morning, midday or evening session at its time: only when that rhythm is on (or already a habit) and not heard today.
+    @ViewBuilder private var rhythmCard: some View {
+        let slot = ListenPlanner.Slot.now()
+        let nowMin = Calendar.current.component(.hour, from: Date()) * 60 + Calendar.current.component(.minute, from: Date())
+        if slot.range.contains(nowMin), ListenPlanner.isOn(slot) || ListenPlanner.isHabit(slot), !ListenPlanner.listenedToday(slot),
+           let s = ListenPlanner.pick(slot) {
+            Button { UserDefaults.standard.set(s.id, forKey: "listen.autoplay"); route = .sanctuary } label: {
+                GlassCard(padding: 14) {
+                    HStack(spacing: 12) {
+                        T(slot.emoji).font(.system(size: 24))
+                        VStack(alignment: .leading, spacing: 2) {
+                            T(slot.label).font(.hs(12, .semibold)).foregroundStyle(HS.textMuted)
+                            T(s.title).font(.hs(15, .semibold)).foregroundStyle(HS.text).lineLimit(1)
+                            D(s.durationLabel).font(.hs(12)).foregroundStyle(HS.textMuted)
+                        }
+                        Spacer()
+                        Image(systemName: "play.circle.fill").font(.system(size: 30)).foregroundStyle(HS.gold)
+                    }
+                }
+            }.buttonStyle(.plain)
+        }
+    }
+
+    /// "How are you feeling?": one tap and the right audio starts (Android's FeelingCard).
+    private var feelingCard: some View {
+        GlassCard(padding: 14) {
+            VStack(alignment: .leading, spacing: 8) {
+                T("How are you feeling?").font(.hs(16, .semibold)).foregroundStyle(HS.text)
+                T("Tap one and the right audio starts.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                if let sug = ListenPlanner.suggestion(), let s = ListenPlanner.forFeeling(sug.category) {
+                    Button { UserDefaults.standard.set(s.id, forKey: "listen.autoplay"); route = .sanctuary } label: {
+                        D("✨ " + tr(sug.why) + " · " + tr(s.title) + " ›").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
+                    }.buttonStyle(.plain)
+                }
+                let chips: [(String, String, String?)] = [("Anxious", "🫂", "Crisis"), ("Overwhelmed", "🌬️", nil),
+                                                         ("Need strength", "🛡️", "Strength"), ("Hurting in a relationship", "💞", "Relationships")]
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(chips, id: \.0) { c in
+                            Button {
+                                if let cat = c.2, let s = ListenPlanner.forFeeling(cat) { UserDefaults.standard.set(s.id, forKey: "listen.autoplay"); route = .sanctuary }
+                                else { route = .feature("Breath prayer") }
+                            } label: {
+                                D(c.1 + " " + tr(c.0)).font(.hs(13, .medium)).foregroundStyle(HS.text)
+                                    .padding(.horizontal, 12).padding(.vertical, 7).background(Capsule().fill(HS.overlay(0.06)))
+                            }.buttonStyle(.plain)
                         }
                     }
                 }
