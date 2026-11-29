@@ -58,6 +58,7 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         BibleListening.shared.stop()
         stopPlayback()
         sermon = s
+        SermonReflection.noteListen(s.id)
         // Listening counts the moment it starts (a sleep story is meant to be fallen asleep to).
         ActivityLog.shared.add(s.group == .sleep ? (s.kind == "night" ? .prayerAudio : .sleepStory) : s.group == .mind ? .sleepStory : .sermon)
         segments = s.segments

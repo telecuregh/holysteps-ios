@@ -51,6 +51,7 @@ struct HomeView: View {
                     hero
                     rhythmCard.padding(.horizontal, 16)
                     feelingCard.padding(.horizontal, 16)
+                    SermonReflectionCard().padding(.horizontal, 16)
                     nextUp.padding(.horizontal, 16)
                     forYou.padding(.horizontal, 16)
                     SeasonHomeCard { route = .season($0.id) }.padding(.horizontal, 16)

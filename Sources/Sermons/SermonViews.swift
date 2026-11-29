@@ -624,3 +624,126 @@ struct QuickSermonView: View {
         }
     }
 }
+
+
+/// Android's SermonReflection: after 2+ listens (or listens on 2+ days) to this week's sermon, Home invites a short
+/// reflection. Recalling it in your own words and choosing one step holds a message longer than replaying it (the
+/// testing effect: Roediger & Karpicke 2006). Answers go to the Faith Journal; the step comes back next week.
+enum SermonReflection {
+    static let prompts = ["In your own words, what was the main point?", "Which verse or story is staying with you?",
+                          "What is one thing you'll do about it this week?"]
+    private static let d = UserDefaults.standard
+
+    static func noteListen(_ id: String) {
+        let now = Date().timeIntervalSince1970
+        var list = (d.stringArray(forKey: "sermonListens") ?? []).filter { e in
+            guard let t = Double(e.split(separator: "|").last ?? "") else { return false }; return now - t < 14 * 86_400 }
+        // One listen per 20 minutes, like Android's Habits.
+        if let last = list.last(where: { $0.hasPrefix(id + "|") }), let t = Double(last.split(separator: "|").last ?? ""), now - t < 1200 { return }
+        list.append("\(id)|\(now)"); d.set(list, forKey: "sermonListens")
+    }
+
+    static func listens(_ id: String) -> (count: Int, days: Int) {
+        let now = Date().timeIntervalSince1970
+        let times = (d.stringArray(forKey: "sermonListens") ?? []).compactMap { e -> Double? in
+            let p = e.split(separator: "|"); guard p.count == 2, String(p[0]) == id, let t = Double(p[1]), now - t < 7 * 86_400 else { return nil }; return t }
+        return (times.count, Set(times.map { AppStore.dayKey(Date(timeIntervalSince1970: $0)) }).count)
+    }
+
+    static func shouldInvite(_ id: String) -> Bool {
+        if d.string(forKey: "sermonReflect.done") == id || d.string(forKey: "sermonReflect.later") == id + "|" + AppStore.dayKey() { return false }
+        let l = listens(id); return l.count >= 2 || l.days >= 2
+    }
+    static func later(_ id: String) { d.set(id + "|" + AppStore.dayKey(), forKey: "sermonReflect.later") }
+
+    static func save(_ s: Sermon, answers: [String]) -> String {
+        let step = answers.count > 2 ? answers[2].trimmingCharacters(in: .whitespacesAndNewlines) : ""
+        d.set(s.id, forKey: "sermonReflect.done")
+        d.set(step.isEmpty ? nil : step, forKey: "sermonReflect.step")
+        d.set(s.id, forKey: "sermonReflect.stepSermon"); d.set(s.title, forKey: "sermonReflect.stepTitle")
+        d.set(Date(), forKey: "sermonReflect.stepDate"); d.set(false, forKey: "sermonReflect.stepAsked")
+        var out = tr("Reflecting on this week's sermon: ") + tr(s.title) + "\n\n"
+        for (q, a) in zip(prompts, answers) where !a.trimmingCharacters(in: .whitespaces).isEmpty { out += tr(q) + "\n" + a + "\n\n" }
+        return out.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Last week's step once the next sermon is out (or 5+ days later): (title, step).
+    static func followUp(current: String) -> (String, String)? {
+        guard !d.bool(forKey: "sermonReflect.stepAsked"), let step = d.string(forKey: "sermonReflect.step"),
+              let when = d.object(forKey: "sermonReflect.stepDate") as? Date else { return nil }
+        let newWeek = d.string(forKey: "sermonReflect.stepSermon") != current
+        if !newWeek && Date().timeIntervalSince(when) < 5 * 86_400 { return nil }
+        return (d.string(forKey: "sermonReflect.stepTitle") ?? "", step)
+    }
+    static func followedUp() { d.set(true, forKey: "sermonReflect.stepAsked") }
+}
+
+/// Home's "Let it sink in" card and next week's "how did it go?".
+struct SermonReflectionCard: View {
+    @EnvironmentObject var store: AppStore
+    @ObservedObject private var week = SermonWeek.shared
+    @State private var hidden = false
+    @State private var writing = false
+    @State private var answers = ["", "", ""]
+    @State private var open: Sermon?
+
+    var body: some View {
+        Group {
+            if hidden { EmptyView() }
+            else if let s = week.current() {
+                if let f = SermonReflection.followUp(current: s.id) {
+                    GlassCard(padding: 14) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            T("From last week's sermon").font(.hs(12, .semibold)).foregroundStyle(HS.textMuted)
+                            T(f.0).font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                            D(tr("You said you'd: ") + f.1).font(.hs(13)).foregroundStyle(HS.textSecondary)
+                            HStack(spacing: 16) {
+                                ForEach(["I did it 🙌", "Still working on it", "Not yet"], id: \.self) { label in
+                                    Button { store.journal.insert(JournalEntry(text: tr("Last week's step from ") + "\"\(f.0)\": \(f.1)\n" + tr(label)), at: 0)
+                                        SermonReflection.followedUp(); hidden = true } label: { T(label).font(.hs(13, .semibold)).foregroundStyle(HS.gold) }.buttonStyle(.plain)
+                                }
+                            }.padding(.top, 4)
+                        }
+                    }
+                } else if SermonReflection.shouldInvite(s.id) {
+                    let n = SermonReflection.listens(s.id).count
+                    GlassCard(warm: true) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            T("✍️ Let it sink in").font(.hs(12, .semibold)).foregroundStyle(HS.textMuted)
+                            T(s.title).font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                            D(n >= 2 ? tr("You've listened \(n) times this week. Three short questions help it stay with you.")
+                                     : tr("You keep coming back to this one. Three short questions help it stay with you."))
+                                .font(.hs(13)).foregroundStyle(HS.textSecondary)
+                            HStack(spacing: 18) {
+                                Button { writing = true } label: { T("Reflect").font(.hs(14, .semibold)).foregroundStyle(HS.gold) }.buttonStyle(.plain)
+                                Button { open = s } label: { T("Hear it again").font(.hs(14)).foregroundStyle(HS.textMuted) }.buttonStyle(.plain)
+                                Button { SermonReflection.later(s.id); hidden = true } label: { T("Later").font(.hs(14)).foregroundStyle(HS.textMuted) }.buttonStyle(.plain)
+                            }.padding(.top, 4)
+                        }
+                    }
+                    .sheet(isPresented: $writing) {
+                        NavigationStack {
+                            Form {
+                                ForEach(0..<3, id: \.self) { i in
+                                    Section(header: T(SermonReflection.prompts[i])) { TextField("", text: $answers[i], axis: .vertical).lineLimit(2...6) }
+                                }
+                                Section { T("Saved to your Faith Journal, on this phone.").font(.hs(12)).foregroundStyle(HS.textMuted) }
+                            }
+                            .navigationTitle(tr("Reflect"))
+                            .toolbar {
+                                ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel")) { writing = false } }
+                                ToolbarItem(placement: .confirmationAction) {
+                                    Button(tr("Save")) {
+                                        store.journal.insert(JournalEntry(text: SermonReflection.save(s, answers: answers)), at: 0)
+                                        writing = false; hidden = true
+                                    }.disabled(answers.allSatisfy { $0.trimmingCharacters(in: .whitespaces).isEmpty })
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .fullScreenCover(item: $open) { s in SermonPlayerView(sermon: s) }
+    }
+}
