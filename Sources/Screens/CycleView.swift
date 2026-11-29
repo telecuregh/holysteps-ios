@@ -390,6 +390,7 @@ struct WomensCycleView: View {
         ToolSection(title: "Body and health", items: [
             ToolItem(symbol: "cross.case", color: HS.cycle, title: "Checkups & self-checks", sub: "Screenings and vaccines for your age", badge: "New",
                      destination: AnyView(CheckupsView(women: true))),
+            ToolItem(symbol: "heart.fill", color: HS.cycle, title: "Blood pressure", sub: "Log, trends, reminders and warning signs", destination: AnyView(BloodPressureView())),
             ToolItem(symbol: "heart.text.square", color: HS.cycle, title: "Know your numbers", sub: "Blood pressure, weight and check-ups",
                      destination: AnyView(BodyBasicsView(part: .numbers).environmentObject(store))),
             ToolItem(symbol: "fork.knife", color: HS.body, title: "Food & water", sub: "Water, protein and real food", destination: AnyView(BodyBasicsView(part: .food).environmentObject(store))),

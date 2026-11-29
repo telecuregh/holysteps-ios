@@ -18,6 +18,10 @@ struct HomeView: View {
     @ObservedObject private var learning = Learning.shared
     @State private var learned: Learning.Analysis?
     @State private var shortcutKeys: [String] = []
+    @State private var showScan = false
+    @State private var scanned: String?
+    private var scannedLink: URL? { scanned.flatMap { URL(string: $0) }.flatMap { ["https", "http"].contains($0.scheme?.lowercased() ?? "") ? $0 : nil } }
+    private var scannedOurs: Bool { scannedLink?.host?.lowercased().hasSuffix("holysteps.org") == true }
     @State private var showCheckIn = false
     @State private var showSearch = false
     @State private var showVerseImage = false
@@ -105,6 +109,13 @@ struct HomeView: View {
                 .environmentObject(I18n.shared)
             }
             .sheet(isPresented: $showSearch) { AppSearchView() }
+            .sheet(isPresented: $showScan) { QRScanSheet { text in showScan = false; scanned = text.trimmingCharacters(in: .whitespacesAndNewlines) } }
+            .alert(scannedLink != nil ? (scannedOurs ? tr("HolySteps link") : tr("Open this link?")) : tr("QR code"),
+                   isPresented: Binding(get: { scanned != nil }, set: { if !$0 { scanned = nil } })) {
+                if let u = scannedLink { Button(tr("Open")) { UIApplication.shared.open(u); scanned = nil } }
+                else { Button(tr("Copy")) { UIPasteboard.general.string = scanned; scanned = nil } }
+                Button(tr("Close"), role: .cancel) { scanned = nil }
+            } message: { D((scanned ?? "") + (scannedLink != nil && !scannedOurs ? "\n\n" + tr("Only open links you trust.") : "")) }
             .sheet(isPresented: $showVerseImage) { VerseImageView(card: verseCardData) }
             .sheet(isPresented: $showNotifications) { NotificationsView() }
             .sheet(isPresented: $showGoal) { StepGoalSheet() }
@@ -152,6 +163,10 @@ struct HomeView: View {
                     Spacer()
                     chipButton(ink: ink, fill: chip, edge: chipEdge, label: "Search") { showSearch = true } content: {
                         Image(systemName: "magnifyingglass").font(.system(size: 15))
+                    }
+                    // Scan a QR code: invites, links, anything. A link shows its full address before it opens.
+                    chipButton(ink: ink, fill: chip, edge: chipEdge, label: "Scan a QR code") { showScan = true } content: {
+                        Image(systemName: "qrcode.viewfinder").font(.system(size: 15))
                     }
                     let all = ThemeMode.allCases
                     let next = all[((all.firstIndex(of: appearance.mode) ?? 0) + 1) % all.count]

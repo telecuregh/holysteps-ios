@@ -222,6 +222,7 @@ struct VitalityView: View {
                         ToolSection(title: "Track your body", items: [
                             ToolItem(symbol: "fork.knife", color: HS.body, title: "Food & water", sub: "Water, protein and real food", destination: AnyView(BodyBasicsView(part: .food).environmentObject(store))),
                             ToolItem(symbol: "dumbbell", color: HS.peach, title: "Strength log", sub: "Strength keeps bones and muscle strong", destination: AnyView(StrengthLogView())),
+                            ToolItem(symbol: "heart.fill", color: HS.cycle, title: "Blood pressure", sub: "Log, trends, reminders and warning signs", destination: AnyView(BloodPressureView())),
                             ToolItem(symbol: "heart.text.square", color: HS.cycle, title: "Know your numbers", sub: "Blood pressure, cholesterol and check-ups", destination: AnyView(BodyBasicsView(part: .numbers).environmentObject(store))),
                             ToolItem(symbol: "checklist", color: HS.faith, title: "Habits", sub: "Drinks, caffeine, screens and smoking", destination: AnyView(BodyBasicsView(part: .habits).environmentObject(store))),
                         ])

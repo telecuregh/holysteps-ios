@@ -117,7 +117,7 @@ struct QRScanSheet: View {
                         Spacer()
                         RoundedRectangle(cornerRadius: 20).stroke(Color.white.opacity(0.9), lineWidth: 3).frame(width: 240, height: 240)
                         Spacer()
-                        T("Point the camera at the invite's QR code").font(.hs(15, .semibold)).foregroundStyle(.white)
+                        T("Point the camera at a QR code").font(.hs(15, .semibold)).foregroundStyle(.white)
                             .padding(.bottom, 40)
                     }
                 case .notDetermined:

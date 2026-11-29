@@ -14,6 +14,7 @@ struct AppFeature: Identifiable {
         var list: [AppFeature] = [
             AppFeature(title: "Read the Bible", symbol: "book", words: "bible scripture chapter verse translation read", target: .view { AnyView(BibleReaderView()) }),
             AppFeature(title: "Other ancient writings", symbol: "books.vertical", words: "enoch apocrypha tobit judith maccabees sirach wisdom baruch esdras", target: .view { AnyView(AncientWritingsView()) }),
+            AppFeature(title: "Blood pressure", symbol: "heart.text.square", words: "blood pressure bp hypertension systolic diastolic pulse cuff reading", target: .view { AnyView(BloodPressureView()) }),
             AppFeature(title: "Highlights and notes", symbol: "highlighter", words: "highlight note bookmark", target: .view { AnyView(HighlightsView()) }),
             AppFeature(title: "Bible Reading Plan", symbol: "calendar", words: "plan year reading", target: .view { AnyView(BiblePlanView()) }),
             AppFeature(title: "Devotional Plans", symbol: "book.closed", words: "devotional devotion plan", target: .view { AnyView(DevotionalView()) }),
