@@ -67,7 +67,7 @@ targets:
     dependencies:
       - target: HolyStepsWidget
         embed: true
-      - target: HolyStepsWatch
+      # The Apple Watch app is left out of App Store builds for now (it needs its own store screenshots).
       - package: LiveKit
   HolyStepsWidget:
     type: app-extension
