@@ -161,7 +161,7 @@ struct WakeAlarmView: View {
                         T(speaker.playing ? "Stop" : "▶  Try it now").font(.hs(15, .semibold)).foregroundStyle(HS.text).frame(maxWidth: .infinity).padding(.vertical, 13)
                             .overlay(Capsule().strokeBorder(HS.gold.opacity(0.5)))
                     }
-                    if speaker.playing { D(speaker.line).font(.accent(16)).foregroundStyle(HS.italic) }
+                    if speaker.playing { D(speaker.line).font(.hs(16)).foregroundStyle(HS.italic) }
                     if denied { T("Turn on notifications for HolySteps in Settings so the alarm can ring.").font(.hs(12)).foregroundStyle(dawn) }
                     T("Keep your iPhone's sound on. Focus or Do Not Disturb can silence it unless HolySteps is allowed.").font(.hs(11)).foregroundStyle(HS.textMuted)
                 }
@@ -196,7 +196,7 @@ struct WakeRingView: View {
                 Spacer()
                 D(Date().formatted(date: .omitted, time: .shortened)).font(.system(size: 64, weight: .light)).foregroundStyle(HS.text)
                 T("Good morning").font(.hs(24)).foregroundStyle(HS.text)
-                D(speaker.line).font(.accent(19)).foregroundStyle(HS.italic).multilineTextAlignment(.center).padding(.horizontal, 28).frame(minHeight: 120)
+                D(speaker.line).font(.hs(19)).foregroundStyle(HS.italic).multilineTextAlignment(.center).padding(.horizontal, 28).frame(minHeight: 120)
                 Spacer()
                 GoldButton(title: "I'm up") { speaker.stop(); onClose() }.padding(.horizontal, 28)
                 Button { speaker.stop(); WakeAlarm.snoozeNow(); onClose() } label: { D(tr("Snooze \(WakeAlarm.snooze) min")).font(.hs(15)).foregroundStyle(HS.textSecondary) }
