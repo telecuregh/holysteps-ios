@@ -8,6 +8,7 @@ struct ProfileView: View {
     @Environment(\.openURL) private var openURL
     @AppStorage("stepGoal") private var stepGoal = 8000
     @State private var confirmErase = false
+    @State private var genderLocked = false
     @State private var sheet: Sheet?
     @AppStorage("faithStage") private var faithStage = "GROWING"
     @AppStorage("distanceUnit") private var distanceUnit = "mi"
@@ -50,7 +51,7 @@ struct ProfileView: View {
 
                         group("About you") {
                             item(store.gender == "male" ? "person" : "person", "I am",
-                                 store.gender == "male" ? tr("A man") : (store.gender == "female" ? tr("A woman") : tr("Tap to choose")), 0x14B8A6) { sheet = .gender }
+                                 store.gender == "male" ? tr("A man") : (store.gender == "female" ? tr("A woman") : tr("Tap to choose")), 0x14B8A6) { if store.gender.isEmpty { sheet = .gender } else { genderLocked = true } }
                             if store.gender != "male" {
                                 let season = Profile.seasons.first { $0.id == Profile.season } ?? Profile.seasons[0]
                                 item("leaf", "Life Stage", "\(season.emoji) \(tr(season.label))", 0x14B8A6) { sheet = .season }
@@ -155,6 +156,11 @@ struct ProfileView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(item: $sheet) { s in sheetView(s) }
+            .alert(tr("Set when you signed up"), isPresented: $genderLocked) {
+                Button(tr("OK"), role: .cancel) {}
+            } message: {
+                Text(tr("This can't be changed in the app. If it was set by mistake, email support@holysteps.org and we'll fix it."))
+            }
             .alert(tr("Erase all data?"), isPresented: $confirmErase) {
                 Button(tr("Erase"), role: .destructive) {
                     store.prayers = []; store.journal = []; store.periodStarts = []
@@ -194,7 +200,8 @@ struct ProfileView: View {
         switch s {
         case .name: NameSheet()
         case .gender:
-            ChoiceSheet(title: "I am", options: [("female", "A woman"), ("male", "A man"), ("", "Not set")], selected: store.gender) { store.gender = $0 }
+            // Set once (at sign-up, or the first time an older account chooses); after that it can't be changed in the app.
+            ChoiceSheet(title: "I am", options: [("female", "A woman"), ("male", "A man")], selected: store.gender) { if store.gender.isEmpty, !$0.isEmpty { store.gender = $0 } }
         case .language:
             ChoiceSheet(title: "Language", options: I18n.Choice.allCases.map { ($0.rawValue, $0 == .system ? tr($0.label) : $0.label) },
                         selected: i18n.choice.rawValue, note: "Automatic follows your iPhone's language.") {
