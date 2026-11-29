@@ -12,13 +12,31 @@ struct BreathPattern: Identifiable, Hashable {
     var cycle: Double { inhale + hold + exhale + rest }
 
     static let all = [
-        BreathPattern(id: "calm", name: "Calm (4 · 2 · 6)", inhale: 4, hold: 2, exhale: 6, rest: 0),
+        BreathPattern(id: "calm", name: "Calm (4 · 6)", inhale: 4, hold: 0, exhale: 6, rest: 0),
         BreathPattern(id: "box", name: "Box (4 · 4 · 4 · 4)", inhale: 4, hold: 4, exhale: 4, rest: 4),
         BreathPattern(id: "sleep", name: "Sleep (4 · 7 · 8)", inhale: 4, hold: 7, exhale: 8, rest: 0),
     ]
 }
 
 struct BreathLine: Hashable { let inn: String; let out: String; let ref: String }
+
+/// Grace guides the breath prayer from her recorded "breath" pack (the same lines as Android): she opens with the
+/// pattern, counts the first two rounds, and closes. After two rounds the buzz and the circle carry it.
+enum BreathVoice {
+    static let pack = "breath"
+    static func intro(_ p: BreathPattern) -> [String] {
+        let open: [String: [String]] = [
+            "calm": ["Let's breathe together. Calming breath: In 4 · out 6.", "A longer exhale slows your heart rate."],
+            "box": ["Let's breathe together. Box breathing: In 4 · hold 4 · out 4 · hold 4.", "Steadies a racing mind."],
+            "sleep": ["Let's breathe together. 4-7-8 breath: In 4 · hold 7 · out 8.", "Helps your body settle for sleep."],
+        ]
+        return (open[p.id] ?? []) + ["Get comfortable and let your shoulders drop.", "Follow the circle, or just my voice."]
+    }
+    static func cues(_ p: BreathPattern) -> [(String, Double)] {
+        [("Breathe in", p.inhale), ("Hold", p.hold), ("Breathe out", p.exhale), ("Hold", p.rest)].filter { $0.1 > 0 }
+    }
+    static let closing = ["Let your breathing return to its own easy rhythm.", "\"Be still, and know that I am God.\"", "Well done."]
+}
 
 enum BreathLines {
     static let all = [
@@ -98,6 +116,8 @@ struct BreathPrayerView: View {
     @State private var lineIndex = Int.random(in: 0..<BreathLines.all.count)
     @State private var haptics = BreathHaptics()
     @State private var done = false
+    @State private var introDone = false
+    @State private var voice: Task<Void, Never>?
 
     var body: some View {
         ZStack {
@@ -111,7 +131,7 @@ struct BreathPrayerView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .hsBackButton()
-        .onDisappear { haptics.stop(); UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear { voice?.cancel(); GraceVoice.stop(); haptics.stop(); UIApplication.shared.isIdleTimerDisabled = false }
     }
 
     private var setup: some View {
@@ -141,10 +161,11 @@ struct BreathPrayerView: View {
 
     private var session: some View {
         TimelineView(.animation) { ctx in
-            let e = ctx.date.timeIntervalSince(started)
+            let e = introDone ? ctx.date.timeIntervalSince(started) : 0
             let phase = e.truncatingRemainder(dividingBy: pattern.cycle)
             let line = BreathLines.all[(lineIndex + Int(e / pattern.cycle)) % BreathLines.all.count]
             let (label, scale): (String, Double) = {
+                if !introDone { return ("Get comfortable", 0.55) }
                 if phase < pattern.inhale { return ("Breathe in", 0.55 + 0.45 * phase / pattern.inhale) }
                 if phase < pattern.inhale + pattern.hold { return ("Hold", 1) }
                 if phase < pattern.inhale + pattern.hold + pattern.exhale {
@@ -168,19 +189,55 @@ struct BreathPrayerView: View {
                 Button { finish() } label: { T("End").font(.hs(15, .semibold)).foregroundStyle(HS.gold) }
             }
             .frame(maxWidth: .infinity)
-            .onChange(of: left == 0) { _, end in if end { finish() } }
+            .onChange(of: left == 0) { _, end in if end && introDone { finish(completed: true) } }
         }
     }
 
     private func begin() {
-        done = false; started = Date(); running = true
+        done = false; introDone = false; started = Date(); running = true
         UIApplication.shared.isIdleTimerDisabled = true
-        haptics.start(pattern)
+        let p = pattern
+        voice?.cancel()
+        voice = Task { @MainActor in
+            // Grace opens; the buzz and the clock start when she's done.
+            for line in BreathVoice.intro(p) {
+                if Task.isCancelled { return }
+                await GraceVoice.say(line, pack: BreathVoice.pack)
+                try? await Task.sleep(nanoseconds: 400_000_000)
+            }
+            if Task.isCancelled { return }
+            started = Date(); introDone = true
+            haptics.start(p)
+            // Then she counts the first two rounds, each cue at the start of its phase.
+            var t = 0.0
+            for _ in 0..<2 {
+                for (cue, secs) in BreathVoice.cues(p) {
+                    let wait = started.addingTimeInterval(t).timeIntervalSinceNow
+                    if wait > 0 { try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000)) }
+                    if Task.isCancelled { return }
+                    Task { @MainActor in await GraceVoice.say(cue, pack: BreathVoice.pack) }
+                    t += secs
+                }
+            }
+        }
     }
 
-    private func finish() {
-        haptics.stop(); running = false; done = true
+    private func finish(completed: Bool = false) {
+        voice?.cancel(); voice = nil
+        haptics.stop(); running = false; done = true; introDone = false
         UIApplication.shared.isIdleTimerDisabled = false
         UINotificationFeedbackGenerator().notificationOccurred(.success)
+        if completed {
+            // The time is up: Grace closes the prayer.
+            voice = Task { @MainActor in
+                for line in BreathVoice.closing {
+                    if Task.isCancelled { return }
+                    await GraceVoice.say(line, pack: BreathVoice.pack)
+                    try? await Task.sleep(nanoseconds: 500_000_000)
+                }
+            }
+        } else {
+            GraceVoice.stop()
+        }
     }
 }
