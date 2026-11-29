@@ -58,11 +58,7 @@ struct SermonCard: View {
                     T(n == 0 ? "A new sermon every \(SermonWeekLogic.dayName(week.day))" : (n == 1 ? "New sermon tomorrow" : "New sermon in \(n) days"))
                         .font(.hs(11)).foregroundStyle(HS.textMuted)
                 }
-                HStack(spacing: 8) {
-                    NavigationLink { SermonTopicsView() } label: { pill("💬", tr("What you're facing")) }
-                    NavigationLink { BibleSermonsView() } label: { pill("📖", tr("Through the Bible")) }
-                    NavigationLink { SermonLibraryView() } label: { pill("🎙", tr("All sermons")) }
-                }
+                // Sermons are weekly only: this week's sermon is the only one offered, so there's no list to pick from.
                 if let s = player.sermon, player.active, s != week.current() {
                     Button { open = s } label: {
                         HStack {

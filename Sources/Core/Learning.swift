@@ -246,7 +246,7 @@ final class Learning: ObservableObject {
         let cycle = gender == "male" ? "Men" : "Women"
         for p in EngagementStore.personas {
             switch p {
-            case .faith: t += ["Prayer List", "Devotional Plans", "Read the Bible", "Sermons for what you're facing"]
+            case .faith: t += ["Prayer List", "Devotional Plans", "Read the Bible", "This week's sermon"]
             case .fitness: t += ["Steps", "Body basics"]
             case .cycle, .mensHealth: t += [cycle, "Mood check-in"]
             case .unset: break

@@ -62,7 +62,6 @@ enum Plan: String, CaseIterable, Identifiable {
         switch self {
         case .faith: ["Prayer walk map: a short prayer for each place you pass", "Bible sleep stories, night prayers and kids' bedtime stories",
                       "The full Audio Sanctuary: every prayer journey and soundscape",
-                      "A new recorded sermon every week, through all 66 books of the Bible, and sermons for what you're facing",
                       "Every devotional plan, with each day's full reflection and challenge", "Verse images to share",
                       "Every Bible journey for your walks", "Every Scripture memory verse",
                       "Every hymn and worship song, and all your own music", "Family Faith Relay"]

@@ -311,16 +311,9 @@ struct FaithView: View {
         ToolSection(title: "Support", items: [
             ToolItem(symbol: "brain", color: HS.mind, title: "Mind tracks", sub: "Seven short days on what's weighing on you", destination: AnyView(MindTracksView())),
             ToolItem(symbol: "shield", color: HS.body, title: "Freedom", sub: "Private help to break free", destination: AnyView(FreedomView())),
-            ToolItem(symbol: "hands.sparkles", color: HS.faith, title: "Sermons for what you're facing", sub: "Anxiety, grief, loneliness, anger and more",
-                     destination: AnyView(SermonTopicsView())),
-            ToolItem(symbol: "book", color: HS.faith, title: "Sermons through the Bible", sub: "A new book every week, Genesis to Revelation",
-                     destination: AnyView(BibleSermonsView())),
             ToolItem(symbol: "heart.text.square", color: HS.peach, title: "True stories", sub: "Someone came through this, and so will you",
                      destination: AnyView(TrueStoriesView())),
-            ToolItem(symbol: "waveform", color: HS.mind, title: "Anxiety, in 90 Seconds", sub: "Maya and Jordan on calming the alarm",
-                     destination: AnyView(QuickSermonView(id: "talk_anxiety"))),
-            ToolItem(symbol: "sun.max", color: HS.gold, title: "The Greatest Story Ever Told", sub: "From the garden to the empty tomb, and to you",
-                     destination: AnyView(QuickSermonView(id: "joel_greatest_story"))),
+            // Sermons are weekly only (this week's sermon on the Faith tab), so no sermon is picked here.
         ])
         ToolSection(title: "Calm", items: [
             ToolItem(symbol: "hand.tap", color: HS.mind, title: "Breath prayer", sub: "Your phone breathes with you, eyes closed", badge: "New",
