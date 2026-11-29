@@ -49,12 +49,14 @@ struct HomeView: View {
                     // Only what this person does: the one thing for right now, what they usually do about now, today's
                     // four steps, the shortcuts they use most, and today's verse. Everything else lives on the tabs.
                     hero
-                    rhythmCard.padding(.horizontal, 16)
+                    // At most three smart cards, the most useful first (Android's HomeRanking); the feelings question always shows.
+                    let cards = smartCards
+                    if cards.contains("reflection") { SermonReflectionCard().padding(.horizontal, 16) }
+                    if cards.contains("session") { rhythmCard.padding(.horizontal, 16) }
                     feelingCard.padding(.horizontal, 16)
-                    SermonReflectionCard().padding(.horizontal, 16)
-                    nextUp.padding(.horizontal, 16)
-                    forYou.padding(.horizontal, 16)
-                    SeasonHomeCard { route = .season($0.id) }.padding(.horizontal, 16)
+                    if cards.contains("season") { SeasonHomeCard { route = .season($0.id) }.padding(.horizontal, 16) }
+                    if cards.contains("next") { nextUp.padding(.horizontal, 16) }
+                    if cards.contains("forYou") { forYou.padding(.horizontal, 16) }
                     rings.padding(.horizontal, 16)
                     dailyPlanCard.padding(.horizontal, 16)
                     shortcuts.padding(.horizontal, 16)
@@ -333,6 +335,18 @@ struct HomeView: View {
                 }
             }
         }
+    }
+
+    /// Which smart cards Home shows now: reflection waiting, session due, season walk, then next-up and for-you; three at most.
+    private var smartCards: [String] {
+        var out: [String] = []
+        if let s = SermonWeek.shared.current(), SermonReflection.followUp(current: s.id) != nil || SermonReflection.shouldInvite(s.id) { out.append("reflection") }
+        let slot = ListenPlanner.Slot.now()
+        let nowMin = Calendar.current.component(.hour, from: Date()) * 60 + Calendar.current.component(.minute, from: Date())
+        if slot.range.contains(nowMin), ListenPlanner.isOn(slot) || ListenPlanner.isHabit(slot), !ListenPlanner.listenedToday(slot) { out.append("session") }
+        if SeasonWalks.current(AppStore.dayKey()) != nil { out.append("season") }
+        out += ["next", "forYou"]
+        return Array(out.prefix(3))
     }
 
     /// The morning, midday or evening session at its time: only when that rhythm is on (or already a habit) and not heard today.
