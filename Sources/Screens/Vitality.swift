@@ -189,6 +189,7 @@ struct VitalityView: View {
     @ObservedObject private var checkIns = CheckInStore.shared
     @ObservedObject private var coach = CoachLog.shared
     @State private var energy = 0
+    @State private var vitalityTab = 0
     @State private var open: Set<String> = []
     @State private var showProfile = false
 
@@ -205,6 +206,14 @@ struct VitalityView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         hero(focus)
+                        // Three tabs keep Vitality short (Android's VitalityScreen): today, your body, and what to learn.
+                        SubTabs(tabs: ["Today", "Body", "Learn"], selected: $vitalityTab).padding(.top, 10)
+                        if vitalityTab == 0 {
+                        DailyCoachCard().padding(.horizontal, 20).padding(.top, 14)
+                        thisWeek(week)
+                        energyToday()
+                        } else if vitalityTab == 1 {
+                        symptoms()
                         VStack(alignment: .leading, spacing: 12) {
                             CoverCard(emoji: "📊", title: "About you", subtitle: "What all of it says about you", tint: 0x38BDF8) { AboutYouView().environmentObject(store) }
                             CoverCard(emoji: "🤕", title: "Headache diary", subtitle: "Log headaches and see what goes with yours") { HeadacheView() }
@@ -217,10 +226,14 @@ struct VitalityView: View {
                             ToolItem(symbol: "checklist", color: HS.faith, title: "Habits", sub: "Drinks, caffeine, screens and smoking", destination: AnyView(BodyBasicsView(part: .habits).environmentObject(store))),
                         ])
                         .padding(.top, 12)
-                        DailyCoachCard().padding(.horizontal, 20).padding(.top, 14)
-                        thisWeek(week)
-                        symptoms()
-                        energyToday()
+                        BodyEnergyEntryCard().padding(.horizontal, 20).padding(.top, 14)
+                        HStack(spacing: 10) {
+                            shortcut("📈", "Trends") { AnyView(TrendsView().environmentObject(store)) }
+                            shortcut("🤝", "Circles") { AnyView(CirclesView()) }
+                            shortcut("🎧", "Sanctuary") { AnyView(AudioPrayerView()) }
+                        }
+                        .padding(.horizontal, 20).padding(.top, 14)
+                        } else {
                         pillars()
                         GlassCard {
                             VStack(alignment: .leading, spacing: 4) {
@@ -230,16 +243,10 @@ struct VitalityView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .padding(.horizontal, 20).padding(.top, 14)
-                        BodyEnergyEntryCard().padding(.horizontal, 20).padding(.top, 14)
                         NewParentsEntryCard(title: "A new baby in the family?", subtitle: "How to really help new parents, and the signs of postpartum depression to watch for")
                             .padding(.horizontal, 20).padding(.top, 14)
                         wisdomCard(wisdom)
-                        HStack(spacing: 10) {
-                            shortcut("📈", "Trends") { AnyView(TrendsView().environmentObject(store)) }
-                            shortcut("🤝", "Circles") { AnyView(CirclesView()) }
-                            shortcut("🎧", "Sanctuary") { AnyView(AudioPrayerView()) }
                         }
-                        .padding(.horizontal, 20).padding(.top, 14)
                         T("General wellness guidance, not medical advice. For new or worsening symptoms — and always for any bleeding after menopause — talk with your doctor. In an emergency call 911.")
                             .font(.hs(11)).foregroundStyle(HS.textMuted).padding(.horizontal, 20).padding(.top, 14)
                         NavigationLink { ProfileView() } label: {

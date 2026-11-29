@@ -275,6 +275,7 @@ struct WomenMindView: View {
         Set(UserDefaults.standard.stringArray(forKey: "womenMindPlayed") ?? [])
     }()
     @State private var selectedCat = "All"
+    @State private var mindTab = 0
     @State private var showPaywall = false
 
     /// First two sessions of the master list are always free.
@@ -355,6 +356,8 @@ struct WomenMindView: View {
                 }
                 .padding(.horizontal, 20).padding(.vertical, 12)
 
+                // Sessions and talks are the same topics: one tab. Bible stories get their own.
+                SubTabs(tabs: ["Mental health", "Bible stories"], selected: $mindTab).padding(.bottom, 10)
                 // Category chips
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -374,11 +377,12 @@ struct WomenMindView: View {
                 }
                 .padding(.bottom, 16)
 
+                if mindTab == 0 {
                 MindTalksEntryCard(hub: "women", tint: Color(hex: 0xF472B6))
 
                 // Session list: everyday guidance, no faith content (the Bible stories sit below).
                 VStack(alignment: .leading, spacing: 2) {
-                    T("Everyday sessions, read by Grace").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                    T("Sessions and talks, read by Grace").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                     T("Practical guidance with no faith content.").font(.hs(12)).foregroundStyle(HS.textMuted)
                 }
                 .padding(.horizontal, 20).padding(.bottom, 10)
@@ -399,7 +403,9 @@ struct WomenMindView: View {
                 }
                 .padding(.horizontal, 20).padding(.bottom, 24)
 
-                MindStoriesSection(hub: "women", selectedCat: selectedCat, tint: Color(hex: 0xF472B6), catEmoji: catEmoji)
+                } else {
+                    MindStoriesSection(hub: "women", selectedCat: selectedCat, tint: Color(hex: 0xF472B6), catEmoji: catEmoji)
+                }
 
                 // Separator
                 Rectangle().frame(height: 1).foregroundStyle(HS.overlay(0.08))
