@@ -295,8 +295,8 @@ struct FaithView: View {
         ToolSection(title: "Audio", items: [
             ToolItem(symbol: "headphones", color: HS.mind, title: "Audio Sanctuary", sub: "Guided prayer and soundscapes", badge: "+15 pts", destination: AnyView(AudioPrayerView())),
             ToolItem(symbol: "moon.stars", color: HS.mind, title: "Bible Sleep Stories", sub: "Stories and night prayers for sleep", destination: AnyView(SleepView())),
-            ToolItem(symbol: "music.note", color: HS.peach, title: "Hymns", sub: "Sung hymns and country gospel", destination: AnyView(MusicView(tab: 1))),
-            ToolItem(symbol: "music.note", color: HS.peach, title: "Gospel songs", sub: "Songs on Bible passages, and your own music", destination: AnyView(MusicView(tab: 0))),
+            ToolItem(symbol: "music.note", color: HS.peach, title: "Hymns", sub: "Sung hymns and country gospel", destination: AnyView(MusicView(tab: 1, only: true))),
+            ToolItem(symbol: "music.note", color: HS.peach, title: "Gospel songs", sub: "Songs on Bible passages, and your own music", destination: AnyView(MusicView(tab: 0, only: true))),
         ])
     }
 

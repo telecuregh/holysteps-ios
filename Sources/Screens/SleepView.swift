@@ -59,6 +59,7 @@ enum BedtimeReminder {
 struct SleepView: View {
     @ObservedObject private var steps = StepsModel.shared
     @State private var open: Sermon?
+    @State private var kind = "story"
     @State private var reminderOn = BedtimeReminder.on
     @State private var bedtime = Calendar.current.date(bySettingHour: BedtimeReminder.minutes / 60, minute: BedtimeReminder.minutes % 60, second: 0, of: Date()) ?? Date()
 
@@ -100,9 +101,36 @@ struct SleepView: View {
                     .onChange(of: reminderOn) { save() }
                     .onChange(of: bedtime) { save() }
 
-                    section("Bible sleep stories", "story")
-                    section("Kids' Bible stories", "kids")
-                    section("Night prayers", "night")
+                    // Tonight's story, chosen for them: a new one each night.
+                    let pool = SleepLibrary.list("story").filter { !SleepLibrary.locked($0) }
+                    if !pool.isEmpty {
+                        let s = pool[Int(Date().timeIntervalSince1970 / 86_400) % pool.count]
+                        Button { open = s } label: {
+                            GlassCard(warm: true) {
+                                HStack(spacing: 12) {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        T("Tonight's story").font(.hs(11, .semibold)).foregroundStyle(HS.gold)
+                                        T(s.title).font(.hs(17, .semibold)).foregroundStyle(HS.text)
+                                        T(s.subtitle).font(.hs(12)).foregroundStyle(HS.textMuted).lineLimit(2)
+                                        D(tr(s.minutesLabel) + " · " + tr("read by Grace")).font(.hs(11)).foregroundStyle(HS.textSubtle)
+                                    }
+                                    Spacer(minLength: 6)
+                                    GoldPlayBadge(size: 38)
+                                }
+                            }
+                        }.buttonStyle(.plain).padding(.horizontal, 20).padding(.top, 12)
+                    }
+
+                    // One kind at a time, so the list stays short and clear.
+                    Picker("", selection: $kind) {
+                        T("Bible stories").tag("story"); T("Night prayers").tag("night"); T("Kids").tag("kids")
+                    }
+                    .pickerStyle(.segmented).padding(.horizontal, 20).padding(.top, 16)
+                    switch kind {
+                    case "night": section("Night prayers", "night")
+                    case "kids": section("Kids' Bible stories", "kids")
+                    default: section("Bible sleep stories", "story")
+                    }
                 }
                 .padding(.bottom, 24)
             }

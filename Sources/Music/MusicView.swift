@@ -124,6 +124,8 @@ struct MusicView: View {
     @ObservedObject private var player = MusicPlayer.shared
     @ObservedObject private var mine = MyMusicStore.shared
     @State var tab = 0
+    /// One kind only (the Gospel songs, Hymns or Your music screen), with no tabs to the others.
+    var only = false
     @State private var need: MusicNeed?
     @State private var importing = false
     @State private var note = ""
@@ -136,14 +138,20 @@ struct MusicView: View {
             HSBackground()
             VStack(spacing: 0) {
                 if player.active { PlayerCard().padding(.horizontal, 16).padding(.bottom, 8) }
-                Picker("", selection: $tab) {
-                    T("Gospel").tag(0)
-                    T("Hymns").tag(1)
-                    D(tr("Mine") + " (\(mine.tracks.count))").tag(2)
-                    T("Library").tag(3)
+                if !only {
+                    Picker("", selection: $tab) {
+                        T("Gospel").tag(0)
+                        T("Hymns").tag(1)
+                        D(tr("Mine") + " (\(mine.tracks.count))").tag(2)
+                        T("Library").tag(3)
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 16).padding(.bottom, 8)
+                } else if tab == 0 || tab == 3, !libMusic.isEmpty {
+                    // Both are gospel songs: the ones built in, and the new ones added on the server.
+                    Picker("", selection: $tab) { T("Songs").tag(0); T("New songs").tag(3) }
+                        .pickerStyle(.segmented).padding(.horizontal, 16).padding(.bottom, 8)
                 }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 16).padding(.bottom, 8)
                 List {
                     switch tab {
                     case 0: gospel
@@ -156,7 +164,12 @@ struct MusicView: View {
                 .listStyle(.plain)
             }
         }
-        .navigationTitle(tr("🎶 Christian music"))
+        .navigationTitle(tr(!only ? "🎶 Christian music" : tab == 1 ? "🎼 Hymns" : tab == 2 ? "🎧 Your music" : "🎶 Gospel songs"))
+        .toolbar {
+            if only && (tab == 0 || tab == 3) {
+                ToolbarItem(placement: .topBarTrailing) { NavigationLink { MusicView(tab: 2, only: true) } label: { T("Your music") } }
+            }
+        }
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $importing, allowedContentTypes: [.audio], allowsMultipleSelection: true) { result in
             if case .success(let urls) = result {

@@ -191,7 +191,7 @@ struct FitnessView: View {
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showManual) { ManualWalkSheet { model.logWalk(minutes: $0) } }
             .sheet(isPresented: $showGoal) { StepGoalSheet() }
-            .navigationDestination(isPresented: $music) { MusicView(tab: 0) }
+            .navigationDestination(isPresented: $music) { MusicView(tab: 0, only: true) }
             .task { await model.refresh(); await WearableModel.shared.refresh() }
         }
     }
@@ -373,7 +373,7 @@ struct FitnessView: View {
                 ToolItem(symbol: "bolt", color: HS.peach, title: "Body energy", sub: "How ready your body is today",
                          destination: AnyView(Gated(feature: .bodyEnergy) { BodyEnergyView() })),
                 ToolItem(symbol: "target", color: HS.body, title: "Step goal", sub: "\(goal.formatted()) steps a day", action: { showGoal = true }),
-                ToolItem(symbol: "music.note", color: HS.peach, title: "Walking music", sub: "Gospel songs to walk with", destination: AnyView(MusicView(tab: 0))),
+                ToolItem(symbol: "music.note", color: HS.peach, title: "Walking music", sub: "Gospel songs to walk with", destination: AnyView(MusicView(tab: 0, only: true))),
             ])
         }
     }
