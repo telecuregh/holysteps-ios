@@ -73,7 +73,7 @@ struct FaithView: View {
         let verse = AppContent.verseOfTheDay()
         GlassCard {
             VStack(alignment: .leading, spacing: 0) {
-                D("\"\(verse.shown)\"").font(.accent(16)).lineSpacing(10).foregroundStyle(HS.text)
+                D("\"\(verse.shown)\"").font(.hs(16)).lineSpacing(10).foregroundStyle(HS.text)
                 Spacer().frame(height: 12)
                 HStack {
                     D("— " + tr(verse.ref)).font(.hs(13, .semibold)).foregroundStyle(HS.peach)

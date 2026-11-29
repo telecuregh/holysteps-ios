@@ -96,7 +96,7 @@ struct FastingView: View {
                         if fast.start == nil {
                             T("Fast and pray").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                             T("\"When you fast… your Father, who sees what is done in secret, will reward you.\" — Matthew 6:17-18")
-                                .font(.hs(12)).italic().foregroundStyle(HS.textMuted)
+                                .font(.hs(12)).foregroundStyle(HS.textMuted)
                             HStack(spacing: 10) {
                                 ForEach([12, 16, 24], id: \.self) { h in
                                     Button { fast.begin(h); now = Date() } label: {

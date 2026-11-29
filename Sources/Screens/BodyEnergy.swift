@@ -370,7 +370,7 @@ struct BodyEnergyView: View {
         let verse = BodyEnergy.pick(BodyEnergy.verses, h)
         GlassCard {
             VStack(alignment: .leading, spacing: 6) {
-                D(verse.1).font(.accent(16)).foregroundStyle(HS.italic)
+                D(verse.1).font(.hs(16)).foregroundStyle(HS.italic)
                 D("— " + verse.0 + " (KJV)").font(.hs(12)).foregroundStyle(HS.textMuted)
                 D("🙏 " + tr(BodyEnergy.pick(BodyEnergy.prayers, h / 7))).font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 4)
             }

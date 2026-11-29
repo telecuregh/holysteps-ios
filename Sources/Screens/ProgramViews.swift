@@ -183,7 +183,7 @@ struct ProgramDetailView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                T(info.line).font(.accent(16)).foregroundStyle(HS.italic)
+                T(info.line).font(.hs(16)).foregroundStyle(HS.italic)
                 VStack(alignment: .leading, spacing: 3) {
                     T("🙏 Prayer for this week").font(.hs(13, .semibold)).foregroundStyle(HS.text)
                     T(week.prayer).font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)

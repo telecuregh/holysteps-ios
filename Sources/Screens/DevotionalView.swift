@@ -125,7 +125,7 @@ struct DevotionalView: View {
                         GlassCard {
                             VStack(alignment: .leading, spacing: 12) {
                                 T(day.title).font(.hs(20, .semibold)).foregroundStyle(HS.text)
-                                D("\"" + tr(day.scripture) + "\"").font(.accent(16)).lineSpacing(10).foregroundStyle(HS.peach)
+                                D("\"" + tr(day.scripture) + "\"").font(.hs(16)).lineSpacing(10).foregroundStyle(HS.peach)
                                 D("— " + tr(day.reference)).font(.hs(13, .medium)).foregroundStyle(HS.textMuted)
                                 ShareLink(item: VerseShare.text(tr(day.scripture), tr(day.reference))) {
                                     T("Share ↗").font(.hs(13))

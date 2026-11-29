@@ -43,7 +43,7 @@ struct DailyCoachCard: View {
                 if let d = plan.devotional {
                     Divider().overlay(HS.gold.opacity(0.25))
                     T(d.theme.uppercased()).font(.hs(10, .semibold)).tracking(1.2).foregroundStyle(HS.textMuted)
-                    D("“\(d.verse)”").font(.accent(16)).foregroundStyle(HS.text)
+                    D("“\(d.verse)”").font(.hs(16)).foregroundStyle(HS.text)
                     D("— \(d.reference)").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
                     T(d.reflection).font(.hs(12)).foregroundStyle(HS.textSecondary)
                 }

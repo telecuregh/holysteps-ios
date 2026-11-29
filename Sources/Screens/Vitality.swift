@@ -427,7 +427,7 @@ struct VitalityView: View {
                         if !w.reference.isEmpty { D(tr("— based on") + " " + w.reference).font(.hs(12)).foregroundStyle(HS.textMuted) }
                     } else {
                         // Scripture is shown exactly as written (WEB), in quotation marks.
-                        D("“\(w.verse)”").font(.accent(15)).foregroundStyle(HS.text)
+                        D("“\(w.verse)”").font(.hs(15)).foregroundStyle(HS.text)
                         D("— \(w.reference) (WEB)").font(.hs(12)).foregroundStyle(HS.textMuted)
                     }
                     T(w.reflection).font(.hs(13)).foregroundStyle(HS.textSecondary)

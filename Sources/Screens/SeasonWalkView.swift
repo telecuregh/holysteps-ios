@@ -148,7 +148,7 @@ struct SeasonWalkView: View {
                     D(tr("Day \(n) of \(walk.dayCount)")).font(.hs(12, .bold)).foregroundStyle(HS.gold)
                     D(tr(d.title)).font(.hs(20, .bold)).foregroundStyle(HS.text)
                     VStack(alignment: .leading, spacing: 4) {
-                        D(d.verse).font(.hs(15)).italic().foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
+                        D(d.verse).font(.hs(15)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
                         D("— " + d.reference + " (KJV)").font(.hs(12, .semibold)).foregroundStyle(HS.textMuted)
                     }
                     D(tr(d.reflection)).font(.hs(14)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)

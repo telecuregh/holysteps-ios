@@ -258,7 +258,7 @@ struct PostpartumView: View {
             GlassCard {
                 VStack(alignment: .leading, spacing: 6) {
                     if let v = c.VERSES[role.rawValue] {
-                        D("“" + v[0] + "”").font(.accent(14)).foregroundStyle(HS.text)
+                        D("“" + v[0] + "”").font(.hs(14)).foregroundStyle(HS.text)
                         D("— " + v[1]).font(.hs(12)).foregroundStyle(HS.textMuted)
                     }
                     D("“" + c.COMFORT[0] + "”").font(.accent(13)).foregroundStyle(HS.textSecondary).padding(.top, 4)

@@ -515,7 +515,7 @@ struct HomeView: View {
         return GlassCard {
             VStack(alignment: .leading, spacing: 10) {
                 T("TODAY'S VERSE").font(.hs(11, .semibold)).tracking(1.4).foregroundStyle(HS.peach)
-                D("“\(v.shown)”").font(.accent(19)).foregroundStyle(HS.text).lineSpacing(5)
+                D("“\(v.shown)”").font(.hs(19)).foregroundStyle(HS.text).lineSpacing(5)
                 HStack(spacing: 14) {
                     D("— \(tr(v.ref))").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
                     Spacer(minLength: 4)

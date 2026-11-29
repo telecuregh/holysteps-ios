@@ -367,7 +367,7 @@ struct MensGriefView: View {
                             ForEach(["\"The Lord is close to the brokenhearted.\" — Psalm 34:18",
                                      "\"He heals the brokenhearted and binds up their wounds.\" — Psalm 147:3",
                                      "\"Jesus wept.\" — John 11:35"], id: \.self) {
-                                T($0).italic().font(.hs(13)).foregroundStyle(HS.text)
+                                T($0).font(.hs(13)).foregroundStyle(HS.text)
                             }
                         }
                         .padding(14).background(RoundedRectangle(cornerRadius: 14).fill(HS.faith.opacity(0.08)))
@@ -577,7 +577,7 @@ struct MensBrotherhoodView: View {
                     }
                     if account.runningPlans.contains(.faith) {
                         T("\"As iron sharpens iron, so one person sharpens another.\" — Proverbs 27:17")
-                            .italic().font(.hs(14)).foregroundStyle(HS.faith)
+                            .font(.hs(14)).foregroundStyle(HS.faith)
                             .padding(14).frame(maxWidth: .infinity)
                             .background(RoundedRectangle(cornerRadius: 14).fill(HS.faith.opacity(0.08)))
                     }
@@ -621,7 +621,7 @@ struct MensPurposeView: View {
                     }
                     if account.runningPlans.contains(.faith) {
                         T("\"For we are God's handiwork, created in Christ Jesus to do good works, which God prepared in advance for us to do.\" — Ephesians 2:10")
-                            .italic().font(.hs(13)).foregroundStyle(HS.faith)
+                            .font(.hs(13)).foregroundStyle(HS.faith)
                             .padding(14).background(RoundedRectangle(cornerRadius: 14).fill(HS.faith.opacity(0.08)))
                     }
                 }
@@ -825,7 +825,7 @@ struct MensAccountabilityView: View {
                         }
                     }
                     .padding(16).background(RoundedRectangle(cornerRadius: 16).fill(HS.faith.opacity(0.08)))
-                    T("\"As iron sharpens iron, so one person sharpens another.\" — Proverbs 27:17").italic().font(.hs(13)).foregroundStyle(HS.faith)
+                    T("\"As iron sharpens iron, so one person sharpens another.\" — Proverbs 27:17").font(.hs(13)).foregroundStyle(HS.faith)
                     ShareLink(item: questions.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n"),
                               subject: Text("Accountability questions")) {
                         T("Share questions with your partner").font(.hs(15, .semibold)).foregroundStyle(HS.onGold)
