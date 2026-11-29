@@ -63,6 +63,8 @@ struct FaithView: View {
     // MARK: Today
 
     @ViewBuilder private var today: some View {
+        TodayStepCard(image: $image)
+        Spacer().frame(height: 12)
         FriendStreakCard()
         Spacer().frame(height: 12)
         QuizRow()
