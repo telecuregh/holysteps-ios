@@ -38,7 +38,7 @@ struct HolyStepsApp: App {
                 .preferredColorScheme(appearance.mode.isLight ? .light : .dark)
                 .task { await AccountStore.shared.start(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store) }
                 .task { await updates.run() }
-                .task { await VoicePace.sync() }
+                .task { await VoicePace.sync(); await PlanOverrides.sync() }
                 // A version too old to keep working asks to update before anything else; a newer one is just offered.
                 .overlay { if updates.required { UpdateRequiredView().environmentObject(i18n) } }
                 .alert(tr("A new version is ready"), isPresented: Binding(get: { updates.offered != nil && !updates.required }, set: { if !$0 { updates.later() } })) {

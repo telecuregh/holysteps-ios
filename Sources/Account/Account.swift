@@ -122,6 +122,10 @@ enum Feature: String {
         }
     }
     var needsAll: Bool { self == .habitTemplates || self == .church || self == .freedomShield }
+    /// The name the server and Android use for this feature ("bibleAudio" is "BIBLE_AUDIO").
+    var serverKey: String {
+        rawValue.reduce(into: "") { out, ch in if ch.isUppercase { out.append("_") }; out.append(contentsOf: ch.uppercased()) }
+    }
     /// Free for everyone, like the big Bible apps: the whole Bible to read and hear, with highlights and notes.
     var freeLikeBibleApps: Bool { self == .bibleAudio || self == .bibleNotes }
     /// Android's paywall reason line for this feature.
@@ -229,7 +233,10 @@ final class AccountStore: ObservableObject {
 
     func canUse(_ f: Feature) -> Bool {
         guard configured else { return true }          // no Firebase file: a development build, everything open
-        if f.freeLikeBibleApps { return true }
+        // The admin console's "Free or paid" choices (PlanOverrides) come before the app's own rules.
+        let key = f.serverKey
+        if PlanOverrides.free.contains(key) { return true }
+        if f.freeLikeBibleApps && !PlanOverrides.paid.contains(key) { return true }
         guard let doc else { return false }
         if doc.runningTier(now: now) >= f.minTier { return true }
         let running = doc.running(now: now)
@@ -489,5 +496,25 @@ final class StorePrices: ObservableObject {
               let (data, _) = try? await URLSession.shared.data(from: url) else { return }
         struct Wrap: Decodable { let plans: [StoreItem] }
         if let w = try? JSONDecoder().decode(Wrap.self, from: data), !w.plans.isEmpty { items = w.plans }
+    }
+}
+
+
+/// What the admin console has changed without a new release ("Free or paid"): features made free for everyone, and
+/// features put behind their plan. The saved copy is used at once; the server's answer replaces it in the background.
+enum PlanOverrides {
+    private static let freeKey = "planOverridesFree", paidKey = "planOverridesPaid"
+    static var free: Set<String> { Set(UserDefaults.standard.stringArray(forKey: freeKey) ?? []) }
+    static var paid: Set<String> { Set(UserDefaults.standard.stringArray(forKey: paidKey) ?? []) }
+
+    static func sync() async {
+        guard let url = URL(string: "https://holysteps.org/api/holysteps/app-config"),
+              let (d, _) = try? await URLSession.shared.data(from: url),
+              let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+              let access = j["access"] as? [String: Any] else { return }
+        let free = (access["free"] as? [String] ?? []).filter { $0.count < 40 }
+        let paid = (access["paid"] as? [String] ?? []).filter { $0.count < 40 && !free.contains($0) }
+        UserDefaults.standard.set(free, forKey: freeKey)
+        UserDefaults.standard.set(paid, forKey: paidKey)
     }
 }
