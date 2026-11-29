@@ -269,6 +269,9 @@ struct FaithView: View {
                      destination: AnyView(VerseMemoryView())),
             ToolItem(symbol: "highlighter", color: HS.body, title: "Highlights and notes", sub: "\(bible.highlights.count) saved",
                      destination: AnyView(HighlightsView())),
+            // Kept apart from the 66 books, each with a note on who reads it as scripture.
+            ToolItem(symbol: "books.vertical", color: HS.faith, title: "Other ancient writings", sub: "1 Enoch and the Apocrypha, kept apart from the Bible", badge: "New",
+                     destination: AnyView(AncientWritingsView())),
         ])
         Spacer().frame(height: 12)
         ProgramsEntryCard().padding(.horizontal, 20)

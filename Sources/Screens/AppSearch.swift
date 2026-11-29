@@ -13,6 +13,7 @@ struct AppFeature: Identifiable {
         let cycle = gender == "male" ? "Men" : UserDefaults.standard.string(forKey: "lifeStage") == "POSTMENOPAUSE" ? "Vitality" : "Women"
         var list: [AppFeature] = [
             AppFeature(title: "Read the Bible", symbol: "book", words: "bible scripture chapter verse translation read", target: .view { AnyView(BibleReaderView()) }),
+            AppFeature(title: "Other ancient writings", symbol: "books.vertical", words: "enoch apocrypha tobit judith maccabees sirach wisdom baruch esdras", target: .view { AnyView(AncientWritingsView()) }),
             AppFeature(title: "Highlights and notes", symbol: "highlighter", words: "highlight note bookmark", target: .view { AnyView(HighlightsView()) }),
             AppFeature(title: "Bible Reading Plan", symbol: "calendar", words: "plan year reading", target: .view { AnyView(BiblePlanView()) }),
             AppFeature(title: "Devotional Plans", symbol: "book.closed", words: "devotional devotion plan", target: .view { AnyView(DevotionalView()) }),
