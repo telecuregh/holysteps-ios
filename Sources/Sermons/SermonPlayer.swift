@@ -231,7 +231,8 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
     }
 
     private func run(_ s: Sermon, keepPack: Bool = false) async {
-        if let url = take(s), await runRecording(s, url) { return }
+        // A recording uploaded in the admin console in place of this one plays first.
+        if let url = VoiceReplacements.url(for: s.id) ?? take(s), await runRecording(s, url) { return }
         if Task.isCancelled { return }
         if !(keepPack && pack != nil) && !I18n.shared.spanish {
             // The preacher's recordings are in English; in Spanish the phone reads the translated words.

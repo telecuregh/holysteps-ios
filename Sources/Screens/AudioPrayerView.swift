@@ -299,6 +299,9 @@ final class GraceSessionReader: ObservableObject {
     private var index = 0
     private var packId = ""
     private var task: Task<Void, Never>?
+    /// The admin console's recording of this session, when one replaces Grace's lines.
+    private var recording: AVPlayer?
+    private var endObserver: NSObjectProtocol?
 
     private static let sentenceEnd = try! NSRegularExpression(pattern: #"(?<=[.!?\u2026\u201D"])\s+(?=[A-Z\u201C"(])"#)
 
@@ -333,6 +336,15 @@ final class GraceSessionReader: ObservableObject {
         items = Self.items(script); index = 0; packId = "j_" + id
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [])
         try? AVAudioSession.sharedInstance().setActive(true)
+        if let url = VoiceReplacements.url(for: id) {
+            let player = AVPlayer(url: url)
+            recording = player
+            endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: player.currentItem, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.didFinish = true }
+            }
+            player.play()
+            return
+        }
         run()
     }
 
@@ -359,7 +371,14 @@ final class GraceSessionReader: ObservableObject {
     }
 
     /// Pausing stops the current line; resuming starts that line again.
-    func pause() { task?.cancel(); task = nil; GraceVoice.stop() }
-    func resume() { if task == nil, index < items.count { run() } }
-    func stop() { task?.cancel(); task = nil; GraceVoice.stop(); index = 0 }
+    func pause() { recording?.pause(); task?.cancel(); task = nil; GraceVoice.stop() }
+    func resume() {
+        if let r = recording { r.play(); return }
+        if task == nil, index < items.count { run() }
+    }
+    func stop() {
+        recording?.pause(); recording = nil
+        if let o = endObserver { NotificationCenter.default.removeObserver(o); endObserver = nil }
+        task?.cancel(); task = nil; GraceVoice.stop(); index = 0
+    }
 }

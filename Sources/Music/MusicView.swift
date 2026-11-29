@@ -78,6 +78,46 @@ enum ContentLibrary {
     }
 }
 
+/// Recordings uploaded in the admin console that stand in for one of the app's narrated items (a prayer, a sleep or
+/// kids' story, a night prayer, a mental-health session or talk, women's care). The server lists them as content type
+/// "voice", each naming the session it replaces; the players then play that file instead of Grace's lines. Access stays
+/// the original's: a premium item comes without a link for an account without a plan, so it plays as before.
+@MainActor
+enum VoiceReplacements {
+    private static let saved = "voiceReplacements"
+    private static var urls: [String: URL] = load()
+    private static var refreshedAt = Date.distantPast
+
+    private static func load() -> [String: URL] {
+        (UserDefaults.standard.dictionary(forKey: saved) as? [String: String] ?? [:]).compactMapValues { URL(string: $0) }
+    }
+
+    /// The console's recording for this session id, if there is one in the app's language.
+    static func url(for id: String) -> URL? {
+        if Date().timeIntervalSince(refreshedAt) > 600 { Task { await refresh() } }
+        return urls[id]
+    }
+
+    static func refresh() async {
+        refreshedAt = Date()
+        guard let u = URL(string: ContentLibrary.base + "voice") else { return }
+        var req = URLRequest(url: u)
+        await HolyStepsSignIn.authorize(&req)
+        guard let r = try? await URLSession.shared.data(for: req), (r.1 as? HTTPURLResponse)?.statusCode == 200,
+              let o = try? JSONSerialization.jsonObject(with: r.0) as? [String: Any], let items = o["items"] as? [[String: Any]] else { return }
+        let lang = I18n.shared.spanish ? "es" : "en"
+        var next: [String: String] = [:]
+        for i in items {
+            guard let target = i["replaces"] as? String, !target.isEmpty,
+                  let audio = i["audio"] as? String, !audio.isEmpty,
+                  ((i["lang"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "en") == lang else { continue }
+            next[target] = audio
+        }
+        UserDefaults.standard.set(next, forKey: saved)
+        urls = next.compactMapValues { URL(string: $0) }
+    }
+}
+
 // MARK: - Screen
 
 struct MusicView: View {
