@@ -147,6 +147,14 @@ struct BackupView: View {
     @State private var message = ""
     @State private var confirmOff = false
     @State private var restored = false
+    @State private var recState = Recovery.state
+    @State private var recEmail = ""
+    @State private var recPin = ""
+    @State private var enrollEmail = false
+    @State private var enrollCode = false
+    @State private var confirmRecOff = false
+    @State private var emailRestore = false
+    @State private var emailRestoreCode = false
 
     var body: some View {
         ZStack {
@@ -154,7 +162,7 @@ struct BackupView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     T("🔐 Encrypted backup").font(.hs(24)).foregroundStyle(HS.text)
-                    T("Your prayers, journal, cycle dates, highlights and settings, sealed on this iPhone with a recovery code only you hold. Our server keeps unreadable bytes; without the code nobody, including us, can open them. Skin journal photos and your sign-in aren't included.")
+                    T("Your prayers, journal, cycle dates, highlights and settings, sealed on this iPhone with a recovery code only you hold. Our server keeps unreadable bytes; without the code nobody, including us, can open them — unless you turn on email recovery below. Skin journal photos and your sign-in aren't included.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
                     if let c = code {
                         GlassCard {
@@ -173,6 +181,7 @@ struct BackupView: View {
                                 }
                             }
                         }
+                        recoveryCard
                     } else {
                         GoldButton(title: "Turn on backup") {
                             let c = Backup.newCode(); Backup.code = c; code = c
@@ -180,6 +189,7 @@ struct BackupView: View {
                         }
                     }
                     Button(tr("Restore from a recovery code")) { restoring = true }.buttonStyle(.bordered)
+                    Button(tr("Forgot your code? Use email recovery")) { recEmail = ""; emailRestore = true }.buttonStyle(.bordered)
                     if !message.isEmpty { D(message).font(.hs(13)).foregroundStyle(HS.textSecondary) }
                     T("HolySteps backs up once a day when you leave the app, if backup is on.").font(.hs(11)).foregroundStyle(HS.textMuted)
                 }.padding(20)
@@ -195,6 +205,52 @@ struct BackupView: View {
             Button(tr("Cancel"), role: .cancel) {}
         } message: { T("The backup on our server is deleted, and your recovery code stops working.") }
         .alert(tr("Restored"), isPresented: $restored) { Button(tr("OK")) {} } message: { T("Close HolySteps and open it again to see everything.") }
+        .alert(tr("Email recovery"), isPresented: $enrollEmail) {
+            TextField("Email", text: $recEmail).textInputAutocapitalization(.never).keyboardType(.emailAddress).autocorrectionDisabled()
+            Button(tr("Send code")) { let e = recEmail.trimmingCharacters(in: .whitespaces); run { if let err = await Recovery.enroll(e) { message = tr(err) } else { enrollCode = true } } }
+            Button(tr("Cancel"), role: .cancel) {}
+        } message: { T("Enter an email you'll keep. We'll send a code to confirm it's yours.") }
+        .alert(tr("Enter the code"), isPresented: $enrollCode) {
+            TextField("6-digit code", text: $recPin).keyboardType(.numberPad)
+            Button(tr("Confirm")) { let e = recEmail.trimmingCharacters(in: .whitespaces); let p = recPin; recPin = ""; run { if let err = await Recovery.verify(e, p) { message = tr(err) } else { recState = Recovery.state; message = tr("Email recovery is on.") } } }
+            Button(tr("Cancel"), role: .cancel) { recPin = "" }
+        } message: { T("Enter the 6-digit code we emailed you.") }
+        .alert(tr("Turn off email recovery?"), isPresented: $confirmRecOff) {
+            Button(tr("Turn off"), role: .destructive) { let e = recEmail; run { if let err = await Recovery.disable(e) { message = tr(err) } else { recState = Recovery.state; message = tr("Email recovery is off.") } } }
+            Button(tr("Cancel"), role: .cancel) {}
+        } message: { T("HolySteps deletes the copy it could open. Your backup still works with your recovery code — but if you lose that code, no one can restore it.") }
+        .alert(tr("Restore with email"), isPresented: $emailRestore) {
+            TextField("Email", text: $recEmail).textInputAutocapitalization(.never).keyboardType(.emailAddress).autocorrectionDisabled()
+            Button(tr("Send code")) { let e = recEmail.trimmingCharacters(in: .whitespaces); run { if let err = await Recovery.requestCode(e) { message = tr(err) } else { emailRestoreCode = true } } }
+            Button(tr("Cancel"), role: .cancel) {}
+        } message: { T("Enter the email you set up for recovery. We'll send a one-time code.") }
+        .alert(tr("Enter the code"), isPresented: $emailRestoreCode) {
+            TextField("6-digit code", text: $recPin).keyboardType(.numberPad)
+            Button(tr("Restore"), role: .destructive) { let e = recEmail.trimmingCharacters(in: .whitespaces); let p = recPin; recPin = ""; run {
+                let out = await Recovery.redeem(e, p)
+                if let rc = out.code { if let e2 = await Backup.restore(rc) { message = tr(e2) } else { code = Backup.code; restored = true } }
+                else { message = tr(out.error ?? "That email and code don't match.") }
+            } }
+            Button(tr("Cancel"), role: .cancel) { recPin = "" }
+        } message: { T("Enter the 6-digit code we emailed you. If this email isn't set up for recovery, no code will arrive.") }
+    }
+
+    @ViewBuilder private var recoveryCard: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 8) {
+                if recState.on {
+                    T("Email recovery is on").font(.hs(14, .bold)).foregroundStyle(HS.text)
+                    D(tr("If you lose this iPhone and your code, enter \(recState.email ?? "") on a new iPhone and we'll help you restore.")).font(.hs(12)).foregroundStyle(HS.textSecondary)
+                    T("Turning this on means HolySteps can open your backup. That's how we can restore it for you.").font(.hs(11)).foregroundStyle(HS.textMuted)
+                    Button(tr("Turn off email recovery"), role: .destructive) { recEmail = recState.email ?? ""; confirmRecOff = true }.buttonStyle(.bordered)
+                } else {
+                    T("Can't remember a code? Let us help").font(.hs(14, .bold)).foregroundStyle(HS.text)
+                    T("Give us an email and we can restore your backup for you if you ever lose your phone and your code. This is the one case where HolySteps can open your backup. Leave it off to keep the strongest privacy — then only your recovery code can ever open it.")
+                        .font(.hs(12)).foregroundStyle(HS.textSecondary)
+                    GoldButton(title: "Set up email recovery") { recEmail = ""; enrollEmail = true }
+                }
+            }
+        }
     }
 
     private func run(_ f: @escaping () async -> Void) { busy = true; Task { await f(); busy = false } }
