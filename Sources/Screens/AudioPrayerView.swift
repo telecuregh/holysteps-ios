@@ -1,5 +1,6 @@
 import SwiftUI
 import AVFoundation
+import UserNotifications
 
 // MARK: - Data
 
@@ -24,6 +25,126 @@ let audioPrayerSessions: [AudioPrayerSession] = {
     return items.map { AudioPrayerSession(id: $0.id, title: $0.title, durationSeconds: $0.durationSeconds, category: $0.category, script: $0.script) }
 }()
 
+// MARK: - Chosen for you (Android's ListenPlanner)
+
+/// Listen, chosen for the person instead of browsed: one session for this part of the day (rotating daily, never one
+/// heard lately), one for how they feel, and a daily rhythm that arrives by itself at the time they picked, moving
+/// toward when they really listen (once there are 4 days to learn from, within 90 minutes of their time).
+enum ListenPlanner {
+    enum Slot: String, CaseIterable {
+        case morning = "Morning", midday = "Midday", evening = "Evening"
+        var label: String { switch self { case .morning: "Morning prayer"; case .midday: "Midday reset"; case .evening: "Evening wind-down" } }
+        var emoji: String { switch self { case .morning: "☀️"; case .midday: "🌤️"; case .evening: "🌙" } }
+        var defaultMinute: Int { switch self { case .morning: 7 * 60; case .midday: 12 * 60 + 30; case .evening: 20 * 60 + 30 } }
+        var range: ClosedRange<Int> { switch self { case .morning: 300...660; case .midday: 660...1020; case .evening: 1020...1410 } }
+        var notifyTitle: String { switch self { case .morning: "Your morning prayer is ready"; case .midday: "Time for a midday reset"; case .evening: "Your evening wind-down is ready" } }
+        static func now(_ date: Date = Date()) -> Slot {
+            switch Calendar.current.component(.hour, from: date) { case 5...10: .morning; case 11...16: .midday; default: .evening }
+        }
+    }
+    /// Feelings someone can name; each starts one fitting session (category in sanctuary.json).
+    static let feelings: [(category: String, label: String, emoji: String)] = [
+        ("Crisis", "Anxious", "🫂"), ("Strength", "Need strength", "🛡️"), ("Relationships", "Hurting in a relationship", "💞"),
+    ]
+    private static let d = UserDefaults.standard
+
+    static func isOn(_ s: Slot) -> Bool { d.bool(forKey: "listen.on.\(s.rawValue)") }
+    static func minute(_ s: Slot) -> Int { d.object(forKey: "listen.min.\(s.rawValue)") as? Int ?? s.defaultMinute }
+    static func set(_ s: Slot, on: Bool, minute: Int) {
+        d.set(on, forKey: "listen.on.\(s.rawValue)")
+        d.set(min(max(minute, s.range.lowerBound), s.range.upperBound), forKey: "listen.min.\(s.rawValue)")
+        if on { UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in } }
+        schedule()
+    }
+
+    private static var recent: [String] { d.stringArray(forKey: "listen.recent") ?? [] }
+
+    /// Called when a session starts: it isn't picked again soon, and the time teaches the reminder.
+    static func heard(_ session: AudioPrayerSession, at date: Date = Date()) {
+        d.set(Array((recent.filter { $0 != session.id } + [session.id]).suffix(40)), forKey: "listen.recent")
+        if let slot = Slot(rawValue: session.category) {
+            let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+            let entry = "\(AppStore.dayKey(date))|\((c.hour ?? 0) * 60 + (c.minute ?? 0))"
+            let k = "listen.times.\(slot.rawValue)"
+            d.set(Array(((d.stringArray(forKey: k) ?? []) + [entry]).suffix(60)), forKey: k)
+            // Already listened today: today's reminder isn't needed.
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["listen.\(slot.rawValue).\(AppStore.dayKey(date))"])
+        }
+    }
+
+    static func choose(_ pool: [AudioPrayerSession], seed: Int) -> AudioPrayerSession? {
+        guard !pool.isEmpty else { return nil }
+        let sorted = pool.sorted { $0.id < $1.id }
+        let skip = Set(recent.suffix(min(12, max(0, sorted.count - 1))))
+        let fresh = sorted.filter { !skip.contains($0.id) }
+        let list = fresh.isEmpty ? sorted : fresh
+        return list[((seed % list.count) + list.count) % list.count]
+    }
+
+    private static func epochDay(_ date: Date) -> Int { Int(floor(date.timeIntervalSince1970 / 86_400)) }
+
+    /// The session for a part of the day: picked once a day, then the same all day.
+    static func pick(_ s: Slot, on date: Date = Date()) -> AudioPrayerSession? {
+        let day = AppStore.dayKey(date), k = "listen.pick.\(s.rawValue)"
+        if let saved = d.string(forKey: k)?.split(separator: "|").map(String.init), saved.count == 2, saved[0] == day,
+           let hit = audioPrayerSessions.first(where: { $0.id == saved[1] }) { return hit }
+        guard let p = choose(audioPrayerSessions.filter { $0.category == s.rawValue }, seed: epochDay(date)) else { return nil }
+        if Calendar.current.isDateInToday(date) { d.set("\(day)|\(p.id)", forKey: k) }
+        return p
+    }
+
+    static func forFeeling(_ category: String) -> AudioPrayerSession? {
+        choose(audioPrayerSessions.filter { $0.category == category }, seed: Int(Date().timeIntervalSince1970 / 60))
+    }
+
+    /// When the reminder comes: just before the median time they start this part of the day's session, within 90 min of their choice.
+    static func reminderMinute(_ s: Slot) -> Int {
+        let chosen = minute(s)
+        let cutoff = AppStore.dayKey(Date().addingTimeInterval(-30 * 86_400))
+        var firsts: [String: Int] = [:]
+        for e in d.stringArray(forKey: "listen.times.\(s.rawValue)") ?? [] {
+            let p = e.split(separator: "|"); guard p.count == 2, let m = Int(p[1]), String(p[0]) >= cutoff, s.range.contains(m) else { continue }
+            firsts[String(p[0])] = min(firsts[String(p[0])] ?? .max, m)
+        }
+        guard firsts.count >= 4 else { return chosen }
+        let v = firsts.values.sorted()[firsts.count / 2] - 5
+        return min(max(v, max(chosen - 90, s.range.lowerBound)), min(chosen + 90, s.range.upperBound))
+    }
+
+    /// A gentle "for you" line when something the person told the app today points to one feeling.
+    static func suggestion() -> (category: String, why: String)? {
+        if let c = CheckInStore.shared.today, c.mood <= 2 || c.peace <= 2 { return ("Crisis", "You checked in feeling low today") }
+        return nil
+    }
+
+    /// The next 7 days of each rhythm the person turned on, each naming that day's session.
+    static func schedule() {
+        let center = UNUserNotificationCenter.current()
+        center.getPendingNotificationRequests { reqs in
+            center.removePendingNotificationRequests(withIdentifiers: reqs.map(\.identifier).filter { $0.hasPrefix("listen.") })
+            DispatchQueue.main.async {
+                let cal = Calendar.current, now = Date()
+                for s in Slot.allCases where isOn(s) {
+                    let m = reminderMinute(s)
+                    for offset in 0..<7 {
+                        guard let day = cal.date(byAdding: .day, value: offset, to: cal.startOfDay(for: now)),
+                              let at = cal.date(byAdding: .minute, value: m, to: day), at > now,
+                              let session = pick(s, on: at) else { continue }
+                        if offset == 0, (d.stringArray(forKey: "listen.times.\(s.rawValue)") ?? []).contains(where: { $0.hasPrefix(AppStore.dayKey(now) + "|") }) { continue }
+                        let content = UNMutableNotificationContent()
+                        content.title = tr(s.notifyTitle)
+                        content.body = "\(tr(session.title)) · \(session.durationLabel)"
+                        content.sound = .default
+                        content.userInfo = ["route": "listen:\(session.id)"]
+                        let dc = cal.dateComponents([.year, .month, .day, .hour, .minute], from: at)
+                        center.add(UNNotificationRequest(identifier: "listen.\(s.rawValue).\(AppStore.dayKey(at))", content: content,
+                                                         trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: false)))
+                    }
+                }
+            }
+        }
+    }
+}
 
 // MARK: - Screen
 
@@ -33,14 +154,10 @@ struct AudioPrayerView: View {
         let raw = UserDefaults.standard.stringArray(forKey: "audioPrayerCompleted") ?? []
         return Set(raw)
     }()
-    @State private var selectedCategory = "All"
+    @State private var plans: [ListenPlanner.Slot: (on: Bool, minute: Int)] = Dictionary(uniqueKeysWithValues: ListenPlanner.Slot.allCases.map { ($0, (ListenPlanner.isOn($0), ListenPlanner.minute($0))) })
+    @State private var editing: ListenPlanner.Slot?
 
-    private let categories = ["All", "Morning", "Midday", "Evening", "Sleep", "Crisis", "Strength", "Relationships"]
-
-    private var filtered: [AudioPrayerSession] {
-        selectedCategory == "All" ? audioPrayerSessions
-            : audioPrayerSessions.filter { $0.category == selectedCategory }
-    }
+    private func open(_ s: AudioPrayerSession) { ListenPlanner.heard(s); activeSession = s }
 
     var body: some View {
         ZStack {
@@ -76,37 +193,102 @@ struct AudioPrayerView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20).padding(.top, 58).padding(.bottom, 16)
 
-                // Category chips
+                // Right now: one session for this part of the day.
+                let slot = ListenPlanner.Slot.now()
+                section("Right now")
+                if let now = ListenPlanner.pick(slot) {
+                    AudioSessionCard(session: now, isCompleted: completed.contains(now.id), onTap: { open(now) }).padding(.horizontal, 20)
+                    D("\(slot.emoji) " + tr("Today's \(slot.label.lowercased()) · a new one each day")).font(.hs(11)).foregroundStyle(HS.textMuted)
+                        .padding(.horizontal, 24).padding(.top, 4)
+                }
+                if let sug = ListenPlanner.suggestion(), let s = ListenPlanner.forFeeling(sug.category) {
+                    D("✨ " + tr(sug.why)).font(.hs(12, .semibold)).foregroundStyle(HS.gold).padding(.horizontal, 24).padding(.top, 12)
+                    AudioSessionCard(session: s, isCompleted: completed.contains(s.id), onTap: { open(s) }).padding(.horizontal, 20).padding(.top, 4)
+                }
+
+                section("How are you feeling?")
+                T("Tap one and the right session starts.").font(.hs(12)).foregroundStyle(HS.textMuted).padding(.horizontal, 20).padding(.bottom, 8)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        ForEach(categories, id: \.self) { cat in
-                            Button(cat) { selectedCategory = cat }
-                                .font(.hs(13, .medium))
-                                .foregroundStyle(selectedCategory == cat ? HS.onGold : HS.textMuted)
-                                .padding(.horizontal, 14).padding(.vertical, 7)
-                                .background(
-                                    Capsule().fill(selectedCategory == cat ? HS.goldButton : HS.cardFill)
-                                )
+                        ForEach(ListenPlanner.feelings, id: \.category) { f in
+                            Button { if let s = ListenPlanner.forFeeling(f.category) { open(s) } } label: {
+                                D("\(f.emoji) " + tr(f.label)).font(.hs(13, .medium)).foregroundStyle(HS.text)
+                                    .padding(.horizontal, 14).padding(.vertical, 7).background(Capsule().fill(HS.cardFill))
+                            }.buttonStyle(.plain)
                         }
-                    }
-                    .padding(.horizontal, 20)
+                    }.padding(.horizontal, 20)
                 }
-                .padding(.bottom, 16)
 
-                // Session cards
-                VStack(spacing: 12) {
-                    ForEach(filtered) { session in
-                        AudioSessionCard(
-                            session: session,
-                            isCompleted: completed.contains(session.id),
-                            onTap: { activeSession = session }
-                        )
+                section("Your daily rhythm")
+                T("Turn on the ones you want. Your session arrives by itself at that time, and moves toward when you usually listen.")
+                    .font(.hs(12)).foregroundStyle(HS.textMuted).padding(.horizontal, 20).padding(.bottom, 8)
+                VStack(spacing: 8) {
+                    ForEach(ListenPlanner.Slot.allCases, id: \.self) { s in
+                        let p = plans[s] ?? (false, s.defaultMinute)
+                        HStack(spacing: 12) {
+                            T(s.emoji).font(.system(size: 22))
+                            VStack(alignment: .leading, spacing: 2) {
+                                T(s.label).font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                                if p.on {
+                                    Button { editing = s } label: { D(tr("Every day at \(clock(p.minute)) · tap to change")).font(.hs(12)).foregroundStyle(HS.textMuted) }.buttonStyle(.plain)
+                                } else { T("Off").font(.hs(12)).foregroundStyle(HS.textMuted) }
+                            }
+                            Spacer()
+                            Toggle("", isOn: Binding(get: { p.on }, set: { on in plans[s] = (on, p.minute); ListenPlanner.set(s, on: on, minute: p.minute) })).labelsHidden()
+                        }
+                        .padding(14).background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
                     }
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 32)
             }
         }
+        .onAppear {
+            if let id = UserDefaults.standard.string(forKey: "listen.autoplay") {
+                UserDefaults.standard.removeObject(forKey: "listen.autoplay")
+                if let s = audioPrayerSessions.first(where: { $0.id == id }) { open(s) }
+            }
+            ListenPlanner.schedule()
+        }
+        .sheet(item: Binding(get: { editing.map { SlotBox(slot: $0) } }, set: { editing = $0?.slot })) { box in
+            TimeSheet(slot: box.slot, minute: plans[box.slot]?.minute ?? box.slot.defaultMinute) { m in
+                plans[box.slot] = (true, m); ListenPlanner.set(box.slot, on: true, minute: m); editing = nil
+            }
+        }
+    }
+
+    private func section(_ title: String) -> some View {
+        T(title).font(.hs(18, .semibold)).foregroundStyle(HS.text).padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 10)
+    }
+
+    private func clock(_ m: Int) -> String {
+        let h = m / 60
+        return String(format: "%d:%02d %@", h % 12 == 0 ? 12 : h % 12, m % 60, h < 12 ? "AM" : "PM")
+    }
+}
+
+private struct SlotBox: Identifiable { let slot: ListenPlanner.Slot; var id: String { slot.rawValue } }
+
+/// Picks the time a daily session arrives.
+private struct TimeSheet: View {
+    let slot: ListenPlanner.Slot
+    @State var date: Date
+    let onSave: (Int) -> Void
+    init(slot: ListenPlanner.Slot, minute: Int, onSave: @escaping (Int) -> Void) {
+        self.slot = slot; self.onSave = onSave
+        _date = State(initialValue: Calendar.current.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: Date()) ?? Date())
+    }
+    var body: some View {
+        VStack(spacing: 16) {
+            T(slot.label).font(.hs(18, .semibold)).foregroundStyle(HS.text).padding(.top, 20)
+            DatePicker("", selection: $date, displayedComponents: .hourAndMinute).datePickerStyle(.wheel).labelsHidden()
+            GoldButton(title: "Save") {
+                let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+                onSave((c.hour ?? 0) * 60 + (c.minute ?? 0))
+            }.padding(.horizontal, 28)
+            Spacer()
+        }
+        .presentationDetents([.medium])
     }
 }
 
