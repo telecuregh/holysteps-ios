@@ -260,7 +260,7 @@ struct MindTalksView: View {
 }
 
 /// The studies and agencies a talk cites, each opening in the browser.
-private struct MindTalkSourcesSheet: View {
+struct MindTalkSourcesSheet: View {
     let talk: Sermon
     var body: some View {
         HSSheet(title: "Sources") {
@@ -283,5 +283,49 @@ private struct MindTalkSourcesSheet: View {
                 .padding(20)
             }
         }
+    }
+}
+
+/// Faith > Bible: the Bible stories Grace reads for hard days, for women and for men (Android: BibleHardDaysScreen).
+struct BibleHardDaysView: View {
+    @EnvironmentObject private var store: AppStore
+    @State private var tab = -1
+    @State private var topic = "All"
+    var body: some View {
+        let t = tab < 0 ? (store.gender == "male" ? 1 : 0) : tab
+        let hub = t == 0 ? "women" : "men"
+        let tint = Color(hex: hub == "men" ? 0x8B5CF6 : 0xF472B6)
+        let cats: [String] = { var seen = Set<String>(); return ["All"] + MindStories.list(hub).map { MindStories.category($0) }.filter { seen.insert($0).inserted } }()
+        ZStack {
+            HSBackground()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        T("📖 Bible stories for hard days").font(.hs(24, .bold)).foregroundStyle(HS.text)
+                        T("Stories from Scripture about what you might be going through, read by Grace.")
+                            .font(.hs(13)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.horizontal, 20).padding(.top, 58).padding(.bottom, 12)
+                    SubTabs(tabs: ["For women", "For men"], selected: Binding(get: { t }, set: { tab = $0; topic = "All" })).padding(.bottom, 10)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(cats, id: \.self) { c in
+                                Button(c) { topic = c }
+                                    .font(.hs(13, .medium))
+                                    .foregroundStyle(topic == c ? .white : HS.textMuted)
+                                    .padding(.horizontal, 14).padding(.vertical, 7)
+                                    .background(Capsule().fill(topic == c ? tint : HS.cardFill))
+                            }
+                        }
+                        .padding(.horizontal, 20)
+                    }
+                    .padding(.bottom, 12)
+                    MindStoriesSection(hub: hub, selectedCat: topic, tint: tint, catEmoji: [:])
+                    Spacer().frame(height: 100)
+                }
+            }
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .hsBackButton()
     }
 }

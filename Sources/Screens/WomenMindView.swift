@@ -277,6 +277,8 @@ struct WomenMindView: View {
     @State private var selectedCat = "All"
     @State private var mindTab = 0
     @State private var showPaywall = false
+    @State private var sourcesFor: Sermon?
+    @EnvironmentObject private var store: AppStore
 
     /// First two sessions of the master list are always free.
     private func isLocked(_ s: WomenMindSession) -> Bool {
@@ -295,6 +297,9 @@ struct WomenMindView: View {
         "Grief":      Color(hex: 0x64748B),
         "Self-Worth": Color(hex: 0xF59E0B),
         "Burnout":    Color(hex: 0xF43F5E),
+        "Depression": Color(hex: 0x6366F1),
+        "Divorce":    Color(hex: 0x94A3B8),
+        "Loneliness": Color(hex: 0x14B8A6),
     ]
     private let catEmoji: [String: String] = [
         "Anxiety":    "🌊",
@@ -323,118 +328,171 @@ struct WomenMindView: View {
         listen = MindStories.session(id: s.id, title: s.title, subtitle: s.blurb, script: s.script, hub: "women")
     }
 
+    // Sessions and talks, as one list. Bible stories live in Faith > Bible ("Bible stories for hard days").
+    private enum Item: Identifiable {
+        case session(WomenMindSession), talk(Sermon)
+        var id: String { switch self { case .session(let s): s.id; case .talk(let t): t.id } }
+        var category: String { switch self { case .session(let s): s.category; case .talk(let t): MindTalks.category(t) } }
+        var title: String { switch self { case .session(let s): s.title; case .talk(let t): t.title } }
+    }
+    private var items: [Item] { womenMindSessions.map { .session($0) } + MindTalks.list("women").map { .talk($0) } }
+    private var topics: [String] {
+        var seen = Set<String>(); return ["All"] + items.map(\.category).filter { seen.insert($0).inserted }
+    }
+    private var recent: [String] { UserDefaults.standard.stringArray(forKey: "womenMindRecent") ?? [] }
+    private func heard(_ id: String) {
+        let list = Array((recent.filter { $0 != id } + [id]).suffix(20))
+        UserDefaults.standard.set(list, forKey: "womenMindRecent")
+    }
+
+    /// One pick for right now, learned from her: new-parent season, the days before her period, or the topic
+    /// she keeps coming back to. Skips what she heard recently. (Android: mindPickFor.)
+    private var pick: (Item, String)? {
+        let all = items; guard !all.isEmpty else { return nil }
+        let byId = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var counts: [String: Int] = [:]
+        recent.compactMap { byId[$0]?.category }.forEach { counts[$0, default: 0] += 1 }
+        let usual = counts.max { $0.value < $1.value }.flatMap { $0.value >= 2 ? $0.key : nil }
+        let (cat, why): (String?, String) = {
+            if !Postpartum.checks.isEmpty { return ("Postpartum", "For the new-parent season") }
+            if Rhythm(store: store).phase == .luteal { return ("PMS/PMDD", "For the days before your period") }
+            if let u = usual { return (u, "Because you often listen to \(u)") }
+            return (nil, "A good place to start")
+        }()
+        let skip = Set(recent.suffix(5))
+        let fresh = all.filter { !skip.contains($0.id) }
+        let m = fresh.first { $0.category == cat } ?? all.first { $0.category == cat } ?? fresh.first ?? all[0]
+        return (m, m.category == cat ? why : "A good place to start")
+    }
+
+    private func start(_ item: Item) {
+        heard(item.id)
+        switch item {
+        case .session(let s): if isLocked(s) { showPaywall = true } else { play(s) }
+        case .talk(let t): if MindTalks.locked(t) { showPaywall = true } else { listen = t }
+        }
+    }
+
     private var listBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                // Header
                 VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 8) {
-                        T("💜").font(.system(size: 28))
-                        T("Women's Mental Health").font(.hs(24, .bold)).foregroundStyle(HS.text)
-                    }
-                    T("Spoken guidance for anxiety, PMS/PMDD, postpartum, grief, burnout, and self-worth.\nMade for what women actually go through.")
+                    T("💜 Women's Mental Health").font(.hs(24, .bold)).foregroundStyle(HS.text)
+                    T("Spoken guidance for anxiety, PMS/PMDD, postpartum, grief, burnout and self-worth. Read by Grace. Private, on your phone.")
                         .font(.hs(13)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20).padding(.top, 58).padding(.bottom, 8)
+                .padding(.horizontal, 20).padding(.top, 58).padding(.bottom, 12)
 
-                // Stats bar
-                HStack(spacing: 20) {
-                    VStack(spacing: 2) {
-                        T("\(played.count)").font(.hs(22, .bold)).foregroundStyle(Color(hex: 0xF472B6))
-                        T("listened").font(.hs(11)).foregroundStyle(HS.textMuted)
-                    }
-                    Rectangle().frame(width: 1, height: 32).foregroundStyle(HS.overlay(0.1))
-                    VStack(spacing: 2) {
-                        T("\(womenMindSessions.count)").font(.hs(22, .bold)).foregroundStyle(HS.text)
-                        T("sessions").font(.hs(11)).foregroundStyle(HS.textMuted)
-                    }
-                    Spacer()
-                    T("Private · On-device").font(.hs(11)).foregroundStyle(HS.textMuted)
-                        .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(Capsule().fill(HS.overlay(0.07)))
-                }
-                .padding(.horizontal, 20).padding(.vertical, 12)
+                SubTabs(tabs: ["Listen", "Check-ins"], selected: $mindTab).padding(.bottom, 10)
 
-                // Sessions and talks are the same topics: one tab. Bible stories get their own.
-                SubTabs(tabs: ["Mental health", "Bible stories"], selected: $mindTab).padding(.bottom, 10)
-                // Category chips
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(cats, id: \.self) { cat in
-                            Button(cat) { selectedCat = cat }
-                                .font(.hs(13, .medium))
-                                .foregroundStyle(selectedCat == cat ? .white : HS.textMuted)
-                                .padding(.horizontal, 14).padding(.vertical, 7)
-                                .background(Capsule().fill(
-                                    selectedCat == cat
-                                        ? (catColors[cat] ?? Color(hex: 0xF472B6))
-                                        : HS.cardFill
-                                ))
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                }
-                .padding(.bottom, 16)
+                if mindTab == 0 { listenTab } else { checkInsTab }
 
-                if mindTab == 0 {
-                MindTalksEntryCard(hub: "women", tint: Color(hex: 0xF472B6))
-
-                // Session list: everyday guidance, no faith content (the Bible stories sit below).
-                VStack(alignment: .leading, spacing: 2) {
-                    T("Sessions and talks, read by Grace").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                    T("Practical guidance with no faith content.").font(.hs(12)).foregroundStyle(HS.textMuted)
-                }
-                .padding(.horizontal, 20).padding(.bottom, 10)
-
-                // Session list
-                VStack(spacing: 10) {
-                    ForEach(Array(filtered.enumerated()), id: \.element.id) { idx, session in
-                        WomenMindCard(
-                            session: session,
-                            isPlayed: played.contains(session.id),
-                            catColor: catColors[session.category] ?? Color(hex: 0xF472B6),
-                            catEmoji: catEmoji[session.category] ?? "💜",
-                            isFeatured: idx == 0 && selectedCat == "All",
-                            isLocked: isLocked(session),
-                            onTap: { if isLocked(session) { showPaywall = true } else { play(session) } }
-                        )
-                    }
-                }
-                .padding(.horizontal, 20).padding(.bottom, 24)
-
-                } else {
-                    MindStoriesSection(hub: "women", selectedCat: selectedCat, tint: Color(hex: 0xF472B6), catEmoji: catEmoji)
-                }
-
-                // Separator
-                Rectangle().frame(height: 1).foregroundStyle(HS.overlay(0.08))
-                    .padding(.horizontal, 20).padding(.vertical, 8)
-
-                // Tools section
-                VStack(alignment: .leading, spacing: 10) {
-                    T("Assessment Tools").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                        .padding(.horizontal, 20)
-                    T("Track how you're doing over time.")
-                        .font(.hs(12)).foregroundStyle(HS.textMuted)
-                        .padding(.horizontal, 20)
-
-                    NavigationLink(destination: CycleMoodTestsView()) {
-                        WomenMindToolRow(emoji: "🌸", title: "Mood & tests", sub: "Daily mood scale and pregnancy-test log", color: Color(hex: 0xF472B6))
-                    }
-                    NavigationLink(destination: SeverityView()) {
-                        WomenMindToolRow(emoji: "📈", title: "Symptom severity", sub: "Rate pain and mood daily — PMS, PMDD, PCOS, endo", color: Color(hex: 0xA78BFA))
-                    }
-                    NavigationLink(destination: PostpartumView()) {
-                        WomenMindToolRow(emoji: "🤱", title: "Postpartum check-in", sub: "EPDS screening and postpartum support", color: Color(hex: 0xF472B6))
-                    }
-                    NavigationLink(destination: HeadacheView()) {
-                        WomenMindToolRow(emoji: "🤕", title: "Headache diary", sub: "Log menstrual migraines and find patterns", color: Color(hex: 0x0EA5E9))
-                    }
-                }
-                .padding(.bottom, 100)
+                T("Not medical advice. If you're in crisis, call or text 988. In an emergency, call 911.")
+                    .font(.hs(11)).foregroundStyle(HS.textMuted).padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 100)
             }
         }
+        .sheet(item: $sourcesFor) { s in MindTalkSourcesSheet(talk: s) }
+    }
+
+    @ViewBuilder private var listenTab: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(topics, id: \.self) { cat in
+                    Button(cat) { selectedCat = cat }
+                        .font(.hs(13, .medium))
+                        .foregroundStyle(selectedCat == cat ? .white : HS.textMuted)
+                        .padding(.horizontal, 14).padding(.vertical, 7)
+                        .background(Capsule().fill(selectedCat == cat ? (catColors[cat] ?? Color(hex: 0xF472B6)) : HS.cardFill))
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+        .padding(.bottom, 12)
+
+        if selectedCat == "All", let p = pick {
+            let m = p.0, why = p.1
+            Button { start(m) } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    T("FOR YOU NOW").font(.hs(11, .bold)).foregroundStyle(Color(hex: 0xF472B6))
+                    T(m.title).font(.hs(18, .bold)).foregroundStyle(HS.text)
+                    T(why).font(.hs(12)).foregroundStyle(HS.textMuted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+                .background(RoundedRectangle(cornerRadius: 18).fill(Color(hex: 0xF472B6).opacity(0.16)))
+                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color(hex: 0xF472B6).opacity(0.4), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 20).padding(.bottom, 12)
+        }
+
+        T("Sessions and talks, read by Grace. Practical, with no faith content; talks list their sources.")
+            .font(.hs(12)).foregroundStyle(HS.textMuted).padding(.horizontal, 20).padding(.bottom, 10)
+
+        VStack(spacing: 10) {
+            ForEach(items.filter { selectedCat == "All" || $0.category == selectedCat }) { item in
+                switch item {
+                case .session(let session):
+                    WomenMindCard(
+                        session: session,
+                        isPlayed: played.contains(session.id),
+                        catColor: catColors[session.category] ?? Color(hex: 0xF472B6),
+                        catEmoji: catEmoji[session.category] ?? "💜",
+                        isFeatured: false,
+                        isLocked: isLocked(session),
+                        onTap: { start(item) }
+                    )
+                case .talk(let t): talkRow(t, item)
+                }
+            }
+        }
+        .padding(.horizontal, 20).padding(.bottom, 16)
+    }
+
+    private func talkRow(_ s: Sermon, _ item: Item) -> some View {
+        let locked = MindTalks.locked(s)
+        let tint = catColors[MindTalks.category(s)] ?? Color(hex: 0xF472B6)
+        return VStack(alignment: .leading, spacing: 8) {
+            Button { start(item) } label: {
+                HStack(spacing: 14) {
+                    T("🎙️").font(.system(size: 24)).frame(width: 48, height: 48).background(Circle().fill(tint.opacity(0.15)))
+                    VStack(alignment: .leading, spacing: 4) {
+                        T(s.title).font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                        T(s.subtitle).font(.hs(12)).foregroundStyle(HS.textMuted).lineLimit(2)
+                        HStack(spacing: 8) {
+                            D(tr(MindStories.minutesLabel(s.script))).font(.hs(11)).foregroundStyle(HS.textMuted)
+                            T(MindTalks.category(s)).font(.hs(11, .medium)).foregroundStyle(tint)
+                                .padding(.horizontal, 8).padding(.vertical, 2).background(Capsule().fill(tint.opacity(0.12)))
+                            if locked { T("Cycle plan").font(.hs(11, .medium)).foregroundStyle(HS.textMuted) }
+                            else if MindTalks.isFree(s) { T("Free").font(.hs(11, .semibold)).foregroundStyle(Color(hex: 0x10B981)) }
+                        }
+                    }
+                    Spacer(minLength: 6)
+                    Image(systemName: locked ? "lock.fill" : "play.circle").font(.system(size: locked ? 18 : 24)).foregroundStyle(locked ? HS.textMuted : tint)
+                }
+            }
+            .buttonStyle(.plain)
+            Button { sourcesFor = s } label: {
+                Label(tr("Sources"), systemImage: "doc.text.magnifyingglass").font(.hs(11, .medium)).foregroundStyle(HS.textMuted)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
+    }
+
+    @ViewBuilder private var checkInsTab: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            T("Private, on your phone. Nothing is shared.").font(.hs(12)).foregroundStyle(HS.textMuted).padding(.horizontal, 20)
+            NavigationLink(destination: MoodCheckView()) {
+                WomenMindToolRow(emoji: "🧠", title: "Mood check-in", sub: "A private 1-minute check, with 988 one tap away", color: Color(hex: 0xA78BFA))
+            }
+            NavigationLink(destination: PostpartumView()) {
+                WomenMindToolRow(emoji: "🤱", title: "Postpartum check-in", sub: "The EPDS screening, tips, and help for you and your partner", color: Color(hex: 0xF472B6))
+            }
+        }
+        .padding(.bottom, 12)
     }
 }
 
