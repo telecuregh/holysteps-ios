@@ -484,7 +484,7 @@ final class GraceSessionReader: ObservableObject {
 
     private static let sentenceEnd = try! NSRegularExpression(pattern: #"(?<=[.!?\u2026\u201D"])\s+(?=[A-Z\u201C"(])"#)
 
-    static func items(_ script: String) -> [Item] {
+    nonisolated static func items(_ script: String) -> [Item] {
         var out: [Item] = []
         for seg in Sermon.parse(script) {
             switch seg {
