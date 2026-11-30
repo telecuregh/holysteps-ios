@@ -73,7 +73,10 @@ actor VoicePacks {
             req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
         let (data, resp) = try await URLSession.shared.data(for: req)
-        guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        // Paid narration refused to an account without a plan, told apart from a real failure (see ensure).
+        if status == 401 || status == 403 { throw URLError(.userAuthenticationRequired) }
+        guard status == 200 else { throw URLError(.badServerResponse) }
         return data
     }
 
@@ -119,14 +122,17 @@ actor VoicePacks {
         let key = "\(voice)/\(packId)"
         if let p = loaded[key] { return p }
         let d = dir(voice)
-        var entry = await loadIndex()?[voice]?[packId]
+        let index = await loadIndex()
+        var entry = index?[voice]?[packId]
         // A recording added since the list was last fetched (new chapters, new sessions): ask the server once more.
         if entry == nil, localPair(voice: voice, packId: packId) == nil, Date().timeIntervalSince(indexAt) > 120 {
             entry = await loadIndex(force: true)?[voice]?[packId]
         }
+        var serverSide = false
         if let e = entry {
             let pack = d.appendingPathComponent(e.file), json = d.appendingPathComponent(e.json)
-            if let p = try? await fetch(voice: voice, packId: packId, entry: e, pack: pack, json: json) {
+            do {
+                let p = try await fetch(voice: voice, packId: packId, entry: e, pack: pack, json: json)
                 loaded[key] = p
                 // Older recordings of this pack are cleared off the phone.
                 for f in (try? FileManager.default.contentsOfDirectory(atPath: d.path)) ?? []
@@ -134,11 +140,21 @@ actor VoicePacks {
                     try? FileManager.default.removeItem(at: d.appendingPathComponent(f))
                 }
                 return p
+            } catch {
+                // No connection, and paid narration refused to an account without a plan, aren't problems with the app.
+                let offline: Set<URLError.Code> = [.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotFindHost,
+                                                   .cannotConnectToHost, .dataNotAllowed, .internationalRoamingOff, .userAuthenticationRequired]
+                if let code = (error as? URLError)?.code { serverSide = !offline.contains(code) } else { serverSide = true }
             }
         }
         if let pair = localPair(voice: voice, packId: packId), let p = try? readPack(voice: voice, packId: packId, pack: pair.0, json: pair.1) {
             loaded[key] = p
             return p
+        }
+        // Nothing to play although the server answered: tell the team (not recorded yet, or the download failed).
+        let indexFresh = Date().timeIntervalSince(indexAt) < 600
+        if index != nil, (entry == nil && indexFresh) || (entry != nil && serverSide) {
+            FeatureUse.shared.problem(entry == nil ? "voice_missing" : "pack_failed", "\(voice)/\(packId)")
         }
         return nil
     }
@@ -202,7 +218,7 @@ actor VoicePacks {
     /// Any KJV chapter may have a recording: the server's index decides (`ensure` returns nil when it doesn't), so
     /// chapters recorded later play in Grace's voice without an app update.
     static let englishBibles: Set<String> = ["KJV", "ASV", "BBE", "DRC", "WBT", "YLT"]
-    static func mayBeRecorded(translation: String) -> Bool { englishBibles.contains(translation) || translation == "RVES" }
+    static func mayBeRecorded(translation: String) -> Bool { englishBibles.contains(translation) || translation == "RVES" || translation == AncientWritings.id }
 
     static func isRecorded(translation: String, book: String, ch: Int) -> Bool {
         englishBibles.contains(translation)

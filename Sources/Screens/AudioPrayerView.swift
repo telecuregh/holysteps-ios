@@ -511,6 +511,7 @@ final class GraceSessionReader: ObservableObject {
 
     func speak(id: String, script: String) {
         stop()
+        FeatureUse.shared.use("listen_session")
         didFinish = false; failed = false
         items = Self.items(script); index = 0; packId = "j_" + id
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [])

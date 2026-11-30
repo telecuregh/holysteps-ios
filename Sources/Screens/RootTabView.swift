@@ -8,6 +8,7 @@ struct RootTabView: View {
     @EnvironmentObject var store: AppStore
     @EnvironmentObject var appearance: Appearance
     @ObservedObject private var router = TabRouter.shared
+    @ObservedObject private var featureUse = FeatureUse.shared
     @Environment(\.horizontalSizeClass) private var hSizeClass
     @AppStorage("lifeStage") private var lifeStage = "CYCLING"
     private var tab: Int { router.tab }
@@ -21,10 +22,20 @@ struct RootTabView: View {
     }
 
     var body: some View {
-        if isIPad {
-            iPadSplitView
-        } else {
-            phoneView
+        Group {
+            if isIPad {
+                iPadSplitView
+            } else {
+                phoneView
+            }
+        }
+        // Asked once, after a few screens: share which features this person opens, with their account (Android's
+        // UsageShareDialog).
+        .alert(tr("Help us fix problems faster?"), isPresented: Binding(get: { featureUse.askNow }, set: { if !$0 { featureUse.dismissAsk() } })) {
+            Button(tr("Share")) { featureUse.setShare(true) }
+            Button(tr("No thanks"), role: .cancel) { featureUse.setShare(false) }
+        } message: {
+            Text(tr("Share which parts of HolySteps you open and any errors the app runs into, linked to your account, so we can see what isn't working for you and fix it. We never see what you write, pray or log. Change this anytime in Profile."))
         }
     }
 
@@ -169,7 +180,20 @@ struct RootTabView: View {
 /// Which tab is showing, so a card on one tab can open another (Android's onNavigate to a top-level route).
 final class TabRouter: ObservableObject {
     static let shared = TabRouter()
-    @Published var tab = 0
+    @Published var tab = 0 { didSet { if tab != oldValue { FeatureUse.shared.use(Self.tabKey(tab)) } } }
+    /// The tab's name as Android's routes call it, so both apps count the same tab the same way.
+    static func tabKey(_ i: Int) -> String {
+        switch i {
+        case 0: return "home"
+        case 1: return "faith"
+        case 2: return "walk"
+        case 3:
+            let d = UserDefaults.standard
+            if d.string(forKey: "gender") == "male" { return "mens_health" }
+            return d.string(forKey: "lifeStage") == "POSTMENOPAUSE" ? "vitality" : "cycle"
+        default: return "profile"
+        }
+    }
     /// Faith's section: 0 Today, 1 Pray, 2 Bible, 3 Listen, 4 Mind, 5 Together.
     @Published var faithTab = 0
     /// A screen a Siri shortcut or the Action button asked for.

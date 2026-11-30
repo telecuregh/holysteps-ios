@@ -31,6 +31,8 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
     @Published private(set) var book = ""
     @Published private(set) var bookTitle = ""
     @Published private(set) var ch = 0
+    /// Added to `ch` for the printed chapter number (the Additions to Esther start at chapter 10).
+    @Published private(set) var chShift = 0
     /// The verse being read (1-based); 0 before the first.
     @Published private(set) var verse = 0
     @Published private(set) var verseCount = 0
@@ -55,7 +57,7 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         didSet { UserDefaults.standard.set(narrator, forKey: "bibleNarrator") }
     }
 
-    var title: String { book.isEmpty ? "" : "\(bookTitle.isEmpty ? book : bookTitle) \(ch)" }
+    var title: String { book.isEmpty ? "" : "\(bookTitle.isEmpty ? book : bookTitle) \(ch + chShift)" }
 
     private let synth = AVSpeechSynthesizer()
     private var text: Bible.Text?
@@ -86,6 +88,7 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
 
     /// Starts reading `book` `ch` of `translation` from `fromVerse`.
     func play(translation: String, lang: String, book: String, ch: Int, fromVerse: Int = 1) {
+        FeatureUse.shared.use("listen_bible")
         SermonPlayer.shared.stop()
         MusicPlayer.shared.stop()
         generation += 1
@@ -99,7 +102,7 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         stopAfterChapter = false
         Task {
             do {
-                let t = try await BibleRepository.shared.load(translation)
+                let t = try await (translation == AncientWritings.id ? AncientWritings.asText() : BibleRepository.shared.load(translation))
                 guard gen == generation else { return }
                 text = t
                 await beginChapter(book: book, ch: ch, from: fromVerse, gen: gen)
@@ -114,10 +117,12 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
     /// Loads the narrator's recording when this chapter has one, then starts reading.
     private func beginChapter(book: String, ch: Int, from: Int, gen: Int) async {
         pack = nil
+        // Grace's packs use the printed chapter number.
+        chShift = translation == AncientWritings.id ? AncientWritings.firstChapter(book) - 1 : 0
         if VoicePacks.mayBeRecorded(translation: translation) {
             loading = true
             pack = await VoicePacks.shared.ensure(voice: VoicePacks.bibleVoice(narrator: narrator, translation: translation),
-                                                  packId: VoicePacks.biblePackId(translation: translation, book: book, ch: ch))
+                                                  packId: VoicePacks.biblePackId(translation: translation, book: book, ch: ch + chShift))
         }
         guard gen == generation else { return }
         // Grace reads the whole Bible in English and Spanish; the phone's own voice is never used for it. If her
@@ -126,6 +131,8 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
             // Grace has recorded the whole King James Bible; other translations say so plainly.
             error = tr(translation == "KJV"
                        ? "Grace's recording couldn't be loaded. Check your connection and try again."
+                       : translation == AncientWritings.id
+                       ? "Grace hasn't recorded this chapter yet, or it couldn't be loaded. Check your connection and try again."
                        : "No audio yet for this translation. The King James Version has audio.")
             loading = false; playing = false
             return
@@ -167,6 +174,8 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
 
     private func speak(_ v: Int) {
         verse = v
+        // A verse missing from an old manuscript (a few in the ancient books) is passed over without a pause.
+        if verses[v - 1].trimmingCharacters(in: .whitespaces).isEmpty { advance(after: v); return }
         // Grace's recordings are keyed by the verse as printed; names like "Beer–sheba" keep their dash there.
         if let data = pack?.audio(for: Spoken.verse(verses[v - 1])) ?? pack?.audio(for: verses[v - 1]) {
             let gen = generation

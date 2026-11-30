@@ -61,6 +61,10 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         stopPlayback()
         sermon = s
         SermonReflection.noteListen(s.id)
+        switch s.group {
+        case .weekly, .facing, .books, .seasons: FeatureUse.shared.use("listen_sermon")
+        default: FeatureUse.shared.use("listen_" + s.group.rawValue)   // sleep, mind, stories
+        }
         // Listening counts the moment it starts (a sleep story is meant to be fallen asleep to).
         ActivityLog.shared.add(s.group == .sleep ? (s.kind == "night" ? .prayerAudio : .sleepStory) : s.group == .mind ? .sleepStory : .sermon)
         segments = s.segments
@@ -190,7 +194,10 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
             // Joel's protected recordings: the key and an encrypted copy from the server, decrypted as it plays.
             switch await SermonAudio.prepare(file) {
             case .ready(let a, let loader): asset = a; audioLoader = loader
-            case .failed(let p): note = SermonAudio.message(p); needsPlan = (p == .notAllowed); return false
+            case .failed(let p):
+                note = SermonAudio.message(p); needsPlan = (p == .notAllowed)
+                if p == .notFound || p == .failed { FeatureUse.shared.problem("sermon_audio", "sermon_\(s.id): \(p == .notFound ? "not_found" : "failed")") }
+                return false
             }
         } else {
             var options: [String: Any] = [:]

@@ -4,6 +4,11 @@ import CryptoKit
 /// Android's AncientWritings: 1 Enoch (R.H. Charles, 1913) and the 14 books of the Apocrypha (King James Version, 1769
 /// text), public domain, kept apart from the 66 books. Downloaded once (holysteps.org/bible index "extras"), read offline.
 enum AncientWritings {
+    /// The id the Bible player reads these books under; Grace's packs are "bancient_<book>_<chapter>".
+    static let id = "ANCIENT"
+    /// The books once loaded, for the player (printed chapter numbers).
+    @MainActor static var loaded: [Book] = []
+
     struct Book: Identifiable { let name: String; let chapters: [[String]]; let first: Int; var id: String { name } }
     struct Note { let about: String; let accepted: String }
 
@@ -49,11 +54,22 @@ enum AncientWritings {
         }
         guard let f = file, let o = try JSONSerialization.jsonObject(with: try Data(contentsOf: f).gunzipped()) as? [String: Any],
               let books = o["books"] as? [[String: Any]] else { throw URLError(.notConnectedToInternet) }
-        return books.compactMap { b in
+        let list: [Book] = books.compactMap { b in
             guard let n = b["n"] as? String, let c = b["c"] as? [[String]] else { return nil }
             return Book(name: n, chapters: c, first: b["first"] as? Int ?? 1)
         }
+        await MainActor.run { loaded = list }
+        return list
     }
+
+    /// The books as a Bible text, so the Bible player can read them (chapters numbered from 1; see `firstChapter`).
+    static func asText() async throws -> Bible.Text {
+        let books = try await load()
+        return Bible.Text(id: id, name: "Other ancient writings", books: books.map { (name: $0.name, chapters: $0.chapters) }, local: [:])
+    }
+
+    /// The printed number of a book's first chapter (the Additions to Esther start at 10).
+    @MainActor static func firstChapter(_ book: String) -> Int { loaded.first { $0.name == book }?.first ?? 1 }
 }
 
 struct AncientWritingsView: View {
@@ -94,6 +110,13 @@ struct AncientWritingsView: View {
 private struct AncientReaderView: View {
     let book: AncientWritings.Book
     @State private var ch = 0
+    @ObservedObject private var listening = BibleListening.shared
+    private var readingHere: Bool { listening.active && listening.translation == AncientWritings.id && listening.book == book.name }
+
+    /// Grace reads every chapter, the same way she reads the King James Bible; listening is free, like Bible listening.
+    private func listen(from v: Int) {
+        BibleListening.shared.play(translation: AncientWritings.id, lang: "en", book: book.name, ch: ch + 1, fromVerse: v)
+    }
 
     var body: some View {
         ZStack {
@@ -103,13 +126,21 @@ private struct AncientReaderView: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 8) {
                             D("\(book.name) \(book.first + ch)").font(.hs(24)).foregroundStyle(HS.text).id("top")
-                            if let n = AncientWritings.notes[book.name] { T(n.accepted).font(.hs(11)).foregroundStyle(HS.textMuted).padding(.bottom, 6) }
+                            if let n = AncientWritings.notes[book.name] { T(n.accepted).font(.hs(11)).foregroundStyle(HS.textMuted) }
+                            Button { listen(from: 1) } label: {
+                                T("🎧 Listen to this chapter").font(.hs(14, .semibold)).foregroundStyle(HS.gold)
+                            }
+                            .padding(.top, 2).padding(.bottom, 6)
                             ForEach(Array(book.chapters[ch].enumerated()), id: \.offset) { i, v in
                                 if !v.isEmpty {
+                                    let now = readingHere && listening.ch == ch + 1 && listening.verse == i + 1
                                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                                         D("\(i + 1)").font(.hs(11, .semibold)).foregroundStyle(HS.gold).frame(width: 22, alignment: .leading)
-                                        D(v).font(.hs(17)).foregroundStyle(HS.text).lineSpacing(6)
+                                        D(v).font(.hs(17)).foregroundStyle(now ? HS.gold : HS.text).lineSpacing(6)
                                     }
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { listen(from: i + 1) }
+                                    .accessibilityHint(tr("Listen from this verse"))
                                 }
                             }
                         }
@@ -123,8 +154,15 @@ private struct AncientReaderView: View {
                     if ch < book.chapters.count - 1 { Button { ch += 1 } label: { D(tr("Chapter") + " \(book.first + ch + 1) ›").font(.hs(14, .semibold)).foregroundStyle(HS.gold) } }
                 }
                 .padding(.horizontal, 20).padding(.vertical, 12).background(HS.cardFill)
+                if listening.active && listening.translation == AncientWritings.id {
+                    ListeningBar(onGoTo: { if listening.book == book.name { ch = max(0, listening.ch - 1) } })
+                }
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        // Follow the player when Grace moves on to the next chapter of this book.
+        .onChange(of: listening.ch) { _, c in
+            if readingHere && listening.playing && c >= 1 && c <= book.chapters.count { ch = c - 1 }
+        }
     }
 }

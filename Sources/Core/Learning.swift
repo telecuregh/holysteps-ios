@@ -165,17 +165,20 @@ final class Learning: ObservableObject {
     }
 
     /// A screen opened from Faith, search or Home, by its name in search.
-    func recordOpen(_ title: String) { record("open:\(title)") }
+    func recordOpen(_ title: String) {
+        FeatureUse.shared.use(title)   // what gets used, for the team (only while the console allows it)
+        record("open:\(title)")
+    }
 
     /// What ActivityLog counts, as the screens people use to do it.
     func record(_ e: ActivityLog.Event) {
         switch e {
-        case .sermon: recordOpen("This week's sermon")
-        case .journal: recordOpen("Faith Journal")
-        case .quiz: recordOpen("Bible Quiz")
-        case .tracker: recordOpen("Mood check-in")
-        case .sleepStory: recordOpen("Sleep stories")
-        case .prayerAudio: recordOpen("Prayer Log")
+        case .sermon: record("open:This week's sermon")
+        case .journal: record("open:Faith Journal")
+        case .quiz: record("open:Bible Quiz")
+        case .tracker: record("open:Mood check-in")
+        case .sleepStory: record("open:Sleep stories")
+        case .prayerAudio: record("open:Prayer Log")
         default: break
         }
     }

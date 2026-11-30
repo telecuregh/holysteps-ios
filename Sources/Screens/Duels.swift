@@ -30,6 +30,7 @@ final class DuelModel: ObservableObject {
     func search(name: String) {
         guard let uid, phase == .idle || phase == .done else { return }
         reset(); phase = .searching
+        DuelAnnounce.searching()   // tells the people who turned on duel alerts (Android phones; iPhones can't get them yet)
         loop = Task {
             var proposedAt: Int64 = 0, pairedSince: Int64 = 0
             while !Task.isCancelled, phase == .searching || phase == .paired {

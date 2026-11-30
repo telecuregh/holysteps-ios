@@ -162,7 +162,7 @@ struct BackupView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     T("🔐 Encrypted backup").font(.hs(24)).foregroundStyle(HS.text)
-                    T("Your prayers, journal, cycle dates, highlights and settings, sealed on this iPhone with a recovery code only you hold. Our server keeps unreadable bytes; without the code nobody, including us, can open them — unless you turn on email recovery below. Skin journal photos and your sign-in aren't included.")
+                    T("Your prayers, journal, cycle dates, highlights and settings, sealed on this iPhone with a recovery code only you hold. Our server keeps unreadable bytes; without the code nobody, including us, can open them. Skin journal photos and your sign-in aren't included.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
                     if let c = code {
                         GlassCard {

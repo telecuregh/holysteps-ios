@@ -69,6 +69,12 @@ final class MusicPlayer: ObservableObject {
 
     func play(_ items: [MusicItem], start: Int = 0, shuffle: Bool = false) {
         guard !items.isEmpty else { return }
+        // Same names as Android: worship (songs in the app), lib (the HolySteps library), file (the person's own music).
+        switch items[max(0, min(start, items.count - 1))].source {
+        case .bundled: FeatureUse.shared.use("listen_music_worship")
+        case .remote: FeatureUse.shared.use("listen_music_lib")
+        case .own: FeatureUse.shared.use("listen_music_file")
+        }
         SermonPlayer.shared.stop()
         BibleListening.shared.stop()
         queue = items

@@ -53,7 +53,7 @@ struct HolyStepsApp: App {
                 .fullScreenCover(isPresented: $notifications.ringing) { WakeRingView { notifications.ringing = false }.environmentObject(i18n) }
                 .onChange(of: phase) { _, p in
                     if p != .active { shareWithWidgets() }
-                    if p == .background { Backup.maybeAuto() }
+                    if p == .background { Backup.maybeAuto(); FeatureUse.shared.flush() }
                     if p == .active { Task { await ProfileSync.run(store: store); await updates.run() } }
                 }
         }

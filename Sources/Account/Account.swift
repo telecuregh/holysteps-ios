@@ -515,8 +515,10 @@ enum PlanOverrides {
     static func sync() async {
         guard let url = URL(string: "https://holysteps.org/api/holysteps/app-config"),
               let (d, _) = try? await URLSession.shared.data(from: url),
-              let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
-              let access = j["access"] as? [String: Any] else { return }
+              let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return }
+        // The console's on/off switches: usage analytics only reports while its switch is on.
+        if let flags = j["flags"] as? [String] { FeatureUse.shared.setFlag(flags.contains(FeatureUse.flag)) }
+        guard let access = j["access"] as? [String: Any] else { return }
         let free = (access["free"] as? [String] ?? []).filter { $0.count < 40 }
         let paid = (access["paid"] as? [String] ?? []).filter { $0.count < 40 && !free.contains($0) }
         UserDefaults.standard.set(free, forKey: freeKey)
