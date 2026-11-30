@@ -21,6 +21,9 @@ struct ProfileView: View {
     enum Sheet: String, Identifiable { case name, gender, language, cycleLength, periodLength, stepGoal, narrator, sermon, bibleLanguage, faithWalk, tradition, units, season; var id: String { rawValue } }
     @AppStorage("lifeStage") private var lifeStage = "CYCLING"
 
+    /// Settings in four tabs, so the screen isn't one long list (Android ProfileScreen).
+    @State private var profileTab = 0
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -32,6 +35,8 @@ struct ProfileView: View {
                             .accessibilityHint(tr("Change your name"))
                             .padding(.top, 48).padding(.horizontal, 20).padding(.bottom, 12)
 
+                        SubTabs(tabs: ["Plan & account", "You", "App", "Help"], selected: $profileTab).padding(.bottom, 6)
+                        if profileTab == 0 {
                         group("Your plan") {
                             link("crown", "Your plan", tr(AccountStore.shared.planName), 0xD9B49F) { AccountView() }
                             if let d = AccountStore.shared.doc, d.hasAdminGrant {
@@ -42,6 +47,8 @@ struct ProfileView: View {
                         group("Account") {
                             item("globe", "Language", i18n.choice == .system ? tr(i18n.choice.label) : i18n.choice.label, 0x8B5CF6) { sheet = .language }
                         }
+                        }
+                        if profileTab == 2 {
                         SectionHeader(title: "Appearance").padding(.top, 8)
                         ThemeModeToggle().padding(.horizontal, 20)
                         SectionHeader(title: "Voice pace").padding(.top, 8)
@@ -49,6 +56,8 @@ struct ProfileView: View {
                         T("How fast Grace and the other voices speak. The Bible reader has its own speed.")
                             .font(.hs(12)).foregroundStyle(HS.textMuted).padding(.horizontal, 24).padding(.top, 4)
 
+                        }
+                        if profileTab == 1 {
                         group("About you") {
                             item(store.gender == "male" ? "person" : "person", "I am",
                                  store.gender == "male" ? tr("A man") : (store.gender == "female" ? tr("A woman") : tr("Tap to choose")), 0x14B8A6) { if store.gender.isEmpty { sheet = .gender } else { genderLocked = true } }
@@ -75,6 +84,8 @@ struct ProfileView: View {
                                 if steps.available && !steps.asked { Task { await steps.request() } } else { openURL(URL(string: "x-apple-health://")!) }
                             }
                         }
+                        }
+                        if profileTab == 2 {
                         // Same rows, in the same order, as Android's Faith and content.
                         group("Faith and content") {
                             // Android's AiFeaturesSwitch: one switch for everything an AI writes.
@@ -121,6 +132,8 @@ struct ProfileView: View {
                         group("Devices") {
                             link("applewatch", "Rings & watches", WearableModel.shared.on ? tr("Connected") : tr("Connect"), 0x56B892) { RingsWatchesView() }
                         }
+                        }
+                        if profileTab == 3 {
                         group("Calling HolySteps support?") {
                             SupportCodeCard()
                         }
@@ -130,6 +143,8 @@ struct ProfileView: View {
                             item("doc.text", "Terms of Service", "", 0x9F948B) { openURL(URL(string: AppLinks.site + "/terms")!) }
                             item("lock", "Privacy Policy", "", 0x9F948B) { openURL(URL(string: AppLinks.site + "/privacy")!) }
                         }
+                        }
+                        if profileTab == 0 {
                         group("Your data") {
                             GlassCard {
                                 VStack(alignment: .leading, spacing: 6) {
@@ -146,6 +161,7 @@ struct ProfileView: View {
                                     .background(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: 0xFCA5A5).opacity(0.5), lineWidth: 1))
                             }
                             DeleteAccountRow()
+                        }
                         }
                         D("HolySteps \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")")
                             .font(.hs(12)).foregroundStyle(HS.textMuted).frame(maxWidth: .infinity).padding(.top, 20)
