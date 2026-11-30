@@ -79,20 +79,29 @@ def main():
     if build_state != "VALID":
         sys.exit(f"Build is still processing ({build_state}). Wait and retry.")
 
-    # 3. Find or create an App Store version in PREPARE_FOR_SUBMISSION state
-    # Use the app relationship path (GET_COLLECTION on /appStoreVersions is not allowed)
+    # 3. Find or create an App Store version
+    # GET_COLLECTION on /appStoreVersions is forbidden; use the app relationship endpoint.
+    # Fetch ALL recent iOS versions (no state filter) so we find whichever one exists.
     ver_id = None
     ver_string = f"1.4.{build_num}"
+    submittable_states = {
+        "PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED",
+        "METADATA_REJECTED", "WAITING_FOR_REVIEW"
+    }
     try:
         versions = api("GET",
-            f"/apps/{app_id}/appStoreVersions?filter[appStoreState]=PREPARE_FOR_SUBMISSION&filter[platform]=IOS",
+            f"/apps/{app_id}/appStoreVersions?filter[platform]=IOS&sort=-createdDate&limit=10",
             token)
-        if versions["data"]:
-            ver_id = versions["data"][0]["id"]
-            ver_string = versions["data"][0]["attributes"].get("versionString", ver_string)
-            print(f"Existing version {ver_string} (id={ver_id}) — will attach build and submit")
+        for v in versions.get("data", []):
+            state = v["attributes"].get("appStoreState", "")
+            vs = v["attributes"].get("versionString", "")
+            print(f"  Found version {vs}  state={state}  id={v['id']}")
+            if ver_id is None and state in submittable_states:
+                ver_id = v["id"]
+                ver_string = vs
+                print(f"  → Using this version for submission")
     except Exception as e:
-        print(f"Note: could not list existing versions ({e}); will create one")
+        print(f"Note: could not list existing versions ({e}); will try to create one")
 
     if not ver_id:
         # Create a new version
@@ -114,18 +123,8 @@ def main():
             ver_id = resp["data"]["id"]
             print(f"Created version {ver_string} (id={ver_id})")
         except Exception as e:
-            # Version may already exist — try to find it via GET_INSTANCE by guessing the latest
-            # from the builds relationship
-            print(f"Create failed ({e}). Trying to find version via build relationship…")
-            build_info = api("GET", f"/builds/{build_id}?include=appStoreVersion", token)
-            inc = build_info.get("included", [])
-            asv = [x for x in inc if x.get("type") == "appStoreVersions"]
-            if asv:
-                ver_id = asv[0]["id"]
-                ver_string = asv[0]["attributes"].get("versionString", ver_string)
-                print(f"Found version via build: {ver_string} (id={ver_id})")
-            else:
-                sys.exit("Could not find or create an App Store version. Check App Store Connect manually.")
+            sys.exit(f"Could not find or create an App Store version: {e}\n"
+                     "Check App Store Connect — a live version may need to be removed first.")
 
     # 4. Attach the build to the version
     print(f"Attaching build {build_id} to version {ver_id}…")
