@@ -238,6 +238,10 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         if !(keepPack && pack != nil) && !I18n.shared.spanish {
             // The preacher's recordings are in English; in Spanish the phone reads the translated words.
             pack = await VoicePacks.shared.ensure(voice: s.voice ?? VoicePacks.preacher, packId: s.packId)
+            // Not recorded in that voice yet: Grace has every recording, so she reads it rather than nobody.
+            if pack == nil && (s.voice ?? VoicePacks.preacher) != "af_heart" {
+                pack = await VoicePacks.shared.ensure(voice: "af_heart", packId: s.packId)
+            }
         }
         if Task.isCancelled { return }
         loading = false
