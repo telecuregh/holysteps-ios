@@ -40,11 +40,19 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     @discardableResult
     func call(_ body: [String: Any]) async -> [String: Any]? {
-        guard let tok = await AccountStore.shared.token() else { message = tr("Your HolySteps account is still connecting. Try again in a moment."); return nil }
-        var r = URLRequest(url: api, timeoutInterval: 20); r.httpMethod = "POST"
-        r.setValue("application/json", forHTTPHeaderField: "Content-Type"); r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
-        r.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        guard let (d, resp) = try? await URLSession.shared.data(for: r) else { message = tr("You're offline. Try again when you're back online."); return nil }
+        // Every phone has a HolySteps account made for it quietly (no sign-in): make it now if it isn't there yet.
+        _ = await AccountStore.shared.ensureUid()
+        var result: (Data, URLResponse)?
+        for attempt in 0..<2 {
+            guard let tok = await AccountStore.shared.token(force: attempt == 1) else { break }
+            var r = URLRequest(url: api, timeoutInterval: 20); r.httpMethod = "POST"
+            r.setValue("application/json", forHTTPHeaderField: "Content-Type"); r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+            r.httpBody = try? JSONSerialization.data(withJSONObject: body)
+            guard let got = try? await URLSession.shared.data(for: r) else { message = tr("You're offline. Try again when you're back online."); return nil }
+            result = got
+            if (got.1 as? HTTPURLResponse)?.statusCode != 401 { break }   // a stale token: refresh once
+        }
+        guard let (d, resp) = result else { message = tr("Walk Safety is getting ready. Try again in a moment."); return nil }
         let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] ?? [:]
         guard let st = (resp as? HTTPURLResponse)?.statusCode, (200..<300).contains(st) else { message = j["error"] as? String ?? tr("Something went wrong. Try again."); return nil }
         return j

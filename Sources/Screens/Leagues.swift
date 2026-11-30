@@ -107,7 +107,7 @@ struct LeaguesView: View {
                         }
                     }
                     if m.loading { ProgressView().frame(maxWidth: .infinity) }
-                    else if AccountStore.shared.uid == nil { T("Your HolySteps account is still connecting. Leagues open in a moment.").font(.hs(13)).foregroundStyle(HS.textMuted) }
+                    else if AccountStore.shared.uid == nil { T("Leagues open in a moment.").task { _ = await AccountStore.shared.ensureUid() }.font(.hs(13)).foregroundStyle(HS.textMuted) }
                     ForEach(Array(m.standings.enumerated()), id: \.element.id) { i, s in
                         let me = s.id == m.uid
                         let zone: UInt32 = i < LeagueTiers.promote ? 0x10B981 : (m.standings.count > LeagueTiers.demote && i >= m.standings.count - LeagueTiers.demote ? 0xF43F5E : 0xA8A29E)
