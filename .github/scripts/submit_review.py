@@ -90,7 +90,7 @@ def main():
     }
     try:
         versions = api("GET",
-            f"/apps/{app_id}/appStoreVersions?filter[platform]=IOS&sort=-createdDate&limit=10",
+            f"/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=10",
             token)
         for v in versions.get("data", []):
             state = v["attributes"].get("appStoreState", "")
