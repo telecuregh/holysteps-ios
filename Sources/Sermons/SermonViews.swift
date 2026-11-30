@@ -119,6 +119,7 @@ struct SermonSettingsView: View {
 // MARK: - The player
 
 struct SermonPlayerView: View {
+    @State private var showPlans = false
     let sermon: Sermon
     @ObservedObject private var player = SermonPlayer.shared
     @Environment(\.dismiss) private var dismiss
@@ -206,6 +207,14 @@ struct SermonPlayerView: View {
             .foregroundStyle(.white.opacity(0.7))
             if isThis, let n = player.note {
                 D(n).font(.hs(12)).foregroundStyle(.white.opacity(0.85)).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                if player.needsPlan {
+                    Button { showPlans = true } label: {
+                        T("See plans").font(.hs(14, .semibold)).foregroundStyle(.black)
+                            .padding(.horizontal, 22).padding(.vertical, 11).background(Capsule().fill(HS.goldButton))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .sheet(isPresented: $showPlans) { PlansView(feature: .sanctuaryFull) }
+                }
             }
         }
         .padding(.horizontal, 24).padding(.top, 10).padding(.bottom, 24)

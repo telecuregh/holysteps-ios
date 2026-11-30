@@ -20,6 +20,8 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
     @Published private(set) var reader = ""
     /// Why Joel's recording isn't playing (no plan, offline), shown under the captions; nil when it plays.
     @Published private(set) var note: String?
+    /// True when the recording needs a plan, so the player offers "See plans" under the note.
+    @Published private(set) var needsPlan = false
 
     var active: Bool { sermon != nil }
     var progress: Double { captions.isEmpty ? 0 : Double(index) / Double(captions.count) }
@@ -182,13 +184,13 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
 
     /// Plays Joel's recording from the current paragraph. False when it can't be had (offline, not signed in).
     private func runRecording(_ s: Sermon, _ url: URL) async -> Bool {
-        note = nil
+        note = nil; needsPlan = false
         let asset: AVURLAsset
         if let file = SermonAudio.fileOf(url) {
             // Joel's protected recordings: the key and an encrypted copy from the server, decrypted as it plays.
             switch await SermonAudio.prepare(file) {
             case .ready(let a, let loader): asset = a; audioLoader = loader
-            case .failed(let p): note = SermonAudio.message(p); return false
+            case .failed(let p): note = SermonAudio.message(p); needsPlan = (p == .notAllowed); return false
             }
         } else {
             var options: [String: Any] = [:]

@@ -36,11 +36,19 @@ enum SermonAudio {
     /// The recording ready to play: the saved copy, or downloaded (encrypted) first.
     static func prepare(_ file: String) async -> Result {
         if let r = saved(file) { return r }
-        guard let token = await AccountStore.shared.token() else { return .failed(.signIn) }
+        // Every phone gets a HolySteps account quietly (no sign-in): make it now if it isn't there yet.
+        _ = await AccountStore.shared.ensureUid()
         guard let url = URL(string: api + file) else { return .failed(.failed) }
-        var req = URLRequest(url: url, timeoutInterval: 20)
-        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        guard let (data, resp) = try? await URLSession.shared.data(for: req) else { return .failed(.offline) }
+        var got: (Data, URLResponse)?
+        for attempt in 0..<2 {
+            guard let token = await AccountStore.shared.token(force: attempt == 1) else { break }
+            var req = URLRequest(url: url, timeoutInterval: 20)
+            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            guard let r = try? await URLSession.shared.data(for: req) else { return .failed(.offline) }
+            got = r
+            if (r.1 as? HTTPURLResponse)?.statusCode != 401 { break }   // a stale token: refresh once
+        }
+        guard let (data, resp) = got else { return .failed(.signIn) }
         switch (resp as? HTTPURLResponse)?.statusCode ?? 0 {
         case 200: break
         case 401: return .failed(.signIn)
@@ -77,7 +85,7 @@ enum SermonAudio {
     /// Words for the person when Joel's recording can't play (the captions still go on).
     static func message(_ p: Problem) -> String {
         switch p {
-        case .notAllowed: tr("Joel's recorded sermons come with the Faith plan.")
+        case .notAllowed: tr("Joel's recorded sermons are part of the Faith plan. This week's sermon is free.")
         case .signIn: tr("Your HolySteps account is still connecting. Try this sermon again in a moment.")
         case .offline: tr("You're offline, so Joel's recording can't download right now.")
         case .notFound, .failed: tr("Joel's recording couldn't be loaded right now.")
