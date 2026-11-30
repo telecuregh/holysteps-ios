@@ -13,12 +13,9 @@ import SwiftUI
 /// Never anything a person writes, prays or logs: only screen names, times, counts and problem codes.
 ///
 /// Called from anywhere (views, actors, players), so it keeps its own lock instead of living on the main actor.
-final class FeatureUse: ObservableObject, @unchecked Sendable {
+final class FeatureUse: @unchecked Sendable {
     static let shared = FeatureUse()
     static let flag = "usage_analytics"
-
-    /// True when it's a good moment to ask once whether to share (the switch is on and they haven't answered).
-    @Published private(set) var askNow = false
 
     private let lock = NSLock()
     private let d = UserDefaults.standard
@@ -26,7 +23,6 @@ final class FeatureUse: ObservableObject, @unchecked Sendable {
     private var problems: [[String: String]]
     /// People who share: (screen, time in ms) not yet sent.
     private var events: [(k: String, t: Int64)]
-    private var opensThisRun = 0
     private var lastSeen: [String: Date] = [:]
     private var sending = false
     /// A new random code each time the app starts: the live view counts people with it, never names them.
@@ -48,7 +44,7 @@ final class FeatureUse: ObservableObject, @unchecked Sendable {
 
     var flagOn: Bool { d.bool(forKey: "featureUse.flag") }
 
-    /// true = share with my account, false = anonymous only, nil = not asked yet.
+    /// true = share with my account (Profile → Your data), false or nil = anonymous only.
     var shareChoice: Bool? { d.object(forKey: "featureUse.share") == nil ? nil : d.bool(forKey: "featureUse.share") }
 
     private static func nowMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
@@ -59,19 +55,14 @@ final class FeatureUse: ObservableObject, @unchecked Sendable {
         guard !on else { return }
         lock.withLock { counts = [:]; problems = []; events = [] }
         save()
-        DispatchQueue.main.async { self.askNow = false }
     }
 
     func setShare(_ on: Bool) {
         let was = shareChoice
         d.set(on, forKey: "featureUse.share")
-        DispatchQueue.main.async { self.askNow = false }
         if !on { lock.withLock { events = [] }; save() }
         if !on && was == true { Task { await forget() } }
     }
-
-    /// The question was closed without an answer: ask again another day.
-    func dismissAsk() { DispatchQueue.main.async { self.askNow = false } }
 
     /// One use of a feature: a screen by its name ("Bible Quiz" counts as bible_quiz), a tab, or a kind of listening.
     func use(_ name: String) {
@@ -86,7 +77,6 @@ final class FeatureUse: ObservableObject, @unchecked Sendable {
             lastSeen[key] = now
             if counts.count < 80 || counts[key] != nil { counts[key, default: 0] += 1 }
             if sharing { note(key, Int64(now.timeIntervalSince1970 * 1000)) }
-            opensThisRun += 1
             if !key.hasPrefix("listen_") { current = key }
             return true
         }
@@ -94,8 +84,6 @@ final class FeatureUse: ObservableObject, @unchecked Sendable {
         save()
         if !key.hasPrefix("listen_") { ping(heartbeatTick: false) }
         if sharing { maybeFlush() }
-        let ask = lock.withLock { opensThisRun >= 4 }
-        if ask && shareChoice == nil { DispatchQueue.main.async { if !self.askNow { self.askNow = true } } }
     }
 
     /// One timeline entry (people who share); the same thing twice within two seconds is one. Call with the lock held.

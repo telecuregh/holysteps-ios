@@ -38,7 +38,7 @@ struct HolyStepsApp: App {
                 .preferredColorScheme(appearance.mode.isLight ? .light : .dark)
                 .task { await AccountStore.shared.start(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store) }
                 .task { await updates.run() }
-                .task { await VoicePace.sync(); await PlanOverrides.sync(); FeatureUse.shared.appForeground() }
+                .task { SecurityLog.opened(); await VoicePace.sync(); await PlanOverrides.sync(); FeatureUse.shared.appForeground() }
                 // A version too old to keep working asks to update before anything else; a newer one is just offered.
                 .overlay { if updates.required { UpdateRequiredView().environmentObject(i18n) } }
                 .alert(tr("A new version is ready"), isPresented: Binding(get: { updates.offered != nil && !updates.required }, set: { if !$0 { updates.later() } })) {
@@ -53,8 +53,8 @@ struct HolyStepsApp: App {
                 .fullScreenCover(isPresented: $notifications.ringing) { WakeRingView { notifications.ringing = false }.environmentObject(i18n) }
                 .onChange(of: phase) { _, p in
                     if p != .active { shareWithWidgets() }
-                    if p == .background { Backup.maybeAuto(); FeatureUse.shared.appBackground() }
-                    if p == .active { FeatureUse.shared.appForeground(); Task { await ProfileSync.run(store: store); await updates.run() } }
+                    if p == .background { Backup.maybeAuto(); FeatureUse.shared.appBackground(); SecurityLog.closed() }
+                    if p == .active { FeatureUse.shared.appForeground(); SecurityLog.opened(); Task { await ProfileSync.run(store: store); await updates.run() } }
                 }
         }
     }

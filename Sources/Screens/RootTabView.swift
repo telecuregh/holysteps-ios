@@ -8,7 +8,6 @@ struct RootTabView: View {
     @EnvironmentObject var store: AppStore
     @EnvironmentObject var appearance: Appearance
     @ObservedObject private var router = TabRouter.shared
-    @ObservedObject private var featureUse = FeatureUse.shared
     @Environment(\.horizontalSizeClass) private var hSizeClass
     @AppStorage("lifeStage") private var lifeStage = "CYCLING"
     private var tab: Int { router.tab }
@@ -28,14 +27,6 @@ struct RootTabView: View {
             } else {
                 phoneView
             }
-        }
-        // Asked once, after a few screens: share which features this person opens, with their account (Android's
-        // UsageShareDialog).
-        .alert(tr("Help us fix problems faster?"), isPresented: Binding(get: { featureUse.askNow }, set: { if !$0 { featureUse.dismissAsk() } })) {
-            Button(tr("Share")) { featureUse.setShare(true) }
-            Button(tr("No thanks"), role: .cancel) { featureUse.setShare(false) }
-        } message: {
-            Text(tr("Share which parts of HolySteps you open and when, and any errors the app runs into, linked to your account, so we can see what isn't working for you and fix it. We never see what you write, pray or log. Change this anytime in Profile."))
         }
     }
 
@@ -242,10 +233,17 @@ struct NowPlayingBar: View {
     @ObservedObject private var music = MusicPlayer.shared
 
     var body: some View {
-        let item: (symbol: String, label: String, stop: () -> Void)? = {
-            if sermon.active && sermon.playing { return ("mic", tr(sermon.sermon?.title ?? "Audio"), { sermon.stop() }) }
-            if bible.active && bible.playing { return ("book", bible.title.isEmpty ? tr("Bible") : bible.title, { bible.stop() }) }
-            if music.active && music.playing { return ("headphones", tr(music.current?.title ?? "Music"), { music.stop() }) }
+        let item: (symbol: String, label: String, stop: () -> Void, open: (() -> Void)?)? = {
+            if sermon.active && sermon.playing { return ("mic", tr(sermon.sermon?.title ?? "Audio"), { sermon.stop() }, nil) }
+            if bible.active && bible.playing {
+                // Tapping the bar goes back to what's being read: the ancient books have their own reader (it opens at
+                // the chapter Grace is on); the Bible is Faith → Bible.
+                let open: () -> Void = bible.translation == AncientWritings.id
+                    ? { TabRouter.shared.quick = .feature("Other ancient writings") }
+                    : { TabRouter.shared.open(tab: 1, faith: 2) }
+                return ("book", bible.title.isEmpty ? tr("Bible") : bible.title, { bible.stop() }, open)
+            }
+            if music.active && music.playing { return ("headphones", tr(music.current?.title ?? "Music"), { music.stop() }, nil) }
             return nil
         }()
         if let item {
@@ -256,12 +254,18 @@ struct NowPlayingBar: View {
                     D(item.label).font(.hs(13)).foregroundStyle(HS.text).lineLimit(1)
                 }
                 Spacer()
+                if item.open != nil {
+                    Image(systemName: "chevron.up").font(.system(size: 13, weight: .semibold)).foregroundStyle(HS.textMuted)
+                }
                 Button(action: item.stop) {
                     Image(systemName: "stop.circle.fill").font(.system(size: 24)).foregroundStyle(HS.peach).frame(width: 44, height: 44)
                 }
                 .accessibilityLabel(tr("Stop audio"))
             }
             .padding(.leading, 16).padding(.trailing, 4).padding(.vertical, 6)
+            .contentShape(Rectangle())
+            .onTapGesture { item.open?() }
+            .accessibilityAction(named: tr("Open player")) { item.open?() }
             .background(HS.cardFill)
             .overlay(alignment: .bottom) { Rectangle().fill(HS.gold.opacity(0.25)).frame(height: 1) }
             .transition(.move(edge: .bottom).combined(with: .opacity))

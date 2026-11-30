@@ -75,6 +75,14 @@ enum AncientWritings {
 struct AncientWritingsView: View {
     @State private var books: [AncientWritings.Book] = []
     @State private var failed = false
+    @ObservedObject private var listening = BibleListening.shared
+    /// Opened while Grace is reading one of these books (from the Now playing bar): go straight to that book, once.
+    @State private var openReading = false
+    @State private var autoOpened = false
+    private var readingBook: AncientWritings.Book? {
+        guard listening.active, listening.translation == AncientWritings.id else { return nil }
+        return books.first { $0.name == listening.book }
+    }
 
     var body: some View {
         ZStack {
@@ -103,7 +111,13 @@ struct AncientWritingsView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .task { do { books = try await AncientWritings.load() } catch { failed = true } }
+        .navigationDestination(isPresented: $openReading) {
+            if let b = readingBook { AncientReaderView(book: b) }
+        }
+        .task {
+            do { books = try await AncientWritings.load() } catch { failed = true }
+            if !autoOpened, readingBook != nil { autoOpened = true; openReading = true }
+        }
     }
 }
 
@@ -160,6 +174,8 @@ private struct AncientReaderView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        // Opened while Grace is reading this book: start at her chapter.
+        .onAppear { if readingHere && listening.ch >= 1 && listening.ch <= book.chapters.count { ch = listening.ch - 1 } }
         // Follow the player when Grace moves on to the next chapter of this book.
         .onChange(of: listening.ch) { _, c in
             if readingHere && listening.playing && c >= 1 && c <= book.chapters.count { ch = c - 1 }
