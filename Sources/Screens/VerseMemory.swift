@@ -35,19 +35,19 @@ struct VerseMemoryView: View {
                     ForEach(VerseMemory.all) { v in
                         let done = mastered.contains(v.id)
                         let locked = v.premium && !account.canUse(.versesPremium)
-                        Button { if locked { paywall = true } else { practicing = v } } label: {
+                        Button { practicing = v } label: {
                             HStack(spacing: 10) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     D(v.ref).font(.hs(14, .bold)).foregroundStyle(HS.text)
                                     D(locked ? tr("Premium verse") : v.text).font(.hs(12)).foregroundStyle(HS.textMuted).lineLimit(2)
                                 }
                                 Spacer(minLength: 6)
-                                D(done ? "✓" : locked ? "👑" : tr("Practice")).font(.hs(13, .bold)).foregroundStyle(done || locked ? HS.gold : HS.faith)
+                                D(done ? "✓" : locked ? Feature.versesPremium.lockLabel : tr("Practice")).font(.hs(locked ? 10 : 13, .bold)).foregroundStyle(locked ? HS.textMuted : done ? HS.gold : HS.faith)
                             }
                             .padding(14)
                             .background(RoundedRectangle(cornerRadius: 14).fill(done ? HS.gold.opacity(0.1) : HS.cardFill))
                             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(done ? HS.gold.opacity(0.5) : HS.overlay(0.08)))
-                        }
+                        }.lockedLook(locked)
                         .buttonStyle(.plain)
                     }
                 }

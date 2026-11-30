@@ -1370,8 +1370,8 @@ struct MensMindView: View {
                             catEmoji: catEmoji[session.category] ?? "🎧",
                             isFeatured: idx == 0 && selectedCat == "All",
                             isLocked: isLocked(session),
-                            onTap: { if isLocked(session) { showPaywall = true } else { play(session) } }
-                        )
+                            onTap: { if !isLocked(session) { play(session) } }
+                        ).lockedLook(isLocked(session))
                     }
                 }
                 .padding(.horizontal, 20).padding(.bottom, 24)

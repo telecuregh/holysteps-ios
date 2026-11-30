@@ -362,9 +362,9 @@ struct FitnessView: View {
             ProgramsEntryCard().padding(.horizontal, 20).padding(.bottom, 12)
             ToolSection(title: "Train", items: [
                 // Same list, in the same order, as Android's Fitness → Train.
-                ToolItem(symbol: "map", color: HS.faith, title: "Prayer Walk Map", sub: "Pray for each place you pass", destination: AnyView(PrayerWalkMapView())),
+                ToolItem(symbol: "map", color: HS.faith, title: "Prayer Walk Map", sub: "Pray for each place you pass", destination: AnyView(PrayerWalkMapView()), locked: AccountStore.shared.canUse(.prayerWalkMap) ? nil : Feature.prayerWalkMap.lockLabel),
                 ToolItem(symbol: "camera", color: HS.peach, title: "Form Coach", sub: "Squats, push-ups, lunges and more, checked on-device",
-                         badge: AccountStore.shared.canUse(.formCoach) ? nil : "👑", destination: AnyView(FormCoachPickerView())),
+                         destination: AnyView(FormCoachPickerView()), locked: AccountStore.shared.canUse(.formCoach) ? nil : Feature.formCoach.lockLabel),
                 ToolItem(symbol: "figure.strengthtraining.traditional", color: HS.body, title: "Workouts", sub: "\(Coach.routines.count - 1) guided sessions with a coach's voice",
                          destination: AnyView(WorkoutLibraryView())),
                 ToolItem(symbol: "dumbbell", color: HS.body, title: "Strength log", sub: "Sets, reps, weight and your bests", destination: AnyView(StrengthLogView())),

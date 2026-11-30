@@ -380,7 +380,7 @@ struct WalkSetupView: View {
                 ForEach(WalkPlan.all) { p in
                     let on = planId == p.id
                     let locked = p.plus && !account.canUse(.walkPlus)
-                    Button { if locked { paywall = true } else { planId = p.id } } label: {
+                    Button { planId = p.id } label: {
                         HStack(spacing: 12) {
                             T(p.emoji).font(.system(size: 18)).frame(width: 36, height: 36).background(Circle().fill(HS.overlay(0.06)))
                             VStack(alignment: .leading, spacing: 2) {
@@ -388,13 +388,13 @@ struct WalkSetupView: View {
                                 T(p.about).font(.hs(12)).foregroundStyle(HS.textMuted)
                             }
                             Spacer()
-                            if locked { T("👑 Fitness plan").font(.hs(10, .semibold)).foregroundStyle(HS.gold) }
+                            if locked { T(Feature.walkPlus.lockLabel).font(.hs(10, .semibold)).foregroundStyle(HS.textMuted) }
                             if on { Image(systemName: "checkmark.circle.fill").foregroundStyle(HS.goldButton) }
                         }
                         .padding(12)
                         .background(RoundedRectangle(cornerRadius: 14).fill(on ? HS.goldButton.opacity(0.16) : HS.cardFill))
                         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(on ? Color(hex: 0xD9B49F) : Color(hex: 0xD9B49F).opacity(0.2), lineWidth: 1))
-                    }
+                    }.lockedLook(locked)
                     .buttonStyle(.plain)
                 }
                 if let demo = media.clip(planId) { TrainerCard(clip: demo) }

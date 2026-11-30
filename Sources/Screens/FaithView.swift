@@ -241,7 +241,7 @@ struct FaithView: View {
     /// Android's Together section: community, then family and friends.
     @ViewBuilder private var together: some View {
         ToolSection(title: "Community", items: [
-            ToolItem(symbol: "building.columns", color: HS.peach, title: "My church", sub: "Follow the sermon: passages and outline", destination: AnyView(ChurchTab())),
+            ToolItem(symbol: "building.columns", color: HS.peach, title: "My church", sub: "Follow the sermon: passages and outline", destination: AnyView(ChurchTab()), locked: AccountStore.shared.canUse(.church) ? nil : Feature.church.lockLabel),
             ToolItem(symbol: "heart", color: HS.cycle, title: "Prayer Wall", sub: "Testimonies, requests and today's question", destination: AnyView(PrayerWallView())),
             ToolItem(symbol: "person.3", color: HS.faith, title: "Faith Leagues", sub: "Weekly board with your group", destination: AnyView(FaithGroupsView())),
             ToolItem(symbol: "bolt", color: HS.peach, title: "Scripture Duels", sub: "Head-to-head verse recall", destination: AnyView(DuelsView())),
@@ -250,7 +250,7 @@ struct FaithView: View {
         ToolSection(title: "Family and friends", items: [
             ToolItem(symbol: "book", color: HS.mind, title: "Read together", sub: "A Bible plan with friends: see who has read today", badge: "Free",
                      destination: AnyView(ReadingTogetherView())),
-            ToolItem(symbol: "flame", color: HS.cycle, title: "Family Faith Relay", sub: "Pass the baton daily", destination: AnyView(FamilyRelayView())),
+            ToolItem(symbol: "flame", color: HS.cycle, title: "Family Faith Relay", sub: "Pass the baton daily", destination: AnyView(FamilyRelayView()), locked: AccountStore.shared.canUse(.familyRelay) ? nil : Feature.familyRelay.lockLabel),
             ToolItem(symbol: "person.2", color: HS.body, title: "Kids Profiles", sub: "A safe space for each child", badge: "New", destination: AnyView(KidsProfilesView())),
         ])
     }

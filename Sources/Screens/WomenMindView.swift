@@ -348,7 +348,10 @@ struct WomenMindView: View {
     /// One pick for right now, learned from her: new-parent season, the days before her period, or the topic
     /// she keeps coming back to. Skips what she heard recently. (Android: mindPickFor.)
     private var pick: (Item, String)? {
-        let all = items; guard !all.isEmpty else { return nil }
+        let all = items.filter { i in
+            switch i { case .session(let s): !isLocked(s); case .talk(let t): !MindTalks.locked(t) }
+        }
+        guard !all.isEmpty else { return nil }
         let byId = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var counts: [String: Int] = [:]
         recent.compactMap { byId[$0]?.category }.forEach { counts[$0, default: 0] += 1 }
@@ -368,8 +371,8 @@ struct WomenMindView: View {
     private func start(_ item: Item) {
         heard(item.id)
         switch item {
-        case .session(let s): if isLocked(s) { showPaywall = true } else { play(s) }
-        case .talk(let t): if MindTalks.locked(t) { showPaywall = true } else { listen = t }
+        case .session(let s): if !isLocked(s) { play(s) }
+        case .talk(let t): if !MindTalks.locked(t) { listen = t }
         }
     }
 
@@ -442,7 +445,7 @@ struct WomenMindView: View {
                         isFeatured: false,
                         isLocked: isLocked(session),
                         onTap: { start(item) }
-                    )
+                    ).lockedLook(isLocked(session))
                 case .talk(let t): talkRow(t, item)
                 }
             }
@@ -480,6 +483,7 @@ struct WomenMindView: View {
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
+        .lockedLook(locked)
     }
 
     @ViewBuilder private var checkInsTab: some View {

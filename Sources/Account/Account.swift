@@ -121,6 +121,12 @@ enum Feature: String {
         }
     }
     var needsAll: Bool { self == .habitTemplates || self == .church || self == .freedomShield }
+    /// "🔒 Faith plan": shown on a paid feature a person can't use yet, grayed out and not tappable (Android lockLabel).
+    var lockLabel: String {
+        if plans.count >= Plan.allCases.count { return tr("🔒 Any plan") }
+        let names = Plan.allCases.filter { plans.contains($0) }.map(\.name).joined(separator: tr(" or "))
+        return "🔒 " + names + tr(" plan")
+    }
     /// The name the server and Android use for this feature ("bibleAudio" is "BIBLE_AUDIO").
     var serverKey: String {
         rawValue.reduce(into: "") { out, ch in if ch.isUppercase { out.append("_") }; out.append(contentsOf: ch.uppercased()) }

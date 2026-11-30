@@ -172,7 +172,7 @@ private struct SleepSection: View {
             VStack(spacing: 10) {
                 ForEach(shown) { s in
                     let locked = SleepLibrary.locked(s)
-                    Button { if locked { paywall = true } else { onPlay(s) } } label: {
+                    Button { onPlay(s) } label: {
                         GlassCard(padding: 14) {
                             HStack(spacing: 12) {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -181,10 +181,10 @@ private struct SleepSection: View {
                                     D(tr(s.minutesLabel)).font(.hs(11)).foregroundStyle(HS.textSubtle)
                                 }
                                 Spacer(minLength: 6)
-                                if locked { D("👑").font(.system(size: 18)).accessibilityLabel(tr("Part of the Faith plan")) } else { GoldPlayBadge(size: 32) }
+                                if locked { D(Feature.sanctuaryFull.lockLabel).font(.hs(10, .semibold)).foregroundStyle(HS.textMuted) } else { GoldPlayBadge(size: 32) }
                             }
                         }
-                    }
+                    }.lockedLook(locked)
                     .buttonStyle(.plain)
                 }
             }

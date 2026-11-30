@@ -402,7 +402,7 @@ struct TrueStoriesView: View {
                     }
                     CrisisCard()
                     ForEach(SermonLibrary.stories) { s in
-                        Button { if paid { open = s } else { paywall = true } } label: {
+                        Button { open = s } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 3) {
                                     T(s.subtitle.uppercased()).font(.hs(11, .semibold)).tracking(0.6).foregroundStyle(HS.peach)
@@ -414,7 +414,7 @@ struct TrueStoriesView: View {
                             }
                             .padding(.horizontal, 16).padding(.vertical, 14)
                             .background(RoundedRectangle(cornerRadius: 16).fill(HS.card.opacity(0.8)))
-                        }
+                        }.lockedLook(!paid)
                     }
                 }
                 .padding(20)

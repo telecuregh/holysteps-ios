@@ -219,9 +219,9 @@ struct AdaptiveCoachView: View {
                             TextField(tr("exam next week, new job stress…"), text: $stressor).textFieldStyle(.roundedBorder)
                                 .onChange(of: stressor) { if stressor.count > 140 { stressor = String(stressor.prefix(140)) } }
                             Button {
-                                if deep { coach.addStressor(stressor, store: store); stressor = "" } else { paywall = true }
-                            } label: { T(deep ? "Tell coach" : "Tell coach 👑").font(.hs(12, .semibold)).foregroundStyle(stressor.isEmpty ? HS.textMuted : HS.gold) }
-                            .disabled(stressor.trimmingCharacters(in: .whitespaces).isEmpty)
+                                coach.addStressor(stressor, store: store); stressor = ""
+                            } label: { T(deep ? "Tell coach" : tr("Tell coach") + "  " + Feature.adaptiveCoach.lockLabel).font(.hs(12, .semibold)).foregroundStyle(stressor.isEmpty ? HS.textMuted : HS.gold) }
+                            .disabled(stressor.trimmingCharacters(in: .whitespaces).isEmpty || !deep)
                         }
                         ForEach(coach.stressors.suffix(3).reversed()) { s in
                             HStack {

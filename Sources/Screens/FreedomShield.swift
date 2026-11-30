@@ -94,7 +94,7 @@ struct FreedomShieldCard: View {
     @State private var paywall = false
 
     var body: some View {
-        Button { account.canUse(.freedomShield) ? (open = true) : (paywall = true) } label: {
+        Button { open = true } label: {
             GlassCard(padding: 14) {
                 HStack(spacing: 12) {
                     Image(systemName: shield.on ? "lock.shield.fill" : "shield").font(.system(size: 22)).foregroundStyle(HS.gold)
@@ -107,7 +107,7 @@ struct FreedomShieldCard: View {
                     Image(systemName: account.canUse(.freedomShield) ? "chevron.right" : "lock.fill").foregroundStyle(HS.textMuted)
                 }
             }
-        }
+        }.lockedLook(!account.canUse(.freedomShield))
         .buttonStyle(.plain)
         .sheet(isPresented: $open) { FreedomShieldView() }
         .sheet(isPresented: $paywall) { PlansView(feature: .freedomShield) }

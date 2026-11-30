@@ -71,7 +71,7 @@ struct MindStoriesSection: View {
                 VStack(spacing: 10) {
                     ForEach(stories) { s in
                         let locked = MindStories.locked(s)
-                        Button { if locked { paywall = true } else { open = s } } label: {
+                        Button { open = s } label: {
                             HStack(spacing: 14) {
                                 T(catEmoji[MindStories.category(s)] ?? "📖").font(.system(size: 24))
                                     .frame(width: 46, height: 46)
@@ -95,7 +95,7 @@ struct MindStoriesSection: View {
                             }
                             .padding(14)
                             .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-                        }
+                        }.lockedLook(locked)
                         .buttonStyle(.plain)
                     }
                 }
@@ -228,7 +228,7 @@ struct MindTalksView: View {
     private func talkRow(_ s: Sermon) -> some View {
         let locked = MindTalks.locked(s)
         return VStack(alignment: .leading, spacing: 8) {
-            Button { if locked { paywall = true } else { open = s } } label: {
+            Button { open = s } label: {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
                         T(s.title).font(.hs(15, .semibold)).foregroundStyle(HS.text)
@@ -247,7 +247,7 @@ struct MindTalksView: View {
                     Image(systemName: locked ? "lock.fill" : "play.circle")
                         .font(.system(size: locked ? 18 : 26)).foregroundStyle(locked ? HS.textMuted : tint)
                 }
-            }
+            }.lockedLook(locked)
             .buttonStyle(.plain)
             Button { showSources = s } label: {
                 Label(tr("Sources"), systemImage: "doc.text.magnifyingglass").font(.hs(11, .medium)).foregroundStyle(HS.textMuted)

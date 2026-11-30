@@ -218,7 +218,16 @@ struct ToolItem: Identifiable {
     var badge: String? = nil
     var destination: AnyView? = nil
     var action: (() -> Void)? = nil
+    /// The plan words ("🔒 Faith plan") when this is a paid feature the person can't use yet: grayed out, not tappable.
+    var locked: String? = nil
     var id: String { title }
+}
+
+extension View {
+    /// A paid feature the person can't use yet: grayed out, can't be tapped, and read out as unavailable.
+    func lockedLook(_ on: Bool = true) -> some View {
+        self.opacity(on ? 0.45 : 1).allowsHitTesting(!on).accessibilityAddTraits(on ? .isStaticText : [])
+    }
 }
 
 /// Android's ToolSection: a titled two-column grid of compact tiles; longer groups show the first few and "See all".
@@ -268,7 +277,7 @@ struct ToolTile: View {
                     .frame(width: 38, height: 38)
                     .background(RoundedRectangle(cornerRadius: 11).fill(item.color.opacity(0.15)))
                 Spacer()
-                if let b = item.badge {
+                if let b = item.locked ?? item.badge {
                     D(b).font(.hs(10, .bold)).lineLimit(1).foregroundStyle(item.color)
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(RoundedRectangle(cornerRadius: 6).fill(item.color.opacity(0.12)))
@@ -288,7 +297,9 @@ struct ToolTile: View {
     }
 
     var body: some View {
-        if let d = item.destination {
+        if item.locked != nil {
+            face.lockedLook()
+        } else if let d = item.destination {
             NavigationLink { d.onAppear { Learning.shared.recordOpen(item.title) } } label: { face }.buttonStyle(.plain)
         } else {
             Button { item.action?() } label: { face }.buttonStyle(.plain)

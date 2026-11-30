@@ -208,8 +208,9 @@ struct ProgramDetailView: View {
                     D(tr("Finish day \(next) first.")).font(.hs(13)).foregroundStyle(HS.textMuted)
                 } else {
                     GoldButton(title: needsPlan ? "🔒 Start day \(day)" : "Start day \(day)") {
-                        if needsPlan { paywall = true } else { playing = day }
+                        if !needsPlan { playing = day }
                     }
+                    .lockedLook(needsPlan)
                 }
             }
         }

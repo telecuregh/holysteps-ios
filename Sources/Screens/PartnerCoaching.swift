@@ -275,13 +275,14 @@ struct PartnerCoachingView: View {
                 T("She shares a daily tip on how to support her — never her raw symptoms, mood, or dates. She can pause or revoke it anytime.")
                     .font(.hs(13)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
                 if store.gender != "male" {
-                    GoldButton(title: m.inviting ? "Making your invitation…" : "Invite my partner") {
+                    GoldButton(title: m.inviting ? "Making your invitation…" : account.canUse(.partnerCoaching) ? "Invite my partner" : tr("Invite my partner") + "  " + Feature.partnerCoaching.lockLabel) {
                         guard !m.inviting else { return }
-                        // Entering a code is free; inviting needs the plan (Android shows the paywall the same way).
-                        guard account.canUse(.partnerCoaching) else { paywall = true; return }
+                        // Entering a code is free; inviting needs the plan, so the button is grayed out without it.
+                        guard account.canUse(.partnerCoaching) else { return }
                         Task { if let code = await m.invite(name: store.name) { shareNow = SharedInvite(code: code) } }
                     }
                     .disabled(m.inviting)
+                    .lockedLook(!account.canUse(.partnerCoaching))
                     .padding(.top, 4)
                 }
                 HStack(spacing: 18) {

@@ -312,7 +312,7 @@ struct PrayerWallView: View {
         } message: { T("You won't see their posts or comments anymore. They aren't told.") }
     }
 
-    private func compose(_ t: WallType) { if account.hasAnyPlan { composing = t } else { paywall = true } }
+    private func compose(_ t: WallType) { if account.hasAnyPlan { composing = t } }
 
     private func card(_ p: WallPost) -> some View {
         let isMine = wall.mine.contains(p.id), praying = wall.praying.contains(p.id)
