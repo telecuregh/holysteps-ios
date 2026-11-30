@@ -196,20 +196,59 @@ def main():
         "data": {"type":"builds","id":build_id}
     })
 
-    # 5. Submit for review
+    # 5. Submit for review via the reviewSubmissions API
+    #    (POST /appStoreVersionSubmissions is retired: Apple now only allows DELETE on it)
     print("Submitting for App Store review…")
-    resp = api("POST", "/appStoreVersionSubmissions", token, {
-        "data": {
-            "type": "appStoreVersionSubmissions",
-            "relationships": {
-                "appStoreVersion": {"data":{"type":"appStoreVersions","id":ver_id}}
+    sub_id = None
+    reusable = {"READY_FOR_REVIEW", "UNRESOLVED_ISSUES"}
+    try:
+        subs = api("GET", f"/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&limit=50", token)
+        for s in subs.get("data", []):
+            st = s["attributes"].get("state", "")
+            print(f"  Review submission {s['id']}  state={st}")
+            if st in reusable and sub_id is None:
+                sub_id = s["id"]
+            elif st in ("WAITING_FOR_REVIEW", "IN_REVIEW"):
+                sys.exit(f"Submission {s['id']} is already {st}. Nothing to do; check App Store Connect.")
+    except urllib.error.HTTPError:
+        print("  Could not list review submissions; will create one")
+
+    if sub_id is None:
+        resp = api("POST", "/reviewSubmissions", token, {
+            "data": {
+                "type": "reviewSubmissions",
+                "attributes": {"platform": "IOS"},
+                "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}
             }
-        }
+        })
+        sub_id = resp["data"]["id"]
+        print(f"  Created review submission {sub_id}")
+    else:
+        print(f"  Reusing review submission {sub_id}")
+
+    try:
+        api("POST", "/reviewSubmissionItems", token, {
+            "data": {
+                "type": "reviewSubmissionItems",
+                "relationships": {
+                    "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub_id}},
+                    "appStoreVersion":  {"data": {"type": "appStoreVersions",  "id": ver_id}}
+                }
+            }
+        })
+        print(f"  Added version {ver_string} to the submission")
+    except urllib.error.HTTPError as e:
+        if e.code != 409:
+            raise
+        print("  Version already in the submission; continuing")
+
+    api("PATCH", f"/reviewSubmissions/{sub_id}", token, {
+        "data": {"type": "reviewSubmissions", "id": sub_id, "attributes": {"submitted": True}}
     })
-    sub_id = resp["data"]["id"]
-    print(f"✅ Submitted! Submission ID: {sub_id}")
-    print(f"   Version {ver_string} is now IN_REVIEW (or waiting in queue).")
-    print(f"   Check App Store Connect → Apps → HolySteps → App Review")
+    final = api("GET", f"/reviewSubmissions/{sub_id}", token)
+    state = (final.get("data") or {}).get("attributes", {}).get("state", "?")
+    print(f"✅ Submitted! Review submission {sub_id}  state={state}")
+    print(f"   Version {ver_string} (build {build_num}) is waiting for App Review.")
 
 if __name__ == "__main__":
     main()
