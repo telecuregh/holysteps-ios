@@ -79,15 +79,15 @@ def main():
     if build_state != "VALID":
         sys.exit(f"Build is still processing ({build_state}). Wait and retry.")
 
-    # 3. Find or create an App Store version
+    # 3. Find or create an App Store version for the new build (1.4.{build_num})
     # GET_COLLECTION on /appStoreVersions is forbidden; use the app relationship endpoint.
-    # Fetch ALL recent iOS versions (no state filter) so we find whichever one exists.
     ver_id = None
     ver_string = f"1.4.{build_num}"
-    submittable_states = {
-        "PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED",
-        "METADATA_REJECTED", "WAITING_FOR_REVIEW"
-    }
+    # States that can accept a build and be submitted:
+    editable_states = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED"}
+    # States that block creation of a new version:
+    blocking_states = {"WAITING_FOR_REVIEW", "IN_REVIEW", "PENDING_APPLE_RELEASE", "PENDING_DEVELOPER_RELEASE"}
+
     try:
         versions = api("GET",
             f"/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=10",
@@ -96,15 +96,26 @@ def main():
             state = v["attributes"].get("appStoreState", "")
             vs = v["attributes"].get("versionString", "")
             print(f"  Found version {vs}  state={state}  id={v['id']}")
-            if ver_id is None and state in submittable_states:
+            # Prefer the target version if it's editable
+            if vs == ver_string and state in editable_states and ver_id is None:
                 ver_id = v["id"]
-                ver_string = vs
-                print(f"  → Using this version for submission")
+                print(f"  → Using existing {ver_string} for submission")
+            # Cancel any version that's blocking creation of a new one
+            elif state in blocking_states:
+                print(f"  → Version {vs} is {state}; cancelling submission to unblock…")
+                try:
+                    sub_info = api("GET", f"/appStoreVersions/{v['id']}/appStoreVersionSubmission", token)
+                    sub_cancel_id = sub_info["data"]["id"]
+                    api("DELETE", f"/appStoreVersionSubmissions/{sub_cancel_id}", token)
+                    print(f"  → Cancelled submission for {vs}. Version will revert to PREPARE_FOR_SUBMISSION.")
+                    time.sleep(5)  # Give Apple a moment to update the state
+                except Exception as ce:
+                    print(f"  → Could not cancel submission for {vs}: {ce}")
     except Exception as e:
         print(f"Note: could not list existing versions ({e}); will try to create one")
 
     if not ver_id:
-        # Create a new version
+        # Create a new version for this build
         print(f"Creating App Store version {ver_string}…")
         try:
             resp = api("POST", "/appStoreVersions", token, {
@@ -124,7 +135,7 @@ def main():
             print(f"Created version {ver_string} (id={ver_id})")
         except Exception as e:
             sys.exit(f"Could not find or create an App Store version: {e}\n"
-                     "Check App Store Connect — a live version may need to be removed first.")
+                     "Check App Store Connect — another version may still be in review.")
 
     # 4. Attach the build to the version
     print(f"Attaching build {build_id} to version {ver_id}…")
