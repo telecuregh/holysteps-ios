@@ -25,7 +25,14 @@ struct Sermon: Identifiable, Decodable, Hashable {
     static func == (a: Sermon, b: Sermon) -> Bool { a.id == b.id }
     func hash(into h: inout Hasher) { h.combine(id) }
 
-    var segments: [Segment] { Sermon.parse(script) }
+    /// Sleep stories and night prayers were recorded a sentence group at a time (Android narrationItems), so they are
+    /// split the same way here, or no line would find its recording. Sermons, stories and talks go by paragraph.
+    var segments: [Segment] {
+        guard group == .sleep else { return Sermon.parse(script) }
+        return GraceSessionReader.items(script).map { item in
+            switch item { case .say(let t): return .speech(t); case .pause(let n): return .pause(n) }
+        }
+    }
 
     /// Narration pace for estimates: 135 words a minute, as on Android.
     var estimatedSeconds: Int {
