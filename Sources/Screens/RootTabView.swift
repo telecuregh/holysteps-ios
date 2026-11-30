@@ -35,7 +35,7 @@ struct RootTabView: View {
             Button(tr("Share")) { featureUse.setShare(true) }
             Button(tr("No thanks"), role: .cancel) { featureUse.setShare(false) }
         } message: {
-            Text(tr("Share which parts of HolySteps you open and any errors the app runs into, linked to your account, so we can see what isn't working for you and fix it. We never see what you write, pray or log. Change this anytime in Profile."))
+            Text(tr("Share which parts of HolySteps you open and when, and any errors the app runs into, linked to your account, so we can see what isn't working for you and fix it. We never see what you write, pray or log. Change this anytime in Profile."))
         }
     }
 
