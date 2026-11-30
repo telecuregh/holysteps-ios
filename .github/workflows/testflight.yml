@@ -22,7 +22,8 @@ on:
 
 jobs:
   upload:
-    runs-on: xcode-27   # Xcode 27 + iOS 27 SDK: required for App Store uploads from April 2027 (ITMS-90725)
+    # macos-latest, not the xcode-27 image: that one isn't offered to this account yet (jobs sat unassigned).
+    runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -53,8 +54,19 @@ jobs:
           fi
           plutil -lint "$f"
 
-      - name: Show Xcode and SDK (must be iOS 27 or later)
-        run: xcodebuild -version && xcodebuild -showsdks | grep -i iphoneos
+      # Apple (ITMS-90725): from April 2027 uploads must be built with Xcode 27 / the iOS 27 SDK or later. Use the
+      # newest Xcode on the runner, so the build moves to Xcode 27 on its own as soon as GitHub's image has it, and
+      # warn on every build until then.
+      - name: Use the newest Xcode (iOS 27 SDK needed from April 2027)
+        run: |
+          newest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          [ -n "$newest" ] && sudo xcode-select -s "$newest/Contents/Developer"
+          xcodebuild -version
+          sdk=$(xcodebuild -showsdks | grep -o 'iphoneos[0-9.]*' | sort -V | tail -1 | sed 's/iphoneos//')
+          echo "iOS SDK: $sdk"
+          if [ "${sdk%%.*}" -lt 27 ]; then
+            echo "::warning::Built with the iOS $sdk SDK. Apple requires the iOS 27 SDK (Xcode 27) for uploads from April 2027."
+          fi
       - name: Install XcodeGen and generate the project
         run: brew install xcodegen && xcodegen generate
 
