@@ -40,7 +40,7 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     @discardableResult
     func call(_ body: [String: Any]) async -> [String: Any]? {
-        guard let tok = await AccountStore.shared.token() else { message = tr("Sign in to use Walk Safety."); return nil }
+        guard let tok = await AccountStore.shared.token() else { message = tr("Your HolySteps account is still connecting. Try again in a moment."); return nil }
         var r = URLRequest(url: api, timeoutInterval: 20); r.httpMethod = "POST"
         r.setValue("application/json", forHTTPHeaderField: "Content-Type"); r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
         r.httpBody = try? JSONSerialization.data(withJSONObject: body)

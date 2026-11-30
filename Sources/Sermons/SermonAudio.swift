@@ -78,7 +78,7 @@ enum SermonAudio {
     static func message(_ p: Problem) -> String {
         switch p {
         case .notAllowed: tr("Joel's recorded sermons come with the Faith plan.")
-        case .signIn: tr("Sign-in is still connecting, so Joel's recording isn't available yet.")
+        case .signIn: tr("Your HolySteps account is still connecting. Try this sermon again in a moment.")
         case .offline: tr("You're offline, so Joel's recording can't download right now.")
         case .notFound, .failed: tr("Joel's recording couldn't be loaded right now.")
         }
