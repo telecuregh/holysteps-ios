@@ -4,7 +4,7 @@ Submit HolySteps build to App Store review via App Store Connect API.
 Requires env vars: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (full text of .p8),
                    APP_BUNDLE_ID, BUILD_NUMBER
 """
-import os, sys, time, json, math
+import os, sys, time, json
 import urllib.request, urllib.error
 
 # ── JWT ─────────────────────────────────────────────────────────────────────
@@ -57,46 +57,30 @@ def cancel_submission(ver_id: str, ver_string: str, token: str) -> bool:
         sub_info = api("GET", f"/appStoreVersions/{ver_id}/appStoreVersionSubmission", token)
         sub_id = (sub_info.get("data") or {}).get("id")
         if sub_id:
-            print(f"  → Found submission id={sub_id} via old endpoint; deleting…")
+            print(f"  → Found submission id={sub_id}; deleting…")
             api("DELETE", f"/appStoreVersionSubmissions/{sub_id}", token)
             print(f"  → Cancelled submission for {ver_string}. Waiting 10s for state change…")
             time.sleep(10)
             return True
         else:
-            print(f"  → Old submission endpoint returned no id (empty body or null data).")
+            print(f"  → Old submission endpoint returned no id.")
     except Exception as e:
         print(f"  → Old submission endpoint failed: {e}")
 
-    # Strategy 2: newer appStoreReviewSubmission (singular) relationship
+    # Strategy 2: newer appStoreReviewSubmission relationship
     try:
         rsub_info = api("GET", f"/appStoreVersions/{ver_id}/appStoreReviewSubmission", token)
         rsub_id = (rsub_info.get("data") or {}).get("id")
         if rsub_id:
-            print(f"  → Found review submission id={rsub_id} via new endpoint; deleting…")
+            print(f"  → Found review submission id={rsub_id}; deleting…")
             api("DELETE", f"/appStoreReviewSubmissions/{rsub_id}", token)
-            print(f"  → Cancelled review submission for {ver_string}. Waiting 10s…")
+            print(f"  → Cancelled review submission. Waiting 10s…")
             time.sleep(10)
             return True
         else:
             print(f"  → New review submission endpoint returned no id.")
     except Exception as e:
         print(f"  → New review submission endpoint failed: {e}")
-
-    # Strategy 3: PATCH version state to DEVELOPER_REJECTED (last resort, may 422)
-    try:
-        print(f"  → Trying PATCH to reject version {ver_string} back to editable state…")
-        api("PATCH", f"/appStoreVersions/{ver_id}", token, {
-            "data": {
-                "type": "appStoreVersions",
-                "id": ver_id,
-                "attributes": {"appStoreState": "DEVELOPER_REJECTED"}
-            }
-        })
-        print(f"  → PATCH succeeded; waiting 10s…")
-        time.sleep(10)
-        return True
-    except Exception as e:
-        print(f"  → PATCH to reject version failed: {e}")
 
     return False
 
@@ -116,7 +100,7 @@ def main():
     app_id = apps["data"][0]["id"]
     print(f"App ID: {app_id}")
 
-    # 2. Find the build by build number
+    # 2. Find the build
     builds = api("GET", f"/builds?filter[app]={app_id}&filter[version]={build_num}&filter[processingState]=VALID&limit=5", token)
     if not builds["data"]:
         builds = api("GET", f"/builds?filter[app]={app_id}&filter[version]={build_num}&limit=5", token)
@@ -128,12 +112,12 @@ def main():
     if build_state != "VALID":
         sys.exit(f"Build is still processing ({build_state}). Wait and retry.")
 
-    # 3. Find or create an App Store version
-    ver_id = None
+    # 3. Find or prepare an App Store version for submission
+    ver_id = None          # exact match for ver_string
+    fallback_id = None     # any editable version we can recycle
     ver_string = f"1.4.{build_num}"
     editable_states = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED"}
     blocking_states = {"WAITING_FOR_REVIEW", "IN_REVIEW", "PENDING_APPLE_RELEASE", "PENDING_DEVELOPER_RELEASE"}
-    cancelled_ok = True  # track if we successfully cancelled a blocking version
 
     try:
         versions = api("GET",
@@ -141,50 +125,67 @@ def main():
             token)
         for v in versions.get("data", []):
             state = v["attributes"].get("appStoreState", "")
-            vs = v["attributes"].get("versionString", "")
+            vs    = v["attributes"].get("versionString", "")
             print(f"  Found version {vs}  state={state}  id={v['id']}")
-            if vs == ver_string and state in editable_states and ver_id is None:
-                ver_id = v["id"]
-                print(f"  → Using existing {ver_string} for submission")
+
+            if state in editable_states:
+                if vs == ver_string and ver_id is None:
+                    ver_id = v["id"]
+                    print(f"  → Exact match: using existing {ver_string}")
+                elif ver_id is None and fallback_id is None:
+                    fallback_id = v["id"]
+                    print(f"  → Editable fallback: will recycle version {vs} → {ver_string}")
+
             elif state in blocking_states:
-                print(f"  → Version {vs} is {state}; attempting cancellation to unblock…")
-                ok = cancel_submission(v["id"], vs, token)
-                if not ok:
-                    cancelled_ok = False
-                    print(f"  ⚠️  Could not cancel {vs}. Will try creating {ver_string} anyway.")
+                print(f"  → Version {vs} is {state}; attempting cancellation…")
+                cancel_submission(v["id"], vs, token)
     except Exception as e:
         print(f"Note: could not list existing versions ({e}); will try to create one")
 
-    if not ver_id:
-        print(f"Creating App Store version {ver_string}…")
-        for attempt in range(3):
-            try:
-                resp = api("POST", "/appStoreVersions", token, {
-                    "data": {
-                        "type": "appStoreVersions",
-                        "attributes": {
-                            "platform": "IOS",
-                            "versionString": ver_string,
-                            "releaseType": "AFTER_APPROVAL",
-                        },
-                        "relationships": {
-                            "app": {"data":{"type":"apps","id":app_id}}
-                        }
+    # Use fallback editable version: update its versionString to match our target
+    if ver_id is None and fallback_id is not None:
+        ver_id = fallback_id
+        print(f"Updating version string to {ver_string} on recycled version {ver_id}…")
+        try:
+            api("PATCH", f"/appStoreVersions/{ver_id}", token, {
+                "data": {
+                    "type": "appStoreVersions",
+                    "id": ver_id,
+                    "attributes": {
+                        "versionString": ver_string,
+                        "releaseType": "AFTER_APPROVAL",
                     }
-                })
-                ver_id = resp["data"]["id"]
-                print(f"Created version {ver_string} (id={ver_id})")
-                break
-            except urllib.error.HTTPError as e:
-                if e.code == 409 and attempt < 2:
-                    print(f"  409 on attempt {attempt+1}; waiting 15s for state to settle…")
-                    time.sleep(15)
-                else:
-                    sys.exit(
-                        f"Could not find or create App Store version {ver_string}.\n"
-                        "A version may still be in review — open App Store Connect → App Review\n"
-                        "and manually remove it from review, then re-run this workflow."
-                    )
+                }
+            })
+            print(f"  → Version string updated to {ver_string}")
+        except Exception as e:
+            print(f"  → Warning: could not update version string: {e} (continuing anyway)")
+
+    # Still no version? Try creating one fresh
+    if ver_id is None:
+        print(f"Creating App Store version {ver_string}…")
+        try:
+            resp = api("POST", "/appStoreVersions", token, {
+                "data": {
+                    "type": "appStoreVersions",
+                    "attributes": {
+                        "platform": "IOS",
+                        "versionString": ver_string,
+                        "releaseType": "AFTER_APPROVAL",
+                    },
+                    "relationships": {
+                        "app": {"data":{"type":"apps","id":app_id}}
+                    }
+                }
+            })
+            ver_id = resp["data"]["id"]
+            print(f"Created version {ver_string} (id={ver_id})")
+        except urllib.error.HTTPError as e:
+            sys.exit(
+                f"Could not find or create App Store version {ver_string}.\n"
+                "Open App Store Connect → App Review and manually remove any version\n"
+                "in review or in a blocking state, then re-run this workflow."
+            )
 
     if not ver_id:
         sys.exit("No version ID available. Aborting.")
