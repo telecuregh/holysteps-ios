@@ -1,0 +1,31 @@
+name: Submit for App Store Review
+
+# Submits the already-uploaded build to App Store review via the App Store Connect API.
+# Trigger manually from Actions → Run workflow, or it is triggered automatically after TestFlight succeeds.
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: 'Build number to submit (default: 83, the latest upload)'
+        required: false
+        default: '83'
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cryptography
+        run: pip3 install --quiet cryptography
+
+      - name: Submit for App Store review
+        env:
+          ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
+          APP_BUNDLE_ID: com.holysteps.app
+          BUILD_NUMBER:  ${{ github.event.inputs.build_number || '83' }}
+        run: python3 .github/scripts/submit_review.py
