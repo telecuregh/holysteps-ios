@@ -22,8 +22,8 @@ on:
 
 jobs:
   upload:
-    # macos-latest, not the xcode-27 image: that one isn't offered to this account yet (jobs sat unassigned).
-    runs-on: macos-latest
+    # macos-26 (the image every build so far used). The xcode-27 image isn't offered to this account yet: jobs sat unassigned.
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
