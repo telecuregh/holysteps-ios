@@ -22,7 +22,7 @@ on:
 
 jobs:
   upload:
-    runs-on: macos-latest
+    runs-on: xcode-27   # Xcode 27 + iOS 27 SDK: required for App Store uploads from April 2027 (ITMS-90725)
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -53,6 +53,8 @@ jobs:
           fi
           plutil -lint "$f"
 
+      - name: Show Xcode and SDK (must be iOS 27 or later)
+        run: xcodebuild -version && xcodebuild -showsdks | grep -i iphoneos
       - name: Install XcodeGen and generate the project
         run: brew install xcodegen && xcodegen generate
 

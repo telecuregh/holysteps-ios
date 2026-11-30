@@ -8,7 +8,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: xcode-27   # Xcode 27 + iOS 27 SDK: required for App Store uploads from April 2027 (ITMS-90725)
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
