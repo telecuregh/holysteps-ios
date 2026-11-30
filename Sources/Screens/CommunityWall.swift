@@ -482,7 +482,7 @@ private struct WallCommentsSheet: View {
                     }
                     Toggle(isOn: $anonymous) { T("Comment anonymously").font(.hs(12)).foregroundStyle(HS.textSecondary) }.tint(HS.gold)
                 } else {
-                    T("Groups, duels, circles and posting on the prayer wall\ncome with any plan.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                    T("Groups, circles and posting on the prayer wall\ncome with any plan.").font(.hs(12)).foregroundStyle(HS.textMuted)
                 }
             }
             .padding(24)

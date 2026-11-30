@@ -42,7 +42,7 @@ struct PlansView: View {
                             T("Have a license key or QR code?").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(maxWidth: .infinity).padding(.vertical, 12)
                         }
                         if region.isUS {
-                            T("Plans are paid by card on holysteps.org (secure checkout by Stripe) and renew until you cancel. Cancel anytime at holysteps.org/manage and keep your plan to the end of the time you've paid for. Free forever: steps and walks, the daily devotional, reading the prayer wall, hymns and worship songs, Freedom support, period tracking, a safety circle with SOS. Groups, duels and circles come with any plan; your church with Complete.")
+                            T("Plans are paid by card on holysteps.org (secure checkout by Stripe) and renew until you cancel. Cancel anytime at holysteps.org/manage and keep your plan to the end of the time you've paid for. Free forever: steps and walks, the daily devotional, reading the prayer wall, hymns and worship songs, Scripture duels, Freedom support, period tracking, a safety circle with SOS. Groups and circles come with any plan; your church with Complete.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
                         }
                     }

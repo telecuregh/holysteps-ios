@@ -85,7 +85,7 @@ final class DuelModel: ObservableObject {
                 }
                 guard phase == .searching || phase == .paired else { break }
                 do { try await Firestore.commit([.set("duelQueue/\(uid)", queueDoc(name))]) }
-                catch FSError.denied { notice = tr("Duels are played with someone else, so they need a plan."); phase = .idle; return }
+                catch FSError.denied { notice = tr("Couldn't start a duel right now. Try again in a moment."); phase = .idle; return }
                 catch {}
                 try? await Task.sleep(nanoseconds: pairedUid.isEmpty ? UInt64(2_500 + Int.random(in: 0...600)) * 1_000_000 : 1_500_000_000)
             }
@@ -170,6 +170,7 @@ struct DuelsView: View {
     @StateObject private var m = DuelModel()
     @State private var answers = ["", "", ""]
     @State private var answered: Set<Int> = []
+    @State private var shareInfo: DuelShareInfo?
 
     var body: some View {
         ZStack {
@@ -204,6 +205,7 @@ struct DuelsView: View {
             }
         }
         .onDisappear { if m.phase == .searching || m.phase == .paired { m.cancel() } }
+        .sheet(item: $shareInfo) { DuelShareView(info: $0) }
     }
 
     @ViewBuilder private var playing: some View {
@@ -238,6 +240,20 @@ struct DuelsView: View {
         D(st == "ABANDONED" ? tr("The duel ended early.") : w.isEmpty ? tr("It's a tie!") : w == m.uid ? tr("You won! 🎉") : tr("Good duel. They won this one."))
             .font(.hs(22, .bold)).foregroundStyle(HS.text)
         if let r = m.ratingDelta { D(tr("Rating \(r >= 0 ? "+" : "")\(r) → \(m.rating)")).font(.hs(14)).foregroundStyle(HS.textSecondary) }
+        // A win or a tie can be shared as a picture (only this player's own name, never the other player's).
+        if st != "ABANDONED" && (w.isEmpty || w == m.uid) {
+            Button {
+                let me = Int(m.isP1 ? d?["player1Score"].int ?? 0 : d?["player2Score"].int ?? 0)
+                let them = Int(m.isP1 ? d?["player2Score"].int ?? 0 : d?["player1Score"].int ?? 0)
+                let name = m.isP1 ? d?["player1Name"].string ?? "" : d?["player2Name"].string ?? ""
+                shareInfo = DuelShareInfo(myScore: me, theirScore: them, tied: w.isEmpty, rating: m.rating, delta: m.ratingDelta ?? 0,
+                                          name: name.trimmingCharacters(in: .whitespacesAndNewlines))
+            } label: {
+                T(w.isEmpty ? "Share the tie" : "Share my win").font(.hs(15, .semibold)).foregroundStyle(HS.gold)
+                    .frame(maxWidth: .infinity).padding(.vertical, 12)
+                    .background(Capsule().strokeBorder(HS.gold.opacity(0.7), lineWidth: 1))
+            }
+        }
         GoldButton(title: "Duel again") { answered = []; m.search(name: store.name) }
     }
 

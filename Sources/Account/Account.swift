@@ -161,7 +161,7 @@ enum Feature: String {
         case .liveRooms: "Hosting live rooms and group walks\ncomes with every plan. Joining is free."
         case .habitTemplates: "Custom habit circles come with Complete."
         case .journalHistory: "Your older entries are safe.\nEvery plan opens your whole journal."
-        case .createGroup: "Groups, duels, circles and posting on the prayer wall\ncome with any plan."
+        case .createGroup: "Groups, circles and posting on the prayer wall\ncome with any plan."
         case .church: "Your church comes with Complete,\nor a seat on your church's own plan."
         case .freedomShield: "Freedom Shield, real app and website blocking\nwith a partner's code, comes with Complete."
         case .spiritStress: "See how prayer days compare for stress and mood\nwith the Faith or Wellness plan."
