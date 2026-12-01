@@ -74,11 +74,31 @@ extension EnergyZone {
     var up: EnergyZone { EnergyZone(rawValue: rawValue + 1) ?? self }
 }
 
-/// Android's DailyCheckIn: mood, energy, clarity and peace from 1 to 5, and last night's sleep.
+/// Android's DailyCheckIn: mood, energy, clarity and peace from 1 to 5, last night's sleep, and a line of
+/// gratitude (Android's `gratitude: String`, used by Habit Circles' Gratitude Circle to verify a day's check-in —
+/// `symptoms`/`rhythm` aren't ported since nothing on iOS reads them yet).
 struct CheckIn: Codable, Equatable {
     var date: String
     var mood: Int, energy: Int, clarity: Int, peace: Int
     var sleep: String
+    var gratitude: String = ""
+
+    enum CodingKeys: String, CodingKey { case date, mood, energy, clarity, peace, sleep, gratitude }
+    init(date: String, mood: Int, energy: Int, clarity: Int, peace: Int, sleep: String, gratitude: String = "") {
+        self.date = date; self.mood = mood; self.energy = energy; self.clarity = clarity; self.peace = peace
+        self.sleep = sleep; self.gratitude = gratitude
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        date = try c.decode(String.self, forKey: .date)
+        mood = try c.decode(Int.self, forKey: .mood)
+        energy = try c.decode(Int.self, forKey: .energy)
+        clarity = try c.decode(Int.self, forKey: .clarity)
+        peace = try c.decode(Int.self, forKey: .peace)
+        sleep = try c.decode(String.self, forKey: .sleep)
+        // Old saved check-ins predate this field.
+        gratitude = try c.decodeIfPresent(String.self, forKey: .gratitude) ?? ""
+    }
 }
 
 final class CheckInStore: ObservableObject {

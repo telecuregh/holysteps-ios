@@ -92,6 +92,7 @@ struct CheckInSheet: View {
     @State private var peace = 3
     @State private var clarity = 3
     @State private var sleep = ""
+    @State private var gratitude = ""
 
     var body: some View {
         HSSheet(title: "How are you today?") {
@@ -114,8 +115,13 @@ struct CheckInSheet: View {
                             }
                         }
                     }
+                    VStack(alignment: .leading, spacing: 8) {
+                        T("One thing you're grateful for").font(.hs(13, .semibold)).foregroundStyle(HS.textSecondary)
+                        TextField(tr("Name one good gift today"), text: $gratitude, axis: .vertical)
+                            .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.cardFill))
+                    }
                     GoldButton(title: "Save check-in") {
-                        CheckInStore.shared.save(CheckIn(date: AppStore.dayKey(), mood: mood, energy: energy, clarity: clarity, peace: peace, sleep: sleep))
+                        CheckInStore.shared.save(CheckIn(date: AppStore.dayKey(), mood: mood, energy: energy, clarity: clarity, peace: peace, sleep: sleep, gratitude: gratitude))
                         dismiss()
                     }
                     T("Your check-ins stay on this phone.").font(.hs(11)).foregroundStyle(HS.textSubtle)
@@ -125,7 +131,7 @@ struct CheckInSheet: View {
         }
         .presentationDetents([.large])
         .onAppear {
-            if let c = CheckInStore.shared.today { mood = c.mood; energy = c.energy; peace = c.peace; clarity = c.clarity; sleep = c.sleep }
+            if let c = CheckInStore.shared.today { mood = c.mood; energy = c.energy; peace = c.peace; clarity = c.clarity; sleep = c.sleep; gratitude = c.gratitude }
         }
     }
 

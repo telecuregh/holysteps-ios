@@ -126,13 +126,14 @@ enum CircleMath {
         let log = ActivityLog.shared
         let prayerSlots = (UserDefaults.standard.dictionary(forKey: "prayerLog") as? [String: [Bool]])?[today] ?? []
         let prayed = prayerSlots.contains(true)
-        // Index 1 of the Prayer Log's 4 daily slots (Morning, Gratitude, Intercession, Evening — see
-        // FaithView.prayerLog) is the actual "Gratitude" check-in. `.CHECKIN`'s own ActivityLog kind
-        // (.journal) is never logged anywhere in the app — free-text journal entries go straight into
-        // `store.journal` with no ActivityLog call — so without this, Gratitude Circle check-ins could
-        // never be verified even on a day the member genuinely did it. Keep the .journal check too, in
-        // case that ever gets wired up.
-        let gratitude = prayerSlots.indices.contains(1) && prayerSlots[1]
+        // Android's habitProofMet checks `checkIns.any { it.date == today && it.gratitude.isNotBlank() }` — the
+        // Gratitude Circle is verified by today's daily check-in having a real gratitude line, now that CheckIn
+        // carries that field (see Coach.swift). Also accept the Prayer Log's own "Gratitude" slot (index 1 of
+        // Morning/Gratitude/Intercession/Evening — see FaithView.prayerLog): a member who gave thanks there
+        // genuinely did the habit even if they never opened the separate daily check-in sheet, and counting
+        // either is strictly more lenient than Android, never a false negative it wouldn't also have.
+        let gratitudeNote = !(CheckInStore.shared.today?.gratitude ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let gratitudeToggle = prayerSlots.indices.contains(1) && prayerSlots[1]
         let read = (UserDefaults.standard.stringArray(forKey: "readDays") ?? []).contains(today) || log.did(.verse, on: today)
         let steps = StepsModel.shared.stepsByDay[today] ?? 0
         let goal = max(1, UserDefaults.standard.integer(forKey: "stepGoal") > 0 ? UserDefaults.standard.integer(forKey: "stepGoal") : 8000)
@@ -143,10 +144,45 @@ enum CircleMath {
         case .PRAYER: return prayed
         case .WORKOUT: return moved
         case .SCRIPTURE: return read
-        case .CHECKIN: return gratitude || log.did(.journal, on: today)
+        case .CHECKIN: return gratitudeNote || gratitudeToggle
         case .SANCTUARY: return log.did(.prayerAudio, on: today) || log.did(.sleepStory, on: today)
         case .PRAY_AND_MOVE: return prayed && (moved || steps >= 2000)
         case .PRAY_OR_READ: return prayed || read
+        }
+    }
+
+    /// 0–100 progress toward today's proof, where that's meaningful (Android's habitProgressPercent) — nil when
+    /// there's nothing partial to show (MANUAL, or anything already a plain done/not-done).
+    @MainActor static func progress(_ p: HabitProof) -> Int? {
+        guard p == .STEP_GOAL else { return nil }
+        let today = AppStore.dayKey()
+        let steps = StepsModel.shared.stepsByDay[today] ?? 0
+        let goal = max(1, UserDefaults.standard.integer(forKey: "stepGoal") > 0 ? UserDefaults.standard.integer(forKey: "stepGoal") : 8000)
+        return min(100, Int((Double(steps) / Double(goal) * 100).rounded()))
+    }
+
+    /// Where tapping "do it now" should take the member — Android's habitProofRoute, in iOS's own tabs/features.
+    /// nil means there's no single screen for it (MANUAL is honor-only; CHECKIN opens a sheet instead, see below).
+    static func openProof(_ p: HabitProof) {
+        switch p {
+        case .STEP_GOAL, .WORKOUT: TabRouter.shared.open(tab: 2)
+        case .PRAYER, .PRAY_AND_MOVE, .PRAY_OR_READ: TabRouter.shared.open(tab: 1, faith: 1)
+        case .SCRIPTURE: TabRouter.shared.open(tab: 1, faith: 2)
+        case .SANCTUARY: TabRouter.shared.quick = .feature("Audio Sanctuary")
+        case .CHECKIN, .MANUAL: break
+        }
+    }
+
+    /// Matches Android's per-proof button text ("Open today's steps", "Go to prayer", …).
+    static func openLabel(_ p: HabitProof) -> String {
+        switch p {
+        case .STEP_GOAL: "Open today's steps"
+        case .PRAYER, .PRAY_AND_MOVE, .PRAY_OR_READ: "Go to prayer"
+        case .WORKOUT: "Open today's workout"
+        case .SCRIPTURE: "Read today's word"
+        case .CHECKIN: "Check in now"
+        case .SANCTUARY: "Open a session"
+        case .MANUAL: "Do it now"
         }
     }
 }
@@ -429,6 +465,7 @@ struct CircleDetailView: View {
     @State private var cheers: [HabitCheer] = []
     @State private var note = ""
     @State private var confirmLeave = false
+    @State private var checkInSheet = false
 
     private var today: String { AppStore.dayKey() }
     private var me: String { model.uid ?? "" }
@@ -452,13 +489,40 @@ struct CircleDetailView: View {
                             if checkins.contains(where: { $0.uid == me && $0.date == today }) {
                                 T("You checked in today ✓").font(.hs(15, .semibold)).foregroundStyle(HS.body)
                             } else {
-                                T(circle.proofType.needs).font(.hs(13)).foregroundStyle(HS.textSecondary)
-                                if let met = CircleMath.proofMet(circle.proofType) {
-                                    T(met ? "HolySteps saw it today, so your check-in is verified ✓" : "Not seen yet today. You can still check in on your honor.")
-                                        .font(.hs(12)).foregroundStyle(met ? HS.body : HS.textMuted)
+                                let proof = circle.proofType
+                                let met = CircleMath.proofMet(proof)
+                                T("YOUR PART TODAY").font(.hs(11, .bold)).foregroundStyle(HS.gold)
+                                T(proof.needs).font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                                if let pct = CircleMath.progress(proof) {
+                                    ProgressView(value: Double(pct), total: 100).tint(HS.body)
+                                    T("\(pct)% done").font(.hs(12)).foregroundStyle(HS.textSecondary)
                                 }
-                                TextField(tr("A note for the circle (optional)"), text: $note).padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.cardFill))
-                                GoldButton(title: "Check in") { Task { if await model.checkIn(circle, name: store.name, note: note) { note = ""; await reload() } } }
+                                if met == true {
+                                    // Already done today — one tap logs it, nothing to go and do.
+                                    GoldButton(title: "Check in · verified ✓") { Task { if await model.checkIn(circle, name: store.name, note: note) { note = ""; await reload() } } }
+                                } else {
+                                    if met == false {
+                                        T("Not seen yet today.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                                    }
+                                    // See what the habit actually is and go do it — tapping opens the real screen
+                                    // (or the daily check-in sheet for Gratitude Circle), the same action a circle-
+                                    // mate already did, rather than a disconnected honor-system toggle.
+                                    if proof == .CHECKIN {
+                                        GoldButton(title: CircleMath.openLabel(proof)) { checkInSheet = true }
+                                    } else if proof != .MANUAL {
+                                        GoldButton(title: CircleMath.openLabel(proof)) { dismiss(); CircleMath.openProof(proof) }
+                                    }
+                                    if proof != .MANUAL { T("You'll be checked in automatically once it's done.").font(.hs(11)).foregroundStyle(HS.textMuted) }
+                                    TextField(tr("A note for the circle (optional)"), text: $note).padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.cardFill))
+                                    if proof == .MANUAL {
+                                        GoldButton(title: "Check in") { Task { if await model.checkIn(circle, name: store.name, note: note) { note = ""; await reload() } } }
+                                    } else {
+                                        Button { Task { if await model.checkIn(circle, name: store.name, note: note) { note = ""; await reload() } } } label: {
+                                            T("I did it outside the app").font(.hs(13, .semibold)).foregroundStyle(HS.text)
+                                        }
+                                        .buttonStyle(.plain).frame(maxWidth: .infinity).padding(.vertical, 4)
+                                    }
+                                }
                             }
                         }
                     }
@@ -498,6 +562,7 @@ struct CircleDetailView: View {
         .confirmationDialog(tr("Leave this circle?"), isPresented: $confirmLeave, titleVisibility: .visible) {
             Button(tr("Leave"), role: .destructive) { Task { await model.leave(circle); dismiss() } }
         }
+        .sheet(isPresented: $checkInSheet, onDismiss: { Task { await reload() } }) { CheckInSheet() }
     }
 
     private func stat(_ v: String, _ label: String) -> some View {
