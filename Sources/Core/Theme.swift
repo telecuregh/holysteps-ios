@@ -246,6 +246,13 @@ struct PearlBackdrop: View {
                                                   startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: bottom)))
                 ctx.stroke(p, with: .color(.white), lineWidth: 1)
             }
+            // Mother-of-pearl: soft lavender, aqua and rose sheens over the glass, and one diagonal band of light.
+            for (c, cx, cy, r) in [(0x33C9B8E8 as UInt64, 340.0, 90.0, 0.6), (0x2EA8DCD9, 40, 470, 0.55), (0x2EF0C4CF, 330, 800, 0.6)] {
+                let col = Color(hex: UInt32(c & 0xFFFFFF), alpha: Double(c >> 24) / 255)
+                ctx.fill(all, with: .radialGradient(Gradient(colors: [col, .clear]), center: CGPoint(x: x(cx), y: y(cy)), startRadius: 0, endRadius: w * r))
+            }
+            ctx.fill(all, with: .linearGradient(Gradient(colors: [.clear, Color.white.opacity(0.2), .clear]),
+                                                startPoint: CGPoint(x: 0, y: y(180)), endPoint: CGPoint(x: w, y: y(520))))
         }
         .frame(width: size.width, height: size.height)
     }

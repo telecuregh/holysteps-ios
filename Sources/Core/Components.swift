@@ -25,8 +25,11 @@ struct GlassCard<Content: View>: View {
                     let w = g.size.width
                     switch HS.mode {
                     case .pearl:
-                        // Pearl: plain frosted white (bgSurface C2FFFFFF) with a bright white edge.
-                        HS.cardFill
+                        // Pearl: frosted white with a soft light from the top and a pearly edge.
+                        ZStack {
+                            HS.cardFill
+                            LinearGradient(colors: [Color.white.opacity(0.35), .clear], startPoint: .top, endPoint: .bottom)
+                        }
                     case .light:
                         // Harmony Light: white frosted glass over the blush page, with a vivid colored corner glow.
                         ZStack {
@@ -70,7 +73,7 @@ struct GlassCard<Content: View>: View {
 
     private var edge: [Color] {
         switch HS.mode {
-        case .pearl: [Color.white.opacity(0.95)]
+        case .pearl: [Color.white, Color(hex: 0xD9CCE8), Color(hex: 0xE6D2B0)]
         case .light: warm ? [Color(hex: 0xE8CFC4), Color(hex: 0xD9B49F).opacity(0.7)] : [Color.white.opacity(0.95), Color(hex: 0xE6D6D6)]
         case .sea: [Color(hex: 0xD4BC9E).opacity(warm ? 0.8 : 0.6), Color(hex: 0xD4BC9E).opacity(0.32)]
         case .dark: warm ? [Color(hex: 0xD9B49F).opacity(0.55), Color(hex: 0xD9B49F).opacity(0.22)] : [Color.white.opacity(0.22), Color.white.opacity(0.07)]
