@@ -369,10 +369,13 @@ struct WomenMindView: View {
     }
 
     private func start(_ item: Item) {
-        heard(item.id)
         switch item {
-        case .session(let s): if !isLocked(s) { play(s) }
-        case .talk(let t): if !MindTalks.locked(t) { listen = t }
+        case .session(let s):
+            guard !isLocked(s) else { showPaywall = true; return }
+            heard(item.id); play(s)
+        case .talk(let t):
+            guard !MindTalks.locked(t) else { showPaywall = true; return }
+            heard(item.id); listen = t
         }
     }
 
@@ -445,7 +448,10 @@ struct WomenMindView: View {
                         isFeatured: false,
                         isLocked: isLocked(session),
                         onTap: { start(item) }
-                    ).lockedLook(isLocked(session))
+                    )
+                    // No .lockedLook here: that disables hit-testing on the whole card, which would silently
+                    // swallow the tap instead of letting start() show the paywall — the card already shows its
+                    // own lock icon/"Cycle plan" tag when isLocked.
                 case .talk(let t): talkRow(t, item)
                 }
             }
@@ -483,7 +489,9 @@ struct WomenMindView: View {
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-        .lockedLook(locked)
+        // No .lockedLook here: that disables hit-testing (and the inner Sources button) for the whole row,
+        // which would silently swallow the tap instead of letting start() show the paywall via MindTalks.locked —
+        // the row already shows its own lock icon/"Cycle plan" tag when locked.
     }
 
     @ViewBuilder private var checkInsTab: some View {

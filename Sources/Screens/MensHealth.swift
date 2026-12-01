@@ -1370,8 +1370,14 @@ struct MensMindView: View {
                             catEmoji: catEmoji[session.category] ?? "🎧",
                             isFeatured: idx == 0 && selectedCat == "All",
                             isLocked: isLocked(session),
-                            onTap: { if !isLocked(session) { play(session) } }
-                        ).lockedLook(isLocked(session))
+                            onTap: {
+                                guard !isLocked(session) else { showPaywall = true; return }
+                                play(session)
+                            }
+                        )
+                        // No .lockedLook here: that disables hit-testing on the whole card, which would silently
+                        // swallow the tap instead of showing the paywall — the card already shows its own lock
+                        // icon/"Wellness plan" tag when isLocked.
                     }
                 }
                 .padding(.horizontal, 20).padding(.bottom, 24)
