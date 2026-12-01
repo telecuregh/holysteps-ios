@@ -22,10 +22,8 @@ on:
 
 jobs:
   upload:
-    # macos-26: the image this account's jobs actually get assigned (ios.yml confirms xcode-27 sits unassigned
-    # here). Apple only requires the iOS 27 SDK for uploads from April 2027, so macos-26 is correct until then —
-    # switch back to xcode-27 once it's offered to this account and that date approaches.
-    runs-on: macos-26
+    # GitHub's Xcode 27 image (macOS 27, Apple silicon): Apple needs the iOS 27 SDK for uploads from April 2027.
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -56,17 +54,19 @@ jobs:
           fi
           plutil -lint "$f"
 
-      # Apple (ITMS-90725): from April 2027 uploads must be built with Xcode 27 / the iOS 27 SDK or later. That
-      # doesn't apply yet, so this only picks the newest Xcode on the runner and logs the SDK — it no longer fails
-      # the build on an older SDK. Once xcode-27 is offered to this account and April 2027 nears, switch the
-      # runner back above and restore the hard failure below.
-      - name: Use the newest Xcode
+      # Apple (ITMS-90725): from April 2027 uploads must be built with Xcode 27 / the iOS 27 SDK or later. The xcode-27
+      # image has it; use its newest released Xcode, and stop the build if it somehow isn't an iOS 27+ SDK.
+      - name: Use the newest Xcode (iOS 27 SDK needed from April 2027)
         run: |
           newest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
           [ -n "$newest" ] && sudo xcode-select -s "$newest/Contents/Developer"
           xcodebuild -version
           sdk=$(xcodebuild -showsdks | grep -o 'iphoneos[0-9.]*' | sort -V | tail -1 | sed 's/iphoneos//')
-          echo "iOS SDK: $sdk (Apple requires 27+ only for uploads from April 2027 onward)"
+          echo "iOS SDK: $sdk"
+          if [ "${sdk%%.*}" -lt 27 ]; then
+            echo "::error::This runner has the iOS $sdk SDK. Apple requires the iOS 27 SDK (Xcode 27) for uploads from April 2027."
+            exit 1
+          fi
       - name: Install XcodeGen and generate the project
         run: brew install xcodegen && xcodegen generate
 
