@@ -190,6 +190,7 @@ final class BabyShare: ObservableObject {
     private func opBaby(_ b: BabyLog.Baby) -> [String: Any] { ["t": "baby", "id": b.id, "name": b.name, "birth": b.birth, "sex": b.sex.rawValue] }
     private func opPut(_ e: BabyLog.Entry) -> [String: Any] { ["t": "put", "e": BabyLog.row(e)] }
     private func opDel(_ id: String) -> [String: Any] { ["t": "del", "id": id] }
+    private func opMilestone(_ key: String, _ on: Bool) -> [String: Any] { ["t": "ms", "k": key, "on": on] }
 
     /// Every local change to a shared baby becomes a sealed change for the others (BabyShare.diff). Pumping stays here.
     func record(before: BabyStore.Saved, after: BabyStore.Saved) {
@@ -203,6 +204,9 @@ final class BabyShare: ObservableObject {
             let e1 = Dictionary(after.entries.filter { $0.babyId == id && $0.kind != .pu }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
             for (eid, e) in e1 where e0[eid] != e { if let p = pending(s.fid, opPut(e)) { out.append(p) } }
             for eid in e0.keys where e1[eid] == nil { if let p = pending(s.fid, opDel(eid)) { out.append(p) } }
+            let m0 = Set(before.milestones.filter { $0.hasPrefix("\(id):") }), m1 = Set(after.milestones.filter { $0.hasPrefix("\(id):") })
+            for k in m1.subtracting(m0) { if let p = pending(s.fid, opMilestone(k, true)) { out.append(p) } }
+            for k in m0.subtracting(m1) { if let p = pending(s.fid, opMilestone(k, false)) { out.append(p) } }
         }
         guard !out.isEmpty else { return }
         outbox += out
@@ -227,7 +231,11 @@ final class BabyShare: ObservableObject {
                 if let e = (op["e"] as? String).flatMap(BabyLog.entry(fromRow:)), e.babyId == babyId { entries[e.id] = e }
             case "del":
                 if let id = op["id"] as? String, entries[id]?.babyId == babyId { entries.removeValue(forKey: id) }
-            default: break   // milestones and anything newer: kept on the phones that have them
+            case "ms":
+                if let key = op["k"] as? String, key.hasPrefix("\(babyId):") {
+                    if (op["on"] as? Bool) ?? false { d.milestones.insert(key) } else { d.milestones.remove(key) }
+                }
+            default: break   // anything newer: kept on the phones that have them
             }
         }
         d.entries = Array(entries.values.sorted { $0.start < $1.start }.suffix(5000))
@@ -307,6 +315,7 @@ final class BabyShare: ObservableObject {
         var ops: [Pending] = []
         if let p = pending(k.fid, opBaby(baby)) { ops.append(p) }
         for e in store.data.entries where e.babyId == babyId && e.kind != .pu { if let p = pending(k.fid, opPut(e)) { ops.append(p) } }
+        for key in store.data.milestones where key.hasPrefix("\(babyId):") { if let p = pending(k.fid, opMilestone(key, true)) { ops.append(p) } }
         shares.removeAll { $0.babyId == babyId }
         shares.append(Share(babyId: babyId, fid: k.fid, lastSeq: 0, since: Firestore.nowMs))
         outbox += ops

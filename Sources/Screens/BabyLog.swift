@@ -216,7 +216,7 @@ enum BabyLog {
 @MainActor
 final class BabyStore: ObservableObject {
     static let shared = BabyStore()
-    struct Saved: Codable { var babies: [BabyLog.Baby] = []; var entries: [BabyLog.Entry] = []; var timer: BabyLog.Timer?; var current: String? }
+    struct Saved: Codable { var babies: [BabyLog.Baby] = []; var entries: [BabyLog.Entry] = []; var timer: BabyLog.Timer?; var current: String?; var milestones: Set<String> = [] }
     @Published var data = Saved() {
         didSet {
             save()
@@ -248,6 +248,11 @@ final class BabyStore: ObservableObject {
         d.entries = d.entries.map { var e = $0; e.id = fix(e.id); e.babyId = fix(e.babyId); return e }
         if var t = d.timer { t.babyId = fix(t.babyId); d.timer = t }
         d.current = d.current.map(fix)
+        d.milestones = Set(d.milestones.map { key in
+            let parts = key.split(separator: ":", maxSplits: 1)
+            guard parts.count == 2, let old = parts.first else { return key }
+            return map[String(old)].map { "\($0):\(parts[1])" } ?? key
+        })
         applyRemote(d)
     }
     private func save() {
@@ -256,6 +261,9 @@ final class BabyStore: ObservableObject {
     }
     var baby: BabyLog.Baby? { data.babies.first { $0.id == data.current } ?? data.babies.first }
     func add(_ e: BabyLog.Entry) { data.entries.append(e); data.entries = Array(data.entries.suffix(5000)); ActivityLog.shared.add(.tracker) }
+    func toggleMilestone(_ key: String) {
+        if data.milestones.contains(key) { data.milestones.remove(key) } else { data.milestones.insert(key) }
+    }
     /// Clears this phone only: a shared baby just stops syncing here, and the other phones keep their log.
     func erase() {
         let ids = data.babies.map(\.id)
@@ -374,6 +382,7 @@ struct BabyView: View {
                 }
             }
         }
+        BabyNoiseCard()
         ForEach(BabyLog.flags(store.data.entries, baby), id: \.self) { f in
             T(f).font(.hs(13)).foregroundStyle(HS.text).padding(12)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Color(hex: 0xF59E0B).opacity(0.14)))
@@ -390,6 +399,19 @@ struct BabyView: View {
                 }
             }
         }
+        NavigationLink { BabyMilestonesView(baby: baby) } label: {
+            HStack(spacing: 10) {
+                D("🧩").font(.system(size: 22))
+                VStack(alignment: .leading, spacing: 2) {
+                    T("Milestones").font(.hs(15, .bold)).foregroundStyle(HS.text)
+                    T("What most babies do by this age, from CDC's Learn the Signs. Act Early.").font(.hs(12)).foregroundStyle(HS.textSecondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").foregroundStyle(HS.textMuted)
+            }
+            .padding(14).background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
+        }
+        .buttonStyle(.plain)
         let recent = store.data.entries.filter { $0.babyId == baby.id }.sorted { $0.start > $1.start }.prefix(20)
         if !recent.isEmpty {
             SectionHeader(title: "Recent").padding(.horizontal, -20)
