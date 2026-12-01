@@ -155,7 +155,7 @@ struct FreedomShieldCard: View {
     @State private var paywall = false
 
     var body: some View {
-        Button { open = true } label: {
+        Button { if account.canUse(.freedomShield) { open = true } else { paywall = true } } label: {
             GlassCard(padding: 14) {
                 HStack(spacing: 12) {
                     Image(systemName: shield.on ? "lock.shield.fill" : "shield").font(.system(size: 22)).foregroundStyle(HS.gold)
@@ -168,7 +168,9 @@ struct FreedomShieldCard: View {
                     Image(systemName: account.canUse(.freedomShield) ? "chevron.right" : "lock.fill").foregroundStyle(HS.textMuted)
                 }
             }
-        }.lockedLook(!account.canUse(.freedomShield))
+        }
+        // No .lockedLook here: that disables hit-testing on the whole card, which would silently swallow the tap
+        // instead of showing the paywall — the card already shows its own lock icon and message when locked.
         .buttonStyle(.plain)
         .sheet(isPresented: $open) { FreedomShieldView() }
         .sheet(isPresented: $paywall) { PlansView(feature: .freedomShield) }

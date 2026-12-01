@@ -35,7 +35,7 @@ struct VerseMemoryView: View {
                     ForEach(VerseMemory.all) { v in
                         let done = mastered.contains(v.id)
                         let locked = v.premium && !account.canUse(.versesPremium)
-                        Button { practicing = v } label: {
+                        Button { if locked { paywall = true } else { practicing = v } } label: {
                             HStack(spacing: 10) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     D(v.ref).font(.hs(14, .bold)).foregroundStyle(HS.text)
@@ -47,7 +47,10 @@ struct VerseMemoryView: View {
                             .padding(14)
                             .background(RoundedRectangle(cornerRadius: 14).fill(done ? HS.gold.opacity(0.1) : HS.cardFill))
                             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(done ? HS.gold.opacity(0.5) : HS.overlay(0.08)))
-                        }.lockedLook(locked)
+                        }
+                        // No .lockedLook here: that disables hit-testing on the whole row, which would silently
+                        // swallow the tap instead of showing the paywall — the row already shows its own lock
+                        // label when locked.
                         .buttonStyle(.plain)
                     }
                 }

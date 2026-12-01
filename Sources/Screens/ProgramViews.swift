@@ -208,9 +208,11 @@ struct ProgramDetailView: View {
                     D(tr("Finish day \(next) first.")).font(.hs(13)).foregroundStyle(HS.textMuted)
                 } else {
                     GoldButton(title: needsPlan ? "🔒 Start day \(day)" : "Start day \(day)") {
-                        if !needsPlan { playing = day }
+                        if needsPlan { paywall = true } else { playing = day }
                     }
-                    .lockedLook(needsPlan)
+                    // No .lockedLook here: that disables hit-testing on the whole button, which would silently
+                    // swallow the tap instead of showing the paywall — the button's own "🔒" title already
+                    // signals the lock.
                 }
             }
         }

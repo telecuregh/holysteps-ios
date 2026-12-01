@@ -172,7 +172,7 @@ private struct SleepSection: View {
             VStack(spacing: 10) {
                 ForEach(shown) { s in
                     let locked = SleepLibrary.locked(s)
-                    Button { onPlay(s) } label: {
+                    Button { if locked { paywall = true } else { onPlay(s) } } label: {
                         GlassCard(padding: 14) {
                             HStack(spacing: 12) {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -184,7 +184,10 @@ private struct SleepSection: View {
                                 if locked { D(Feature.sanctuaryFull.lockLabel).font(.hs(10, .semibold)).foregroundStyle(HS.textMuted) } else { GoldPlayBadge(size: 32) }
                             }
                         }
-                    }.lockedLook(locked)
+                    }
+                    // No .lockedLook here: that disables hit-testing on the whole row, which would silently
+                    // swallow the tap instead of showing the paywall — the row already shows its own lock
+                    // icon/plan tag when locked.
                     .buttonStyle(.plain)
                 }
             }

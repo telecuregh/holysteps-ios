@@ -296,6 +296,7 @@ struct JourneysView: View {
         let locked = j.premium && !account.canUse(.bibleJourneys)
         return Button {
             guard !active else { return }
+            guard !locked else { paywall = true; return }
             if store.start(j) { Task { await store.refresh() } }
         } label: {
             HStack(spacing: 12) {
@@ -313,7 +314,9 @@ struct JourneysView: View {
             .padding(14)
             .background(RoundedRectangle(cornerRadius: 14).fill(active ? HS.body.opacity(0.12) : HS.cardFill))
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(active ? HS.body : HS.overlay(0.08), lineWidth: 1))
-        }.lockedLook(locked)
+        }
+        // No .lockedLook here: that disables hit-testing on the whole row, which would silently swallow the tap
+        // instead of letting the action show the paywall — the row already shows its own "Premium" tag when locked.
         .buttonStyle(.plain)
         .padding(.horizontal, 20).padding(.vertical, 5)
     }

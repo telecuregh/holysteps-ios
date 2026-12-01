@@ -202,14 +202,18 @@ struct SpatialSanctuaryView: View {
                     T("Spatial Sanctuary").font(.hs(28, .semibold)).foregroundStyle(HS.text).padding(.top, 58)
                     T("A quiet place to pray, all around you. Best with AirPods or headphones; the room stays still when you turn your head.")
                         .font(.hs(14)).foregroundStyle(HS.textSecondary)
-                    Button { room.toggle() } label: {
+                    Button {
+                        if !account.canUse(.sanctuaryFull) && !room.playing { paywall = true } else { room.toggle() }
+                    } label: {
                         HStack {
                             Image(systemName: room.playing ? "pause.fill" : "play.fill")
                             T(room.playing ? "Pause" : "Enter the sanctuary").font(.hs(16, .semibold))
                         }
                         .foregroundStyle(HS.onGold).frame(maxWidth: .infinity).padding(.vertical, 14)
                         .background(Capsule().fill(HS.goldButton))
-                    }.lockedLook(!account.canUse(.sanctuaryFull) && !room.playing)
+                    }
+                    // No .lockedLook here: that disables hit-testing on the whole button, which would silently
+                    // swallow the tap instead of showing the paywall.
                     if room.headTracking { T("Head tracking is on").font(.hs(12)).foregroundStyle(HS.gold) }
                     GlassCard {
                         VStack(spacing: 14) {

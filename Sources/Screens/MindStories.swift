@@ -71,7 +71,7 @@ struct MindStoriesSection: View {
                 VStack(spacing: 10) {
                     ForEach(stories) { s in
                         let locked = MindStories.locked(s)
-                        Button { open = s } label: {
+                        Button { if locked { paywall = true } else { open = s } } label: {
                             HStack(spacing: 14) {
                                 T(catEmoji[MindStories.category(s)] ?? "📖").font(.system(size: 24))
                                     .frame(width: 46, height: 46)
@@ -95,7 +95,10 @@ struct MindStoriesSection: View {
                             }
                             .padding(14)
                             .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-                        }.lockedLook(locked)
+                        }
+                        // No .lockedLook here: that disables hit-testing on the whole row, which would silently
+                        // swallow the tap instead of showing the paywall — the row already shows its own lock
+                        // icon/plan tag when locked.
                         .buttonStyle(.plain)
                     }
                 }
@@ -228,7 +231,7 @@ struct MindTalksView: View {
     private func talkRow(_ s: Sermon) -> some View {
         let locked = MindTalks.locked(s)
         return VStack(alignment: .leading, spacing: 8) {
-            Button { open = s } label: {
+            Button { if locked { paywall = true } else { open = s } } label: {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
                         T(s.title).font(.hs(15, .semibold)).foregroundStyle(HS.text)
@@ -247,7 +250,10 @@ struct MindTalksView: View {
                     Image(systemName: locked ? "lock.fill" : "play.circle")
                         .font(.system(size: locked ? 18 : 26)).foregroundStyle(locked ? HS.textMuted : tint)
                 }
-            }.lockedLook(locked)
+            }
+            // No .lockedLook here: that disables hit-testing on the whole row (and the Sources button below it),
+            // which would silently swallow the tap instead of showing the paywall — the row already shows its
+            // own lock icon/plan tag when locked.
             .buttonStyle(.plain)
             Button { showSources = s } label: {
                 Label(tr("Sources"), systemImage: "doc.text.magnifyingglass").font(.hs(11, .medium)).foregroundStyle(HS.textMuted)

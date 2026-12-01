@@ -28,7 +28,7 @@ struct BibleStudiesView: View {
     @State private var paywall = false
     @State private var done: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "bibleStudiesDone") ?? [])
 
-    private func open(_ s: BibleStudies.Study) { if !BibleStudies.locked(s) { playing = s } }
+    private func open(_ s: BibleStudies.Study) { if BibleStudies.locked(s) { paywall = true } else { playing = s } }
 
     var body: some View {
         ZStack {
@@ -84,7 +84,10 @@ struct BibleStudiesView: View {
                                         else if BibleStudies.locked(s) { D(Feature.sanctuaryFull.lockLabel).font(.hs(10, .semibold)).foregroundStyle(HS.textMuted) } else { GoldPlayBadge(size: 30) }
                                     }
                                 }
-                            }.buttonStyle(.plain).lockedLook(BibleStudies.locked(s))
+                            }.buttonStyle(.plain)
+                            // No .lockedLook here: that disables hit-testing on the whole row, which would silently
+                            // swallow the tap instead of letting open() show the paywall — the row already shows
+                            // its own lock icon/plan tag when BibleStudies.locked(s).
                         }
                         T("Scripture is from the King James Version, read word for word. Write your answers to each study's questions in your Faith Journal.")
                             .font(.hs(11)).foregroundStyle(HS.textSubtle)
