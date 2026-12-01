@@ -20,6 +20,34 @@ enum HabitProof: String, CaseIterable {
         case .PRAY_OR_READ: "Pray or read the Bible in HolySteps"
         }
     }
+    /// What to say happened — "Sarah {didIt} ✓" — so a member's row reads as a real sentence, not a bare check.
+    var didIt: String {
+        switch self {
+        case .MANUAL: "checked in"
+        case .STEP_GOAL: "hit their step goal"
+        case .PRAYER: "prayed"
+        case .WORKOUT: "finished a workout"
+        case .SCRIPTURE: "read the Bible"
+        case .CHECKIN: "gave thanks"
+        case .SANCTUARY: "finished a Sanctuary session"
+        case .PRAY_AND_MOVE: "prayed and moved"
+        case .PRAY_OR_READ: "prayed or read"
+        }
+    }
+    /// The one thing itself, for "Hasn't done today's {thing} yet".
+    var thing: String {
+        switch self {
+        case .MANUAL: "habit"
+        case .STEP_GOAL: "steps"
+        case .PRAYER: "prayer"
+        case .WORKOUT: "workout"
+        case .SCRIPTURE: "Bible reading"
+        case .CHECKIN: "gratitude check-in"
+        case .SANCTUARY: "Sanctuary session"
+        case .PRAY_AND_MOVE: "prayer and movement"
+        case .PRAY_OR_READ: "prayer or reading"
+        }
+    }
 }
 
 struct HabitTemplate: Identifiable {
@@ -32,6 +60,8 @@ struct HabitTemplate: Identifiable {
     static let friendStreak = HabitTemplate(id: "friend_streak", title: "Friend streak", emoji: "🔥", habit: "Pray or read the Bible every day, both of you",
                                             days: 0, proof: .PRAY_OR_READ, blurb: "Keep a streak alive together. It only grows on days you both show up.")
     static let all = [
+        // One single, unmistakable thing a day — just pray — for a circle that doesn't want a combined habit.
+        HabitTemplate(id: "daily_prayer", title: "Daily Prayer", emoji: "🕊️", habit: "Pray every day", days: 30, proof: .PRAYER, blurb: "Just that: log one prayer a day, together."),
         HabitTemplate(id: "morning_prayer_move", title: "30 Days of Morning Prayer & Movement", emoji: "🌅", habit: "Pray, then move for 10+ minutes", days: 30, proof: .PRAY_AND_MOVE, blurb: "Start every day with God and your body, together."),
         HabitTemplate(id: "step_squad", title: "Step Goal Squad", emoji: "👟", habit: "Hit your daily step goal", days: 30, proof: .STEP_GOAL, blurb: "Everyone walks, everyone counts, verified by your step counter."),
         HabitTemplate(id: "daily_word", title: "Daily Word Together", emoji: "📖", habit: "Read today's Scripture", days: 21, proof: .SCRIPTURE, blurb: "One passage a day, read side by side."),
@@ -526,19 +556,31 @@ struct CircleDetailView: View {
                             }
                         }
                     }
-                    SectionHeader(title: "Members").padding(.horizontal, -20)
+                    // Both of you are doing the same habit (one template = one proof type for the whole circle), so
+                    // what's different per member is only whether — and that they really did — today's one thing.
+                    SectionHeader(title: "Today").padding(.horizontal, -20)
                     ForEach(circle.memberUids, id: \.self) { uid in
                         let done = checkins.first { $0.uid == uid && $0.date == today }
-                        HStack {
-                            D(names[uid].flatMap { $0.isEmpty ? nil : $0 } ?? tr("A friend")).font(.hs(14)).foregroundStyle(HS.text)
-                            if uid == circle.ownerUid { T("Leader").font(.hs(10)).foregroundStyle(HS.gold) }
-                            Spacer()
-                            if let done { Text(done.verified ? "✓" : "✔︎").foregroundStyle(HS.body) }
-                            let got = cheers.filter { $0.toUid == uid }.map(\.emoji).joined()
-                            if !got.isEmpty { Text(got).font(.system(size: 13)) }
-                            if uid != me {
-                                Menu { ForEach(["👏", "🔥", "🙏", "💪", "❤️"], id: \.self) { e in Button(e) { Task { await model.cheer(circle, to: uid, emoji: e, name: store.name); await reload() } } } }
-                                label: { T("Cheer").font(.hs(12, .semibold)).foregroundStyle(HS.peach) }
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack {
+                                D(names[uid].flatMap { $0.isEmpty ? nil : $0 } ?? tr("A friend")).font(.hs(14)).foregroundStyle(HS.text)
+                                if uid == circle.ownerUid { T("Leader").font(.hs(10)).foregroundStyle(HS.gold) }
+                                Spacer()
+                                let got = cheers.filter { $0.toUid == uid }.map(\.emoji).joined()
+                                if !got.isEmpty { Text(got).font(.system(size: 13)) }
+                                if uid != me {
+                                    Menu { ForEach(["👏", "🔥", "🙏", "💪", "❤️"], id: \.self) { e in Button(e) { Task { await model.cheer(circle, to: uid, emoji: e, name: store.name); await reload() } } } }
+                                    label: { T("Cheer").font(.hs(12, .semibold)).foregroundStyle(HS.peach) }
+                                }
+                            }
+                            // Say what they actually did, not just a checkmark — "Sarah prayed today ✓", not "✓".
+                            if let done {
+                                let who = uid == me ? tr("You") : (names[uid].flatMap { $0.isEmpty ? nil : $0 } ?? tr("They"))
+                                D(tr("{0} {1}").replacingOccurrences(of: "{0}", with: who).replacingOccurrences(of: "{1}", with: tr(circle.proofType.didIt)) + (done.verified ? " ✓" : " ✔︎"))
+                                    .font(.hs(12)).foregroundStyle(HS.body)
+                            } else {
+                                D(tr("Hasn't done today's {0} yet").replacingOccurrences(of: "{0}", with: tr(circle.proofType.thing)))
+                                    .font(.hs(12)).foregroundStyle(HS.textMuted)
                             }
                         }
                         .padding(12).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
