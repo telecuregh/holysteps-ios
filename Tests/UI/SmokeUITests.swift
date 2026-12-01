@@ -184,6 +184,11 @@ final class SmokeUITests: XCTestCase {
         let app = launch(["-hs_lang", "en"])
         XCTAssertTrue(tab(app, "Faith").waitForExistence(timeout: 20))
         tab(app, "Faith").tap()
+        // Sermons are weekly-only now: this week's sermon card lives on Today, not a Mind-tab topic picker.
+        // Its header reads "New sermon today" on the sermon's own day, "This week's sermon" the rest of the week.
+        let weeklySermon = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'sermon today' OR label CONTAINS 'week''s sermon'")).firstMatch.waitForExistence(timeout: 5)
+        dump(app, weeklySermon)
+        XCTAssertTrue(weeklySermon, "Faith Today should show this week's sermon")
         app.swipeUp()
         shot(app, "20b-faith-today-scrolled")
         app.swipeDown(); app.swipeDown()
@@ -206,15 +211,14 @@ final class SmokeUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         tab(app, "Mind").tap()
         shot(app, "26-faith-mind")
-        button(app, containing: "Sermons for what you're facing").tap()
-        sleep(1)
-        shot(app, "21-sermon-topics")
-        button(app, containing: "Anxiety and worry").tap()
-        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
-        app.alerts.buttons["Listen now"].tap()
-        sleep(20)   // the preacher's voice pack downloads, then the first paragraphs play
-        shot(app, "23-sermon-player")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Preacher' OR label CONTAINS 'phone'")).firstMatch.exists)
+        // The old topic-by-topic sermon picker ("Sermons for what you're facing") was removed when sermons
+        // became weekly-only; Mind keeps its own support tools instead, e.g. True stories.
+        button(app, containing: "True stories").tap()
+        let storiesShown = app.staticTexts["Someone came through this"].waitForExistence(timeout: 5)
+        dump(app, storiesShown)
+        shot(app, "21-true-stories")
+        XCTAssertTrue(storiesShown, "True stories should open from Mind")
+        app.navigationBars.buttons.firstMatch.tap()
     }
 
     func testSpanishBible() {
@@ -341,11 +345,11 @@ final class SmokeUITests: XCTestCase {
         sleep(1)
         XCTAssertTrue(faithShown, "Pray in today's plan should open Faith")
         XCTAssertTrue(reader, "Open should show the verse in the Bible")
-        // Your shortcuts: the things this person uses most (their onboarding picks until there's history).
+        // "Your usual": the things this person uses most (their onboarding picks until there's history).
         app.swipeUp()
-        let shortcuts = app.staticTexts["Your shortcuts"].waitForExistence(timeout: 5)
+        let shortcuts = app.staticTexts["Your usual"].waitForExistence(timeout: 5)
         shot(app, "43-shortcuts")
-        XCTAssertTrue(shortcuts, "Home should show Your shortcuts")
+        XCTAssertTrue(shortcuts, "Home should show Your usual")
         let first = button(app, containing: "Prayer List")
         if first.waitForExistence(timeout: 3) {
             first.tap(); sleep(2); shot(app, "43b-shortcut-opened")
