@@ -228,13 +228,31 @@ def main():
         print("  Could not list review submissions; will create one")
 
     for sid in stuck:
-        print(f"  → Canceling stuck submission {sid} (UNRESOLVED_ISSUES) instead of reusing it…")
+        # Canceling a reviewSubmission does NOT detach its reviewSubmissionItems: the appStoreVersion
+        # stays "part of another submission" (a 409 on any later attempt to add it elsewhere) until the
+        # item itself is removed. Remove the items first, then cancel the now-empty submission.
+        print(f"  → Freeing submission {sid} (UNRESOLVED_ISSUES): removing its items before canceling…")
+        try:
+            items = api("GET", f"/reviewSubmissions/{sid}/items", token)
+            for it in items.get("data", []):
+                iid = it["id"]
+                print(f"    Removing item {iid} (submission {sid})…")
+                try:
+                    api("DELETE", f"/reviewSubmissionItems/{iid}", token)
+                except urllib.error.HTTPError as e:
+                    print(f"    (couldn't remove item {iid}: {e}; continuing anyway)")
+        except urllib.error.HTTPError as e:
+            print(f"    (couldn't list items for {sid}: {e}; continuing anyway)")
         try:
             api("PATCH", f"/reviewSubmissions/{sid}", token, {
                 "data": {"type": "reviewSubmissions", "id": sid, "attributes": {"canceled": True}}
             })
         except urllib.error.HTTPError as e:
             print(f"    (couldn't cancel {sid}: {e}; continuing anyway)")
+
+    if stuck:
+        print("  Waiting a few seconds for Apple's backend to release the freed version…")
+        time.sleep(8)
 
     if sub_id is None:
         resp = api("POST", "/reviewSubmissions", token, {
@@ -249,7 +267,7 @@ def main():
     else:
         print(f"  Reusing review submission {sub_id}")
 
-    try:
+    def add_item():
         api("POST", "/reviewSubmissionItems", token, {
             "data": {
                 "type": "reviewSubmissionItems",
@@ -259,11 +277,27 @@ def main():
                 }
             }
         })
+
+    try:
+        add_item()
         print(f"  Added version {ver_string} to the submission")
     except urllib.error.HTTPError as e:
         if e.code != 409:
             raise
-        print("  Version already in the submission; continuing")
+        print("  Got 409 adding the item — checking whether it actually landed on this submission…")
+
+    # A 409 here can mean the item really is already on *this* submission (fine), or that it's still
+    # attached to a different (e.g. just-freed) submission and never made it onto this one (not fine —
+    # the final submit PATCH below would then fail with "an appStoreVersion must be included"). Verify
+    # by listing this submission's own items rather than assuming.
+    current = api("GET", f"/reviewSubmissions/{sub_id}/items", token)
+    attached_ids = {it.get("relationships", {}).get("appStoreVersion", {}).get("data", {}).get("id")
+                    for it in current.get("data", [])}
+    if ver_id not in attached_ids:
+        print(f"  Version {ver_string} isn't attached to submission {sub_id} yet — retrying once…")
+        time.sleep(5)
+        add_item()
+        print(f"  Added version {ver_string} to the submission (retry)")
 
     api("PATCH", f"/reviewSubmissions/{sub_id}", token, {
         "data": {"type": "reviewSubmissions", "id": sub_id, "attributes": {"submitted": True}}
