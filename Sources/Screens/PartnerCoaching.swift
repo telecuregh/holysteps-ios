@@ -48,14 +48,24 @@ enum PairCrypto {
     }
 }
 
-/// The pairing secrets, kept only on this phone (Android: PairKeys).
+/// The pairing secrets, kept only on this phone (Android: PairKeys) — in the Keychain, one item per pair, like
+/// the identical pattern in BabyShare.swift ("babyFamily.\(fid)") and AccountabilityPartner.swift ("freedomPartner").
 enum PairKeys {
-    private static let k = "pairKeys"
-    static func put(_ docId: String, _ secret: String) {
-        var m = UserDefaults.standard.dictionary(forKey: k) as? [String: String] ?? [:]; m[docId] = secret
-        UserDefaults.standard.set(m, forKey: k)
+    private static let legacyKey = "pairKeys"
+    private static func k(_ docId: String) -> String { "partnerPair.\(docId)" }
+
+    static func put(_ docId: String, _ secret: String) { Keychain.set(secret, for: k(docId)) }
+
+    static func secret(_ docId: String) -> String? {
+        if let s = Keychain.get(k(docId)) { return s }
+        // Migrate a secret an older version of the app left in plain UserDefaults, once, then scrub it from there.
+        guard var legacy = UserDefaults.standard.dictionary(forKey: legacyKey) as? [String: String], let s = legacy[docId] else { return nil }
+        put(docId, s)
+        legacy.removeValue(forKey: docId)
+        UserDefaults.standard.set(legacy, forKey: legacyKey)
+        return s
     }
-    static func secret(_ docId: String) -> String? { (UserDefaults.standard.dictionary(forKey: k) as? [String: String])?[docId] }
+
     static func key(_ docId: String) -> SymmetricKey? { secret(docId).map { PairCrypto.key($0, docId: docId) } }
 }
 
