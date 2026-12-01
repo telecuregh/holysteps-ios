@@ -55,6 +55,7 @@ final class DevotionalState: ObservableObject {
         guard lastDate != today else { return }
         lastDate = today
         day += 1
+        Points.award(20) // matches Android's completeDevotionalDay (prefs.award(20))
     }
 
     /// Choosing the plan you're already reading keeps your place instead of starting it over.
@@ -98,7 +99,9 @@ struct DevotionalCard: View {
 struct DevotionalView: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject private var state = DevotionalState.shared
+    @ObservedObject private var account = AccountStore.shared
     @State private var choosing = false
+    @State private var showPaywall = false
     @State private var openedAt = Date()
 
     var body: some View {
@@ -167,7 +170,13 @@ struct DevotionalView: View {
         .sheet(isPresented: $choosing) {
             HSSheet(title: tr("Other devotionals")) {
                 List(DevotionalPlan.plans(for: store.gender)) { p in
-                    Button { state.select(p.id); choosing = false } label: {
+                    // Android's selectDevotionalPlan: switching to a different plan needs the Faith plan (the
+                    // one already being read can always be finished free) — this picker had no such gate at all.
+                    let locked = p.id != state.planId && !account.canUse(.devotionalPlans)
+                    Button {
+                        if locked { choosing = false; showPaywall = true }
+                        else { state.select(p.id); choosing = false }
+                    } label: {
                         HStack(spacing: 12) {
                             D(p.emoji).font(.hs(26))
                             VStack(alignment: .leading, spacing: 2) {
@@ -176,6 +185,7 @@ struct DevotionalView: View {
                             }
                             Spacer()
                             if p.id == state.planId { T("Reading").font(.hs(12, .bold)).foregroundStyle(HS.gold) }
+                            else if locked { Image(systemName: "lock.fill").font(.system(size: 14)).foregroundStyle(HS.textMuted) }
                         }
                     }
                     .listRowBackground(HS.card.opacity(0.65))
@@ -183,6 +193,7 @@ struct DevotionalView: View {
                 .scrollContentBackground(.hidden)
             }
         }
+        .sheet(isPresented: $showPaywall) { PlansView(feature: .devotionalPlans) }
     }
 
     /// Cancelled if the person leaves before the half minute is up.

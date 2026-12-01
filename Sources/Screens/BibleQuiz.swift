@@ -104,7 +104,16 @@ final class QuizLog: ObservableObject {
     }
     private init() { log = UserDefaults.standard.dictionary(forKey: "quizLog") as? [String: Int] ?? [:] }
 
-    func record(_ score: Int) { log[AppStore.dayKey()] = score }
+    /// Saves today's quiz (once a day) and awards its points, mirroring Android's finishDailyQuiz: 5 points per
+    /// correct answer, plus a 10-point bonus for a perfect score. The quiz card's NavigationLink stays reachable
+    /// after playing (it just relabels to "new one tomorrow"), so without the once-a-day guard a replay could
+    /// re-award points for the same day.
+    func record(_ score: Int) {
+        let key = AppStore.dayKey()
+        guard log[key] == nil else { return }
+        log[key] = score
+        Points.award(score * 5 + (score == BibleQuiz.perDay ? 10 : 0))
+    }
 
     /// Days in a row the quiz was played, ending today (or yesterday while today is still open).
     var streak: Int {

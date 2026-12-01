@@ -87,10 +87,17 @@ struct FaithView: View {
                 }
                 HStack {
                     Spacer()
+                    // Logged the same way HomeView's verse card does: the Habit Circles/Family Relay "read
+                    // today's word" proof and the points-for-Scripture engagement both key off ActivityLog,
+                    // so without this a verse read only from the Faith tab never counts toward either.
                     ShareLink(item: VerseShare.text(verse.shown, tr(verse.ref))) {
                         T("Share ↗").font(.hs(13)).foregroundStyle(HS.peach).frame(minHeight: 44)
                     }
-                    Button { image = VerseCard(text: verse.shown, ref: tr(verse.ref), translation: "", attribution: "") } label: {
+                    .simultaneousGesture(TapGesture().onEnded { ActivityLog.shared.add(.verse) })
+                    Button {
+                        ActivityLog.shared.add(.verse)
+                        image = VerseCard(text: verse.shown, ref: tr(verse.ref), translation: "", attribution: "")
+                    } label: {
                         T("Image").font(.hs(13)).foregroundStyle(HS.peach).frame(minHeight: 44).padding(.leading, 12)
                     }
                 }

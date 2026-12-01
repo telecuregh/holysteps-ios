@@ -80,14 +80,21 @@ final class FaithGroupsModel: ObservableObject {
     }
 
     /// This week's own counts, from what was done on this phone since Monday. Only counts are sent, never content.
+    /// Mirrors Android's syncFaithLeagueProgress for devotional and verse, which aren't the simple ActivityLog
+    /// day-counts this used to compute (see the comments below).
     static func myWeek() -> (prayer: Int, devotional: Int, verse: Int, service: Int) {
         let w = LeagueTiers.weekStart(), log = ActivityLog.shared.days.filter { $0.key >= w }
         let prayed = Set((UserDefaults.standard.dictionary(forKey: "prayerLog") as? [String: [Bool]] ?? [:]).filter { $0.key >= w && $0.value.contains(true) }.keys)
             .union(log.filter { $0.value.contains("prayerAudio") }.keys).count
-        let dev = log.filter { $0.value.contains("sermon") || $0.value.contains("journal") }.count
-        let verse = log.filter { $0.value.contains("verse") || $0.value.contains("quiz") }.count
+        // Android hardcodes this to 0 too, with its own comment: there's no accurate way to measure a devotional
+        // completion across the week, so this is an honest 0 rather than a guess from an unrelated ActivityLog key.
+        let dev = 0
+        // Android's "verseCount" is actually the week's summed Bible-quiz score (0–3 correct per day, from
+        // BibleQuiz.weekCorrect), not a count of verse-read/quiz-played days — a confusing field name, but this
+        // is what the group leaderboard on both apps is built from.
+        let verse = QuizLog.shared.log.filter { $0.key >= w }.values.reduce(0, +)
         let service = UserDefaults.standard.string(forKey: "serviceWeek") == w ? UserDefaults.standard.integer(forKey: "serviceActs") : 0
-        return (min(prayed, 7), min(dev, 7), min(verse, 7), min(service, 300))
+        return (min(prayed, 7), dev, min(verse, 300), min(service, 300))
     }
     static func logService() {
         let w = LeagueTiers.weekStart()
