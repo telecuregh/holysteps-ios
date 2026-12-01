@@ -99,12 +99,15 @@ final class StoreKitManager: ObservableObject {
     /// the App Store, then has the server re-verify every transaction currently granting this Apple ID something
     /// (harmless to repeat — see apple.ts: applying the same transaction twice changes nothing further).
     func restore() async -> String? {
-        do { try await AppStore.sync() } catch { return tr("Couldn't reach the App Store. Check your connection and try again.") }
+        // StoreKit.AppStore, spelled out: this file's module also has its own unrelated `AppStore` (the app's main
+        // ObservableObject state, Store.swift), which otherwise shadows StoreKit's type of the same name.
+        do { try await StoreKit.AppStore.sync() } catch { return tr("Couldn't reach the App Store. Check your connection and try again.") }
         var any = false
         for await result in Transaction.currentEntitlements {
             guard case .verified(let t) = result, Self.allProductIds.contains(t.productID) else { continue }
             any = true
-            _ = await verifyWithServer(t.jwsRepresentation)
+            // jwsRepresentation lives on the VerificationResult wrapper, not on the unwrapped Transaction.
+            _ = await verifyWithServer(result.jwsRepresentation)
         }
         return any ? nil : tr("No HolySteps purchases were found for this Apple ID.")
     }
@@ -113,7 +116,7 @@ final class StoreKitManager: ObservableObject {
     /// changed or cancelled; holysteps.org/manage only knows about purchases made there.
     func showManageSubscriptions() async {
         guard let scene = UIApplicationSharedScene else { return }
-        try? await AppStore.showManageSubscriptions(in: scene)
+        try? await StoreKit.AppStore.showManageSubscriptions(in: scene)
     }
 
     // MARK: - Internals
@@ -122,7 +125,7 @@ final class StoreKitManager: ObservableObject {
         guard case .verified(let transaction) = verification else {
             return .failed(tr("Couldn't verify that purchase with Apple. Try again."))
         }
-        let outcome = await verifyWithServer(transaction.jwsRepresentation)
+        let outcome = await verifyWithServer(verification.jwsRepresentation)
         await transaction.finish()
         return outcome
     }
@@ -132,7 +135,7 @@ final class StoreKitManager: ObservableObject {
     /// made, same as a renewal or restore picked up independently.
     private func handleUpdate(_ update: VerificationResult<Transaction>) async {
         guard case .verified(let transaction) = update else { return }
-        _ = await verifyWithServer(transaction.jwsRepresentation)
+        _ = await verifyWithServer(update.jwsRepresentation)
         await transaction.finish()
     }
 
