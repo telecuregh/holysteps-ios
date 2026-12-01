@@ -104,10 +104,17 @@ struct CheckIn: Codable, Equatable {
 final class CheckInStore: ObservableObject {
     static let shared = CheckInStore()
     @Published private(set) var all: [CheckIn] {
-        didSet { if let d = try? JSONEncoder().encode(all) { UserDefaults.standard.set(d, forKey: "checkIns") } }
+        didSet { SecureStore.set(all, forKey: "checkIns") }
     }
     private init() {
-        all = (UserDefaults.standard.data(forKey: "checkIns")).flatMap { try? JSONDecoder().decode([CheckIn].self, from: $0) } ?? []
+        if let secure = SecureStore.get([CheckIn].self, forKey: "checkIns") {
+            all = secure
+        } else {
+            // Mood/energy/clarity/peace and a gratitude line are personal; migrate an older plaintext save once.
+            let legacy = (UserDefaults.standard.data(forKey: "checkIns")).flatMap { try? JSONDecoder().decode([CheckIn].self, from: $0) } ?? []
+            all = legacy
+            if !legacy.isEmpty { SecureStore.set(legacy, forKey: "checkIns") }
+        }
     }
     var today: CheckIn? { all.last { $0.date == AppStore.dayKey() } }
     func save(_ c: CheckIn) {

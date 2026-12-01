@@ -61,7 +61,13 @@ enum Backup {
     }
 
     static func snapshot() throws -> Data {
-        let all = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
+        var all = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
+        // SecureStore's fields are sealed with a key that never leaves this phone, so the raw bytes sitting in
+        // UserDefaults would be unreadable on another device. Swap in the plaintext here instead — safe, since
+        // this whole snapshot is about to be sealed end-to-end with the person's own recovery code below.
+        for key in SecureStore.managedKeys {
+            if let plain = SecureStore.plainJSON(forKey: key) { all[key] = plain }
+        }
         let mine = all.filter { !isDeviceKey($0.key) }
         let plist = try PropertyListSerialization.data(fromPropertyList: mine, format: .binary, options: 0)
         let body: [String: Any] = ["v": 1, "platform": "ios", "createdAt": Int64(Date().timeIntervalSince1970 * 1000), "defaults": plist.base64EncodedString()]
@@ -134,6 +140,9 @@ enum Backup {
         let ud = UserDefaults.standard
         for (key, _) in ud.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:] where !isDeviceKey(key) { ud.removeObject(forKey: key) }
         for (key, v) in dict where !isDeviceKey(key) { ud.set(v, forKey: key) }
+        // Re-seal SecureStore's fields with THIS device's own key, so they're protected here too instead of
+        // sitting as the plaintext this snapshot carried them as (see snapshot() above).
+        for key in SecureStore.managedKeys { SecureStore.resealAfterRestore(key) }
         code = c
         return nil
     }

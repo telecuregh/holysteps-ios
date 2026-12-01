@@ -203,10 +203,14 @@ struct FaithCoachView: View {
     @EnvironmentObject private var store: AppStore
 
     private static var saved: [FaithCoachMessage] {
-        UserDefaults.standard.data(forKey: "faithChat").flatMap { try? JSONDecoder().decode([FaithCoachMessage].self, from: $0) } ?? []
+        if let v = SecureStore.get([FaithCoachMessage].self, forKey: "faithChat") { return v }
+        // What someone asks a Faith Chat companion is personal; migrate an older plaintext save once.
+        let legacy = UserDefaults.standard.data(forKey: "faithChat").flatMap { try? JSONDecoder().decode([FaithCoachMessage].self, from: $0) } ?? []
+        if !legacy.isEmpty { SecureStore.set(legacy, forKey: "faithChat") }
+        return legacy
     }
     private func save() {
-        if let d = try? JSONEncoder().encode(Array(messages.suffix(20))) { UserDefaults.standard.set(d, forKey: "faithChat") }
+        SecureStore.set(Array(messages.suffix(20)), forKey: "faithChat")
     }
 
     private var starters: [String] {

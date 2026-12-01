@@ -41,11 +41,24 @@ final class FreedomStore: ObservableObject {
     init() {
         let today = AppStore.dayKey()
         let saved = UserDefaults.standard.string(forKey: "freedom.checkInDay") ?? ""
-        streak = UserDefaults.standard.integer(forKey: "freedom.streak")
         checkedInToday = saved == today
-        note = UserDefaults.standard.string(forKey: "freedom.note") ?? ""
-        if UserDefaults.standard.string(forKey: "freedom.startDay") == nil {
-            UserDefaults.standard.set(today, forKey: "freedom.startDay")
+
+        // Recovery data, so migrate once from plain UserDefaults (same key, now holding encrypted bytes) if an
+        // older version of the app left it there, preserving whatever the person already had instead of resetting it.
+        if let s = SecureStore.get(Int.self, forKey: streakKey) {
+            streak = s
+        } else {
+            streak = ud.integer(forKey: streakKey)
+            SecureStore.set(streak, forKey: streakKey)
+        }
+        if let n = SecureStore.get(String.self, forKey: noteKey) {
+            note = n
+        } else {
+            note = ud.string(forKey: noteKey) ?? ""
+            SecureStore.set(note, forKey: noteKey)
+        }
+        if SecureStore.get(String.self, forKey: startKey) == nil {
+            SecureStore.set(ud.string(forKey: startKey) ?? today, forKey: startKey)
         }
     }
 
@@ -53,7 +66,7 @@ final class FreedomStore: ObservableObject {
         let today = AppStore.dayKey()
         guard ud.string(forKey: dayKey) != today else { return }
         streak += 1
-        ud.set(streak, forKey: streakKey)
+        SecureStore.set(streak, forKey: streakKey)
         ud.set(today, forKey: dayKey)
         checkedInToday = true
         ActivityLog.shared.add(.freedomCheckIn)
@@ -62,9 +75,9 @@ final class FreedomStore: ObservableObject {
 
     func reset() {
         streak = 0
-        ud.set(0, forKey: streakKey)
+        SecureStore.set(0, forKey: streakKey)
         ud.removeObject(forKey: dayKey)
-        ud.set(AppStore.dayKey(), forKey: startKey)
+        SecureStore.set(AppStore.dayKey(), forKey: startKey)
         checkedInToday = false
         // "Tell them when I slip", when an accountability partner was asked to be told.
         Task { @MainActor in PartnerModel.shared.slipped() }
@@ -72,7 +85,7 @@ final class FreedomStore: ObservableObject {
 
     func saveNote(_ s: String) {
         note = s
-        ud.set(s, forKey: noteKey)
+        SecureStore.set(s, forKey: noteKey)
     }
 }
 

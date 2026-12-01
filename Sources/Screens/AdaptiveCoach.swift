@@ -68,18 +68,33 @@ final class AdaptiveCoachModel: ObservableObject {
     static let shared = AdaptiveCoachModel()
     struct Stressor: Codable, Identifiable { var id = UUID().uuidString; let text: String; var at = Date() }
 
-    @Published private(set) var note = UserDefaults.standard.string(forKey: "coachNote") ?? ""
+    // The cached note and named stressors are personal; migrate an older plaintext save once (same key, now holding
+    // encrypted bytes), while the day stamps alongside them stay in plain UserDefaults since they carry no content.
+    @Published private(set) var note: String = {
+        if let v = SecureStore.get(String.self, forKey: "coachNote") { return v }
+        let legacy = UserDefaults.standard.string(forKey: "coachNote") ?? ""
+        if !legacy.isEmpty { SecureStore.set(legacy, forKey: "coachNote") }
+        return legacy
+    }()
     @Published private(set) var noteDate = UserDefaults.standard.string(forKey: "coachNoteDate") ?? ""
     @Published private(set) var loading = false
     @Published private(set) var sleepToday: String = {
-        UserDefaults.standard.string(forKey: "coachSleepDate") == AppStore.dayKey() ? (UserDefaults.standard.string(forKey: "coachSleep") ?? "") : ""
+        guard UserDefaults.standard.string(forKey: "coachSleepDate") == AppStore.dayKey() else { return "" }
+        if let v = SecureStore.get(String.self, forKey: "coachSleep") { return v }
+        let legacy = UserDefaults.standard.string(forKey: "coachSleep") ?? ""
+        if !legacy.isEmpty { SecureStore.set(legacy, forKey: "coachSleep") }
+        return legacy
     }()
-    @Published private(set) var stressors: [Stressor] = (UserDefaults.standard.data(forKey: "coachStressors"))
-        .flatMap { try? JSONDecoder().decode([Stressor].self, from: $0) } ?? []
+    @Published private(set) var stressors: [Stressor] = {
+        if let v = SecureStore.get([Stressor].self, forKey: "coachStressors") { return v }
+        let legacy = (UserDefaults.standard.data(forKey: "coachStressors")).flatMap { try? JSONDecoder().decode([Stressor].self, from: $0) } ?? []
+        if !legacy.isEmpty { SecureStore.set(legacy, forKey: "coachStressors") }
+        return legacy
+    }()
 
     func logSleep(_ q: String, store: AppStore) {
         sleepToday = q
-        UserDefaults.standard.set(q, forKey: "coachSleep"); UserDefaults.standard.set(AppStore.dayKey(), forKey: "coachSleepDate")
+        SecureStore.set(q, forKey: "coachSleep"); UserDefaults.standard.set(AppStore.dayKey(), forKey: "coachSleepDate")
         Task { await refresh(store: store, force: true) }
     }
 
@@ -91,7 +106,7 @@ final class AdaptiveCoachModel: ObservableObject {
     }
 
     func removeStressor(_ id: String) { stressors.removeAll { $0.id == id }; saveStressors() }
-    private func saveStressors() { if let d = try? JSONEncoder().encode(stressors) { UserDefaults.standard.set(d, forKey: "coachStressors") } }
+    private func saveStressors() { SecureStore.set(stressors, forKey: "coachStressors") }
 
     func refresh(store: AppStore, force: Bool = false) async {
         let today = AppStore.dayKey()
@@ -141,7 +156,7 @@ final class AdaptiveCoachModel: ObservableObject {
         defer { loading = false }
         if let reply = try? await AIProxy.chat(system: system, user: s) {
             note = reply; noteDate = today
-            UserDefaults.standard.set(reply, forKey: "coachNote"); UserDefaults.standard.set(today, forKey: "coachNoteDate")
+            SecureStore.set(reply, forKey: "coachNote"); UserDefaults.standard.set(today, forKey: "coachNoteDate")
         } else {
             note = fallback   // not cached, so the next visit tries again
         }

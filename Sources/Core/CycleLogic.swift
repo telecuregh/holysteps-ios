@@ -102,12 +102,25 @@ struct PhasePlan {
 /// Flow and symptoms by day, kept only on this phone.
 final class CycleLog: ObservableObject {
     static let shared = CycleLog()
-    @Published private(set) var symptoms: [String: [String]] { didSet { UserDefaults.standard.set(symptoms, forKey: "cycleSymptoms") } }
-    @Published private(set) var flow: [String: String] { didSet { UserDefaults.standard.set(flow, forKey: "cycleFlow") } }
+    @Published private(set) var symptoms: [String: [String]] { didSet { SecureStore.set(symptoms, forKey: "cycleSymptoms") } }
+    @Published private(set) var flow: [String: String] { didSet { SecureStore.set(flow, forKey: "cycleFlow") } }
 
     private init() {
-        symptoms = UserDefaults.standard.dictionary(forKey: "cycleSymptoms") as? [String: [String]] ?? [:]
-        flow = UserDefaults.standard.dictionary(forKey: "cycleFlow") as? [String: String] ?? [:]
+        if let s = SecureStore.get([String: [String]].self, forKey: "cycleSymptoms") {
+            symptoms = s
+        } else {
+            // Symptoms and flow by day are health data; migrate an older plaintext save once.
+            let legacy = UserDefaults.standard.dictionary(forKey: "cycleSymptoms") as? [String: [String]] ?? [:]
+            symptoms = legacy
+            if !legacy.isEmpty { SecureStore.set(legacy, forKey: "cycleSymptoms") }
+        }
+        if let f = SecureStore.get([String: String].self, forKey: "cycleFlow") {
+            flow = f
+        } else {
+            let legacy = UserDefaults.standard.dictionary(forKey: "cycleFlow") as? [String: String] ?? [:]
+            flow = legacy
+            if !legacy.isEmpty { SecureStore.set(legacy, forKey: "cycleFlow") }
+        }
     }
 
     var today: Set<String> { Set(symptoms[AppStore.dayKey()] ?? []) }

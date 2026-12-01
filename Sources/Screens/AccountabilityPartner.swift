@@ -230,7 +230,7 @@ final class PartnerModel: ObservableObject {
         var out: [String: Any] = ["displayName": String((l.myName.trimmingCharacters(in: .whitespaces).isEmpty ? "Your partner" : l.myName.trimmingCharacters(in: .whitespaces)).prefix(PartnerText.nameMax))]
         guard l.sharesFreedom else { return out }
         let d = UserDefaults.standard
-        if l.shareStreak, let start = d.string(forKey: "freedom.startDay") {
+        if l.shareStreak, let start = SecureStore.get(String.self, forKey: "freedom.startDay") ?? d.string(forKey: "freedom.startDay") {
             let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
             if let day = f.date(from: start) { out["streakStart"] = Int64(day.timeIntervalSince1970 * 1000) }
         }

@@ -56,15 +56,34 @@ final class FertilitySigns: ObservableObject {
     static let mucus: [(String, Int)] = [("Dry", 0), ("Sticky", 1), ("Creamy", 2), ("Watery", 3), ("Egg white (stretchy)", 4)]
 
     /// date -> waking temperature °F (94-101.5)
-    @Published private(set) var bbt: [String: Double] { didSet { UserDefaults.standard.set(bbt, forKey: "signsBBT") } }
+    @Published private(set) var bbt: [String: Double] { didSet { SecureStore.set(bbt, forKey: "signsBBT") } }
     /// date -> mucus index 0-4
-    @Published private(set) var mucusDay: [String: Int] { didSet { UserDefaults.standard.set(mucusDay, forKey: "signsMucus") } }
-    @Published private(set) var lhPositive: Set<String> { didSet { UserDefaults.standard.set(Array(lhPositive), forKey: "signsLH") } }
+    @Published private(set) var mucusDay: [String: Int] { didSet { SecureStore.set(mucusDay, forKey: "signsMucus") } }
+    @Published private(set) var lhPositive: Set<String> { didSet { SecureStore.set(Array(lhPositive), forKey: "signsLH") } }
 
     private init() {
-        bbt = UserDefaults.standard.dictionary(forKey: "signsBBT") as? [String: Double] ?? [:]
-        mucusDay = UserDefaults.standard.dictionary(forKey: "signsMucus") as? [String: Int] ?? [:]
-        lhPositive = Set(UserDefaults.standard.stringArray(forKey: "signsLH") ?? [])
+        // Temperature, mucus and ovulation-test results are health data; migrate an older plaintext save once.
+        if let v = SecureStore.get([String: Double].self, forKey: "signsBBT") {
+            bbt = v
+        } else {
+            let legacy = UserDefaults.standard.dictionary(forKey: "signsBBT") as? [String: Double] ?? [:]
+            bbt = legacy
+            if !legacy.isEmpty { SecureStore.set(legacy, forKey: "signsBBT") }
+        }
+        if let v = SecureStore.get([String: Int].self, forKey: "signsMucus") {
+            mucusDay = v
+        } else {
+            let legacy = UserDefaults.standard.dictionary(forKey: "signsMucus") as? [String: Int] ?? [:]
+            mucusDay = legacy
+            if !legacy.isEmpty { SecureStore.set(legacy, forKey: "signsMucus") }
+        }
+        if let v = SecureStore.get([String].self, forKey: "signsLH") {
+            lhPositive = Set(v)
+        } else {
+            let legacy = UserDefaults.standard.stringArray(forKey: "signsLH") ?? []
+            lhPositive = Set(legacy)
+            if !legacy.isEmpty { SecureStore.set(legacy, forKey: "signsLH") }
+        }
     }
 
     func setTemp(_ f: Double?, day: String = AppStore.dayKey()) {
@@ -470,8 +489,17 @@ struct PeriodProductsCard: View {
 
 final class PregnancyMode: ObservableObject {
     static let shared = PregnancyMode()
-    @Published var due: Date? { didSet { UserDefaults.standard.set(due?.timeIntervalSince1970 ?? 0, forKey: "pregnancyDue") } }
-    private init() { let t = UserDefaults.standard.double(forKey: "pregnancyDue"); due = t > 0 ? Date(timeIntervalSince1970: t) : nil }
+    @Published var due: Date? { didSet { SecureStore.set(due?.timeIntervalSince1970, forKey: "pregnancyDue") } }
+    private init() {
+        // A pregnancy due date is health data; migrate an older plaintext save once.
+        if let t = SecureStore.get(Double.self, forKey: "pregnancyDue") {
+            due = t > 0 ? Date(timeIntervalSince1970: t) : nil
+        } else {
+            let t = UserDefaults.standard.double(forKey: "pregnancyDue")
+            due = t > 0 ? Date(timeIntervalSince1970: t) : nil
+            if t > 0 { SecureStore.set(t, forKey: "pregnancyDue") }
+        }
+    }
     var on: Bool { due != nil }
     static func dueFromLastPeriod(_ lmp: Date) -> Date { CycleLogic.plus(lmp, 280) }
 
