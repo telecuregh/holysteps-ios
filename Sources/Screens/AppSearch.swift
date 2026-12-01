@@ -117,6 +117,24 @@ struct AppFeature: Identifiable {
     }
 }
 
+/// A search button for a tab that doesn't have Home's own icon row (Faith, Fitness, Men, Women, Vitality,
+/// Profile) — floats over the header rather than squeezing into each screen's differently-shaped title block,
+/// so it works the same way everywhere without reworking six bespoke layouts.
+struct TabSearchButton: View {
+    @State private var showSearch = false
+    var body: some View {
+        Button { showSearch = true } label: {
+            Image(systemName: "magnifyingglass").font(.system(size: 15, weight: .semibold)).foregroundStyle(HS.text)
+                .frame(width: 34, height: 34)
+                .background(Circle().fill(HS.cardFill))
+                .overlay(Circle().strokeBorder(HS.textMuted.opacity(0.18), lineWidth: 1))
+        }
+        .accessibilityLabel(tr("Search"))
+        .padding(.top, 48).padding(.trailing, 16)
+        .sheet(isPresented: $showSearch) { AppSearchView() }
+    }
+}
+
 struct AppSearchView: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject private var router = TabRouter.shared

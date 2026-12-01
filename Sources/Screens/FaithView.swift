@@ -37,6 +37,7 @@ struct FaithView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
+            .overlay(alignment: .topTrailing) { TabSearchButton() }
             .sheet(isPresented: Binding(get: { image != nil }, set: { if !$0 { image = nil } })) {
                 if let c = image { VerseImageView(card: c) }
             }

@@ -164,7 +164,11 @@ enum CircleMath {
         // either is strictly more lenient than Android, never a false negative it wouldn't also have.
         let gratitudeNote = !(CheckInStore.shared.today?.gratitude ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let gratitudeToggle = prayerSlots.indices.contains(1) && prayerSlots[1]
-        let read = (UserDefaults.standard.stringArray(forKey: "readDays") ?? []).contains(today) || log.did(.verse, on: today)
+        // Android's habitProofMet ORs in devotionalReadToday for SCRIPTURE and PRAY_OR_READ too — a finished
+        // devotional (DevotionalView/DevotionalState, a real daily-reading feature) is just as much "read today's
+        // word" as a Bible verse, so it must count here or "Daily Word Together" and friend streaks would stay
+        // stuck on "not seen yet" for anyone who only ever does their devotional.
+        let read = (UserDefaults.standard.stringArray(forKey: "readDays") ?? []).contains(today) || log.did(.verse, on: today) || DevotionalState.shared.readToday
         let steps = StepsModel.shared.stepsByDay[today] ?? 0
         let goal = max(1, UserDefaults.standard.integer(forKey: "stepGoal") > 0 ? UserDefaults.standard.integer(forKey: "stepGoal") : 8000)
         let moved = log.did(.workoutSet, on: today) || log.did(.walk, on: today)
