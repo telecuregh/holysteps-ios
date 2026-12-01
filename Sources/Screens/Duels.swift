@@ -18,18 +18,34 @@ final class DuelModel: ObservableObject {
     @Published var rounds: [FSDoc] = []
     @Published var ratingDelta: Int?
     @AppStorage("duelRating") var rating = 1000
+    /// The kind of duel picked on the duel screen (DuelMode), kept between duels.
+    @AppStorage("duelMode") var modeId = "blanks"
     private var pairedUid = "", ready = false, skipUntil: [String: Int64] = [:], loop: Task<Void, Never>?, settled = Set<String>()
+    private var searchMode = DuelMode.blanks
     var uid: String? { AccountStore.shared.uid }
-    static let fresh: Int64 = 20_000, stale: Int64 = 15 * 60_000, roundsN = 3, blanks = 3
+    static let fresh: Int64 = 20_000, stale: Int64 = 15 * 60_000, blanks = 3
 
+    /// While searching for any kind but Fill the Gap, duelId holds "~" + the kind, so older apps (which only match a
+    /// blank duelId) never pick this searcher.
     private func queueDoc(_ name: String, duel: String = "", matched: String = "") -> [String: FSValue] {
-        ["uid": .string(uid ?? ""), "displayName": .string(String(name.prefix(100))), "rating": .int(Int64(rating)), "queuedAt": .int(Firestore.nowMs),
-         "duelId": .string(duel), "matchedUid": .string(matched), "pairedUid": .string(pairedUid), "ready": .bool(ready)]
+        let tag = duel.isEmpty && searchMode != .blanks ? "~" + searchMode.rawValue : duel
+        return ["uid": .string(uid ?? ""), "displayName": .string(String(name.prefix(100))), "rating": .int(Int64(rating)), "queuedAt": .int(Firestore.nowMs),
+                "duelId": .string(tag), "matchedUid": .string(matched), "pairedUid": .string(pairedUid), "ready": .bool(ready),
+                "mode": .string(searchMode.rawValue), "v": .int(DuelContent.version)]
     }
+
+    /// The kind of duel a searcher wants: its mode, or the "~kind" tag, or Fill the Gap for older apps.
+    private static func kind(_ e: FSDoc) -> String {
+        let m = e["mode"].string, d = e["duelId"].string
+        return !m.isEmpty ? m : d.hasPrefix("~") ? String(d.dropFirst()) : "blanks"
+    }
+
+    /// How many rounds this duel has (3 on duels started by older apps).
+    var totalRounds: Int { let n = Int(duel?["rounds"].int ?? 0); return n == 0 ? 3 : max(1, min(7, n)) }
 
     func search(name: String) {
         guard let uid, phase == .idle || phase == .done else { return }
-        reset(); phase = .searching
+        reset(); searchMode = DuelMode.of(modeId); phase = .searching
         DuelAnnounce.searching()   // tells the people who turned on duel alerts (Android phones; iPhones can't get them yet)
         loop = Task {
             var proposedAt: Int64 = 0, pairedSince: Int64 = 0
@@ -37,7 +53,7 @@ final class DuelModel: ObservableObject {
                 let now = Firestore.nowMs
                 let q = ((try? await Firestore.query("duelQueue", filters: [.init(field: "queuedAt", op: "GREATER_THAN", value: .int(now - Self.fresh))], orderBy: nil, limit: 50)) ?? [])
                     .filter { $0["uid"].string != uid && !$0["uid"].string.isEmpty && now - $0["queuedAt"].int < Self.fresh }
-                if ready, let inv = q.first(where: { $0["matchedUid"].string == uid && !$0["duelId"].string.isEmpty && $0["uid"].string == pairedUid }),
+                if ready, let inv = q.first(where: { $0["matchedUid"].string == uid && !$0["duelId"].string.isEmpty && !$0["duelId"].string.hasPrefix("~") && $0["uid"].string == pairedUid }),
                    let d = try? await Firestore.get("duels/\(inv["duelId"].string)"), d["status"].string == "ACTIVE" {
                     try? await Firestore.commit([.delete("duelQueue/\(uid)")])
                     duelId = d.id; duel = d; phase = .playing; await watch(); return
@@ -53,7 +69,9 @@ final class DuelModel: ObservableObject {
                     }
                 }
                 if pairedUid.isEmpty {
-                    let free = q.filter { $0["duelId"].string.isEmpty && (skipUntil[$0["uid"].string] ?? 0) <= now }
+                    // Only people looking for the same kind of duel (older apps: Fill the Gap).
+                    let free = q.filter { ($0["duelId"].string.isEmpty || $0["duelId"].string.hasPrefix("~")) && Self.kind($0) == searchMode.rawValue
+                        && (skipUntil[$0["uid"].string] ?? 0) <= now }
                     let pick = free.filter { $0["pairedUid"].string == uid }.min { $0["uid"].string < $1["uid"].string }
                         ?? free.filter { $0["pairedUid"].string.isEmpty && uid < $0["uid"].string }
                             .min { abs(Int($0["rating"].int) - rating) < abs(Int($1["rating"].int) - rating) }
@@ -73,8 +91,10 @@ final class DuelModel: ObservableObject {
                     var writes: [FSWrite] = [.set("duels/\(id)", [
                         "player1Uid": .string(uid), "player1Name": .string(String(name.prefix(100))), "player2Uid": .string(opp),
                         "player2Name": .string(p["displayName"].string), "status": .string("ACTIVE"), "currentRound": .int(0),
-                        "player1Score": .int(0), "player2Score": .int(0), "winnerUid": .string(""), "createdAt": .int(Firestore.nowMs), "endedBy": .string("")], mustNotExist: true)]
-                    for (i, r) in Self.buildRounds().enumerated() { writes.append(.set("duels/\(id)/rounds/\(i)", r)) }
+                        "player1Score": .int(0), "player2Score": .int(0), "winnerUid": .string(""), "createdAt": .int(Firestore.nowMs), "endedBy": .string(""),
+                        "mode": .string(searchMode.rawValue), "rounds": .int(Int64(searchMode.rounds))], mustNotExist: true)]
+                    let bigPool = p["v"].int >= DuelContent.version
+                    for (i, r) in DuelContent.buildRounds(searchMode, bigPool: bigPool).enumerated() { writes.append(.set("duels/\(id)/rounds/\(i)", r)) }
                     if (try? await Firestore.commit([writes[0]])) != nil, (try? await Firestore.commit(Array(writes.dropFirst()))) != nil {
                         duelId = id; phase = .playing
                         Task { for _ in 0..<12 { try? await Firestore.commit([.set("duelQueue/\(uid)", queueDoc(name, duel: id, matched: opp))])
@@ -100,36 +120,37 @@ final class DuelModel: ObservableObject {
     }
     private func reset() { pairedUid = ""; ready = false; iAmReady = false; opponentReady = false; opponent = ""; notice = ""; duelId = ""; duel = nil; rounds = []; ratingDelta = nil }
 
-    static func buildRounds() -> [[String: FSValue]] {
-        let strip = CharacterSet(charactersIn: ",.;:'\"?!’‘")
-        return VerseMemory.all.filter { !$0.premium }.shuffled().prefix(roundsN).map { v in
-            let words = v.text.split(separator: " ").map(String.init)
-            let ok = words.indices.filter { words[$0].trimmingCharacters(in: strip).count > 3 }
-            let idx = (ok.count >= blanks ? ok : Array(words.indices)).shuffled().prefix(blanks).sorted()
-            return ["verseId": .string(v.id), "blankedWords": .array(idx.map { .string(words[$0].trimmingCharacters(in: strip)) }),
-                    "player1AnswerMs": .int(0), "player1Correct": .int(-1), "player2AnswerMs": .int(0), "player2Correct": .int(-1)]
-        }
-    }
-
     /// Follows the duel until it ends, advancing a round once both answers are in (whichever phone sees it first).
     func watch() async {
         while !Task.isCancelled, phase == .playing, !duelId.isEmpty {
             if let d = try? await Firestore.get("duels/\(duelId)") { duel = d }
-            rounds = ((try? await Firestore.query("rounds", parent: "duels/\(duelId)", limit: 5)) ?? []).sorted { $0.id < $1.id }
+            rounds = ((try? await Firestore.query("rounds", parent: "duels/\(duelId)", limit: 7)) ?? []).sorted { $0.id < $1.id }
             guard let d = duel else { break }
             if d["status"].string != "ACTIVE" { await settle(d); phase = .done; return }
             let i = Int(d["currentRound"].int)
             if i < rounds.count {
                 let r = rounds[i], c1 = r["player1Correct"].int, c2 = r["player2Correct"].int
                 if c1 >= 0, c2 >= 0, settled.insert("\(duelId):\(i)").inserted {
+                    let total = totalRounds, choice = DuelContent.choiceKinds.contains(r["kind"].string)
+                    var d = d
+                    if choice {
+                        // A moment for both players to see the right answer before the next question.
+                        try? await Task.sleep(nanoseconds: 1_800_000_000)
+                        guard let now = try? await Firestore.get("duels/\(duelId)") else { settled.remove("\(duelId):\(i)"); continue }
+                        duel = now; d = now
+                        if d["status"].string != "ACTIVE" || Int(d["currentRound"].int) != i { continue }   // the other phone moved on
+                    }
                     let t1 = r["player1AnswerMs"].int, t2 = r["player2AnswerMs"].int
-                    let s1 = d["player1Score"].int + c1 + (t1 <= t2 ? 1 : 0), s2 = d["player2Score"].int + c2 + (t2 <= t1 ? 1 : 0)
+                    let last = i == total - 1
+                    let g1 = choice ? DuelContent.points(correct: c1 > 0, elapsedMs: t1, last: last) : c1 + (t1 <= t2 ? 1 : 0)
+                    let g2 = choice ? DuelContent.points(correct: c2 > 0, elapsedMs: t2, last: last) : c2 + (t2 <= t1 ? 1 : 0)
+                    let s1 = d["player1Score"].int + g1, s2 = d["player2Score"].int + g2
                     var f: [String: FSValue] = ["player1Score": .int(s1), "player2Score": .int(s2), "currentRound": .int(Int64(i + 1))]
-                    if i + 1 >= Self.roundsN {
+                    if i + 1 >= total {
                         f["status"] = .string("COMPLETED")
                         f["winnerUid"] = .string(s1 > s2 ? d["player1Uid"].string : s2 > s1 ? d["player2Uid"].string : "")
                     }
-                    if (try? await Firestore.commit([.update("duels/\(duelId)", f)])) == nil, i + 1 < Self.roundsN { settled.remove("\(duelId):\(i)") }
+                    if (try? await Firestore.commit([.update("duels/\(duelId)", f)])) == nil, i + 1 < total { settled.remove("\(duelId):\(i)") }
                     continue
                 }
             }
@@ -145,6 +166,15 @@ final class DuelModel: ObservableObject {
         let n = zip(want, given).filter { $0.0.lowercased() == $0.1.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: strip).lowercased() }.count
         let side = isP1 ? "player1" : "player2"
         try? await Firestore.commit([.update("duels/\(duelId)/rounds/\(i)", ["\(side)AnswerMs": .int(Firestore.nowMs), "\(side)Correct": .int(Int64(n))])])
+    }
+
+    /// A pick in a choice round: right or wrong, and how long it took (a missed timer is wrong).
+    func choose(_ i: Int, _ option: String, _ ms: Int64) async {
+        guard i < rounds.count else { return }
+        let right = !option.isEmpty && option == rounds[i]["blankedWords"].array.first?.string
+        let side = isP1 ? "player1" : "player2"
+        try? await Firestore.commit([.update("duels/\(duelId)/rounds/\(i)", ["\(side)AnswerMs": .int(min(max(ms, 0), Int64(DuelContent.seconds) * 1000)),
+                                                                         "\(side)Correct": .int(right ? 1 : 0)])])
     }
 
     private func settle(_ d: FSDoc) async {
@@ -178,20 +208,23 @@ struct DuelsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     T("⚔️ SCRIPTURE DUELS").font(.hs(12, .bold)).foregroundStyle(HS.readable(0xD9B49F))
-                    T("Fill in the missing words").font(.hs(24)).foregroundStyle(HS.text)
+                    T(m.phase == .playing || m.phase == .done ? DuelMode.of(m.duel?["mode"].string ?? "").title : "Pick a duel, head-to-head").font(.hs(24)).foregroundStyle(HS.text)
                     D(tr("Your rating: \(m.rating)")).font(.hs(13)).foregroundStyle(HS.textSecondary)
                     if !m.notice.isEmpty { D(m.notice).font(.hs(13)).foregroundStyle(HS.textSecondary) }
                     switch m.phase {
                     case .idle:
-                        T("Three verses, three missing words each. Every right word is a point, and the faster answer gets one more.").font(.hs(13)).foregroundStyle(HS.textSecondary)
+                        T("Choose a duel").font(.hs(13, .semibold)).foregroundStyle(HS.textMuted)
+                        ForEach(DuelMode.allCases) { k in modeCard(k) }
                         GoldButton(title: "Find an opponent") { m.search(name: store.name) }
                     case .searching:
                         HStack { ProgressView(); T("Looking for someone to duel…").font(.hs(14)).foregroundStyle(HS.text) }
+                        T(DuelMode.of(m.modeId).title).font(.hs(13)).foregroundStyle(HS.textSecondary)
                         Button(tr("Cancel")) { m.cancel() }.buttonStyle(.bordered)
                     case .paired:
                         GlassCard {
                             VStack(alignment: .leading, spacing: 8) {
                                 D(tr("Opponent found: \(m.opponent)")).font(.hs(16, .bold)).foregroundStyle(HS.text)
+                                T(DuelMode.of(m.modeId).title).font(.hs(13)).foregroundStyle(HS.textSecondary)
                                 D(tr("Rating \(m.opponentRating)")).font(.hs(12)).foregroundStyle(HS.textMuted)
                                 if m.iAmReady { T(m.opponentReady ? "Starting…" : "Waiting for them to tap Start…").font(.hs(13)).foregroundStyle(HS.textSecondary) }
                                 else { GoldButton(title: "Start duel") { m.start() } }
@@ -213,8 +246,12 @@ struct DuelsView: View {
         let me = m.isP1 ? m.duel?["player1Score"].int ?? 0 : m.duel?["player2Score"].int ?? 0
         let them = m.isP1 ? m.duel?["player2Score"].int ?? 0 : m.duel?["player1Score"].int ?? 0
         let opp = m.isP1 ? m.duel?["player2Name"].string ?? "" : m.duel?["player1Name"].string ?? ""
-        D(tr("Round \(min(i + 1, 3)) of 3 · You \(me) – \(them) \(opp)")).font(.hs(14, .semibold)).foregroundStyle(HS.text)
-        if i < m.rounds.count, let v = VerseMemory.all.first(where: { $0.id == m.rounds[i]["verseId"].string }) {
+        let total = m.totalRounds
+        D(tr("Round \(min(i + 1, total)) of \(total) · You \(me) – \(them) \(opp)")).font(.hs(14, .semibold)).foregroundStyle(HS.text)
+        if i < m.rounds.count, DuelContent.choiceKinds.contains(m.rounds[i]["kind"].string) {
+            DuelChoiceRound(m: m, round: m.rounds[i], index: i, last: i == total - 1, opponent: opp).id("\(m.duelId)-\(i)")
+        } else if i < m.rounds.count, let v = VerseMemory.all.first(where: { $0.id == m.rounds[i]["verseId"].string })
+                    ?? DuelContent.verse(m.rounds[i]["verseId"].string).map({ MemoryVerse(id: $0.id, ref: $0.ref, text: $0.en, premium: false) }) {
             let blanks = m.rounds[i]["blankedWords"].array.map(\.string)
             GlassCard {
                 VStack(alignment: .leading, spacing: 10) {
@@ -257,6 +294,26 @@ struct DuelsView: View {
         GoldButton(title: "Duel again") { answered = []; m.search(name: store.name) }
     }
 
+    private func modeCard(_ k: DuelMode) -> some View {
+        let on = m.modeId == k.rawValue
+        return Button { m.modeId = k.rawValue } label: {
+            HStack(spacing: 12) {
+                Image(systemName: k.symbol).font(.system(size: 20)).foregroundStyle(on ? HS.gold : HS.textSecondary).frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    T(k.title).font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                    T(k.blurb).font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
+                    T(k.howItGoes).font(.hs(11)).foregroundStyle(HS.textMuted)
+                }
+                Spacer(minLength: 0)
+                if on { Image(systemName: "checkmark.circle.fill").foregroundStyle(HS.gold) }
+            }
+            .multilineTextAlignment(.leading)
+            .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 16).fill(on ? HS.gold.opacity(0.12) : Color.white.opacity(0.04)))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(on ? HS.gold.opacity(0.8) : Color.white.opacity(0.12), lineWidth: 1))
+        }.buttonStyle(.plain)
+    }
+
     /// The verse with each missing word shown as a blank, in order.
     static func blanked(_ text: String, _ blanks: [String]) -> String {
         var left = blanks, out: [String] = []
@@ -265,5 +322,77 @@ struct DuelsView: View {
             if let f = left.first, w.trimmingCharacters(in: strip) == f { out.append(w.replacingOccurrences(of: f, with: "_____")); left.removeFirst() } else { out.append(w) }
         }
         return out.joined(separator: " ")
+    }
+}
+
+/// A multiple-choice round: 15 seconds, four answers, one tap. The tap is final; the right answer shows straight after,
+/// with the points, and the next round comes once both players have answered (or run out of time). Android: DuelChoiceRound.
+struct DuelChoiceRound: View {
+    @ObservedObject var m: DuelModel
+    let round: FSDoc
+    let index: Int
+    let last: Bool
+    let opponent: String
+    @State private var chosen: String?
+    @State private var took: Int64 = 0
+    @State private var started = Date()
+    @State private var now = Date()
+    private let tick = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
+
+    private var limit: Double { Double(DuelContent.seconds) }
+    private var mine: Int64 { m.isP1 ? round["player1Correct"].int : round["player2Correct"].int }
+    private var theirs: Int64 { m.isP1 ? round["player2Correct"].int : round["player1Correct"].int }
+    private var done: Bool { chosen != nil || mine >= 0 }
+    private var answer: String { round["blankedWords"].array.first?.string ?? "" }
+
+    var body: some View {
+        let q = DuelContent.question(round)
+        let elapsed = now.timeIntervalSince(started)
+        VStack(alignment: .leading, spacing: 12) {
+            if last {
+                T("Double points!").font(.hs(13, .bold)).foregroundStyle(HS.gold)
+                    .padding(.horizontal, 12).padding(.vertical, 4).background(Capsule().fill(HS.gold.opacity(0.15)))
+                    .frame(maxWidth: .infinity)
+            }
+            ProgressView(value: done ? 0 : max(0, 1 - elapsed / limit)).tint(!done && elapsed > limit - 5 ? .orange : HS.gold)
+            GlassCard {
+                VStack(alignment: .leading, spacing: 8) {
+                    D(q.0.uppercased()).font(.hs(12, .bold)).foregroundStyle(HS.gold)
+                    D(q.1).font(.hs(17)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            ForEach(round["options"].array.map(\.string), id: \.self) { o in
+                let right = o == answer, picked = chosen == o
+                Button {
+                    guard !done else { return }
+                    let ms = Int64(Date().timeIntervalSince(started) * 1000)
+                    chosen = o; took = ms
+                    Task { await m.choose(index, o, ms) }
+                } label: {
+                    D(DuelContent.option(round, o)).font(.hs(15, done && right ? .semibold : .regular)).foregroundStyle(HS.text)
+                        .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 52)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(done && right ? Color.green.opacity(0.18) : done && picked ? Color.orange.opacity(0.15) : Color.white.opacity(0.05)))
+                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(done && right ? Color.green : done && picked ? Color.orange : Color.white.opacity(0.18), lineWidth: 1))
+                }.buttonStyle(.plain).disabled(done)
+            }
+            if done {
+                let got = chosen.map { $0 == answer } ?? (mine > 0)
+                D(chosen == "" ? tr("Time's up")
+                  : got && chosen != nil ? tr("Correct! +{0}").replacingOccurrences(of: "{0}", with: "\(DuelContent.points(correct: true, elapsedMs: took, last: last))")
+                  : got ? tr("Correct!") : tr("Not this time"))
+                    .font(.hs(15, .bold)).foregroundStyle(got ? Color.green : Color.orange).frame(maxWidth: .infinity)
+                let who = opponent.isEmpty ? tr("Your opponent") : opponent
+                D((theirs < 0 ? tr("Waiting for {0}…") : theirs > 0 ? tr("{0} got it right") : tr("{0} missed it")).replacingOccurrences(of: "{0}", with: who))
+                    .font(.hs(13)).foregroundStyle(HS.textSecondary).frame(maxWidth: .infinity)
+            }
+        }
+        .onReceive(tick) { t in
+            now = t
+            if !done && t.timeIntervalSince(started) >= limit {
+                chosen = ""; took = Int64(limit * 1000)
+                Task { await m.choose(index, "", Int64(limit * 1000)) }
+            }
+        }
     }
 }
