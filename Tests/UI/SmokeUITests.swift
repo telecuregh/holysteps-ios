@@ -257,6 +257,36 @@ final class SmokeUITests: XCTestCase {
         shot(app, "33-back-to-dark")
     }
 
+    /// Pictures for the ad (walk, pray, duel): each from a fresh launch in Dark, following tabs and buttons by name.
+    /// Soft steps: a missing button skips that picture only.
+    func testAdShots() {
+        let plan: [(String, [String])] = [
+            ("A01-home", []), ("A02-bethlehem", ["Walk to Bethlehem"]), ("A03-faith-today", ["Faith"]),
+            ("A04-faith-pray", ["Faith", "Pray"]), ("A05-prayer-walk", ["Faith", "Pray", "Prayer Walk"]),
+            ("A06-bible", ["Faith", "Bible", "Read the Bible"]), ("A07-walk-bible", ["Faith", "Bible", "Walk through the Bible"]),
+            ("A08-bible-studies", ["Faith", "Bible", "Bible studies"]), ("A09-listen", ["Faith", "Listen"]),
+            ("A10-together", ["Faith", "Together"]), ("A11-duels", ["Faith", "Together", "Scripture Duels"]),
+            ("A12-duels-mix", ["Faith", "Together", "Scripture Duels", "Surprise Mix"]),
+            ("A13-workouts", ["Fitness", "Train", "Workouts"]), ("A14-prayer-walk-map", ["Fitness", "Train", "Prayer Walk Map"]),
+            ("A15-fitness", ["Fitness"]),
+        ]
+        for (name, path) in plan {
+            let app = launch(["-hs_lang", "en", "-themeMode", "dark"])
+            guard tab(app, "Home").waitForExistence(timeout: 20) else { app.terminate(); continue }
+            sleep(1)
+            var ok = true
+            for label in path {
+                var b = tab(app, label)
+                if !(b.exists && b.isHittable) { b = button(app, containing: label) }
+                var tries = 0
+                while !(b.exists && b.isHittable) && tries < 4 { app.swipeUp(); sleep(1); b = button(app, containing: label); tries += 1 }
+                if b.exists && b.isHittable { b.tap(); sleep(2) } else { ok = false; break }
+            }
+            if ok { shot(app, name) }
+            app.terminate()
+        }
+    }
+
     /// Every main screen in each look (Sea, Pearl, Light, Dark), so the text, tab and card colors can be checked by eye.
     /// Soft steps: a screen that isn't there is skipped, so one missing button never hides the rest of the pictures.
     func testThemeTour() {
