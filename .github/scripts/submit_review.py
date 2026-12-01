@@ -207,7 +207,12 @@ def main():
     #    (POST /appStoreVersionSubmissions is retired: Apple now only allows DELETE on it)
     print("Submitting for App Store review…")
     sub_id = None
-    reusable = {"READY_FOR_REVIEW", "UNRESOLVED_ISSUES"}
+    reusable = {"READY_FOR_REVIEW"}
+    # UNRESOLVED_ISSUES submissions are not reused: reusing one here was observed to 409 forever on the final
+    # "submitted: true" PATCH ("Version is not ready to be submitted yet") even minutes after the version and
+    # build were correctly attached — the submission itself seems to get stuck, not the version. Cancel it and
+    # start a fresh submission instead.
+    stuck = []
     try:
         subs = api("GET", f"/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&limit=50", token)
         for s in subs.get("data", []):
@@ -215,10 +220,21 @@ def main():
             print(f"  Review submission {s['id']}  state={st}")
             if st in reusable and sub_id is None:
                 sub_id = s["id"]
+            elif st == "UNRESOLVED_ISSUES":
+                stuck.append(s["id"])
             elif st in ("WAITING_FOR_REVIEW", "IN_REVIEW"):
                 sys.exit(f"Submission {s['id']} is already {st}. Nothing to do; check App Store Connect.")
     except urllib.error.HTTPError:
         print("  Could not list review submissions; will create one")
+
+    for sid in stuck:
+        print(f"  → Canceling stuck submission {sid} (UNRESOLVED_ISSUES) instead of reusing it…")
+        try:
+            api("PATCH", f"/reviewSubmissions/{sid}", token, {
+                "data": {"type": "reviewSubmissions", "id": sid, "attributes": {"canceled": True}}
+            })
+        except urllib.error.HTTPError as e:
+            print(f"    (couldn't cancel {sid}: {e}; continuing anyway)")
 
     if sub_id is None:
         resp = api("POST", "/reviewSubmissions", token, {
