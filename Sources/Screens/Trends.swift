@@ -173,12 +173,15 @@ struct TrendsView: View {
                 HStack(spacing: 8) {
                     ForEach([7, 30, 90], id: \.self) { r in
                         let locked = r > 7 && !premium
-                        Button { range = r } label: {
+                        Button { if locked { paywall = true } else { range = r } } label: {
                             D("\(r) " + tr("days") + (locked ? " 🔒" : "")).font(.hs(13, .semibold))
                                 .foregroundStyle(range == r ? HS.onGold : HS.text)
                                 .padding(.horizontal, 16).padding(.vertical, 8)
                                 .background(Capsule().fill(range == r ? HS.goldButton : HS.overlay(0.06)))
-                        }.lockedLook(locked)
+                        }
+                        // No .lockedLook here: that disables hit-testing on the whole chip, which would silently
+                        // swallow the tap instead of showing the paywall — the chip's own "🔒" already signals
+                        // the lock.
                         .buttonStyle(.plain)
                     }
                 }

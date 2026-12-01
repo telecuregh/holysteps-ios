@@ -287,12 +287,13 @@ struct PartnerCoachingView: View {
                 if store.gender != "male" {
                     GoldButton(title: m.inviting ? "Making your invitation…" : account.canUse(.partnerCoaching) ? "Invite my partner" : tr("Invite my partner") + "  " + Feature.partnerCoaching.lockLabel) {
                         guard !m.inviting else { return }
-                        // Entering a code is free; inviting needs the plan, so the button is grayed out without it.
-                        guard account.canUse(.partnerCoaching) else { return }
+                        // Entering a code is free; inviting needs the plan. The button's own title already
+                        // shows the lock label, and tapping it anyway shows the paywall (no .lockedLook here:
+                        // that disabled hit-testing, which left the paywall sheet unreachable).
+                        guard account.canUse(.partnerCoaching) else { paywall = true; return }
                         Task { if let code = await m.invite(name: store.name) { shareNow = SharedInvite(code: code) } }
                     }
                     .disabled(m.inviting)
-                    .lockedLook(!account.canUse(.partnerCoaching))
                     .padding(.top, 4)
                 }
                 HStack(spacing: 18) {
