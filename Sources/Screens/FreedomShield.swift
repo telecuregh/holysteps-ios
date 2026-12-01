@@ -24,11 +24,34 @@ final class FreedomShield: ObservableObject {
     var hasCode: Bool { d.string(forKey: "shieldCodeHash") != nil }
     var picked: Int { selection.applicationTokens.count + selection.categoryTokens.count + selection.webDomainTokens.count }
 
+    @Published private(set) var lockedUntil: Date?
+
+    /// True while repeated wrong codes have the check locked out.
+    var isLocked: Bool { (lockedUntil ?? .distantPast) > Date() }
+
+    /// Seconds left in the current lockout, or nil if not locked.
+    var lockoutRemaining: TimeInterval? {
+        guard let t = lockedUntil, t > Date() else { return nil }
+        return t.timeIntervalSinceNow
+    }
+
+    /// A line for the UI to show while locked out, or nil if not locked.
+    var lockoutMessage: String? {
+        guard let remaining = lockoutRemaining, remaining > 0 else { return nil }
+        let f = DateComponentsFormatter()
+        f.allowedUnits = remaining < 3600 ? [.minute, .second] : [.hour, .minute]
+        f.unitsStyle = .short
+        f.maximumUnitCount = 2
+        let text = f.string(from: remaining) ?? "a moment"
+        return "Too many tries. Try again in \(text)."
+    }
+
     private init() {
         if let data = d.data(forKey: "shieldSelection"), let s = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data) { selection = s }
         on = d.bool(forKey: "shieldOn")
         filterAdult = d.object(forKey: "shieldAdult") as? Bool ?? true
         unlockAt = d.object(forKey: "shieldUnlockAt") as? Date
+        lockedUntil = d.object(forKey: "shieldLockUntil") as? Date
         authorized = AuthorizationCenter.shared.authorizationStatus == .approved
         checkTimedUnlock()
     }
@@ -44,17 +67,55 @@ final class FreedomShield: ObservableObject {
         if on { apply() }
     }
 
-    func setCode(_ code: String) { d.set(hash(code), forKey: "shieldCodeHash") }
+    func setCode(_ code: String) { d.set(hash(code), forKey: "shieldCodeHash"); resetAttempts() }
     func check(_ code: String) -> Bool { d.string(forKey: "shieldCodeHash") == hash(code) }
 
     func turnOn() { on = true; d.set(true, forKey: "shieldOn"); cancelTimedUnlock(); apply() }
 
-    /// Off with the partner's code (or right away when no code was ever set).
+    /// Off with the partner's code (or right away when no code was ever set). A 6-digit code has only a million
+    /// possibilities, so repeated wrong guesses lock the check out for an escalating wait rather than letting
+    /// someone try all of them back-to-back in the UI; a lost code still has the 24-hour fallback below.
     func turnOff(code: String?) -> Bool {
-        if hasCode, !(code.map(check) ?? false) { return false }
+        if hasCode {
+            if isLocked { return false }
+            guard code.map(check) ?? false else {
+                registerFailure()
+                return false
+            }
+        }
+        resetAttempts()
         clear()
         PartnerModel.shared.protectionOff()
         return true
+    }
+
+    private func registerFailure() {
+        let fails = d.integer(forKey: "shieldFailCount") + 1
+        d.set(fails, forKey: "shieldFailCount")
+        if let wait = Self.lockoutSeconds(forFailures: fails) {
+            let until = Date().addingTimeInterval(wait)
+            lockedUntil = until
+            d.set(until, forKey: "shieldLockUntil")
+        }
+    }
+
+    private func resetAttempts() {
+        d.removeObject(forKey: "shieldFailCount")
+        lockedUntil = nil
+        d.removeObject(forKey: "shieldLockUntil")
+    }
+
+    /// Escalating lockout after repeated wrong codes: a couple of honest typos stay free, then the wait grows
+    /// fast enough that brute-forcing a million combinations in the UI is never realistic.
+    private static func lockoutSeconds(forFailures fails: Int) -> TimeInterval? {
+        switch fails {
+        case ..<3: return nil
+        case 3..<5: return 30
+        case 5..<7: return 120
+        case 7..<10: return 600
+        case 10..<15: return 3600
+        default: return 24 * 3600
+        }
     }
 
     func startTimedUnlock() {
@@ -120,6 +181,7 @@ struct FreedomShieldView: View {
     @State private var code = ""
     @State private var newCode = ""
     @State private var wrong = false
+    @State private var tick = Date()
 
     var body: some View {
         HSSheet(title: "Freedom Shield") {
@@ -167,11 +229,17 @@ struct FreedomShieldView: View {
                                 if shield.hasCode {
                                     SecureField(tr("Partner's code"), text: $code).keyboardType(.numberPad)
                                         .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.cardFill))
-                                    if wrong { T("That code isn't right.").font(.hs(12)).foregroundStyle(.red) }
+                                        .disabled(shield.isLocked)
+                                    if let msg = shield.lockoutMessage {
+                                        T(msg).font(.hs(12)).foregroundStyle(.red)
+                                    } else if wrong {
+                                        T("That code isn't right.").font(.hs(12)).foregroundStyle(.red)
+                                    }
                                 }
                                 Button { wrong = !shield.turnOff(code: code); code = "" } label: {
-                                    T("Turn off with code").font(.hs(15, .semibold)).foregroundStyle(HS.gold)
+                                    T("Turn off with code").font(.hs(15, .semibold)).foregroundStyle(shield.isLocked ? HS.textMuted : HS.gold)
                                 }
+                                .disabled(shield.isLocked)
                                 if let t = shield.unlockAt {
                                     D(tr("Turns off on its own at {0}").replacingOccurrences(of: "{0}", with: t.formatted(.dateTime.month().day().hour().minute().locale(I18n.shared.locale)))).font(.hs(12)).foregroundStyle(HS.textMuted)
                                     Button { shield.cancelTimedUnlock() } label: { T("Keep it on").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
@@ -189,5 +257,7 @@ struct FreedomShieldView: View {
             .padding(24)
         }
         .onAppear { shield.checkTimedUnlock() }
+        // Refreshes the lockout countdown/disabled state on its own once it expires, without needing another tap.
+        .onReceive(Timer.publish(every: 5, on: .main, in: .common).autoconnect()) { tick = $0 }
     }
 }
