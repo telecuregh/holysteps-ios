@@ -354,7 +354,7 @@ struct DuelChoiceRound: View {
                     .padding(.horizontal, 12).padding(.vertical, 4).background(Capsule().fill(HS.gold.opacity(0.15)))
                     .frame(maxWidth: .infinity)
             }
-            ProgressView(value: done ? 0 : max(0, 1 - elapsed / limit)).tint(!done && elapsed > limit - 5 ? .orange : HS.gold)
+            ProgressView(value: done ? 0 : max(0, 1 - elapsed / limit)).tint(!done && elapsed > limit - 5 ? HS.ink(0xEA580C) : HS.gold)
             GlassCard {
                 VStack(alignment: .leading, spacing: 8) {
                     D(q.0.uppercased()).font(.hs(12, .bold)).foregroundStyle(HS.gold)
@@ -372,8 +372,8 @@ struct DuelChoiceRound: View {
                     D(DuelContent.option(round, o)).font(.hs(15, done && right ? .semibold : .regular)).foregroundStyle(HS.text)
                         .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 52)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(done && right ? Color.green.opacity(0.18) : done && picked ? Color.orange.opacity(0.15) : Color.white.opacity(0.05)))
-                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(done && right ? Color.green : done && picked ? Color.orange : Color.white.opacity(0.18), lineWidth: 1))
+                        .background(RoundedRectangle(cornerRadius: 14).fill(done && right ? HS.body.opacity(0.18) : done && picked ? HS.ink(0xEA580C).opacity(0.15) : HS.overlay(0.05)))
+                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(done && right ? HS.body : done && picked ? HS.ink(0xEA580C) : HS.overlay(0.18), lineWidth: 1))
                 }.buttonStyle(.plain).disabled(done)
             }
             if done {
@@ -381,7 +381,7 @@ struct DuelChoiceRound: View {
                 D(chosen == "" ? tr("Time's up")
                   : got && chosen != nil ? tr("Correct! +{0}").replacingOccurrences(of: "{0}", with: "\(DuelContent.points(correct: true, elapsedMs: took, last: last))")
                   : got ? tr("Correct!") : tr("Not this time"))
-                    .font(.hs(15, .bold)).foregroundStyle(got ? Color.green : Color.orange).frame(maxWidth: .infinity)
+                    .font(.hs(15, .bold)).foregroundStyle(got ? HS.body : HS.ink(0xEA580C)).frame(maxWidth: .infinity)
                 let who = opponent.isEmpty ? tr("Your opponent") : opponent
                 D((theirs < 0 ? tr("Waiting for {0}…") : theirs > 0 ? tr("{0} got it right") : tr("{0} missed it")).replacingOccurrences(of: "{0}", with: who))
                     .font(.hs(13)).foregroundStyle(HS.textSecondary).frame(maxWidth: .infinity)

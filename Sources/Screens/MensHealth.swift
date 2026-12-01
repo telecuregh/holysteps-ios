@@ -1314,7 +1314,7 @@ struct MensMindView: View {
                 // Stats bar
                 HStack(spacing: 20) {
                     VStack(spacing: 2) {
-                        T("\(played.count)").font(.hs(22, .bold)).foregroundStyle(Color(hex: 0x8B5CF6))
+                        T("\(played.count)").font(.hs(22, .bold)).foregroundStyle(HS.ink(0x8B5CF6))
                         T("listened").font(.hs(11)).foregroundStyle(HS.textMuted)
                     }
                     Rectangle().frame(width: 1, height: 32).foregroundStyle(HS.overlay(0.1))
@@ -1484,7 +1484,7 @@ private struct MensMindCard: View {
                             if isLocked {
                                 T("Wellness plan").font(.hs(11, .medium)).foregroundStyle(HS.textMuted)
                             } else if !isPlayed && isFreeTag {
-                                T("Free").font(.hs(11, .semibold)).foregroundStyle(Color(hex: 0x10B981))
+                                T("Free").font(.hs(11, .semibold)).foregroundStyle(HS.ink(0x10B981))
                             }
                         }
                     }
@@ -1585,12 +1585,12 @@ private struct MensMindPlayerView: View {
                         Button(action: togglePlay) {
                             Image(systemName: playing ? "pause.circle.fill" : "play.circle.fill")
                                 .font(.system(size: 72))
-                                .foregroundStyle(Color(hex: 0x8B5CF6))
+                                .foregroundStyle(HS.ink(0x8B5CF6))
                         }
 
                         if isPlayed || marked {
                             Label("Session complete", systemImage: "checkmark.circle.fill")
-                                .font(.hs(13, .medium)).foregroundStyle(Color(hex: 0x10B981))
+                                .font(.hs(13, .medium)).foregroundStyle(HS.ink(0x10B981))
                         }
 
                         // Script text

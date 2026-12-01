@@ -257,6 +257,33 @@ final class SmokeUITests: XCTestCase {
         shot(app, "33-back-to-dark")
     }
 
+    /// Every main screen in each look (Sea, Pearl, Light, Dark), so the text, tab and card colors can be checked by eye.
+    /// Soft steps: a screen that isn't there is skipped, so one missing button never hides the rest of the pictures.
+    func testThemeTour() {
+        for mode in ["sea", "pearl", "light", "dark"] {
+            let app = launch(["-hs_lang", "en", "-themeMode", mode])
+            XCTAssertTrue(tab(app, "Home").waitForExistence(timeout: 20))
+            sleep(2); shot(app, "T-\(mode)-01-home")
+            app.swipeUp(); sleep(1); shot(app, "T-\(mode)-02-home-more")
+            let steps: [(String, String)] = [("Faith", "03-faith"), ("Fitness", "04-fitness"), ("Train", "05-fitness-train"),
+                                             ("Progress", "06-fitness-progress"), ("Women", "07-women"), ("Plan", "08-women-plan"),
+                                             ("Insights", "09-women-insights"), ("Profile", "10-profile")]
+            for (label, name) in steps {
+                let b = tab(app, label)
+                if b.exists && b.isHittable { b.tap(); sleep(1); shot(app, "T-\(mode)-\(name)") }
+            }
+            app.swipeUp(); sleep(1); shot(app, "T-\(mode)-11-profile-more")
+            let faith = tab(app, "Faith")
+            if faith.exists && faith.isHittable {
+                faith.tap(); sleep(1)
+                let duels = button(app, containing: "Scripture Duels")
+                if !duels.isHittable { app.swipeUp(); sleep(1) }
+                if duels.exists && duels.isHittable { duels.tap(); sleep(2); shot(app, "T-\(mode)-12-duels") }
+            }
+            app.terminate()
+        }
+    }
+
     /// The clarity-plan Home: first week, rings, verse, tiles, search, Sleep and the weekly recap.
     func testHomePlan() {
         let app = launch(["-hs_lang", "en"])

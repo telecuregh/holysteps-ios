@@ -218,7 +218,7 @@ struct LiveRoomsView: View {
                         HStack {
                             if r.live {
                                 Circle().fill(Color(hex: 0xF43F5E)).frame(width: 8, height: 8)
-                                T("LIVE").font(.hs(11, .semibold)).tracking(1.2).foregroundStyle(Color(hex: 0xF43F5E))
+                                T("LIVE").font(.hs(11, .semibold)).tracking(1.2).foregroundStyle(HS.ink(0xF43F5E))
                             } else {
                                 D(Date(timeIntervalSince1970: Double(r.scheduledAt) / 1000).formatted(.dateTime.weekday().hour().minute().locale(I18n.shared.locale)))
                                     .font(.hs(11, .semibold)).foregroundStyle(HS.textMuted)

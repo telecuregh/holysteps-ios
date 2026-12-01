@@ -292,12 +292,12 @@ struct PremiumLockCard: View {
                             .frame(width: 52, height: 52)
                         Image(systemName: "crown.fill")
                             .font(.system(size: 24))
-                            .foregroundStyle(Color(hex: 0xD9B49F))
+                            .foregroundStyle(HS.ink(0xD9B49F))
                     }
                     Spacer()
                     Text("PREMIUM")
                         .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color(hex: 0xD9B49F))
+                        .foregroundStyle(HS.ink(0xD9B49F))
                         .padding(.horizontal, 9).padding(.vertical, 4)
                         .background(Capsule().fill(Color(hex: 0xD9B49F).opacity(0.14)))
                         .overlay(Capsule().strokeBorder(Color(hex: 0xD9B49F).opacity(0.3), lineWidth: 1))
@@ -320,7 +320,7 @@ struct PremiumLockCard: View {
                         Image(systemName: "crown.fill").font(.system(size: 12))
                         T("Unlock now").font(.hs(15, .semibold))
                     }
-                    .foregroundStyle(Color(hex: 0x180F08))
+                    .foregroundStyle(HS.ink(0x180F08))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 13)
                     .background(LinearGradient(
@@ -338,7 +338,7 @@ struct PremiumLockCard: View {
         HStack(spacing: 8) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 13))
-                .foregroundStyle(Color(hex: 0xD9B49F))
+                .foregroundStyle(HS.ink(0xD9B49F))
             T(text).font(.hs(13)).foregroundStyle(Color.white.opacity(0.75))
         }
     }

@@ -157,7 +157,7 @@ struct ProfileView: View {
                             UsageShareToggle()
                             link("lock.shield", "Encrypted backup", Backup.code == nil ? tr("Off") : tr("On"), 0x56B892) { BackupView() }
                             Button(role: .destructive) { confirmErase = true } label: {
-                                T("Erase all my data on this phone").font(.hs(14, .semibold)).foregroundStyle(Color(hex: 0xFCA5A5))
+                                T("Erase all my data on this phone").font(.hs(14, .semibold)).foregroundStyle(HS.ink(0xFCA5A5))
                                     .frame(maxWidth: .infinity).padding(.vertical, 12)
                                     .background(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: 0xFCA5A5).opacity(0.5), lineWidth: 1))
                             }
@@ -448,7 +448,7 @@ struct DeleteAccountRow: View {
         VStack(spacing: 6) {
             Button(role: .destructive) { confirm = true } label: {
                 T(status == .requested ? "Account deletion requested" : status == .sending ? "Sending your request…" : "Delete my account")
-                    .font(.hs(14, .semibold)).foregroundStyle(Color(hex: 0xFCA5A5))
+                    .font(.hs(14, .semibold)).foregroundStyle(HS.ink(0xFCA5A5))
                     .frame(maxWidth: .infinity).padding(.vertical, 12)
                     .background(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: 0xFCA5A5).opacity(0.5), lineWidth: 1))
             }
@@ -459,7 +459,7 @@ struct DeleteAccountRow: View {
                     .font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
             } else if status == .failed {
                 T("Couldn't send the request. Check your connection and try again, or email support@holysteps.org.")
-                    .font(.hs(12)).foregroundStyle(Color(hex: 0xF59E0B)).multilineTextAlignment(.center)
+                    .font(.hs(12)).foregroundStyle(HS.ink(0xF59E0B)).multilineTextAlignment(.center)
             }
         }
         .task { await check() }

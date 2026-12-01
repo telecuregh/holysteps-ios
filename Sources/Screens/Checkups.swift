@@ -122,7 +122,7 @@ struct CrisisBox: View {
     var body: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 8) {
-                T("You don't have to carry this alone").font(.hs(15, .bold)).foregroundStyle(Color(hex: 0xF87171))
+                T("You don't have to carry this alone").font(.hs(15, .bold)).foregroundStyle(HS.ink(0xF87171))
                 T("If you're thinking about hurting yourself, reach out right now. The 988 Suicide & Crisis Lifeline is free, private and open 24/7 — call or text. In danger right now? Call 911.")
                     .font(.hs(12)).foregroundStyle(HS.textSecondary)
                 HStack(spacing: 14) {
@@ -202,7 +202,7 @@ struct CheckupsView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
                                     T(title).font(.hs(14, .semibold)).foregroundStyle(HS.text); Spacer()
-                                    if s.selfCheckThisMonth(id) { T("✓ This month").font(.hs(11)).foregroundStyle(Color(hex: 0x34D399)) }
+                                    if s.selfCheckThisMonth(id) { T("✓ This month").font(.hs(11)).foregroundStyle(HS.ink(0x34D399)) }
                                     else { Button { s.markSelfCheck(id) } label: { T("Done").font(.hs(12, .semibold)).foregroundStyle(HS.gold) } }
                                 }
                                 T(body).font(.hs(12)).foregroundStyle(HS.textSecondary)
@@ -331,7 +331,7 @@ struct MoodCheckView: View {
                         GlassCard {
                             VStack(alignment: .leading, spacing: 6) {
                                 if !full {
-                                    T("✓ Doing okay").font(.hs(15, .bold)).foregroundStyle(Color(hex: 0x34D399))
+                                    T("✓ Doing okay").font(.hs(15, .bold)).foregroundStyle(HS.ink(0x34D399))
                                     T("Nothing here points to depression right now. Check in again next month — or any time things feel heavy.").font(.hs(12)).foregroundStyle(HS.textSecondary)
                                 } else {
                                     D("\(tr(Self.band(sc))) · \(sc) " + tr("of 27")).font(.hs(15, .bold)).foregroundStyle(sc >= 10 ? Color(hex: 0xF59E0B) : HS.text)

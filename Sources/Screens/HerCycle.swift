@@ -150,7 +150,7 @@ struct SupportHerCycleView: View {
                                 D(tr(phase == .menstrual ? "Her period is likely now." : toNext == 1 ? "Her next period is in about 1 day." : "Her next period is in about \(toNext) days."))
                                     .font(.hs(12)).foregroundStyle(HS.textSecondary)
                                 if s.fertile && (phase == .ovulation || (s.cycleLen - 19...s.cycleLen - 12).contains(day)) {
-                                    T("✨ Likely fertile window").font(.hs(12)).foregroundStyle(Color(hex: 0xF59E0B))
+                                    T("✨ Likely fertile window").font(.hs(12)).foregroundStyle(HS.ink(0xF59E0B))
                                 }
                                 T("These are predictions from her last period, every cycle varies.").font(.hs(10)).foregroundStyle(HS.textMuted)
                             }
@@ -163,12 +163,12 @@ struct SupportHerCycleView: View {
                     } else {
                         GlassCard {
                             VStack(alignment: .leading, spacing: 8) {
-                                if share != nil { T("Her code ended. Ask her for a new one.").font(.hs(12)).foregroundStyle(Color(hex: 0xF59E0B)) }
+                                if share != nil { T("Her code ended. Ask her for a new one.").font(.hs(12)).foregroundStyle(HS.ink(0xF59E0B)) }
                                 T("Paste the code she sent you").font(.hs(14, .semibold)).foregroundStyle(HS.text)
                                 TextField("HS-…", text: $input).textInputAutocapitalization(.characters).autocorrectionDisabled()
                                     .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.overlay(0.05)))
                                     .onChange(of: input) { _, _ in bad = false }
-                                if bad { T("That code doesn't look right, copy it again from her message.").font(.hs(11)).foregroundStyle(Color(hex: 0xF43F5E)) }
+                                if bad { T("That code doesn't look right, copy it again from her message.").font(.hs(11)).foregroundStyle(HS.ink(0xF43F5E)) }
                                 SmallChip(label: "Connect") { connect(today) }
                                 T("She makes the code in her HolySteps: Cycle → Let your partner support you.").font(.hs(11)).foregroundStyle(HS.textMuted)
                             }

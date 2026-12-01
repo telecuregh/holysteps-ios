@@ -290,7 +290,7 @@ struct PartnerCoachingView: View {
                     ScanQRButton(label: "Scan") { c in Task { await m.accept(c, name: store.name) } }
                 }
                 if !m.notice.isEmpty {
-                    D(m.notice).font(.hs(13)).foregroundStyle(Color(hex: 0xF59E0B)).multilineTextAlignment(.center)
+                    D(m.notice).font(.hs(13)).foregroundStyle(HS.ink(0xF59E0B)).multilineTextAlignment(.center)
                 }
                 if store.gender != "male" && !account.canUse(.partnerCoaching) {
                     T("Entering a partner's code is free. Inviting your partner needs a paid plan.")

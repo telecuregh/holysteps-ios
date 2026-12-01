@@ -43,7 +43,7 @@ struct GlassCard<Content: View>: View {
                     case .sea:
                         // Sea: slate glass over the ring pattern, the same on every card.
                         ZStack {
-                            Color(hex: 0x4A5664).opacity(warm ? 0.66 : 0.58)
+                            Color(hex: 0x1E2A36).opacity(warm ? 0.70 : 0.64)
                             if let glow {
                                 RadialGradient(colors: [glow.opacity(0.28), .clear], center: UnitPoint(x: 0.12, y: 0.08), startRadius: 0, endRadius: w * 0.85)
                             }

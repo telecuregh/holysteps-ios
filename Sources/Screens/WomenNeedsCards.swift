@@ -59,7 +59,7 @@ struct PeriStageCard: View {
                             .font(.system(size: 22))
                         T(s == .twelveMonths ? "Postmenopause" : s == .late ? "Late perimenopause" : "Early perimenopause")
                             .font(.hs(16, .bold))
-                            .foregroundStyle(Color(hex: 0xC084FC))
+                            .foregroundStyle(HS.ink(0xC084FC))
                     }
 
                     switch s {
@@ -76,14 +76,14 @@ struct PeriStageCard: View {
                             .foregroundStyle(HS.textSecondary)
                         T(PeriStage.seeADoctor)
                             .font(.hs(12, .semibold))
-                            .foregroundStyle(Color(hex: 0xFCA5A5))
+                            .foregroundStyle(HS.ink(0xFCA5A5))
                     case .twelveMonths:
                         T("It has been 12 months since your last logged period — the clinical definition of menopause.")
                             .font(.hs(13))
                             .foregroundStyle(HS.textSecondary)
                         T(PeriStage.seeADoctor)
                             .font(.hs(12, .semibold))
-                            .foregroundStyle(Color(hex: 0xFCA5A5))
+                            .foregroundStyle(HS.ink(0xFCA5A5))
                     default:
                         EmptyView()
                     }
@@ -92,7 +92,7 @@ struct PeriStageCard: View {
                         Button(action: v) {
                             T("Open Vitality →")
                                 .font(.hs(13, .semibold))
-                                .foregroundStyle(Color(hex: 0xC084FC))
+                                .foregroundStyle(HS.ink(0xC084FC))
                         }
                         .buttonStyle(.plain)
                     }
@@ -188,7 +188,7 @@ struct PregnancyLossEntry: View {
                 HStack(spacing: 12) {
                     Image(systemName: "heart.fill")
                         .font(.system(size: 18))
-                        .foregroundStyle(Color(hex: 0xFDA4AF))
+                        .foregroundStyle(HS.ink(0xFDA4AF))
                     VStack(alignment: .leading, spacing: 2) {
                         T("Pregnancy loss support")
                             .font(.hs(14, .semibold))
@@ -239,7 +239,7 @@ struct PregnancyLossCard: View {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 8) {
                         Text("🕊️").font(.system(size: 22))
-                        T("Healing space").font(.hs(17, .bold)).foregroundStyle(Color(hex: 0xFDA4AF))
+                        T("Healing space").font(.hs(17, .bold)).foregroundStyle(HS.ink(0xFDA4AF))
                         Spacer()
                         Button {
                             withAnimation { loss.pause() }

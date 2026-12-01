@@ -128,11 +128,11 @@ struct RootTabView: View {
                                         Rectangle().fill(HS.goldButton.opacity(0.8)).frame(width: 48 * 0.7, height: 1.5).offset(y: -24 - 10 + 0.75)
                                     }
                                     icon(t.symbol, size: 22)
-                                        .foregroundStyle(on ? (light ? Color(hex: 0xC79A5E) : HS.peach) : HS.textMuted)
+                                        .foregroundStyle(on ? (light ? Color(hex: 0x8A6534) : HS.peach) : HS.textMuted)
                                 }
                                 .frame(width: 48, height: 36)
                                 T(t.label).font(.hs(10, on ? .semibold : .medium)).lineLimit(1)
-                                    .foregroundStyle(on ? (light ? Color(hex: 0xC79A5E) : HS.peach) : HS.textMuted)
+                                    .foregroundStyle(on ? (light ? Color(hex: 0x8A6534) : HS.peach) : HS.textMuted)
                             }
                             .frame(height: 56)
                         }

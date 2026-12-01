@@ -377,7 +377,7 @@ struct BodyEnergyView: View {
         }
         HStack(spacing: 8) {
             Button { editing = true } label: { T("Change conditions").font(.hs(13, .semibold)).foregroundStyle(teal).frame(maxWidth: .infinity).padding(.vertical, 11).overlay(Capsule().strokeBorder(teal.opacity(0.5))) }
-            Button { confirmDelete = true } label: { T("Delete my log").font(.hs(13, .semibold)).foregroundStyle(Color(hex: 0xF87171)).frame(maxWidth: .infinity).padding(.vertical, 11).overlay(Capsule().strokeBorder(Color(hex: 0xF87171).opacity(0.5))) }
+            Button { confirmDelete = true } label: { T("Delete my log").font(.hs(13, .semibold)).foregroundStyle(HS.ink(0xF87171)).frame(maxWidth: .infinity).padding(.vertical, 11).overlay(Capsule().strokeBorder(Color(hex: 0xF87171).opacity(0.5))) }
         }
         T("Everything here stays on this phone. HolySteps doesn't diagnose or treat anything; talk with your doctor about your care.").font(.hs(11)).foregroundStyle(HS.textMuted)
     }

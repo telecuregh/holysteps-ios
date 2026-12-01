@@ -197,7 +197,7 @@ struct RingsWatchesView: View {
             GlassCard {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(Color(hex: 0x56B892))
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(HS.ink(0x56B892))
                         T("Connected").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                     }
                     if wear.sources.isEmpty {

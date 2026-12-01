@@ -423,7 +423,7 @@ private struct PartnerSetupView: View {
                     ShareToggles(shares: $shares, streak: $streak, checkIns: $checkIns, slips: $slips, protection: $protection)
                 }
                 WhatTheServerKeeps()
-                if !error.isEmpty { T(error).font(.hs(13)).foregroundStyle(Color(hex: 0xF59E0B)) }
+                if !error.isEmpty { T(error).font(.hs(13)).foregroundStyle(HS.ink(0xF59E0B)) }
                 if !joining {
                     GoldButton(title: busy ? "One moment…" : "Invite a partner") {
                         guard !busy else { return }
@@ -564,7 +564,7 @@ private struct PartnerHomeView: View {
                                 let mine = m.fromUid == model.uid
                                 VStack(alignment: .leading, spacing: 2) {
                                     D((mine ? tr("You") : theirName) + "  ·  " + tr(PartnerText.ago(m.createdAt, now))).font(.hs(12, .semibold)).foregroundStyle(mine ? HS.faith : HS.text)
-                                    if m.kind != .ENCOURAGE { T(m.kind.label.uppercased()).font(.hs(10, .bold)).tracking(1).foregroundStyle(Color(hex: 0xF87171)) }
+                                    if m.kind != .ENCOURAGE { T(m.kind.label.uppercased()).font(.hs(10, .bold)).tracking(1).foregroundStyle(HS.ink(0xF87171)) }
                                     // A partner's own words are shown as written.
                                     D(m.text).font(.hs(14)).foregroundStyle(HS.textSecondary)
                                 }
@@ -588,7 +588,7 @@ private struct PartnerHomeView: View {
                     }
                     WhatTheServerKeeps()
                     Button { confirmEnd = true } label: {
-                        T(ending ? "Ending…" : "End this partnership").font(.hs(14, .semibold)).foregroundStyle(Color(hex: 0xF59E0B))
+                        T(ending ? "Ending…" : "End this partnership").font(.hs(14, .semibold)).foregroundStyle(HS.ink(0xF59E0B))
                     }
                     .buttonStyle(.plain).frame(maxWidth: .infinity).disabled(ending)
                     if !link.pending.isEmpty {

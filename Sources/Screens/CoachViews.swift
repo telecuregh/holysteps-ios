@@ -320,7 +320,7 @@ struct RoutinePlayerView: View {
                 }
                 Spacer()
                 if runner.finished {
-                    Image(systemName: "checkmark.circle.fill").font(.system(size: 64)).foregroundStyle(Color(hex: 0x56B892))
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: 64)).foregroundStyle(HS.ink(0x56B892))
                     T("Workout complete. Well done.").font(.hs(22, .semibold)).foregroundStyle(.white)
                     GoldButton(title: onFinish == nil ? "Done" : "Save my day") { onFinish?(); dismiss() }.frame(width: 200)
                 } else if r.steps.indices.contains(runner.index) {

@@ -430,7 +430,7 @@ struct BabyShareSheet: View {
                             pill("Sync now") { Task { await share.sync() } }
                             pill("Leave") { Task { busy = true; _ = await share.leave(baby.id, forEveryone: false); busy = false; dismiss() } }
                         }
-                        Button { confirmEnd = true } label: { T("Stop sharing for everyone").font(.hs(12, .semibold)).foregroundStyle(Color(hex: 0xF87171)) }
+                        Button { confirmEnd = true } label: { T("Stop sharing for everyone").font(.hs(12, .semibold)).foregroundStyle(HS.ink(0xF87171)) }
                             .buttonStyle(.plain)
                     } else {
                         if let baby {
@@ -456,7 +456,7 @@ struct BabyShareSheet: View {
                             }
                         }
                     }
-                    if !error.isEmpty { D(error).font(.hs(12)).foregroundStyle(Color(hex: 0xF87171)) }
+                    if !error.isEmpty { D(error).font(.hs(12)).foregroundStyle(HS.ink(0xF87171)) }
                 }
                 .padding(20)
             }

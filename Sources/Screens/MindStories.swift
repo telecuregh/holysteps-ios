@@ -85,7 +85,7 @@ struct MindStoriesSection: View {
                                         if locked {
                                             T(hub == "men" ? "Wellness plan" : "Cycle plan").font(.hs(11, .medium)).foregroundStyle(HS.textMuted)
                                         } else if MindStories.isFree(s) {
-                                            T("Free").font(.hs(11, .semibold)).foregroundStyle(Color(hex: 0x10B981))
+                                            T("Free").font(.hs(11, .semibold)).foregroundStyle(HS.ink(0x10B981))
                                         }
                                     }
                                 }
@@ -239,7 +239,7 @@ struct MindTalksView: View {
                             if locked {
                                 T(hub == "men" ? "Wellness plan" : "Cycle plan").font(.hs(11, .medium)).foregroundStyle(HS.textMuted)
                             } else if MindTalks.isFree(s) {
-                                T("Free").font(.hs(11, .semibold)).foregroundStyle(Color(hex: 0x10B981))
+                                T("Free").font(.hs(11, .semibold)).foregroundStyle(HS.ink(0x10B981))
                             }
                         }
                     }

@@ -140,7 +140,7 @@ struct DevotionalView: View {
                             T(day.prayer).font(.accent(14)).foregroundStyle(HS.faith.opacity(0.9)).lineSpacing(10)
                         }
                         section("⚡", "Today's Challenge") {
-                            T(day.challenge).font(.hs(14)).foregroundStyle(Color(hex: 0xF59E0B)).lineSpacing(10)
+                            T(day.challenge).font(.hs(14)).foregroundStyle(HS.ink(0xF59E0B)).lineSpacing(10)
                         }
                         Group {
                             if state.readToday {

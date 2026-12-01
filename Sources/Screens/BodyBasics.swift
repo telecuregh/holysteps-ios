@@ -323,7 +323,7 @@ struct BodyBasicsView: View {
                                     }
                                     Spacer()
                                     if n >= m.minutes.count {
-                                        Button { meds.undoTaken(m.id) } label: { T("✓ Taken").font(.hs(12, .bold)).foregroundStyle(Color(hex: 0x34D399)) }
+                                        Button { meds.undoTaken(m.id) } label: { T("✓ Taken").font(.hs(12, .bold)).foregroundStyle(HS.ink(0x34D399)) }
                                     } else {
                                         Button { meds.markTaken(m.id) } label: { D(tr("Taken") + (m.minutes.count > 1 ? " \(n + 1)/\(m.minutes.count)" : "")).font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
                                     }

@@ -194,7 +194,7 @@ private struct HeadacheSheet: View {
                             .font(.hs(12)).foregroundStyle(HS.readable(0xF43F5E))
                     }
                     if Headache.entries.contains(where: { $0.date == entry.date }) {
-                        Button(role: .destructive) { onDelete(entry.date); dismiss() } label: { T("Delete this day").font(.hs(13)).foregroundStyle(Color(hex: 0xF87171)) }
+                        Button(role: .destructive) { onDelete(entry.date); dismiss() } label: { T("Delete this day").font(.hs(13)).foregroundStyle(HS.ink(0xF87171)) }
                     }
                 }
                 .padding(20)

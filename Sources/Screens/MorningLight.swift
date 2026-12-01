@@ -134,7 +134,7 @@ struct MorningLightView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
-                    T("☀️ MORNING LIGHT").font(.hs(12, .bold)).foregroundStyle(Color(hex: 0xFCD34D))
+                    T("☀️ MORNING LIGHT").font(.hs(12, .bold)).foregroundStyle(HS.ink(0xFCD34D))
                     T("Greet the morning").font(.hs(26, .heavy)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
                     D(tr("Daylight soon after you wake sets your body clock, so you feel more awake now and sleep comes easier tonight.") + " "
                       + tr("\"This is the day the Lord has made\" (Psalm 118:24)."))
@@ -160,7 +160,7 @@ struct MorningLightView: View {
                         Divider().overlay(HS.overlay(0.1)).padding(.vertical, 4)
                         if done {
                             D(tr("✓ Morning light done today") + (streak > 1 ? " · " + tr("{0} mornings in a row").replacingOccurrences(of: "{0}", with: "\(streak)") : ""))
-                                .font(.hs(14, .semibold)).foregroundStyle(Color(hex: 0xFCD34D))
+                                .font(.hs(14, .semibold)).foregroundStyle(HS.ink(0xFCD34D))
                         } else if timerLeft > 0 {
                             D(tr("Stay out:") + " \(timerLeft / 60):\(String(format: "%02d", timerLeft % 60))").font(.hs(18, .bold)).foregroundStyle(HS.text)
                             Button { timerLeft = -1 } label: { T("Walking counts too. Stop anytime").font(.hs(12)).foregroundStyle(HS.textMuted) }
@@ -169,7 +169,7 @@ struct MorningLightView: View {
                             HStack(spacing: 10) {
                                 Button { timerLeft = mins * 60 } label: {
                                     D(tr("Start {0} minutes outside").replacingOccurrences(of: "{0}", with: "\(mins)"))
-                                        .font(.hs(13, .bold)).foregroundStyle(Color(hex: 0x422006))
+                                        .font(.hs(13, .bold)).foregroundStyle(HS.ink(0x422006))
                                         .padding(.horizontal, 18).padding(.vertical, 10).background(Capsule().fill(Color(hex: 0xFCD34D)))
                                 }
                                 Button { MorningLight.note(); days = MorningLight.days } label: { T("I already did").font(.hs(13)).foregroundStyle(HS.textMuted) }

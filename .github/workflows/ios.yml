@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      only:
+        description: 'Run only these tests (e.g. HolyStepsUITests/SmokeUITests/testThemeTour); empty runs them all'
+        required: false
+        default: ''
 
 jobs:
   build:
@@ -54,6 +59,8 @@ jobs:
           grep -q "BUILD SUCCEEDED" release.log
 
       - name: Run tests on the simulator
+        env:
+          ONLY: ${{ github.event.inputs.only }}
         run: |
           set -o pipefail
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')))")
@@ -66,6 +73,7 @@ jobs:
             -derivedDataPath build \
             -resultBundlePath TestResults.xcresult \
             CODE_SIGNING_ALLOWED=NO \
+            ${ONLY:+-only-testing:$ONLY} \
             test | tee test.log | grep -E "error:|Test Case .*(passed|failed)|XCTAssert|TEST (SUCCEEDED|FAILED)|Executed" || true
           grep -q "TEST SUCCEEDED" test.log
 

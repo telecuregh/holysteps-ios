@@ -23,7 +23,7 @@ struct SupportCodeCard: View {
                 } else {
                     T("On a call with HolySteps? Get a one-time code to read out, so we know it's really you.").font(.hs(14)).foregroundStyle(HS.textSecondary)
                 }
-                if let e = error { D(e).font(.hs(13)).foregroundStyle(Color(hex: 0xEF4444)) }
+                if let e = error { D(e).font(.hs(13)).foregroundStyle(HS.ink(0xEF4444)) }
                 Button { Task { await fetch() } } label: {
                     T(busy ? "Getting a code…" : code != nil ? "Get a new code" : "Get a support code").font(.hs(14, .semibold)).foregroundStyle(HS.text)
                         .frame(maxWidth: .infinity, minHeight: 46)

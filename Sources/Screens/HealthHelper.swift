@@ -238,7 +238,7 @@ struct HealthHelperView: View {
                             }
                             Spacer()
                             if meds.takenCount(m.id) >= max(1, m.minutes.count) {
-                                T("✓ Taken").font(.hs(13, .bold)).foregroundStyle(Color(hex: 0x10B981))
+                                T("✓ Taken").font(.hs(13, .bold)).foregroundStyle(HS.ink(0x10B981))
                             } else {
                                 Button { meds.markTaken(m.id) } label: { T("Taken").font(.hs(13, .semibold)) }.buttonStyle(.bordered)
                             }

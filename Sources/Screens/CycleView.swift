@@ -82,7 +82,7 @@ struct WomensCycleView: View {
         }
         if loss.isActive && loss.paused {
             GlassCard { Button("Return to healing space") { loss.resume() }
-                .font(.hs(13, .semibold)).foregroundStyle(Color(hex: 0xFDA4AF))
+                .font(.hs(13, .semibold)).foregroundStyle(HS.ink(0xFDA4AF))
             }
             .padding(.horizontal, 20).padding(.bottom, 8)
         }
@@ -437,7 +437,7 @@ struct WomensCycleView: View {
                 HealthImportButton()
                 CycleExportButton()
                 DoctorSummaryButton()
-                Button(role: .destructive) { confirmDelete = true } label: { T("Delete my cycle data").font(.hs(13)).foregroundStyle(Color(hex: 0xFCA5A5)) }
+                Button(role: .destructive) { confirmDelete = true } label: { T("Delete my cycle data").font(.hs(13)).foregroundStyle(HS.ink(0xFCA5A5)) }
                 T("HolySteps is not a medical device. Talk to a doctor about heavy bleeding, severe pain, or missed periods.")
                     .font(.hs(11)).foregroundStyle(HS.textSubtle)
             }
