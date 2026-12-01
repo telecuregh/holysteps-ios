@@ -1,4 +1,5 @@
 import SwiftUI
+import PhotosUI
 
 /// Android's ProfileScreen: the meadow header card, then settings in labeled sections, starting with the plan and account.
 struct ProfileView: View {
@@ -30,9 +31,7 @@ struct ProfileView: View {
                 HSBackground()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        Button { sheet = .name } label: { ProfileHeaderCard(name: store.name) }
-                            .buttonStyle(.plain)
-                            .accessibilityHint(tr("Change your name"))
+                        ProfileHeaderCard(name: store.name, onTapName: { sheet = .name })
                             .padding(.top, 48).padding(.horizontal, 20).padding(.bottom, 12)
 
                         SubTabs(tabs: ["Plan & account", "You", "App", "Help"], selected: $profileTab).padding(.bottom, 6)
@@ -412,18 +411,44 @@ struct ThemeModeToggle: View {
 /// violet-gold edge, the gold avatar with initials, and the name.
 struct ProfileHeaderCard: View {
     let name: String
+    let onTapName: () -> Void
+    @ObservedObject private var avatar = AvatarStore.shared
+    @State private var pick: PhotosPickerItem?
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         let initials = name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined().uppercased()
         VStack(spacing: 12) {
-            ZStack {
-                Circle().fill(LinearGradient(colors: [Color(hex: 0xF1D7A8), HS.goldButton, Color(hex: 0xB98C52)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                Circle().strokeBorder(Color(hex: 0xD9B49F), lineWidth: 1.5)
-                if initials.isEmpty { Image(systemName: "person.fill").font(.system(size: 30)).foregroundStyle(HS.onGold) }
-                else { D(initials).font(.hs(28, .bold)).foregroundStyle(HS.onGold) }
+            ZStack(alignment: .bottomTrailing) {
+                ZStack {
+                    Circle().fill(LinearGradient(colors: [Color(hex: 0xF1D7A8), HS.goldButton, Color(hex: 0xB98C52)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    Circle().strokeBorder(Color(hex: 0xD9B49F), lineWidth: 1.5)
+                    if let url = avatar.url {
+                        AsyncImage(url: url) { phase in
+                            if let img = phase.image { img.resizable().scaledToFill().frame(width: 80, height: 80).clipShape(Circle()) }
+                            else { fallback(initials) }
+                        }
+                    } else {
+                        fallback(initials)
+                    }
+                    if avatar.uploading { ProgressView().tint(.white) }
+                }
+                .frame(width: 80, height: 80)
+                // A separate control from the name button below, not nested inside it — a picker inside another
+                // tappable element's label would just have its taps swallowed by the outer control.
+                PhotosPicker(selection: $pick, matching: .images) {
+                    Image(systemName: "camera.fill").font(.system(size: 11, weight: .semibold)).foregroundStyle(HS.onGold)
+                        .frame(width: 24, height: 24).background(Circle().fill(HS.goldButton))
+                        .overlay(Circle().strokeBorder(Color.white.opacity(0.85), lineWidth: 1.5))
+                }
+                .accessibilityLabel(tr("Change your photo"))
+                .offset(x: 3, y: 3)
             }
-            .frame(width: 80, height: 80)
-            D(name.isEmpty ? tr("Welcome") : name).font(.hs(22, .semibold)).foregroundStyle(.white)
+            Button(action: onTapName) {
+                D(name.isEmpty ? tr("Welcome") : name).font(.hs(22, .semibold)).foregroundStyle(.white)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(tr("Change your name"))
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 16).padding(.vertical, 22)
@@ -434,6 +459,17 @@ struct ProfileHeaderCard: View {
         }
         .clipShape(shape)
         .overlay(shape.strokeBorder(LinearGradient(colors: [Color(hex: 0x9D7FEA), Color(hex: 0xD9B49F), Color(hex: 0x9D7FEA)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5))
+        .onChange(of: pick) { _, item in
+            Task { if let d = try? await item?.loadTransferable(type: Data.self) { _ = await avatar.setPhoto(d) }; pick = nil }
+        }
+        .alert(tr("Photo"), isPresented: Binding(get: { avatar.message != nil }, set: { if !$0 { avatar.message = nil } })) {
+            Button(tr("OK")) { avatar.message = nil }
+        } message: { T(avatar.message ?? "") }
+    }
+
+    @ViewBuilder private func fallback(_ initials: String) -> some View {
+        if initials.isEmpty { Image(systemName: "person.fill").font(.system(size: 30)).foregroundStyle(HS.onGold) }
+        else { D(initials).font(.hs(28, .bold)).foregroundStyle(HS.onGold) }
     }
 }
 

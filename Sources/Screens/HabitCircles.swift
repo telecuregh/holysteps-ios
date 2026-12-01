@@ -561,9 +561,11 @@ struct CircleDetailView: View {
                     SectionHeader(title: "Today").padding(.horizontal, -20)
                     ForEach(circle.memberUids, id: \.self) { uid in
                         let done = checkins.first { $0.uid == uid && $0.date == today }
+                        let display = names[uid].flatMap { $0.isEmpty ? nil : $0 } ?? tr("A friend")
                         VStack(alignment: .leading, spacing: 2) {
                             HStack {
-                                D(names[uid].flatMap { $0.isEmpty ? nil : $0 } ?? tr("A friend")).font(.hs(14)).foregroundStyle(HS.text)
+                                AvatarView(uid: uid, fallback: display.prefix(1).uppercased(), size: 28)
+                                D(display).font(.hs(14)).foregroundStyle(HS.text)
                                 if uid == circle.ownerUid { T("Leader").font(.hs(10)).foregroundStyle(HS.gold) }
                                 Spacer()
                                 let got = cheers.filter { $0.toUid == uid }.map(\.emoji).joined()
