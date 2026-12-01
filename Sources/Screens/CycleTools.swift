@@ -71,7 +71,10 @@ struct CycleLockGate<Content: View>: View {
             if p == .background { lock.markLeft() }
             if p == .active && !lock.isUnlocked { open = false }
         }
-        .onDisappear { if lock.enabled && open { lock.markLeft() } }
+        // Leaving the tab (not just backgrounding the app) starts the grace clock AND drops the local "already
+        // open" flag, so coming back re-checks `lock.isUnlocked` on its own merits instead of staying open
+        // indefinitely for the rest of the foreground session just because it was open once before.
+        .onDisappear { if lock.enabled && open { lock.markLeft(); open = false } }
     }
 
     private var privacyCover: some View {
