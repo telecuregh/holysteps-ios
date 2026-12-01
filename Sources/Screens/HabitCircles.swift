@@ -124,7 +124,15 @@ enum CircleMath {
     @MainActor static func proofMet(_ p: HabitProof) -> Bool? {
         let today = AppStore.dayKey()
         let log = ActivityLog.shared
-        let prayed = ((UserDefaults.standard.dictionary(forKey: "prayerLog") as? [String: [Bool]])?[today] ?? []).contains(true)
+        let prayerSlots = (UserDefaults.standard.dictionary(forKey: "prayerLog") as? [String: [Bool]])?[today] ?? []
+        let prayed = prayerSlots.contains(true)
+        // Index 1 of the Prayer Log's 4 daily slots (Morning, Gratitude, Intercession, Evening — see
+        // FaithView.prayerLog) is the actual "Gratitude" check-in. `.CHECKIN`'s own ActivityLog kind
+        // (.journal) is never logged anywhere in the app — free-text journal entries go straight into
+        // `store.journal` with no ActivityLog call — so without this, Gratitude Circle check-ins could
+        // never be verified even on a day the member genuinely did it. Keep the .journal check too, in
+        // case that ever gets wired up.
+        let gratitude = prayerSlots.indices.contains(1) && prayerSlots[1]
         let read = (UserDefaults.standard.stringArray(forKey: "readDays") ?? []).contains(today) || log.did(.verse, on: today)
         let steps = StepsModel.shared.stepsByDay[today] ?? 0
         let goal = max(1, UserDefaults.standard.integer(forKey: "stepGoal") > 0 ? UserDefaults.standard.integer(forKey: "stepGoal") : 8000)
@@ -135,7 +143,7 @@ enum CircleMath {
         case .PRAYER: return prayed
         case .WORKOUT: return moved
         case .SCRIPTURE: return read
-        case .CHECKIN: return log.did(.journal, on: today)
+        case .CHECKIN: return gratitude || log.did(.journal, on: today)
         case .SANCTUARY: return log.did(.prayerAudio, on: today) || log.did(.sleepStory, on: today)
         case .PRAY_AND_MOVE: return prayed && (moved || steps >= 2000)
         case .PRAY_OR_READ: return prayed || read
