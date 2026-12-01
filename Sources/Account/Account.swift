@@ -187,12 +187,11 @@ enum Feature: String {
 }
 
 /// The plan fields of /users/{uid}.
-struct AccountDoc: Equatable {
+struct AccountDoc: Codable, Equatable {
     var isPremium = false, adminGrantedPremium = false
     var redeemedLicenseCode = ""
     var subscriptionTier = 0
     var premiumExpiresAt: Int64 = 0, playExpiresAt: Int64 = 0
-    var adminGrantedUntil: Int64 = 0   // 0 = lifetime; >0 = ms timestamp when admin grant expires
     var faithEndsAt: Int64 = 0, fitnessEndsAt: Int64 = 0, cycleEndsAt: Int64 = 0, wellnessEndsAt: Int64 = 0
     var trialUsedAt: Int64 = 0
     var banned = false
@@ -203,8 +202,10 @@ struct AccountDoc: Equatable {
     /// WebStore.runningTier: the older tier this account uses now (license, grant or older Play subscription), or 0.
     func runningTier(now: Int64) -> Int {
         let tier = (1...7).contains(subscriptionTier) ? subscriptionTier : 7
-        // Admin grant: lifetime (adminGrantedUntil == 0) or timed (adminGrantedUntil > now)
-        let adminGrant = isPremium && adminGrantedPremium && (adminGrantedUntil == 0 || adminGrantedUntil > now)
+        // Admin grant: lifetime (premiumExpiresAt == 0) or timed (premiumExpiresAt > now). Android's isLifetime/
+        // grantActive read the grant's expiry from this same field, gated on adminGrantedPremium — the backend
+        // has no separate "adminGrantedUntil" field, so reading one here always came back 0 (never expiring).
+        let adminGrant = isPremium && adminGrantedPremium && (premiumExpiresAt == 0 || premiumExpiresAt > now)
         let term = isPremium && !redeemedLicenseCode.isEmpty && premiumExpiresAt > now
         if adminGrant || term { return tier }
         if isPremium && !adminGrantedPremium && playExpiresAt > now { return tier }
@@ -212,10 +213,10 @@ struct AccountDoc: Equatable {
     }
     /// True when this account has an active admin grant.
     var hasAdminGrant: Bool { isPremium && adminGrantedPremium }
-    /// The admin grant expiry date, or nil for lifetime.
+    /// The admin grant expiry date, or nil for lifetime. Only meaningful alongside hasAdminGrant.
     var adminGrantExpiry: Date? {
-        guard adminGrantedUntil > 0 else { return nil }
-        return Date(timeIntervalSince1970: TimeInterval(adminGrantedUntil) / 1000)
+        guard adminGrantedPremium, premiumExpiresAt > 0 else { return nil }
+        return Date(timeIntervalSince1970: TimeInterval(premiumExpiresAt) / 1000)
     }
     func running(now: Int64) -> Set<Plan> { Set(Plan.allCases.filter { endsAt($0) > now }) }
 }
@@ -225,11 +226,30 @@ final class AccountStore: ObservableObject {
     static let shared = AccountStore()
 
     @Published private(set) var uid: String? = UserDefaults.standard.string(forKey: "accountUid")
-    @Published private(set) var doc: AccountDoc?
+    /// Seeded from the last server response (Android seeds the same way from DataStore) so a returning paying
+    /// subscriber sees correct access immediately on a cold start, even fully offline — RootTabView renders
+    /// before start()'s network round trip resolves, and canUse() returns false while doc is nil, so without
+    /// this every gated feature looked locked until the refresh finished, or for the whole session if it never
+    /// could reach the server. refreshAccount() still overwrites this as soon as it succeeds.
+    @Published private(set) var doc: AccountDoc? = AccountStore.loadCachedDoc() {
+        didSet { AccountStore.cacheDoc(doc) }
+    }
     @Published private(set) var status = ""
     private var idToken: String?
     private var idTokenExpires = Date.distantPast
     private let session = URLSession(configuration: .ephemeral)
+    private static let docCacheKey = "accountDocCache"
+    private static func loadCachedDoc() -> AccountDoc? {
+        guard let data = UserDefaults.standard.data(forKey: docCacheKey) else { return nil }
+        return try? JSONDecoder().decode(AccountDoc.self, from: data)
+    }
+    private static func cacheDoc(_ doc: AccountDoc?) {
+        guard let doc, let data = try? JSONEncoder().encode(doc) else {
+            UserDefaults.standard.removeObject(forKey: docCacheKey)
+            return
+        }
+        UserDefaults.standard.set(data, forKey: docCacheKey)
+    }
 
     var configured: Bool { FirebaseConfig.isConfigured }
     var now: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
@@ -382,7 +402,6 @@ final class AccountStore: ObservableObject {
         func str(_ k: String) -> String { f[k]?["stringValue"] as? String ?? "" }
         doc = AccountDoc(isPremium: bool("isPremium"), adminGrantedPremium: bool("adminGrantedPremium"), redeemedLicenseCode: str("redeemedLicenseCode"),
                          subscriptionTier: Int(int("subscriptionTier")), premiumExpiresAt: int("premiumExpiresAt"), playExpiresAt: int("playExpiresAt"),
-                         adminGrantedUntil: int("adminGrantedUntil"),
                          faithEndsAt: int("faithEndsAt"), fitnessEndsAt: int("fitnessEndsAt"), cycleEndsAt: int("cycleEndsAt"),
                          wellnessEndsAt: int("wellnessEndsAt"), trialUsedAt: int("trialUsedAt"), banned: bool("banned"))
         scheduleEndingNotice()

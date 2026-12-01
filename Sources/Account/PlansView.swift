@@ -278,15 +278,33 @@ struct AccountView: View {
     }
 }
 
+/// Grandfathers a person who already had baby-tracker or body & energy records before those became paid
+/// features (mirrors Android's AppViewModel.loadLegacyTrackers() / Navigation.kt's `legacy?.contains(...)`
+/// checks). Decided once per install, from whatever data already existed at that point, and never
+/// reconsidered later, so an existing user who was using either tracker for free keeps access to it.
+enum LegacyTrackers {
+    private static let key = "legacyTrackers"
+    static var granted: Set<String> {
+        if let saved = UserDefaults.standard.array(forKey: key) as? [String] { return Set(saved) }
+        var legacy: Set<String> = []
+        if !BabyStore.shared.data.babies.isEmpty { legacy.insert("baby") }
+        if !BodyEnergy.days.isEmpty { legacy.insert("body") }
+        UserDefaults.standard.set(Array(legacy), forKey: key)
+        return legacy
+    }
+}
+
 /// Shows the content when this person's plan covers the feature, otherwise a premium lock card that opens the plans.
+/// `legacyKey`, when set, also admits anyone grandfathered in by `LegacyTrackers` (see above).
 struct Gated<Content: View>: View {
     let feature: Feature
+    var legacyKey: String? = nil
     @ViewBuilder var content: () -> Content
     @ObservedObject private var account = AccountStore.shared
     @State private var showPlans = false
 
     var body: some View {
-        if account.canUse(feature) {
+        if account.canUse(feature) || (legacyKey.map { LegacyTrackers.granted.contains($0) } ?? false) {
             content()
         } else {
             PremiumLockCard(feature: feature) { showPlans = true }

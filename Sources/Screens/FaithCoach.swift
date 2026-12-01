@@ -1,18 +1,18 @@
 import SwiftUI
 
-// MARK: - Free quota (3 questions / day without a plan, as on Android)
+// MARK: - Free quota (3 questions total without a plan, as on Android)
 
 enum FreeAiQuota {
     private static let countKey = "freeAiQueriesLeft"
-    private static let dateKey  = "freeAiQueriesDate"
-    static let daily = 3
+    static let freeAllowance = 3
 
-    /// Questions remaining today without a plan.
+    /// Free questions remaining — a one-time pool seeded on first use and only ever decremented, never
+    /// refilled by date. This used to reset to `freeAllowance` every time the stored date wasn't today, which
+    /// gave a free user 3 fresh Faith Chat questions every day forever instead of the intended one-time
+    /// allowance Android grants (FREE_AI_QUERIES, set once at onboarding and decremented per message).
     static var queriesLeft: Int {
-        let today = AppStore.dayKey()
-        if UserDefaults.standard.string(forKey: dateKey) != today {
-            UserDefaults.standard.set(daily, forKey: countKey)
-            UserDefaults.standard.set(today, forKey: dateKey)
+        if UserDefaults.standard.object(forKey: countKey) == nil {
+            UserDefaults.standard.set(freeAllowance, forKey: countKey)
         }
         return UserDefaults.standard.integer(forKey: countKey)
     }

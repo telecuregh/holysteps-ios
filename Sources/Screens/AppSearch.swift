@@ -87,12 +87,12 @@ struct AppFeature: Identifiable {
             AppFeature(title: "Backup & restore", symbol: "externaldrive", words: "backup restore export save phone", target: .view { AnyView(BackupView()) }),
             AppFeature(title: "Rings & watches", symbol: "applewatch", words: "watch ring oura health wearable heart rate sleep", target: .view { AnyView(RingsWatchesView()) }),
             AppFeature(title: "Freedom", symbol: "lock.open", words: "freedom habit urge recovery block sites", target: .view { AnyView(FreedomView()) }),
-            AppFeature(title: "Baby tracker", symbol: "figure.and.child.holdinghands", words: "baby feed diaper sleep newborn", target: .view { AnyView(BabyView()) }),
+            AppFeature(title: "Baby tracker", symbol: "figure.and.child.holdinghands", words: "baby feed diaper sleep newborn", target: .view { AnyView(Gated(feature: .babyTracker, legacyKey: "baby") { BabyView() }) }),
             AppFeature(title: "Challenges", symbol: "flag", words: "commitment pledge goal challenge", target: .view { AnyView(CommitmentsView()) }),
             AppFeature(title: "Workout programs", symbol: "list.bullet.rectangle", words: "program plan weeks workout", target: .view { AnyView(ProgramsView()) }),
             AppFeature(title: "Workouts", symbol: "figure.strengthtraining.traditional", words: "workout exercise routine guided", target: .view { AnyView(WorkoutLibraryView()) }),
             AppFeature(title: "Activity statistics", symbol: "chart.bar", words: "statistics walks history distance minutes", target: .view { AnyView(WalkHistoryView()) }),
-            AppFeature(title: "Body & energy", symbol: "bolt", words: "body energy readiness recovery", target: .view { AnyView(Gated(feature: .bodyEnergy) { BodyEnergyView() }) }),
+            AppFeature(title: "Body & energy", symbol: "bolt", words: "body energy readiness recovery", target: .view { AnyView(Gated(feature: .bodyEnergy, legacyKey: "body") { BodyEnergyView() }) }),
             AppFeature(title: "Trust and privacy", symbol: "lock.shield", words: "privacy trust data security", target: .view { AnyView(TrustView()) }),
         ]
         if gender != "male" {

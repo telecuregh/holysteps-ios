@@ -107,7 +107,7 @@ struct JoinInviteView: View {
         case "CHURCH": ChurchTab()
         case "safety": SafetyCircleView()
         case "PAIR": AccountabilityPartnerView()
-        case "baby": BabyView()
+        case "baby": Gated(feature: .babyTracker, legacyKey: "baby") { BabyView() }
         default: EmptyView()
         }
     }

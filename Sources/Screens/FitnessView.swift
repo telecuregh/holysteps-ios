@@ -372,7 +372,7 @@ struct FitnessView: View {
                 ToolItem(symbol: "plus", color: HS.mind, title: "Log a Walk", sub: "Walked without your phone? Add it", action: { showManual = true }),
                 ToolItem(symbol: "brain.head.profile", color: HS.faith, title: "Adaptive Coach", sub: "Sleep and stress shape today's plan", destination: AnyView(AdaptiveCoachView())),
                 ToolItem(symbol: "bolt", color: HS.peach, title: "Body energy", sub: "How ready your body is today",
-                         destination: AnyView(Gated(feature: .bodyEnergy) { BodyEnergyView() })),
+                         destination: AnyView(Gated(feature: .bodyEnergy, legacyKey: "body") { BodyEnergyView() })),
                 ToolItem(symbol: "target", color: HS.body, title: "Step goal", sub: "\(goal.formatted()) steps a day", action: { showGoal = true }),
                 ToolItem(symbol: "music.note", color: HS.peach, title: "Walking music", sub: "Gospel songs to walk with", destination: AnyView(MusicView(tab: 0, only: true))),
             ])

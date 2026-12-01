@@ -191,7 +191,7 @@ struct PostpartumView: View {
     }
 
     @ViewBuilder private var support: some View {
-        NavigationLink { BabyView() } label: {
+        NavigationLink { Gated(feature: .babyTracker, legacyKey: "baby") { BabyView() } } label: {
             HStack(spacing: 10) {
                 D("🍼").font(.system(size: 22))
                 VStack(alignment: .leading, spacing: 2) {
