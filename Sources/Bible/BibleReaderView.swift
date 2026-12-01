@@ -390,7 +390,10 @@ struct BibleReaderView: View {
 
 enum AppLinks {
     static let site      = "https://holysteps.org"
-    static let appStore  = "https://apps.apple.com/app/holysteps/id6745786898"
+    // This app's real numeric Apple ID (App Store Connect -> App Information -> General Information: 6839025082,
+    // the same id used server-side for Apple In-App Purchase verification — see appleCore.ts/apple.ts), confirmed
+    // live; the old value here (id6745786898) was a stale placeholder and pointed at the wrong App Store listing.
+    static let appStore  = "https://apps.apple.com/app/holysteps/id6839025082"
     static let playStore = "https://play.google.com/store/apps/details?id=com.holysteps.app"
     /// Legacy single-link alias (quiz share, church plan link, etc.)
     static let store     = appStore

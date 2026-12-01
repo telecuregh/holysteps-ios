@@ -400,20 +400,9 @@ final class AccountStore: ObservableObject {
         return (r.json["error"] as? String) ?? tr("Your free week isn't available.")
     }
 
-    /// Redeems a license key (POST /holysteps/api/license/redeem). Nil on success, otherwise why not.
-    func redeem(_ code: String) async -> String? {
-        let clean = code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        guard !clean.isEmpty else { return tr("Enter your code.") }
-        guard let r = await post("/holysteps/api/license/redeem", ["code": clean]) else { return tr("You're offline. Connect and try again.") }
-        if (200..<300).contains(r.status), r.json["applied"] as? Bool == true { await refreshAccount(); return nil }
-        switch r.json["reason"] as? String ?? "" {
-        case "not_found": return tr("That code wasn't found. Check it and try again.")
-        case "used_up", "full": return tr("That code has been used as many times as it allows.")
-        case "expired": return tr("That code has expired.")
-        case "revoked": return tr("That code is no longer valid.")
-        default: return (r.json["error"] as? String) ?? tr("Couldn't redeem right now. Try again in a moment.")
-        }
-    }
+    // No self-serve "enter a code to unlock the subscription" on iOS: Apple's guideline 3.1.1 treats that as a
+    // payment mechanism other than In-App Purchase. A license can still be applied to an account server-side (by
+    // HolySteps support, or a church/family code someone else redeemed); refreshAccount() picks that up normally.
 }
 
 /// The website's price list (/api/holysteps/plans), with the store's own prices until it answers.

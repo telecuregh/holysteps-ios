@@ -1,18 +1,24 @@
 import SwiftUI
+import StoreKit
 
-/// Android's WebPlansPaywall: why this is locked, Complete first, then each plan, family and couple, the free week
-/// and "I have a code". Payment happens on holysteps.org; the plan switches on here by itself once paid.
+/// Android's WebPlansPaywall: why this is locked, Complete first, then each plan, family and couple, the free week.
+/// On iOS, Complete and the four single plans are bought with real Apple In-App Purchase (App Store Guideline
+/// 3.1.1) — see StoreKitManager. Couple, Family and the 2-year Complete term have no Apple product (no multi-seat
+/// or 2-year subscription in StoreKit), so those stay a plain link to holysteps.org, the same low-key way the
+/// Church tab links out to "Bring HolySteps to your church" rather than a one-tap in-app buy button. (No in-app
+/// code redemption either — Apple's guideline 3.1.1 treats a promo/license code that unlocks a subscription as its
+/// own payment mechanism; that entry point was removed here and still exists for Android and the website.)
 struct PlansView: View {
     var feature: Feature? = nil
     @ObservedObject private var account = AccountStore.shared
     @ObservedObject private var prices = StorePrices.shared
+    @ObservedObject private var iap = StoreKitManager.shared
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @State private var yearly = true
     @State private var busy: String?
     @State private var note: String?
-    @State private var showRedeem = false
 
     var body: some View {
         NavigationStack {
@@ -21,7 +27,7 @@ struct PlansView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         T(headline).font(.hs(24, .semibold)).foregroundStyle(HS.text)
-                        T("After you pay, your plan switches on here by itself.").font(.hs(14)).foregroundStyle(HS.textSecondary)
+                        T("Buy with your Apple ID. Your plan switches on here by itself.").font(.hs(14)).foregroundStyle(HS.textSecondary)
                         if let note { D(note).font(.hs(13)).foregroundStyle(HS.peach) }
 
                         Picker("", selection: $yearly) {
@@ -32,22 +38,23 @@ struct PlansView: View {
                         completeCard
                         T("Or just the plan you use").font(.hs(15, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
                         ForEach(orderedPlans) { planCard($0) }
-                        if let c = prices.item("couple_yearly") { simpleCard(c, "Best for couples", "Cycle for her and Wellness for him, with partner coaching") }
-                        if let f = prices.item("family_yearly") { simpleCard(f, "Family", "All four plans for everyone in your home") }
 
                         if account.trialOpen { trialCard }
-                        Button { showRedeem = true } label: {
-                            T("Have a license key or QR code?").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(maxWidth: .infinity).padding(.vertical, 12)
-                        }
-                        T("Plans are paid by card on holysteps.org (secure checkout by Stripe) and renew until you cancel. Cancel anytime at holysteps.org/manage and keep your plan to the end of the time you've paid for. Free forever: steps and walks, the daily devotional, reading the prayer wall, hymns and worship songs, Freedom support, period tracking, a safety circle with SOS. Groups, duels and circles come with any plan; your church with Complete.")
+                        groupPlansLink
+                        restoreLink
+                        T("Payment is charged to your Apple ID when you confirm. Subscriptions auto-renew for the same length unless you turn auto-renew off at least 24 hours before the current period ends; your Apple ID is charged for renewal within 24 hours before that. Manage or cancel anytime in Settings on this iPhone, under your name, then Subscriptions. Free forever: steps and walks, the daily devotional, reading the prayer wall, hymns and worship songs, Freedom support, period tracking, a safety circle with SOS. Groups, duels and circles come with any plan; your church with Complete.")
                             .font(.hs(12)).foregroundStyle(HS.textMuted)
+                        HStack(spacing: 14) {
+                            Button { openURL(URL(string: AppLinks.site + "/terms")!) } label: { T("Terms of Use").font(.hs(11)).foregroundStyle(HS.textSubtle).underline() }
+                            Button { openURL(URL(string: AppLinks.site + "/privacy")!) } label: { T("Privacy Policy").font(.hs(11)).foregroundStyle(HS.textSubtle).underline() }
+                        }
                     }
                     .padding(20)
                 }
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } } }
-            .sheet(isPresented: $showRedeem) { RedeemSheet() }
             .task { await prices.refresh() }
+            .task { await iap.loadProducts() }
             .onChange(of: phase) { _, p in if p == .active { Task { await account.refreshAccount(); if let feature, account.canUse(feature) { dismiss() } } } }
         }
     }
@@ -72,11 +79,6 @@ struct PlansView: View {
                 ForEach(Plan.everyPlanPerks, id: \.self) { bullet($0) }
                 priceLine(id)
                 buy(id)
-                if yearly, let two = prices.item("complete_2yr") {
-                    Button { checkout(two.id) } label: {
-                        D(tr("Or 2 years for") + " " + two.priceText).font(.hs(13, .semibold)).foregroundStyle(HS.gold)
-                    }
-                }
             }
         }
     }
@@ -99,15 +101,22 @@ struct PlansView: View {
         }
     }
 
-    private func simpleCard(_ item: StoreItem, _ title: String, _ sub: String) -> some View {
-        GlassCard {
-            VStack(alignment: .leading, spacing: 8) {
-                T(title).font(.hs(18, .semibold)).foregroundStyle(HS.text)
-                T(sub).font(.hs(13)).foregroundStyle(HS.textSecondary)
-                priceLine(item.id)
-                buy(item.id)
-            }
+    /// Couple, Family and the 2-year Complete term aren't Apple products (see the type comment above) — this links
+    /// out to buy them on the website, the same low-key way the Church tab links out to "Bring HolySteps to your
+    /// church", rather than a one-tap in-app buy button for something that isn't backed by an IAP purchase.
+    private var groupPlansLink: some View {
+        Link(destination: URL(string: AppLinks.site + "/?plan=couple&mode=faith#pricing")!) {
+            T("Need Couple, Family or 2-year Complete? See those on holysteps.org").font(.hs(13, .semibold)).foregroundStyle(HS.peach)
         }
+    }
+
+    private var restoreLink: some View {
+        Button {
+            busy = "restore"
+            Task { note = await iap.restore(); busy = nil }
+        } label: {
+            T(busy == "restore" ? "Checking…" : "Restore purchases").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+        }.disabled(busy != nil)
     }
 
     private var trialCard: some View {
@@ -130,71 +139,53 @@ struct PlansView: View {
         }
     }
 
+    /// The real App Store price (what the person is actually charged) once StoreKit has answered; the website's
+    /// own price list only as a placeholder before that, so the card isn't blank.
     @ViewBuilder private func priceLine(_ id: String) -> some View {
-        if let i = prices.item(id) {
+        if let product = iap.product(for: id) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                D(product.displayPrice).font(.hs(24, .semibold)).foregroundStyle(HS.text)
+                if let per = prices.item(id)?.per { D(per).font(.hs(13)).foregroundStyle(HS.textSecondary) }
+            }
+        } else if let i = prices.item(id) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 D(i.priceText).font(.hs(24, .semibold)).foregroundStyle(HS.text)
                 D(i.per).font(.hs(13)).foregroundStyle(HS.textSecondary)
-                if i.listPrice > i.price { D(String(format: "$%.2f", i.listPrice)).font(.hs(13)).strikethrough().foregroundStyle(HS.textMuted) }
             }
         }
     }
 
     private func buy(_ id: String) -> some View {
-        GoldButton(title: busy == id ? "Opening checkout…" : "Finish on our website") { checkout(id) }.disabled(busy != nil)
+        GoldButton(title: buyTitle(id)) { purchase(id) }.disabled(busy != nil || iap.product(for: id) == nil)
     }
 
-    private func checkout(_ id: String) {
+    private func buyTitle(_ id: String) -> String {
+        if busy == id { return "Purchasing…" }
+        if iap.product(for: id) == nil { return iap.loadFailed ? "Unavailable — try again" : "Loading…" }
+        return "Subscribe"
+    }
+
+    private func purchase(_ id: String) {
         busy = id
         Task {
-            let (url, why) = await account.checkoutURL(planId: id)
-            note = why
+            switch await iap.purchase(id) {
+            case .granted: note = nil
+            case .pending: note = tr("Waiting on approval (Ask to Buy) — it unlocks automatically once approved.")
+            case .cancelled: break
+            case .failed(let msg): note = msg
+            }
             busy = nil
-            openURL(url)
         }
     }
 }
 
-struct RedeemSheet: View {
-    @ObservedObject private var account = AccountStore.shared
-    @Environment(\.dismiss) private var dismiss
-    @State private var code = ""
-    @State private var error: String?
-    @State private var busy = false
-    @State private var done = false
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    TextField(tr("License code"), text: $code).textInputAutocapitalization(.characters).autocorrectionDisabled()
-                } footer: {
-                    if done { T("Your plan is on. Thank you!") } else if let error { D(error).foregroundStyle(.red) }
-                    else { T("Codes come by email after you pay on holysteps.org, or from your church or family plan.") }
-                }
-            }
-            .navigationTitle(tr("I have a code"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(tr(done ? "Done" : "Cancel")) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(tr("Redeem")) {
-                        busy = true
-                        Task { error = await account.redeem(code); done = error == nil; busy = false }
-                    }.disabled(busy || done || code.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-            }
-        }
-        .presentationDetents([.medium])
-    }
-}
-
-/// Android's Account screen: plan, end date, manage on the website, code, restore by code, and the account ID.
+/// Android's Account screen: plan, end date, manage subscription, and the account ID. No in-app code redemption on
+/// iOS — a subscription may only be unlocked through Apple's In-App Purchase or (US storefront) a link to our own
+/// checkout; see PlansView. A license/gift code can still be applied for someone by HolySteps support, server-side.
 struct AccountView: View {
     @ObservedObject private var account = AccountStore.shared
     @Environment(\.openURL) private var openURL
     @State private var showPlans = false
-    @State private var showRedeem = false
 
     var body: some View {
         ZStack {
@@ -212,12 +203,15 @@ struct AccountView: View {
                     }
                     GoldButton(title: account.hasAnyPlan ? "Change plan" : "See plans") { showPlans = true }
                     if account.hasAnyPlan {
-                        Button { openURL(URL(string: AccountStore.site + "/manage")!) } label: {
-                            T("Manage or cancel on holysteps.org").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(maxWidth: .infinity).padding(.vertical, 10)
+                        // Apple requires its own manage/cancel sheet for anything bought with In-App Purchase. Kept
+                        // alongside the website link for anyone still on a subscription they started there before
+                        // the app used real IAP — Apple's sheet simply won't list those.
+                        Button { Task { await StoreKitManager.shared.showManageSubscriptions() } } label: {
+                            T("Manage or cancel subscription").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(maxWidth: .infinity).padding(.vertical, 10)
                         }
-                    }
-                    Button { showRedeem = true } label: {
-                        T("I have a code").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(maxWidth: .infinity).padding(.vertical, 10)
+                        Button { openURL(URL(string: AccountStore.site + "/manage")!) } label: {
+                            T("Started on holysteps.org? Manage it there").font(.hs(12)).foregroundStyle(HS.textMuted).frame(maxWidth: .infinity).padding(.vertical, 4)
+                        }
                     }
                     if let uid = account.uid {
                         GlassCard {
@@ -235,7 +229,6 @@ struct AccountView: View {
         }
         .navigationTitle(tr("Plan and account"))
         .sheet(isPresented: $showPlans) { PlansView() }
-        .sheet(isPresented: $showRedeem) { RedeemSheet() }
         .task { await account.refreshAccount() }
     }
 }
