@@ -23,6 +23,7 @@ struct HolyStepsApp: App {
         I18n.shared.warmUp()
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
         SelfCare.registerCategories()
+        AppIntegrity.check()
     }
 
     var body: some Scene {

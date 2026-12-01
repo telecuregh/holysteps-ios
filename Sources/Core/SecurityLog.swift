@@ -24,7 +24,7 @@ enum SecurityLog {
         let body: [String: Any] = [
             "event": event, "device": phoneId(), "model": modelId(), "os": "iOS " + UIDevice.current.systemVersion,
             "version": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "",
-            "platform": "ios", "store": "appstore", "tampered": false,
+            "platform": "ios", "store": "appstore", "tampered": AppIntegrity.tampered,
         ]
         guard let data = try? JSONSerialization.data(withJSONObject: body),
               let url = URL(string: AppLinks.site + "/holysteps/api/session") else { return }

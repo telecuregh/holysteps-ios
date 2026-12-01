@@ -33,6 +33,9 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: com.holysteps.app
             CFBundleURLSchemes: [holysteps]
+        # Without this, canOpenURL always answers false regardless of whether the scheme is actually
+        # registered — AppIntegrity.swift's jailbreak check needs a real answer for "cydia".
+        LSApplicationQueriesSchemes: [cydia]
     entitlements:
       path: HolySteps.entitlements
       properties:

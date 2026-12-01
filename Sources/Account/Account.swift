@@ -239,8 +239,27 @@ final class AccountStore: ObservableObject {
     private var idTokenExpires = Date.distantPast
     private let session = URLSession(configuration: .ephemeral)
     private static let docCacheKey = "accountDocCache"
+    /// UserDefaults is a plain plist: anyone with file access to the app's container (no jailbreak needed — a
+    /// backup-extraction tool is enough) can open and edit it directly, which would otherwise let someone grant
+    /// themselves premium offline just by rewriting this one cached doc. HMAC-tagging it with a key that only ever
+    /// lives in the Keychain means an edit that doesn't also know that key decodes into a mismatched tag and is
+    /// rejected — the server stays the actual source of truth (refreshAccount() always overwrites this on success);
+    /// this only raises the bar on the offline window between launches.
+    private static let docCacheMacKey = "accountDocCacheMacKey"
+    private static func cacheHmacKey() -> SymmetricKey {
+        if let existing = Keychain.get(docCacheMacKey), let data = Data(base64Encoded: existing) {
+            return SymmetricKey(data: data)
+        }
+        let fresh = SymmetricKey(size: .bits256)
+        Keychain.set(fresh.withUnsafeBytes { Data($0) }.base64EncodedString(), for: docCacheMacKey)
+        return fresh
+    }
     private static func loadCachedDoc() -> AccountDoc? {
-        guard let data = UserDefaults.standard.data(forKey: docCacheKey) else { return nil }
+        guard let stored = UserDefaults.standard.dictionary(forKey: docCacheKey),
+              let data = stored["data"] as? Data, let tagB64 = stored["mac"] as? String,
+              let tag = Data(base64Encoded: tagB64) else { return nil }
+        let expected = HMAC<SHA256>.authenticationCode(for: data, using: cacheHmacKey())
+        guard Data(expected) == tag else { return nil }
         return try? JSONDecoder().decode(AccountDoc.self, from: data)
     }
     private static func cacheDoc(_ doc: AccountDoc?) {
@@ -248,7 +267,8 @@ final class AccountStore: ObservableObject {
             UserDefaults.standard.removeObject(forKey: docCacheKey)
             return
         }
-        UserDefaults.standard.set(data, forKey: docCacheKey)
+        let tag = HMAC<SHA256>.authenticationCode(for: data, using: cacheHmacKey())
+        UserDefaults.standard.set(["data": data, "mac": Data(tag).base64EncodedString()], forKey: docCacheKey)
     }
 
     var configured: Bool { FirebaseConfig.isConfigured }
@@ -521,15 +541,48 @@ enum PlanOverrides {
     static var free: Set<String> { Set(UserDefaults.standard.stringArray(forKey: freeKey) ?? []) }
     static var paid: Set<String> { Set(UserDefaults.standard.stringArray(forKey: paidKey) ?? []) }
 
+    /// The server's Ed25519 public key for /api/holysteps/app-config (appConfigSign.ts). Public keys are safe to
+    /// embed — verification only ever needs this half of the pair, never the private key that signs responses.
+    private static let appConfigPublicKeyB64 = "8w/Eg9/J2xLASNmOfSFvPeZ6buGYxB0oX3Af3LNSkNQ="
+
+    /// This app-config endpoint is unauthenticated by design (features.ts: read on every launch, no account needed)
+    /// and controls which features are globally free or paid — exactly what a MITM on a network with a rogue CA
+    /// installed (a compromised proxy, a malicious configuration profile) would want to rewrite, TLS or not. The
+    /// server signs the payload (appConfigSign.ts) so this verifies it's genuinely ours before trusting a single
+    /// field from it; this must match that server's appConfigCanonicalBytes exactly, byte for byte, or every real
+    /// response fails too, so change the two together.
+    private static func canonicalBytes(flags: [String], free: [String], paid: [String]) -> Data? {
+        func jsonArray(_ items: [String]) -> String? {
+            guard let d = try? JSONSerialization.data(withJSONObject: items.sorted(), options: []) else { return nil }
+            return String(data: d, encoding: .utf8)
+        }
+        guard let flagsJson = jsonArray(flags), let freeJson = jsonArray(free), let paidJson = jsonArray(paid) else { return nil }
+        return Data("{\"flags\":\(flagsJson),\"access\":{\"free\":\(freeJson),\"paid\":\(paidJson)}}".utf8)
+    }
+
+    private static func verified(sig: String, flags: [String], free: [String], paid: [String]) -> Bool {
+        guard let sigData = Data(base64Encoded: sig), !sigData.isEmpty,
+              let keyData = Data(base64Encoded: appConfigPublicKeyB64),
+              let publicKey = try? Curve25519.Signing.PublicKey(rawRepresentation: keyData),
+              let bytes = canonicalBytes(flags: flags, free: free, paid: paid) else { return false }
+        return publicKey.isValidSignature(sigData, for: bytes)
+    }
+
     static func sync() async {
         guard let url = URL(string: "https://holysteps.org/api/holysteps/app-config"),
-              let (d, _) = try? await URLSession.shared.data(from: url),
-              let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return }
+              let (d, _) = try? await CertPinning.session.data(from: url),
+              let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+              let access = j["access"] as? [String: Any] else { return }
+        let flagsRaw = j["flags"] as? [String] ?? []
+        let freeRaw = access["free"] as? [String] ?? []
+        let paidRaw = access["paid"] as? [String] ?? []
+        // Verify against the exact arrays the server signed, before any of our own sanitizing below — a payload
+        // that fails this check (missing/invalid sig) is dropped entirely rather than partially trusted.
+        guard verified(sig: j["sig"] as? String ?? "", flags: flagsRaw, free: freeRaw, paid: paidRaw) else { return }
         // The console's on/off switches: usage analytics only reports while its switch is on.
-        if let flags = j["flags"] as? [String] { FeatureUse.shared.setFlag(flags.contains(FeatureUse.flag)) }
-        guard let access = j["access"] as? [String: Any] else { return }
-        let free = (access["free"] as? [String] ?? []).filter { $0.count < 40 }
-        let paid = (access["paid"] as? [String] ?? []).filter { $0.count < 40 && !free.contains($0) }
+        FeatureUse.shared.setFlag(flagsRaw.contains(FeatureUse.flag))
+        let free = freeRaw.filter { $0.count < 40 }
+        let paid = paidRaw.filter { $0.count < 40 && !free.contains($0) }
         UserDefaults.standard.set(free, forKey: freeKey)
         UserDefaults.standard.set(paid, forKey: paidKey)
     }
