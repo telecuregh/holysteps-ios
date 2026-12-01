@@ -69,6 +69,8 @@ enum Profile {
     static var tradition: String { UserDefaults.standard.string(forKey: "faithTradition") ?? "NON_DENOMINATIONAL" }
     static var cycleGoal: String { UserDefaults.standard.string(forKey: "cycleGoal") ?? "WELLNESS" }
     static var goals: [String] { UserDefaults.standard.stringArray(forKey: "goals") ?? [] }
+    /// The daily verse/streak reminder chosen in onboarding (Profile.reminders' key); changeable later in Profile.
+    static var reminderTime: String { UserDefaults.standard.string(forKey: "reminderTime") ?? "MORNING" }
 
     /// Plans.kt fittingPlans: their body plan, Faith, and Fitness when the goals or step goal point there.
     static func fittingPlans(male: Bool?, goals: [String], stepGoal: Int) -> [Plan] {

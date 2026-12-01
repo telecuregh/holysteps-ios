@@ -17,9 +17,10 @@ struct ProfileView: View {
     @AppStorage("sabbathDay") private var sabbathDay = 0
     @ObservedObject private var steps = StepsModel.shared
     @AppStorage("faithTradition") private var faithTradition = "NON_DENOMINATIONAL"
+    @AppStorage("reminderTime") private var reminderTime = "MORNING"
     @ObservedObject private var bible = BibleState.shared
 
-    enum Sheet: String, Identifiable { case name, gender, language, cycleLength, periodLength, stepGoal, narrator, sermon, bibleLanguage, faithWalk, tradition, units, season; var id: String { rawValue } }
+    enum Sheet: String, Identifiable { case name, gender, language, cycleLength, periodLength, stepGoal, narrator, sermon, bibleLanguage, faithWalk, tradition, units, season, reminder; var id: String { rawValue } }
     @AppStorage("lifeStage") private var lifeStage = "CYCLING"
 
     /// Settings in four tabs, so the screen isn't one long list (Android ProfileScreen).
@@ -113,6 +114,8 @@ struct ProfileView: View {
                             item("calendar.badge.clock", "Weekly sermon", tr("Day and reminder"), 0x8B5CF6) { sheet = .sermon }
                         }
                         group("Reminders and routines") {
+                            let rem = Profile.reminders.first { $0.0 == reminderTime } ?? Profile.reminders[0]
+                            item("bell", "Daily reminder", "\(rem.1) \(tr(rem.2))", 0xF59E0B) { sheet = .reminder }
                             item("bell.badge", "Notifications", tr("App alerts"), 0xF59E0B) {
                                 openURL(URL(string: "app-settings:")!)
                             }
@@ -252,6 +255,12 @@ struct ProfileView: View {
         case .tradition:
             ChoiceSheet(title: "Your faith tradition", options: Profile.traditions.map { ($0.0, "\($0.1)  \(tr($0.2)) — \(tr($0.3))") },
                         selected: faithTradition) { faithTradition = $0 }
+        case .reminder:
+            ChoiceSheet(title: "Daily reminder", options: Profile.reminders.map { ($0.0, "\($0.1)  \(tr($0.2))") },
+                        selected: reminderTime, note: "A gentle daily nudge with your verse and streak.") {
+                reminderTime = $0
+                Task { await Profile.scheduleDaily($0) }
+            }
         }
     }
 }
