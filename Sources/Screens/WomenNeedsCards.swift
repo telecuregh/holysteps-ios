@@ -116,12 +116,13 @@ struct PredictionRangeCard: View {
     let isIrregular: Bool
 
     private var range: PredictionRange {
-        let stage = PeriStage.read(starts: starts)
-        return PredictionRange.forNext(
+        // Android passes state.user.lifeStage == LifeStage.PERIMENOPAUSE here — the user's own onboarding
+        // answer, not the auto-detected STRAW+10 PeriStage (that drives the separate PeriStageCard above).
+        PredictionRange.forNext(
             starts: starts,
             predictedNext: predictedNext,
             isIrregular: isIrregular,
-            periStage: stage
+            perimenopause: Profile.lifeStage == "PERIMENOPAUSE"
         )
     }
 

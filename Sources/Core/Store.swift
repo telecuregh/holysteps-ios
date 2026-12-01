@@ -53,6 +53,10 @@ final class AppStore: ObservableObject {
     /// Android UserProfile defaults: a 28-day cycle with a 5-day period, and 8,000 steps a day.
     @Published var cycleLength: Int { didSet { UserDefaults.standard.set(cycleLength, forKey: "cycleLength") } }
     @Published var periodLength: Int { didSet { UserDefaults.standard.set(periodLength, forKey: "periodLength") } }
+    /// "REGULAR", "IRREGULAR" or "UNSURE", set at onboarding (mirrors Android's CycleRegularity). Onboarding.swift
+    /// already wrote this key; nothing used to read it back, so irregularity was being guessed from a float
+    /// average instead of this stored, self-reported setting.
+    @Published var cycleRegularity: String { didSet { UserDefaults.standard.set(cycleRegularity, forKey: "cycleRegularity") } }
     var stepGoal: Int { let g = UserDefaults.standard.integer(forKey: "stepGoal"); return g > 0 ? g : 8000 }
     var journaledToday: Bool { journal.contains { Calendar.current.isDateInToday($0.created) } }
     var prayerDoneToday: [Bool] { prayerLog[AppStore.dayKey()] ?? [false, false, false, false] }
@@ -89,6 +93,7 @@ final class AppStore: ObservableObject {
         prayerLog = d.dictionary(forKey: "prayerLog") as? [String: [Bool]] ?? [:]
         cycleLength = d.integer(forKey: "cycleLength") > 0 ? d.integer(forKey: "cycleLength") : 28
         periodLength = d.integer(forKey: "periodLength") > 0 ? d.integer(forKey: "periodLength") : 5
+        cycleRegularity = d.string(forKey: "cycleRegularity") ?? "REGULAR"
     }
 
     private func save<T: Encodable>(_ value: T, _ key: String) {

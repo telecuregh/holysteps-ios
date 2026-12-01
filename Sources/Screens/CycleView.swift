@@ -114,6 +114,10 @@ struct WomensCycleView: View {
             }
             .padding(.horizontal, 20)
         } else {
+        // After a birth, periods can stop for weeks or months (longer while breastfeeding) — Android suppresses
+        // next-period/late-period/pregnancy-test predictions for this cycleGoal (CycleGoal.pausesPredictions)
+        // since they'd be computed off a stale pre-pregnancy period and would mislead rather than help.
+        let postpartum = UserDefaults.standard.string(forKey: "cycleGoal") == "POSTPARTUM"
         GlassCard(glow: Color(hex: 0xE57A9E), warm: true) {
             VStack(spacing: 0) {
                 if let day = r.cycleDay, let phase = r.phase, let last = store.periodStarts.max() {
@@ -130,10 +134,15 @@ struct WomensCycleView: View {
                     }
                     .frame(width: 150, height: 150)
                     T("\(phase.emoji) \(tr(phase.label)) phase").font(.hs(20, .bold)).foregroundStyle(HS.peach).padding(.top, 10)
-                    T(pred.daysLate == 1 ? "Period is 1 day late. Log it when it starts"
-                      : pred.daysLate > 1 ? "Period is \(pred.daysLate) days late. Log it when it starts" + (pred.daysLate >= 7 ? ", or consider a pregnancy test" : "")
-                      : pred.daysUntil == 0 ? "Period expected today" : pred.daysUntil == 1 ? "Period expected tomorrow" : "Next period in \(pred.daysUntil) days")
-                        .font(.hs(14)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
+                    if postpartum {
+                        T("After a birth, periods can take weeks or months to come back, especially while breastfeeding. You can get pregnant before your first period returns.")
+                            .font(.hs(13)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center).padding(.horizontal, 12)
+                    } else {
+                        T(pred.daysLate == 1 ? "Period is 1 day late. Log it when it starts"
+                          : pred.daysLate > 1 ? "Period is \(pred.daysLate) days late. Log it when it starts" + (pred.daysLate >= 7 ? ", or consider a pregnancy test" : "")
+                          : pred.daysUntil == 0 ? "Period expected today" : pred.daysUntil == 1 ? "Period expected tomorrow" : "Next period in \(pred.daysUntil) days")
+                            .font(.hs(14)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
+                    }
                 } else {
                     Image(systemName: "camera.macro").font(.system(size: 46)).foregroundStyle(HS.cycle)
                     T("Let's set up your cycle").font(.hs(20, .bold)).foregroundStyle(HS.text).padding(.top, 8)
@@ -141,7 +150,7 @@ struct WomensCycleView: View {
                         .font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
                 }
                 Button { showLog = true } label: {
-                    T(store.periodStarts.isEmpty ? "Log my last period" : "Log period start").font(.hs(15, .bold)).foregroundStyle(HS.onGold)
+                    T(store.periodStarts.isEmpty ? "Log my last period" : postpartum ? "Log when your period returns" : "Log period start").font(.hs(15, .bold)).foregroundStyle(HS.onGold)
                         .padding(.horizontal, 22).padding(.vertical, 12)
                         .background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
                 }
@@ -152,7 +161,9 @@ struct WomensCycleView: View {
         .padding(.horizontal, 20)
         }
 
-        if r.phase == .menstrual && !preg.on {
+        // A stale prediction based on the pre-pregnancy cycle can land on a "period" day by chance even though
+        // she hasn't actually started bleeding again, so flow logging stays hidden during postpartum too.
+        if r.phase == .menstrual && !preg.on && UserDefaults.standard.string(forKey: "cycleGoal") != "POSTPARTUM" {
             SectionHeader(title: "Flow today").padding(.top, 8)
             GlassCard {
                 VStack(alignment: .leading, spacing: 14) {
@@ -196,7 +207,10 @@ struct WomensCycleView: View {
             }
             .padding(.horizontal, 20).padding(.top, 12)
         }
-        if !preg.on {
+        // Also hidden postpartum: the long gap since her last pre-pregnancy period would otherwise read as a
+        // menopause-transition signal to PeriStageCard, and ovulation/birth-control timing would be computed
+        // off that same stale period rather than her body's actual postpartum state.
+        if !preg.on && UserDefaults.standard.string(forKey: "cycleGoal") != "POSTPARTUM" {
             PeriStageCard(starts: store.periodStarts).padding(.horizontal, 20).padding(.top, 12)
             BirthControlCard().padding(.horizontal, 20).padding(.top, 12)
             let ov = store.periodStarts.max().map { CycleLogic.predict(lastStart: $0, length: store.cycleLength, periodLength: store.periodLength).ovulation }
@@ -273,8 +287,11 @@ struct WomensCycleView: View {
                 predCard("Ovulation", prettyDate(pred.ovulation), 0xF59E0B)
             }
             .padding(.horizontal, 20)
-            // Confidence-aware prediction window
-            let isIrregular = CycleLogic.cycleLengths(store.periodStarts).suffix(6).map { Double($0) }.reduce(0, +) / max(1, Double(min(6, CycleLogic.cycleLengths(store.periodStarts).count))) != Double(store.cycleLength)
+            // Confidence-aware prediction window. Android reads this from the user's own onboarding answer
+            // (CycleRegularity), not a computed guess — comparing a float average to an Int cycleLength with
+            // `!=` would be true for almost any real data, since an average of logged cycle lengths essentially
+            // never lands on an exact integer.
+            let isIrregular = store.cycleRegularity == "IRREGULAR"
             PredictionRangeCard(starts: store.periodStarts, cycleLength: store.cycleLength, predictedNext: pred.nextPeriod, isIrregular: isIrregular)
                 .padding(.horizontal, 20).padding(.top, 8)
             GlassCard {

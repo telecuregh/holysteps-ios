@@ -19,28 +19,38 @@ enum PeriStage: String {
     static let source = "STRAW+10 staging criteria · Harlow et al., Menopause 2012"
     static let seeADoctor = "Any bleeding that returns after 12 months without a period always needs a doctor visit right away."
 
+    /// Day gaps between consecutive sorted starts. Gaps under 15 days are the same period logged twice.
+    /// No upper bound — Android's gaps() has none either; a long gap should still count toward the
+    /// late-transition and jump checks below, however far back it happened.
+    private static func gaps(_ sorted: [Date]) -> [Int] {
+        guard sorted.count >= 2 else { return [] }
+        return zip(sorted, sorted.dropFirst()).map { a, b in
+            Calendar.current.dateComponents([.day], from: a, to: b).day ?? 0
+        }.filter { $0 >= 15 }
+    }
+
     static func read(starts: [Date], today: Date = Date()) -> PeriStage {
-        let sorted = starts.map { Calendar.current.startOfDay(for: $0) }.sorted()
-        guard sorted.count >= 2 else { return .notEnough }
+        let cal = Calendar.current
+        let todayStart = cal.startOfDay(for: today)
+        // distinct + sorted, same as Android's starts.filter{}.distinct().sorted()
+        let sorted = Array(Set(starts.map { cal.startOfDay(for: $0) })).sorted()
+        func daysSince(_ d: Date) -> Int { cal.dateComponents([.day], from: d, to: todayStart).day ?? 0 }
 
-        // 12-month rule
-        if let last = sorted.last {
-            let daysSince = Calendar.current.dateComponents([.day], from: last, to: Calendar.current.startOfDay(for: today)).day ?? 0
-            if daysSince >= 365 { return .twelveMonths }
-            if daysSince >= 60  { return .late }
-        }
+        let since = sorted.last.map(daysSince) ?? 0
+        // Jump detection only looks at the most recent 10 gaps, same as Android's gaps(sorted).takeLast(10).
+        let recentGaps = Array(gaps(sorted).suffix(10))
+        // The late-transition check looks at any gap within the last 12 months, not just whether a gap is
+        // ongoing right now — a 70-day gap 8 months ago should still flag the late transition today even if
+        // a period has since arrived and "since" (days since the last period) is small again.
+        let recentStarts = sorted.filter { daysSince($0) <= 365 }
+        let longest = max(gaps(recentStarts).max() ?? 0, since)
+        // "Persistent": the ≥7-day jump between consecutive cycles has to recur, not just happen once.
+        let jumps = zip(recentGaps, recentGaps.dropFirst()).filter { abs($0 - $1) >= 7 }.count
 
-        // Gap list
-        let gaps = zip(sorted, sorted.dropFirst()).map { b, a -> Int in
-            Calendar.current.dateComponents([.day], from: b, to: a).day ?? 0
-        }.filter { (15...90).contains($0) }
-
-        guard gaps.count >= 2 else { return .notEnough }
-
-        // Early transition: ≥2 consecutive gaps differing by ≥7 days
-        for i in 0 ..< gaps.count - 1 {
-            if abs(gaps[i] - gaps[i + 1]) >= 7 { return .early }
-        }
+        if !sorted.isEmpty && since >= 365 { return .twelveMonths }
+        if longest >= 60 { return .late }
+        if sorted.count < 4 { return .notEnough }
+        if jumps >= 2 { return .early }
         return .steady
     }
 }
@@ -56,46 +66,63 @@ struct PredictionRange {
     let confidence: Confidence
     let why: String
 
+    /// Android's forNext: the window is as wide as her last six cycles have varied around their average (at
+    /// least a day each side), not a fixed number of days per discrete category. `perimenopause` is the
+    /// user's own "My periods are changing" life-stage answer (Android's LifeStage.PERIMENOPAUSE) — a
+    /// different signal from the auto-detected STRAW+10 PeriStage, which this function does not take.
     static func forNext(
         starts: [Date],
         predictedNext: Date,
         isIrregular: Bool,
-        periStage: PeriStage
+        perimenopause: Bool
     ) -> PredictionRange {
         let cal = Calendar.current
+        func days(_ n: Int) -> Date { cal.date(byAdding: .day, value: n, to: predictedNext) ?? predictedNext }
 
-        switch periStage {
-        case .late, .twelveMonths:
+        let lens = Array(CycleLogic.cycleLengths(starts).suffix(6))
+        guard lens.count >= 2 else {
             return PredictionRange(
-                earliest: predictedNext,
-                latest: cal.date(byAdding: .day, value: 60, to: predictedNext) ?? predictedNext,
+                earliest: days(-3),
+                latest: days(3),
                 confidence: .low,
-                why: "Cycles are very irregular in the late transition. This is a rough estimate only."
+                why: "Based on the cycle length you entered. Log two or three periods and this tightens up."
             )
-        case .early:
-            return PredictionRange(
-                earliest: cal.date(byAdding: .day, value: -7, to: predictedNext) ?? predictedNext,
-                latest: cal.date(byAdding: .day, value: 7, to: predictedNext) ?? predictedNext,
-                confidence: .medium,
-                why: "Your cycle length has been variable. The window is wider to account for that."
-            )
-        default:
-            if isIrregular {
-                return PredictionRange(
-                    earliest: cal.date(byAdding: .day, value: -5, to: predictedNext) ?? predictedNext,
-                    latest: cal.date(byAdding: .day, value: 5, to: predictedNext) ?? predictedNext,
-                    confidence: .medium,
-                    why: "Your cycles vary a little. This ±5-day window covers most of them."
-                )
-            } else {
-                return PredictionRange(
-                    earliest: cal.date(byAdding: .day, value: -2, to: predictedNext) ?? predictedNext,
-                    latest: cal.date(byAdding: .day, value: 2, to: predictedNext) ?? predictedNext,
-                    confidence: .high,
-                    why: "Your cycle has been consistent. This tight window should be close."
-                )
-            }
         }
+
+        let avg = Double(lens.reduce(0, +)) / Double(lens.count)
+        let minLen = lens.min() ?? Int(avg)
+        let maxLen = lens.max() ?? Int(avg)
+        let early = min(max(Int((avg - Double(minLen)).rounded()), 1), 14)
+        let late = min(max(Int((Double(maxLen) - avg).rounded()), 1), 14)
+        let spread = maxLen - minLen
+
+        let confidence: Confidence
+        if perimenopause || isIrregular {
+            confidence = .low
+        } else if lens.count >= 5 && spread <= 4 {
+            confidence = .high
+        } else if lens.count >= 3 && spread <= 8 {
+            confidence = .medium
+        } else {
+            confidence = .low
+        }
+
+        let why: String
+        if perimenopause {
+            why = "Cycles shift in perimenopause, so this is a rough guide."
+        } else if isIrregular {
+            why = "Your cycles vary, so this is a rough guide."
+        } else if confidence == .high {
+            why = "Your last \(lens.count) cycles were within \(spread) days of each other."
+        } else if confidence == .medium {
+            why = "Your last \(lens.count) cycles varied by \(spread) days."
+        } else if lens.count < 3 {
+            why = "Only \(lens.count) cycles logged so far."
+        } else {
+            why = "Your last \(lens.count) cycles varied by \(spread) days."
+        }
+
+        return PredictionRange(earliest: days(-early), latest: days(late), confidence: confidence, why: why)
     }
 }
 
