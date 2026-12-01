@@ -75,7 +75,11 @@ final class RelayModel: ObservableObject {
     static var checklist: [(String, Bool)] {
         let today = AppStore.dayKey()
         let prayed = ((UserDefaults.standard.dictionary(forKey: "prayerLog") as? [String: [Bool]])?[today] ?? []).contains(true)
+        // Same gap as the Habit Circles Gratitude/Scripture proofs had: a finished devotional (or the Bible's own
+        // verse-read log) is just as much "read today's word" as readDays, or a family member who only ever does
+        // their devotional could never pass the baton.
         let read = (UserDefaults.standard.stringArray(forKey: "readDays") ?? []).contains(today)
+            || ActivityLog.shared.did(.verse, on: today) || DevotionalState.shared.readToday
         let steps = StepsModel.shared.stepsByDay[today] ?? 0
         return [("Pray today", prayed), ("Read the Bible today", read), ("Walk a few steps", steps > 0)]
     }
