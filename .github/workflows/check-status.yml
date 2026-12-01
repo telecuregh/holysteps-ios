@@ -1,0 +1,25 @@
+name: Check App Store Review Status
+
+# Read-only: prints appStoreVersions and reviewSubmissions for the app via the App Store Connect API.
+# Makes no changes. Trigger manually from Actions -> Run workflow when diagnosing submit-review.yml.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cryptography
+        run: pip3 install --quiet cryptography
+
+      - name: Check status
+        env:
+          ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
+          APP_BUNDLE_ID: com.holysteps.app
+        run: python3 .github/scripts/check_status.py
