@@ -390,7 +390,7 @@ struct BibleReaderView: View {
 
 enum AppLinks {
     static let site      = "https://holysteps.org"
-    static let appStore  = "https://apps.apple.com/app/holysteps/id6745786898"
+    static let appStore  = "https://apps.apple.com/app/holysteps/id6839025082"
     static let playStore = "https://play.google.com/store/apps/details?id=com.holysteps.app"
     /// Legacy single-link alias (quiz share, church plan link, etc.)
     static let store     = appStore
