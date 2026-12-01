@@ -1,15 +1,19 @@
 name: Submit for App Store Review
 
 # Submits the already-uploaded build to App Store review via the App Store Connect API.
-# Trigger manually from Actions → Run workflow, or it is triggered automatically after TestFlight succeeds.
+# Trigger manually from Actions → Run workflow. With replace = yes, a version already waiting for review is taken
+# out of review and this build is submitted in its place.
 
 on:
   workflow_dispatch:
     inputs:
       build_number:
-        description: 'Build number to submit (default: 83, the latest upload)'
+        description: 'Build number to submit (the TestFlight run number, for example 84)'
+        required: true
+      replace:
+        description: 'If a version is already waiting for review, take it out and submit this build instead (yes/no)'
         required: false
-        default: '83'
+        default: 'no'
 
 jobs:
   submit:
@@ -27,5 +31,6 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
           APP_BUNDLE_ID: com.holysteps.app
-          BUILD_NUMBER:  ${{ github.event.inputs.build_number || '83' }}
+          BUILD_NUMBER:  ${{ github.event.inputs.build_number }}
+          REPLACE:       ${{ github.event.inputs.replace || 'no' }}
         run: python3 .github/scripts/submit_review.py

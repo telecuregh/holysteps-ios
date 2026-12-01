@@ -50,39 +50,27 @@ def api(method: str, path: str, token: str, body=None):
         print(f"HTTP {e.code} {method} {path}: {err_body}", file=sys.stderr)
         raise
 
-def cancel_submission(ver_id: str, ver_string: str, token: str) -> bool:
-    """Try multiple strategies to cancel an in-review submission. Returns True on success."""
-    # Strategy 1: old appStoreVersionSubmissions relationship
-    try:
-        sub_info = api("GET", f"/appStoreVersions/{ver_id}/appStoreVersionSubmission", token)
-        sub_id = (sub_info.get("data") or {}).get("id")
-        if sub_id:
-            print(f"  → Found submission id={sub_id}; deleting…")
-            api("DELETE", f"/appStoreVersionSubmissions/{sub_id}", token)
-            print(f"  → Cancelled submission for {ver_string}. Waiting 10s for state change…")
+def remove_from_review(app_id: str, token: str) -> bool:
+    """Takes the submission that is waiting for (or in) App Review back out, so a newer build can replace it.
+    Uses the reviewSubmissions API ("Remove from Review" in App Store Connect). Returns True if one was removed."""
+    subs = api("GET", f"/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&limit=50", token)
+    active = [x for x in subs.get("data", []) if x["attributes"].get("state") in ("WAITING_FOR_REVIEW", "IN_REVIEW")]
+    for x in active:
+        print(f"  → Removing review submission {x['id']} ({x['attributes'].get('state')}) from App Review…")
+        api("PATCH", f"/reviewSubmissions/{x['id']}", token, {
+            "data": {"type": "reviewSubmissions", "id": x["id"], "attributes": {"canceled": True}}
+        })
+    # Wait until Apple has finished taking them out (CANCELING → done).
+    for x in active:
+        for _ in range(36):
+            st = api("GET", f"/reviewSubmissions/{x['id']}", token)["data"]["attributes"].get("state", "")
+            if st not in ("WAITING_FOR_REVIEW", "IN_REVIEW", "CANCELING"):
+                print(f"  → Submission {x['id']} is now {st}")
+                break
             time.sleep(10)
-            return True
         else:
-            print(f"  → Old submission endpoint returned no id.")
-    except Exception as e:
-        print(f"  → Old submission endpoint failed: {e}")
-
-    # Strategy 2: newer appStoreReviewSubmission relationship
-    try:
-        rsub_info = api("GET", f"/appStoreVersions/{ver_id}/appStoreReviewSubmission", token)
-        rsub_id = (rsub_info.get("data") or {}).get("id")
-        if rsub_id:
-            print(f"  → Found review submission id={rsub_id}; deleting…")
-            api("DELETE", f"/appStoreReviewSubmissions/{rsub_id}", token)
-            print(f"  → Cancelled review submission. Waiting 10s…")
-            time.sleep(10)
-            return True
-        else:
-            print(f"  → New review submission endpoint returned no id.")
-    except Exception as e:
-        print(f"  → New review submission endpoint failed: {e}")
-
-    return False
+            sys.exit(f"Submission {x['id']} is still being removed from review. Re-run this workflow in a few minutes.")
+    return bool(active)
 
 def main():
     key_id    = os.environ["ASC_KEY_ID"]
@@ -117,6 +105,8 @@ def main():
     fallback_id = None     # any editable version we can recycle
     ver_string = f"1.4.{build_num}"
     editable_states = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED"}
+    blocked = []           # versions waiting for review / in review (replaced only when REPLACE=yes)
+    replace = os.environ.get("REPLACE", "no").strip().lower() in ("yes", "true", "1")
     blocking_states = {"WAITING_FOR_REVIEW", "IN_REVIEW", "PENDING_APPLE_RELEASE", "PENDING_DEVELOPER_RELEASE"}
 
     try:
@@ -137,10 +127,27 @@ def main():
                     print(f"  → Editable fallback: will recycle version {vs} → {ver_string}")
 
             elif state in blocking_states:
-                print(f"  → Version {vs} is {state}; attempting cancellation…")
-                cancel_submission(v["id"], vs, token)
+                blocked.append((v["id"], vs, state))
     except Exception as e:
         print(f"Note: could not list existing versions ({e}); will try to create one")
+
+    # A version is already waiting for (or in) review: with REPLACE=yes, take it out and put this build in its place.
+    if blocked and ver_id is None and fallback_id is None:
+        if not replace:
+            sys.exit("Version " + ", ".join(f"{vs} ({st})" for _, vs, st in blocked) +
+                     " is already with App Review. Run again with replace = yes to swap in build " + build_num + ".")
+        remove_from_review(app_id, token)
+        bid, bvs, _ = blocked[0]
+        for _ in range(36):   # the version becomes editable (DEVELOPER_REJECTED) once it's out of review
+            st = api("GET", f"/appStoreVersions/{bid}", token)["data"]["attributes"].get("appStoreState", "")
+            if st in editable_states:
+                print(f"  → Version {bvs} is now {st}; reusing it for {ver_string}")
+                if bvs == ver_string: ver_id = bid
+                else: fallback_id = bid
+                break
+            time.sleep(10)
+        else:
+            sys.exit(f"Version {bvs} hasn't become editable yet. Re-run this workflow in a few minutes.")
 
     # Use fallback editable version: update its versionString to match our target
     if ver_id is None and fallback_id is not None:
