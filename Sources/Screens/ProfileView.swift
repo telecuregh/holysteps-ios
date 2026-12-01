@@ -171,6 +171,7 @@ struct ProfileView: View {
                 .ignoresSafeArea(edges: .top)
             }
             .toolbar(.hidden, for: .navigationBar)
+            .overlay(alignment: .topTrailing) { TabSearchButton() }
             .sheet(item: $sheet) { s in sheetView(s) }
             .alert(tr("Set when you signed up"), isPresented: $genderLocked) {
                 Button(tr("OK"), role: .cancel) {}

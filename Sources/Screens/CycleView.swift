@@ -64,6 +64,7 @@ struct WomensCycleView: View {
                 .ignoresSafeArea(edges: .top)
             }
             .toolbar(.hidden, for: .navigationBar)
+            .overlay(alignment: .topTrailing) { TabSearchButton() }
             .sheet(isPresented: $showLog) { LogPeriodSheet { d in store.logPeriodStart(d); loss.periodLogged() } }
             .sheet(isPresented: $showPrivacyMore) { CyclePrivacySheet() }
         }
@@ -572,6 +573,7 @@ struct MensWellnessView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
+            .overlay(alignment: .topTrailing) { TabSearchButton() }
             .sheet(isPresented: $paywall) { PlansView(feature: .mensHealth) }
             .onAppear { if energy == 0, let c = checkIns.today { energy = min(5, max(1, c.energy - 1)) } }
         }

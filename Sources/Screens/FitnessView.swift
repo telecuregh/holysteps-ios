@@ -189,6 +189,7 @@ struct FitnessView: View {
                 .ignoresSafeArea(edges: .top)
             }
             .toolbar(.hidden, for: .navigationBar)
+            .overlay(alignment: .topTrailing) { TabSearchButton() }
             .sheet(isPresented: $showManual) { ManualWalkSheet { model.logWalk(minutes: $0) } }
             .sheet(isPresented: $showGoal) { StepGoalSheet() }
             .navigationDestination(isPresented: $music) { MusicView(tab: 0, only: true) }
