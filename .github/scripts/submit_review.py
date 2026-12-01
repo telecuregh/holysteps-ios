@@ -48,6 +48,7 @@ def api(method: str, path: str, token: str, body=None):
     except urllib.error.HTTPError as e:
         err_body = e.read().decode()
         print(f"HTTP {e.code} {method} {path}: {err_body}", file=sys.stderr)
+        e.body = err_body   # stash so callers can branch on Apple's own error text (e.fp is now drained)
         raise
 
 def remove_from_review(app_id: str, token: str) -> bool:
@@ -284,20 +285,24 @@ def main():
     except urllib.error.HTTPError as e:
         if e.code != 409:
             raise
-        print("  Got 409 adding the item — checking whether it actually landed on this submission…")
-
-    # A 409 here can mean the item really is already on *this* submission (fine), or that it's still
-    # attached to a different (e.g. just-freed) submission and never made it onto this one (not fine —
-    # the final submit PATCH below would then fail with "an appStoreVersion must be included"). Verify
-    # by listing this submission's own items rather than assuming.
-    current = api("GET", f"/reviewSubmissions/{sub_id}/items", token)
-    attached_ids = {it.get("relationships", {}).get("appStoreVersion", {}).get("data", {}).get("id")
-                    for it in current.get("data", [])}
-    if ver_id not in attached_ids:
-        print(f"  Version {ver_string} isn't attached to submission {sub_id} yet — retrying once…")
-        time.sleep(5)
-        add_item()
-        print(f"  Added version {ver_string} to the submission (retry)")
+        body = getattr(e, "body", "") or ""
+        if "already added to this reviewSubmission" in body:
+            # Apple's own error confirms the item is already attached to *this* submission — nothing
+            # more to do (this is the normal case when reusing an already-READY_FOR_REVIEW submission,
+            # or when an earlier run's add eventually landed asynchronously after we'd stopped watching).
+            print(f"  Version {ver_string} is already on submission {sub_id}; continuing")
+        elif "already added to another reviewSubmission" in body:
+            # It's still attached elsewhere (e.g. a just-freed submission hasn't fully released it yet
+            # on Apple's backend) — wait a bit and retry once.
+            print(f"  Version {ver_string} is still attached to a different submission — retrying once…")
+            time.sleep(8)
+            add_item()
+            print(f"  Added version {ver_string} to the submission (retry)")
+        else:
+            print(f"  Unexpected 409 adding the item — retrying once…")
+            time.sleep(8)
+            add_item()
+            print(f"  Added version {ver_string} to the submission (retry)")
 
     api("PATCH", f"/reviewSubmissions/{sub_id}", token, {
         "data": {"type": "reviewSubmissions", "id": sub_id, "attributes": {"submitted": True}}
