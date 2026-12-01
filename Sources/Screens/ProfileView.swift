@@ -20,7 +20,7 @@ struct ProfileView: View {
     @AppStorage("reminderTime") private var reminderTime = "MORNING"
     @ObservedObject private var bible = BibleState.shared
 
-    enum Sheet: String, Identifiable { case name, gender, language, cycleLength, periodLength, stepGoal, narrator, sermon, bibleLanguage, faithWalk, tradition, units, season, reminder; var id: String { rawValue } }
+    enum Sheet: String, Identifiable { case name, gender, language, cycleLength, periodLength, stepGoal, narrator, sermon, bibleLanguage, faithWalk, tradition, units, season, reminder, healthProfile; var id: String { rawValue } }
     @AppStorage("lifeStage") private var lifeStage = "CYCLING"
 
     /// Settings in four tabs, so the screen isn't one long list (Android ProfileScreen).
@@ -70,6 +70,12 @@ struct ProfileView: View {
                                 item("arrow.triangle.2.circlepath", "Cycle Length", tr("\(store.cycleLength) days"), 0xEC4899) { sheet = .cycleLength }
                                 item("calendar", "Period Length", tr("\(store.periodLength) days"), 0xEC4899) { sheet = .periodLength }
                             }
+                            let conds = HealthProfile.conditions
+                            let offered = HealthProfile.offered(male: store.gender == "male")
+                            item("stethoscope", "Health Profile",
+                                 conds.isEmpty ? tr("Optional — conditions you live with")
+                                               : offered.filter { conds.contains($0.id) }.map { tr($0.label) }.joined(separator: ", "),
+                                 0xEC4899) { sheet = .healthProfile }
                         }
                         // Same rows, in the same order, as Android's Goals.
                         group("Goals") {
@@ -261,6 +267,7 @@ struct ProfileView: View {
                 reminderTime = $0
                 Task { await Profile.scheduleDaily($0) }
             }
+        case .healthProfile: HealthProfileSheet(male: store.gender == "male")
         }
     }
 }
