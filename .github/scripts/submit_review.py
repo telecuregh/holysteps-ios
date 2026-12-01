@@ -105,7 +105,10 @@ def main():
     ver_id = None          # exact match for ver_string
     fallback_id = None     # any editable version we can recycle
     ver_string = f"1.4.{build_num}"
-    editable_states = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED"}
+    # READY_FOR_REVIEW means the version is already staged inside a not-yet-submitted reviewSubmission
+    # (build attached, validated) — not "editable" in Apple's sense, but for our matching purposes it's
+    # a state we recognize as "this is our version" so step 3 doesn't try to create a duplicate.
+    editable_states = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "READY_FOR_REVIEW"}
     blocked = []           # versions waiting for review / in review (replaced only when REPLACE=yes)
     replace = os.environ.get("REPLACE", "no").strip().lower() in ("yes", "true", "1")
     blocking_states = {"WAITING_FOR_REVIEW", "IN_REVIEW", "PENDING_APPLE_RELEASE", "PENDING_DEVELOPER_RELEASE"}
@@ -200,9 +203,16 @@ def main():
 
     # 4. Attach the build to the version
     print(f"Attaching build {build_id} to version {ver_id}…")
-    api("PATCH", f"/appStoreVersions/{ver_id}/relationships/build", token, {
-        "data": {"type":"builds","id":build_id}
-    })
+    try:
+        api("PATCH", f"/appStoreVersions/{ver_id}/relationships/build", token, {
+            "data": {"type":"builds","id":build_id}
+        })
+    except urllib.error.HTTPError as e:
+        # A version already sitting in READY_FOR_REVIEW (staged in a not-yet-submitted reviewSubmission)
+        # may refuse a repeat PATCH of a relationship it already holds — harmless, carry on.
+        if e.code != 409:
+            raise
+        print("  Build relationship PATCH got 409 (likely already attached); continuing")
 
     # 5. Submit for review via the reviewSubmissions API
     #    (POST /appStoreVersionSubmissions is retired: Apple now only allows DELETE on it)
