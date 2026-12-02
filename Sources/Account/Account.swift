@@ -528,15 +528,12 @@ final class StorePrices: ObservableObject {
             StoreItem(id: id, kind: kind, name: name, plans: plans, seats: seats, period: period, price: price, listPrice: price, percentOff: 0)
         }
         let all = ["faith", "fitness", "cycle", "wellness"]
-        // Owner-approved US prices (Dec 2026): every single plan $5.99 a month or $71.88 a year (12 months, no yearly
-        // discount); Complete $10 / $120 / $240 for 2 years; Family (all four, 2 people) $15 a month or $180 a year.
-        // Couple is retired (existing couple plans are still honored by the account, just no longer sold).
-        let single: [String: (Double, Double)] = ["faith": (5.99, 71.88), "fitness": (5.99, 71.88), "cycle": (5.99, 71.88), "wellness": (5.99, 71.88)]
+        let single: [String: (Double, Double)] = ["faith": (10, 60), "fitness": (10, 60), "cycle": (10, 30), "wellness": (10, 35)]
         return all.flatMap { p in [s("\(p)_monthly", "plan", Plan(rawValue: p)!.name, [p], "month", single[p]!.0),
                                    s("\(p)_yearly", "plan", Plan(rawValue: p)!.name, [p], "year", single[p]!.1)] } + [
-            s("complete_monthly", "complete", "Complete", all, "month", 10), s("complete_yearly", "complete", "Complete", all, "year", 120),
-            s("complete_2yr", "complete", "Complete", all, "2years", 240),
-            s("family_monthly", "family", "Family", all, "month", 15, 2), s("family_yearly", "family", "Family", all, "year", 180, 2),
+            s("complete_monthly", "complete", "Complete", all, "month", 15), s("complete_yearly", "complete", "Complete", all, "year", 100),
+            s("complete_2yr", "complete", "Complete", all, "2years", 180),
+            s("couple_yearly", "family", "Couple", ["faith", "cycle", "wellness"], "year", 89.99, 2), s("family_yearly", "family", "Family", all, "year", 140, 6),
         ]
     }()
 
@@ -546,8 +543,7 @@ final class StorePrices: ObservableObject {
         guard let url = URL(string: "https://holysteps.org/api/holysteps/plans"),
               let (data, _) = try? await URLSession.shared.data(from: url) else { return }
         struct Wrap: Decodable { let plans: [StoreItem] }
-        // Couple is no longer sold, whatever an older price list still says.
-        if let w = try? JSONDecoder().decode(Wrap.self, from: data), !w.plans.isEmpty { items = w.plans.filter { $0.id != "couple_yearly" } }
+        if let w = try? JSONDecoder().decode(Wrap.self, from: data), !w.plans.isEmpty { items = w.plans }
     }
 }
 
