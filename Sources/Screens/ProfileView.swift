@@ -395,8 +395,8 @@ struct NameSheet: View {
     }
 }
 
-/// Profile › Appearance (Android ProfileScreen ThemeModeToggle): Dark, Light and Pearl in one rounded row; the chosen
-/// one is filled gold.
+/// Profile › Appearance (Android ProfileScreen ThemeModeToggle): Dark, Sea, Canvas Dark and Canvas Light in one
+/// rounded row; the chosen one is filled gold.
 struct ThemeModeToggle: View {
     @EnvironmentObject var appearance: Appearance
     var body: some View {

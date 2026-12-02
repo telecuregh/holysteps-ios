@@ -236,9 +236,9 @@ final class SmokeUITests: XCTestCase {
         XCTAssertTrue(found, "RVES should download and open Salmos 23")
     }
 
-    /// Light and Pearl (Profile › Appearance), with a switch back to Dark from the toggle.
+    /// Canvas Light and Canvas Dark (Profile › Appearance), with a switch back to Dark from the toggle.
     func testThemes() {
-        for mode in ["light", "pearl"] {
+        for mode in ["canvasLight", "canvasDark"] {
             let app = launch(["-hs_lang", "en", "-themeMode", mode])
             XCTAssertTrue(tab(app, "Home").waitForExistence(timeout: 20))
             shot(app, "30-\(mode)-home")
@@ -248,7 +248,7 @@ final class SmokeUITests: XCTestCase {
             shot(app, "32-\(mode)-profile")
             app.terminate()
         }
-        let app = launch(["-hs_lang", "en", "-themeMode", "pearl"])
+        let app = launch(["-hs_lang", "en", "-themeMode", "canvasDark"])
         tab(app, "Profile").tap()
         let dark = app.buttons["theme-dark"]
         let found = dark.waitForExistence(timeout: 10)
@@ -291,10 +291,11 @@ final class SmokeUITests: XCTestCase {
         }
     }
 
-    /// Every main screen in each look (Sea, Pearl, Light, Dark), so the text, tab and card colors can be checked by eye.
+    /// Every main screen in each look (Sea, Canvas Dark, Canvas Light, Dark), so the text, tab and card colors can be
+    /// checked by eye.
     /// Soft steps: a screen that isn't there is skipped, so one missing button never hides the rest of the pictures.
     func testThemeTour() {
-        for mode in ["sea", "pearl", "light", "dark"] {
+        for mode in ["sea", "canvasDark", "canvasLight", "dark"] {
             let app = launch(["-hs_lang", "en", "-themeMode", mode])
             XCTAssertTrue(tab(app, "Home").waitForExistence(timeout: 20))
             sleep(2); shot(app, "T-\(mode)-01-home")

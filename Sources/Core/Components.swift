@@ -16,7 +16,7 @@ struct GlassCard<Content: View>: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: HS.isPearl ? 22 : 20, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -24,22 +24,13 @@ struct GlassCard<Content: View>: View {
                 GeometryReader { g in
                     let w = g.size.width
                     switch HS.mode {
-                    case .pearl:
-                        // Pearl: frosted white with a soft light from the top and a pearly edge.
+                    case .canvasLight:
+                        // Canvas Light: plain white frosted glass over the cool ivory page — no colored corner
+                        // accents, just light and (when given) the card's own glow.
                         ZStack {
-                            HS.cardFill
-                            LinearGradient(colors: [Color.white.opacity(0.35), .clear], startPoint: .top, endPoint: .bottom)
-                        }
-                    case .light:
-                        // Harmony Light: white frosted glass over the blush page, with a vivid colored corner glow.
-                        ZStack {
-                            Color.white.opacity(warm ? 0.34 : 0.40)
-                            if warm {
-                                RadialGradient(colors: [Color(hex: 0xE2B48A).opacity(0.55), .clear], center: UnitPoint(x: 0.75, y: 0.95), startRadius: 0, endRadius: w * 0.6)
-                                RadialGradient(colors: [Color(hex: 0xCDAFD2).opacity(0.50), .clear], center: UnitPoint(x: 0.15, y: 0.3), startRadius: 0, endRadius: w * 0.5)
-                            }
+                            Color.white.opacity(warm ? 0.52 : 0.44)
                             if let glow {
-                                RadialGradient(colors: [glow.opacity(0.80), .clear], center: UnitPoint(x: 0.12, y: 0.10), startRadius: 0, endRadius: w * 0.85)
+                                RadialGradient(colors: [glow.opacity(0.70), .clear], center: UnitPoint(x: 0.12, y: 0.10), startRadius: 0, endRadius: w * 0.85)
                             }
                             LinearGradient(colors: [Color.white.opacity(0.30), .clear], startPoint: .topLeading, endPoint: UnitPoint(x: 0.5, y: 0.7))
                         }
@@ -64,6 +55,19 @@ struct GlassCard<Content: View>: View {
                             }
                             LinearGradient(colors: [Color.white.opacity(0.07), .clear], startPoint: .topLeading, endPoint: UnitPoint(x: 0.6, y: 0.8))
                         }
+                    case .canvasDark:
+                        // Canvas Dark: Dark's same frosted-glass structure, with the navy page's cooler gold/slate warm glow.
+                        ZStack {
+                            Color.white.opacity(warm ? 0.08 : 0.065)
+                            if warm {
+                                RadialGradient(colors: [Color(hex: 0xE8D4B0).opacity(0.26), .clear], center: UnitPoint(x: 0.5, y: 0), startRadius: 0, endRadius: w * 0.75)
+                                RadialGradient(colors: [Color(hex: 0x3A4A5C).opacity(0.30), .clear], center: UnitPoint(x: 0.18, y: 0.75), startRadius: 0, endRadius: w * 0.45)
+                            }
+                            if let glow {
+                                RadialGradient(colors: [glow.opacity(0.45), .clear], center: UnitPoint(x: 0.12, y: 0.08), startRadius: 0, endRadius: w * 0.85)
+                            }
+                            LinearGradient(colors: [Color.white.opacity(0.07), .clear], startPoint: .topLeading, endPoint: UnitPoint(x: 0.6, y: 0.8))
+                        }
                     }
                 }
             }
@@ -73,10 +77,10 @@ struct GlassCard<Content: View>: View {
 
     private var edge: [Color] {
         switch HS.mode {
-        case .pearl: [Color.white, Color(hex: 0xD9CCE8), Color(hex: 0xE6D2B0)]
-        case .light: warm ? [Color(hex: 0xE8CFC4), Color(hex: 0xD9B49F).opacity(0.7)] : [Color.white.opacity(0.95), Color(hex: 0xE6D6D6)]
+        case .canvasLight: warm ? [Color(hex: 0xD9C7A8), Color(hex: 0x8A6330).opacity(0.5)] : [Color.white.opacity(0.95), Color(hex: 0xE0E4E8)]
         case .sea: [Color(hex: 0xD4BC9E).opacity(warm ? 0.8 : 0.6), Color(hex: 0xD4BC9E).opacity(0.32)]
         case .dark: warm ? [Color(hex: 0xD9B49F).opacity(0.55), Color(hex: 0xD9B49F).opacity(0.22)] : [Color.white.opacity(0.22), Color.white.opacity(0.07)]
+        case .canvasDark: warm ? [Color(hex: 0xE8D4B0).opacity(0.55), Color(hex: 0xE8D4B0).opacity(0.22)] : [Color.white.opacity(0.22), Color.white.opacity(0.07)]
         }
     }
 }
@@ -85,26 +89,21 @@ struct GlassCard<Content: View>: View {
 struct IconBadge: View {
     let symbol: String
     var size: CGFloat = 36
-    /// The color the badge stands for. Harmony Dark draws every badge in gold and leaves the color to the card's glow;
-    /// Light fills a deep circle of it with a white icon; Pearl tints it softly.
+    /// The color the badge stands for. Harmony Dark (and Canvas Dark) draws every badge in gold and leaves the color
+    /// to the card's glow; Canvas Light fills a deep circle of it with a white icon.
     var tint: UInt32 = 0xD8B27A
     var body: some View {
         ZStack {
             switch HS.mode {
-            case .dark, .sea:
+            case .dark, .sea, .canvasDark:
                 Circle().fill(RadialGradient(colors: [Color.white.opacity(0.10), Color.black.opacity(0.30)], center: .center, startRadius: 0, endRadius: size / 2))
                 Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
                 Image(systemName: symbol).font(.system(size: size * 0.42, weight: .regular)).foregroundStyle(Color(hex: 0xE8C79E))
-            case .light:
+            case .canvasLight:
                 let deep = HS.lightReadable(tint)
                 Circle().fill(RadialGradient(colors: [deep.opacity(0.85), deep], center: .center, startRadius: 0, endRadius: size / 2))
                 Circle().strokeBorder(Color.white.opacity(0.8), lineWidth: 1)
                 Image(systemName: symbol).font(.system(size: size * 0.42, weight: .regular)).foregroundStyle(.white)
-            case .pearl:
-                let c = Color(hex: tint)
-                Circle().fill(RadialGradient(colors: [c.opacity(0.28), c.opacity(0.08)], center: .center, startRadius: 0, endRadius: size / 2))
-                Circle().strokeBorder(c.opacity(0.35), lineWidth: 1)
-                Image(systemName: symbol).font(.system(size: size * 0.42, weight: .regular)).foregroundStyle(HS.readable(tint))
             }
         }
         .frame(width: size, height: size)
