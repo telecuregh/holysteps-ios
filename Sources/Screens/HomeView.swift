@@ -29,6 +29,8 @@ struct HomeView: View {
     @State private var playing: Sermon?
     @State private var showGoal = false
     @Environment(\.openURL) private var openURL
+    @State private var clock = Date()
+    @State private var showAllAtNight = false
 
     enum HomeRoute: Hashable, Identifiable {
         case sleep, recap, prayer, journal, quiz, calmCheck, walk, memory, devotional, sanctuary, faithCoach, circles, season(String), bible(String?, Int?, Int?)
@@ -46,31 +48,41 @@ struct HomeView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    // Only what this person does: the one thing for right now, what they usually do about now, today's
-                    // four steps, the shortcuts they use most, and today's verse. Everything else lives on the tabs.
-                    hero
-                    // At most three smart cards, the most useful first (Android's HomeRanking); the feelings question always shows.
-                    let cards = smartCards
-                    if cards.contains("reflection") { SermonReflectionCard().padding(.horizontal, 16) }
-                    if cards.contains("session") { rhythmCard.padding(.horizontal, 16) }
-                    feelingCard.padding(.horizontal, 16)
-                    if cards.contains("season") { SeasonHomeCard { route = .season($0.id) }.padding(.horizontal, 16) }
-                    if cards.contains("next") { nextUp.padding(.horizontal, 16) }
-                    if cards.contains("forYou") { forYou.padding(.horizontal, 16) }
-                    rings.padding(.horizontal, 16)
-                    dailyPlanCard.padding(.horizontal, 16)
-                    shortcuts.padding(.horizontal, 16)
-                    verseCard.padding(.horizontal, 16)
-                    if week.dayNumber >= 7 || week.done.contains(7) { weekStrip.padding(.horizontal, 16) }
-                    footer.padding(.horizontal, 16).padding(.bottom, 24)
+            Group {
+                // 9 PM to 5 AM: a calming screen instead of the full dashboard (Android's Habits.Window.NIGHT /
+                // NightHome). "Show everything" opts out for the rest of this visit to Home.
+                if isNightNow && !showAllAtNight {
+                    nightHome
+                } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        // Only what this person does: the one thing for right now, what they usually do about now, today's
+                        // four steps, the shortcuts they use most, and today's verse. Everything else lives on the tabs.
+                        hero
+                        // At most three smart cards, the most useful first (Android's HomeRanking); the feelings question always shows.
+                        let cards = smartCards
+                        if cards.contains("reflection") { SermonReflectionCard().padding(.horizontal, 16) }
+                        if cards.contains("session") { rhythmCard.padding(.horizontal, 16) }
+                        feelingCard.padding(.horizontal, 16)
+                        if cards.contains("season") { SeasonHomeCard { route = .season($0.id) }.padding(.horizontal, 16) }
+                        if cards.contains("next") { nextUp.padding(.horizontal, 16) }
+                        if cards.contains("forYou") { forYou.padding(.horizontal, 16) }
+                        rings.padding(.horizontal, 16)
+                        dailyPlanCard.padding(.horizontal, 16)
+                        shortcuts.padding(.horizontal, 16)
+                        verseCard.padding(.horizontal, 16)
+                        if week.dayNumber >= 7 || week.done.contains(7) { weekStrip.padding(.horizontal, 16) }
+                        footer.padding(.horizontal, 16).padding(.bottom, 24)
+                    }
+                }
+                .scrollIndicators(.hidden)
                 }
             }
-            .scrollIndicators(.hidden)
             .ignoresSafeArea(edges: .top)
             .background(HSBackground())
             .toolbar(.hidden, for: .navigationBar)
+            .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { clock = $0 }
+            .onChange(of: isNightNow) { stillNight in if !stillNight { showAllAtNight = false } }
             // Home's screens open full screen with their own navigation and a back button.
             .fullScreenCover(item: $route) { r in
                 NavigationStack {
@@ -452,9 +464,124 @@ struct HomeView: View {
         }
     }
 
+    // MARK: Night
+
+    /// 9 PM to 5 AM: Android's "before sleep" window (Habits.windowOf — every hour outside 5...20). A calming
+    /// screen in place of the full dashboard: today's numbers, what usually helps about now, and a way through
+    /// to everything, rather than workout prompts and stat grids at 2 am.
+    private var isNightNow: Bool {
+        let h = Calendar.current.component(.hour, from: clock)
+        return h >= 21 || h < 5
+    }
+
+    /// Minutes since 9 PM, continuing past midnight (so 1:30 AM is 1650), for the wind-down dial — Android's nowMin.
+    private var nightMinutesNow: Int {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: clock)
+        let h = c.hour ?? 0, m = c.minute ?? 0
+        return h * 60 + m + (h < 5 ? 1440 : 0)
+    }
+
+    private struct NightPick { let emoji: String; let title: String; let subtitle: String; let action: () -> Void }
+
+    /// What to offer right now: the evening wind-down session if it hasn't been heard yet, then up to what's left of
+    /// what this person usually does about now (Learning's "now", the same list "For you" uses in the day), and a
+    /// calm, prayer and journal fallback once there's nothing learned yet.
+    private var tonightPicks: [NightPick] {
+        var out: [NightPick] = []
+        if !ListenPlanner.listenedToday(.evening), let s = ListenPlanner.pick(.evening) {
+            out.append(NightPick(emoji: "🎧", title: tr(s.title), subtitle: tr("Evening wind-down")) {
+                UserDefaults.standard.set(s.id, forKey: "listen.autoplay"); route = .sanctuary
+            })
+        }
+        let labels = Learning.labels(gender: store.gender)
+        for r in learned?.now ?? [] where out.count < 3 {
+            guard let l = labels[r.key] else { continue }
+            out.append(NightPick(emoji: "✨", title: tr(l.title), subtitle: tr("Usually") + " " + RhythmsLogic.clock(r.minute)) { openLearned(r.key) })
+        }
+        if out.isEmpty {
+            out = [
+                NightPick(emoji: "🌙", title: tr("Sleep stories"), subtitle: tr("Drift off to a quiet reading")) { route = .sleep },
+                NightPick(emoji: "🙏", title: tr("Prayer"), subtitle: tr("End the day with God")) { route = .prayer },
+                NightPick(emoji: "📝", title: tr("Journal"), subtitle: tr("A few lines before bed")) { route = .journal },
+            ]
+        }
+        return out
+    }
+
+    @ViewBuilder private var nightHome: some View {
+        ScrollView {
+            VStack(spacing: 28) {
+                VStack(alignment: .leading, spacing: 4) {
+                    D(tr("Good night, {0}").replacingOccurrences(of: "{0}", with: name)).font(.hs(26, .light)).foregroundStyle(HS.text)
+                    if let m = steps.sleepLastNight, m < 360 {
+                        D(tr("Short night last night ({0}h {1}m). An earlier night will help.")
+                            .replacingOccurrences(of: "{0}", with: "\(m / 60)").replacingOccurrences(of: "{1}", with: String(format: "%02d", m % 60)))
+                            .font(.hs(13)).foregroundStyle(HS.textMuted)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 24).padding(.top, safeTop + 40)
+
+                let items = todayRingItems()
+                if !items.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 10) {
+                            ForEach(items) { it in
+                                VStack(alignment: .leading, spacing: 5) {
+                                    T(it.label).font(.hs(11)).foregroundStyle(HS.textMuted).lineLimit(1)
+                                    D(it.value).font(.hs(18, .light)).foregroundStyle(HS.text).lineLimit(1).minimumScaleFactor(0.7)
+                                    ZStack(alignment: .leading) {
+                                        RoundedRectangle(cornerRadius: 1).fill(HS.overlay(0.10)).frame(width: 80, height: 2)
+                                        RoundedRectangle(cornerRadius: 1).fill(Color(hex: it.hex)).frame(width: 80 * max(0, min(1, it.progress)), height: 2)
+                                    }
+                                }
+                                .padding(12).frame(width: 104, alignment: .leading)
+                                .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
+                                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(HS.gold.opacity(0.24)))
+                            }
+                        }.padding(.horizontal, 20)
+                    }
+                }
+
+                NightDial(nowMinutes: nightMinutesNow)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    T("Tonight").font(.hs(13)).foregroundStyle(HS.textMuted).tracking(0.6)
+                    ForEach(Array(tonightPicks.enumerated()), id: \.offset) { i, p in
+                        Button { p.action() } label: {
+                            HStack(spacing: 14) {
+                                D(p.emoji).font(.system(size: 18))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    D(p.title).font(.hs(15, .medium)).foregroundStyle(i == 0 ? HS.onGold : HS.text).lineLimit(1)
+                                    D(p.subtitle).font(.hs(12)).foregroundStyle(i == 0 ? HS.onGold.opacity(0.7) : HS.textMuted).lineLimit(1)
+                                }
+                                Spacer()
+                                D(i == 0 ? tr("Begin") : "›").font(.hs(i == 0 ? 13 : 20, i == 0 ? .semibold : .regular)).foregroundStyle(i == 0 ? HS.onGold : HS.textMuted)
+                            }
+                            .padding(.horizontal, 20).padding(.vertical, 16)
+                            .background(RoundedRectangle(cornerRadius: 28).fill(i == 0 ? HS.goldButton : HS.cardFill))
+                            .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(i == 0 ? Color.clear : HS.gold.opacity(0.28)))
+                        }.buttonStyle(.plain)
+                    }
+                }.padding(.horizontal, 24)
+
+                Button { showAllAtNight = true } label: {
+                    HStack(spacing: 8) { T("Show everything").font(.hs(16, .semibold)); D("›").font(.system(size: 20)) }
+                        .foregroundStyle(HS.text).frame(maxWidth: .infinity).padding(.vertical, 16)
+                        .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(HS.gold.opacity(0.35)))
+                }.buttonStyle(.plain).padding(.horizontal, 20)
+
+                Spacer().frame(height: 80)
+            }
+        }
+    }
+
     // MARK: Rings
 
-    private var rings: some View {
+    /// Today's four numbers for the harmony rings and the night recap strip: steps, prayer, and whichever third
+    /// thing applies (post-menopause Vitality, cycle day, or — with neither — last night's sleep).
+    private func todayRingItems() -> [RingItem] {
         let goal = max(1, store.stepGoal)
         let prayers = store.prayerDoneToday.filter { $0 }.count
         let rhythm = Rhythm(store: store)
@@ -474,6 +601,11 @@ struct HomeView: View {
         } else if let m = steps.sleepLastNight {
             items.append(RingItem(label: "Sleep", value: "\(m / 60)h \(String(format: "%02d", m % 60))m", hex: 0x64A5E8, progress: min(1, Double(m) / 480)))
         }
+        return items
+    }
+
+    private var rings: some View {
+        let items = todayRingItems()
         return GlassCard(warm: true) {
             VStack(spacing: 14) {
                 T("TODAY'S HARMONY").font(.hs(11, .semibold)).tracking(1.4).foregroundStyle(HS.peach).frame(maxWidth: .infinity)
@@ -885,6 +1017,59 @@ struct HolyStepsMark: View {
             ctx.fill(right, with: rg)
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// A simplified 9 PM–5 AM wind-down dial (Android's night clock face, minus its usual-bedtime marker, which
+/// reads from the windowed Habits engine this app doesn't port — see the #543 commit for why). The lit arc is
+/// how much of the night has passed; the dot marks now.
+struct NightDial: View {
+    /// Minutes since 9 PM, continuing past midnight (9:30 PM = 30, midnight = 180, 5 AM = 480).
+    let nowMinutes: Int
+    private var frac: Double { min(1, max(0, Double(nowMinutes) / 480)) }
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Canvas { ctx, size in
+                let center = CGPoint(x: size.width / 2, y: size.height * 0.94)
+                let r = min(size.width * 0.44, size.height * 0.86)
+                let track = Self.arc(center: center, radius: r, from: 0, to: 1)
+                ctx.stroke(track, with: .color(HS.overlay(0.10)), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                if frac > 0 {
+                    let lit = Self.arc(center: center, radius: r, from: 0, to: frac)
+                    ctx.stroke(lit, with: .color(Color(hex: 0x64A5E8).opacity(0.85)), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                }
+                let theta = Double.pi * (1 + frac)
+                let dot = CGPoint(x: center.x + r * CGFloat(cos(theta)), y: center.y + r * CGFloat(sin(theta)))
+                ctx.fill(Path(ellipseIn: CGRect(x: dot.x - 5, y: dot.y - 5, width: 10, height: 10)), with: .color(Color(hex: 0xF3D5C0)))
+            }
+            .frame(height: 108)
+            HStack {
+                D("9 PM").font(.hs(11)).foregroundStyle(HS.textMuted)
+                Spacer()
+                D("1 AM").font(.hs(11)).foregroundStyle(HS.textMuted)
+                Spacer()
+                D("5 AM").font(.hs(11)).foregroundStyle(HS.textMuted)
+            }
+            .padding(.horizontal, 30)
+        }
+        .padding(.horizontal, 24)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(tr("Tonight") + " \(Int(frac * 100))%")
+    }
+
+    /// `point(f) = center + r·(cos θ, sin θ)` where `θ = π(1+f)`, sampled as line segments rather than
+    /// Path.addArc, so the 9PM(left)→1AM(top)→5AM(right) bowl can't come out mirrored by a clockwise-flag mixup.
+    private static func arc(center: CGPoint, radius: CGFloat, from: Double, to: Double) -> Path {
+        var p = Path()
+        let steps = 48
+        for i in 0...steps {
+            let f = from + (to - from) * Double(i) / Double(steps)
+            let theta = Double.pi * (1 + f)
+            let pt = CGPoint(x: center.x + radius * CGFloat(cos(theta)), y: center.y + radius * CGFloat(sin(theta)))
+            if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+        }
+        return p
     }
 }
 
