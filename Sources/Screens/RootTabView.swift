@@ -204,6 +204,8 @@ final class TabRouter: ObservableObject {
             open(route: "feature:Audio Sanctuary"); return
         }
         if route.hasPrefix("tab:"), let n = Int(route.dropFirst(4)), (0...4).contains(n) { open(tab: n); return }
+        // A guided routine from Coach.routines, by id (the morning stretch nudge's "routine:wake_stretch").
+        if route.hasPrefix("routine:") { quick = .routine(String(route.dropFirst("routine:".count))); return }
         guard route.hasPrefix("feature:") else { return }
         let title = String(route.dropFirst("feature:".count))
         let gender = UserDefaults.standard.string(forKey: "gender") ?? ""

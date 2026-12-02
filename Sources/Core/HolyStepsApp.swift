@@ -23,6 +23,7 @@ struct HolyStepsApp: App {
         I18n.shared.warmUp()
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
         SelfCare.registerCategories()
+        DailyCheck.register()
         AppIntegrity.check()
     }
 
@@ -42,6 +43,13 @@ struct HolyStepsApp: App {
                 .task { StoreKitManager.shared.start() }
                 .task { await updates.run() }
                 .task { SecurityLog.opened(); await VoicePace.sync(); await PlanOverrides.sync(); FeatureUse.shared.appForeground() }
+                // Day/night nudges (#544): recomputed fresh at launch, same as every later foreground.
+                .task {
+                    await DayNudges.refresh(store: store, steps: StepsModel.shared)
+                    await MorningStretch.check()
+                    await RecapReminder.refresh(store: store, steps: StepsModel.shared)
+                    DailyCheck.schedule()
+                }
                 // A version too old to keep working asks to update before anything else; a newer one is just offered.
                 .overlay { if updates.required { UpdateRequiredView().environmentObject(i18n) } }
                 .alert(tr("A new version is ready"), isPresented: Binding(get: { updates.offered != nil && !updates.required }, set: { if !$0 { updates.later() } })) {
@@ -56,8 +64,16 @@ struct HolyStepsApp: App {
                 .fullScreenCover(isPresented: $notifications.ringing) { WakeRingView { notifications.ringing = false }.environmentObject(i18n) }
                 .onChange(of: phase) { _, p in
                     if p != .active { shareWithWidgets() }
-                    if p == .background { Backup.maybeAuto(); FeatureUse.shared.appBackground(); SecurityLog.closed() }
-                    if p == .active { FeatureUse.shared.appForeground(); SecurityLog.opened(); Task { await ProfileSync.run(store: store); await updates.run() } }
+                    if p == .background { Backup.maybeAuto(); FeatureUse.shared.appBackground(); SecurityLog.closed(); DailyCheck.schedule() }
+                    if p == .active {
+                        FeatureUse.shared.appForeground(); SecurityLog.opened()
+                        Task {
+                            await ProfileSync.run(store: store); await updates.run()
+                            await DayNudges.refresh(store: store, steps: StepsModel.shared)
+                            await MorningStretch.check()
+                            await RecapReminder.refresh(store: store, steps: StepsModel.shared)
+                        }
+                    }
                 }
         }
     }

@@ -19,6 +19,8 @@ struct ProfileView: View {
     @AppStorage("faithTradition") private var faithTradition = "NON_DENOMINATIONAL"
     @AppStorage("reminderTime") private var reminderTime = "MORNING"
     @ObservedObject private var bible = BibleState.shared
+    @AppStorage("dayNudgesOn") private var dayNudgesOn = true
+    @AppStorage("morningStretchOn") private var morningStretchOn = true
 
     enum Sheet: String, Identifiable { case name, gender, language, cycleLength, periodLength, stepGoal, narrator, sermon, bibleLanguage, faithWalk, tradition, units, season, reminder, healthProfile; var id: String { rawValue } }
     @AppStorage("lifeStage") private var lifeStage = "CYCLING"
@@ -129,6 +131,14 @@ struct ProfileView: View {
                             link("alarm", "Wake-up alarm", WakeAlarm.on ? WakeAlarm.timeLabel : tr("Off"), 0xF59E0B) { WakeAlarmView() }
                             link("moon.stars", "Bedtime reminder", BedtimeReminder.on ? tr("On") : tr("Off"), 0x8B5CF6) { SleepView() }
                             link("calendar", "Weekly recap", RecapReminder.on ? tr("On") : tr("Off"), 0x8B5CF6) { WeeklyRecapView() }
+                            item("figure.walk", "Step & streak nudges",
+                                 dayNudgesOn ? tr("On · at most one of each a day, never on rest days") : tr("Off"), 0xF59E0B) {
+                                dayNudgesOn.toggle(); DayNudges.setEnabled(dayNudgesOn, store: store, steps: steps)
+                            }
+                            item("sunrise", "Morning stretch",
+                                 morningStretchOn ? tr("On · offered when you start moving in the morning") : tr("Off"), 0xF59E0B) {
+                                morningStretchOn.toggle(); MorningStretch.setEnabled(morningStretchOn)
+                            }
                             link("alarm.waves.left.and.right", "My reminders", tr("Drink water, move, bedtime and medicine"), 0x8B5CF6) { MyRemindersView() }
                         }
                         // Same sections, in the same order, as Android's Profile (ProfileScreen.kt).

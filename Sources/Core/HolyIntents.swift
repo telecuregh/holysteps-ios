@@ -7,6 +7,8 @@ enum QuickRoute: Identifiable, Hashable {
     case prayerWalk, breathPrayer, faithCoach, sanctuary
     /// A screen from the search catalog, by its title (a tapped reminder opens it, as Android's open_route does).
     case feature(String)
+    /// A guided routine from Coach.routines, by id (the Morning stretch nudge's "routine:wake_stretch").
+    case routine(String)
     /// An invite link (holysteps://join?c=… or https://holysteps.org/join?c=…); nil when the link isn't valid.
     case invite(InviteInbox.Invite?)
     var id: String { "\(self)" }
@@ -96,6 +98,14 @@ struct QuickRouteScreen: View {
             case .faithCoach: FaithCoachView()
             case .sanctuary: SpatialSanctuaryView()
             case .invite(let i): JoinInviteView(invite: i)
+            case .routine(let id):
+                Group {
+                    if let r = Coach.routines.first(where: { $0.id == id }) {
+                        RoutinePlayerView(routine: r)
+                            // The morning nudge's own routine: opening it (same as Android) counts as taken up.
+                            .onAppear { if id == MorningStretch.routineId { MorningStretch.opened() } }
+                    }
+                }
             case .feature(let title):
                 Group {
                     if let f = AppFeature.all(gender: store.gender).first(where: { $0.title == title }) {

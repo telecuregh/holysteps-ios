@@ -96,25 +96,63 @@ struct WeeklyRecap {
     }
 }
 
-/// The weekly reminder: one notification on the chosen day (Sunday evening unless changed).
+/// The weekly reminder: Android's SundayReflection — the week's single most useful line arrives by itself,
+/// Sunday evening by default (the chosen day here; iOS has no "usual day-opened" time to learn from, since
+/// the windowed Habits engine that would supply one isn't ported — see #543). A one-shot notification for
+/// the next occurrence of `weekday`, recomputed and rescheduled by `refresh` each time the app comes to the
+/// foreground (not Android's exact-fire-time worker, which iOS has no equivalent of — see DayAutomations.swift's
+/// note on DayNudges), and left unscheduled — not just generic — on a week with nothing real to report, the
+/// same as Android's own "hasEnough" check.
 enum RecapReminder {
     static let id = "weeklyRecap"
     static var on: Bool { UserDefaults.standard.object(forKey: "recapOn") as? Bool ?? true }
     /// 1 = Sunday … 7 = Saturday.
     static var weekday: Int { let w = UserDefaults.standard.integer(forKey: "recapWeekday"); return (1...7).contains(w) ? w : 1 }
 
-    static func apply(on: Bool, weekday: Int) async {
+    static func apply(on: Bool, weekday: Int, store: AppStore, steps: StepsModel) async {
         UserDefaults.standard.set(on, forKey: "recapOn")
         UserDefaults.standard.set(weekday, forKey: "recapWeekday")
+        await refresh(store: store, steps: steps)
+    }
+
+    /// The week's one line worth repeating outside the app, preferring a non-health insight: a notification
+    /// can sit on the lock screen where anyone glancing at the phone reads it, which the in-app share card's
+    /// own separate "include steps, sleep and cycle" opt-in was built to guard against — this never borrows
+    /// from those. Nil means there's nothing real to say yet (Android's "not hasEnough").
+    static func line(_ recap: WeeklyRecap) -> String? {
+        if let i = recap.insights.first(where: { !$0.health }) { return i.text }
+        return recap.streakDays > 0 ? recap.streakLine : nil
+    }
+
+    /// The next date `weekday` (1 = Sunday … 7 = Saturday) falls on at `hour:00`, today included if that time
+    /// hasn't passed yet.
+    static func nextOccurrence(of weekday: Int, hour: Int, from now: Date = Date()) -> Date? {
+        let cal = Calendar.current
+        for add in 0...7 {
+            guard let day = cal.date(byAdding: .day, value: add, to: now) else { continue }
+            if cal.component(.weekday, from: day) == weekday,
+               let at = cal.date(bySettingHour: hour, minute: 0, second: 0, of: day), at > now {
+                return at
+            }
+        }
+        return nil
+    }
+
+    /// Recomputes this week's recap and reschedules (or, on a thin week, leaves cancelled) the next occurrence.
+    @MainActor static func refresh(store: AppStore, steps: StepsModel) async {
         let c = UNUserNotificationCenter.current()
         c.removePendingNotificationRequests(withIdentifiers: [id])
-        guard on, (try? await c.requestAuthorization(options: [.alert, .sound])) == true else { return }
+        guard on else { return }
+        let recap = WeeklyRecap.build(store: store, steps: steps.stepsByDay, sleep: steps.sleepByDay)
+        guard let line = line(recap) else { return }          // nothing real to say this week — stay quiet
+        guard let at = nextOccurrence(of: weekday, hour: 19) else { return }
+        guard (try? await c.requestAuthorization(options: [.alert, .sound])) == true else { return }
         let content = UNMutableNotificationContent()
-        content.title = tr("Your week is ready")
-        content.body = tr("See your week with God and your body.")
+        content.title = tr("Your week")
+        content.body = tr(line)
         content.userInfo = ["route": "feature:Your week"]
-        let t = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: 19, minute: 0, weekday: weekday), repeats: true)
-        try? await c.add(UNNotificationRequest(identifier: id, content: content, trigger: t))
+        let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: at)
+        try? await c.add(UNNotificationRequest(identifier: id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
     }
 }
 
@@ -178,11 +216,11 @@ struct WeeklyRecapView: View {
             ActivityLog.shared.add(.recap)
             await steps.refresh()
             render(recap: WeeklyRecap.build(store: store, steps: steps.stepsByDay, sleep: steps.sleepByDay))
-            await RecapReminder.apply(on: remind, weekday: weekday)
+            await RecapReminder.apply(on: remind, weekday: weekday, store: store, steps: steps)
         }
         .onChange(of: includeHealth) { render(recap: recap) }
-        .onChange(of: remind) { let r = remind, w = weekday; Task { await RecapReminder.apply(on: r, weekday: w) } }
-        .onChange(of: weekday) { let r = remind, w = weekday; Task { await RecapReminder.apply(on: r, weekday: w) } }
+        .onChange(of: remind) { let r = remind, w = weekday; Task { await RecapReminder.apply(on: r, weekday: w, store: store, steps: steps) } }
+        .onChange(of: weekday) { let r = remind, w = weekday; Task { await RecapReminder.apply(on: r, weekday: w, store: store, steps: steps) } }
     }
 
     @MainActor private func render(recap: WeeklyRecap) {
