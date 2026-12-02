@@ -135,6 +135,33 @@ enum Vitality {
     /// Wisdom Season. Quotations are the World English Bible (public domain); `paraphrase` lines summarize a
     /// passage and are never shown in quotation marks.
     struct Wisdom { let reference, verse, reflection, prompt: String; var paraphrase = false }
+    /// Android's WELLNESS_WISDOM: eight original reflections for Wellness mode (no Scripture).
+    static let wellnessWisdom: [Wisdom] = [
+        Wisdom(reference: "", verse: "You are not getting older so much as getting more yourself.",
+               reflection: "The years have taught you what matters and what doesn't. That clarity is a real strength, and it shows up in how you move, eat, rest and choose.",
+               prompt: "What do I know now that I wish I had known twenty years ago?", paraphrase: true),
+        Wisdom(reference: "", verse: "A strong body at this age is built on patience, not punishment.",
+               reflection: "Steady walking, strength work twice a week and good sleep beat any crash plan. Small repeated efforts compound for decades.",
+               prompt: "Which small habit would my future self thank me for starting today?", paraphrase: true),
+        Wisdom(reference: "", verse: "Your story is useful to someone younger than you.",
+               reflection: "How you got through hard seasons is something no textbook can offer. Sharing it, even briefly, steadies people who are a few steps behind.",
+               prompt: "Who could I share a piece of my story with this week?", paraphrase: true),
+        Wisdom(reference: "", verse: "Rest is not the opposite of progress. It is how progress sticks.",
+               reflection: "Hormones, joints and mood all recover on their own schedule now. Treating rest days as part of the plan keeps you training for years instead of weeks.",
+               prompt: "Where am I pushing when I could be recovering?", paraphrase: true),
+        Wisdom(reference: "", verse: "You can be grateful for the body you have and still look after it better.",
+               reflection: "Both are true at once. Appreciation makes the effort feel kind rather than corrective.",
+               prompt: "What has my body carried me through that I can appreciate today?", paraphrase: true),
+        Wisdom(reference: "", verse: "Calm is a skill, and you have had plenty of practice.",
+               reflection: "Hot flashes, bad nights and busy days are easier to ride out when you have a few go-to tools: slow breathing, cool water, a short walk, a call with a friend.",
+               prompt: "What is my fastest way to calm down, and when did I last use it?", paraphrase: true),
+        Wisdom(reference: "", verse: "Connection is as protective as exercise.",
+               reflection: "People with regular, warm contact live longer and feel better. A walking friend or a weekly call counts as health care.",
+               prompt: "Who would I love to walk or talk with this week?", paraphrase: true),
+        Wisdom(reference: "", verse: "This season is for what you choose, not what you owe.",
+               reflection: "Many of the obligations of earlier years have eased. What would you like to learn, build or enjoy now that the space is yours?",
+               prompt: "What is one thing I would do this month if nobody needed it from me?", paraphrase: true),
+    ]
     static let wisdom: [Wisdom] = [
         Wisdom(reference: "Psalm 92:14", verse: "They will still produce fruit in old age. They will be full of sap and green,",
                reflection: "God does not retire you. The fruit of this season — patience, perspective, a steady faith tested by years — is fruit younger believers are hungry for.",
@@ -192,11 +219,13 @@ struct VitalityView: View {
     @State private var vitalityTab = 0
     @State private var open: Set<String> = []
     @State private var showProfile = false
+    @State private var playing: GuidedRoutine?
+    @State private var showPlan = false
 
     var body: some View {
         let focus = Vitality.focus()
         let day = PhasePlan.epochDay
-        let wisdomList = Vitality.wisdom
+        let wisdomList = ContentMode.isFaith ? Vitality.wisdom : Vitality.wellnessWisdom
         let wisdom = wisdomList[((day % wisdomList.count) + wisdomList.count) % wisdomList.count]
         let nourish = Vitality.nourish[((day % Vitality.nourish.count) + Vitality.nourish.count) % Vitality.nourish.count]
         let week = Vitality.week()
@@ -209,16 +238,16 @@ struct VitalityView: View {
                         // Three tabs keep Vitality short (Android's VitalityScreen): today, your body, and what to learn.
                         SubTabs(tabs: ["Today", "Body", "Learn"], selected: $vitalityTab).padding(.top, 10)
                         if vitalityTab == 0 {
-                        DailyCoachCard().padding(.horizontal, 20).padding(.top, 14)
+                        ReadinessCard().padding(.horizontal, 20).padding(.top, 12)
+                        sessionCard().padding(.horizontal, 20).padding(.top, 12)
                         thisWeek(week)
                         energyToday()
+                        ComfortCard(word: ComfortWords.word(ComfortWords.forVitality(), daySeed: day)).padding(.horizontal, 20).padding(.top, 14)
+                        BodyTodayCard(phase: nil, postMeno: true).padding(.horizontal, 20).padding(.top, 12)
                         } else if vitalityTab == 1 {
                         symptoms()
-                        VStack(alignment: .leading, spacing: 12) {
-                            CoverCard(emoji: "📊", title: "About you", subtitle: "What all of it says about you", tint: 0x38BDF8) { AboutYouView().environmentObject(store) }
-                            CoverCard(emoji: "🤕", title: "Headache diary", subtitle: "Log headaches and see what goes with yours") { HeadacheView() }
-                        }
-                        .padding(.horizontal, 20).padding(.top, 12)
+                        HeadacheEntryCard().padding(.horizontal, 20).padding(.top, 12)
+                        QuickLogCard().padding(.horizontal, 20).padding(.top, 12)
                         ToolSection(title: "Track your body", items: [
                             ToolItem(symbol: "fork.knife", color: HS.body, title: "Food & water", sub: "Water, protein and real food", destination: AnyView(BodyBasicsView(part: .food).environmentObject(store))),
                             ToolItem(symbol: "dumbbell", color: HS.peach, title: "Strength log", sub: "Strength keeps bones and muscle strong", destination: AnyView(StrengthLogView())),
@@ -227,11 +256,12 @@ struct VitalityView: View {
                             ToolItem(symbol: "checklist", color: HS.faith, title: "Habits", sub: "Drinks, caffeine, screens and smoking", destination: AnyView(BodyBasicsView(part: .habits).environmentObject(store))),
                         ])
                         .padding(.top, 12)
-                        BodyEnergyEntryCard().padding(.horizontal, 20).padding(.top, 14)
+                        AboutYouCard().padding(.horizontal, 20).padding(.top, 12)
+                        BodyEnergyEntryCard().padding(.horizontal, 20).padding(.top, 12)
                         HStack(spacing: 10) {
                             shortcut("📈", "Trends") { AnyView(TrendsView().environmentObject(store)) }
                             shortcut("🤝", "Circles") { AnyView(CirclesView()) }
-                            shortcut("🎧", "Sanctuary") { AnyView(AudioPrayerView()) }
+                            shortcut("🎧", ContentMode.isFaith ? "Sanctuary" : "Calm") { AnyView(AudioPrayerView()) }
                         }
                         .padding(.horizontal, 20).padding(.top, 14)
                         } else {
@@ -262,6 +292,40 @@ struct VitalityView: View {
             .toolbar(.hidden, for: .navigationBar)
             .overlay(alignment: .topTrailing) { TabSearchButton() }
             .onAppear { if energy == 0, let c = checkIns.today { energy = min(5, max(1, c.energy - 1)) } }
+        }
+    }
+
+    /// Android's "Today's session" card: today's routine from the coach, Start (or Again once done) and the full plan.
+    @ViewBuilder private func sessionCard() -> some View {
+        let plan = Coach.plan(store: store)
+        if let r = plan.routine {
+            let done = coach.days[AppStore.dayKey()] != nil
+            GlassCard {
+                HStack(spacing: 12) {
+                    IconBadge(symbol: r.symbol, size: 64, tint: 0x56B892)
+                    VStack(alignment: .leading, spacing: 2) {
+                        T(done ? "Done today" : "Today's session").font(.hs(11, .semibold)).foregroundStyle(done ? HS.body : HS.gold)
+                        T(r.title).font(.hs(16, .semibold)).foregroundStyle(HS.text)
+                        D("\(r.minutes) min · " + tr(r.kindLabel)).font(.hs(12)).foregroundStyle(HS.textMuted)
+                        HStack(spacing: 10) {
+                            Button { playing = r } label: {
+                                T(done ? "Again" : "Start").font(.hs(14, .semibold)).foregroundStyle(HS.onGold)
+                                    .padding(.horizontal, 16).padding(.vertical, 9)
+                                    .background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
+                            }
+                            .buttonStyle(.plain)
+                            Button { showPlan = true } label: { T("Full plan ›").font(.hs(14, .semibold)).foregroundStyle(HS.gold) }
+                                .buttonStyle(.plain)
+                        }
+                        .padding(.top, 8)
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+            .fullScreenCover(item: $playing) { RoutinePlayerView(routine: $0) }
+            .sheet(isPresented: $showPlan) {
+                HSSheet(title: "Today's plan") { ScrollView { DailyCoachCard().environmentObject(store).padding(20) } }
+            }
         }
     }
 
