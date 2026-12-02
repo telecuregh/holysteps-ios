@@ -39,6 +39,8 @@ struct JournalEntry: Codable, Identifiable, Equatable {
     var id = UUID()
     var text: String
     var created = Date()
+    /// The scripture reflection written for the entry when it was saved (Android's aiReflection).
+    var reflection: String?
 }
 
 /// Everything is stored on the phone (UserDefaults). Nothing is uploaded.
