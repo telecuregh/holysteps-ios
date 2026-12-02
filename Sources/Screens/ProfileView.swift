@@ -281,9 +281,9 @@ struct ProfileView: View {
                         selected: faithTradition) { faithTradition = $0 }
         case .reminder:
             ChoiceSheet(title: "Daily reminder", options: Profile.reminders.map { ($0.0, "\($0.1)  \(tr($0.2))") },
-                        selected: reminderTime, note: "A gentle daily nudge with your verse and streak.") {
-                reminderTime = $0
-                Task { await Profile.scheduleDaily($0) }
+                        selected: reminderTime, note: "A gentle daily nudge with your verse and streak.") { picked in
+                reminderTime = picked
+                Task { await Profile.scheduleDaily(picked) }
             }
         case .healthProfile: HealthProfileSheet(male: store.gender == "male")
         }
