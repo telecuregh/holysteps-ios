@@ -60,6 +60,9 @@ final class FertilitySigns: ObservableObject {
     /// date -> mucus index 0-4
     @Published private(set) var mucusDay: [String: Int] { didSet { SecureStore.set(mucusDay, forKey: "signsMucus") } }
     @Published private(set) var lhPositive: Set<String> { didSet { SecureStore.set(Array(lhPositive), forKey: "signsLH") } }
+    /// date -> sex that day (Android's CycleSigns.Sex: None, Protected, Unprotected)
+    @Published private(set) var sexDay: [String: Int] = SecureStore.get([String: Int].self, forKey: "signsSex") ?? [:] { didSet { SecureStore.set(sexDay, forKey: "signsSex") } }
+    static let sexOptions = ["None", "Protected", "Unprotected"]
 
     private init() {
         // Temperature, mucus and ovulation-test results are health data; migrate an older plaintext save once.
@@ -90,8 +93,9 @@ final class FertilitySigns: ObservableObject {
         if let f, (94.0...101.5).contains(f) { bbt[day] = (f * 10).rounded() / 10 } else { bbt[day] = nil }
     }
     func setMucus(_ i: Int?) { mucusDay[AppStore.dayKey()] = i }
+    func setSex(_ i: Int?) { sexDay[AppStore.dayKey()] = i }
     func toggleLH() { let k = AppStore.dayKey(); if lhPositive.contains(k) { lhPositive.remove(k) } else { lhPositive.insert(k) } }
-    func erase() { bbt = [:]; mucusDay = [:]; lhPositive = [] }
+    func erase() { bbt = [:]; mucusDay = [:]; lhPositive = []; sexDay = [:] }
 
     enum Source: String { case lh = "your ovulation test", bbt = "your temperature shift", mucus = "your mucus peak", calendar = "your cycle dates" }
 

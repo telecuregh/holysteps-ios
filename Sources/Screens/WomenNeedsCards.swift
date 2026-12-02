@@ -1,39 +1,31 @@
 import SwiftUI
 
+// Android's WomenNeedsCards.kt, card for card: the privacy promise, the menopause-transition read, the next period as a
+// window, the quiet way into pregnancy-loss support and the support itself, and short sourced answers.
+
+private func shortDay(_ d: Date) -> String { d.formatted(.dateTime.month(.abbreviated).day().locale(I18n.shared.locale)) }
+
 // MARK: - Privacy promise bar
 
-/// Mirrors Android's WomenNeedsCards.kt PrivacyPromiseBar.
+/// The privacy promise, first thing on the Cycle tab instead of at the bottom of the last one.
 struct PrivacyPromiseBar: View {
     var onMore: (() -> Void)? = nil
     var body: some View {
-        Button {
-            onMore?()
-        } label: {
+        Button { onMore?() } label: {
             HStack(spacing: 10) {
-                Image(systemName: "lock.fill")
-                    .font(.system(size: 13))
-                    .foregroundStyle(HS.faith)
-                T("Never sold, never used for ads. Nothing is shared unless you choose to.")
-                    .font(.hs(12))
-                    .foregroundStyle(HS.textSecondary)
-                    .multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
-                if onMore != nil {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11))
-                        .foregroundStyle(HS.textMuted)
+                D("🔒").font(.system(size: 18))
+                VStack(alignment: .leading, spacing: 2) {
+                    T("Your cycle data is kept on this phone").font(.hs(13, .bold)).foregroundStyle(HS.text)
+                    T("Never sold, never used for ads. Nothing is shared unless you choose to. Export or delete it anytime.")
+                        .font(.hs(12)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.leading)
                 }
+                Spacer(minLength: 0)
+                D("›").font(.hs(18)).foregroundStyle(HS.textMuted)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(HS.cardFill)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .strokeBorder(HS.faith.opacity(0.3), lineWidth: 1)
-                    )
-            )
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .background(RoundedRectangle(cornerRadius: 14).fill(HS.body.opacity(0.14)))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.body.opacity(0.45), lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
     }
@@ -41,340 +33,210 @@ struct PrivacyPromiseBar: View {
 
 // MARK: - Peri stage card
 
-/// Mirrors Android's WomenNeedsCards.kt PeriStageCard.
+/// Her own logs against the stages doctors use for the menopause transition.
 struct PeriStageCard: View {
     let starts: [Date]
     var onVitality: (() -> Void)? = nil
-
-    private var stage: PeriStage { PeriStage.read(starts: starts) }
+    @State private var open = false
 
     var body: some View {
-        let s = stage
-        if s == .notEnough || s == .steady { return AnyView(EmptyView()) }
-        return AnyView(
-            GlassCard(glow: Color(hex: 0xC084FC)) {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 8) {
-                        Text(s == .twelveMonths ? "🌸" : "🌙")
-                            .font(.system(size: 22))
-                        T(s == .twelveMonths ? "Postmenopause" : s == .late ? "Late perimenopause" : "Early perimenopause")
-                            .font(.hs(16, .bold))
-                            .foregroundStyle(HS.ink(0xC084FC))
+        let read = PeriStage.read(starts: starts)
+        GlassCard(glow: HS.cycle) {
+            VStack(alignment: .leading, spacing: 0) {
+                T("🌗 Where you are in the transition").font(.hs(11, .semibold)).foregroundStyle(HS.textMuted)
+                T(read.title).font(.hs(16, .bold)).foregroundStyle(HS.text).padding(.top, 2)
+                T(read.body).font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 6)
+                if read.stage == .twelveMonths, let onVitality {
+                    Button(action: onVitality) {
+                        T("🌿 Switch to the Vitality plan").font(.hs(14, .bold)).foregroundStyle(HS.onGold)
+                            .padding(.horizontal, 18).padding(.vertical, 11)
+                            .background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
                     }
-
-                    switch s {
-                    case .early:
-                        T("Your cycles have been varying by 7 or more days — a common early sign of the menopause transition.")
-                            .font(.hs(13))
-                            .foregroundStyle(HS.textSecondary)
-                        T("Hot flashes, night sweats, or mood changes? Talk to your doctor. Non-hormone options (CBT, low-dose SSRIs, gabapentin) and hormone therapy are both evidence-based choices.")
-                            .font(.hs(12))
-                            .foregroundStyle(HS.textMuted)
-                    case .late:
-                        T("You've had a gap of 60 or more days between periods — late perimenopause. Irregular cycles and symptoms may be more noticeable now.")
-                            .font(.hs(13))
-                            .foregroundStyle(HS.textSecondary)
-                        T(PeriStage.seeADoctor)
-                            .font(.hs(12, .semibold))
-                            .foregroundStyle(HS.ink(0xFCA5A5))
-                    case .twelveMonths:
-                        T("It has been 12 months since your last logged period — the clinical definition of menopause.")
-                            .font(.hs(13))
-                            .foregroundStyle(HS.textSecondary)
-                        T(PeriStage.seeADoctor)
-                            .font(.hs(12, .semibold))
-                            .foregroundStyle(HS.ink(0xFCA5A5))
-                    default:
-                        EmptyView()
-                    }
-
-                    if let v = onVitality {
-                        Button(action: v) {
-                            T("Open Vitality →")
-                                .font(.hs(13, .semibold))
-                                .foregroundStyle(HS.ink(0xC084FC))
-                        }
-                        .buttonStyle(.plain)
-                    }
-
-                    T(PeriStage.source)
-                        .font(.hs(10))
-                        .foregroundStyle(HS.textSubtle)
+                    .buttonStyle(.plain).padding(.top, 10)
                 }
+                Button { withAnimation { open.toggle() } } label: {
+                    T(open ? "Hide when to see a doctor ‹" : "When to see a doctor ›").font(.hs(13, .semibold)).foregroundStyle(HS.faith)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.plain).padding(.top, 8)
+                if open {
+                    T("Irregular periods are expected now, but these are not part of it:").font(.hs(12)).foregroundStyle(HS.textSecondary)
+                    ForEach(PeriStage.seeADoctor, id: \.self) { line in
+                        D("• " + tr(line)).font(.hs(12)).foregroundStyle(HS.textSecondary).padding(.top, 3)
+                    }
+                }
+                T(PeriStage.source).font(.hs(10)).foregroundStyle(HS.textSubtle).padding(.top, 8)
             }
-        )
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
 
 // MARK: - Prediction range card
 
-/// Mirrors Android's WomenNeedsCards.kt PredictionRangeCard.
+/// The next period as a window, with how sure the app is and why.
 struct PredictionRangeCard: View {
     let starts: [Date]
     let cycleLength: Int
     let predictedNext: Date
     let isIrregular: Bool
 
-    private var range: PredictionRange {
-        // Android passes state.user.lifeStage == LifeStage.PERIMENOPAUSE here — the user's own onboarding
-        // answer, not the auto-detected STRAW+10 PeriStage (that drives the separate PeriStageCard above).
-        PredictionRange.forNext(
-            starts: starts,
-            predictedNext: predictedNext,
-            isIrregular: isIrregular,
-            perimenopause: Profile.lifeStage == "PERIMENOPAUSE"
-        )
-    }
-
     var body: some View {
-        let r = range
+        // Android passes the user's own life-stage answer here, not the auto-detected PeriStage.
+        let r = PredictionRange.forNext(starts: starts, predictedNext: predictedNext, isIrregular: isIrregular,
+                                        perimenopause: Profile.lifeStage == "PERIMENOPAUSE")
+        let dot: Color = r.confidence == .high ? HS.body : r.confidence == .medium ? Color(hex: 0xF59E0B) : Color(hex: 0xF43F5E)
         GlassCard {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    T("Next period window")
-                        .font(.hs(14, .semibold))
-                        .foregroundStyle(HS.text)
-                    Spacer()
-                    confidencePill(r.confidence)
-                }
+            VStack(alignment: .leading, spacing: 0) {
+                T("Most likely between").font(.hs(11)).foregroundStyle(HS.textMuted)
+                D("\(shortDay(r.earliest)) – \(shortDay(r.latest))").font(.hs(16, .bold)).foregroundStyle(HS.text)
                 HStack(spacing: 6) {
-                    Image(systemName: "calendar")
-                        .font(.system(size: 13))
-                        .foregroundStyle(HS.peach)
-                    if Calendar.current.isDate(r.earliest, inSameDayAs: r.latest) {
-                        D(r.earliest.formatted(.dateTime.month(.abbreviated).day()))
-                            .font(.hs(15, .bold))
-                            .foregroundStyle(HS.text)
-                    } else {
-                        D("\(r.earliest.formatted(.dateTime.month(.abbreviated).day())) – \(r.latest.formatted(.dateTime.month(.abbreviated).day()))")
-                            .font(.hs(15, .bold))
-                            .foregroundStyle(HS.text)
-                    }
+                    Circle().fill(dot).frame(width: 9, height: 9)
+                    D(tr(r.confidence.label) + " " + tr("confidence")).font(.hs(12, .semibold)).foregroundStyle(HS.text)
                 }
-                T(r.why)
-                    .font(.hs(11))
-                    .foregroundStyle(HS.textMuted)
+                .padding(.top, 6)
+                T(r.why).font(.hs(12)).foregroundStyle(HS.textMuted).padding(.top, 2)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-    }
-
-    @ViewBuilder private func confidencePill(_ c: PredictionRange.Confidence) -> some View {
-        let (label, hex): (String, UInt32) = switch c {
-        case .high:   ("High confidence",   0x34D399)
-        case .medium: ("Moderate",          0xFBBF24)
-        case .low:    ("Wide estimate",     0xF87171)
-        }
-        T(label)
-            .font(.hs(10, .semibold))
-            .foregroundStyle(Color(hex: hex))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(Capsule().fill(Color(hex: hex).opacity(0.15)))
     }
 }
 
 // MARK: - Pregnancy loss entry (More tab)
 
-/// Mirrors Android's WomenNeedsCards.kt PregnancyLossEntry — the "quiet door" in the More tab.
+/// A quiet way in. Nothing about loss is shown to anyone who hasn't asked for it.
 struct PregnancyLossEntry: View {
     @ObservedObject private var loss = PregnancyLoss.shared
-    @State private var showConfirm = false
+    var onStart: (Date) -> Void = { _ in }
+    @State private var asking = false
+    @State private var picking = false
+    @State private var date = Date()
 
     var body: some View {
-        if loss.isActive { return AnyView(EmptyView()) }
-        return AnyView(
-            Button {
-                showConfirm = true
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: 18))
-                        .foregroundStyle(HS.ink(0xFDA4AF))
-                    VStack(alignment: .leading, spacing: 2) {
-                        T("Pregnancy loss support")
-                            .font(.hs(14, .semibold))
-                            .foregroundStyle(HS.text)
-                        T("A gentle, private space. Nothing is shared.")
-                            .font(.hs(12))
-                            .foregroundStyle(HS.textMuted)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12))
-                        .foregroundStyle(HS.textMuted)
-                }
-                .padding(16)
-                .background(
-                    RoundedRectangle(cornerRadius: 16)
-                        .fill(HS.cardFill)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16)
-                                .strokeBorder(Color(hex: 0xFDA4AF).opacity(0.4), lineWidth: 1)
-                        )
-                )
+        if !loss.isActive {
+            Button { asking = true } label: {
+                T("🕊️ I've had a pregnancy loss ›").font(.hs(13)).foregroundStyle(HS.textMuted).padding(.vertical, 8)
             }
             .buttonStyle(.plain)
-            .alert("A safe, private space", isPresented: $showConfirm) {
-                Button("Yes, open it") { loss.start() }
-                Button("Not now", role: .cancel) {}
+            .alert(tr("We're so sorry"), isPresented: $asking) {
+                Button(tr("Continue")) { picking = true }
+                Button(tr("Not now"), role: .cancel) {}
             } message: {
-                Text("This turns on a gentle healing path — only on your phone, never shared. Continue?")
+                T("HolySteps will stop period predictions, fertile days, pregnancy weeks and baby prompts, and show gentle recovery support instead. This stays on this phone and is never shared with a partner or a circle.")
             }
-        )
+            .sheet(isPresented: $picking) {
+                HSSheet(title: "When did it happen?") {
+                    VStack(spacing: 18) {
+                        // A date in the future is a slip of the finger; today is the latest it can be.
+                        DatePicker("", selection: $date, in: ...Date(), displayedComponents: .date)
+                            .datePickerStyle(.graphical).labelsHidden().tint(HS.goldButton)
+                        GoldButton(title: "Save") { loss.start(date); onStart(date); picking = false }
+                    }
+                    .padding(20)
+                }
+                .presentationDetents([.large])
+            }
+        }
     }
 }
 
 // MARK: - Pregnancy loss card (Today tab, when active)
 
-/// Mirrors Android's WomenNeedsCards.kt PregnancyLossCard.
+/// Recovery, warning signs, grief support and (in Faith mode) a verse and a prayer. No baby content, no predictions.
 struct PregnancyLossCard: View {
     @ObservedObject private var loss = PregnancyLoss.shared
-    @State private var tab = 0
-
-    private let tabs = ["About this", "What to expect", "Care", "Faith"]
+    @State private var section = -1
+    @State private var confirmLeave = false
 
     var body: some View {
-        guard loss.isActive else { return AnyView(EmptyView()) }
-        return AnyView(
-            GlassCard(glow: Color(hex: 0xFDA4AF), warm: true) {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 8) {
-                        Text("🕊️").font(.system(size: 22))
-                        T("Healing space").font(.hs(17, .bold)).foregroundStyle(HS.ink(0xFDA4AF))
-                        Spacer()
-                        Button {
-                            withAnimation { loss.pause() }
-                        } label: {
-                            T("Hide for now")
-                                .font(.hs(11))
-                                .foregroundStyle(HS.textMuted)
+        let faith = ContentMode.isFaith
+        let sections: [(String, [String])] = [
+            ("What to expect in your body", PregnancyLoss.whatToExpect),
+            ("When to call your doctor", PregnancyLoss.callDoctor + [PregnancyLoss.emergency]),
+            ("Grief, and people who can help", [PregnancyLoss.grief] + PregnancyLoss.support),
+            ("Thinking about trying again", [PregnancyLoss.tryingAgain]),
+        ] + (faith ? [("A prayer for today", [PregnancyLoss.prayer])] : [])
+        if loss.isActive {
+            GlassCard(warm: true) {
+                VStack(alignment: .leading, spacing: 0) {
+                    D("🕊️").font(.system(size: 26))
+                    T(PregnancyLoss.opening).font(.hs(15, .semibold)).foregroundStyle(HS.text).padding(.top, 4)
+                    T(PregnancyLoss.notYourFault).font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 8)
+                    if !loss.paused { T(PregnancyLoss.returned).font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 8) }
+                    if faith {
+                        T("“The LORD is nigh unto them that are of a broken heart; and saveth such as be of a contrite spirit.”")
+                            .font(.hs(14)).foregroundStyle(HS.text).padding(.top, 10)
+                        T("Psalm 34:18 (KJV)").font(.hs(11, .semibold)).foregroundStyle(HS.peach)
+                    }
+                    Spacer().frame(height: 8)
+                    ForEach(Array(sections.enumerated()), id: \.offset) { i, item in
+                        Button { withAnimation { section = section == i ? -1 : i } } label: {
+                            HStack {
+                                T(item.0).font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                                Spacer()
+                                D(section == i ? "‹" : "›").font(.hs(16)).foregroundStyle(HS.textMuted)
+                            }
+                            .padding(.vertical, 10).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                    }
-
-                    T(PregnancyLoss.opening)
-                        .font(.hs(12))
-                        .foregroundStyle(HS.textSecondary)
-
-                    // Mini tab bar
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(Array(tabs.enumerated()), id: \.offset) { i, label in
-                                Button { withAnimation { tab = i } } label: {
-                                    T(label)
-                                        .font(.hs(12, tab == i ? .semibold : .regular))
-                                        .foregroundStyle(tab == i ? HS.text : HS.textMuted)
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 7)
-                                        .background(
-                                            Capsule().fill(tab == i ? Color(hex: 0xFDA4AF).opacity(0.22) : Color.clear)
-                                        )
-                                        .overlay(Capsule().strokeBorder(tab == i ? Color(hex: 0xFDA4AF).opacity(0.5) : Color.clear, lineWidth: 1))
-                                }
-                                .buttonStyle(.plain)
+                        if section == i {
+                            ForEach(item.1, id: \.self) { line in
+                                D(item.1.count > 1 ? "• " + tr(line) : tr(line)).font(.hs(13))
+                                    .foregroundStyle(line == PregnancyLoss.emergency ? HS.ink(0xFCA5A5) : HS.textSecondary)
+                                    .padding(.bottom, 5)
                             }
                         }
                     }
-
-                    switch tab {
-                    case 0:
-                        T(PregnancyLoss.notYourFault).font(.hs(13)).foregroundStyle(HS.text)
-                        T(PregnancyLoss.grief).font(.hs(12)).foregroundStyle(HS.textMuted)
-                    case 1:
-                        T(PregnancyLoss.whatToExpect).font(.hs(13)).foregroundStyle(HS.text)
-                        T(PregnancyLoss.tryingAgain).font(.hs(12)).foregroundStyle(HS.textMuted)
-                    case 2:
-                        lossAlert(icon: "phone.fill", hex: 0xFBBF24, text: PregnancyLoss.callDoctor)
-                        lossAlert(icon: "cross.fill", hex: 0xF87171, text: PregnancyLoss.emergency)
-                        T(PregnancyLoss.support).font(.hs(12)).foregroundStyle(HS.textMuted)
-                    default:
-                        T(PregnancyLoss.prayer)
-                            .font(.hs(14, .medium))
-                            .foregroundStyle(HS.textSecondary)
-                            .italic()
+                    T(PregnancyLoss.source).font(.hs(10)).foregroundStyle(HS.textSubtle).padding(.top, 6)
+                    HStack(spacing: 16) {
+                        if loss.paused {
+                            Button { loss.resume() } label: { T("Start predictions again").font(.hs(13)).foregroundStyle(HS.faith) }.buttonStyle(.plain)
+                        }
+                        Button { confirmLeave = true } label: { T("Hide this").font(.hs(13)).foregroundStyle(HS.textMuted) }.buttonStyle(.plain)
                     }
-
-                    T(PregnancyLoss.source).font(.hs(10)).foregroundStyle(HS.textSubtle)
+                    .padding(.top, 8)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-        )
-    }
-
-    private func lossAlert(icon: String, hex: UInt32, text: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: icon)
-                .font(.system(size: 12))
-                .foregroundStyle(Color(hex: hex))
-                .frame(width: 20)
-            T(text).font(.hs(12)).foregroundStyle(HS.textSecondary)
+            .alert(tr("Hide this support?"), isPresented: $confirmLeave) {
+                Button(tr("Hide")) { loss.clear() }
+                Button(tr("Keep"), role: .cancel) {}
+            } message: { T("The date is removed from this phone and regular tracking returns. You can come back to it from the More tab.") }
         }
     }
 }
 
-// MARK: - Paused-loss hero message (shown in the cycle day ring area)
-
-/// Returns the subtitle string shown in Today when PregnancyLoss is active and paused, so the main
-/// cycle ring can be replaced by a gentle holding message.
-func lossHeroSubtitle(since: Date) -> String {
-    let days = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: since),
-                                               to: Calendar.current.startOfDay(for: Date())).day ?? 0
-    if days <= 1 { return "Predictions are paused while you heal. This space is here whenever you need it." }
-    return "Predictions are paused while you heal — day \(days). This space is here whenever you need it."
-}
-
 // MARK: - Cycle facts card (Insights tab)
 
-/// Mirrors Android's WomenNeedsCards.kt CycleFactsCard.
+/// Short answers that name where they come from.
 struct CycleFactsCard: View {
-    @State private var expanded: UUID? = nil
+    @State private var open: String? = nil
 
     var body: some View {
         GlassCard {
-            VStack(alignment: .leading, spacing: 2) {
-                T("Cycle Q&A")
-                    .font(.hs(15, .bold))
-                    .foregroundStyle(HS.peach)
-                    .padding(.bottom, 6)
-
-                ForEach(CycleFacts.all) { fact in
-                    let isOpen = expanded == fact.id
-                    Button {
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                            expanded = isOpen ? nil : fact.id
+            VStack(alignment: .leading, spacing: 0) {
+                T("📚 Straight answers").font(.hs(15, .bold)).foregroundStyle(HS.text)
+                T("Short, sourced, and never a sales pitch.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                ForEach(CycleFacts.all) { f in
+                    let isOpen = open == f.id
+                    Button { withAnimation { open = isOpen ? nil : f.id } } label: {
+                        HStack(spacing: 10) {
+                            D(f.emoji).font(.system(size: 16))
+                            T(f.question).font(.hs(14, .semibold)).foregroundStyle(HS.text).multilineTextAlignment(.leading)
+                            Spacer(minLength: 0)
+                            D(isOpen ? "‹" : "›").font(.hs(16)).foregroundStyle(HS.textMuted)
                         }
-                    } label: {
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack {
-                                T(fact.question)
-                                    .font(.hs(13, .semibold))
-                                    .foregroundStyle(HS.text)
-                                    .multilineTextAlignment(.leading)
-                                Spacer()
-                                Image(systemName: isOpen ? "chevron.up" : "chevron.down")
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(HS.textMuted)
-                            }
-                            .padding(.vertical, 10)
-
-                            if isOpen {
-                                T(fact.answer)
-                                    .font(.hs(12))
-                                    .foregroundStyle(HS.textSecondary)
-                                    .padding(.bottom, 4)
-                                T(fact.source)
-                                    .font(.hs(10))
-                                    .foregroundStyle(HS.textSubtle)
-                                    .padding(.bottom, 8)
-                            }
-                        }
+                        .padding(.vertical, 10).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-
-                    if fact.id != CycleFacts.all.last?.id {
-                        Divider().overlay(HS.overlay(0.12))
+                    if isOpen {
+                        T(f.answer).font(.hs(13)).foregroundStyle(HS.textSecondary)
+                        D(tr("Source:") + " " + f.source).font(.hs(10)).foregroundStyle(HS.textSubtle).padding(.top, 4).padding(.bottom, 6)
                     }
                 }
+                T("General information, not medical advice.").font(.hs(10)).foregroundStyle(HS.textSubtle).padding(.top, 4)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

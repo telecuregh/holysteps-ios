@@ -29,12 +29,17 @@ struct WomensCycleView: View {
     @State private var showMoreSymptoms = false
     @ObservedObject private var account = AccountStore.shared
     @State private var insightsPaywall = false
+    @AppStorage("cycleGoal") private var cycleGoal = "WELLNESS"
+    @AppStorage("lifeStage") private var lifeStage = "CYCLING"
+    @AppStorage("stepGoal") private var stepGoal = 8000
+    @AppStorage("sabbathDay") private var sabbathDay = 0
 
     // Progressive disclosure: cards appear as the user engages. Existing history counts,
     // a symptom-focused goal shows Severity at once, and every hidden card stays one tap away.
     private var periodCount: Int { max(eng.periodLogCount, store.periodStarts.count) }
-    private var symptomGoal: Bool { ["SYMPTOMS"].contains(UserDefaults.standard.string(forKey: "cycleGoal") ?? "") }
-    private var showSeverity: Bool { showAllTools || symptomGoal || periodCount >= 3 }
+    /// Android: PCOS, endometriosis or PMDD in the health profile shows Severity at once.
+    private var severityCondition: Bool { !HealthProfile.conditions.isDisjoint(with: ["PCOS", "ENDOMETRIOSIS", "PMDD"]) }
+    private var showSeverity: Bool { showAllTools || severityCondition || periodCount >= 3 }
     private var showPartner: Bool  { showAllTools || periodCount >= 7 }
     private var showCircles: Bool  { showAllTools || eng.moodCheckCount >= 5 }
     private var showSkin: Bool     { showAllTools || periodCount >= 10 }
@@ -69,62 +74,35 @@ struct WomensCycleView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .overlay(alignment: .topTrailing) { TabSearchButton() }
-            .sheet(isPresented: $showLog) { LogPeriodSheet { d in store.logPeriodStart(d); loss.periodLogged() } }
-            .sheet(isPresented: $showPrivacyMore) { CyclePrivacySheet() }
+            .sheet(isPresented: $showLog) { CycleLogPeriodSheet { d in store.logPeriodStart(d); loss.periodLogged(d) } }
         }
     }
 
     // MARK: Today
 
+    private var goal: String { cycleGoal }
+    private var pregnantDue: Date? { goal == "PREGNANT" || preg.on ? preg.due : nil }
+
     @ViewBuilder private func today(_ r: Rhythm) -> some View {
+        let hasData = !store.periodStarts.isEmpty
+        let peri = CycleMode.perimenopause
+        let postpartum = goal == "POSTPARTUM"
         Spacer().frame(height: 12)
-        // Privacy promise bar — always visible at the top
-        PrivacyPromiseBar { showPrivacyMore = true }
-            .padding(.horizontal, 20).padding(.bottom, 8)
-        // Pregnancy-loss healing card (when active and not hidden)
-        if loss.isActive && !loss.paused {
-            PregnancyLossCard().padding(.horizontal, 20).padding(.bottom, 8)
+        PrivacyPromiseBar { tab = 4 }.padding(.horizontal, 20)
+        Spacer().frame(height: 10)
+        if loss.isActive {
+            PregnancyLossCard().padding(.horizontal, 20).padding(.bottom, 12)
         }
-        if loss.isActive && loss.paused {
-            GlassCard { Button("Return to healing space") { loss.resume() }
-                .font(.hs(13, .semibold)).foregroundStyle(HS.ink(0xFDA4AF))
-            }
-            .padding(.horizontal, 20).padding(.bottom, 8)
-        }
-        if !preg.on && UserDefaults.standard.string(forKey: "cycleGoal") == "PREGNANT" {
-            PregnancySettings().padding(.horizontal, 20).padding(.bottom, 12)
-        }
-        if preg.on {
-            // Pregnancy: there is no cycle to predict, so the week replaces the cycle ring.
-            PregnancyCard().padding(.horizontal, 20)
-            CoverCard(emoji: "🤰", title: "Pregnancy tools", subtitle: "Kick counter, contraction timer and appointments", tint: 0xF472B6) { PregnancyToolsView() }
-                .padding(.horizontal, 20).padding(.top, 12)
-        } else if loss.isActive {
-            GlassCard(glow: Color(hex: 0xFDA4AF), warm: true) {
-                VStack(spacing: 10) {
-                    Text("🕊️").font(.system(size: 40))
-                    if let since = loss.since {
-                        T(lossHeroSubtitle(since: since))
-                            .font(.hs(14, .medium)).foregroundStyle(HS.textSecondary)
-                            .multilineTextAlignment(.center)
-                    }
-                    Button { showLog = true } label: {
-                        T("Log period start").font(.hs(14, .bold)).foregroundStyle(HS.onGold)
-                            .padding(.horizontal, 20).padding(.vertical, 11)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
-                    }
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .padding(.horizontal, 20)
-        } else {
-        // After a birth, periods can stop for weeks or months (longer while breastfeeding) — Android suppresses
-        // next-period/late-period/pregnancy-test predictions for this cycleGoal (CycleGoal.pausesPredictions)
-        // since they'd be computed off a stale pre-pregnancy period and would mislead rather than help.
-        let postpartum = UserDefaults.standard.string(forKey: "cycleGoal") == "POSTPARTUM"
         GlassCard(glow: Color(hex: 0xE57A9E), warm: true) {
             VStack(spacing: 0) {
-                if let day = r.cycleDay, let phase = r.phase, let last = store.periodStarts.max() {
+                if !hasData && pregnantDue == nil {
+                    D("🌸").font(.system(size: 56))
+                    T("Let's set up your cycle").font(.hs(20, .bold)).foregroundStyle(HS.text).padding(.top, 8)
+                    T("Log the first day of your last period to unlock your phase, predictions, and daily wellness plan.")
+                        .font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
+                } else if let due = pregnantDue {
+                    PregnancyRingHero(due: due)
+                } else if let day = r.cycleDay, let phase = r.phase, let last = store.periodStarts.max() {
                     let pred = CycleLogic.predict(lastStart: last, length: store.cycleLength, periodLength: store.periodLength)
                     ZStack {
                         Circle().stroke(HS.overlay(0.10), lineWidth: 6.3)
@@ -137,53 +115,85 @@ struct WomensCycleView: View {
                         }
                     }
                     .frame(width: 150, height: 150)
-                    T("\(phase.emoji) \(tr(phase.label)) phase").font(.hs(20, .bold)).foregroundStyle(HS.peach).padding(.top, 10)
+                    // Perimenopause: cycles shift, so the screen leads with the life stage, not a confident phase.
+                    D(peri ? tr("🌗 Perimenopause") : "\(phase.emoji) \(tr(phase.label)) " + tr("phase")).font(.hs(20, .bold)).foregroundStyle(HS.peach).padding(.top, 10)
+                    if peri {
+                        T("Day \(day) since your last period · cycles can shift now, so dates are a rough guide")
+                            .font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center).padding(.horizontal, 12)
+                    }
                     if postpartum {
                         T("After a birth, periods can take weeks or months to come back, especially while breastfeeding. You can get pregnant before your first period returns.")
                             .font(.hs(13)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center).padding(.horizontal, 12)
-                    } else {
-                        T(pred.daysLate == 1 ? "Period is 1 day late. Log it when it starts"
+                    } else if loss.pausing {
+                        T("Predictions are paused while you heal. Log your period when it returns.")
+                            .font(.hs(13)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center).padding(.horizontal, 12)
+                    } else if !peri {
+                        // An irregular cycle's due date is a rough guess, so it isn't called "late".
+                        T(pred.daysLate > 0 && store.cycleRegularity == "IRREGULAR" ? "Day \(day) since your last period. Log it when it starts"
+                          : pred.daysLate == 1 ? "Period is 1 day late. Log it when it starts"
                           : pred.daysLate > 1 ? "Period is \(pred.daysLate) days late. Log it when it starts" + (pred.daysLate >= 7 ? ", or consider a pregnancy test" : "")
                           : pred.daysUntil == 0 ? "Period expected today" : pred.daysUntil == 1 ? "Period expected tomorrow" : "Next period in \(pred.daysUntil) days")
                             .font(.hs(14)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
                     }
-                } else {
-                    Image(systemName: "camera.macro").font(.system(size: 46)).foregroundStyle(HS.cycle)
-                    T("Let's set up your cycle").font(.hs(20, .bold)).foregroundStyle(HS.text).padding(.top, 8)
-                    T("Log the first day of your last period to unlock your phase, predictions, and daily wellness plan.")
-                        .font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
                 }
-                Button { showLog = true } label: {
-                    T(store.periodStarts.isEmpty ? "Log my last period" : postpartum ? "Log when your period returns" : "Log period start").font(.hs(15, .bold)).foregroundStyle(HS.onGold)
-                        .padding(.horizontal, 22).padding(.vertical, 12)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
+                if pregnantDue == nil {
+                    Button { showLog = true } label: {
+                        T(!hasData ? "🌹 Log my last period" : (postpartum || loss.pausing) ? "🌹 Log when your period returns" : "🌹 Log period start")
+                            .font(.hs(15, .bold)).foregroundStyle(HS.onGold)
+                            .padding(.horizontal, 22).padding(.vertical, 12)
+                            .background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
+                    }
+                    .buttonStyle(.plain).padding(.top, 14)
                 }
-                .padding(.top, 14)
             }
             .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, 20)
+
+        AboutYouCard().padding(.horizontal, 20).padding(.top, 12)
+        HeadacheEntryCard().padding(.horizontal, 20).padding(.top, 12)
+        Spacer().frame(height: 12)
+        if peri {
+            PeriStageCard(starts: store.periodStarts) { lifeStage = "POSTMENOPAUSE" }.padding(.horizontal, 20).padding(.bottom, 12)
+            PerimenopauseFocusCard().padding(.horizontal, 20).padding(.bottom, 12)
+        }
+        if postpartum {
+            PostpartumCard().padding(.horizontal, 20).padding(.bottom, 12)
+        }
+        HealthProfileCareCard()
+        if goal == "PREGNANT" || preg.on {
+            PregnancyWeekCard().padding(.horizontal, 20)
+            CoverCard(emoji: "🤰", title: "Pregnancy tools", subtitle: "Kick counter, contraction timer and your appointments", tint: 0xF472B6) { PregnancyToolsView() }
+                .padding(.horizontal, 20).padding(.top, 8)
+            NewParentsEntryCard(title: "After the birth", subtitle: "Baby blues or postpartum depression? A private check-in, tips for you and your partner, and free 24/7 help")
+                .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 12)
         }
 
-        // A stale prediction based on the pre-pregnancy cycle can land on a "period" day by chance even though
-        // she hasn't actually started bleeding again, so flow logging stays hidden during postpartum too.
-        if r.phase == .menstrual && !preg.on && UserDefaults.standard.string(forKey: "cycleGoal") != "POSTPARTUM" {
-            SectionHeader(title: "Flow today").padding(.top, 8)
-            GlassCard {
-                VStack(alignment: .leading, spacing: 14) {
-                    T("Day \(r.cycleDay ?? 1) of about \(store.periodLength)").font(.hs(11)).foregroundStyle(HS.textMuted)
-                    FlowBandPicker(selected: log.flow[AppStore.dayKey()]) { f in log.setFlow(f) }
-                }
-            }
-            .padding(.horizontal, 20)
-            PeriodProductsCard(periodDay: r.cycleDay ?? 1).padding(.horizontal, 20).padding(.top, 12)
+        // ── Flow (during period) ──
+        if hasData && r.phase == .menstrual && !CycleMode.pausesPredictions {
+            SectionHeader(title: "Flow today")
+            FlowSliderCard(cycleDay: r.cycleDay ?? 1, periodLength: store.periodLength).padding(.horizontal, 20)
+            PeriodProductsCard(periodDay: r.cycleDay ?? 1).padding(.horizontal, 20).padding(.top, 10)
         }
+        // ── Birth control ──
+        if !CycleMode.pausesPredictions { BirthControlCard().padding(.horizontal, 20).padding(.top, 12) }
 
+        // ── Symptoms ──
         SectionHeader(title: "How do you feel today?").padding(.top, 8)
         let selected = log.today
         T(selected.isEmpty ? "Tap everything that applies — first log of the day earns +5 pts" : "✓ \(selected.count) logged for today · saved to your history")
             .font(.hs(12)).foregroundStyle(selected.isEmpty ? HS.textMuted : HS.body).padding(.horizontal, 20)
         VStack(alignment: .leading, spacing: 0) {
+            if peri {
+                T("🌗 Perimenopause").font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).padding(.bottom, 4)
+                chipRows(Perimenopause.symptoms, selected: selected)
+                let cares = selected.filter { Perimenopause.symptoms.contains($0) }.sorted().compactMap { Perimenopause.care($0) }
+                    .reduce(into: [String]()) { acc, c in if !acc.contains(c) { acc.append(c) } }
+                ForEach(cares, id: \.self) { care in
+                    D("💡 " + tr(care)).font(.hs(12)).foregroundStyle(HS.textSecondary).padding(.top, 6)
+                }
+                T("Everything else").font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).padding(.top, 18).padding(.bottom, 4)
+            }
             chipRows(CycleLog.common, selected: selected)
             // Picked "Headache" or "Migraine": one tap to log it properly, so it joins the headache diary and its patterns.
             if selected.contains(where: { $0.contains("Headache") || $0.contains("Migraine") }) && !Headache.entries.contains(where: { $0.date == AppStore.dayKey() }) {
@@ -192,26 +202,33 @@ struct WomensCycleView: View {
             let moreCount = CycleLog.more.reduce(0) { $0 + $1.1.count }
             Button { showMoreSymptoms.toggle() } label: {
                 D(showMoreSymptoms ? tr("Fewer symptoms") + " ▴" : tr("More symptoms") + " (\(moreCount)) ▾")
-                    .font(.hs(13, .semibold)).foregroundStyle(HS.readable(0x9D7FEA))
+                    .font(.hs(13, .semibold)).foregroundStyle(HS.readable(0x9D7FEA)).padding(.vertical, 4)
             }
             .buttonStyle(.plain).padding(.vertical, 8)
             if showMoreSymptoms {
                 ForEach(CycleLog.more, id: \.0) { kind, list in
-                    T(kind).font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).padding(.top, 6).padding(.bottom, 2)
+                    T(kind).font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).padding(.top, 6).padding(.bottom, 4)
                     chipRows(list, selected: selected)
                 }
             }
+            if peri {
+                Button { TabRouter.shared.open(tab: 4) } label: {
+                    T("Cycle predictions are less certain while periods are changing. Once you've gone 12 months without a period, switch your life stage in Profile to get the Vitality plan.")
+                        .font(.hs(11)).foregroundStyle(HS.textMuted).multilineTextAlignment(.leading)
+                }
+                .buttonStyle(.plain)
+            }
             let conditions = HealthProfile.conditions
             if conditions.contains("PCOS") {
-                T("🔄 PCOS-related").font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).padding(.top, 10).padding(.bottom, 2)
+                T("🔄 PCOS-related").font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).padding(.top, 10).padding(.bottom, 4)
                 chipRows(CycleLog.pcosSymptoms, selected: selected)
             }
             if conditions.contains("ENDOMETRIOSIS") {
-                T("🎗️ Endometriosis-related").font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).padding(.top, 10).padding(.bottom, 2)
+                T("🎗️ Endometriosis-related").font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).padding(.top, 10).padding(.bottom, 4)
                 chipRows(CycleLog.endoSymptoms, selected: selected)
             }
             ForEach(HealthProfile.all.filter { conditions.contains($0.id) && HealthProfile.symptoms[$0.id] != nil }) { c in
-                D(c.emoji + " " + tr(c.label)).font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).padding(.top, 10).padding(.bottom, 2)
+                D(c.emoji + " " + tr(c.label)).font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).padding(.top, 10).padding(.bottom, 4)
                 chipRows(HealthProfile.symptoms[c.id] ?? [], selected: selected)
             }
             if conditions.isEmpty {
@@ -223,34 +240,32 @@ struct WomensCycleView: View {
             }
         }
         .padding(.horizontal, 20).padding(.top, 8)
-        let tips = selected.sorted().compactMap { CycleLog.relief($0) }
-        if !tips.isEmpty {
-            GlassCard {
-                VStack(alignment: .leading, spacing: 8) {
-                    T("Care for today").font(.hs(14, .bold)).foregroundStyle(HS.peach)
-                    ForEach(tips, id: \.self) { T($0).font(.hs(12)).foregroundStyle(HS.textSecondary) }
+        // Instant relief for what was just logged
+        let reliefFor = selected.sorted().filter { CycleLog.relief($0) != nil }
+        if !reliefFor.isEmpty {
+            GlassCard(glow: HS.cycle) {
+                VStack(alignment: .leading, spacing: 0) {
+                    T("💗 Care for today").font(.hs(14, .bold)).foregroundStyle(HS.peach)
+                    ForEach(reliefFor, id: \.self) { s in
+                        D(tr(s)).font(.hs(13, .semibold)).foregroundStyle(HS.text).padding(.top, 10)
+                        T(CycleLog.relief(s) ?? "").font(.hs(12)).foregroundStyle(HS.textSecondary)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 20).padding(.top, 12)
+            .padding(.horizontal, 20).padding(.top, 10)
         }
-        // Also hidden postpartum: the long gap since her last pre-pregnancy period would otherwise read as a
-        // menopause-transition signal to PeriStageCard, and ovulation/birth-control timing would be computed
-        // off that same stale period rather than her body's actual postpartum state.
-        if !preg.on && UserDefaults.standard.string(forKey: "cycleGoal") != "POSTPARTUM" {
-            PeriStageCard(starts: store.periodStarts).padding(.horizontal, 20).padding(.top, 12)
-            BirthControlCard().padding(.horizontal, 20).padding(.top, 12)
-            let ov = store.periodStarts.max().map { CycleLogic.predict(lastStart: $0, length: store.cycleLength, periodLength: store.periodLength).ovulation }
-            FertilitySignsCard(predictedOvulation: ov).padding(.horizontal, 20).padding(.top, 12)
-        }
+        Spacer().frame(height: 8)
     }
 
     // MARK: Plan
 
     @ViewBuilder private func plan(_ r: Rhythm) -> some View {
         let phase = r.phase ?? .follicular
+        Spacer().frame(height: 16)
         if let p = PhasePlan.forPhase(phase) {
-            SectionHeader(title: "Your \(phase.label) plan").padding(.top, 8)
-            GlassCard(glow: Color(hex: 0xE57A9E)) {
+            SectionHeader(title: "Your \(phase.label) plan")
+            GlassCard(glow: HS.cycle) {
                 VStack(alignment: .leading, spacing: 12) {
                     T(p.whyFeel).font(.hs(12, .medium)).foregroundStyle(HS.textMuted)
                     HStack(spacing: 8) {
@@ -268,18 +283,26 @@ struct WomensCycleView: View {
                     case 0:
                         T(p.move).font(.hs(14, .semibold)).foregroundStyle(HS.text)
                         bullets(p.moveIdeas)
+                        T(stepLine).font(.hs(13, .bold)).foregroundStyle(HS.peach)
                         Button { TabRouter.shared.open(tab: 2) } label: { T("Start a walk →").font(.hs(13, .semibold)).foregroundStyle(HS.faith) }
                     case 1:
+                        T(p.nourish).font(.hs(14, .semibold)).foregroundStyle(HS.text)
                         T("Eat more").font(.hs(11, .bold)).foregroundStyle(HS.peach)
                         bullets(p.eatMore)
-                        T("Ease up on").font(.hs(11, .bold)).foregroundStyle(HS.textMuted)
-                        bullets(p.limitFoods)
-                        T("🍽️ Try: \(p.mealIdea)").font(.hs(12)).foregroundStyle(HS.text)
+                        if !p.limitFoods.isEmpty {
+                            T("Ease up on").font(.hs(11, .bold)).foregroundStyle(HS.textMuted)
+                            bullets(p.limitFoods)
+                        }
+                        D("🍽️ " + tr("Try:") + " " + tr(p.mealIdea)).font(.hs(12)).foregroundStyle(HS.text)
+                            .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(HS.overlay(0.05)))
                     default:
                         T(p.mind).font(.hs(14, .semibold)).foregroundStyle(HS.text)
                         T("Reflect on").font(.hs(11, .bold)).foregroundStyle(HS.peach)
                         bullets(p.journalPrompts)
-                        T("💡 \(p.mindsetTip)").font(.hs(12, .medium)).foregroundStyle(HS.text)
+                        D("💡 " + tr(p.mindsetTip)).font(.hs(12, .medium)).foregroundStyle(HS.text)
+                            .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(HS.overlay(0.05)))
                     }
                 }
             }
@@ -288,6 +311,32 @@ struct WomensCycleView: View {
                 T("Log your last period and this plan follows your cycle.").font(.hs(12)).foregroundStyle(HS.textMuted).padding(.horizontal, 20).padding(.top, 8)
             }
         }
+        Spacer().frame(height: 8)
+        // ── This week: a word, the ring or watch next to the rhythm, today's devotional ──
+        SectionHeader(title: "This week")
+        VStack(spacing: 10) {
+            let moment = ComfortWords.forCycle(symptoms: log.today, phase: r.phase, cycleDay: r.cycleDay, cycleLength: store.cycleLength,
+                                               lowMood: (CheckInStore.shared.today?.mood ?? 5) <= 2, perimenopause: CycleMode.perimenopause,
+                                               lossPausing: loss.pausing,
+                                               shortNight: (WearableModel.shared.sleepMinutes ?? Int.max) < 360 && account.canUse(.wearableInsights))
+            ComfortCard(word: ComfortWords.word(moment, daySeed: PhasePlan.epochDay))
+            BodyTodayCard(phase: r.phase)
+            if ContentMode.isFaith, let d = Coach.plan(store: store).devotional {
+                PhaseDevotionalRow(devotional: d, label: r.phase != nil ? "Today's devotional for your \(phase.label.lowercased()) week" : "Today's devotional")
+            }
+        }
+        .padding(.horizontal, 20)
+        Spacer().frame(height: 16)
+    }
+
+    /// The same target as Fitness and the step goal: the rhythm, today's check-in and Body & energy, and the rest day.
+    private var stepLine: String {
+        let sabbath = sabbathDay != 0 && Calendar.current.component(.weekday, from: Date()) == sabbathDay
+        let adjust = BodyEnergy.todayAdjust
+        if sabbath { return ContentMode.isFaith ? "Sabbath rest: no step goal today" : "Rest day: no step goal today" }
+        if adjust.rest { return "Body & energy rest day: no step goal today" }
+        let target = max(1, Int((Double(stepGoal) * Coach.plan(store: store).stepMultiplier * max(0.0001, adjust.multiplier)).rounded()))
+        return tr("Suggested steps today: \(target.formatted())")
     }
 
     /// Shared two-per-row tappable symptom chip grid (Android's SymptomChipRows), used for the general list,
@@ -304,7 +353,7 @@ struct WomensCycleView: View {
                                 .background(RoundedRectangle(cornerRadius: 10).fill(on ? HS.goldButton.opacity(0.22) : HS.cardFill))
                                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(on ? Color(hex: 0xD9B49F) : Color(hex: 0xD9B49F).opacity(0.22), lineWidth: 1))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }
                 .padding(.vertical, 4)
@@ -326,64 +375,61 @@ struct WomensCycleView: View {
     // MARK: Insights
 
     @ViewBuilder private func insights(_ r: Rhythm) -> some View {
-        FirstCycleReportCard().padding(.horizontal, 20).padding(.top, 8)
-        if let last = store.periodStarts.max(), let day = r.cycleDay {
+        let hasData = !store.periodStarts.isEmpty
+        Spacer().frame(height: 16)
+        if let last = store.periodStarts.max() {
             let pred = CycleLogic.predict(lastStart: last, length: store.cycleLength, periodLength: store.periodLength)
-            SectionHeader(title: "Predictions").padding(.top, 8)
-            HStack(spacing: 12) {
-                predCard("Next period", prettyDate(pred.nextPeriod), 0xF43F5E)
-                predCard("Ovulation", prettyDate(pred.ovulation), 0xF59E0B)
-            }
-            .padding(.horizontal, 20)
-            // Confidence-aware prediction window. Android reads this from the user's own onboarding answer
-            // (CycleRegularity), not a computed guess — comparing a float average to an Int cycleLength with
-            // `!=` would be true for almost any real data, since an average of logged cycle lengths essentially
-            // never lands on an exact integer.
-            let isIrregular = store.cycleRegularity == "IRREGULAR"
-            PredictionRangeCard(starts: store.periodStarts, cycleLength: store.cycleLength, predictedNext: pred.nextPeriod, isIrregular: isIrregular)
-                .padding(.horizontal, 20).padding(.top, 8)
-            GlassCard {
-                VStack(alignment: .leading, spacing: 4) {
-                    T("Fertile window").font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                    D("\(prettyDate(pred.fertileStart)) – \(prettyDate(pred.fertileEnd))").font(.hs(13)).foregroundStyle(HS.textMuted)
-                    T("Estimates only, and not a method of birth control: no day is safe. HolySteps can't tell you which days are. Talk with a doctor, or learn natural family planning from a certified instructor.").font(.hs(11)).foregroundStyle(HS.textSubtle)
+            if !CycleMode.pausesPredictions {
+                let ttc = CycleMode.ttc
+                SectionHeader(title: "Predictions")
+                HStack(spacing: 10) {
+                    predCard("🌹", "Next period", prettyDate(pred.nextPeriod), 0xF43F5E)
+                    predCard("✨", "Ovulation", prettyDate(pred.ovulation), 0xF59E0B)
                 }
-            }
-            .padding(.horizontal, 20).padding(.top, 12)
-            SectionHeader(title: "Your cycle map").padding(.top, 8)
-            cycleStrip(today: day)
-            SectionHeader(title: "Period history").padding(.top, 8)
-            GlassCard {
-                VStack(alignment: .leading, spacing: 8) {
-                    let lens = CycleLogic.cycleLengths(store.periodStarts)
-                    T(lens.isEmpty ? "Cycle length: \(store.cycleLength) days" : "Average cycle: \(store.cycleLength) days · from \(lens.count) logged cycles")
-                        .font(.hs(13, .semibold)).foregroundStyle(HS.text)
-                    ForEach(store.periodStarts.sorted(by: >), id: \.self) { d in
-                        HStack {
-                            D(d.formatted(.dateTime.month(.wide).day().year().locale(I18n.shared.locale))).font(.hs(14)).foregroundStyle(HS.textSecondary)
-                            Spacer()
-                            Button { store.removePeriodStart(d) } label: { Image(systemName: "xmark").font(.system(size: 12)).foregroundStyle(HS.textMuted).frame(width: 32, height: 32) }
-                                .accessibilityLabel(tr("Remove"))
+                .padding(.horizontal, 20)
+                PredictionRangeCard(starts: store.periodStarts, cycleLength: store.cycleLength, predictedNext: pred.nextPeriod,
+                                    isIrregular: store.cycleRegularity == "IRREGULAR")
+                    .padding(.horizontal, 20).padding(.top, 10)
+                // HolySteps never marks days as safe for avoiding pregnancy: that is a contraceptive claim. Estimate only.
+                GlassCard(glow: ttc ? HS.body : HS.cycle) {
+                    HStack(spacing: 12) {
+                        D("🌿").font(.system(size: 22))
+                        VStack(alignment: .leading, spacing: 1) {
+                            T("Fertile window (estimate)").font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                            D("\(prettyDate(pred.fertileStart)) – \(prettyDate(pred.fertileEnd))").font(.hs(13)).foregroundStyle(HS.textSecondary)
+                            if ttc { T("Your most fertile days are the 2 days before ovulation and ovulation day itself.").font(.hs(11)).foregroundStyle(HS.body) }
                         }
+                        Spacer(minLength: 0)
                     }
                 }
+                .padding(.horizontal, 20).padding(.top, 10)
+                D((store.cycleRegularity == "IRREGULAR" ? tr("Your cycle varies, so treat dates as rough estimates.") + " " : "")
+                  + tr("Estimates get better each time you log a period. Not a method of birth control."))
+                    .font(.hs(10)).foregroundStyle(HS.textSubtle).padding(.horizontal, 24).padding(.top, 6)
+                Spacer().frame(height: 8)
             }
-            .padding(.horizontal, 20)
-        } else {
-            GlassCard {
-                T("Log your last period to see predictions, your fertile window and your cycle map.").font(.hs(13)).foregroundStyle(HS.textMuted)
-            }
-            .padding(.horizontal, 20).padding(.top, 12)
+            FertilityDaysCard(predictedOvulation: pred.ovulation).padding(.horizontal, 20)
+            CycleSignsCard().padding(.horizontal, 20).padding(.top, 12)
+            NormalCard().padding(.horizontal, 20).padding(.top, 12)
+            PeriodHistoryCard().padding(.horizontal, 20).padding(.top, 12)
+            Spacer().frame(height: 12)
         }
-        // Cycle Q&A facts card
-        SectionHeader(title: "Cycle Q&A").padding(.top, 8)
         CycleFactsCard().padding(.horizontal, 20)
-        // Pattern insights: which symptoms show up in which part of the cycle, from the person's own logged
-        // history (Android's buildInsights, CycleScreen.kt). Observational only, never diagnostic.
-        SectionHeader(title: "Your patterns 📊").padding(.top, 8)
+        Spacer().frame(height: 12)
+        // ── Cycle calendar strip ──
+        if hasData, let day = r.cycleDay {
+            SectionHeader(title: "Your cycle map")
+            cycleStrip(today: day)
+            Spacer().frame(height: 8)
+        }
+        // ── First Cycle Report: a goal for the first two weeks of logging ──
+        FirstCycleReportCard().padding(.horizontal, 20)
+        Spacer().frame(height: 16)
+        // ── Pattern insights ──
+        SectionHeader(title: "Your patterns 📊")
         let history = CycleLogic.symptomHistory(log.symptoms, periodStarts: store.periodStarts)
         let patternInsights = CycleLogic.buildInsights(history, conditions: HealthProfile.conditions, periodLength: store.periodLength)
-        GlassCard {
+        GlassCard(glow: HS.cycle) {
             VStack(alignment: .leading, spacing: 4) {
                 D("\(history.count) " + tr("days logged")).font(.hs(12)).foregroundStyle(HS.textMuted)
                 if patternInsights.isEmpty {
@@ -402,39 +448,51 @@ struct WomensCycleView: View {
                     if !hasPlan && patternInsights.count > 1 {
                         Button { insightsPaywall = true } label: {
                             D("👑 " + tr("{0} more insights with a plan →").replacingOccurrences(of: "{0}", with: "\(patternInsights.count - 1)"))
-                                .font(.hs(13, .bold)).foregroundStyle(HS.gold).padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                                .background(RoundedRectangle(cornerRadius: 10).fill(HS.goldButton.opacity(0.15)))
+                                .font(.hs(13, .bold)).foregroundStyle(HS.peach).padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                                .background(RoundedRectangle(cornerRadius: 10).fill(HS.goldButton.opacity(0.18)))
+                                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: 0xD9B49F).opacity(0.4), lineWidth: 1))
                         }
                         .buttonStyle(.plain).padding(.top, 4)
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 20)
         .sheet(isPresented: $insightsPaywall) { PlansView(feature: .cycleInsights) }
-        let recent = log.symptoms.sorted { $0.key > $1.key }.prefix(7)
+        // ── Recent history ──
+        let recent = history.sorted { $0.date > $1.date }.prefix(7)
         if !recent.isEmpty {
             SectionHeader(title: "Recent logs").padding(.top, 8)
-            GlassCard {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(Array(recent), id: \.key) { entry in
-                        VStack(alignment: .leading, spacing: 2) {
-                            D(AppStore.date(fromKey: entry.key).map(prettyDate) ?? entry.key).font(.hs(11)).foregroundStyle(HS.textMuted)
-                            D(entry.value.map { tr($0) }.joined(separator: " · ")).font(.hs(13)).foregroundStyle(HS.text)
+            VStack(spacing: 0) {
+                ForEach(Array(recent), id: \.date) { entry in
+                    HStack(spacing: 8) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            D(AppStore.date(fromKey: entry.date).map(prettyDate) ?? entry.date).font(.hs(12, .semibold)).foregroundStyle(HS.text)
+                            D(tr("Day \(entry.cycleDay)")).font(.hs(10)).foregroundStyle(HS.textMuted)
                         }
+                        .frame(width: 64, alignment: .leading)
+                        D(entry.symptoms.sorted().map { tr($0) }.joined(separator: "  ")).font(.hs(12)).foregroundStyle(HS.textSecondary)
+                        Spacer(minLength: 0)
                     }
+                    .padding(10)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(HS.cardFill))
+                    .padding(.vertical, 4)
                 }
             }
             .padding(.horizontal, 20)
         }
+        Spacer().frame(height: 16)
     }
 
-    private func predCard(_ label: String, _ value: String, _ hex: UInt32) -> some View {
+    private func predCard(_ emoji: String, _ label: String, _ value: String, _ hex: UInt32) -> some View {
         GlassCard(glow: Color(hex: hex)) {
             VStack(alignment: .leading, spacing: 2) {
+                D(emoji).font(.system(size: 20)).padding(.bottom, 2)
                 T(label).font(.hs(11)).foregroundStyle(HS.textMuted)
                 D(value).font(.hs(16, .bold)).foregroundStyle(HS.readable(hex))
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -467,17 +525,13 @@ struct WomensCycleView: View {
     // MARK: More
 
     @ViewBuilder private var more: some View {
-        PregnancySettings().padding(.horizontal, 20).padding(.top, 16)
-        ShareWithHusbandCard().padding(.horizontal, 20).padding(.top, 12)
-        BodyEnergyEntryCard().padding(.horizontal, 20).padding(.top, 12)
-        NewParentsEntryCard().padding(.horizontal, 20).padding(.top, 12)
-        // ── More, in three clear groups like Android (CycleScreen.kt): your cycle, your body, and support ──
         Spacer().frame(height: 16)
+        // ── More, in three clear groups like Android (CycleScreen.kt): your cycle, your body, and support ──
         ToolSection(title: "Your cycle", items: (showSkin ? [
             ToolItem(symbol: "face.smiling", color: Color(hex: 0xF9A8D4), title: "Skin Journal", sub: "A private photo a day, matched to your cycle",
                      destination: AnyView(SkinJournalView().environmentObject(store))),
         ] : []) + [
-            ToolItem(symbol: "brain.head.profile", color: Color(hex: 0xF472B6), title: "Headaches", sub: "See if they line up with your period", destination: AnyView(HeadacheView())),
+            ToolItem(symbol: "brain.head.profile", color: Color(hex: 0xF472B6), title: "Headaches", sub: "See if they line up with your period", destination: AnyView(HeadacheView().environmentObject(store))),
         ] + (showSeverity ? [
             ToolItem(symbol: "waveform.path.ecg", color: HS.cycle, title: "Symptom severity", sub: "Rate pain and mood daily, and compare the week before your period",
                      destination: AnyView(SeverityView().environmentObject(store))),
@@ -499,7 +553,8 @@ struct WomensCycleView: View {
         Spacer().frame(height: 14)
         ToolSection(title: "Support", items: (showPartner ? [
             ToolItem(symbol: "heart", color: Color(hex: 0xF472B6), title: "Partner Coaching", sub: "Daily tips for your partner, no raw data",
-                     destination: AnyView(PartnerCoachingView().environmentObject(store))),
+                     destination: AnyView(PartnerCoachingView().environmentObject(store)),
+                     locked: account.canUse(.partnerCoaching) ? nil : Feature.partnerCoaching.lockLabel),
         ] : []) + (showCircles ? [
             ToolItem(symbol: "person.3", color: HS.cycle, title: "Cycle Circles", sub: "A small, moderated support group", destination: AnyView(CycleCirclesView().environmentObject(store))),
         ] : []) + [
@@ -509,53 +564,36 @@ struct WomensCycleView: View {
         ], visible: 8)
         if hiddenToolCount > 0 {
             Button { withAnimation { showAllTools = true } } label: {
-                HStack(spacing: 12) {
-                    T("✨").font(.system(size: 20))
-                    VStack(alignment: .leading, spacing: 2) {
-                        T("\(hiddenToolCount) more tools").font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                        T("They appear here as you log. Tap to see them now.").font(.hs(12)).foregroundStyle(HS.textMuted)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.down").foregroundStyle(HS.textMuted)
-                }
-                .padding(14)
-                .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
+                T("\(hiddenToolCount) more tools").font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                    .frame(maxWidth: .infinity).padding(.vertical, 12)
+                    .background(RoundedRectangle(cornerRadius: 14).fill(HS.overlay(0.06)))
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 20).padding(.top, 12)
         }
+        Spacer().frame(height: 20)
+        // ── New parents: postpartum mood (pregnant women see this card at the top instead) ──
+        if !CycleMode.pausesPredictions {
+            NewParentsEntryCard(title: "Had a baby this year?", subtitle: "Postpartum depression and anxiety: a private check-in, tips, and help for you and your partner")
+                .padding(.horizontal, 20).padding(.bottom, 16)
+        }
+        Spacer().frame(height: 16)
+        InsightBubble(text: "Your cycle is a vital sign. Tracking it helps you understand your energy, mood and health — and gives your doctor useful information.")
+            .padding(.horizontal, 20)
+        Spacer().frame(height: 16)
+        if !CycleMode.pausesPredictions { ShareWithHusbandCard().padding(.horizontal, 20).padding(.bottom, 12) }
+        // Moving periods from another app, and Body & energy, are reached from here on the iPhone too.
         CoverCard(emoji: "📥", title: "Bring your data", subtitle: "Move your period history from Flo, Clue or Apple Health", tint: 0xF472B6) { BringDataView().environmentObject(store) }
-            .padding(.horizontal, 20).padding(.top, 12)
-        // Pregnancy-loss entry — quiet door, only shown when not already active
-        PregnancyLossEntry().padding(.horizontal, 20).padding(.top, 12)
-        GlassCard {
-            VStack(alignment: .leading, spacing: 12) {
-                T("🔒 Where your cycle data lives").font(.hs(15, .bold)).foregroundStyle(HS.text)
-                privacyLine("On this phone only", "Your period dates, flow and symptoms are kept on this phone. HolySteps doesn't upload them.")
-                privacyLine("Shared only if you choose", "Nothing about your cycle is shared with anyone.")
-                CycleLockSettings()
-                HealthImportButton()
-                CycleExportButton()
-                DoctorSummaryButton()
-                Button(role: .destructive) { confirmDelete = true } label: { T("Delete my cycle data").font(.hs(13)).foregroundStyle(HS.ink(0xFCA5A5)) }
-                T("HolySteps is not a medical device. Talk to a doctor about heavy bleeding, severe pain, or missed periods.")
-                    .font(.hs(11)).foregroundStyle(HS.textSubtle)
+            .padding(.horizontal, 20).padding(.bottom, 12)
+        if !loss.isActive {
+            PregnancyLossEntry { _ in
+                // Android's endPregnancyAfterLoss: the pregnancy goal ends and the due date goes.
+                if cycleGoal == "PREGNANT" { cycleGoal = "TRACK" }
+                preg.end()
             }
+            .padding(.horizontal, 20).padding(.bottom, 12)
         }
-        .padding(.horizontal, 20).padding(.top, 16)
-        .alert(tr("Delete your cycle data?"), isPresented: $confirmDelete) {
-            Button(tr("Delete"), role: .destructive) { store.periodStarts = []; store.cycleLength = 28; log.erase()
-                CycleMoodTests.shared.erase(); SeverityLog.shared.erase(); PregTools.shared.erase()
-                FertilitySigns.shared.erase(); PeriodProducts.shared.erase(); BirthControl.shared.erase(); PregnancyMode.shared.end() }
-            Button(tr("Cancel"), role: .cancel) {}
-        } message: { T("This removes every period date, flow and symptom log from this phone. It can't be undone.") }
-    }
-
-    private func privacyLine(_ title: String, _ body: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            T(title).font(.hs(13, .semibold)).foregroundStyle(HS.text)
-            T(body).font(.hs(12)).foregroundStyle(HS.textMuted)
-        }
+        CyclePrivacyCard().padding(.horizontal, 20)
     }
 }
 

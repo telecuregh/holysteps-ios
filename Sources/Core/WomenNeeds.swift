@@ -3,12 +3,10 @@ import SwiftUI
 
 // MARK: - PeriStage (STRAW+10 perimenopause detection)
 
-/// Mirrors Android's data/WomenNeeds.kt PeriStage.
-/// STRAW+10 criteria:
-///   Early transition: ≥2 consecutive cycles differing by ≥7 days from the previous cycle.
-///   Late transition:  ≥60 consecutive days without a period.
-///   Twelve months:    12 months since the last period (clinical menopause).
-/// Source: Harlow et al. 2012, Menopause 19(4):387-395.
+/// Android's data/WomenNeeds.kt PeriStage: where her own period logs sit against the bleeding criteria doctors use
+/// for the menopause transition (STRAW+10, Harlow et al. 2012). The early transition is a persistent difference of
+/// 7 days or more in the length of consecutive cycles, the late transition a gap of 60 days or more, and menopause
+/// 12 months with no period. Hormone tests are not part of this.
 enum PeriStage: String {
     case notEnough   = "NOT_ENOUGH"
     case steady      = "STEADY"
@@ -16,12 +14,20 @@ enum PeriStage: String {
     case late        = "LATE"
     case twelveMonths = "TWELVE_MONTHS"
 
-    static let source = "STRAW+10 staging criteria · Harlow et al., Menopause 2012"
-    static let seeADoctor = "Any bleeding that returns after 12 months without a period always needs a doctor visit right away."
+    struct Read { let stage: PeriStage; let title: String; let body: String; let daysSinceLast: Int; let longestGap: Int }
+
+    static let source = "Stages follow the STRAW+10 bleeding criteria used by menopause specialists. Only a clinician can confirm your stage."
+
+    /// Bleeding patterns that need a doctor even when periods are expected to be irregular (ACOG).
+    static let seeADoctor = [
+        "Very heavy bleeding: soaking a pad or tampon every hour for 2 hours or more",
+        "Bleeding that lasts longer than 7 days",
+        "Periods less than 21 days apart",
+        "Bleeding or spotting between periods or after sex",
+        "Any bleeding after 12 months without a period",
+    ]
 
     /// Day gaps between consecutive sorted starts. Gaps under 15 days are the same period logged twice.
-    /// No upper bound — Android's gaps() has none either; a long gap should still count toward the
-    /// late-transition and jump checks below, however far back it happened.
     private static func gaps(_ sorted: [Date]) -> [Int] {
         guard sorted.count >= 2 else { return [] }
         return zip(sorted, sorted.dropFirst()).map { a, b in
@@ -29,29 +35,40 @@ enum PeriStage: String {
         }.filter { $0 >= 15 }
     }
 
-    static func read(starts: [Date], today: Date = Date()) -> PeriStage {
+    static func read(starts: [Date], today: Date = Date()) -> Read {
         let cal = Calendar.current
         let todayStart = cal.startOfDay(for: today)
-        // distinct + sorted, same as Android's starts.filter{}.distinct().sorted()
         let sorted = Array(Set(starts.map { cal.startOfDay(for: $0) })).sorted()
         func daysSince(_ d: Date) -> Int { cal.dateComponents([.day], from: d, to: todayStart).day ?? 0 }
-
         let since = sorted.last.map(daysSince) ?? 0
-        // Jump detection only looks at the most recent 10 gaps, same as Android's gaps(sorted).takeLast(10).
         let recentGaps = Array(gaps(sorted).suffix(10))
-        // The late-transition check looks at any gap within the last 12 months, not just whether a gap is
-        // ongoing right now — a 70-day gap 8 months ago should still flag the late transition today even if
-        // a period has since arrived and "since" (days since the last period) is small again.
         let recentStarts = sorted.filter { daysSince($0) <= 365 }
         let longest = max(gaps(recentStarts).max() ?? 0, since)
-        // "Persistent": the ≥7-day jump between consecutive cycles has to recur, not just happen once.
         let jumps = zip(recentGaps, recentGaps.dropFirst()).filter { abs($0 - $1) >= 7 }.count
 
-        if !sorted.isEmpty && since >= 365 { return .twelveMonths }
-        if longest >= 60 { return .late }
-        if sorted.count < 4 { return .notEnough }
-        if jumps >= 2 { return .early }
-        return .steady
+        if !sorted.isEmpty && since >= 365 {
+            return Read(stage: .twelveMonths, title: "12 months without a period",
+                        body: "It has been \(since / 30) months since the last period you logged. Twelve months with no period is how doctors define menopause. If that matches your life, switch to the Vitality plan. Any bleeding from here on should be checked by a doctor.",
+                        daysSinceLast: since, longestGap: longest)
+        }
+        if longest >= 60 {
+            return Read(stage: .late, title: "Long gaps between periods",
+                        body: "You've had a gap of \(longest) days. A gap of 60 days or more is what doctors call the late transition; on average the final period comes one to three years after this starts. Hot flashes and sleep trouble are most common now. You can still get pregnant until 12 months have passed with no period.",
+                        daysSinceLast: since, longestGap: longest)
+        }
+        if sorted.count < 4 {
+            return Read(stage: .notEnough, title: "Keep logging",
+                        body: "Log each period start. After about four periods HolySteps can show how your pattern compares with the stages doctors use.",
+                        daysSinceLast: since, longestGap: longest)
+        }
+        if jumps >= 2 {
+            return Read(stage: .early, title: "Cycle lengths are shifting",
+                        body: "Your cycle length has changed by 7 days or more from one cycle to the next \(jumps) times lately. When that keeps happening, doctors call it the early transition. It often lasts several years, and it is normal for periods to come closer together before they spread out.",
+                        daysSinceLast: since, longestGap: longest)
+        }
+        return Read(stage: .steady, title: "Cycles still fairly steady",
+                    body: "Your logged cycles haven't shifted by 7 days or more more than once. Symptoms such as hot flashes or poor sleep can still start before cycles change, so keep logging them.",
+                    daysSinceLast: since, longestGap: longest)
     }
 }
 
@@ -59,7 +76,11 @@ enum PeriStage: String {
 
 /// Mirrors Android's data/WomenNeeds.kt PredictionRange.
 struct PredictionRange {
-    enum Confidence: String { case low, medium, high }
+    enum Confidence: String {
+        case low, medium, high
+        /// Android's Confidence.label.
+        var label: String { self == .high ? "High" : self == .medium ? "Medium" : "Low" }
+    }
 
     let earliest: Date
     let latest: Date
@@ -128,11 +149,13 @@ struct PredictionRange {
 
 // MARK: - PregnancyLoss
 
-/// Mirrors Android's data/WomenNeeds.kt PregnancyLoss.
-/// Loss data is never shared with partner coaching, Cycle Circles, or any AI feature.
+/// Android's data/WomenNeeds.kt PregnancyLoss: after a miscarriage or other pregnancy loss. Turning this on stops
+/// period predictions, fertile days, pregnancy content and baby prompts until her period returns or she says she's
+/// ready. Kept on this phone only; never sent to a partner, a circle or the smart features.
 final class PregnancyLoss: ObservableObject {
     static let shared = PregnancyLoss()
 
+    /// The date she entered, or nil when this path is off.
     @Published private(set) var since: Date?
     @Published private(set) var paused: Bool = false
 
@@ -143,34 +166,33 @@ final class PregnancyLoss: ObservableObject {
         if let ts = UserDefaults.standard.object(forKey: key) as? Double {
             since = Date(timeIntervalSince1970: ts)
         }
-        paused = UserDefaults.standard.bool(forKey: pausedKey)
+        paused = since != nil && UserDefaults.standard.bool(forKey: pausedKey)
     }
 
     var isActive: Bool { since != nil }
+    /// Android's PregnancyLoss.pausing, read by CycleGoal.pausesPredictions.
+    var pausing: Bool { isActive && paused }
 
-    func start() {
-        since = Calendar.current.startOfDay(for: Date())
-        paused = false
-        save()
-    }
-
-    func resume() {
-        paused = false
-        save()
-    }
-
-    func pause() {
+    /// Starts the path on [date] (today at the latest) with predictions paused.
+    func start(_ date: Date = Date()) {
+        since = Calendar.current.startOfDay(for: min(date, Date()))
         paused = true
         save()
     }
 
-    /// Called when the user logs a new period start — marks the healing path as returned.
-    func periodLogged() {
-        // Keep the record but mark it resolved so CycleView can show the gentle "returned" message.
-        guard since != nil else { return }
-        clear()
+    /// Her period came back (or she asked for predictions again): tracking resumes, the support card stays.
+    func resume() {
+        guard pausing else { return }
+        paused = false
+        save()
     }
 
+    /// A period logged on or after the loss date ends the pause.
+    func periodLogged(_ date: Date = Date()) {
+        if pausing, let s = since, Calendar.current.startOfDay(for: date) >= s { resume() }
+    }
+
+    /// Leaves this path entirely and removes the date.
     func clear() {
         since = nil; paused = false
         UserDefaults.standard.removeObject(forKey: key)
@@ -182,70 +204,73 @@ final class PregnancyLoss: ObservableObject {
         UserDefaults.standard.set(paused, forKey: pausedKey)
     }
 
-    // MARK: Content strings
+    // MARK: Content (Android's wording)
 
-    static let opening       = "This is a safe, private space on your phone. Nothing here is shared."
-    static let notYourFault  = "A loss is never your fault. Most early losses happen because of chromosomal differences that could not be changed."
-    static let whatToExpect  = "Your period usually returns in 4–6 weeks. Ovulation can happen as soon as 2 weeks after a loss, before your first period back."
-    static let callDoctor    = "Call your doctor if you soak more than 2 pads in an hour for 2 hours in a row, have a fever above 100.4 °F, or notice severe pain or foul-smelling discharge."
-    static let emergency     = "Go to the ER or call 911 for heavy bleeding that won't slow, fainting, or severe chest pain."
-    static let grief         = "Grief after a loss is real and can come in waves — sadness, anger, numbness — sometimes together. All of that is normal."
-    static let support       = "Talking to your doctor, a counselor, or a trusted friend can help. The National Alliance for Eating Disorders helpline is at 1-866-662-1235. For crisis support: 988 Lifeline."
-    static let tryingAgain   = "Most doctors suggest waiting one full menstrual cycle before trying again, but the right timing is a personal decision to make with your doctor."
-    static let prayer        = "\"The Lord is close to the brokenhearted and saves those who are crushed in spirit.\" — Psalm 34:18 (KJV)"
-    static let source        = "Sources: ACOG Practice Bulletin 150; Mayo Clinic pregnancy loss recovery guidelines."
+    static let opening = "We are so sorry for your loss. There is no right way to feel, and nothing here will rush you."
+    /// ACOG: early pregnancy loss is almost never caused by something the woman did.
+    static let notYourFault = "This was not your fault. Working, exercising, stress, sex or an argument do not cause a miscarriage. Most early losses happen because the pregnancy was not developing as it should."
+    static let whatToExpect = [
+        "Bleeding and cramping usually ease within one to two weeks. Light spotting can come and go for a few weeks.",
+        "Your period usually returns in four to six weeks. The first one can be heavier or different.",
+        "You can ovulate as soon as two weeks after a loss, so pregnancy is possible before your first period.",
+        "Tiredness, tears and mood swings are common as hormones settle. Rest, eat and drink well, and accept help.",
+    ]
+    static let callDoctor = [
+        "Soaking two large pads an hour for two hours in a row",
+        "Fever, chills or feeling very unwell",
+        "Severe pain in your belly or pelvis that medicine does not ease",
+        "Discharge that smells bad",
+        "Bleeding that is still going after two weeks, or no period after eight weeks",
+    ]
+    static let emergency = "Call 911 if you feel faint, dizzy or short of breath with heavy bleeding."
+    static let grief = "Grief after a loss is real grief, however early it was. Your partner may grieve differently, or later. If sadness stays heavy for more than two weeks, or you can't get through the day, tell your doctor."
+    static let support = [
+        "Postpartum Support International: call or text 1-800-944-4773. They help after pregnancy loss too.",
+        "National Maternal Mental Health Hotline: call or text 1-833-852-6262, free, 24/7.",
+        "If you ever think about harming yourself, call or text 988.",
+    ]
+    static let tryingAgain = "When to try again is your decision. Ask your doctor what is right for your body, and give your heart the time it needs."
+    static let returned = "Your period is back, so predictions have started again. The first few cycles can be uneven; that usually settles."
+    static let prayer = "Lord, You see this loss and You know this child. Hold what I cannot carry. Stay close to my broken heart, and bring me comfort in Your time. Amen."
+    static let source = "Recovery guidance from ACOG (Early Pregnancy Loss). Not a substitute for your own doctor."
 }
 
-// MARK: - CycleFacts (sourced Q&As for Insights tab)
+// MARK: - CycleFacts (sourced answers for the Insights tab)
 
 struct CycleFact: Identifiable {
-    let id = UUID()
+    var id: String { question }
+    let emoji: String
     let question: String
     let answer: String
     let source: String
 }
 
+/// Android's CycleFacts: short answers to the questions women ask most, each naming where it comes from.
 enum CycleFacts {
     static let all: [CycleFact] = [
-        CycleFact(
-            question: "What is a normal cycle length?",
-            answer: "Most cycles are 21–35 days long. The average is about 28 days, but anywhere in that range is considered normal.",
-            source: "ACOG FAQ — Menstruation in Girls and Adolescents"
-        ),
-        CycleFact(
-            question: "How long does a normal period last?",
-            answer: "A typical period lasts 2–7 days. Shorter or longer may be worth mentioning to your doctor.",
-            source: "CDC — Women's Reproductive Health"
-        ),
-        CycleFact(
-            question: "When does ovulation happen?",
-            answer: "Ovulation usually happens around 12–16 days before your next period — not necessarily on day 14, since that is based on a textbook 28-day cycle.",
-            source: "ACOG Patient FAQ — Fertility Awareness Methods"
-        ),
-        CycleFact(
-            question: "What is the fertile window?",
-            answer: "The fertile window is roughly the 5 days before ovulation plus ovulation day itself. Sperm can survive up to 5 days inside the body.",
-            source: "Mayo Clinic — Conception: How It Works"
-        ),
-        CycleFact(
-            question: "What counts as heavy bleeding?",
-            answer: "Soaking a pad or tampon every hour for several hours in a row, passing clots larger than a quarter, or bleeding for more than 7 days. Talk to your doctor if this happens.",
-            source: "CDC — Heavy Menstrual Bleeding"
-        ),
-        CycleFact(
-            question: "What is perimenopause?",
-            answer: "Perimenopause is the transition to menopause, usually lasting 4–8 years. Early signs include cycles that are 7 or more days shorter or longer than usual. Late perimenopause can include gaps of 60 days or more.",
-            source: "STRAW+10 staging · Harlow et al., Menopause 2012"
-        ),
-        CycleFact(
-            question: "Does stress affect your cycle?",
-            answer: "Yes. High stress can delay or suppress ovulation, lengthen your cycle, or even stop your period temporarily.",
-            source: "ACOG — Stress and Your Period"
-        ),
-        CycleFact(
-            question: "What is HolySteps not?",
-            answer: "HolySteps is not a medical device and cannot diagnose anything. Talk to your doctor about heavy bleeding, severe pain, missed periods, or any health concern.",
-            source: "HolySteps — About this app"
-        ),
+        CycleFact(emoji: "📅", question: "What is a normal cycle?",
+                  answer: "For adults, 21 to 35 days from the first day of one period to the first day of the next, with bleeding for 2 to 7 days. A few days of change from month to month is normal.",
+                  source: "ACOG; NIH Office on Women's Health"),
+        CycleFact(emoji: "🩸", question: "How heavy is too heavy?",
+                  answer: "See a doctor if you soak a pad or tampon every hour for several hours, need to double up or change at night, pass clots the size of a quarter or larger, or bleed longer than 7 days.",
+                  source: "CDC, Heavy Menstrual Bleeding"),
+        CycleFact(emoji: "✨", question: "When am I most likely to conceive?",
+                  answer: "In the six days ending on ovulation day, and most of all in the last three. An app's ovulation date is an estimate; LH tests, temperature and cervical mucus place it better than dates alone.",
+                  source: "ACOG; Wilcox et al., NEJM 1995"),
+        CycleFact(emoji: "🌧️", question: "Is it PMS or PMDD?",
+                  answer: "PMS is common and mild to moderate. PMDD is severe mood symptoms in the week or two before a period that lift within a few days of bleeding and get in the way of work or relationships. It is diagnosed from two cycles of daily ratings, and it is treatable.",
+                  source: "ACOG; DSM-5-TR"),
+        CycleFact(emoji: "⏰", question: "My period is late. When should I worry?",
+                  answer: "Stress, illness, travel, weight change and hard training can all delay a period. Take a pregnancy test if that is possible for you. See a doctor if you miss three periods in a row and are not pregnant.",
+                  source: "ACOG; NIH (NICHD)"),
+        CycleFact(emoji: "🌗", question: "How do I know if this is perimenopause?",
+                  answer: "Usually in the 40s: cycle lengths start to shift by a week or more, then gaps of 60 days or longer appear. Hot flashes, night sweats and poor sleep often come with it. There is no single test; doctors go by age, symptoms and your period pattern.",
+                  source: "The Menopause Society; STRAW+10"),
+        CycleFact(emoji: "🔥", question: "What helps hot flashes?",
+                  answer: "Hormone therapy is the most effective treatment for most healthy women near menopause. Non-hormone options with good evidence include certain prescription medicines, cognitive behavioral therapy, clinical hypnosis and weight loss. Supplements and cooling gadgets have not been shown to work.",
+                  source: "The Menopause Society, 2022 and 2023 position statements"),
+        CycleFact(emoji: "🚫", question: "Can an app tell me which days are safe?",
+                  answer: "No. HolySteps estimates fertile days to help you understand your body or conceive. It is not birth control. If you want to avoid pregnancy, use contraception or learn a fertility awareness method from a certified instructor.",
+                  source: "FDA; CDC contraception guidance"),
     ]
 }

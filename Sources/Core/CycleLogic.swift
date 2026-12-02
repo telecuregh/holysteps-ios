@@ -230,6 +230,17 @@ final class CycleLog: ObservableObject {
             ("Back pain", "Heat, gentle stretching (child's pose, cat-cow), and an easy walk."),
             ("Nausea", "Small, plain meals, ginger, and fresh air. Sip water slowly."),
             ("Poor sleep", "Keep your room cool and dark and put the phone away 30 minutes before bed."),
+            // Condition-specific extras (PCOS / endometriosis): always steer toward a doctor for anything persistent.
+            ("Pelvic pain", "A heating pad, slow movement, and resting in a position that eases pressure can help. If it's severe or new, check with your doctor."),
+            ("intimacy", "A warm bath beforehand and open communication with your partner can help. Pain here is worth discussing with your doctor."),
+            ("bowel movements", "Gentle movement, hydration, and a fiber-rich meal may ease this. If it keeps happening, mention it to your doctor."),
+            ("clotting", "Track how often this happens — heavy clotting most cycles is worth discussing with your doctor."),
+            ("down the leg", "Rest and gentle stretching may help short-term. Pain radiating down the leg is worth raising with your doctor."),
+            ("GI upset", "Bland, small meals and ginger tea may settle this. Let your doctor know if it happens most cycles."),
+            ("Hair thinning", "Gentle hair care and a balanced diet support hair health. If it continues, it's worth a conversation with your doctor."),
+            ("hair growth", "This is common and manageable — your doctor can talk through options if it bothers you."),
+            ("Weight shift", "Focus on consistent movement and whole foods over quick fixes. A doctor can help if changes feel outside your control."),
+            ("Skipped cycle", "One skipped cycle usually isn't urgent, but a pattern of skipped cycles is worth bringing to your doctor."),
         ]
         return tips.first { s.contains($0.0) }?.1
     }
