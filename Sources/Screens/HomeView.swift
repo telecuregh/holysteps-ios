@@ -103,7 +103,7 @@ struct HomeView: View {
                         switch r {
                         case .sleep: SleepView()
                         case .recap: WeeklyRecapView()
-                        case .prayer: PrayerJournalView(section: 0)
+                        case .prayer: PrayerListView()
                         case .journal: PrayerJournalView(section: 1)
                         case .quiz: BibleQuizView()
                         case .calmCheck: CalmCheckView()

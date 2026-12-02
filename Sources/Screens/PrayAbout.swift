@@ -76,7 +76,7 @@ struct PrayAboutView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             D(tr("No topic matches") + " \u{201C}\(query)\u{201D}.").font(.hs(14)).foregroundStyle(HS.text)
                             T("You can always pray in your own words, or add it to your Prayer List.").font(.hs(13)).foregroundStyle(HS.textMuted)
-                            NavigationLink { PrayerJournalView(section: 0) } label: { T("Open my Prayer List →").font(.hs(13)).foregroundStyle(HS.faith) }
+                            NavigationLink { PrayerListView() } label: { T("Open my Prayer List →").font(.hs(13)).foregroundStyle(HS.faith) }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -263,7 +263,7 @@ struct PrayAboutTopicView: View {
                                 }
                                 .buttonStyle(.plain)
                             } else {
-                                NavigationLink { PrayerJournalView(section: 0) } label: { T("✓ On your Prayer List").font(.hs(13, .semibold)).foregroundStyle(HS.body) }
+                                NavigationLink { PrayerListView() } label: { T("✓ On your Prayer List").font(.hs(13, .semibold)).foregroundStyle(HS.body) }
                             }
                             if let w = who {
                                 ShareLink(item: PrayerGuide.message(topic, w)) {

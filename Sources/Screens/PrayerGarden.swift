@@ -360,6 +360,7 @@ struct PrayerGardenView: View {
         let before = PrayerGarden.stage(store.prayers[i])
         withAnimation(.spring(response: 0.8, dampingFraction: 0.7)) {
             store.prayers[i].daysPrayed += 1
+            store.prayers[i].timesPrayed += 1
             store.prayers[i].lastPrayedDay = AppStore.dayKey()
         }
         let after = PrayerGarden.stage(store.prayers[i])

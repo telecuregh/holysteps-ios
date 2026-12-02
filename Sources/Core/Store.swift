@@ -14,6 +14,8 @@ struct PrayerItem: Codable, Identifiable, Equatable {
     var lastPrayedDay = ""
     var testimony = ""
     var bed = 0
+    /// Every "I prayed" tap (Android's timesPrayed); daysPrayed counts the different days.
+    var timesPrayed = 0
 
     init(text: String, forWhom: String = "", bed: Int = 0) { self.text = text; self.forWhom = forWhom; self.bed = bed }
 
@@ -28,6 +30,7 @@ struct PrayerItem: Codable, Identifiable, Equatable {
         daysPrayed = try c.decodeIfPresent(Int.self, forKey: .daysPrayed) ?? 0
         lastPrayedDay = try c.decodeIfPresent(String.self, forKey: .lastPrayedDay) ?? ""
         testimony = try c.decodeIfPresent(String.self, forKey: .testimony) ?? ""
+        timesPrayed = try c.decodeIfPresent(Int.self, forKey: .timesPrayed) ?? 0
         bed = try c.decodeIfPresent(Int.self, forKey: .bed) ?? 0
     }
 }
