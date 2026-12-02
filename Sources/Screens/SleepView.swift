@@ -60,6 +60,8 @@ struct SleepView: View {
     @ObservedObject private var steps = StepsModel.shared
     @State private var open: Sermon?
     @State private var kind = "story"
+    /// Android's three Sleep tabs: the stories, the sounds, and waking and tracking.
+    @State private var sleepTab = 0
     @State private var reminderOn = BedtimeReminder.on
     @State private var bedtime = Calendar.current.date(bySettingHour: BedtimeReminder.minutes / 60, minute: BedtimeReminder.minutes % 60, second: 0, of: Date()) ?? Date()
 
@@ -79,6 +81,8 @@ struct SleepView: View {
                     }
                     .padding(.horizontal, 20).padding(.top, 8)
 
+                    SubTabs(tabs: ["Stories", "Sounds", "Wake & track"], selected: $sleepTab).padding(.top, 12)
+                    if sleepTab == 2 {
                     SectionHeader(title: "Tonight").padding(.top, 8)
                     GlassCard(warm: true) {
                         VStack(alignment: .leading, spacing: 10) {
@@ -100,6 +104,44 @@ struct SleepView: View {
                     .padding(.horizontal, 20)
                     .onChange(of: reminderOn) { save() }
                     .onChange(of: bedtime) { save() }
+                    NavigationLink { WakeAlarmView() } label: {
+                        GlassCard(padding: 14) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "alarm").font(.system(size: 20)).foregroundStyle(HS.gold)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    T("Wake-up alarm").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                                    D(WakeAlarm.on ? WakeAlarm.timeLabel : tr("Off")).font(.hs(12)).foregroundStyle(HS.textMuted)
+                                }
+                                Spacer()
+                                D("›").font(.hs(22)).foregroundStyle(HS.gold)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain).padding(.horizontal, 20).padding(.top, 12)
+                    WearableSummaryCard(compact: true).padding(.horizontal, 20).padding(.top, 12)
+                    }
+
+                    if sleepTab == 1 {
+                    // Sounds to fall asleep to: the live rain, creek and wind soundscape (Android FallAsleepSoundsCard).
+                    NavigationLink { SpatialSanctuaryView() } label: {
+                        GlassCard(padding: 14) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "headphones").font(.system(size: 20)).foregroundStyle(HS.gold)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    T("Sounds to fall asleep to").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                                    T("Rain, a creek or soft wind. They keep playing with the screen off.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                                }
+                                Spacer()
+                                D("›").font(.hs(22)).foregroundStyle(HS.gold)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain).padding(.horizontal, 20).padding(.top, 12)
+                    // Overnight sleep sounds (Android SleepSoundsCard): snoring, talking and loud noises, never audio.
+                    SleepSoundsCard()
+                    }
+
+                    if sleepTab == 0 {
 
                     // Tonight's story, chosen for them: a new one each night.
                     let pool = SleepLibrary.list("story").filter { !SleepLibrary.locked($0) }
@@ -121,9 +163,6 @@ struct SleepView: View {
                         }.buttonStyle(.plain).padding(.horizontal, 20).padding(.top, 12)
                     }
 
-                    // Overnight sleep sounds (Android SleepSoundsCard): snoring, talking and loud noises, never audio.
-                    SleepSoundsCard()
-
                     // One kind at a time, so the list stays short and clear.
                     Picker("", selection: $kind) {
                         T("Bible stories").tag("story"); T("Night prayers").tag("night"); T("Kids").tag("kids")
@@ -133,6 +172,7 @@ struct SleepView: View {
                     case "night": section("Night prayers", "night")
                     case "kids": section("Kids' Bible stories", "kids")
                     default: section("Bible sleep stories", "story")
+                    }
                     }
                 }
                 .padding(.bottom, 24)
