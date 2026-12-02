@@ -527,6 +527,25 @@ struct BabyWeekArt: View {
 
 // MARK: - Plan tab: This week
 
+/// A verse and a line of comfort for what today is like (Wellness mode: the line only).
+struct ComfortCard: View {
+    let word: ComfortWord
+    var faith = ContentMode.isFaith
+    var body: some View {
+        GlassCard(glow: HS.goldButton, warm: true) {
+            VStack(alignment: .leading, spacing: 0) {
+                T(faith ? "💛 A word for today" : "💛 For today").font(.hs(12, .bold)).foregroundStyle(HS.peach)
+                if faith, let v = word.verse {
+                    D("“\(v.verse)”").font(.hs(14)).foregroundStyle(HS.text).padding(.top, 6)
+                    D("\(v.reference) (KJV)").font(.hs(11, .semibold)).foregroundStyle(HS.peach).padding(.top, 2)
+                }
+                T(word.text(faith: faith)).font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 6)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
 extension ComfortWords {
     private static let painWords = ["Cramps", "Headache", "Back pain", "Pelvic pain", "Nausea"]
 
