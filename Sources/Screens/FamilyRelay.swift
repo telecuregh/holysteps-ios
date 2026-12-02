@@ -119,24 +119,29 @@ final class RelayModel: ObservableObject {
 struct FamilyRelayView: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject private var model = RelayModel.shared
+    @ObservedObject private var account = AccountStore.shared
     @State private var name = ""
+    @State private var creating = false
     @State private var joining = false
+    @State private var confirmLeave = false
+    @State private var paywall = false
     /// Filled in when this screen was opened from an invite link (JoinInviteView).
     @State private var code = InviteInbox.take("RELAY")
+    private static let orange = Color(hex: 0xFB923C)
 
     var body: some View {
         ZStack { HSBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        D(tr("Family Relay")).font(.hs(28)).foregroundStyle(HS.text)
-                        ItalicAccent(text: "One streak. The whole family.", size: 15)
+                    VStack(alignment: .leading, spacing: 2) {
+                        T("🔥 FAMILY FAITH RELAY").font(.hs(12, .bold)).foregroundStyle(HS.readable(0xFB923C))
+                        T("One baton, passed daily").font(.hs(18, .bold)).foregroundStyle(HS.text)
                     }
-                    .padding(.horizontal, 20).padding(.top, 58)
+                    .padding(.horizontal, 20).padding(.top, 58).padding(.bottom, 4)
                     if let m = model.message { D(m).font(.hs(12)).foregroundStyle(HS.gold).padding(.horizontal, 20).padding(.top, 10).onTapGesture { model.message = nil } }
-                    if model.loading { ProgressView().tint(HS.gold).frame(maxWidth: .infinity).padding(30) }
+                    if model.loading { ProgressView().tint(Self.orange).frame(maxWidth: .infinity).padding(30) }
                     else if let r = model.relays.first { relay(r) }
-                    else { start }
+                    else { empty }
                     Spacer().frame(height: 100)
                 }
             }
@@ -145,89 +150,135 @@ struct FamilyRelayView: View {
         .toolbar(.hidden, for: .navigationBar)
         .hsBackButton()
         .task { await model.load() }
-        .alert(tr("Join with a code"), isPresented: $joining) {
+        .onAppear { if !code.isEmpty { joining = true } }
+        .alert(tr("Join a relay"), isPresented: $joining) {
             TextField(tr("Code"), text: $code).textInputAutocapitalization(.characters)
             Button(tr("Join")) { let c = code; code = ""; Task { await model.join(code: c, me: store.name) } }
             Button(tr("Cancel"), role: .cancel) { code = "" }
         }
+        .alert(tr("Start a relay"), isPresented: $creating) {
+            TextField(tr("Our Family"), text: $name)
+            Button(tr("Create")) { let n = name; name = ""; Task { await model.create(name: n, me: store.name) } }
+            Button(tr("Cancel"), role: .cancel) { name = "" }
+        } message: { T("Family name (optional)") }
+        .alert(tr("Leave this relay?"), isPresented: $confirmLeave) {
+            Button(tr("Leave"), role: .destructive) { if let r = model.relays.first { Task { await model.leave(r) } } }
+            Button(tr("Stay"), role: .cancel) {}
+        } message: { T("The baton keeps going with the rest of your family. You can join again with the code.") }
+        .sheet(isPresented: $paywall) { PlansView(feature: .familyRelay) }
     }
 
-    private var start: some View {
-        VStack(spacing: 12) {
-            Gated(feature: .familyRelay) {
-                GlassCard {
-                    VStack(alignment: .leading, spacing: 10) {
-                        T("Start your family's relay").font(.hs(16, .semibold)).foregroundStyle(HS.text)
-                        T("Each day the one holding the baton prays, reads and walks, then passes it on. Miss a day and the streak starts over.")
-                            .font(.hs(13)).foregroundStyle(HS.textSecondary)
-                        TextField(tr("Family name"), text: $name).padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.cardFill))
-                        GoldButton(title: "Start the relay") { Task { await model.create(name: name, me: store.name) } }
-                    }
-                }.padding(.horizontal, 20)
+    private var empty: some View {
+        let can = account.canUse(.familyRelay)
+        return VStack(spacing: 0) {
+            T("🔥").font(.system(size: 48))
+            Spacer().frame(height: 12)
+            T("No relay yet").font(.hs(16, .semibold)).foregroundStyle(HS.text)
+            Spacer().frame(height: 6)
+            T("Start a relay for your household, or join one with an invite code.").font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
+            Spacer().frame(height: 20)
+            HStack(spacing: 10) {
+                Button { joining = true } label: {
+                    T("Join with code").font(.hs(14, .semibold)).foregroundStyle(HS.text).padding(.horizontal, 18).padding(.vertical, 11)
+                        .background(Capsule().fill(HS.cardFill))
+                }.buttonStyle(.plain)
+                Button { if can { creating = true } else { paywall = true } } label: {
+                    D(can ? tr("Start a relay") : tr("Start a relay") + "  " + Feature.familyRelay.lockLabel).font(.hs(14, .semibold))
+                        .foregroundStyle(can ? .white : HS.textMuted).padding(.horizontal, 18).padding(.vertical, 11)
+                        .background(Capsule().fill(can ? Self.orange : HS.cardFill))
+                }.buttonStyle(.plain)
             }
-            Button { joining = true } label: { T("Join with a code").font(.hs(14, .semibold)).foregroundStyle(HS.peach) }
-            ScanQRButton(label: "Scan a relay QR code") { c in Task { await model.join(code: c, me: store.name) } }
+            if !can {
+                T("Joining with a code is free. Starting a relay needs a paid plan.").font(.hs(12)).foregroundStyle(HS.textSubtle)
+                    .multilineTextAlignment(.center).padding(.top, 10)
+            }
+            ScanQRButton(label: "Scan a relay QR code") { c in Task { await model.join(code: c, me: store.name) } }.padding(.top, 14)
         }
-        .padding(.top, 20)
+        .frame(maxWidth: .infinity).padding(32).padding(.top, 20)
     }
 
     private func relay(_ r: FamilyRelay) -> some View {
-        let myTurn = r.holderUid == model.uid
-        let passedToday = r.lastBatonPassDate == AppStore.dayKey()
-        return VStack(spacing: 14) {
-            GlassCard(glow: HS.gold) {
-                VStack(spacing: 8) {
-                    D(r.name).font(.hs(13, .semibold)).tracking(0.8).foregroundStyle(HS.peach)
-                    D("\(r.liveStreak)").font(.hs(48, .bold)).foregroundStyle(HS.text).monospacedDigit()
-                    T(r.liveStreak == 1 ? "day" : "days straight").font(.hs(14)).foregroundStyle(HS.textMuted)
-                    D(myTurn ? tr("🕯️ You hold the baton") : tr("🕯️ {0} holds the baton").replacingOccurrences(of: "{0}", with: r.name(r.holderUid)))
-                        .font(.hs(14, .semibold)).foregroundStyle(HS.gold)
+        let myTurn = r.holderUid == model.uid && r.lastBatonPassDate != AppStore.dayKey()
+        let checks = RelayModel.checklist
+        let ready = checks.allSatisfy(\.1)
+        let holder = r.memberUids.isEmpty ? 0 : ((r.currentHolderIndex % r.memberUids.count) + r.memberUids.count) % r.memberUids.count
+        return VStack(alignment: .leading, spacing: 0) {
+            GlassCard(glow: HS.cycle) {
+                VStack(spacing: 2) {
+                    D("🔥 \(r.liveStreak)").font(.hs(36, .light)).foregroundStyle(HS.text).monospacedDigit()
+                    T("day streak").font(.hs(13, .semibold)).foregroundStyle(HS.peach)
                 }.frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 20).padding(.top, 20)
-
-            if myTurn && !passedToday {
-                GlassCard {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(RelayModel.checklist, id: \.0) { item, done in
-                            HStack { Image(systemName: done ? "checkmark.circle.fill" : "circle").foregroundStyle(done ? HS.body : HS.textMuted); T(item).font(.hs(14)).foregroundStyle(HS.text) }
-                        }
-                        GoldButton(title: "Pass the baton") { Task { await model.pass(r, me: store.name) } }
-                            .disabled(!RelayModel.checklist.allSatisfy(\.1))
-                    }
-                }.padding(.horizontal, 20)
-            }
-
-            SectionHeader(title: "Family members").padding(.top, 6)
-            ForEach(r.memberUids, id: \.self) { uid in
-                GlassCard {
-                    HStack(spacing: 12) {
-                        Circle().fill(uid == r.holderUid ? HS.goldButton.opacity(0.3) : HS.overlay(0.06)).frame(width: 36, height: 36)
-                            .overlay(Text(uid == r.holderUid ? "🕯️" : String(r.name(uid).prefix(1))).font(.hs(14, .semibold)).foregroundStyle(HS.text))
-                        D(uid == model.uid ? tr("You") : r.name(uid)).font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                        Spacer()
-                    }
-                }.padding(.horizontal, 20)
-            }
-
-            if !model.log.isEmpty {
-                SectionHeader(title: "Recent passes").padding(.top, 6)
-                ForEach(model.log) { p in
-                    HStack {
-                        D(p.name).font(.hs(13)).foregroundStyle(HS.text)
-                        Spacer()
-                        D(Date(timeIntervalSince1970: Double(p.at) / 1000).formatted(.relative(presentation: .named).locale(I18n.shared.locale))).font(.hs(12)).foregroundStyle(HS.textMuted)
-                    }.padding(.horizontal, 24)
+            .padding(.top, 12)
+            // Invite: share the link, show the QR code, or send the code.
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    D(tr("Invite code") + ": " + r.inviteCode).font(.hs(12)).foregroundStyle(HS.textMuted)
+                    Spacer()
+                    ShowQRButton(code: r.inviteCode, label: "Show QR")
+                }
+                ShareLink(item: InviteCode.link(r.inviteCode), message: Text(tr("Join our family's HolySteps relay: {0}").replacingOccurrences(of: "{0}", with: r.name))) {
+                    T("Share invite").font(.hs(13, .semibold)).foregroundStyle(HS.faith)
                 }
             }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
+            .padding(.top, 12)
 
-            ShareLink(item: InviteCode.link(r.inviteCode), message: Text(tr("Join our family's HolySteps relay: {0}").replacingOccurrences(of: "{0}", with: r.name))) {
-                D(tr("Invite (code {0})").replacingOccurrences(of: "{0}", with: r.inviteCode)).font(.hs(14, .semibold)).foregroundStyle(HS.gold)
-            }.padding(.top, 8)
-            ShowQRButton(code: r.inviteCode)
-            if r.createdBy != model.uid {
-                Button { Task { await model.leave(r) } } label: { T("Leave the relay").font(.hs(13)).foregroundStyle(.red.opacity(0.8)) }
+            if myTurn {
+                GlassCard(glow: HS.goldButton) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        T("It's your turn with the baton 🕯️").font(.hs(15, .bold)).foregroundStyle(HS.text)
+                        Spacer().frame(height: 4)
+                        // A live checklist, so it's clear what's left before the baton can go on.
+                        T(ready ? "Prayer, Bible reading, and steps are done — pass it on!" : "Finish these today to pass it on:")
+                            .font(.hs(12)).foregroundStyle(HS.textMuted)
+                        Spacer().frame(height: 6)
+                        ForEach(checks, id: \.0) { item, done in
+                            D((done ? "✅  " : "⬜  ") + tr(item)).font(.hs(13)).foregroundStyle(done ? HS.text : HS.textMuted).padding(.vertical, 3)
+                        }
+                        Spacer().frame(height: 12)
+                        Button { Task { await model.pass(r, me: store.name) } } label: {
+                            T("Pass the Baton").font(.hs(15, .bold)).foregroundStyle(.white)
+                                .frame(maxWidth: .infinity, minHeight: 48)
+                                .background(RoundedRectangle(cornerRadius: 12).fill(ready ? Self.orange : Color(hex: 0x2D2140)))
+                        }.buttonStyle(.plain)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.top, 16)
+            }
+
+            T("Baton order").font(.hs(12, .semibold)).foregroundStyle(HS.textMuted).padding(.top, 16).padding(.bottom, 8)
+            ForEach(Array(r.memberUids.enumerated()), id: \.offset) { i, uid in
+                let holding = i == holder
+                HStack(spacing: 10) {
+                    T(holding ? "🕯️" : "👤").font(.system(size: 16))
+                    D(i < r.memberNames.count && !r.memberNames[i].isEmpty ? r.memberNames[i] : tr("Member")).font(.hs(13, .semibold)).foregroundStyle(HS.text)
+                    Spacer()
+                    if holding { T("Holding").font(.hs(11, .bold)).foregroundStyle(HS.readable(0xFB923C)) }
+                }
+                .padding(.horizontal, 14).padding(.vertical, 10)
+                .background(RoundedRectangle(cornerRadius: 12).fill(holding ? Self.orange.opacity(0.15) : HS.cardFill))
+                .padding(.vertical, 4)
+            }
+
+            T("Recent passes").font(.hs(12, .semibold)).foregroundStyle(HS.textMuted).padding(.top, 16).padding(.bottom, 8)
+            ForEach(model.log) { p in
+                HStack(spacing: 8) {
+                    T("•").font(.hs(12)).foregroundStyle(HS.textSubtle)
+                    D(tr("\(p.name) passed it on")).font(.hs(12)).foregroundStyle(HS.textSecondary)
+                    Spacer()
+                    D(Date(timeIntervalSince1970: Double(p.at) / 1000).formatted(.dateTime.month(.abbreviated).day().hour().minute().locale(I18n.shared.locale)))
+                        .font(.hs(10)).foregroundStyle(HS.textSubtle)
+                }
+                .padding(.vertical, 3)
+            }
+            if r.createdBy != model.uid && model.uid != nil {
+                Button { confirmLeave = true } label: { T("Leave this relay").font(.hs(13)).foregroundStyle(HS.textMuted).frame(minHeight: 48) }
+                    .buttonStyle(.plain).padding(.top, 12)
             }
         }
+        .padding(.horizontal, 20)
     }
 }
