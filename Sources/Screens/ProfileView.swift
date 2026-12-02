@@ -30,6 +30,9 @@ struct ProfileView: View {
     @SceneStorage("profileTab") private var profileTab = 0
     @ObservedObject private var sleepListener = SleepSoundsListener.shared
     @State private var askSleepMic = false
+    @AppStorage("checkupBirthYear") private var birthYear = 0
+    @State private var showBirthYear = false
+    @State private var birthYearText = ""
 
     var body: some View {
         NavigationStack {
@@ -48,9 +51,13 @@ struct ProfileView: View {
                                 AdminGrantBadge(expiry: d.adminGrantExpiry)
                             }
                             link("trophy", "Rewards & Achievements", tr("\(Points.total.formatted()) pts"), 0xF59E0B) { RewardsView() }
+                            link("creditcard", "Plans and pricing", tr("What's free, what each plan adds, and how paying works"), 0x8B5CF6) { PlansView() }
                         }
                         group("Account") {
-                            link("person.badge.key", "Username & password", Account.status.username.map { "@\($0)" } ?? tr("Not set up"), 0xD8B27A) { AccountScreen() }
+                            // Android's Account section: Account, Backup & restore, Bring your data, Language.
+                            link("person.badge.key", "Account", Account.status.username.map { tr("Signed in as") + " \($0)" } ?? tr("Sign in to bring your data to any phone, still private"), 0xD8B27A) { AccountScreen() }
+                            link("lock.shield", "Backup & restore", tr("An encrypted backup only your recovery code can open, for a new phone"), 0x8B5CF6) { BackupView() }
+                            link("shippingbox", "Bring your data", tr("Coming from another app? Bring your periods, journal, baby log or streak with you"), 0x8B5CF6) { CycleLockGate { BringDataView() }.environmentObject(store) }
                             item("globe", "Language", i18n.choice == .system ? tr(i18n.choice.label) : i18n.choice.label, 0x8B5CF6) { sheet = .language }
                         }
                         }
@@ -67,6 +74,10 @@ struct ProfileView: View {
                         group("About you") {
                             item(store.gender == "male" ? "person" : "person", "I am",
                                  store.gender == "male" ? tr("A man") : (store.gender == "female" ? tr("A woman") : tr("Tap to choose")), 0x14B8A6) { if store.gender.isEmpty { sheet = .gender } else { genderLocked = true } }
+                            // Android's Birth Year (shared with Checkups' year, so the two always agree).
+                            item("gift", "Birth Year", birthYear > 0 ? "\(birthYear)" : tr("Optional — helps pick content for your age"), 0x14B8A6) {
+                                birthYearText = birthYear > 0 ? "\(birthYear)" : ""; showBirthYear = true
+                            }
                             if store.gender != "male" {
                                 let season = Profile.seasons.first { $0.id == Profile.season } ?? Profile.seasons[0]
                                 item("leaf", "Life Stage", "\(season.emoji) \(tr(season.label))", 0x14B8A6) { sheet = .season }
@@ -181,7 +192,6 @@ struct ProfileView: View {
                             }
                             link("sparkles", "Your rhythms", tr("What HolySteps has learned, and your controls"), 0x8B5CF6) { AboutYouView().environmentObject(store) }
                             UsageShareToggle()
-                            link("lock.shield", "Encrypted backup", Backup.code == nil ? tr("Off") : tr("On"), 0x56B892) { BackupView() }
                             Button(role: .destructive) { confirmErase = true } label: {
                                 T("Erase all my data on this phone").font(.hs(14, .semibold)).foregroundStyle(HS.ink(0xFCA5A5))
                                     .frame(maxWidth: .infinity).padding(.vertical, 12)
@@ -201,6 +211,14 @@ struct ProfileView: View {
             .overlay(alignment: .topTrailing) { TabSearchButton() }
             .sheet(item: $sheet) { s in sheetView(s) }
             .sleepMicRequest($askSleepMic) { ok in sleepListener.autoListen = ok }
+            .alert(tr("Birth Year"), isPresented: $showBirthYear) {
+                TextField(tr("Year"), text: $birthYearText).keyboardType(.numberPad)
+                Button(tr("Save")) {
+                    if let y = Int(birthYearText.trimmingCharacters(in: .whitespaces)), (1900...Calendar.current.component(.year, from: Date())).contains(y) { birthYear = y }
+                    else if birthYearText.trimmingCharacters(in: .whitespaces).isEmpty { birthYear = 0 }
+                }
+                Button(tr("Cancel"), role: .cancel) {}
+            } message: { Text(tr("Optional — helps pick content for your age")) }
             .alert(tr("Set when you signed up"), isPresented: $genderLocked) {
                 Button(tr("OK"), role: .cancel) {}
             } message: {
