@@ -219,6 +219,7 @@ struct VitalityView: View {
                             CoverCard(emoji: "🤕", title: "Headache diary", subtitle: "Log headaches and see what goes with yours") { HeadacheView() }
                         }
                         .padding(.horizontal, 20).padding(.top, 12)
+                        QuickLogCard().environmentObject(store).padding(.horizontal, 20).padding(.top, 12)
                         ToolSection(title: "Track your body", items: [
                             ToolItem(symbol: "fork.knife", color: HS.body, title: "Food & water", sub: "Water, protein and real food", destination: AnyView(BodyBasicsView(part: .food).environmentObject(store))),
                             ToolItem(symbol: "dumbbell", color: HS.peach, title: "Strength log", sub: "Strength keeps bones and muscle strong", destination: AnyView(StrengthLogView())),

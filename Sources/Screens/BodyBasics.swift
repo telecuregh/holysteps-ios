@@ -373,6 +373,56 @@ struct BodyBasicsView: View {
     }
 }
 
+/// Inline fast-logging card for the Vitality tab, matching Android's QuickLogCard (BodyBasicsScreens.kt): water,
+/// protein and tonight's habits in a few taps, right on the tab, instead of needing a trip into Food & water.
+struct QuickLogCard: View {
+    @EnvironmentObject var store: AppStore
+    @ObservedObject private var b = BodyStore.shared
+
+    var body: some View {
+        let t = b.today
+        let h = b.habitsToday
+        GlassCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    T("Quick log").font(.hs(12, .bold)).foregroundStyle(HS.gold)
+                    Spacer()
+                    NavigationLink { BodyBasicsView(part: .food).environmentObject(store) } label: {
+                        T("Meals ›").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                    }
+                }
+                quickStepper(tr("Water"), t[0], t[0] == 1 ? tr("glass (8 oz)") : tr("glasses (8 oz)")) { b.add(water: $0) }
+                quickStepper(tr("Protein"), t[1], t[1] == 1 ? tr("palm-size serving") : tr("palm-size servings")) { b.add(protein: $0) }
+                quickStepper(tr("Drinks (alcohol)"), h[0], tr("today")) { b.setHabit(0, h[0] + $0) }
+                HStack(spacing: 8) {
+                    quickChip(tr("Late caffeine"), h[1] == 1) { b.setHabit(1, h[1] == 1 ? 0 : 1) }
+                    quickChip(tr("Late screens"), h[2] == 1) { b.setHabit(2, h[2] == 1 ? 0 : 1) }
+                }
+            }
+        }
+    }
+
+    private func quickStepper(_ label: String, _ v: Int, _ unit: String, _ change: @escaping (Int) -> Void) -> some View {
+        HStack {
+            D(label).font(.hs(13, .semibold)).foregroundStyle(HS.text)
+            Spacer()
+            Button { change(-1) } label: { Image(systemName: "minus.circle").foregroundStyle(HS.textMuted) }
+            D("\(v) \(unit)").font(.hs(13)).foregroundStyle(HS.textSecondary).frame(minWidth: 70)
+            Button { change(1) } label: { Image(systemName: "plus.circle.fill").foregroundStyle(HS.gold) }
+        }
+    }
+
+    private func quickChip(_ label: String, _ on: Bool, _ toggle: @escaping () -> Void) -> some View {
+        Button(action: toggle) {
+            T(label).font(.hs(13, on ? .semibold : .regular)).foregroundStyle(on ? HS.text : HS.textSecondary)
+                .frame(maxWidth: .infinity, minHeight: 36).padding(.horizontal, 6)
+                .background(RoundedRectangle(cornerRadius: 12).fill(on ? HS.goldButton.opacity(0.18) : HS.cardFill))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(on ? HS.goldButton.opacity(0.6) : HS.overlay(0.10), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 func timeText(_ m: Int) -> String {
     let d = Calendar.current.date(byAdding: .minute, value: m, to: Calendar.current.startOfDay(for: Date())) ?? Date()
     return d.formatted(date: .omitted, time: .shortened)
