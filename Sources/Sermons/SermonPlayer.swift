@@ -58,7 +58,10 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
     func play(_ s: Sermon, from start: Int = 0) {
         MusicPlayer.shared.stop()
         BibleListening.shared.stop()
+        if let old = sermon { NightResume.shared.onStopped(old, line: index, lines: segments.count, finished: finished) }
         stopPlayback()
+        // "Continue" on the night screen: start where the person fell asleep (Android NightSession.takeStart).
+        let start = start == 0 ? (NightResume.shared.takeStart(s.id) ?? 0) : start
         sermon = s
         SermonReflection.noteListen(s.id)
         switch s.group {
@@ -129,6 +132,7 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
     }
 
     func stop() {
+        if let s = sermon { NightResume.shared.onStopped(s, line: index, lines: segments.count, finished: finished) }
         stopPlayback()
         if sermon != nil { LiveActivities.end() }
         sermon = nil
@@ -242,6 +246,7 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         UserDefaults.standard.set(UserDefaults.standard.integer(forKey: "sermonTake.\(s.id)") + 1, forKey: "sermonTake.\(s.id)")
         index = max(0, segments.count - 1)
         finished = true
+        if let s = sermon { NightResume.shared.onStopped(s, line: index, lines: segments.count, finished: true) }
         LiveActivities.end()
         playing = false
         if s.group != .sleep && s.group != .mind { SermonWeek.shared.markHeard(s.id) }
@@ -292,6 +297,7 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
             updateNowPlaying()
         }
         finished = true
+        if let s = sermon { NightResume.shared.onStopped(s, line: index, lines: segments.count, finished: true) }
         LiveActivities.end()
         playing = false
         if s.group != .sleep && s.group != .mind { SermonWeek.shared.markHeard(s.id) }

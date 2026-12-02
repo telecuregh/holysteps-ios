@@ -545,8 +545,7 @@ final class SleepSoundsListener: ObservableObject {
     /// (Android NightSession.onSleepStoryBegan).
     func sleepStoryBegan() {
         guard autoListen, SleepSoundStore.micAllowed, !running else { return }
-        let h = Calendar.current.component(.hour, from: Date())
-        guard h >= 19 || h < 5 else { return }
+        guard NightResume.isNight() else { return }
         start()
     }
 }
@@ -771,5 +770,60 @@ struct SleepSoundsCard: View {
     }
     private func day(_ ms: Int64) -> String {
         Date(timeIntervalSince1970: Double(ms) / 1000).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().locale(I18n.shared.locale))
+    }
+}
+
+// MARK: - Continue a sleep story (Android NightSession resume)
+
+/// Fall asleep part-way through a sleep story and the night screen offers "Continue …" from where it stopped, for
+/// three days. A story stopped within two lines of its end counts as heard. A story started after midnight belongs
+/// to the night before. Only at night (8 PM–5 AM, Android's BedtimeDnd.isNight).
+@MainActor
+final class NightResume: ObservableObject {
+    static let shared = NightResume()
+    struct Resume: Codable, Equatable { let id: String; let title: String; let line: Int; let lines: Int; let day: String }
+    private static let key = "nightResume", nearEndLines = 2, keepDays = 3
+
+    @Published private(set) var resume: Resume?
+    /// Set when "Continue" is tapped; the player starts from that line once.
+    private var armed: Resume?
+
+    private init() {
+        if let d = UserDefaults.standard.data(forKey: Self.key), let r = try? JSONDecoder().decode(Resume.self, from: d), Self.fresh(r) { resume = r }
+    }
+
+    static func isNight(_ d: Date = Date()) -> Bool { let h = Calendar.current.component(.hour, from: d); return h >= 20 || h < 5 }
+
+    private static let fmt: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"; return f }()
+    private static func fresh(_ r: Resume) -> Bool {
+        guard let day = fmt.date(from: r.day), let limit = Calendar.current.date(byAdding: .day, value: -keepDays, to: Calendar.current.startOfDay(for: Date())) else { return false }
+        return day >= limit
+    }
+
+    /// The player stopped a sleep story at line of lines (finished: heard to the end).
+    func onStopped(_ s: Sermon, line: Int, lines: Int, finished: Bool) {
+        guard s.group == .sleep else { return }
+        let now = Date()
+        if !finished && lines > 0 && line >= 1 && line < lines - Self.nearEndLines && Self.isNight(now) {
+            let c = Calendar.current
+            let d = c.component(.hour, from: now) < 5 ? (c.date(byAdding: .day, value: -1, to: now) ?? now) : now
+            let r = Resume(id: s.id, title: s.title, line: line, lines: lines, day: Self.fmt.string(from: d))
+            resume = r
+            if let data = try? JSONEncoder().encode(r) { UserDefaults.standard.set(data, forKey: Self.key) }
+        } else if resume?.id == s.id {
+            clear()     // heard to the end this time
+        }
+    }
+
+    func clear() { resume = nil; UserDefaults.standard.removeObject(forKey: Self.key) }
+
+    /// "Continue" was tapped: arm the line and hand back the story to open.
+    func arm() -> Sermon? { guard let r = resume else { return nil }; armed = r; return SleepLibrary.byId(r.id) }
+
+    /// The player asks where to start a story: the armed line once, else nil.
+    func takeStart(_ id: String) -> Int? {
+        guard let a = armed else { return nil }
+        armed = nil
+        return a.id == id ? a.line : nil
     }
 }

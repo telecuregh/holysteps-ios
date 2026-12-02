@@ -27,6 +27,7 @@ struct HomeView: View {
     @ObservedObject private var inbox = NotificationInbox.shared
     @State private var route: HomeRoute?
     @State private var playing: Sermon?
+    @ObservedObject private var nightResume = NightResume.shared
     @State private var showGoal = false
     @Environment(\.openURL) private var openURL
     @State private var clock = Date()
@@ -581,8 +582,25 @@ struct HomeView: View {
 
                 VStack(alignment: .leading, spacing: 0) {
                     T("Tonight").font(.hs(13)).foregroundStyle(HS.textMuted).tracking(0.6).padding(.bottom, 4)
+                    if let r = nightResume.resume {
+                        Button { if let story = nightResume.arm() { playing = story } } label: {
+                            HStack(spacing: 14) {
+                                D("🎧").font(.system(size: 18))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    D(tr("Continue") + " " + tr(r.title)).font(.hs(15, .medium)).foregroundStyle(HS.onGold).lineLimit(1).truncationMode(.tail)
+                                    T("Pick up where you fell asleep").font(.hs(12)).foregroundStyle(HS.onGold.opacity(0.7)).lineLimit(1)
+                                }
+                                Spacer()
+                                T("Play").font(.hs(13, .semibold)).foregroundStyle(HS.onGold)
+                            }
+                            .padding(.horizontal, 20).padding(.vertical, 16)
+                            .background(RoundedRectangle(cornerRadius: 28).fill(HS.goldButton))
+                            .contentShape(RoundedRectangle(cornerRadius: 28))
+                        }
+                        .buttonStyle(.plain).padding(.vertical, 6)
+                    }
                     ForEach(Array(picks.enumerated()), id: \.offset) { i, p in
-                        let first = i == 0
+                        let first = i == 0 && nightResume.resume == nil
                         Button { p.action() } label: {
                             HStack(spacing: 14) {
                                 D(p.emoji).font(.system(size: 18)).foregroundStyle(first ? HS.onGold : HS.textSecondary)
