@@ -11,7 +11,7 @@ private func pretty(_ d: Date) -> String { d.formatted(.dateTime.month(.abbrevia
 /// Android's CycleGoal.pausesPredictions: pregnant, postpartum, or the pregnancy-loss pause.
 enum CycleMode {
     static var goal: String { UserDefaults.standard.string(forKey: "cycleGoal") ?? "WELLNESS" }
-    static var pausesPredictions: Bool { goal == "PREGNANT" || goal == "POSTPARTUM" || PregnancyLoss.shared.pausing || PregnancyMode.shared.on }
+    static var pausesPredictions: Bool { goal == "PREGNANT" || goal == "POSTPARTUM" || PregnancyLoss.shared.pausing }
     static var perimenopause: Bool { Profile.lifeStage == "PERIMENOPAUSE" }
     static var ttc: Bool { goal == "CONCEIVE" }
 }
@@ -580,11 +580,7 @@ struct BodyTodayCard: View {
                             if let a = readiness {
                                 T(a.0).font(.hs(13, .semibold)).foregroundStyle(a.1 ? HS.body : HS.gold)
                             }
-                            let parts = [
-                                wear.sleepMinutes.map { "😴 \($0 / 60)h \($0 % 60)m " + tr("sleep") },
-                                wear.restingHR.map { hr in "❤️ \(hr) bpm " + tr("resting") + (wear.restingHRUsual.map { " (" + tr("usual") + " \($0))" } ?? "") },
-                                wear.hrv.map { v in "〰️ HRV \(v)" + (wear.hrvUsual.map { " (" + tr("usual") + " \($0))" } ?? "") },
-                            ].compactMap { $0 }
+                            let parts = partsLine
                             if !parts.isEmpty { D(parts.joined(separator: "  ·  ")).font(.hs(12)).foregroundStyle(HS.textMuted) }
                             if let n = rhythmNote { T(n).font(.hs(12)).foregroundStyle(HS.textSubtle).padding(.top, 2) }
                         }
@@ -595,6 +591,22 @@ struct BodyTodayCard: View {
             .buttonStyle(.plain)
             .sheet(isPresented: $paywall) { PlansView(feature: .wearableInsights) }
         }
+    }
+
+    private var partsLine: [String] {
+        var out: [String] = []
+        if let m = wear.sleepMinutes { out.append("😴 \(m / 60)h \(m % 60)m " + tr("sleep")) }
+        if let hr = wear.restingHR {
+            var t = "❤️ \(hr) bpm " + tr("resting")
+            if let u = wear.restingHRUsual { t += " (" + tr("usual") + " \(u))" }
+            out.append(t)
+        }
+        if let v = wear.hrv {
+            var t = "〰️ HRV \(v)"
+            if let u = wear.hrvUsual { t += " (" + tr("usual") + " \(u))" }
+            out.append(t)
+        }
+        return out
     }
 
     /// Android's HealthLogic.readiness and betterThanUsual, from the same numbers WearableModel's advice uses.

@@ -81,7 +81,7 @@ struct WomensCycleView: View {
     // MARK: Today
 
     private var goal: String { cycleGoal }
-    private var pregnantDue: Date? { goal == "PREGNANT" || preg.on ? preg.due : nil }
+    private var pregnantDue: Date? { goal == "PREGNANT" ? preg.due : nil }
 
     @ViewBuilder private func today(_ r: Rhythm) -> some View {
         let hasData = !store.periodStarts.isEmpty
@@ -161,7 +161,7 @@ struct WomensCycleView: View {
             PostpartumCard().padding(.horizontal, 20).padding(.bottom, 12)
         }
         HealthProfileCareCard()
-        if goal == "PREGNANT" || preg.on {
+        if goal == "PREGNANT" {
             PregnancyWeekCard().padding(.horizontal, 20)
             CoverCard(emoji: "🤰", title: "Pregnancy tools", subtitle: "Kick counter, contraction timer and your appointments", tint: 0xF472B6) { PregnancyToolsView() }
                 .padding(.horizontal, 20).padding(.top, 8)
