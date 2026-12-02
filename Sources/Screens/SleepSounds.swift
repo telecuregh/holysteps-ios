@@ -313,8 +313,17 @@ enum SleepSounds {
         var countedTalking = true
         /// Time, kind, duration and level of each sound worth listing (see eventLog). Never audio.
         var log: [Event] = []
+        /// Short clips saved on this phone for this night, only if the person turned saving on (off by default).
+        var clips: [Clip]? = nil
         var minutes: Int { max(0, Int((endMs - startMs) / 60_000)) }
     }
+
+    /// A few seconds of saved audio for one cough or snore, kept on the phone so the person can play it back.
+    struct Clip: Codable, Equatable, Hashable { var kind: Kind; var atMs: Int64; var file: String }
+    /// Most saved clips kept across all nights; the oldest files are deleted first.
+    static let maxClips = 60
+    /// 100 ms frames of recent audio held in memory for a saved clip (~6 seconds around each sound).
+    static let clipFrames = 60
 
     static let maxNights = 60
     /// Nights shorter than this (a test, a mistaken start) aren't kept.
@@ -370,6 +379,25 @@ enum SleepSoundStore {
         get { UserDefaults.standard.bool(forKey: autoKey) }
         set { UserDefaults.standard.set(newValue, forKey: autoKey) }
     }
+    /// Save a few seconds of each cough or snore to play back. Off by default; files stay on this phone only.
+    static var saveClips: Bool {
+        get { UserDefaults.standard.bool(forKey: "sleepSaveClips") }
+        set { UserDefaults.standard.set(newValue, forKey: "sleepSaveClips") }
+    }
+    /// Folder for the clips: in Application Support, left out of iCloud and computer backups so it never leaves the phone.
+    static var clipsDir: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        var dir = base.appendingPathComponent("sleep_clips", isDirectory: true)
+        if !FileManager.default.fileExists(atPath: dir.path) {
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            var v = URLResourceValues(); v.isExcludedFromBackup = true; try? dir.setResourceValues(v)
+        }
+        return dir
+    }
+    static func clipURL(_ c: SleepSounds.Clip) -> URL { clipsDir.appendingPathComponent(c.file) }
+    static func deleteAllClipFiles() {
+        for f in (try? FileManager.default.contentsOfDirectory(at: clipsDir, includingPropertiesForKeys: nil)) ?? [] { try? FileManager.default.removeItem(at: f) }
+    }
     static var micAllowed: Bool { AVAudioApplication.shared.recordPermission == .granted }
 }
 
@@ -384,6 +412,10 @@ private final class SleepSoundProcessor {
     private var sampleRate: Double = 16_000
     var ownAudioPlaying = false
     var charging = true
+    var saveClips = false
+    private var ring: [[Float]] = []
+    private var lastEvent = 0
+    private(set) var clips: [SleepSounds.Clip] = []
 
     init(startMs: Int64, tracking: SleepSounds.Tracking) { detector = SleepSounds.Detector(startMs: startMs, tracking: tracking) }
 
@@ -404,8 +436,41 @@ private final class SleepSoundProcessor {
         while pending.count - offset >= per { frames.append(Array(pending[offset..<offset + per])); offset += per }
         pending.removeFirst(offset)
         for (i, f) in frames.enumerated() {
+            if saveClips && !ownAudioPlaying {
+                ring.append(f)
+                if ring.count > SleepSounds.clipFrames { ring.removeFirst(ring.count - SleepSounds.clipFrames) }
+            }
             detector.feed(now - Int64((frames.count - 1 - i) * SleepSounds.frameMs), SleepSounds.frameOf(f, sampleRate: sampleRate), ownAudioPlaying: ownAudioPlaying)
+            // A new event just landed: if it's a cough or snore the person counts, write the rolling window to a clip.
+            if saveClips && detector.events.count > lastEvent {
+                for e in detector.events[lastEvent...] where (e.kind == .COUGH || e.kind == .SNORE) && detector.tracking.keeps(e.kind)
+                    && !clips.contains(where: { $0.atMs == e.atMs && $0.kind == e.kind }) {
+                    if let c = capture(e) { clips.append(c) }
+                }
+                lastEvent = detector.events.count
+            }
         }
+    }
+
+    /// Copies the in-memory window to a 16-bit mono WAV on the phone and keeps only the newest maxClips files.
+    private func capture(_ e: SleepSounds.Event) -> SleepSounds.Clip? {
+        let samples = ring.flatMap { $0 }
+        guard samples.count >= Int(sampleRate) else { return nil }     // under ~1 second isn't worth saving
+        let name = "\(e.kind.rawValue)_\(e.atMs).wav"
+        let url = SleepSoundStore.clipsDir.appendingPathComponent(name)
+        var data = Data()
+        func u32(_ v: UInt32) { var x = v.littleEndian; withUnsafeBytes(of: &x) { data.append(contentsOf: $0) } }
+        func u16(_ v: UInt16) { var x = v.littleEndian; withUnsafeBytes(of: &x) { data.append(contentsOf: $0) } }
+        let rate = UInt32(sampleRate), byteLen = UInt32(samples.count * 2)
+        data.append(contentsOf: Array("RIFF".utf8)); u32(36 + byteLen); data.append(contentsOf: Array("WAVE".utf8))
+        data.append(contentsOf: Array("fmt ".utf8)); u32(16); u16(1); u16(1); u32(rate); u32(rate * 2); u16(2); u16(16)
+        data.append(contentsOf: Array("data".utf8)); u32(byteLen)
+        for x in samples { u16(UInt16(bitPattern: Int16(max(-32768, min(32767, (x * 32767).rounded()))))) }
+        guard (try? data.write(to: url, options: [.completeFileProtection])) != nil else { return nil }
+        let files = ((try? FileManager.default.contentsOfDirectory(at: SleepSoundStore.clipsDir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
+            .sorted { ((try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast) > ((try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast) }
+        for f in files.dropFirst(SleepSounds.maxClips) { try? FileManager.default.removeItem(at: f) }
+        return SleepSounds.Clip(kind: e.kind, atMs: e.atMs, file: name)
     }
 }
 
@@ -417,6 +482,10 @@ final class SleepSoundsListener: ObservableObject {
     @Published private(set) var startMs: Int64 = 0
     @Published private(set) var live: SleepSounds.Night?
     @Published private(set) var error: String?
+    /// Saving clips tonight, and how many so far.
+    @Published private(set) var saving = false
+    @Published private(set) var savedClips = 0
+    @Published var saveClips = SleepSoundStore.saveClips { didSet { SleepSoundStore.saveClips = saveClips } }
     @Published private(set) var nights: [SleepSounds.Night] = SleepSoundStore.load()
     @Published var tracking = SleepSoundStore.tracking { didSet { SleepSoundStore.tracking = tracking } }
     @Published var autoListen = SleepSoundStore.autoListen { didSet { SleepSoundStore.autoListen = autoListen } }
@@ -438,6 +507,8 @@ final class SleepSoundsListener: ObservableObject {
         }
         let s = Int64(Date().timeIntervalSince1970 * 1000)
         let p = SleepSoundProcessor(startMs: s, tracking: tracking)
+        p.saveClips = SleepSoundStore.saveClips
+        saving = p.saveClips
         processor = p
         startMs = s
         guard startEngine() else { processor = nil; return }
@@ -508,12 +579,13 @@ final class SleepSoundsListener: ObservableObject {
         let own = SermonPlayer.shared.playing
         let state = UIDevice.current.batteryState
         let charging = state == .charging || state == .full || state == .unknown
-        let snapshot: SleepSounds.Night = p.queue.sync {
+        let (snapshot, saved): (SleepSounds.Night, Int) = p.queue.sync {
             p.ownAudioPlaying = own
             p.charging = charging
-            return p.detector.live()
+            return (p.detector.live(), p.clips.count)
         }
         live = snapshot
+        savedClips = saved
         if Int64(Date().timeIntervalSince1970 * 1000) - startMs >= Int64(SleepSounds.maxHours) * 3_600_000 { stop() }
     }
 
@@ -528,7 +600,9 @@ final class SleepSoundsListener: ObservableObject {
         engine = nil
         if let p = processor {
             let end = Int64(Date().timeIntervalSince1970 * 1000)
-            let night = p.queue.sync { p.detector.finish(endMs: end) }
+            var night = p.queue.sync { p.detector.finish(endMs: end) }
+            let clips = p.queue.sync { p.clips }.filter { night.countedCoughs || $0.kind != .COUGH }
+            if !clips.isEmpty { night.clips = Array(clips.suffix(SleepSounds.maxClips)) }
             if night.minutes >= SleepSounds.minMinutes {
                 nights = (nights + [night]).suffix(SleepSounds.maxNights).map { $0 }
                 SleepSoundStore.save(nights)
@@ -539,7 +613,20 @@ final class SleepSoundsListener: ObservableObject {
         if !SermonPlayer.shared.active { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
     }
 
-    func clear() { nights = []; SleepSoundStore.save([]) }
+    func clear() { nights = []; SleepSoundStore.save([]); SleepSoundStore.deleteAllClipFiles() }
+
+    /// Deletes one saved clip file and drops it from every kept night.
+    func deleteClip(_ c: SleepSounds.Clip) {
+        try? FileManager.default.removeItem(at: SleepSoundStore.clipURL(c))
+        nights = nights.map { n in var m = n; m.clips = n.clips?.filter { $0 != c }; return m }
+        SleepSoundStore.save(nights)
+    }
+    /// Deletes every saved clip file, keeping the nights' counts.
+    func clearClips() {
+        SleepSoundStore.deleteAllClipFiles()
+        nights = nights.map { n in var m = n; m.clips = nil; return m }
+        SleepSoundStore.save(nights)
+    }
 
     /// A sleep story just started: listen too if the person turned that on, the microphone is allowed and it's night
     /// (Android NightSession.onSleepStoryBegan).
@@ -603,6 +690,8 @@ struct SleepSoundsCard: View {
     @State private var paywall = false
     @State private var confirmClear = false
     @State private var showAll = false
+    @State private var confirmClips = false
+    @StateObject private var clipPlayer = ClipPlayback()
 
     private static let denied = "HolySteps needs the microphone to listen for sounds overnight. Allow it in Settings › HolySteps › Microphone."
 
@@ -612,12 +701,15 @@ struct SleepSoundsCard: View {
                 T("🎙️ Sleep sounds").font(.hs(15, .bold)).foregroundStyle(HS.text)
                 if listener.running {
                     let l = listener.live
-                    D(tr("Listening since") + " " + time(listener.startMs) + ". " + counts(l, about: false))
+                    D(tr("Listening since") + " " + time(listener.startMs) + ". " + counts(l, about: false)
+                      + (listener.saving && listener.savedClips > 0 ? " · \(listener.savedClips) " + tr("saved") : ""))
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
                     if let e = listener.error { T(e).font(.hs(12)).foregroundStyle(Color(hex: 0xFBBF24)) }
                     pill("I'm awake, stop listening") { listener.stop() }
                 } else {
-                    T("Put your phone on the nightstand, plugged in, and HolySteps logs the sounds you choose through the night, plus any loud noises. Nothing is recorded: sound is turned into times and loudness levels on your phone and never saved or sent.")
+                    D(tr("Put your phone on the nightstand, plugged in, and HolySteps logs the sounds you choose through the night, plus any loud noises.") + " " +
+                      tr(listener.saveClips ? "A few seconds of each cough or snore are saved on your phone so you can play them back. They never leave your phone."
+                         : "Nothing is recorded: sound is turned into times and loudness levels on your phone and never saved or sent."))
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
                     toggle("Count coughing", $listener.tracking.coughs)
                     toggle("Count snoring", $listener.tracking.snoring)
@@ -625,6 +717,7 @@ struct SleepSoundsCard: View {
                     toggle("Start with a sleep story at night", Binding(get: { listener.autoListen }, set: { on in
                         if on { askForAuto = true } else { listener.autoListen = false }
                     }))
+                    toggle("Save recordings I can play back", $listener.saveClips)
                     T("Wheezing — being calibrated against real recordings, not counted yet.").font(.hs(12)).foregroundStyle(HS.textMuted)
                     if !listener.tracking.coughs && !listener.tracking.snoring && !listener.tracking.talking {
                         T("With all three off, HolySteps only notes how loud the night was, loud noises, and when it went quiet.").font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -661,6 +754,7 @@ struct SleepSoundsCard: View {
                 .font(.hs(13)).foregroundStyle(HS.textSecondary)
             if !last.minuteLevels.isEmpty { loudnessLine(last) }
             if !last.log.isEmpty { eventLog(last) }
+            recordings(last)
             let notes = SleepSounds.notes(nights)
             if account.canUse(.wearableInsights) {
                 ForEach(notes.lines, id: \.self) { D("• " + $0).font(.hs(13)).foregroundStyle(HS.textSecondary) }
@@ -678,6 +772,38 @@ struct SleepSoundsCard: View {
             }.buttonStyle(.plain)
         }
         .padding(.top, 8)
+    }
+
+    /// Saved clips for the night, on this phone only: tap to hear, delete one or all (Android's Recordings list).
+    @ViewBuilder private func recordings(_ n: SleepSounds.Night) -> some View {
+        let clips = (n.clips ?? []).filter { FileManager.default.fileExists(atPath: SleepSoundStore.clipURL($0).path) }.sorted { $0.atMs < $1.atMs }
+        if !clips.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                D("🎧 " + tr("Recordings") + " · \(clips.count) (" + tr("on this phone only") + ")").font(.hs(13, .semibold)).foregroundStyle(HS.text)
+                T("Tap to hear exactly what was counted.").font(.hs(11)).foregroundStyle(HS.textMuted)
+                ForEach(clips, id: \.self) { c in
+                    HStack(spacing: 10) {
+                        Button { clipPlayer.toggle(c) } label: {
+                            D(clipPlayer.playing == c ? "⏹" : "▶").font(.system(size: 14)).foregroundStyle(HS.text)
+                                .frame(width: 34, height: 34).background(RoundedRectangle(cornerRadius: 10).fill(nightTint.opacity(0.22)))
+                        }.buttonStyle(.plain)
+                        D(tr(c.kind == .COUGH ? "Cough" : c.kind == .SNORE ? "Snore" : c.kind == .WHEEZE ? "Wheeze" : "Sound") + " · " + time(c.atMs))
+                            .font(.hs(13)).foregroundStyle(HS.textSecondary)
+                        Spacer()
+                        Button { if clipPlayer.playing == c { clipPlayer.stop() }; listener.deleteClip(c) } label: {
+                            Text("🗑").font(.system(size: 13)).padding(6)
+                        }.buttonStyle(.plain).accessibilityLabel(Text(tr("Delete")))
+                    }
+                }
+                Button {
+                    if confirmClips { clipPlayer.stop(); listener.clearClips(); confirmClips = false } else { confirmClips = true }
+                } label: {
+                    T(confirmClips ? "Tap again to delete all recordings" : "Delete all recordings")
+                        .font(.hs(11)).foregroundStyle(confirmClips ? Color(hex: 0xFCA5A5) : HS.textMuted).frame(minHeight: 32)
+                }.buttonStyle(.plain)
+            }
+            .padding(.top, 6)
+        }
     }
 
     /// The morning summary's list of what was heard: when, what, for how long, and how loud. Collapsed to 6 rows.
@@ -825,5 +951,29 @@ final class NightResume: ObservableObject {
         guard let a = armed else { return nil }
         armed = nil
         return a.id == id ? a.line : nil
+    }
+}
+
+/// Plays one saved clip at a time; tapping the one that's playing stops it.
+@MainActor
+final class ClipPlayback: NSObject, ObservableObject, AVAudioPlayerDelegate {
+    @Published private(set) var playing: SleepSounds.Clip?
+    private var player: AVAudioPlayer?
+
+    func toggle(_ c: SleepSounds.Clip) {
+        if playing == c { stop(); return }
+        stop()
+        if !SleepSoundsListener.shared.running && !SermonPlayer.shared.active {
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+            try? AVAudioSession.sharedInstance().setActive(true)
+        }
+        guard let p = try? AVAudioPlayer(contentsOf: SleepSoundStore.clipURL(c)) else { return }
+        p.delegate = self
+        p.play()
+        player = p; playing = c
+    }
+    func stop() { player?.stop(); player = nil; playing = nil }
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        Task { @MainActor in self.player = nil; self.playing = nil }
     }
 }
