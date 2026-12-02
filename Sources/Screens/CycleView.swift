@@ -689,9 +689,14 @@ struct MensWellnessView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         ScreenPhoto(name: ScreenPhoto.daily("screen_wellness_men")).id("top")
                         // The same layout as the Women tab (and Android's Men tab): photo, title, five sub tabs.
-                        VStack(alignment: .leading, spacing: 0) {
-                            T("Men").font(.hs(28)).foregroundStyle(HS.text)
-                            ItalicAccent(text: "your rhythm & strength", size: 19)
+                        ZStack(alignment: .topTrailing) {
+                            VStack(alignment: .leading, spacing: 0) {
+                                T("Men").font(.hs(28)).foregroundStyle(HS.text)
+                                ItalicAccent(text: "your rhythm & strength", size: 19)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            // Same search button as Home: opens the app-wide feature search.
+                            HeaderSearchButton()
                         }
                         .padding(.top, 40).padding(.horizontal, 20).padding(.bottom, 12)
                         SubTabs(tabs: ["Today", "Plan", "Insights", "Mental Health", "More"], selected: $tab)
@@ -710,7 +715,6 @@ struct MensWellnessView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
-            .overlay(alignment: .topTrailing) { TabSearchButton() }
             .sheet(isPresented: $paywall) { PlansView(feature: .mensHealth) }
             .onAppear { if energy == 0, let c = checkIns.today { energy = min(5, max(1, c.energy - 1)) } }
         }
@@ -718,25 +722,30 @@ struct MensWellnessView: View {
 
     /// Everything else, one tap each (the Women tab's More). Men's Mental Health and the mood check have their own tab.
     @ViewBuilder private var moreTab: some View {
-        Spacer().frame(height: 4)
-                        MensTabSectionHeader(emoji: "📋", title: "Track your body", subtitle: "Water, numbers, habits, medicines and check-ups")
-                        // Android's "Track your body", one screen each.
-                        CoverCard(emoji: "💧", title: "Food & water", subtitle: "Water, protein and real food", tint: 0x8B5CF6) { BodyBasicsView(part: .food).environmentObject(store) }
-                            .padding(.horizontal, 20).padding(.top, 16)
-                        CoverCard(emoji: "🏋️", title: "Strength log", subtitle: "Sets, reps and your next target", tint: 0x8B5CF6) { StrengthLogView() }
-                            .padding(.horizontal, 20).padding(.top, 12)
-                        CoverCard(emoji: "🛡️", title: "Checkups & self-checks", subtitle: "What's due for your age, vaccines and monthly self-checks", tint: 0x8B5CF6) { CheckupsView(women: false) }
-                            .padding(.horizontal, 20).padding(.top, 12)
-                        CoverCard(emoji: "📋", title: "Know your numbers", subtitle: "Blood pressure, weight and check-ups", tint: 0x8B5CF6) { BodyBasicsView(part: .numbers).environmentObject(store) }
-                            .padding(.horizontal, 20).padding(.top, 12)
-                        CoverCard(emoji: "🍷", title: "Habits", subtitle: "Drinks, caffeine, screens and smoking", tint: 0x8B5CF6) { BodyBasicsView(part: .habits).environmentObject(store) }
-                            .padding(.horizontal, 20).padding(.top, 12)
+        Spacer().frame(height: 16)
+        // Android's Men › More: "Track your body", then "Mind and family" (Men's Mental Health has its own tab).
+        ToolSection(title: "Track your body", items: [
+            ToolItem(symbol: "fork.knife", color: Color(hex: 0x56B892), title: "Food & water", sub: "Water, protein and real food, in a few taps",
+                     destination: AnyView(BodyBasicsView(part: .food).environmentObject(store))),
+            ToolItem(symbol: "dumbbell", color: Color(hex: 0xF59E0B), title: "Strength log", sub: "Sets, reps, weight and your bests", destination: AnyView(StrengthLogView())),
+            ToolItem(symbol: "checkmark.shield", color: Color(hex: 0x34D399), title: "Checkups & self-checks", sub: "What's due for your age, vaccines, warning signs",
+                     destination: AnyView(CheckupsView(women: false))),
+            ToolItem(symbol: "heart.fill", color: HS.cycle, title: "Blood pressure", sub: "Log, trends, reminders and warning signs", destination: AnyView(BloodPressureView())),
+            ToolItem(symbol: "waveform.path.ecg", color: Color(hex: 0xE57A9E), title: "Know your numbers", sub: "Blood pressure, cholesterol, weight and check-ups",
+                     destination: AnyView(BodyBasicsView(part: .numbers).environmentObject(store))),
+            ToolItem(symbol: "checklist", color: HS.faith, title: "Habits", sub: "Drinks, caffeine, screens and smoking", destination: AnyView(BodyBasicsView(part: .habits).environmentObject(store))),
+        ])
+        Spacer().frame(height: 14)
+        ToolSection(title: "Mind and family", items: [
+            ToolItem(symbol: "heart", color: Color(hex: 0xF472B6), title: "Support her cycle", sub: "Your partner's phase and how to love her well this week",
+                     destination: AnyView(SupportHerCycleView())),
+            ToolItem(symbol: "brain.head.profile", color: Color(hex: 0xA78BFA), title: "Mind tracks", sub: "Work pressure, anger, becoming a dad, purpose",
+                     destination: AnyView(MindTracksView().environmentObject(store))),
+            ToolItem(symbol: "chart.xyaxis.line", color: Color(hex: 0x38BDF8), title: "About you", sub: "What all of it says about you",
+                     destination: AnyView(AboutYouView().environmentObject(store))),
+        ])
                         CoverCard(emoji: "💊", title: "Medicines & supplements", subtitle: "Private reminders for pills and vitamins", tint: 0x8B5CF6) { HealthHelperView().environmentObject(store) }
-                            .padding(.horizontal, 20).padding(.top, 12)
-                        CoverCard(emoji: "🧭", title: "Mind tracks", subtitle: "Seven short days on work pressure, anger, purpose and more", tint: 0xA78BFA) { MindTracksView().environmentObject(store) }
-                            .padding(.horizontal, 20).padding(.top, 12)
-                        CoverCard(emoji: "📊", title: "About you", subtitle: "What all of it says about you", tint: 0x38BDF8) { AboutYouView().environmentObject(store) }
-                            .padding(.horizontal, 20).padding(.top, 12)
+                            .padding(.horizontal, 20).padding(.top, 16)
 
                         // ── HEALTH SCREENINGS ──────────────────────────────
                         MensTabSectionHeader(emoji: "🩺", title: "Health Screenings", subtitle: "Most men skip these. Your age-based checklist.")
@@ -796,8 +805,6 @@ struct MensWellnessView: View {
                         }
         MensTabSectionHeader(emoji: "💞", title: "Partner & family", subtitle: "Love her well, and know what to watch for")
             .padding(.top, 24)
-        CoverCard(emoji: "💞", title: "Support her cycle", subtitle: "Your partner's phase and how to love her well this week", tint: 0xF472B6) { SupportHerCycleView() }
-            .padding(.horizontal, 20).padding(.top, 8)
         CoverCard(emoji: "💌", title: "Partner coaching", subtitle: "Enter her code to get her daily tip on how to support her", tint: 0xF472B6) { PartnerCoachingView().environmentObject(store) }
             .padding(.horizontal, 20).padding(.top, 8)
     }
@@ -881,6 +888,8 @@ struct MensWellnessView: View {
             .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, 20)
+        AboutYouCard().padding(.horizontal, 20).padding(.top, 12)
+        HeadacheEntryCard().padding(.horizontal, 20).padding(.top, 12)
 
         SectionHeader(title: "How do you feel today?").padding(.top, 8)
         let selected = cycle.today
@@ -904,6 +913,10 @@ struct MensWellnessView: View {
             }
         }
         .padding(.horizontal, 20).padding(.top, 8)
+        // Picked "Headache": one tap to log it properly, so it joins the headache diary and its patterns.
+        if selected.contains(where: { $0.contains("Headache") }) && !Headache.entries.contains(where: { $0.date == AppStore.dayKey() }) {
+            HeadacheCheckInRow().padding(.horizontal, 20).padding(.top, 8)
+        }
         let tips = Self.symptoms.filter { selected.contains($0) }.compactMap { s in Self.care(s).map { (s, $0) } }
         if !tips.isEmpty {
             GlassCard(glow: color) {
@@ -983,20 +996,39 @@ struct MensWellnessView: View {
     @ViewBuilder private func insights(_ color: Color) -> some View {
         Spacer().frame(height: 8)
         SectionHeader(title: "This week")
+        // Android's Men › Insights: a word for today, the body today, readiness, the quick log, then the numbers.
+        VStack(spacing: 10) {
+            ComfortCard(word: ComfortWords.word(ComfortWords.forMen(MensPhase.today())))
+            BodyTodayCard()
+        }
+        .padding(.horizontal, 20)
+        ReadinessCard().padding(.horizontal, 20).padding(.top, 12)
+        QuickLogCard().padding(.horizontal, 20).padding(.top, 12)
         VStack(spacing: 12) {
             CoverCard(emoji: "📅", title: "Your week", subtitle: "Steps, sleep, check-ins and workouts at a glance", tint: 0x38BDF8) { WeeklyRecapView().environmentObject(store) }
             CoverCard(emoji: "📈", title: "Life & health trends", subtitle: "Mood, energy, sleep and steps over time", tint: 0x8B5CF6) { TrendsView().environmentObject(store) }
-            CoverCard(emoji: "📊", title: "About you", subtitle: "What all of it says about you", tint: 0x38BDF8) { AboutYouView().environmentObject(store) }
-            CoverCard(emoji: "🤕", title: "Headache diary", subtitle: "Log headaches and see what goes with yours") { HeadacheView() }
             BodyEnergyEntryCard()
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 20).padding(.top, 12)
         SectionHeader(title: "Your numbers").padding(.top, 8)
         HStack(spacing: 12) {
             stat("👟", "Steps", steps.today.formatted(), color)
-            stat("🙏", "Prayer streak", "\(store.prayerStreak)d", color)
+            stat("⚡", "Walk streak", "\(walkStreak)d", color)
+            stat("🏆", "Points", Points.total.formatted(), color)
         }
         .padding(.horizontal, 20)
+    }
+
+    /// Days in a row at the step goal (today counts once it's reached).
+    private var walkStreak: Int {
+        let goal = max(1, UserDefaults.standard.object(forKey: "stepGoal") as? Int ?? 8000)
+        var n = 0
+        for offset in 0..<7 {
+            guard let d = Calendar.current.date(byAdding: .day, value: -offset, to: Date()) else { break }
+            let s = offset == 0 ? steps.today : (steps.stepsByDay[AppStore.dayKey(d)] ?? 0)
+            if s >= goal { n += 1 } else if offset > 0 { break }
+        }
+        return n
     }
 
     private func stat(_ emoji: String, _ label: String, _ value: String, _ color: Color) -> some View {
