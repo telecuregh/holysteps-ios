@@ -141,6 +141,24 @@ final class CycleLog: ObservableObject {
                          "🌙 Poor sleep", "✨ Energetic", "😊 Happy", "💗 High libido"]
     static let flows = ["Spotting", "Light", "Medium", "Heavy"]
 
+    /// Android's MORE_SYMPTOMS: extra symptoms grouped by kind, behind a "More symptoms" expand toggle
+    /// (CycleScreen.kt). With the common list above, 70+ symptoms in all.
+    static let more: [(String, [String])] = [
+        ("Pain", ["🦵 Leg aches", "🤕 Migraine", "💢 Joint pain", "🫄 Lower belly pain", "🦴 Hip pain", "🌡️ Ovulation pain"]),
+        ("Mood", ["😐 Mood swings", "😠 Angry", "🥹 Sensitive", "😶 Numb", "😌 Calm", "🤩 Confident", "😟 Worried", "😔 Lonely"]),
+        ("Mind", ["🌫️ Brain fog", "🎯 Focused", "🌀 Can't concentrate", "💭 Forgetful", "🧠 Creative"]),
+        ("Body", ["🌡️ Hot flashes", "🥶 Chills", "💦 Night sweats", "🫀 Racing heart", "😵‍💫 Dizzy", "💧 Water retention", "⚖️ Weight up", "🦶 Swollen feet", "👐 Swollen hands"]),
+        ("Skin & hair", ["🧴 Dry skin", "✨ Glowing skin", "🌋 Breakout", "🔴 Redness", "💇 Oily hair", "🪮 Hair shedding"]),
+        ("Digestion", ["🚽 Constipation", "💩 Diarrhea", "🔥 Heartburn", "🫃 Gas", "🍽️ Big appetite", "🙅 No appetite", "🧂 Salt cravings", "🍬 Sweet cravings"]),
+        ("Sleep & energy", ["😪 Trouble falling asleep", "🌜 Woke up at night", "😴 Slept well", "🔋 Low energy", "⚡ High energy", "🥱 Sleepy all day"]),
+        ("Discharge & sex", ["💧 Light spotting", "🩸 Heavy flow", "🧊 Clots", "🤍 Discharge", "💔 Low libido", "💞 Felt close"]),
+        ("Breasts", ["🌸 Breast swelling", "⚡ Breast pain", "💗 Sensitive nipples"]),
+        ("Other", ["🤧 Cold or flu", "😷 Sore throat", "🤒 Fever", "🏃 Worked out", "🍷 Had alcohol", "✈️ Travel", "💊 Took pain relief"]),
+    ]
+    /// Extra, opt-in chips for people tracking PCOS or endometriosis (Profile → Health Profile). Self-reported only.
+    static let pcosSymptoms = ["💇 Hair thinning", "🌾 Extra hair growth", "⚖️ Weight shift", "🍬 Sugar cravings", "🔵 Skipped cycle", "💧 Oily skin/cystic acne"]
+    static let endoSymptoms = ["🔥 Pelvic pain (non-period)", "💥 Pain during intimacy", "🚽 Pain with bowel movements", "🩸 Heavy clotting", "🦵 Pain down the leg", "🤢 Period-time GI upset"]
+
     /// Android's symptomRelief: a short, safe care tip for the common symptoms.
     static func relief(_ s: String) -> String? {
         let tips: [(String, String)] = [

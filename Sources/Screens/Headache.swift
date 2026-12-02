@@ -221,6 +221,33 @@ private struct HeadacheSheet: View {
     }
 }
 
+/// A line under the daily symptom log: log today's headache or migraine without leaving the Cycle tab
+/// (Android's HeadacheCheckInRow, HeadacheScreens.kt).
+struct HeadacheCheckInRow: View {
+    @State private var refresh = 0
+    @State private var editing: Headache.Entry?
+    var body: some View {
+        let today = Headache.entries.first { $0.date == AppStore.dayKey() }
+        Button { editing = today ?? Headache.Entry(date: AppStore.dayKey()) } label: {
+            HStack(spacing: 10) {
+                D("🧠").font(.system(size: 18))
+                D(today.map { "\(tr($0.migraine ? "Migraine" : "Headache")) \(tr("today")) · \($0.pain)/10 · \(tr("tap to edit"))" }
+                    ?? tr("Headache or migraine today? Log it"))
+                    .font(.hs(14)).foregroundStyle(HS.text).frame(maxWidth: .infinity, alignment: .leading)
+                D("›").font(.hs(18)).foregroundStyle(HS.textMuted)
+            }
+            .padding(12)
+            .background(RoundedRectangle(cornerRadius: 14).fill(HS.readable(0xF43F5E).opacity(0.10)))
+            .contentShape(RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
+        .id(refresh)
+        .sheet(item: Binding(get: { editing.map { IdentifiedHeadache(e: $0) } }, set: { editing = $0?.e })) { h in
+            HeadacheSheet(entry: h.e) { Headache.save($0); refresh += 1 } onDelete: { d in Headache.entries = Headache.entries.filter { $0.date != d }; refresh += 1 }
+        }
+    }
+}
+
 /// A card that opens a screen full-screen with its own navigation (used where the tab has no navigation stack).
 struct CoverCard<Dest: View>: View {
     let emoji: String

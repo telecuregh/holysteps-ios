@@ -26,6 +26,7 @@ struct WomensCycleView: View {
     @State private var showPrivacyMore = false
     @ObservedObject private var eng = EngagementStore.shared
     @State private var showAllTools = false
+    @State private var showMoreSymptoms = false
 
     // Progressive disclosure: cards appear as the user engages. Existing history counts,
     // a symptom-focused goal shows Severity at once, and every hidden card stays one tap away.
@@ -179,21 +180,43 @@ struct WomensCycleView: View {
         let selected = log.today
         T(selected.isEmpty ? "Tap everything that applies — first log of the day earns +5 pts" : "✓ \(selected.count) logged for today · saved to your history")
             .font(.hs(12)).foregroundStyle(selected.isEmpty ? HS.textMuted : HS.body).padding(.horizontal, 20)
-        VStack(spacing: 0) {
-            ForEach(0..<(CycleLog.common.count / 2), id: \.self) { row in
-                HStack(spacing: 10) {
-                    ForEach(CycleLog.common[(row * 2)...(row * 2 + 1)], id: \.self) { s in
-                        let on = selected.contains(s)
-                        Button { log.toggle(s) } label: {
-                            D((on ? "✓ " : "") + tr(s)).font(.hs(12)).foregroundStyle(on ? HS.text : HS.textSecondary)
-                                .frame(maxWidth: .infinity).padding(.vertical, 11).padding(.horizontal, 10)
-                                .background(RoundedRectangle(cornerRadius: 10).fill(on ? HS.goldButton.opacity(0.22) : HS.cardFill))
-                                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(on ? Color(hex: 0xD9B49F) : Color(hex: 0xD9B49F).opacity(0.22), lineWidth: 1))
-                        }
-                        .buttonStyle(.plain)
-                    }
+        VStack(alignment: .leading, spacing: 0) {
+            chipRows(CycleLog.common, selected: selected)
+            // Picked "Headache" or "Migraine": one tap to log it properly, so it joins the headache diary and its patterns.
+            if selected.contains(where: { $0.contains("Headache") || $0.contains("Migraine") }) && !Headache.entries.contains(where: { $0.date == AppStore.dayKey() }) {
+                HeadacheCheckInRow().padding(.top, 8)
+            }
+            let moreCount = CycleLog.more.reduce(0) { $0 + $1.1.count }
+            Button { showMoreSymptoms.toggle() } label: {
+                D(showMoreSymptoms ? tr("Fewer symptoms") + " ▴" : tr("More symptoms") + " (\(moreCount)) ▾")
+                    .font(.hs(13, .semibold)).foregroundStyle(HS.readable(0x9D7FEA))
+            }
+            .buttonStyle(.plain).padding(.vertical, 8)
+            if showMoreSymptoms {
+                ForEach(CycleLog.more, id: \.0) { kind, list in
+                    T(kind).font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).padding(.top, 6).padding(.bottom, 2)
+                    chipRows(list, selected: selected)
                 }
-                .padding(.vertical, 4)
+            }
+            let conditions = HealthProfile.conditions
+            if conditions.contains("PCOS") {
+                T("🔄 PCOS-related").font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).padding(.top, 10).padding(.bottom, 2)
+                chipRows(CycleLog.pcosSymptoms, selected: selected)
+            }
+            if conditions.contains("ENDOMETRIOSIS") {
+                T("🎗️ Endometriosis-related").font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).padding(.top, 10).padding(.bottom, 2)
+                chipRows(CycleLog.endoSymptoms, selected: selected)
+            }
+            ForEach(HealthProfile.all.filter { conditions.contains($0.id) && HealthProfile.symptoms[$0.id] != nil }) { c in
+                D(c.emoji + " " + tr(c.label)).font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).padding(.top, 10).padding(.bottom, 2)
+                chipRows(HealthProfile.symptoms[c.id] ?? [], selected: selected)
+            }
+            if conditions.isEmpty {
+                Button { TabRouter.shared.open(tab: 4) } label: {
+                    T("Living with PCOS, endometriosis, PMDD, thyroid or another condition? Personalize your tracker in Profile → Health Profile.")
+                        .font(.hs(11)).foregroundStyle(HS.textMuted).multilineTextAlignment(.leading)
+                }
+                .buttonStyle(.plain).padding(.top, 10)
             }
         }
         .padding(.horizontal, 20).padding(.top, 8)
@@ -260,6 +283,28 @@ struct WomensCycleView: View {
             .padding(.horizontal, 20)
             if r.phase == nil {
                 T("Log your last period and this plan follows your cycle.").font(.hs(12)).foregroundStyle(HS.textMuted).padding(.horizontal, 20).padding(.top, 8)
+            }
+        }
+    }
+
+    /// Shared two-per-row tappable symptom chip grid (Android's SymptomChipRows), used for the general list,
+    /// the "More symptoms" categories, and the opt-in condition-specific extras.
+    @ViewBuilder private func chipRows(_ symptoms: [String], selected: Set<String>) -> some View {
+        VStack(spacing: 0) {
+            ForEach(0..<((symptoms.count + 1) / 2), id: \.self) { row in
+                HStack(spacing: 10) {
+                    ForEach(Array(symptoms[(row * 2)..<min(row * 2 + 2, symptoms.count)]), id: \.self) { s in
+                        let on = selected.contains(s)
+                        Button { log.toggle(s) } label: {
+                            D((on ? "✓ " : "") + tr(s)).font(.hs(12)).foregroundStyle(on ? HS.text : HS.textSecondary)
+                                .frame(maxWidth: .infinity).padding(.vertical, 11).padding(.horizontal, 10)
+                                .background(RoundedRectangle(cornerRadius: 10).fill(on ? HS.goldButton.opacity(0.22) : HS.cardFill))
+                                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(on ? Color(hex: 0xD9B49F) : Color(hex: 0xD9B49F).opacity(0.22), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.vertical, 4)
             }
         }
     }
