@@ -45,6 +45,7 @@ struct ProfileView: View {
                             link("trophy", "Rewards & Achievements", tr("\(Points.total.formatted()) pts"), 0xF59E0B) { RewardsView() }
                         }
                         group("Account") {
+                            link("person.badge.key", "Username & password", Account.status.username.map { "@\($0)" } ?? tr("Not set up"), 0xD8B27A) { AccountScreen() }
                             item("globe", "Language", i18n.choice == .system ? tr(i18n.choice.label) : i18n.choice.label, 0x8B5CF6) { sheet = .language }
                         }
                         }

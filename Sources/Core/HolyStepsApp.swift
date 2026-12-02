@@ -38,6 +38,7 @@ struct HolyStepsApp: App {
                 .environmentObject(appearance)
                 .preferredColorScheme(appearance.mode.isLight ? .light : .dark)
                 .task { await AccountStore.shared.start(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store) }
+                .task { await Account.sync() }
                 .task { StoreKitManager.shared.start() }
                 .task { await updates.run() }
                 .task { SecurityLog.opened(); await VoicePace.sync(); await PlanOverrides.sync(); FeatureUse.shared.appForeground() }

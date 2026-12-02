@@ -1,0 +1,393 @@
+import Foundation
+import CryptoKit
+import CommonCrypto
+
+/// A HolySteps account: a username and password that bring everything — and your subscription — back on a new
+/// iPhone, while HolySteps still can't read any of it. Mirrors Android's AccountRules/Account (data/Account.kt):
+/// a zero-knowledge login, the same idea Bitwarden, 1Password and Proton use.
+///
+///  - The person picks a username and password. No email, phone number or name.
+///  - On the phone the password goes through PBKDF2-SHA256 (600,000 rounds, OWASP 2023) with the username as salt
+///    and splits into two keys. One becomes the Firebase sign-in password ("hs1.…"), so Google and HolySteps only
+///    ever see a value that can't be turned back into the password. The other seals the person's recovery code —
+///    the same code this app's existing encrypted Backup (Backup.swift) already uses.
+///  - The sealed recovery code is kept on our server for the signed-in owner (GET/PUT /account/key). A new iPhone
+///    signs in, opens it with the password, and restores the encrypted backup through the existing Backup.restore.
+///    We never hold anything that opens the data.
+///  - Forgot password: the recovery code proves who you are and sets a new password; nothing readable changes hands.
+///
+/// HolySteps' server already speaks this exact protocol for Android, so an account created here (or on Android)
+/// resolves to the same Firebase user and the same /account/key record from either platform — only the *contents*
+/// of a device's own backup stay platform-specific (see Backup.swift's own note on that).
+enum AccountRules {
+    static let emailDomain = "id.holysteps.org"
+    static let iterations = 600_000
+    static let passwordMin = 10
+    static let passwordMax = 128
+
+    private static let usernamePattern = try! NSRegularExpression(pattern: "^[a-z0-9](?:[a-z0-9._-]{1,22})[a-z0-9]$")
+    private static let reserved: Set<String> = [
+        "admin", "administrator", "holysteps", "support", "help", "root", "system", "official",
+        "moderator", "staff", "team", "security", "billing", "privacy", "null", "undefined", "anonymous",
+    ]
+    // The most common passwords in breach lists that are 10 characters or longer.
+    private static let common: Set<String> = [
+        "1234567890", "0987654321", "qwertyuiop", "password12", "password123", "password1234",
+        "1q2w3e4r5t", "1qaz2wsx3edc", "qwerty1234", "qwerty12345", "iloveyou12", "iloveyou123", "abcdefghij", "abc1234567",
+        "1111111111", "0000000000", "1234512345", "princess12", "sunshine12", "football12", "jesuslovesme", "jesusislord",
+        "blessed123", "godisgood1", "godisgood123", "faithfulgod", "holysteps1", "holysteps123", "letmein123", "welcome123",
+    ]
+
+    static func normalizeUsername(_ input: String) -> String { input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+
+    /// Nil when the username is fine, otherwise what to fix.
+    static func usernameProblem(_ input: String) -> String? {
+        let u = normalizeUsername(input)
+        if u.count < 3 { return "Use at least 3 characters." }
+        if u.count > 24 { return "Use 24 characters or fewer." }
+        let range = NSRange(u.startIndex..<u.endIndex, in: u)
+        if usernamePattern.firstMatch(in: u, range: range) == nil {
+            return "Use letters, numbers, dots, dashes or underscores, starting and ending with a letter or number."
+        }
+        if reserved.contains(u) { return "That username isn't available." }
+        return nil
+    }
+
+    /// Nil when the password is fine. Length over composition rules, as NIST SP 800-63B recommends.
+    static func passwordProblem(_ password: String, _ username: String) -> String? {
+        let lower = password.lowercased()
+        let u = normalizeUsername(username)
+        if password.count < passwordMin { return "Use at least 10 characters. A short phrase is easiest to remember." }
+        if password.count > passwordMax { return "Use 128 characters or fewer." }
+        if Set(password).count < 4 { return "Use a mix of different characters." }
+        if common.contains(lower) { return "That password is too common. Try a short phrase only you would know." }
+        if u.count >= 3 && lower.contains(u) { return "Don't include your username in your password." }
+        return nil
+    }
+
+    /// 0 to 4, for the strength bar.
+    static func strength(_ password: String) -> Int {
+        guard !password.isEmpty else { return 0 }
+        var classes = 0
+        if password.range(of: "[a-z]", options: .regularExpression) != nil { classes += 1 }
+        if password.range(of: "[A-Z]", options: .regularExpression) != nil { classes += 1 }
+        if password.range(of: "[0-9]", options: .regularExpression) != nil { classes += 1 }
+        if password.range(of: "[^A-Za-z0-9]", options: .regularExpression) != nil { classes += 1 }
+        var score = password.count >= 20 ? 4 : password.count >= 14 ? 3 : password.count >= passwordMin ? 2 : password.count >= 6 ? 1 : 0
+        if classes >= 3 { score += 1 }
+        return min(max(score, 0), 4)
+    }
+
+    static func email(_ username: String) -> String { "\(normalizeUsername(username))@\(emailDomain)" }
+
+    struct Derived { let signInPassword: String; let wrapKey: SymmetricKey }
+
+    /// Slow on purpose (about a second): call this off the main thread (see Task.detached at every call site below).
+    static func derive(username: String, password: String, iterations: Int = AccountRules.iterations) -> Derived {
+        var master = [UInt8](repeating: 0, count: 64)
+        let salt = Array("HolySteps account v1|\(normalizeUsername(username))".utf8)
+        _ = CCKeyDerivationPBKDF(CCPBKDFAlgorithm(kCCPBKDF2), password, password.utf8.count, salt, salt.count,
+                                 CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256), UInt32(iterations), &master, 64)
+        let authKey = SymmetricKey(data: Data(master[0..<32]))
+        let wrapSeed = SymmetricKey(data: Data(master[32..<64]))
+        let auth = HMAC<SHA256>.authenticationCode(for: Data("holysteps-account-signin".utf8), using: authKey)
+        let wrap = HMAC<SHA256>.authenticationCode(for: Data("holysteps-account-wrap".utf8), using: wrapSeed)
+        let b64 = Data(auth).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+        for i in master.indices { master[i] = 0 }
+        return Derived(signInPassword: "hs1.\(b64)", wrapKey: SymmetricKey(data: Data(wrap)))
+    }
+
+    private static func context(_ username: String) -> String { "holysteps-account-v1:\(normalizeUsername(username))" }
+
+    static func sealCode(wrapKey: SymmetricKey, username: String, recoveryCode: String) -> Data? {
+        Backup.seal(wrapKey, Data(recoveryCode.utf8), context: context(username))
+    }
+    static func openCode(wrapKey: SymmetricKey, username: String, sealed: Data) -> String? {
+        guard let plain = Backup.open(wrapKey, sealed, context: context(username)), let s = String(data: plain, encoding: .utf8) else { return nil }
+        return Backup.normalize(s)
+    }
+
+    /// What proves the recovery code to the server for a password reset (the server keeps only its SHA-256).
+    static func resetProof(_ recoveryCode: String) -> String {
+        hex(Data(HMAC<SHA256>.authenticationCode(for: Data("holysteps-account-reset".utf8), using: Backup.keys(recoveryCode).key)))
+    }
+    static func codeFingerprint(_ recoveryCode: String) -> String {
+        hex(Data(SHA256.hash(data: Data("holysteps-code|\(recoveryCode)".utf8))))
+    }
+    private static func hex(_ d: Data) -> String { d.map { String(format: "%02x", $0) }.joined() }
+}
+
+/// The account on this phone, built on AccountStore's existing anonymous identity (so plans, groups and consents
+/// stay when it becomes a real account) and the existing encrypted Backup. Mirrors Android's `object Account`
+/// (data/Account.kt) — see AccountRules's doc comment above for the protocol both platforms share.
+///
+/// One intentional difference: signing out does NOT erase this phone's data the way Android's does. HolySteps
+/// already has a separate, explicit "Erase all my data on this phone" control in Profile, and making a destructive
+/// wipe a side effect of "sign out" felt like the wrong default to risk here. Signing out only forgets the
+/// username/password link on this phone; the phone keeps its own identity and keeps backing up. Signing back in
+/// with the same username and password picks the account back up, same as Android.
+@MainActor
+enum Account {
+    struct Status {
+        var username: String?
+        var signedIn: Bool
+        /// The recovery code changed since it was last sealed and uploaded (backup turned off/on, or a different
+        /// backup restored): the account needs its password once more to re-seal the new one (reseal(password:)).
+        var needsReseal: Bool
+        var sessionEnded: Bool { username != nil && !signedIn }
+    }
+
+    enum SignInOutcome {
+        case ready
+        /// We attempted to bring back the account's existing backup (Backup.restore); nil means it worked.
+        case restored(error: String?)
+        /// The account has no backup yet: this phone's own data becomes it (adoptThisPhone(code:)).
+        case noBackupYet(code: String)
+        /// The saved key couldn't be opened with this password (an upload that never reached the server from
+        /// another phone): the recovery code finishes signing in and re-seals it (finishWithRecoveryCode).
+        case needsRecoveryCode
+        case failed(String)
+    }
+
+    private static let userKey = "usernameAccountName"
+    private static let uidKey = "usernameAccountUid"
+    private static let codeFpKey = "usernameAccountCodeFp"
+    private static let pendingKey = "usernameAccountPending"   // Keychain: a sealed-key upload that hasn't reached the server yet
+
+    static var username: String? { UserDefaults.standard.string(forKey: userKey) }
+
+    static var status: Status {
+        let user = username
+        let ownerUid = UserDefaults.standard.string(forKey: uidKey)
+        let signedIn = user != nil && ownerUid != nil && AccountStore.shared.uid == ownerUid
+        let fp = UserDefaults.standard.string(forKey: codeFpKey)
+        let code = Backup.code
+        return Status(username: user, signedIn: signedIn,
+                      needsReseal: signedIn && fp != nil && (code == nil || AccountRules.codeFingerprint(code!) != fp))
+    }
+
+    static let offline = "You're offline. Everything on this phone still works; connect to the internet to do this."
+    static let wrong = "That username or password isn't right."
+    static let badCode = "That isn't a complete recovery code. It has 24 letters and numbers."
+
+    // MARK: Create
+
+    /// [newCode] is used only if backup isn't on yet (the screen shows it first so it can be written down).
+    static func create(usernameInput: String, password: String, newCode: String?) async -> String? {
+        let username = AccountRules.normalizeUsername(usernameInput)
+        if let p = AccountRules.usernameProblem(username) { return p }
+        if let p = AccountRules.passwordProblem(password, username) { return p }
+        // Backup first: the account is how a new phone finds it.
+        let code: String
+        if let existing = Backup.code {
+            code = existing
+        } else {
+            guard let c = newCode.flatMap(Backup.normalize) else { return "Turn on backup first." }
+            Backup.code = c
+            guard await Backup.backUpNow() else { return UserDefaults.standard.string(forKey: "lastBackupError") ?? "Backup failed. Try again." }
+            code = c
+        }
+        let d = await Task.detached(priority: .userInitiated) { AccountRules.derive(username: username, password: password) }.value
+        guard let idToken = await AccountStore.shared.token() else { return offline }
+        guard let url = AccountStore.shared.endpoint("https://identitytoolkit.googleapis.com/v1/accounts:update") else {
+            return "This build isn't connected to HolySteps accounts."
+        }
+        let body: [String: Any] = ["idToken": idToken, "email": AccountRules.email(username), "password": d.signInPassword, "returnSecureToken": true]
+        guard let (data, resp) = try? await URLSession.shared.data(for: AccountStore.shared.request(url, json: body)) else { return offline }
+        let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        guard status == 200, let newIdToken = obj?["idToken"] as? String, let refresh = obj?["refreshToken"] as? String, let localId = obj?["localId"] as? String else {
+            let msg = (obj?["error"] as? [String: Any])?["message"] as? String ?? ""
+            return msg == "EMAIL_EXISTS" ? "That username is taken. Try another." : "Something went wrong. Try again."
+        }
+        AccountStore.shared.adoptIdentity(uid: localId, idToken: newIdToken, refreshToken: refresh, expiresIn: obj?["expiresIn"] as? String)
+        remember(username: username, uid: localId, code: code, wrapKey: d.wrapKey)
+        await uploadPendingKey()
+        await AccountStore.shared.refreshAccount()
+        return nil
+    }
+
+    // MARK: Sign in
+
+    static func signIn(usernameInput: String, password: String) async -> SignInOutcome {
+        let username = AccountRules.normalizeUsername(usernameInput)
+        guard AccountRules.usernameProblem(username) == nil, !password.isEmpty else { return .failed(wrong) }
+        let d = await Task.detached(priority: .userInitiated) { AccountRules.derive(username: username, password: password) }.value
+        switch await signInWithToolkit(email: AccountRules.email(username), signInPassword: d.signInPassword) {
+        case .failed(let m): return .failed(m)
+        case .success(let uid): return await afterSignedIn(username: username, uid: uid, d: d)
+        }
+    }
+
+    /// The saved key couldn't be opened (an old key, or none yet): the recovery code finishes signing in and re-seals it.
+    static func finishWithRecoveryCode(usernameInput: String, password: String, codeInput: String) async -> SignInOutcome {
+        let username = AccountRules.normalizeUsername(usernameInput)
+        guard let code = Backup.normalize(codeInput) else { return .failed(badCode) }
+        guard let uid = AccountStore.shared.uid else { return .failed("Sign in again first.") }
+        let d = await Task.detached(priority: .userInitiated) { AccountRules.derive(username: username, password: password) }.value
+        // Is it really this account's code? Its backup answers to it (or the account has none yet).
+        let err = await Backup.restore(code)
+        if let err, !err.hasPrefix("No backup found") { return .failed(err) }
+        remember(username: username, uid: uid, code: code, wrapKey: d.wrapKey)
+        await uploadPendingKey()
+        await AccountStore.shared.refreshAccount()
+        return err == nil ? .restored(error: nil) : .noBackupYet(code: code)
+    }
+
+    /// Keeps this phone's data and makes it the account's backup (the account had none).
+    @discardableResult
+    static func adoptThisPhone(code: String) async -> Bool {
+        Backup.code = code
+        return await Backup.backUpNow()
+    }
+
+    private static func afterSignedIn(username: String, uid: String, d: AccountRules.Derived) async -> SignInOutcome {
+        guard let url = URL(string: "\(Backup.api)/account/key") else { return .failed("Something went wrong. Try again.") }
+        var r = URLRequest(url: url, timeoutInterval: 30); r.httpMethod = "GET"
+        guard let tok = await AccountStore.shared.token() else { return .failed(offline) }
+        r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+        guard let (data, resp) = try? await URLSession.shared.data(for: r) else { return .failed(offline) }
+        let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        var code: String?
+        if status == 200, let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+           let b64 = obj["wrapped"] as? String, let sealed = Data(base64Encoded: b64) {
+            code = AccountRules.openCode(wrapKey: d.wrapKey, username: username, sealed: sealed)
+        } else if status != 404 {
+            return .failed("Something went wrong. Try again.")
+        }
+        guard let code else { return .needsRecoveryCode }
+        remember(username: username, uid: uid, code: code, wrapKey: d.wrapKey)
+        await AccountStore.shared.refreshAccount()
+        if Backup.code == code { return .ready }
+        let err = await Backup.restore(code)
+        return err == nil ? .restored(error: nil) : (err!.hasPrefix("No backup found") ? .noBackupYet(code: code) : .restored(error: err))
+    }
+
+    // MARK: Forgot password
+
+    static func resetPassword(usernameInput: String, codeInput: String, newPassword: String) async -> SignInOutcome {
+        let username = AccountRules.normalizeUsername(usernameInput)
+        if AccountRules.usernameProblem(username) != nil { return .failed("Check your username.") }
+        guard let code = Backup.normalize(codeInput) else { return .failed(badCode) }
+        if let p = AccountRules.passwordProblem(newPassword, username) { return .failed(p) }
+        let d = await Task.detached(priority: .userInitiated) { AccountRules.derive(username: username, password: newPassword) }.value
+        guard let url = URL(string: "\(Backup.api)/account/reset") else { return .failed("Something went wrong. Try again.") }
+        var r = URLRequest(url: url, timeoutInterval: 30); r.httpMethod = "POST"
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let body: [String: Any] = ["username": username, "reset": AccountRules.resetProof(code), "password": d.signInPassword]
+        r.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        guard let (data, resp) = try? await URLSession.shared.data(for: r) else { return .failed(offline) }
+        let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            let msg = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? String
+            return .failed(msg ?? "Something went wrong. Try again.")
+        }
+        switch await signInWithToolkit(email: AccountRules.email(username), signInPassword: d.signInPassword) {
+        case .failed(let m): return .failed(m)
+        case .success(let uid): return await afterSignedIn(username: username, uid: uid, d: d)
+        }
+    }
+
+    // MARK: Signed in
+
+    static func changePassword(oldPassword: String, newPassword: String) async -> String? {
+        guard let username, let uid = AccountStore.shared.uid, uid == UserDefaults.standard.string(forKey: uidKey) else { return "You're not signed in." }
+        if let p = AccountRules.passwordProblem(newPassword, username) { return p }
+        if newPassword == oldPassword { return "Choose a password you haven't used here." }
+        guard let code = Backup.code else { return "Turn backup on again first." }
+        let old = await Task.detached(priority: .userInitiated) { AccountRules.derive(username: username, password: oldPassword) }.value
+        let new = await Task.detached(priority: .userInitiated) { AccountRules.derive(username: username, password: newPassword) }.value
+        if case .failed = await signInWithToolkit(email: AccountRules.email(username), signInPassword: old.signInPassword) {
+            return "Your current password isn't right."
+        }
+        // signInWithToolkit just adopted a fresh idToken for this same identity — reuse it rather than refreshing again.
+        guard let tok = await AccountStore.shared.token() else { return offline }
+        guard let url = AccountStore.shared.endpoint("https://identitytoolkit.googleapis.com/v1/accounts:update") else { return "Something went wrong. Try again." }
+        let body: [String: Any] = ["idToken": tok, "password": new.signInPassword, "returnSecureToken": true]
+        guard let (data, resp) = try? await URLSession.shared.data(for: AccountStore.shared.request(url, json: body)) else { return offline }
+        let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 200, let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let idToken = j["idToken"] as? String, let refresh = j["refreshToken"] as? String else {
+            return "Something went wrong. Try again."
+        }
+        AccountStore.shared.adoptIdentity(uid: uid, idToken: idToken, refreshToken: refresh, expiresIn: j["expiresIn"] as? String)
+        remember(username: username, uid: uid, code: code, wrapKey: new.wrapKey)
+        await uploadPendingKey()
+        return nil
+    }
+
+    /// After the recovery code changed (backup turned off and on, or a different backup restored): re-seals the new code.
+    static func reseal(password: String) async -> String? {
+        guard let username else { return "You're not signed in." }
+        guard let code = Backup.code else { return "Turn backup on first." }
+        let d = await Task.detached(priority: .userInitiated) { AccountRules.derive(username: username, password: password) }.value
+        switch await signInWithToolkit(email: AccountRules.email(username), signInPassword: d.signInPassword) {
+        case .failed: return "That password isn't right."
+        case .success(let uid):
+            remember(username: username, uid: uid, code: code, wrapKey: d.wrapKey)
+            await uploadPendingKey()
+            return nil
+        }
+    }
+
+    /// Forgets the username/password link on this phone. See the type's doc comment: this does not erase data.
+    static func signOut() {
+        UserDefaults.standard.removeObject(forKey: userKey)
+        UserDefaults.standard.removeObject(forKey: uidKey)
+        UserDefaults.standard.removeObject(forKey: codeFpKey)
+        Keychain.set(nil, for: pendingKey)
+    }
+
+    /// Called at launch (alongside AccountStore.start()) to retry an upload that didn't make it out last time.
+    static func sync() async {
+        if status.signedIn { await uploadPendingKey() }
+    }
+
+    // MARK: Internals
+
+    private static func remember(username: String, uid: String, code: String, wrapKey: SymmetricKey) {
+        UserDefaults.standard.set(username, forKey: userKey)
+        UserDefaults.standard.set(uid, forKey: uidKey)
+        UserDefaults.standard.set(AccountRules.codeFingerprint(code), forKey: codeFpKey)
+        guard let sealed = AccountRules.sealCode(wrapKey: wrapKey, username: username, recoveryCode: code) else { return }
+        let pending = ["wrapped": sealed.base64EncodedString(), "reset": AccountRules.resetProof(code)]
+        if let data = try? JSONSerialization.data(withJSONObject: pending), let json = String(data: data, encoding: .utf8) {
+            Keychain.set(json, for: pendingKey)   // Keychain, not UserDefaults: the reset proof inside could reset the password
+        }
+    }
+
+    @discardableResult
+    private static func uploadPendingKey() async -> Bool {
+        guard let json = Keychain.get(pendingKey) else { return true }
+        guard let url = URL(string: "\(Backup.api)/account/key") else { return false }
+        var r = URLRequest(url: url, timeoutInterval: 30); r.httpMethod = "PUT"
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        guard let tok = await AccountStore.shared.token() else { return false }
+        r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+        r.httpBody = json.data(using: .utf8)
+        guard let (_, resp) = try? await URLSession.shared.data(for: r) else { return false }
+        let ok = (200..<300).contains((resp as? HTTPURLResponse)?.statusCode ?? 0)
+        if ok { Keychain.set(nil, for: pendingKey) }
+        return ok
+    }
+
+    private enum ToolkitResult { case success(uid: String); case failed(String) }
+
+    private static func signInWithToolkit(email: String, signInPassword: String) async -> ToolkitResult {
+        guard let url = AccountStore.shared.endpoint("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword") else {
+            return .failed("This build isn't connected to HolySteps accounts.")
+        }
+        let body: [String: Any] = ["email": email, "password": signInPassword, "returnSecureToken": true]
+        guard let (data, resp) = try? await URLSession.shared.data(for: AccountStore.shared.request(url, json: body)) else { return .failed(offline) }
+        let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        guard status == 200, let idToken = obj?["idToken"] as? String, let refresh = obj?["refreshToken"] as? String, let localId = obj?["localId"] as? String else {
+            let msg = (obj?["error"] as? [String: Any])?["message"] as? String ?? ""
+            if ["EMAIL_NOT_FOUND", "INVALID_PASSWORD", "INVALID_LOGIN_CREDENTIALS"].contains(msg) { return .failed(wrong) }
+            return .failed("Something went wrong. Try again in a moment.")
+        }
+        AccountStore.shared.adoptIdentity(uid: localId, idToken: idToken, refreshToken: refresh, expiresIn: obj?["expiresIn"] as? String)
+        return .success(uid: localId)
+    }
+}

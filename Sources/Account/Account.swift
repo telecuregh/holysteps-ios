@@ -349,12 +349,14 @@ final class AccountStore: ObservableObject {
                    : tr("This build isn't connected to HolySteps accounts. Please update the app.")
     }
 
-    private func endpoint(_ base: String) -> URL? {
+    /// Exposed (not private) so UsernameAccount.swift's Identity Toolkit calls (link/sign-in/update password) can
+    /// reuse the exact same request plumbing this file already uses for anonymous sign-up and token refresh.
+    func endpoint(_ base: String) -> URL? {
         guard let key = FirebaseConfig.apiKey else { return nil }
         return URL(string: "\(base)?key=\(key)")
     }
 
-    private func request(_ url: URL, json: [String: Any]? = nil, form: String? = nil, token: String? = nil, method: String = "POST") -> URLRequest {
+    func request(_ url: URL, json: [String: Any]? = nil, form: String? = nil, token: String? = nil, method: String = "POST") -> URLRequest {
         var r = URLRequest(url: url)
         r.httpMethod = method
         r.timeoutInterval = 20
@@ -380,9 +382,21 @@ final class AccountStore: ObservableObject {
         status = ""
     }
 
-    private func setToken(_ t: String, expiresIn: String?) {
+    func setToken(_ t: String, expiresIn: String?) {
         idToken = t
         idTokenExpires = Date().addingTimeInterval((Double(expiresIn ?? "3600") ?? 3600) - 120)
+    }
+
+    /// Switches this phone to a different signed-in identity — the Firebase user a username/password account
+    /// resolves to — replacing whatever anonymous or previous identity it had. Mirrors Android's
+    /// auth.signInWithEmailAndPassword swapping the current FirebaseUser (data/Account.kt's signInWith).
+    /// Used by UsernameAccount.swift; refreshAccount() should be called right after so `doc` (and therefore
+    /// subscription access) reflects the new identity immediately.
+    func adoptIdentity(uid newUid: String, idToken: String, refreshToken: String, expiresIn: String?) {
+        Keychain.set(refreshToken, for: "refreshToken")
+        setToken(idToken, expiresIn: expiresIn)
+        uid = newUid
+        UserDefaults.standard.set(newUid, forKey: "accountUid")
     }
 
     /// A fresh ID token for HolySteps' server and Firestore (refreshed a couple of minutes before it runs out).
