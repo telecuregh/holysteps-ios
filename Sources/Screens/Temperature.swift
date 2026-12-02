@@ -96,134 +96,253 @@ enum TempLog {
     }
 }
 
+/// Android's TemperatureScreen: the latest reading and what it means, "Log a temperature", readings from a watch, ring
+/// or thermometer app (through Apple Health), the night skin temperature, recent readings and how to take it well.
 struct TemperatureView: View {
-    @State private var text = ""
-    @State private var celsius = false
-    @State private var site = TempLog.Site.FOREHEAD
-    @State private var age = TempLog.Age.ADULT
-    @State private var who = ""
-    @State private var pregnant = UserDefaults.standard.bool(forKey: "tempPregnant")
-    @State private var advice: TempLog.Advice?
+    @EnvironmentObject var store: AppStore
+    @State private var logging = false
     @State private var refresh = 0
-    @FocusState private var typing: Bool
     @StateObject private var health = HealthTemps()
+    @AppStorage("cycleGoal") private var cycleGoal = "WELLNESS"
+
+    private static let warm = Color(hex: 0xF97316)
+
+    private func tone(_ l: TempLog.Level) -> Color {
+        switch l {
+        case .callNow: return Color(hex: 0xEF4444)
+        case .callDoctor: return Self.warm
+        case .fever: return Color(hex: 0xF59E0B)
+        case .check: return Color(hex: 0xA78BFA)
+        case .normal: return Color(hex: 0x10B981)
+        }
+    }
+    private func whenText(_ d: Date) -> String { d.formatted(.dateTime.month(.abbreviated).day().hour().minute().locale(I18n.shared.locale)) }
+    private func whoText(_ e: TempLog.Entry) -> String { e.who == "me" ? tr("Me") : e.who }
 
     var body: some View {
+        let pregnancyYear = cycleGoal == "PREGNANT" || cycleGoal == "POSTPARTUM"
+        let mine = TempLog.entries.map { ($0, false) }
+        let all = (mine + health.body.map { ($0, true) }).sorted { $0.0.at < $1.0.at }
+        let entries = all.map(\.0)
         ZStack {
             HSBackground()
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 0) {
                     T("🌡️ TEMPERATURE").font(.hs(12, .bold)).foregroundStyle(HS.readable(0xF97316))
-                    T("Fever check").font(.hs(24)).foregroundStyle(HS.text)
-                    T("Type a reading from a real thermometer. A phone can't take your temperature by itself.").font(.hs(13)).foregroundStyle(HS.textSecondary)
-                    GlassCard {
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack {
-                                TextField(celsius ? "37.0" : "98.6", text: $text).keyboardType(.decimalPad).focused($typing)
-                                    .font(.hs(28, .bold)).padding(10).background(RoundedRectangle(cornerRadius: 12).fill(HS.overlay(0.05)))
-                                Picker("", selection: $celsius) { D("°F").tag(false); D("°C").tag(true) }.pickerStyle(.segmented).frame(width: 110)
+                    T("Fever check").font(.hs(24)).foregroundStyle(HS.text).padding(.bottom, 14)
+                    // ── Latest reading and what it means ──
+                    if let latest = all.last?.0 {
+                        let a = TempLog.assess(latest, entries.filter { $0.at < latest.at }, pregnantOrRecentBirth: pregnancyYear)
+                        card(tint: tone(a.level)) {
+                            D(TempLog.fmt(latest.f)).font(.hs(34, .heavy)).foregroundStyle(HS.text)
+                            D("\(tr(latest.site.label)) · \(whoText(latest)) · \(tr(latest.age.label)) · \(whenText(latest.at))").font(.hs(12)).foregroundStyle(HS.textMuted)
+                            T(a.title).font(.hs(18, .bold)).foregroundStyle(tone(a.level)).padding(.top, 8)
+                            ForEach(a.lines, id: \.self) { T($0).font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 4) }
+                            if a.level == .callNow {
+                                Link(destination: URL(string: "tel:911")!) {
+                                    T("Call 911").font(.hs(13, .semibold)).foregroundStyle(.white).padding(.horizontal, 14).padding(.vertical, 8)
+                                        .background(Capsule().fill(tone(a.level)))
+                                }
+                                .padding(.top, 8)
                             }
-                            Picker(tr("Where it was taken"), selection: $site) { ForEach(TempLog.Site.allCases, id: \.self) { D(tr($0.label)).tag($0) } }
-                            Picker(tr("Who it's for"), selection: $age) { ForEach(TempLog.Age.allCases, id: \.self) { D(tr($0.label)).tag($0) } }
-                            TextField(tr("Name (optional, to follow each person's fever)"), text: $who).font(.hs(14))
-                            if age == .ADULT && who.trimmingCharacters(in: .whitespaces).isEmpty {
-                                Toggle(tr("I'm pregnant, or gave birth in the last year"), isOn: $pregnant).font(.hs(13)).tint(HS.goldButton)
-                                    .onChange(of: pregnant) { _, v in UserDefaults.standard.set(v, forKey: "tempPregnant") }
-                            }
-                            GoldButton(title: "Check") { check() }
+                        }
+                    } else {
+                        card {
+                            T("Check for a fever").font(.hs(16, .bold)).foregroundStyle(HS.text)
+                            T("Take a temperature with a digital thermometer and log it here. HolySteps tells you what it means for that person's age, and when to call the doctor.")
+                                .font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 4)
                         }
                     }
-                    if let a = advice { adviceCard(a) }
-                    // ── Watch, ring or thermometer app (Android's DeviceTemps, through Apple Health) ──
-                    deviceTemps
+                    Button { logging = true } label: {
+                        T("🌡️  Log a temperature").font(.hs(15, .bold)).foregroundStyle(HS.onGold)
+                            .frame(maxWidth: .infinity).frame(height: 52)
+                            .background(RoundedRectangle(cornerRadius: 16).fill(HS.goldButton))
+                    }
+                    .buttonStyle(.plain).padding(.top, 12)
+
+                    // ── Watch, ring or thermometer app (through Apple Health) ──
+                    deviceTemps.padding(.top, 16)
                     if let t = TempLog.trend(health.nights) {
-                        let c = Color(hex: 0xF97316)
-                        VStack(alignment: .leading, spacing: 6) {
-                            T("🌙 Night skin temperature").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                        card(tint: t.notable ? Self.warm : nil) {
+                            T("🌙 Night skin temperature").font(.hs(16, .bold)).foregroundStyle(HS.text)
                             D(tr("Last night:") + " " + (t.riseF >= 0 ? "+" : "−") + String(format: "%.1f°F", abs(t.riseF)) + " " + tr("compared with your usual") + " (\(t.nights) " + tr("nights") + ").")
-                                .font(.hs(14)).foregroundStyle(HS.text)
+                                .font(.hs(14)).foregroundStyle(HS.text).padding(.top, 4)
                             T(t.notable ? "That's a big rise for you. It can come before a cold or flu. Take a real temperature, and rest if you can."
                               : "Watches and rings measure skin, not body temperature, so this shows changes, not a fever.")
-                                .font(.hs(12)).foregroundStyle(HS.textSecondary)
+                                .font(.hs(12)).foregroundStyle(HS.textSecondary).padding(.top, 4)
                         }
-                        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(t.notable ? c.opacity(0.14) : HS.cardFill))
-                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(t.notable ? c.opacity(0.45) : HS.textMuted.opacity(0.18)))
+                        .padding(.top, 12)
                     }
-                    history.id(refresh)
-                    T("Not a diagnosis. How the person looks and acts matters as much as the number. Readings stay on this phone.")
-                        .font(.hs(11)).foregroundStyle(HS.textMuted)
+
+                    // ── History ──
+                    if !all.isEmpty {
+                        T("Recent readings").font(.hs(17, .bold)).foregroundStyle(HS.text).padding(.top, 16).padding(.bottom, 8)
+                        card {
+                            ForEach(Array(all.suffix(12).reversed().enumerated()), id: \.offset) { _, item in
+                                let e = item.0, fromDevice = item.1
+                                let a = TempLog.assess(e, entries.filter { $0.at < e.at }, pregnantOrRecentBirth: pregnancyYear)
+                                HStack(spacing: 10) {
+                                    Circle().fill(tone(a.level)).frame(width: 10, height: 10)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        D("\(TempLog.fmt(e.f)) · \(tr(a.title))").font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                                        D("\(whoText(e)) · \(tr(e.site.label)) · \(whenText(e.at))" + (fromDevice ? " · " + tr("from your device") : ""))
+                                            .font(.hs(11)).foregroundStyle(HS.textMuted)
+                                    }
+                                    Spacer(minLength: 0)
+                                    if !fromDevice {
+                                        Button { TempLog.entries = TempLog.entries.filter { $0 != e }; refresh += 1 } label: {
+                                            D("✕").font(.hs(14)).foregroundStyle(HS.textMuted).frame(width: 36, height: 36)
+                                        }
+                                        .buttonStyle(.plain).accessibilityLabel(tr("Delete"))
+                                    }
+                                }
+                                .padding(.vertical, 6)
+                            }
+                        }
+                        .id(refresh)
+                    }
+
+                    // ── How to take it ──
+                    T("Getting an accurate reading").font(.hs(17, .bold)).foregroundStyle(HS.text).padding(.top, 16).padding(.bottom, 8)
+                    card {
+                        ForEach([
+                            "Under 3 months: rectal is the most accurate. Armpit is fine for a first check; if it's over 99°F, check rectally.",
+                            "3 months to 4 years: rectal or forehead. Ear thermometers work from 6 months.",
+                            "4 years and up: by mouth, forehead or ear. Wait 15 minutes after eating or drinking.",
+                            "A fever starts at 100.4°F rectal, forehead or ear; 100°F by mouth; 99°F in the armpit.",
+                            "Phones can't take a body temperature on their own. Use a digital thermometer; they cost about $10.",
+                        ], id: \.self) { line in
+                            HStack(alignment: .top, spacing: 8) {
+                                D("•").font(.hs(13, .bold)).foregroundStyle(HS.mind)
+                                T(line).font(.hs(13)).foregroundStyle(HS.textSecondary)
+                            }
+                            .padding(.vertical, 2)
+                        }
+                    }
+                    T("Not medical advice. If you're worried, call your doctor, whatever the number says.")
+                        .font(.hs(11)).foregroundStyle(HS.textSubtle).padding(.vertical, 12)
                 }
                 .padding(20).padding(.bottom, 40)
             }
         }
         .navigationBarTitleDisplayMode(.inline)
         .task { await health.load() }
+        .sheet(isPresented: $logging) {
+            LogTempSheet(cycling: !pregnancyYear && !store.periodStarts.isEmpty) { e, morning in
+                TempLog.entries = TempLog.entries + [e]
+                ActivityLog.shared.add(.tracker)
+                // Taken first thing on waking by a woman tracking her cycle: it also counts as her morning (basal) temperature.
+                if morning && e.who == "me" && (94.0...101.5).contains(e.f) { FertilitySigns.shared.setTemp(e.f, day: AppStore.dayKey(e.at)) }
+                refresh += 1
+            }
+        }
+    }
+
+    private func card<C: View>(tint: Color? = nil, @ViewBuilder _ content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 0) { content() }
+            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 18).fill(tint.map { $0.opacity(0.12) } ?? HS.cardFill))
+            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder((tint ?? HS.textMuted).opacity(tint == nil ? 0.18 : 0.45), lineWidth: 1))
     }
 
     /// Asked for here only, with the reason first (Android's per-kind request on the Temperature screen).
     @ViewBuilder private var deviceTemps: some View {
         if HKHealthStore.isHealthDataAvailable() && !health.asked {
-            GlassCard {
-                VStack(alignment: .leading, spacing: 8) {
-                    T("⌚ From a watch, ring or thermometer").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                    T("Bring in temperatures a smart thermometer app saves to Apple Health, or the nightly wrist temperature from Apple Watch or an Oura ring. HolySteps only reads them.")
-                        .font(.hs(13)).foregroundStyle(HS.textSecondary)
-                    T("Why: body temperature shows a thermometer app's readings here with fever guidance; wrist temperature shows how last night compared with your usual nights.")
-                        .font(.hs(11)).foregroundStyle(HS.textMuted)
-                    Button { Task { await health.connect() } } label: {
-                        T("Allow in Apple Health").font(.hs(14, .semibold)).foregroundStyle(HS.gold)
-                            .padding(.horizontal, 14).padding(.vertical, 9)
-                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(HS.gold.opacity(0.6)))
-                    }
-                    .buttonStyle(.plain)
+            card {
+                T("⌚ From a watch, ring or thermometer").font(.hs(16, .bold)).foregroundStyle(HS.text)
+                T("Bring in temperatures a smart thermometer app saves to Apple Health, or the nightly wrist temperature from Apple Watch or an Oura ring. HolySteps only reads them.")
+                    .font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 4)
+                T("Why: body temperature shows a thermometer app's readings here with fever guidance; wrist temperature shows how last night compared with your usual nights.")
+                    .font(.hs(11)).foregroundStyle(HS.textMuted).padding(.top, 6)
+                Button { Task { await health.connect() } } label: {
+                    T("Allow in Apple Health").font(.hs(14, .semibold)).foregroundStyle(HS.gold)
+                        .padding(.horizontal, 14).padding(.vertical, 9)
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(HS.gold.opacity(0.6)))
                 }
+                .buttonStyle(.plain).padding(.top, 8)
             }
         }
     }
+}
 
-    private func check() {
-        typing = false
-        guard let v = Double(text.replacingOccurrences(of: ",", with: ".")) else { return }
-        let f = celsius ? v * 9 / 5 + 32 : v
-        let name = who.trimmingCharacters(in: .whitespaces)
-        let e = TempLog.Entry(at: Date(), f: f, site: site, age: age, who: name.isEmpty ? "me" : name)
-        let history = TempLog.entries
-        advice = TempLog.assess(e, history, pregnantOrRecentBirth: pregnant)
-        if (90...110).contains(f) { TempLog.entries = history + [e]; refresh += 1; ActivityLog.shared.add(.tracker) }
+/// Android's LogTempDialog: the number (°F or °C), who it's for (and their age), where it was taken, and for her own
+/// waking reading while tracking a cycle, whether it also counts toward her fertility signs.
+struct LogTempSheet: View {
+    let cycling: Bool
+    let onSave: (TempLog.Entry, Bool) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @State private var celsius = false
+    @State private var forMe = true
+    @State private var name = ""
+    @State private var age = TempLog.Age.ADULT
+    @State private var site = TempLog.Site.ORAL
+    @State private var morning = false
+
+    private var f: Double? {
+        guard let v = Double(text.replacingOccurrences(of: ",", with: ".")) else { return nil }
+        return celsius ? TempLog.cToF(v) : v
     }
+    private var ok: Bool { (f.map { (90...110).contains($0) } ?? false) && (forMe || !name.trimmingCharacters(in: .whitespaces).isEmpty) }
 
-    private func adviceCard(_ a: TempLog.Advice) -> some View {
-        let c: Color = switch a.level { case .callNow: Color(hex: 0xEF4444); case .callDoctor: Color(hex: 0xF59E0B); case .fever: Color(hex: 0xF97316); case .normal: Color(hex: 0x10B981); case .check: HS.faith }
-        return VStack(alignment: .leading, spacing: 6) {
-            T(a.title).font(.hs(17, .bold)).foregroundStyle(HS.text)
-            ForEach(a.lines, id: \.self) { T("• " + $0).font(.hs(13)).foregroundStyle(HS.text) }
-            if a.level == .callNow { Link(destination: URL(string: "tel:911")!) { T("Call 911").font(.hs(13, .semibold)).foregroundStyle(.white).padding(.horizontal, 14).padding(.vertical, 8).background(Capsule().fill(c)) } }
-        }
-        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14).fill(c.opacity(0.14)))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(c.opacity(0.45)))
-    }
-
-    @ViewBuilder private var history: some View {
-        let all = (TempLog.entries.map { ($0, false) } + health.body.map { ($0, true) }).sorted { $0.0.at < $1.0.at }.suffix(10).reversed()
-        if !all.isEmpty {
-            GlassCard {
-                VStack(alignment: .leading, spacing: 6) {
-                    T("Recent readings").font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                    ForEach(Array(all.enumerated()), id: \.offset) { _, item in
-                        let e = item.0, fromDevice = item.1
-                        HStack {
-                            D(e.at.formatted(.dateTime.month(.abbreviated).day().hour().minute().locale(I18n.shared.locale)) + (fromDevice ? " · " + tr("from your device") : "")).font(.hs(12)).foregroundStyle(HS.textMuted)
-                            Spacer()
-                            D((e.who == "me" ? "" : e.who + " · ") + TempLog.fmt(e.f) + " · " + tr(e.site.label)).font(.hs(12, .semibold))
-                                .foregroundStyle(TempLog.isFever(e) ? Color(hex: 0xF97316) : HS.text)
+    var body: some View {
+        HSSheet(title: "Log a temperature") {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        TextField(celsius ? "°C" : "°F", text: $text).keyboardType(.decimalPad)
+                            .font(.hs(24, .bold)).padding(10).background(RoundedRectangle(cornerRadius: 12).fill(HS.overlay(0.05)))
+                            .onChange(of: text) { _, v in if v.count > 6 { text = String(v.prefix(6)) } }
+                        pick(celsius ? "°C" : "°F", true) { celsius.toggle() }
+                    }
+                    label("Who")
+                    HStack(spacing: 8) {
+                        pick("Me", forMe) { forMe = true; age = .ADULT; site = .ORAL }
+                        pick("Someone else", !forMe) { forMe = false; age = .UNDER_3M; site = .RECTAL }
+                    }
+                    if !forMe {
+                        TextField(tr("Their name"), text: $name).textFieldStyle(.roundedBorder)
+                            .onChange(of: name) { _, v in if v.count > 30 { name = String(v.prefix(30)) } }
+                        label("Age")
+                        // The best site for each age (AAP): rectal under 4 (forehead is also accurate from 3 months), mouth from 4.
+                        ForEach(TempLog.Age.allCases, id: \.self) { a in
+                            pick(a.label, age == a, full: true) { age = a; site = (a == .ADULT || a == .Y2_PLUS) ? .ORAL : .RECTAL }
                         }
                     }
-                    Button { TempLog.entries = []; refresh += 1 } label: { T("Clear readings").font(.hs(12)).foregroundStyle(HS.textMuted) }
+                    label("Where it was taken")
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                        ForEach(TempLog.Site.allCases, id: \.self) { s in pick(s.label, site == s, full: true) { site = s } }
+                    }
+                    if forMe && cycling {
+                        Toggle(isOn: $morning) {
+                            T("Taken right after waking, before getting up (also counts toward my fertility signs)").font(.hs(12)).foregroundStyle(HS.textSecondary)
+                        }
+                        .tint(HS.goldButton)
+                    }
+                    GoldButton(title: "Save") {
+                        guard ok, let f else { return }
+                        onSave(TempLog.Entry(at: Date(), f: f, site: site, age: forMe ? .ADULT : age, who: forMe ? "me" : name.trimmingCharacters(in: .whitespaces)), morning && forMe)
+                        dismiss()
+                    }
+                    .disabled(!ok).opacity(ok ? 1 : 0.5).padding(.top, 6)
                 }
+                .padding(20)
             }
         }
+        .presentationDetents([.large])
+    }
+
+    private func label(_ t: String) -> some View { T(t).font(.hs(12, .semibold)).foregroundStyle(HS.textMuted) }
+
+    private func pick(_ label: String, _ on: Bool, full: Bool = false, _ tap: @escaping () -> Void) -> some View {
+        let warm = Color(hex: 0xF97316)
+        return Button(action: tap) {
+            T(label).font(.hs(13)).foregroundStyle(on ? HS.text : HS.textSecondary)
+                .frame(maxWidth: full ? .infinity : nil, minHeight: 40).padding(.horizontal, 10)
+                .background(RoundedRectangle(cornerRadius: 10).fill(on ? warm.opacity(0.18) : HS.overlay(0.04)))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(on ? warm.opacity(0.6) : HS.overlay(0.10), lineWidth: 1))
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
