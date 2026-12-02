@@ -155,16 +155,32 @@ struct FitnessView: View {
     @State private var showManual = false
     @State private var showGoal = false
     @State private var music = false
+    @State private var walkSetup = false
+    @ObservedObject private var pacing = PacingStore.shared
+    @ObservedObject private var walks = WalkStore.shared
+    /// Steps per day for the last 120 days, for the streak and its comeback.
+    @State private var history: [String: Int] = [:]
 
-    private var streak: Int {
-        var n = 0
-        for offset in 0..<7 {
-            guard let d = Calendar.current.date(byAdding: .day, value: -offset, to: Date()) else { break }
-            let s = model.stepsByDay[AppStore.dayKey(d)] ?? 0
-            if s >= goal { n += 1 } else if offset > 0 { break }
+    private var sabbathToday: Bool { sabbathDay != 0 && Calendar.current.component(.weekday, from: Date()) == sabbathDay }
+
+    /// Days that keep the streak without a goal: the Sabbath and pacing rest days.
+    private var restDays: Set<String> {
+        var out = pacing.restDays
+        if sabbathDay != 0 {
+            for back in 0..<120 {
+                if let d = Calendar.current.date(byAdding: .day, value: -back, to: Date()), Calendar.current.component(.weekday, from: d) == sabbathDay { out.insert(AppStore.dayKey(d)) }
+            }
         }
-        return n
+        return out
     }
+
+    private var streakInfo: StreakComeback.Info {
+        var h = history
+        for (k, v) in model.stepsByDay { h[k] = max(h[k] ?? 0, v) }
+        h[AppStore.dayKey()] = model.today
+        return StreakComeback.info(history: h, goal: goal, rest: restDays)
+    }
+    private var streak: Int { streakInfo.streak }
 
     var body: some View {
         NavigationStack {
@@ -189,11 +205,15 @@ struct FitnessView: View {
                 .ignoresSafeArea(edges: .top)
             }
             .toolbar(.hidden, for: .navigationBar)
-            .overlay(alignment: .topTrailing) { TabSearchButton() }
             .sheet(isPresented: $showManual) { ManualWalkSheet { model.logWalk(minutes: $0) } }
             .sheet(isPresented: $showGoal) { StepGoalSheet() }
             .navigationDestination(isPresented: $music) { MusicView(tab: 0, only: true) }
-            .task { await model.refresh(); await WearableModel.shared.refresh() }
+            .navigationDestination(isPresented: $walkSetup) { WalkSetupView() }
+            .task {
+                await model.refresh(); await WearableModel.shared.refresh()
+                let h = await model.stepsPerDay(days: 120)
+                history = h; pacing.history = h
+            }
         }
     }
 
@@ -205,7 +225,11 @@ struct FitnessView: View {
                     T("Fitness").font(.hs(13, .semibold)).tracking(0.6).foregroundStyle(HS.readable(0x3E6A4C, dark: 0x56B892))
                 }
                 Spacer()
-                T("\(streak)-day goal streak").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
+                HStack(spacing: 4) {
+                    T("\(streak)-day goal streak").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
+                    // Same search button as Home: opens the app-wide feature search.
+                    HeaderSearchButton()
+                }
             }
             Spacer().frame(height: 10)
             T("Move with Purpose").font(.hs(26)).foregroundStyle(HS.text)
@@ -216,16 +240,30 @@ struct FitnessView: View {
 
     // MARK: Today
 
-    /// Android's todayStepTarget: the goal scaled to today's energy (high 115 %, steady 100 %, gentle 80 %, rest 60 %).
-    private var dayTarget: Int { max(1, Int((Double(goal) * Coach.plan(store: store).stepMultiplier * max(0.0001, BodyEnergy.todayAdjust.multiplier)).rounded())) }
+    /// Android's todayStepTarget: the goal scaled to today's energy (high 115 %, steady 100 %, gentle 80 %, rest 60 %),
+    /// none on the Sabbath, and in pacing mode the lower of that and the learned safe level (none on a rest day).
+    private var dayTarget: Int {
+        if sabbathToday { return 0 }
+        let coach = max(1, Int((Double(goal) * Coach.plan(store: store).stepMultiplier * max(0.0001, BodyEnergy.todayAdjust.multiplier)).rounded()))
+        guard pacing.on else { return coach }
+        let p = pacing.plan(goal: goal)
+        return p.rest ? 0 : min(coach, p.target)
+    }
 
     @ViewBuilder private var today: some View {
         let target = dayTarget
-        let progress = min(1, Double(model.today) / Double(max(1, target)))
-        let km = Double(model.today) * 0.70 / 1000
-        let kcal = Int((km * 70 * 0.78).rounded())
+        let sabbath = sabbathToday
+        let pacingRest = pacing.on && !sabbath && target == 0
+        let ringGoal = target > 0 ? target : goal
+        let progress = min(1, Double(model.today) / Double(max(1, ringGoal)))
+        let km = Double(model.today) * WalkBody.current.strideM / 1000
+        let kcal = Int((km * WalkBody.current.kg * 0.78).rounded())
         GlassCard {
             VStack(spacing: 0) {
+                if let cb = streakInfo.pending {
+                    T(StreakComeback.text(cb)).font(.hs(12)).foregroundStyle(HS.readable(0x3E6A4C, dark: 0x56B892))
+                        .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.bottom, 10)
+                }
                 ZStack {
                     Circle().stroke(HS.overlay(0.10), lineWidth: 6.3)
                     Circle().trim(from: 0, to: max(0.001, progress))
@@ -237,14 +275,17 @@ struct FitnessView: View {
                     }
                 }
                 .frame(width: 168, height: 168)
-                let sabbath = sabbathDay != 0 && Calendar.current.component(.weekday, from: Date()) == sabbathDay
                 T(sabbath ? "Sabbath rest: no step goal today"
+                  : pacingRest ? "Pacing rest day: no step goal today"
+                  : pacing.on ? "Pacing budget today: \(target.formatted()) steps (full goal \(goal.formatted()))"
                   : (target < goal ? "Goal today: \(target.formatted()) steps (a gentler day; usually \(goal.formatted()))" : "Goal: \(goal.formatted()) steps"))
                     .font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center).padding(.top, 12)
-                T(progress >= 1 ? "Goal reached! +20 pts earned"
+                T(pacingRest ? "Rest is the plan today. Your streak is safe."
+                  : pacing.on && Double(model.today) > Double(ringGoal) * 1.1 ? "Over today's budget. Time to rest."
+                  : progress >= 1 ? (pacing.on ? "Budget reached. Rest now to protect tomorrow. +20 pts" : "Goal reached! +20 pts earned")
                   : sabbath ? "Walk only if it refreshes you. Your streak is resting too."
-                  : (progress >= 0.75 ? "So close, \((target - model.today).formatted()) more steps to your goal"
-                     : "\((target - model.today).formatted()) steps to your goal · +20 pts when you hit it"))
+                  : (progress >= 0.75 ? "So close — \((ringGoal - model.today).formatted()) more steps to your goal"
+                     : "\((ringGoal - model.today).formatted()) steps to your goal · +20 pts when you hit it"))
                     .font(.hs(13, .semibold)).foregroundStyle(progress >= 1 ? HS.body : HS.gold)
                     .multilineTextAlignment(.center).padding(.top, 6)
             }
@@ -253,16 +294,21 @@ struct FitnessView: View {
         .padding(.horizontal, 20)
         HStack(spacing: 12) {
             statCard("flame", "\(kcal)", "kcal", 0xF3D5C0)
-            statCard("mappin", String(format: "%.2f", unit == "km" ? km : km / 1.609344), unit, 0x64A5E8)
+            statCard("mappin", String(format: "%.2f", unit == "km" ? km : km / 1.609344), unit == "km" ? "km" : "mi", 0x64A5E8)
             statCard("timer", minutesText(model.today), "walking", 0x56B892)
         }
         .padding(.horizontal, 20).padding(.top, 14)
         T("Calories are the total your body used while walking, including what it burns at rest.")
             .font(.hs(11)).foregroundStyle(HS.textSubtle).multilineTextAlignment(.center)
             .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.top, 8)
-        T("Calories and distance are for an average adult.")
-            .font(.hs(11)).foregroundStyle(HS.textSubtle).multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.top, 4)
+        if !WalkBody.current.isSet {
+            Button { walkSetup = true } label: {
+                T("Calories and distance are for an average adult. Add your weight and height under Start a Walk to get your own.")
+                    .font(.hs(11)).foregroundStyle(HS.textSubtle).multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.plain).padding(.horizontal, 20).padding(.top, 8).accessibilityHint(tr("Start a walk"))
+        }
         WearableSummaryCard(compact: true).padding(.horizontal, 20).padding(.top, 12)
         if model.available && !model.asked {
             Button { Task { await model.request() } } label: {
@@ -279,6 +325,7 @@ struct FitnessView: View {
             }
             .buttonStyle(.plain).padding(.horizontal, 20).padding(.top, 12)
         }
+        WalkDetectedBanner { walkSetup = true }
         NavigationLink { WalkSetupView() } label: {
             GlassCard {
                 HStack(spacing: 12) {
@@ -294,46 +341,23 @@ struct FitnessView: View {
             }
         }
         .buttonStyle(.plain).padding(.horizontal, 20).padding(.top, 14)
+        if pacing.on {
+            PacingCard(goal: goal, target: target).padding(.horizontal, 20).padding(.top, 14)
+        }
         DailyCoachCard().padding(.horizontal, 20).padding(.top, 14)
         SectionHeader(title: "For the walk").padding(.top, 10)
+        ComfortCard(word: ComfortWords.word(ComfortWords.forFitness(zone: Coach.plan(store: store).zone, sabbath: sabbath)))
+            .padding(.horizontal, 20).padding(.bottom, 12)
         Button { music = true } label: {
             GlassCard {
                 HStack(spacing: 12) {
                     IconBadge(symbol: "headphones", size: 36, tint: 0xF3D5C0)
                     VStack(alignment: .leading, spacing: 2) {
-                        T("Music for your walk").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                        T("🎶 Worship for your walk").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                         T("Gospel songs to walk with").font(.hs(12)).foregroundStyle(HS.textMuted)
                     }
                     Spacer()
                     GoldPlayBadge(size: 32)
-                }
-            }
-        }
-        .buttonStyle(.plain).padding(.horizontal, 20)
-        NavigationLink { PrayerWalkFeatureView() } label: {
-            GlassCard {
-                HStack(spacing: 12) {
-                    IconBadge(symbol: "map.fill", size: 36, tint: 0x56B892)
-                    VStack(alignment: .leading, spacing: 2) {
-                        T("Prayer Walk Map").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                        T("Pray for your neighborhood as you walk").font(.hs(12)).foregroundStyle(HS.textMuted)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.system(size: 13)).foregroundStyle(HS.textMuted)
-                }
-            }
-        }
-        .buttonStyle(.plain).padding(.horizontal, 20)
-        NavigationLink { BibleWalkView() } label: {
-            GlassCard {
-                HStack(spacing: 12) {
-                    IconBadge(symbol: "book.fill", size: 36, tint: 0xD9B49F)
-                    VStack(alignment: .leading, spacing: 2) {
-                        T("Walk through the Bible").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                        T("Every kilometer opens the next chapter, Genesis to Revelation").font(.hs(12)).foregroundStyle(HS.textMuted)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.system(size: 13)).foregroundStyle(HS.textMuted)
                 }
             }
         }
@@ -376,6 +400,17 @@ struct FitnessView: View {
                 ToolItem(symbol: "target", color: HS.body, title: "Step goal", sub: "\(goal.formatted()) steps a day", action: { showGoal = true }),
                 ToolItem(symbol: "music.note", color: HS.peach, title: "Walking music", sub: "Gospel songs to walk with", destination: AnyView(MusicView(tab: 0, only: true))),
             ])
+            if !pacing.on {
+                PacingInviteCard { pacing.on = true }.padding(.horizontal, 20).padding(.top, 12)
+            } else {
+                Button { tab = 0 } label: {
+                    GlassCard {
+                        T("Pacing is on. Your budget, morning check and off switch are on Today ›").font(.hs(13, .semibold))
+                            .foregroundStyle(HS.readable(0x3E6A4C, dark: 0x56B892)).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .buttonStyle(.plain).padding(.horizontal, 20).padding(.top, 12)
+            }
         }
     }
 
@@ -388,7 +423,7 @@ struct FitnessView: View {
             ToolItem(symbol: "person.3", color: HS.body, title: "Habit Circles", sub: "Move and pray with friends",
                      destination: AnyView(ScrollView { VStack(alignment: .leading, spacing: 12) { LiveRoomsView(); CirclesView() }.padding(.top, 12) }
                         .background(HSBackground()).navigationTitle(tr("Habit Circles")))),
-            ToolItem(symbol: "flag", color: HS.cycle, title: "Commitments", sub: "Pledge a goal and keep it", destination: AnyView(CommitmentsView())),
+            ToolItem(symbol: "flag", color: HS.cycle, title: "Commitments", sub: "Pledge an amount, hit your goal", destination: AnyView(CommitmentsView())),
         ])
     }
 
@@ -398,11 +433,14 @@ struct FitnessView: View {
         let week = model.week
         let total = week.map(\.steps).reduce(0, +)
         let goalDays = week.filter { $0.steps >= goal }.count
+        WalkDateStrip(history: history)
         ToolSection(title: "Your data", items: [
-            ToolItem(symbol: "chart.bar", color: HS.body, title: "Statistics", sub: "\(WalkStore.shared.weekActiveMinutes) of 150 active min this week",
-                     destination: AnyView(WalkHistoryView())),
+            ToolItem(symbol: "chart.bar", color: HS.body, title: "Statistics", sub: "\(walks.weekActiveMinutes) of 150 active min this week",
+                     destination: AnyView(WalkStatsView())),
             ToolItem(symbol: "applewatch", color: HS.peach, title: "Wearables", sub: "Apple Health, heart rate and sleep", destination: AnyView(RingsWatchesView())),
+            ToolItem(symbol: "gearshape", color: HS.mind, title: "Auto tracking", sub: "How walks are noticed on their own", destination: AnyView(WalkTrackingView())),
         ])
+        .padding(.top, 14)
         SectionHeader(title: "This Week").padding(.top, 10)
         HStack(spacing: 12) {
             statCard("shoeprints.fill", total.formatted(), "steps", 0x56B892)
@@ -429,13 +467,13 @@ struct FitnessView: View {
             .frame(height: 110, alignment: .bottom)
         }
         .padding(.horizontal, 20).padding(.top, 14)
-        InsightBubble(text: insight(goalDays)).padding(.horizontal, 20).padding(.top, 18)
+        InsightBubble(text: insight(goalDays)).padding(.top, 18)
     }
 
     private func insight(_ goalDays: Int) -> String {
         let pct = model.today * 100 / max(1, goal)
         if pct >= 100 { return "You've crushed your goal today!" }
-        if goalDays >= 5 { return "\(goalDays) goal days this week, that's real discipline. Keep showing up." }
+        if goalDays >= 5 { return "\(goalDays) goal days this week — that's real discipline. Keep showing up." }
         if pct >= 50 { return "Halfway there! A 15-minute walk after a meal is an easy way to finish." }
         return "Start with just 10 minutes. Short walks add up fast."
     }
@@ -451,8 +489,11 @@ struct ManualWalkSheet: View {
             VStack(spacing: 14) {
                 T("\(minutes) min").font(.hs(30, .semibold)).foregroundStyle(HS.gold)
                 T("≈ \((minutes * 100).formatted()) steps").font(.hs(13)).foregroundStyle(HS.textMuted)
-                Stepper(tr("Minutes"), value: $minutes, in: 5...120, step: 5).foregroundStyle(HS.text)
-                GoldButton(title: "Log walk") { onLog(minutes); dismiss() }
+                T("Added to your own day, goal and streak. Steps you add by hand don't count in leagues, group missions or church totals.")
+                    .font(.hs(12)).foregroundStyle(HS.textSubtle).multilineTextAlignment(.center)
+                Slider(value: Binding(get: { Double(minutes) }, set: { minutes = Int($0) }), in: 5...120, step: 1).tint(HS.goldButton)
+                GoldButton(title: "Add walk") { onLog(minutes); dismiss() }
+                Button { dismiss() } label: { T("Cancel").font(.hs(14)).foregroundStyle(HS.textMuted) }
             }
             .padding(24)
         }

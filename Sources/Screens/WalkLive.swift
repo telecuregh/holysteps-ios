@@ -241,7 +241,7 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         pedometerDistance = dist - pedometerBaseDistance
         steps = pedometerSteps
         cadence = d.currentCadence.map { Int(($0.doubleValue * 60).rounded()) }
-        if !outdoor { distanceM = pedometerDistance > 0 ? pedometerDistance : Double(steps) * 0.70 }
+        if !outdoor { distanceM = pedometerDistance > 0 ? pedometerDistance : Double(steps) * WalkBody.current.strideM }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
@@ -276,10 +276,10 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
             band = s < 1 && (cadence ?? 0) < 20 ? nil : PaceBand.from(kmh: s)
         } else if let c = cadence, c >= 20 {
             band = PaceBand.from(cadence: c)
-            speedKmh = outdoor ? speedKmh : Double(c) * 0.70 * 60 / 1000
+            speedKmh = outdoor ? speedKmh : Double(c) * WalkBody.current.strideM * 60 / 1000
         } else { band = nil }
         if let b = band { bandSec[b.rawValue] += 1 } else { stillSec += 1 }
-        let kg = 70.0
+        let kg = WalkBody.current.kg
         let met = band.map { WalkEnergy.met(kmh: speedKmh ?? $0.minKmh + 0.4, treadmill: !outdoor) } ?? WalkEnergy.stillMet
         kcal += met * kg / 3600
         // Speak the coach line when it changes (the plan's phases, and gentle pace nudges), at most every 20 seconds.
@@ -376,6 +376,11 @@ struct WalkSetupView: View {
                 SubTabs(tabs: ["Outdoor", "Indoor"], selected: Binding(get: { outdoor ? 0 : 1 }, set: { outdoor = $0 == 0 })).padding(.horizontal, -20)
                 T(outdoor ? "Your route is drawn on the map as you go." : "For a treadmill or walking indoors: steps and pace, no map.")
                     .font(.hs(12)).foregroundStyle(HS.textMuted)
+                if !outdoor {
+                    T("Indoor walks use your steps and stride to estimate speed and distance (\(String(format: "%.2f", usesKm ? WalkBody.current.strideM : WalkBody.current.strideM * 3.28084)) \(usesKm ? "m" : "ft") a step).")
+                        .font(.hs(11)).foregroundStyle(HS.textSubtle)
+                }
+                WalkBodyCard()
                 SectionHeader(title: "Plan").padding(.horizontal, -20)
                 ForEach(WalkPlan.all) { p in
                     let on = planId == p.id
