@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 /// Android's Scripture Duels (DuelsScreen.kt and the AppViewModel duel functions), on the same Firestore documents and
 /// with the same matchmaking, so an iPhone and an Android phone can duel. Two searchers each name the other in the
@@ -17,6 +18,8 @@ final class DuelModel: ObservableObject {
     @Published var duel: FSDoc?
     @Published var rounds: [FSDoc] = []
     @Published var ratingDelta: Int?
+    /// When this search began (the clock on the searching screen).
+    @Published var searchStarted: Date?
     @AppStorage("duelRating") var rating = 1000
     /// The kind of duel picked on the duel screen (DuelMode), kept between duels.
     @AppStorage("duelMode") var modeId = "blanks"
@@ -45,7 +48,7 @@ final class DuelModel: ObservableObject {
 
     func search(name: String) {
         guard let uid, phase == .idle || phase == .done else { return }
-        reset(); searchMode = DuelMode.of(modeId); phase = .searching
+        reset(); searchMode = DuelMode.of(modeId); phase = .searching; searchStarted = Date()
         DuelAnnounce.searching()   // tells the people who turned on duel alerts (Android phones; iPhones can't get them yet)
         loop = Task {
             var proposedAt: Int64 = 0, pairedSince: Int64 = 0
@@ -177,69 +180,230 @@ final class DuelModel: ObservableObject {
                                                                          "\(side)Correct": .int(right ? 1 : 0)])])
     }
 
+    /// Android's settleDuelRating: Elo (K 24) against the opponent's rating on the server (publicProfiles), saved on
+    /// this phone and on this account's public profile so the next opponent plays against the real number.
     private func settle(_ d: FSDoc) async {
         guard ratingDelta == nil, d["status"].string == "COMPLETED" else { return }
         let me = isP1 ? d["player1Score"].int : d["player2Score"].int, them = isP1 ? d["player2Score"].int : d["player1Score"].int
         let result = me > them ? 1.0 : me < them ? 0.0 : 0.5
-        let opp = Double(opponentRating > 0 ? opponentRating : rating)
+        let oppUid = isP1 ? d["player2Uid"].string : d["player1Uid"].string
+        var opp = Double(opponentRating > 0 ? opponentRating : rating)
+        if !oppUid.isEmpty, let p = try? await Firestore.get("publicProfiles/\(oppUid)"), p["duelRating"].int > 0 { opp = Double(p["duelRating"].int) }
         let expected = 1 / (1 + pow(10, (opp - Double(rating)) / 400))
         let delta = Int((24 * (result - expected)).rounded())
         rating = min(3000, max(100, rating + delta)); ratingDelta = delta
+        if let uid {
+            let myName = (isP1 ? d["player1Name"].string : d["player2Name"].string).trimmingCharacters(in: .whitespacesAndNewlines)
+            let pub = try? await Firestore.get("publicProfiles/\(uid)")
+            let name = String((myName.isEmpty ? pub?["displayName"].string ?? "" : myName).prefix(100))
+            try? await Firestore.commit([.merge("publicProfiles/\(uid)", ["displayName": .string(name), "duelRating": .int(Int64(rating))])])
+        }
     }
 
+    /// Leave a duel before the end: it ends for both players with no winner and no rating change.
     func abandon() {
         guard let uid, !duelId.isEmpty else { cancel(); return }
         let id = duelId
+        loop?.cancel()
         Task { try? await Firestore.commit([.update("duels/\(id)", ["status": .string("ABANDONED"), "endedBy": .string(uid)])]) }
-        cancel()
+        if let d = duel { duel = FSDoc(path: d.path, fields: d.fields.merging(["status": .string("ABANDONED"), "endedBy": .string(uid)]) { _, n in n }) }
+        phase = .done
     }
+
+    /// Done: back to picking a duel (the same kind stays picked).
+    func leave() { loop?.cancel(); reset(); phase = .idle }
+
+    /// "Duel again": the same kind of duel, against whoever is looking now.
+    func again(name: String) { leave(); search(name: name) }
 }
 
 struct DuelsView: View {
     @EnvironmentObject var store: AppStore
+    @Environment(\.dismiss) private var dismiss
     @StateObject private var m = DuelModel()
     @State private var answers = ["", "", ""]
     @State private var answered: Set<Int> = []
     @State private var shareInfo: DuelShareInfo?
+    @State private var confirmLeave = false
+    @AppStorage("duelAlertsOn") private var alerts = false
+    private static let amber = Color(hex: 0xFBBF24)
+    private static let ink = Color(hex: 0x1F1B16)
+    private var warning: Color { HS.ink(0xEA580C) }
+
+    private var inGame: Bool { m.phase == .playing && m.duel?["status"].string == "ACTIVE" }
 
     var body: some View {
         ZStack {
             HSBackground()
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    T("⚔️ SCRIPTURE DUELS").font(.hs(12, .bold)).foregroundStyle(HS.readable(0xD9B49F))
-                    T(m.phase == .playing || m.phase == .done ? DuelMode.of(m.duel?["mode"].string ?? "").title : "Pick a duel, head-to-head").font(.hs(24)).foregroundStyle(HS.text)
-                    D(tr("Your rating: \(m.rating)")).font(.hs(13)).foregroundStyle(HS.textSecondary)
-                    if !m.notice.isEmpty { D(m.notice).font(.hs(13)).foregroundStyle(HS.textSecondary) }
+                VStack(alignment: .leading, spacing: 0) {
+                    header.padding(.bottom, 8)
                     switch m.phase {
-                    case .idle:
-                        T("Choose a duel").font(.hs(13, .semibold)).foregroundStyle(HS.textMuted)
-                        ForEach(DuelMode.allCases) { k in modeCard(k) }
-                        GoldButton(title: "Find an opponent") { m.search(name: store.name) }
-                    case .searching:
-                        HStack { ProgressView(); T("Looking for someone to duel…").font(.hs(14)).foregroundStyle(HS.text) }
-                        T(DuelMode.of(m.modeId).title).font(.hs(13)).foregroundStyle(HS.textSecondary)
-                        Button(tr("Cancel")) { m.cancel() }.buttonStyle(.bordered)
-                    case .paired:
-                        GlassCard {
-                            VStack(alignment: .leading, spacing: 8) {
-                                D(tr("Opponent found: \(m.opponent)")).font(.hs(16, .bold)).foregroundStyle(HS.text)
-                                T(DuelMode.of(m.modeId).title).font(.hs(13)).foregroundStyle(HS.textSecondary)
-                                D(tr("Rating \(m.opponentRating)")).font(.hs(12)).foregroundStyle(HS.textMuted)
-                                if m.iAmReady { T(m.opponentReady ? "Starting…" : "Waiting for them to tap Start…").font(.hs(13)).foregroundStyle(HS.textSecondary) }
-                                else { GoldButton(title: "Start duel") { m.start() } }
-                                Button(tr("Find someone else")) { m.skip() }.font(.hs(12))
-                            }
-                        }
+                    case .idle: idle
+                    case .searching: searching
+                    case .paired: found
                     case .playing: playing
-                    case .done: done
+                    case .done:
+                        if m.duel?["status"].string == "ABANDONED" { ended } else { result }
                     }
-                }.padding(20)
+                }
+                .padding(.horizontal, 20).padding(.vertical, 8)
             }
         }
+        .navigationBarBackButtonHidden(inGame || m.phase == .searching || m.phase == .paired)
+        .toolbar {
+            if inGame || m.phase == .searching || m.phase == .paired {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { goBack() } label: { Image(systemName: "chevron.left") }.accessibilityLabel(tr("Back"))
+                }
+            }
+        }
+        // Leaving the screen never strands anyone: searching stops, and a game in progress asks first.
+        .alert(tr("Leave this duel?"), isPresented: $confirmLeave) {
+            Button(tr("Leave duel"), role: .destructive) { m.abandon(); answered = [] }
+            Button(tr("Keep playing"), role: .cancel) {}
+        } message: { T("The duel ends for both of you. No one wins and your rating doesn't change.") }
         .onDisappear { if m.phase == .searching || m.phase == .paired { m.cancel() } }
         .sheet(item: $shareInfo) { DuelShareView(info: $0) }
     }
+
+    private func goBack() {
+        if inGame { confirmLeave = true }
+        else { if m.phase == .searching || m.phase == .paired { m.cancel() }; dismiss() }
+    }
+
+    private var header: some View {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 2) {
+                T("⚔️ SCRIPTURE DUELS").font(.hs(12, .bold)).foregroundStyle(HS.readable(0xFBBF24))
+                T(m.duel == nil ? "Pick a duel, head-to-head" : DuelMode.of(m.duel?["mode"].string ?? "").title)
+                    .font(.hs(18, .bold)).foregroundStyle(HS.text)
+            }
+            Spacer()
+            D(tr("Rating \(m.rating)")).font(.hs(12, .bold)).foregroundStyle(HS.gold)
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .background(RoundedRectangle(cornerRadius: 10).fill(HS.cardFill))
+        }
+    }
+
+    // MARK: Pick a duel
+
+    @ViewBuilder private var idle: some View {
+        T("Choose a duel").font(.hs(13, .semibold)).foregroundStyle(HS.textMuted).padding(.top, 4).padding(.bottom, 10)
+        ForEach(DuelMode.allCases) { k in modeCard(k).padding(.bottom, 8) }
+        // Never blocked by the phone's own "offline" guess: the search simply tries, and says so if it can't reach anyone.
+        GoldButton(title: "Find a Duel") { m.search(name: store.name) }.padding(.top, 12)
+        // Off until asked for: a note when someone else starts looking, so two people who want a game find each other.
+        Toggle(isOn: $alerts) {
+            VStack(alignment: .leading, spacing: 2) {
+                T("Tell me when someone wants a duel").font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                T("A notification when a player is waiting. Never at night.").font(.hs(12)).foregroundStyle(HS.textMuted)
+            }
+        }
+        .tint(HS.goldButton).padding(.top, 20)
+        .onChange(of: alerts) { _, on in DuelAlertsLocal.set(on) }
+    }
+
+    // MARK: Looking for an opponent
+
+    private var searching: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            let waited = m.searchStarted.map { max(0, Int(ctx.date.timeIntervalSince($0))) } ?? 0
+            VStack(spacing: 0) {
+                VStack(spacing: 0) {
+                    ProgressView().controlSize(.large).tint(Self.amber)
+                    Spacer().frame(height: 16)
+                    T("Looking for an opponent").font(.hs(17, .bold)).foregroundStyle(HS.text)
+                    T(DuelMode.of(m.modeId).title).font(.hs(13)).foregroundStyle(HS.textSecondary)
+                    Spacer().frame(height: 4)
+                    D(String(format: "%d:%02d", waited / 60, waited % 60)).font(.hs(15, .semibold)).foregroundStyle(HS.gold)
+                    Spacer().frame(height: 8)
+                    if !m.notice.isEmpty {
+                        D(m.notice).font(.hs(13, .semibold)).foregroundStyle(HS.gold).multilineTextAlignment(.center).padding(.bottom, 6)
+                    }
+                    T(waited < 20 ? "You'll be matched with someone near your rating."
+                      : "No one is free right now. Keep this screen open and we'll keep looking, or invite a friend.")
+                        .font(.hs(13)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
+                }
+                .padding(24).frame(maxWidth: .infinity)
+                .background(RoundedRectangle(cornerRadius: 20).fill(HS.cardFill))
+                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(HS.overlay(0.12), lineWidth: 1))
+                .padding(.top, 24)
+                Spacer().frame(height: 20)
+                if waited >= 20 {
+                    ShareLink(item: tr("Duel me on Bible verses in HolySteps! Open the Faith tab, tap Scripture Duels, then Find a Duel at the same time as me.")) {
+                        T("Invite a friend to duel").font(.hs(15, .heavy)).foregroundStyle(Self.ink)
+                            .frame(maxWidth: .infinity, minHeight: 52).background(RoundedRectangle(cornerRadius: 14).fill(Self.amber))
+                    }
+                    Spacer().frame(height: 10)
+                    NavigationLink { VerseMemoryView().onAppear { m.cancel() } } label: {
+                        outlined("Practice on your own instead", color: HS.text, edge: HS.overlay(0.35))
+                    }.buttonStyle(.plain)
+                    Spacer().frame(height: 10)
+                }
+                Button { m.cancel() } label: { outlined("Stop searching", color: warning, edge: warning.opacity(0.6), bold: true) }.buttonStyle(.plain)
+            }
+        }
+    }
+
+    // MARK: Opponent found
+
+    private var found: some View {
+        let who = m.opponent.isEmpty ? tr("Your opponent") : m.opponent
+        return VStack(spacing: 0) {
+            VStack(spacing: 0) {
+                T("OPPONENT FOUND").font(.hs(12, .bold)).foregroundStyle(HS.gold)
+                T(DuelMode.of(m.modeId).title).font(.hs(13)).foregroundStyle(HS.textSecondary)
+                Spacer().frame(height: 10)
+                D(who).font(.hs(22, .heavy)).foregroundStyle(HS.text).multilineTextAlignment(.center)
+                Spacer().frame(height: 4)
+                D(tr("Rating \(m.opponentRating)")).font(.hs(14)).foregroundStyle(HS.textSecondary)
+                Spacer().frame(height: 16)
+                readyRow(tr("You"), m.iAmReady)
+                Spacer().frame(height: 6)
+                readyRow(who, m.opponentReady)
+            }
+            .padding(24).frame(maxWidth: .infinity)
+            .background(RoundedRectangle(cornerRadius: 20).fill(HS.cardFill))
+            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Self.amber.opacity(0.6), lineWidth: 1))
+            .padding(.top, 24)
+            Spacer().frame(height: 20)
+            if !m.iAmReady {
+                Button { m.start() } label: {
+                    T("Start duel").font(.hs(17, .heavy)).foregroundStyle(Self.ink)
+                        .frame(maxWidth: .infinity, minHeight: 56).background(RoundedRectangle(cornerRadius: 14).fill(Self.amber))
+                }.buttonStyle(.plain)
+                Spacer().frame(height: 6)
+                T("The duel begins when you both tap Start.").font(.hs(13)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
+            } else {
+                ProgressView().tint(Self.amber)
+                Spacer().frame(height: 10)
+                D(m.opponentReady ? tr("Starting the duel…") : tr("Waiting for \(who) to tap Start…"))
+                    .font(.hs(15, .semibold)).foregroundStyle(HS.text).multilineTextAlignment(.center)
+            }
+            Spacer().frame(height: 20)
+            Button { m.skip() } label: { outlined("Find someone else", color: HS.text, edge: HS.overlay(0.35)) }.buttonStyle(.plain)
+            Spacer().frame(height: 10)
+            Button { m.cancel() } label: { outlined("Cancel", color: warning, edge: warning.opacity(0.6), bold: true) }.buttonStyle(.plain)
+        }
+    }
+
+    private func readyRow(_ who: String, _ ready: Bool) -> some View {
+        HStack {
+            D(who).font(.hs(15)).foregroundStyle(HS.text).lineLimit(1)
+            Spacer()
+            T(ready ? "✓ Ready" : "Not ready yet").font(.hs(14, .semibold)).foregroundStyle(ready ? HS.body : HS.textSecondary)
+        }
+    }
+
+    private func outlined(_ title: String, color: Color, edge: Color, bold: Bool = false) -> some View {
+        T(title).font(.hs(15, bold ? .bold : .semibold)).foregroundStyle(color)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(edge, lineWidth: 1))
+            .contentShape(Rectangle())
+    }
+
+    // MARK: Playing
 
     @ViewBuilder private var playing: some View {
         let i = Int(m.duel?["currentRound"].int ?? 0)
@@ -247,70 +411,146 @@ struct DuelsView: View {
         let them = m.isP1 ? m.duel?["player2Score"].int ?? 0 : m.duel?["player1Score"].int ?? 0
         let opp = m.isP1 ? m.duel?["player2Name"].string ?? "" : m.duel?["player1Name"].string ?? ""
         let total = m.totalRounds
-        D(tr("Round \(min(i + 1, total)) of \(total) · You \(me) – \(them) \(opp)")).font(.hs(14, .semibold)).foregroundStyle(HS.text)
+        HStack {
+            D(tr("You: \(me)")).font(.hs(15, .bold)).foregroundStyle(HS.body)
+            Spacer()
+            D(tr("Round \(min(i + 1, total)) of \(total)")).font(.hs(13)).foregroundStyle(HS.textMuted)
+            Spacer()
+            D("\(opp.isEmpty ? tr("Opponent") : opp): \(them)").font(.hs(15, .bold)).foregroundStyle(warning).lineLimit(1)
+        }
+        .padding(.bottom, 20)
         if i < m.rounds.count, DuelContent.choiceKinds.contains(m.rounds[i]["kind"].string) {
             DuelChoiceRound(m: m, round: m.rounds[i], index: i, last: i == total - 1, opponent: opp).id("\(m.duelId)-\(i)")
+            leaveButton
         } else if i < m.rounds.count, let v = VerseMemory.all.first(where: { $0.id == m.rounds[i]["verseId"].string })
                     ?? DuelContent.verse(m.rounds[i]["verseId"].string).map({ MemoryVerse(id: $0.id, ref: $0.ref, text: $0.en, premium: false) }) {
             let blanks = m.rounds[i]["blankedWords"].array.map(\.string)
+            let mine = m.isP1 ? m.rounds[i]["player1Correct"].int : m.rounds[i]["player2Correct"].int
             GlassCard {
-                VStack(alignment: .leading, spacing: 10) {
-                    D(Self.blanked(v.text, blanks)).font(.hs(16)).foregroundStyle(HS.text)
-                    D(v.ref).font(.hs(12)).foregroundStyle(HS.textMuted)
-                    if answered.contains(i) { T("Answer sent. Waiting for your opponent…").font(.hs(13)).foregroundStyle(HS.textSecondary) }
-                    else {
-                        ForEach(0..<blanks.count, id: \.self) { k in
-                            TextField(tr("Word \(k + 1)"), text: $answers[k]).textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(.roundedBorder)
-                        }
-                        GoldButton(title: "Send") { let a = answers; answered.insert(i); answers = ["", "", ""]; Task { await m.answer(i, a) } }
-                    }
+                VStack(alignment: .leading, spacing: 8) {
+                    D("\"\(Self.blanked(v.text, blanks))\"").font(.hs(16)).lineSpacing(6).foregroundStyle(HS.text)
+                    D("— " + v.ref).font(.hs(12, .semibold)).foregroundStyle(HS.peach)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-        } else { ProgressView() }
-        Button(tr("Leave the duel"), role: .destructive) { m.abandon(); answered = [] }.font(.hs(12))
+            Spacer().frame(height: 20)
+            if answered.contains(i) || mine >= 0 {
+                BlanksWaiting(who: opp.isEmpty ? tr("Your opponent") : opp, warning: warning) { confirmLeave = true }.id("wait-\(m.duelId)-\(i)")
+            } else {
+                ForEach(0..<blanks.count, id: \.self) { k in
+                    TextField(tr("Blank \(k + 1)"), text: $answers[k]).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .font(.hs(16)).foregroundStyle(HS.text).padding(14)
+                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(HS.overlay(0.2), lineWidth: 1))
+                        .padding(.bottom, 10)
+                }
+                Button {
+                    let a = answers; answered.insert(i); answers = ["", "", ""]; Task { await m.answer(i, a) }
+                } label: {
+                    T("Submit").font(.hs(16, .heavy)).foregroundStyle(Self.ink)
+                        .frame(maxWidth: .infinity, minHeight: 50).background(RoundedRectangle(cornerRadius: 14).fill(Self.amber))
+                }.buttonStyle(.plain)
+                leaveButton
+            }
+        } else {
+            ProgressView().tint(Self.amber).frame(maxWidth: .infinity, minHeight: 200)
+            leaveButton
+        }
+        Spacer().frame(height: 24)
     }
 
-    @ViewBuilder private var done: some View {
+    private var leaveButton: some View {
+        Button { confirmLeave = true } label: {
+            T("Leave duel").font(.hs(15, .semibold)).foregroundStyle(warning).frame(maxWidth: .infinity, minHeight: 48)
+        }.buttonStyle(.plain).padding(.top, 12)
+    }
+
+    // MARK: The end
+
+    /// The duel ended early: say who left, plainly, with no winner and no rating change.
+    private var ended: some View {
         let d = m.duel
-        let st = d?["status"].string ?? ""
-        let w = d?["winnerUid"].string ?? ""
-        D(st == "ABANDONED" ? tr("The duel ended early.") : w.isEmpty ? tr("It's a tie!") : w == m.uid ? tr("You won! 🎉") : tr("Good duel. They won this one."))
-            .font(.hs(22, .bold)).foregroundStyle(HS.text)
-        if let r = m.ratingDelta { D(tr("Rating \(r >= 0 ? "+" : "")\(r) → \(m.rating)")).font(.hs(14)).foregroundStyle(HS.textSecondary) }
-        // A win or a tie can be shared as a picture (only this player's own name, never the other player's).
-        if st != "ABANDONED" && (w.isEmpty || w == m.uid) {
-            Button {
-                let me = Int(m.isP1 ? d?["player1Score"].int ?? 0 : d?["player2Score"].int ?? 0)
-                let them = Int(m.isP1 ? d?["player2Score"].int ?? 0 : d?["player1Score"].int ?? 0)
-                let name = m.isP1 ? d?["player1Name"].string ?? "" : d?["player2Name"].string ?? ""
-                shareInfo = DuelShareInfo(myScore: me, theirScore: them, tied: w.isEmpty, rating: m.rating, delta: m.ratingDelta ?? 0,
-                                          name: name.trimmingCharacters(in: .whitespacesAndNewlines))
-            } label: {
-                T(w.isEmpty ? "Share the tie" : "Share my win").font(.hs(15, .semibold)).foregroundStyle(HS.gold)
-                    .frame(maxWidth: .infinity).padding(.vertical, 12)
-                    .background(Capsule().strokeBorder(HS.gold.opacity(0.7), lineWidth: 1))
-            }
+        let opp = (m.isP1 ? d?["player2Name"].string ?? "" : d?["player1Name"].string ?? "")
+        let who = opp.isEmpty ? tr("Your opponent") : opp
+        let iLeft = d?["endedBy"].string == m.uid
+        return VStack(spacing: 0) {
+            T("🕊️").font(.system(size: 56))
+            Spacer().frame(height: 14)
+            T("Duel ended").font(.hs(22, .heavy)).foregroundStyle(HS.text)
+            Spacer().frame(height: 8)
+            D(iLeft ? tr("You left the duel.") : tr("\(who) left the duel.")).font(.hs(15)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
+            Spacer().frame(height: 4)
+            T("No winner, and ratings don't change.").font(.hs(13)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
+            Spacer().frame(height: 28)
+            Button { answered = []; m.leave() } label: {
+                T("Done").font(.hs(16, .heavy)).foregroundStyle(Self.ink)
+                    .frame(maxWidth: .infinity, minHeight: 50).background(RoundedRectangle(cornerRadius: 14).fill(Self.amber))
+            }.buttonStyle(.plain)
         }
-        GoldButton(title: "Duel again") { answered = []; m.search(name: store.name) }
+        .padding(12).padding(.top, 40).frame(maxWidth: .infinity)
+    }
+
+    private var result: some View {
+        let d = m.duel
+        let me = Int(m.isP1 ? d?["player1Score"].int ?? 0 : d?["player2Score"].int ?? 0)
+        let them = Int(m.isP1 ? d?["player2Score"].int ?? 0 : d?["player1Score"].int ?? 0)
+        let opp = m.isP1 ? d?["player2Name"].string ?? "" : d?["player1Name"].string ?? ""
+        let w = d?["winnerUid"].string ?? ""
+        let tied = w.isEmpty, won = !tied && w == m.uid
+        let delta = m.ratingDelta ?? 0
+        return VStack(spacing: 0) {
+            T(tied ? "🤝" : won ? "🏆" : "💪").font(.system(size: 64))
+            Spacer().frame(height: 16)
+            T(tied ? "Tied match" : won ? "Victory!" : "Good fight").font(.hs(22, .heavy)).foregroundStyle(HS.text)
+            Spacer().frame(height: 8)
+            D(tr("You \(me) — \(them) \(opp.isEmpty ? tr("Opponent") : opp)")).font(.hs(14)).foregroundStyle(HS.textMuted)
+            Spacer().frame(height: 10)
+            D(tr("\(delta >= 0 ? "+" : "")\(delta) rating")).font(.hs(14, .bold)).foregroundStyle(delta >= 0 ? HS.body : warning)
+                .padding(.horizontal, 16).padding(.vertical, 8)
+                .background(RoundedRectangle(cornerRadius: 12).fill(delta >= 0 ? HS.body.opacity(0.2) : warning.opacity(0.15)))
+            Spacer().frame(height: 28)
+            // A win or a tie can be shared as a picture (only this player's own name, never the other player's).
+            if won || tied {
+                Button {
+                    let name = m.isP1 ? d?["player1Name"].string ?? "" : d?["player2Name"].string ?? ""
+                    shareInfo = DuelShareInfo(myScore: me, theirScore: them, tied: tied, rating: m.rating, delta: delta,
+                                              name: name.trimmingCharacters(in: .whitespacesAndNewlines))
+                } label: {
+                    T(tied ? "Share the tie" : "Share my win").font(.hs(15, .bold)).foregroundStyle(HS.gold)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.gold, lineWidth: 1))
+                }.buttonStyle(.plain)
+                Spacer().frame(height: 10)
+            }
+            Button { answered = []; m.again(name: store.name) } label: {
+                T("Duel again").font(.hs(16, .bold)).foregroundStyle(HS.onGold)
+                    .frame(maxWidth: .infinity, minHeight: 50).background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
+            }.buttonStyle(.plain)
+            Spacer().frame(height: 10)
+            Button { answered = []; m.leave() } label: {
+                T("Done").font(.hs(16, .bold)).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 50).background(RoundedRectangle(cornerRadius: 14).fill(HS.faith))
+            }.buttonStyle(.plain)
+        }
+        .padding(12).padding(.top, 40).frame(maxWidth: .infinity)
     }
 
     private func modeCard(_ k: DuelMode) -> some View {
         let on = m.modeId == k.rawValue
         return Button { m.modeId = k.rawValue } label: {
             HStack(spacing: 12) {
-                Image(systemName: k.symbol).font(.system(size: 20)).foregroundStyle(on ? HS.gold : HS.textSecondary).frame(width: 28)
+                Image(systemName: k.symbol).font(.system(size: 22)).foregroundStyle(on ? HS.gold : HS.textSecondary).frame(width: 28)
                 VStack(alignment: .leading, spacing: 2) {
-                    T(k.title).font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                    T(k.title).font(.hs(15, .bold)).foregroundStyle(HS.text)
                     T(k.blurb).font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
                     T(k.howItGoes).font(.hs(11)).foregroundStyle(HS.textMuted)
                 }
                 Spacer(minLength: 0)
-                if on { Image(systemName: "checkmark.circle.fill").foregroundStyle(HS.gold) }
+                if on { Image(systemName: "checkmark.circle").font(.system(size: 20)).foregroundStyle(HS.gold) }
             }
             .multilineTextAlignment(.leading)
-            .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 16).fill(on ? HS.gold.opacity(0.12) : Color.white.opacity(0.04)))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(on ? HS.gold.opacity(0.8) : Color.white.opacity(0.12), lineWidth: 1))
+            .padding(.horizontal, 14).padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 16).fill(on ? Self.amber.opacity(0.12) : HS.cardFill))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(on ? Self.amber.opacity(0.8) : HS.overlay(0.12), lineWidth: 1))
         }.buttonStyle(.plain)
     }
 
@@ -322,6 +562,82 @@ struct DuelsView: View {
             if let f = left.first, w.trimmingCharacters(in: strip) == f { out.append(w.replacingOccurrences(of: f, with: "_____")); left.removeFirst() } else { out.append(w) }
         }
         return out.joined(separator: " ")
+    }
+}
+
+/// Fill the Gap, after sending: how long the wait has been, and once it's clearly too long, the way out up front.
+struct BlanksWaiting: View {
+    let who: String
+    let warning: Color
+    let onLeave: () -> Void
+    @State private var started = Date()
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            let waited = max(0, Int(ctx.date.timeIntervalSince(started)))
+            let clock = String(format: "%d:%02d", waited / 60, waited % 60)
+            VStack(spacing: 0) {
+                VStack(spacing: 0) {
+                    T("✓ Your answer is in").font(.hs(15, .bold)).foregroundStyle(HS.body)
+                    Spacer().frame(height: 12)
+                    if waited < 45 {
+                        ProgressView().tint(Color(hex: 0xFBBF24))
+                        Spacer().frame(height: 10)
+                        D(tr("Waiting for \(who)… \(clock)")).font(.hs(14)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
+                    } else {
+                        D(tr("\(who) hasn't answered for \(clock).")).font(.hs(15, .semibold)).foregroundStyle(HS.text).multilineTextAlignment(.center)
+                        Spacer().frame(height: 4)
+                        T("They may have left. You can keep waiting or end the duel; no one loses rating.")
+                            .font(.hs(13)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
+                        Spacer().frame(height: 14)
+                        Button(action: onLeave) {
+                            T("End the duel").font(.hs(15, .bold)).foregroundStyle(.white)
+                                .frame(maxWidth: .infinity, minHeight: 50).background(RoundedRectangle(cornerRadius: 14).fill(warning))
+                        }.buttonStyle(.plain)
+                    }
+                }
+                .padding(18).frame(maxWidth: .infinity)
+                .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
+                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(HS.overlay(0.12), lineWidth: 1))
+                if waited < 45 {
+                    Button(action: onLeave) {
+                        T("Leave duel").font(.hs(15, .semibold)).foregroundStyle(warning).frame(maxWidth: .infinity, minHeight: 48)
+                    }.buttonStyle(.plain).padding(.top, 12)
+                }
+            }
+        }
+    }
+}
+
+/// "Tell me when someone wants a duel" on iPhone: while it's on and the app is open (or refreshing in the background),
+/// the duel queue is checked and a local notification says someone is waiting. Same gentleness as Android's
+/// DuelAlerts: never at night (10 pm to 7 am), at most one alert every 20 minutes, never for your own search.
+@MainActor
+enum DuelAlertsLocal {
+    static var on: Bool { UserDefaults.standard.bool(forKey: "duelAlertsOn") }
+
+    static func set(_ on: Bool) {
+        UserDefaults.standard.set(on, forKey: "duelAlertsOn")
+        if on { UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in } }
+        else { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["duelAlert"]) }
+    }
+
+    /// Looks at the queue once: someone else searching right now, and nothing told in the last 20 minutes.
+    static func check() async {
+        guard on, let uid = AccountStore.shared.uid else { return }
+        let d = UserDefaults.standard
+        let now = Date()
+        let h = Calendar.current.component(.hour, from: now)
+        guard h >= 7 && h < 22, now.timeIntervalSince1970 - d.double(forKey: "duelAlertAt") >= 20 * 60 else { return }
+        let ms = Firestore.nowMs
+        let q = (try? await Firestore.query("duelQueue", filters: [.init(field: "queuedAt", op: "GREATER_THAN", value: .int(ms - DuelModel.fresh))], orderBy: nil, limit: 20)) ?? []
+        guard q.contains(where: { $0["uid"].string != uid && !$0["uid"].string.isEmpty && $0["pairedUid"].string.isEmpty
+                                  && ($0["duelId"].string.isEmpty || $0["duelId"].string.hasPrefix("~")) }) else { return }
+        d.set(now.timeIntervalSince1970, forKey: "duelAlertAt")
+        let c = UNMutableNotificationContent()
+        c.title = tr("Someone wants a Scripture duel")
+        c.body = tr("They're waiting now. Tap to play.")
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "duelAlert", content: c, trigger: nil))
     }
 }
 
