@@ -53,6 +53,7 @@ struct WomensCycleView: View {
                             ItalicAccent(text: "your rhythm & season", size: 19)
                         }
                         .padding(.top, 40).padding(.horizontal, 20).padding(.bottom, 12)
+                        CycleModeChips()
                         SubTabs(tabs: ["Today", "Plan", "Insights", "Mental Health", "More"], selected: $tab)
                         switch tab {
                         case 0: today(rhythm)
@@ -1095,6 +1096,90 @@ struct CyclePrivacySheet: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.hs(14, .semibold)).foregroundStyle(HS.text)
                 Text(body).font(.hs(12)).foregroundStyle(HS.textMuted)
+            }
+        }
+    }
+}
+
+/// Android's CycleModeChips: a one-tap mode switch at the top of the Cycle tab. Reads and writes the same
+/// lifeStage/cycleGoal settings as Profile › Your season (via Profile.setSeason), so both always agree.
+/// Pregnant and Postpartum pause predictions, so those ask first.
+struct CycleModeChips: View {
+    @AppStorage("lifeStage") private var lifeStage = "CYCLING"
+    @AppStorage("cycleGoal") private var cycleGoal = "WELLNESS"
+    @State private var confirm: String?
+
+    static func label(_ id: String) -> String {
+        switch id {
+        case "PERIODS": return "Period"
+        case "CONCEIVE": return "Trying to conceive"
+        case "PREGNANT": return "Pregnant"
+        case "POSTPARTUM": return "Postpartum"
+        case "PERIMENOPAUSE": return "Perimenopause"
+        default: return "Menopause"
+        }
+    }
+    static func confirms(_ id: String) -> Bool { id == "PREGNANT" || id == "POSTPARTUM" }
+
+    /// Profile.season's mapping, read from the observed settings so the chips follow Profile changes too.
+    private var current: String {
+        switch lifeStage {
+        case "POSTMENOPAUSE": return "MENOPAUSE"
+        case "PERIMENOPAUSE": return "PERIMENOPAUSE"
+        default:
+            switch cycleGoal { case "CONCEIVE", "PREGNANT", "POSTPARTUM": return cycleGoal; default: return "PERIODS" }
+        }
+    }
+
+    /// Android's seasonsOffered: perimenopause is rare under 35, so it stays back unless already chosen or her
+    /// age isn't known (the only birth year iOS keeps is Checkups').
+    private var showsPeri: Bool {
+        let y = UserDefaults.standard.integer(forKey: "checkupBirthYear")
+        return current == "PERIMENOPAUSE" || y < 1900 || Calendar.current.component(.year, from: Date()) - y >= 35
+    }
+
+    private func pick(_ id: String) {
+        Profile.setSeason(id)
+        // Perimenopause carries no goal of its own: clear any pregnancy/postpartum goal so predictions resume.
+        if id == "PERIMENOPAUSE" { UserDefaults.standard.set("SYMPTOMS", forKey: "cycleGoal") }
+    }
+
+    var body: some View {
+        if lifeStage != "POSTMENOPAUSE" {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Profile.seasons.filter { $0.id != "MENOPAUSE" && ($0.id != "PERIMENOPAUSE" || showsPeri) }, id: \.id) { s in
+                        let on = s.id == current
+                        Button {
+                            guard !on else { return }
+                            if Self.confirms(s.id) { confirm = s.id } else { pick(s.id) }
+                        } label: {
+                            T("\(s.emoji) \(Self.label(s.id))")
+                                .font(.hs(13, .semibold)).lineLimit(1)
+                                .foregroundStyle(on ? HS.peach : HS.textSecondary)
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 48)
+                                .background(Capsule().fill(on ? HS.goldButton.opacity(0.24) : HS.card))
+                                .overlay(Capsule().stroke(on ? HS.gold : HS.gold.opacity(0.22), lineWidth: 1))
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text(tr("\(Self.label(s.id)) mode")))
+                        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+                    }
+                }
+                .padding(.horizontal, 20)
+            }
+            .padding(.bottom, 8)
+            .alert(confirm == "PREGNANT" ? tr("Switch to pregnancy mode?") : tr("Switch to postpartum mode?"),
+                   isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } })) {
+                Button(tr("Switch")) { if let c = confirm { pick(c) }; confirm = nil }
+                Button(tr("Cancel"), role: .cancel) { confirm = nil }
+            } message: {
+                Text(confirm == "PREGNANT"
+                     ? tr("Period and fertile-window predictions will pause, and this tab will show your week-by-week pregnancy guide instead. Your logs are kept, and you can switch back anytime.")
+                     : tr("Period predictions will pause until your period returns, and this tab will focus on recovery after birth. Your logs are kept, and you can switch back anytime."))
             }
         }
     }
