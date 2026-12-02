@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 /// Android's Body & energy (data/BodyEnergy.kt, ui/screens/BodyEnergyScreen.kt): one daily log for perimenopause and
 /// menopause, arthritis, thyroid conditions and chronic pain. A flare or an empty day becomes a rest day (no step
@@ -216,6 +217,7 @@ enum BodyEnergy {
 struct BodyEnergyView: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject private var steps = StepsModel.shared
+    @ObservedObject private var pacing = PacingStore.shared
     @State private var chosen = BodyEnergy.chosen
     @State private var editing = false
     @State private var day = BodyEnergy.today() ?? BodyEnergy.Day(date: AppStore.dayKey())
@@ -259,7 +261,9 @@ struct BodyEnergyView: View {
                     }
                     .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                 }
-                GoldButton(title: "Save") { BodyEnergy.chosen = chosen; editing = false }.disabled(chosen.isEmpty).opacity(chosen.isEmpty ? 0.5 : 1)
+                let turnOff = chosen.isEmpty && !BodyEnergy.chosen.isEmpty
+                GoldButton(title: turnOff ? "Turn off Body & energy" : "Save") { BodyEnergy.chosen = chosen; editing = false }
+                    .disabled(chosen.isEmpty && !turnOff).opacity(chosen.isEmpty && !turnOff ? 0.5 : 1)
                 if editing { Button { chosen = BodyEnergy.chosen; editing = false } label: { T("Cancel").font(.hs(13)).foregroundStyle(HS.textMuted) } }
             }
         }
@@ -281,6 +285,7 @@ struct BodyEnergyView: View {
         let conds = BodyEnergy.conditions.filter { chosen.contains($0.id) }
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
+                T(saved ? "Today's check ✓" : "Today's check").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                 scale("Energy", BodyEnergy.energyLabels, $day.energy)
                 scale("Pain", BodyEnergy.painLabels, $day.pain)
                 scale("Sleep last night", BodyEnergy.sleepLabels, $day.sleep)
@@ -307,9 +312,6 @@ struct BodyEnergyView: View {
                         D(tr("Morning stiffness") + ": " + tr("\(max(0, day.stiffMinutes)) min")).font(.hs(13, .semibold)).foregroundStyle(HS.text)
                     }
                 }
-                if chosen.contains("thyroid") {
-                    Toggle(isOn: Binding(get: { day.dose == true }, set: { day.dose = $0 })) { T("I took today's dose").font(.hs(13, .semibold)).foregroundStyle(HS.text) }.tint(teal)
-                }
                 TextField(tr("A note (optional)"), text: $day.note, axis: .vertical).lineLimit(1...3).font(.hs(14))
                     .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.overlay(0.04)))
                     .onChange(of: day.note) { _, v in if v.count > 240 { day.note = String(v.prefix(240)) } }
@@ -319,13 +321,31 @@ struct BodyEnergyView: View {
             }
         }
         let adj = BodyEnergy.adjust(saved ? BodyEnergy.today() : nil)
-        if saved {
-            GlassCard {
-                VStack(alignment: .leading, spacing: 4) {
-                    T(adj.rest ? "Today is a rest day" : adj.multiplier < 1 ? "Today's goal is gentler" : "A normal day for your goal").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                    ForEach(adj.reasons, id: \.self) { T($0).font(.hs(13)).foregroundStyle(HS.textSecondary) }
-                    if !adj.rest { D(tr("Today's step goal: \(Int(Double(store.stepGoal) * adj.multiplier).formatted())")).font(.hs(13)).foregroundStyle(HS.textSecondary) }
+        let target = Int(Double(store.stepGoal) * adj.multiplier)
+        GlassCard(glow: adj.rest ? Color(hex: 0xF87171) : teal) {
+            VStack(alignment: .leading, spacing: 4) {
+                D(adj.rest || target == 0 ? tr("🛋️ Today: rest") : tr("👣 Today: \(target.formatted()) steps")).font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                ForEach(adj.reasons.isEmpty ? [saved ? "Your usual goal. Stop early if your body says so." : "Log today to fit your goal to how you feel."] : adj.reasons, id: \.self) {
+                    T($0).font(.hs(13)).foregroundStyle(HS.textSecondary)
                 }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        if chosen.contains("thyroid") { BodyDoseCard() }
+        if chosen.contains("chronic_pain") {
+            GlassCard(glow: teal) {
+                VStack(alignment: .leading, spacing: 8) {
+                    T("🔋 Pacing mode").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                    T(pacing.on ? "On. Your mornings here also feed pacing mode, which learns your own safe step level."
+                      : "Learns your own safe step level from your mornings and lowers the goal after a push, to break the boom-and-bust cycle.")
+                        .font(.hs(13)).foregroundStyle(HS.textSecondary)
+                    Button { pacing.on.toggle() } label: {
+                        T(pacing.on ? "Turn pacing mode off" : "Turn on pacing mode").font(.hs(13, .semibold)).foregroundStyle(teal)
+                            .padding(.horizontal, 14).padding(.vertical, 9).overlay(Capsule().strokeBorder(teal.opacity(0.5)))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         if chosen.contains("menopause") {
@@ -390,12 +410,25 @@ struct BodyEnergyView: View {
                 if w.isEmpty { T("Nothing logged yet. Your trends appear here after a few days.").font(.hs(13)).foregroundStyle(HS.textSecondary) }
                 else {
                     T("Energy").font(.hs(13, .semibold)).foregroundStyle(HS.text)
-                    bars(BodyEnergy.series(30, \.energy), teal)
+                    bars(BodyEnergy.series(30, \.energy), teal).accessibilityElement().accessibilityLabel(tr("Energy for the last 30 days"))
                     T("Pain").font(.hs(13, .semibold)).foregroundStyle(HS.text)
-                    bars(BodyEnergy.series(30, \.pain), Color(hex: 0xF87171))
+                    bars(BodyEnergy.series(30, \.pain), Color(hex: 0xF87171)).accessibilityElement().accessibilityLabel(tr("Pain for the last 30 days"))
                     D(tr("Logged \(w.count) of 30 days · flare days \(w.filter(\.flare).count)")).font(.hs(12)).foregroundStyle(HS.textSecondary)
                     D(tr("Average energy \(f(BodyEnergy.avg(w, \.energy))) · pain \(f(BodyEnergy.avg(w, \.pain))) · sleep \(f(BodyEnergy.avg(w, \.sleep))) · mood \(f(BodyEnergy.avg(w, \.mood)))"))
                         .font(.hs(12)).foregroundStyle(HS.textSecondary)
+                    let all30 = BodyEnergy.window(30)
+                    let hot = all30.filter { $0.hotFlashes >= 0 }.map(\.hotFlashes)
+                    if chosen.contains("menopause"), !hot.isEmpty {
+                        D(tr("Hot flashes:") + " " + String(format: "%.1f", Double(hot.reduce(0, +)) / Double(hot.count)) + " " + tr("a day")).font(.hs(12)).foregroundStyle(HS.textSecondary)
+                    }
+                    let stiff = all30.filter { $0.stiffMinutes >= 0 }.map(\.stiffMinutes)
+                    if chosen.contains("arthritis"), !stiff.isEmpty {
+                        D(tr("Morning stiffness: \(Int((Double(stiff.reduce(0, +)) / Double(stiff.count)).rounded())) min on average")).font(.hs(12)).foregroundStyle(HS.textSecondary)
+                    }
+                    let doses = all30.compactMap(\.dose)
+                    if !doses.isEmpty {
+                        D(tr("Dose taken on \(doses.filter { $0 }.count) of \(doses.count) days logged")).font(.hs(12)).foregroundStyle(HS.textSecondary)
+                    }
                 }
             }
         }
@@ -431,6 +464,83 @@ struct BodyEnergyView: View {
                 }
             }
         }
+    }
+}
+
+/// Android's DoseCard (thyroid): mark today's dose and a daily reminder that says only "daily dose".
+struct BodyDoseCard: View {
+    @AppStorage("bodyDoseMinute") private var doseMinute = -1
+    @State private var taken = BodyEnergy.today()?.dose == true
+    @State private var picking = false
+    @State private var pick = Calendar.current.date(bySettingHour: 7, minute: 0, second: 0, of: Date()) ?? Date()
+    private let teal = Color(hex: 0x14B8A6)
+
+    var body: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 8) {
+                T("💊 Daily dose").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                Button {
+                    var d = BodyEnergy.today() ?? BodyEnergy.Day(date: AppStore.dayKey())
+                    d.dose = !taken
+                    BodyEnergy.save(d); taken.toggle()
+                } label: {
+                    T(taken ? "Taken today ✓" : "Mark taken").font(.hs(14, .semibold)).foregroundStyle(taken ? teal : .white)
+                        .frame(maxWidth: .infinity).padding(.vertical, 11)
+                        .background(Capsule().fill(taken ? teal.opacity(0.12) : teal))
+                }
+                .buttonStyle(.plain)
+                D(doseMinute < 0 ? tr("No reminder set.") : tr("Reminder every day at \(timeText). It says only \"daily dose\", never the medicine."))
+                    .font(.hs(12)).foregroundStyle(HS.textSecondary)
+                HStack(spacing: 8) {
+                    Button { picking = true } label: {
+                        T(doseMinute < 0 ? "Set a reminder" : "Change time").font(.hs(13, .semibold)).foregroundStyle(teal)
+                            .frame(maxWidth: .infinity).padding(.vertical, 10).overlay(Capsule().strokeBorder(teal.opacity(0.5)))
+                    }
+                    .buttonStyle(.plain)
+                    if doseMinute >= 0 {
+                        Button { doseMinute = -1; UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["body-dose"]) } label: {
+                            T("Turn off").font(.hs(13, .semibold)).foregroundStyle(teal)
+                                .frame(maxWidth: .infinity).padding(.vertical, 10).overlay(Capsule().strokeBorder(teal.opacity(0.5)))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .sheet(isPresented: $picking) {
+            HSSheet(title: "Daily dose") {
+                VStack(spacing: 16) {
+                    DatePicker("", selection: $pick, displayedComponents: .hourAndMinute).datePickerStyle(.wheel).labelsHidden()
+                    GoldButton(title: "Save") {
+                        let c = Calendar.current.dateComponents([.hour, .minute], from: pick)
+                        doseMinute = (c.hour ?? 7) * 60 + (c.minute ?? 0)
+                        schedule()
+                        picking = false
+                    }
+                }
+                .padding(20)
+            }
+            .presentationDetents([.medium])
+        }
+    }
+
+    private var timeText: String {
+        let d = Calendar.current.date(byAdding: .minute, value: max(0, doseMinute), to: Calendar.current.startOfDay(for: Date())) ?? Date()
+        return d.formatted(date: .omitted, time: .shortened)
+    }
+
+    private func schedule() {
+        let c = UNUserNotificationCenter.current()
+        c.removePendingNotificationRequests(withIdentifiers: ["body-dose"])
+        guard doseMinute >= 0 else { return }
+        c.requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        let n = UNMutableNotificationContent()
+        n.title = "HolySteps"
+        n.body = tr("Daily dose")
+        n.sound = .default
+        var dc = DateComponents(); dc.hour = doseMinute / 60; dc.minute = doseMinute % 60
+        c.add(UNNotificationRequest(identifier: "body-dose", content: n, trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true)))
     }
 }
 
