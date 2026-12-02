@@ -121,6 +121,9 @@ struct SleepView: View {
                         }.buttonStyle(.plain).padding(.horizontal, 20).padding(.top, 12)
                     }
 
+                    // Overnight sleep sounds (Android SleepSoundsCard): snoring, talking and loud noises, never audio.
+                    SleepSoundsCard()
+
                     // One kind at a time, so the list stays short and clear.
                     Picker("", selection: $kind) {
                         T("Bible stories").tag("story"); T("Night prayers").tag("night"); T("Kids").tag("kids")

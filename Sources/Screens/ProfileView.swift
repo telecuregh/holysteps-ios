@@ -27,6 +27,8 @@ struct ProfileView: View {
 
     /// Settings in four tabs, so the screen isn't one long list (Android ProfileScreen).
     @State private var profileTab = 0
+    @ObservedObject private var sleepListener = SleepSoundsListener.shared
+    @State private var askSleepMic = false
 
     var body: some View {
         NavigationStack {
@@ -131,6 +133,10 @@ struct ProfileView: View {
                             link("alarm", "Wake-up alarm", WakeAlarm.on ? WakeAlarm.timeLabel : tr("Off"), 0xF59E0B) { WakeAlarmView() }
                             link("moon.stars", "Bedtime reminder", BedtimeReminder.on ? tr("On") : tr("Off"), 0x8B5CF6) { SleepView() }
                             link("calendar", "Weekly recap", RecapReminder.on ? tr("On") : tr("Off"), 0x8B5CF6) { WeeklyRecapView() }
+                            item("mic", "Sleep sounds with stories",
+                                 sleepListener.autoListen ? tr("On · logs snoring, talking and loud noises overnight when a sleep story starts · stays on this phone") : tr("Off"), 0x8B5CF6) {
+                                if sleepListener.autoListen { sleepListener.autoListen = false } else { askSleepMic = true }
+                            }
                             item("figure.walk", "Step & streak nudges",
                                  dayNudgesOn ? tr("On · at most one of each a day, never on rest days") : tr("Off"), 0xF59E0B) {
                                 dayNudgesOn.toggle(); DayNudges.setEnabled(dayNudgesOn, store: store, steps: steps)
@@ -193,6 +199,7 @@ struct ProfileView: View {
             .toolbar(.hidden, for: .navigationBar)
             .overlay(alignment: .topTrailing) { TabSearchButton() }
             .sheet(item: $sheet) { s in sheetView(s) }
+            .sleepMicRequest($askSleepMic) { ok in sleepListener.autoListen = ok }
             .alert(tr("Set when you signed up"), isPresented: $genderLocked) {
                 Button(tr("OK"), role: .cancel) {}
             } message: {

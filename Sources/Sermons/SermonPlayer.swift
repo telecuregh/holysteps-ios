@@ -74,6 +74,9 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         paused = false
         pack = nil
         loading = true
+        // Sleep sounds with stories (Android NightSession.onSleepStoryBegan): starts listening first, so the
+        // session below is set up for playing and listening together.
+        if s.group == .sleep { SleepSoundsListener.shared.sleepStoryBegan() }
         activateSession()
         task = Task { await run(s) }
         LiveActivities.start(.sermon, title: tr(s.group == .sleep ? "Sleep" : s.group == .mind ? "Story" : "Sermon"), liveState(s))
@@ -131,7 +134,10 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         sermon = nil
         captions = []
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        // Keep the session while sleep sounds are still listening overnight.
+        if !SleepSoundsListener.shared.running {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
     }
 
     private func stopPlayback() {
@@ -147,6 +153,9 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
     }
 
     private func activateSession() {
+        // While sleep sounds listen, the story plays through the same play-and-record session instead of
+        // replacing it (which would turn the microphone off for the night).
+        if SleepSoundsListener.shared.running { try? SleepSoundsListener.configureSession(); return }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
         try? AVAudioSession.sharedInstance().setActive(true)
     }
