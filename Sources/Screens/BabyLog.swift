@@ -399,6 +399,7 @@ struct BabyView: View {
                 }
             }
         }
+        GlassCard { BabyFeedReminderCard(baby: baby).frame(maxWidth: .infinity, alignment: .leading) }
         NavigationLink { BabyMilestonesView(baby: baby) } label: {
             HStack(spacing: 10) {
                 D("🧩").font(.system(size: 22))
@@ -432,6 +433,7 @@ struct BabyView: View {
                 }
             }
         }
+        BabySafetyGuide()
         ShareLink(item: BabyLog.report(store.data.entries, baby)) {
             T("Share the last 24 hours").font(.hs(14, .semibold)).foregroundStyle(HS.onGold).frame(maxWidth: .infinity).padding(.vertical, 13).background(Capsule().fill(HS.goldButton))
         }
