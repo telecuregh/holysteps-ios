@@ -122,21 +122,8 @@ struct SleepView: View {
                     }
 
                     if sleepTab == 1 {
-                    // Sounds to fall asleep to: the live rain, creek and wind soundscape (Android FallAsleepSoundsCard).
-                    NavigationLink { SpatialSanctuaryView() } label: {
-                        GlassCard(padding: 14) {
-                            HStack(spacing: 12) {
-                                Image(systemName: "headphones").font(.system(size: 20)).foregroundStyle(HS.gold)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    T("Sounds to fall asleep to").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                                    T("Rain, a creek or soft wind. They keep playing with the screen off.").font(.hs(12)).foregroundStyle(HS.textMuted)
-                                }
-                                Spacer()
-                                D("›").font(.hs(22)).foregroundStyle(HS.gold)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain).padding(.horizontal, 20).padding(.top, 12)
+                    // Sounds to fall asleep to (Android FallAsleepSoundsCard): the same 13 live-made sounds as Android.
+                    FallAsleepSoundsCard()
                     // Overnight sleep sounds (Android SleepSoundsCard): snoring, talking and loud noises, never audio.
                     SleepSoundsCard()
                     }
