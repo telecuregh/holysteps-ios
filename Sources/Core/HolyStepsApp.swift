@@ -9,6 +9,8 @@ struct HolyStepsApp: App {
     @StateObject private var appearance = Appearance.shared
     @StateObject private var notifications = NotificationRouter.shared
     @StateObject private var updates = UpdateCheck.shared
+    /// Freedom's "Need help now" home-screen quick action (FreedomModel.swift).
+    @UIApplicationDelegateAdaptor(FreedomAppDelegate.self) private var freedomDelegate
     @Environment(\.scenePhase) private var phase
     /// Someone who already used the app before setup existed (a name saved) skips it.
     @AppStorage("onboarded") private var onboarded = UserDefaults.standard.object(forKey: "name") != nil

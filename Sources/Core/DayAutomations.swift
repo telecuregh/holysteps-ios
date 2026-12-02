@@ -231,6 +231,9 @@ enum DailyCheck {
             task.expirationHandler = { task.setTaskCompleted(success: false) }
             Task {
                 await MorningStretch.check()
+                // Freedom: the accountability partner's new messages, and the coming evenings' check-in reminders.
+                await PartnerModel.shared.pollForNotification()
+                await MainActor.run { FreedomReminder.schedule(FreedomStore.shared.state) }
                 schedule()
                 task.setTaskCompleted(success: true)
             }

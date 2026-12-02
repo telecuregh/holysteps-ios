@@ -1,5 +1,6 @@
 import SwiftUI
 import CryptoKit
+import UserNotifications
 
 /// Android's accountability partner (data/AccountabilityPartner.kt, data/PartnerSync.kt, ui/screens/FreedomPartnerScreen.kt),
 /// on the same Firestore documents and the same end-to-end sealing (PairCrypto), so an iPhone and an Android phone can
@@ -32,7 +33,22 @@ struct PartnerLink: Codable, Equatable {
     var seenMs: Int64 = 0
     /// Automatic alerts that couldn't be sent yet (no connection); retried until they go.
     var pending: [String] = []
+    /// Which Freedom struggle the shared numbers come from (Android's struggleId). nil on links saved before Freedom
+    /// had several struggles: those share from the active one when `sharesFreedom` is on.
+    var struggleId: String?
+    /// Newest message already announced by a notification, so none is announced twice.
+    var notifiedMs: Int64?
+
+    /// The struggle whose numbers are shared, or "" when this person only supports.
+    @MainActor var sharedStruggleId: String {
+        guard sharesFreedom else { return "" }
+        if let id = struggleId, !id.isEmpty { return id }
+        return FreedomStore.shared.state.active?.id ?? ""
+    }
 }
+
+/// What a person's shared document holds, without the time it was written (a write is only needed when this changes).
+struct PartnerShareContent: Equatable { var displayName: String; var streakStart: Int64?; var lastCheckIn: String? }
 
 struct PartnerShare: Equatable { var displayName: String; var updatedAt: Int64; var streakStart: Int64?; var lastCheckIn: String? }
 struct PartnerMessage: Identifiable, Equatable {
@@ -218,23 +234,30 @@ final class PartnerModel: ObservableObject {
     func update(_ change: (inout PartnerLink) -> Void) {
         guard var l = link else { return }
         change(&l)
-        if !l.sharesFreedom { l.shareStreak = false; l.shareCheckIns = false; l.alertSlips = false; l.alertProtection = false }
+        if !l.sharesFreedom { l.shareStreak = false; l.shareCheckIns = false; l.alertSlips = false; l.alertProtection = false; l.struggleId = nil }
         save(l)
         Task { await publish() }
     }
 
     // MARK: Sharing and messages
 
-    /// What the partner sees: the chosen name, and only the items switched on (Android's partnerShareFields).
+    /// What the partner sees: the chosen name, and only the items switched on, from the struggle they chose
+    /// (Android's partnerShareFields). Never the struggle itself, the why, or anything else in Freedom.
+    static func shareContent(_ fs: FreedomState, _ l: PartnerLink) -> PartnerShareContent {
+        let name = l.myName.trimmingCharacters(in: .whitespaces)
+        var out = PartnerShareContent(displayName: String((name.isEmpty ? "Your partner" : name).prefix(PartnerText.nameMax)))
+        let sid = l.sharesFreedom ? ((l.struggleId?.isEmpty == false ? l.struggleId : nil) ?? fs.active?.id ?? "") : ""
+        guard !sid.isEmpty, let st = fs.struggles.first(where: { $0.id == sid }) else { return out }
+        if l.shareStreak { out.streakStart = st.streakStartMs }
+        if l.shareCheckIns { out.lastCheckIn = fs.lastCheckIn(st.id) }
+        return out
+    }
+
     static func shareFields(_ l: PartnerLink) -> [String: Any] {
-        var out: [String: Any] = ["displayName": String((l.myName.trimmingCharacters(in: .whitespaces).isEmpty ? "Your partner" : l.myName.trimmingCharacters(in: .whitespaces)).prefix(PartnerText.nameMax))]
-        guard l.sharesFreedom else { return out }
-        let d = UserDefaults.standard
-        if l.shareStreak, let start = SecureStore.get(String.self, forKey: "freedom.startDay") ?? d.string(forKey: "freedom.startDay") {
-            let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
-            if let day = f.date(from: start) { out["streakStart"] = Int64(day.timeIntervalSince1970 * 1000) }
-        }
-        if l.shareCheckIns, let last = d.string(forKey: "freedom.checkInDay"), !last.isEmpty { out["lastCheckIn"] = last }
+        let c = shareContent(FreedomStore.shared.state, l)
+        var out: [String: Any] = ["displayName": c.displayName]
+        if let s = c.streakStart { out["streakStart"] = s }
+        if let d = c.lastCheckIn { out["lastCheckIn"] = d }
         return out
     }
 
@@ -277,6 +300,33 @@ final class PartnerModel: ObservableObject {
     private func queue(_ kind: PartnerKind) {
         update { if !$0.pending.contains(kind.rawValue) { $0.pending.append(kind.rawValue) } }
         Task { await flushPending() }
+    }
+
+    /// Checks for new messages from the partner and, if there are any, posts a notification whose words never say what
+    /// it's about (Android's PartnerSync.pollOnce). Runs when the app comes to the front and in the daily background pass.
+    func pollForNotification() async {
+        guard let l = link, let me = uid, let k = key else { return }
+        await flushPending()
+        let since = max(l.seenMs, l.notifiedMs ?? 0)
+        guard let docs = try? await Firestore.query("messages", parent: pairPath(l.pairId), orderBy: "createdAt", descending: true, limit: 10) else { return }
+        let fresh = docs.filter { d in
+            d["fromUid"].string != me && d["createdAt"].int > since &&
+                PairCrypto.open(k, d["box"].string, context: messageContext(l.pairId, d.id)) != nil
+        }
+        guard let newest = fresh.map({ $0["createdAt"].int }).max() else { return }
+        let center = UNUserNotificationCenter.current()
+        let settings = await center.notificationSettings()
+        if settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional {
+            let n = UNMutableNotificationContent()
+            n.title = tr("You have a message")
+            n.body = tr("Open HolySteps to read it.")
+            n.sound = .default
+            n.userInfo = ["route": "feature:Accountability partner"]
+            try? await center.add(UNNotificationRequest(identifier: "freedom.partner.message", content: n, trigger: nil))
+        }
+        guard var cur = link, cur.pairId == l.pairId else { return }
+        cur.notifiedMs = max(cur.notifiedMs ?? 0, newest)
+        save(cur)
     }
 
     private func flushPending() async {
@@ -349,27 +399,37 @@ private struct WhatTheServerKeeps: View {
 }
 
 private struct ShareToggles: View {
-    @Binding var shares: Bool
+    /// The struggle whose numbers are shared, or "" to only support (Android's StrugglePicker).
+    @Binding var struggle: String
     @Binding var streak: Bool
     @Binding var checkIns: Bool
     @Binding var slips: Bool
     @Binding var protection: Bool
+    @ObservedObject private var freedom = FreedomStore.shared
+    private var shares: Bool { !struggle.isEmpty }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            T("Share numbers from").font(.hs(12)).foregroundStyle(HS.textMuted)
-            HStack(spacing: 8) {
-                chip("My Freedom streak", shares) { shares = true }
-                chip("Nothing, I only support", !shares) { shares = false }
+            if freedom.state.struggles.isEmpty {
+                T("You haven't set up Freedom, so you'll be a supporter: you can send and receive kind words, and nothing about you is shared. You can change that later.")
+                    .font(.hs(12)).foregroundStyle(HS.textMuted)
+            } else {
+                T("Share numbers from").font(.hs(12)).foregroundStyle(HS.textMuted)
+                ChipLayout(spacing: 8) {
+                    ForEach(freedom.state.struggles) { st in
+                        chip(st.displayName.prefix(1).uppercased() + st.displayName.dropFirst(), struggle == st.id) { struggle = st.id }
+                    }
+                    chip("Nothing, I only support", !shares) { struggle = "" }
+                }
+                toggle("Days free", "They see how many days you've been free.", $streak)
+                toggle("Check-ins", "They see the date of your last check-in.", $checkIns)
+                toggle("Tell them when I slip", "Sends a kind, short message the moment you record a slip.", $slips)
+                toggle("Tell them if protection is switched off", "Sends a message if the protection on this phone is turned off.", $protection)
             }
-            toggle("Days free", "They see how many days you've been free.", $streak)
-            toggle("Check-ins", "They see the date of your last check-in.", $checkIns)
-            toggle("Tell them when I slip", "Sends a kind, short message the moment you record a slip.", $slips)
-            toggle("Tell them if protection is switched off", "Sends a message if the protection on this phone is turned off.", $protection)
         }
     }
     private func chip(_ t: String, _ on: Bool, _ tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
-            T(t).font(.hs(12, .semibold)).foregroundStyle(on ? HS.text : HS.textSecondary)
+            D(tr(t)).font(.hs(12, .semibold)).foregroundStyle(on ? HS.text : HS.textSecondary)
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .background(Capsule().fill(on ? HS.goldButton.opacity(0.22) : HS.cardFill))
                 .overlay(Capsule().strokeBorder(Color(hex: 0xD9B49F).opacity(on ? 1 : 0.22), lineWidth: 1))
@@ -391,7 +451,7 @@ private struct PartnerSetupView: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject private var model = PartnerModel.shared
     @State private var name = ""
-    @State private var shares = true
+    @State private var struggle = FreedomStore.shared.state.active?.id ?? ""
     @State private var streak = false
     @State private var checkIns = false
     @State private var slips = false
@@ -401,10 +461,11 @@ private struct PartnerSetupView: View {
     @State private var busy = false
     @State private var error = ""
 
+    private var shares: Bool { !struggle.isEmpty }
     private var template: PartnerLink {
         PartnerLink(pairId: "", myName: String((name.trimmingCharacters(in: .whitespaces).isEmpty ? "Your partner" : name).prefix(PartnerText.nameMax)),
                     sharesFreedom: shares, shareStreak: shares && streak, shareCheckIns: shares && checkIns,
-                    alertSlips: shares && slips, alertProtection: shares && protection)
+                    alertSlips: shares && slips, alertProtection: shares && protection, struggleId: shares ? struggle : nil)
     }
 
     var body: some View {
@@ -420,7 +481,7 @@ private struct PartnerSetupView: View {
                         .onChange(of: name) { _, v in if v.count > PartnerText.nameMax { name = String(v.prefix(PartnerText.nameMax)) } }
                 }
                 PartnerCard(title: "What to share (all off until you switch them on)") {
-                    ShareToggles(shares: $shares, streak: $streak, checkIns: $checkIns, slips: $slips, protection: $protection)
+                    ShareToggles(struggle: $struggle, streak: $streak, checkIns: $checkIns, slips: $slips, protection: $protection)
                 }
                 WhatTheServerKeeps()
                 if !error.isEmpty { T(error).font(.hs(13)).foregroundStyle(HS.ink(0xF59E0B)) }
@@ -577,7 +638,7 @@ private struct PartnerHomeView: View {
                             .font(.hs(15)).padding(12).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
                             .onSubmit { model.update { $0.myName = String(name.prefix(PartnerText.nameMax)) } }
                         ShareToggles(
-                            shares: Binding(get: { link.sharesFreedom }, set: { v in model.update { $0.sharesFreedom = v } }),
+                            struggle: Binding(get: { link.sharedStruggleId }, set: { id in model.update { $0.sharesFreedom = !id.isEmpty; $0.struggleId = id.isEmpty ? nil : id } }),
                             streak: Binding(get: { link.shareStreak }, set: { v in model.update { $0.shareStreak = v } }),
                             checkIns: Binding(get: { link.shareCheckIns }, set: { v in model.update { $0.shareCheckIns = v } }),
                             slips: Binding(get: { link.alertSlips }, set: { v in model.update { $0.alertSlips = v } }),

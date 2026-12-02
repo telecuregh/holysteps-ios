@@ -28,7 +28,11 @@ targets:
         # A once-a-day opportunistic check for the morning stretch nudge (#544's DailyCheck); iOS runs it on
         # its own schedule, not guaranteed, when it judges the battery and usage pattern allow it.
         BGTaskSchedulerPermittedIdentifiers: [com.holysteps.app.daily-check]
-        HSScreenTimeEnabled: false
+        # Freedom's Screen Time blocking (FreedomShield.swift). Driven by the HS_SCREEN_TIME_ENABLED build setting below:
+        # on for Debug builds on a device, off for Release until Apple approves the Family Controls distribution
+        # entitlement. Once it's approved: set HS_SCREEN_TIME_ENABLED to YES in base, and move the two extra keys in
+        # ScreenTime.entitlements (family-controls, networkextension dns-settings) into the entitlements below.
+        HSScreenTimeEnabled: $(HS_SCREEN_TIME_ENABLED)
         HSJournalingEnabled: true
         UIAppFonts: [PlayfairDisplay-Italic.ttf, Inter-Regular.ttf, Inter-Medium.ttf, Inter-SemiBold.ttf, Inter-Bold.ttf, Fraunces-Medium.ttf, Fraunces-SemiBold.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
@@ -48,6 +52,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.holysteps.app
+        HS_SCREEN_TIME_ENABLED: NO
         DEVELOPMENT_TEAM: 4N2U2W77LM
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1"
@@ -70,6 +75,14 @@ targets:
         INFOPLIST_KEY_NSMotionUsageDescription: HolySteps counts the steps and pace of your walks.
         INFOPLIST_KEY_NSSupportsLiveActivities: YES
         ENABLE_PREVIEWS: YES
+      configs:
+        # Family Controls (Development) and the encrypted-DNS setting work for development signing without Apple's
+        # approval, so Debug builds on a device carry them (ScreenTime.entitlements = the app's entitlements + those two).
+        # The App Store profile can't include Family Controls until Apple approves it, so Release leaves them out.
+        Debug:
+          HS_SCREEN_TIME_ENABLED: YES
+          "HS_SCREEN_TIME_ENABLED[sdk=iphonesimulator*]": NO
+          CODE_SIGN_ENTITLEMENTS: ScreenTime.entitlements
     dependencies:
       - target: HolyStepsWidget
         embed: true

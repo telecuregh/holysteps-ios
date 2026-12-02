@@ -64,6 +64,8 @@ struct HomeView: View {
                         if cards.contains("reflection") { SermonReflectionCard().padding(.horizontal, 16) }
                         if cards.contains("session") { rhythmCard.padding(.horizontal, 16) }
                         feelingCard.padding(.horizontal, 16)
+                        // Freedom's optional day count (never what it's about), or its one-time invitation.
+                        FreedomHomeCards { route = .feature("Freedom") }.padding(.horizontal, 16)
                         if cards.contains("season") { SeasonHomeCard { route = .season($0.id) }.padding(.horizontal, 16) }
                         if cards.contains("next") { nextUp.padding(.horizontal, 16) }
                         if cards.contains("forYou") { forYou.padding(.horizontal, 16) }
