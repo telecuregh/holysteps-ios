@@ -92,6 +92,7 @@ enum Postpartum {
 }
 
 struct PostpartumView: View {
+    @EnvironmentObject var store: AppStore
     @AppStorage("ppRole") private var roleRaw = Postpartum.Role.MOM.rawValue
     @State private var tab = 0
     @State private var checking = false
@@ -131,10 +132,12 @@ struct PostpartumView: View {
                     SubTabs(tabs: ["Check in", "Support", "Learn"], selected: $tab).padding(.horizontal, -20)
                     switch tab {
                     case 0: checkIn
-                    case 1: support
+                    case 1:
+                        support
+                        helplines
                     default: learn
                     }
-                    T("🔒 Your check-ins stay on this phone. They're never uploaded. You choose if anything is shared. This is a self-check, not a diagnosis.")
+                    T("🔒 Your check-ins, daily moods and safety plan stay on this phone. They're never uploaded, and they aren't in backups. You choose if anything is shared. This is a self-check, not a diagnosis: only a doctor can diagnose postpartum depression.")
                         .font(.hs(11)).foregroundStyle(HS.textMuted)
                 }
                 .padding(20).padding(.bottom, 40).id(refresh)
@@ -160,9 +163,10 @@ struct PostpartumView: View {
             let last = mine.last
             let due = last.map { days($0.date) >= 14 } ?? true
             SectionHeader(title: role == .MOM ? "How are you, really?" : "How are you doing, Dad?").padding(.horizontal, -20)
+            DailyMoodCard(role: role) { checking = true }
             GlassCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    T("A private 2-minute check (the PHQ-9 and GAD-2 questions many US clinics use after a birth). It shows how your answers compare and when to talk to a doctor.")
+                    T("11 quick questions about the last two weeks (the PHQ-9 and GAD-2 that many doctors use after a birth). About 2 minutes, private, and you can show the result to your doctor.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
                     if let c = justSaved ?? last { resultBlock(c, Postpartum.result(c)) }
                     if !mine.isEmpty {
@@ -186,37 +190,23 @@ struct PostpartumView: View {
                 }
             }
         }
-        SectionHeader(title: role == .MOM ? "Body warning signs after birth" : "Her body: warning signs after birth").padding(.horizontal, -20)
-        bullets(Postpartum.c?.BODY_WARNING_SIGNS ?? [], "🚨")
+        NewParentCheckupCard(role: role)
     }
 
     @ViewBuilder private var support: some View {
-        NavigationLink { Gated(feature: .babyTracker, legacyKey: "baby") { BabyView() } } label: {
-            HStack(spacing: 10) {
-                D("🍼").font(.system(size: 22))
-                VStack(alignment: .leading, spacing: 2) {
-                    T("Baby log").font(.hs(15, .bold)).foregroundStyle(HS.text)
-                    T("Feeds, sleep and diapers").font(.hs(12)).foregroundStyle(HS.textSecondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").foregroundStyle(HS.textMuted)
-            }
-            .padding(14).background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
-        }
-        .buttonStyle(.plain)
-        NavigationLink { TemperatureView() } label: {
-            HStack(spacing: 10) {
-                D("🌡️").font(.system(size: 22))
-                VStack(alignment: .leading, spacing: 2) {
-                    T("Temperature").font(.hs(15, .bold)).foregroundStyle(HS.text)
-                    T("Fever check for you or your baby").font(.hs(12)).foregroundStyle(HS.textSecondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").foregroundStyle(HS.textMuted)
-            }
-            .padding(14).background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
-        }
-        .buttonStyle(.plain)
+        ToolSection(title: "Get support", items: [
+            ToolItem(symbol: "person.3", color: rose, title: "Help list", sub: "Say yes to people who offered: ready-made asks", destination: AnyView(HelpListView())),
+            ToolItem(symbol: "moon.zzz", color: Color(hex: 0x818CF8), title: "Night shifts", sub: "Split the night so you both sleep", destination: AnyView(NightShiftView())),
+            ToolItem(symbol: "figure.mind.and.body", color: Color(hex: 0x2DD4BF), title: "Five minutes for you", sub: "One-handed sessions, even mid-feed", destination: AnyView(NpSessionsView())),
+            ToolItem(symbol: "cross.case", color: crisis, title: "Safety plan", sub: "Ready for the hardest moments", destination: AnyView(NpSafetyPlanView())),
+            ToolItem(symbol: "bubble.left.and.bubble.right", color: Color(hex: 0xF59E0B), title: "New parent circle", sub: "A private group with parents you know", destination: AnyView(CycleCirclesView().environmentObject(store))),
+            ToolItem(symbol: "figure.and.child.holdinghands", color: Color(hex: 0x38BDF8), title: "Baby log", sub: "Feeds, sleep and diapers", destination: AnyView(Gated(feature: .babyTracker, legacyKey: "baby") { BabyView() })),
+            ToolItem(symbol: "thermometer", color: Color(hex: 0xF97316), title: "Temperature", sub: "Fever check for you or your baby", destination: AnyView(TemperatureView().environmentObject(store))),
+        ], visible: 8)
+        .padding(.horizontal, -20)
+    }
+
+    @ViewBuilder private var helplines: some View {
         SectionHeader(title: "Free help, any time").padding(.horizontal, -20)
         GlassCard {
             VStack(alignment: .leading, spacing: 14) {
@@ -239,12 +229,18 @@ struct PostpartumView: View {
         if let c = Postpartum.c {
             SectionHeader(title: role == .MOM ? "Taking care of you" : role == .PARTNER ? "Caring for her, and for you" : "How to really help").padding(.horizontal, -20)
             bullets(role == .MOM ? c.MOM_TIPS : role == .PARTNER ? c.PARTNER_TIPS : c.SUPPORTER_TIPS, "•")
+            if role == .PARTNER {
+                SectionHeader(title: "Depression in dads").padding(.horizontal, -20)
+                DadSignsCard()
+            }
             if role != .MOM {
                 SectionHeader(title: "Signs she needs more help").padding(.horizontal, -20)
                 bullets(c.WARNING_SIGNS, "⚠️")
                 SectionHeader(title: "How to ask").padding(.horizontal, -20)
                 bullets(c.HOW_TO_ASK, "💬")
             }
+            SectionHeader(title: role == .MOM ? "Body warning signs after birth" : "Her body: warning signs after birth").padding(.horizontal, -20)
+            bullets(c.BODY_WARNING_SIGNS, "🚨")
             SectionHeader(title: "Baby blues, or something more?").padding(.horizontal, -20)
             ForEach(c.CONDITIONS, id: \.title) { k in
                 GlassCard {
@@ -254,6 +250,7 @@ struct PostpartumView: View {
                     }
                 }
             }
+            if ContentMode.isFaith {
             SectionHeader(title: "For your heart").padding(.horizontal, -20)
             GlassCard {
                 VStack(alignment: .leading, spacing: 6) {
@@ -267,6 +264,7 @@ struct PostpartumView: View {
                     T(c.PRAYERS[role.rawValue] ?? "").font(.hs(13)).foregroundStyle(HS.textSecondary)
                     T(c.FAITH_NOTE).font(.hs(12)).foregroundStyle(HS.textMuted).padding(.top, 4)
                 }
+            }
             }
         }
     }
