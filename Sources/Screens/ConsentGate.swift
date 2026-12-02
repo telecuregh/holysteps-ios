@@ -4,8 +4,10 @@ import SwiftUI
 /// either is updated ([Legal.version] changes). Same version string and the same Firestore record (consents/{uid}) as the
 /// Android app, so an account's acceptance is one fact on both phones.
 enum Legal {
-    static let version = "2026-11-26.1"
-    static let lastUpdated = "November 26, 2026"
+    // Single-sourced from LegalContent (generated from Android's LegalText.kt) so the version string and the
+    // "Last updated" date shown here can never drift from the native Terms/Privacy text in LegalScreenView.
+    static let version = LegalContent.version
+    static let lastUpdated = LegalContent.lastUpdated
     private static let acceptedKey = "legalAcceptedVersion"
     private static let syncedKey = "legalSyncedVersion"
 
@@ -29,7 +31,7 @@ enum Legal {
 
 struct ConsentGateView: View {
     var onAccept: () -> Void
-    @Environment(\.openURL) private var openURL
+    @State private var legalDoc: LegalDoc?
 
     var body: some View {
         ScrollView {
@@ -48,10 +50,10 @@ struct ConsentGateView: View {
                         }
                     }
                 }.padding(.vertical, 8)
-                Button { openURL(URL(string: AppLinks.site + "/terms")!) } label: {
+                Button { legalDoc = .terms } label: {
                     T("Read the Terms of Service").font(.hs(15, .semibold)).frame(maxWidth: .infinity).padding(12)
                 }.buttonStyle(.bordered)
-                Button { openURL(URL(string: AppLinks.site + "/privacy")!) } label: {
+                Button { legalDoc = .privacy } label: {
                     T("Read the Privacy Policy").font(.hs(15, .semibold)).frame(maxWidth: .infinity).padding(12)
                 }.buttonStyle(.bordered)
                 Button { Legal.accept(); onAccept(); Task { await Legal.syncIfNeeded() } } label: {
@@ -63,5 +65,6 @@ struct ConsentGateView: View {
             .padding(.horizontal, 24).padding(.bottom, 40)
         }
         .background(HSBackground())
+        .sheet(item: $legalDoc) { doc in LegalScreenView(doc: doc) }
     }
 }
