@@ -30,7 +30,17 @@ struct HomeView: View {
     @State private var showGoal = false
     @Environment(\.openURL) private var openURL
     @State private var clock = Date()
-    @State private var showAllAtNight = false
+    /// "Show everything" at night (Android's showAllAtNight): kept as the night it was tapped on, so it survives the
+    /// Home view being rebuilt (tab switches, the minute timer, a language or look change) and ends with the night.
+    @AppStorage("homeShowAllNight") private var showAllNightKey = ""
+    private var showAllAtNight: Bool { showAllNightKey == Self.nightKey(clock) }
+    /// The night a moment belongs to: after midnight counts as the evening before (9 PM–5 AM is one night).
+    static func nightKey(_ d: Date) -> String {
+        let c = Calendar.current
+        let day = c.component(.hour, from: d) < 5 ? (c.date(byAdding: .day, value: -1, to: d) ?? d) : d
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: day)
+    }
 
     enum HomeRoute: Hashable, Identifiable {
         case sleep, recap, prayer, journal, quiz, calmCheck, walk, memory, devotional, sanctuary, faithCoach, circles, season(String), bible(String?, Int?, Int?)
@@ -84,7 +94,7 @@ struct HomeView: View {
             .background(HSBackground())
             .toolbar(.hidden, for: .navigationBar)
             .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { clock = $0 }
-            .onChange(of: isNightNow) { stillNight in if !stillNight { showAllAtNight = false } }
+            .onChange(of: isNightNow) { stillNight in if !stillNight { showAllNightKey = "" } }
             // Home's screens open full screen with their own navigation and a back button.
             .fullScreenCover(item: $route) { r in
                 NavigationStack {
@@ -485,100 +495,129 @@ struct HomeView: View {
         return h * 60 + m + (h < 5 ? 1440 : 0)
     }
 
-    private struct NightPick { let emoji: String; let title: String; let subtitle: String; let action: () -> Void }
+    private struct NightPick { let emoji: String; let title: String; let subtitle: String; let usualMinute: Int?; let action: () -> Void }
 
-    /// What to offer right now: the evening wind-down session if it hasn't been heard yet, then up to what's left of
-    /// what this person usually does about now (Learning's "now", the same list "For you" uses in the day), and a
-    /// calm, prayer and journal fallback once there's nothing learned yet.
+    /// Android's NightHome "Tonight": up to two things this person usually does about now (the learned habits),
+    /// or, with nothing learned yet, Sleep ("Stories, sounds and your night"). The first is the gold "Begin" row.
     private var tonightPicks: [NightPick] {
         var out: [NightPick] = []
-        if !ListenPlanner.listenedToday(.evening), let s = ListenPlanner.pick(.evening) {
-            out.append(NightPick(emoji: "🎧", title: tr(s.title), subtitle: tr("Evening wind-down")) {
-                UserDefaults.standard.set(s.id, forKey: "listen.autoplay"); route = .sanctuary
-            })
-        }
         let labels = Learning.labels(gender: store.gender)
-        for r in learned?.now ?? [] where out.count < 3 {
+        for r in learned?.now ?? [] where out.count < 2 {
             guard let l = labels[r.key] else { continue }
-            out.append(NightPick(emoji: "✨", title: tr(l.title), subtitle: tr("Usually") + " " + RhythmsLogic.clock(r.minute)) { openLearned(r.key) })
+            out.append(NightPick(emoji: "✨", title: tr(l.title), subtitle: r.days >= 7 ? tr("You usually open this around now") : tr("Usually") + " " + RhythmsLogic.clock(r.minute),
+                                 usualMinute: r.minute) { openLearned(r.key) })
         }
         if out.isEmpty {
-            out = [
-                NightPick(emoji: "🌙", title: tr("Sleep stories"), subtitle: tr("Drift off to a quiet reading")) { route = .sleep },
-                NightPick(emoji: "🙏", title: tr("Prayer"), subtitle: tr("End the day with God")) { route = .prayer },
-                NightPick(emoji: "📝", title: tr("Journal"), subtitle: tr("A few lines before bed")) { route = .journal },
-            ]
+            out = [NightPick(emoji: "🌙", title: tr("Sleep"), subtitle: tr("Stories, sounds and your night"), usualMinute: nil) { route = .sleep }]
+        }
+        return out
+    }
+
+    /// One area of the day for the night panel (Android's NightStat). progress nil: nothing to measure.
+    struct NightStat: Identifiable { let label: String; let value: String; let sub: String; let progress: Double?; let open: () -> Void; var id: String { label } }
+
+    /// Android's dayStats, in its order: Readiness, Sleep, Activity, Faith, the cycle/men/vitality area, resting heart rate.
+    private var nightStats: [NightStat] {
+        var out: [NightStat] = []
+        let wear = WearableModel.shared
+        let sleepMin = steps.sleepLastNight.flatMap { $0 > 0 ? $0 : nil }
+        // HealthLogic.readiness: short sleep, resting heart rate 5+ above usual, or HRV 15% under usual → take it easy.
+        let shortSleep = (sleepMin ?? 999) < 360
+        let rhrHigh = wear.restingHR.flatMap { r in wear.restingHRUsual.map { r - $0 >= 5 } } ?? false
+        let hrvLow = wear.hrv.flatMap { h in wear.hrvUsual.map { $0 > 0 && Double($0 - h) / Double($0) >= 0.15 } } ?? false
+        let anyHealth = sleepMin != nil || wear.restingHR != nil || wear.hrv != nil
+        if anyHealth {
+            let easy = shortSleep || rhrHigh || hrvLow
+            out.append(NightStat(label: "Readiness", value: easy ? "Easy" : "Steady", sub: easy ? "go gently tomorrow" : "like your usual", progress: nil) { route = .feature("Rings & watches") })
+        }
+        if let m = sleepMin { out.append(NightStat(label: "Sleep", value: "\(m / 60)h \(m % 60)m", sub: "last night", progress: min(1, Double(m) / 480)) { route = .sleep }) }
+        let goal = max(1, store.stepGoal)
+        out.append(NightStat(label: "Activity", value: steps.today.formatted(), sub: tr("of {0} steps").replacingOccurrences(of: "{0}", with: goal.formatted()),
+                             progress: min(1, Double(steps.today) / Double(goal))) { router.open(tab: 2) })
+        let prayed = store.prayerDoneToday.filter { $0 }.count
+        let streak = store.prayerStreak
+        out.append(NightStat(label: "Faith", value: "\(streak) " + tr(streak == 1 ? "day" : "days"), sub: prayed > 0 ? "prayed today" : "not yet today",
+                             progress: Double(prayed) / 4) { router.open(tab: 1) })
+        let rhythm = Rhythm(store: store)
+        if male {
+            out.append(NightStat(label: "Men", value: tr(rhythm.mens.label), sub: checkIns.today != nil ? "checked in today" : "check in tomorrow", progress: nil) { router.open(tab: 3) })
+        } else if rhythm.postMeno {
+            out.append(NightStat(label: "Vitality", value: tr(Vitality.focus().label), sub: "today's focus", progress: nil) { router.open(tab: 3) })
+        } else if let day = rhythm.cycleDay, let phase = rhythm.phase {
+            out.append(NightStat(label: "Cycle", value: tr("Day {0}").replacingOccurrences(of: "{0}", with: "\(day)"), sub: phase.label,
+                                 progress: min(1, Double(day) / Double(max(1, store.cycleLength)))) { router.open(tab: 3) })
+        } else {
+            out.append(NightStat(label: "Cycle", value: "Set up", sub: "add your last period", progress: nil) { router.open(tab: 3) })
+        }
+        if let hr = wear.restingHR {
+            out.append(NightStat(label: "Heart rate", value: "\(hr)", sub: wear.restingHRUsual.map { tr("bpm · usual") + " \($0)" } ?? tr("bpm resting"), progress: nil) { route = .feature("Rings & watches") })
         }
         return out
     }
 
     @ViewBuilder private var nightHome: some View {
+        let picks = tonightPicks
+        // The usual wind-down time on the dial: the first pick's learned minute, counted from 9 PM like Android's nowMin.
+        let usual = picks.first?.usualMinute.map { $0 < 300 ? $0 + 1440 : $0 }
         ScrollView {
-            VStack(spacing: 28) {
+            VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
                     D(tr("Good night, {0}").replacingOccurrences(of: "{0}", with: name)).font(.hs(26, .light)).foregroundStyle(HS.text)
-                    if let m = steps.sleepLastNight, m < 360 {
+                    if let m = steps.sleepLastNight, m > 0, m < 360 {
                         D(tr("Short night last night ({0}h {1}m). An earlier night will help.")
-                            .replacingOccurrences(of: "{0}", with: "\(m / 60)").replacingOccurrences(of: "{1}", with: String(format: "%02d", m % 60)))
+                            .replacingOccurrences(of: "{0}", with: "\(m / 60)").replacingOccurrences(of: "{1}", with: "\(m % 60)"))
                             .font(.hs(13)).foregroundStyle(HS.textMuted)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 24).padding(.top, safeTop + 40)
+                .padding(.horizontal, 24).padding(.top, safeTop + 56)
 
-                let items = todayRingItems()
-                if !items.isEmpty {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 10) {
-                            ForEach(items) { it in
-                                VStack(alignment: .leading, spacing: 5) {
-                                    T(it.label).font(.hs(11)).foregroundStyle(HS.textMuted).lineLimit(1)
-                                    D(it.value).font(.hs(18, .light)).foregroundStyle(HS.text).lineLimit(1).minimumScaleFactor(0.7)
-                                    ZStack(alignment: .leading) {
-                                        RoundedRectangle(cornerRadius: 1).fill(HS.overlay(0.10)).frame(width: 80, height: 2)
-                                        RoundedRectangle(cornerRadius: 1).fill(Color(hex: it.hex)).frame(width: 80 * max(0, min(1, it.progress)), height: 2)
-                                    }
-                                }
-                                .padding(12).frame(width: 104, alignment: .leading)
-                                .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
-                                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(HS.gold.opacity(0.24)))
-                            }
-                        }.padding(.horizontal, 20)
-                    }
+                let stats = nightStats
+                if !stats.isEmpty {
+                    NightTogetherPanel(stats: stats).padding(.top, 16)
                 }
 
-                NightDial(nowMinutes: nightMinutesNow)
+                NightDial(nowMinutes: nightMinutesNow, usualMinutes: usual).padding(.horizontal, 8).padding(.top, 4)
 
-                VStack(alignment: .leading, spacing: 8) {
-                    T("Tonight").font(.hs(13)).foregroundStyle(HS.textMuted).tracking(0.6)
-                    ForEach(Array(tonightPicks.enumerated()), id: \.offset) { i, p in
+                VStack(alignment: .leading, spacing: 0) {
+                    T("Tonight").font(.hs(13)).foregroundStyle(HS.textMuted).tracking(0.6).padding(.bottom, 4)
+                    ForEach(Array(picks.enumerated()), id: \.offset) { i, p in
+                        let first = i == 0
                         Button { p.action() } label: {
                             HStack(spacing: 14) {
-                                D(p.emoji).font(.system(size: 18))
+                                D(p.emoji).font(.system(size: 18)).foregroundStyle(first ? HS.onGold : HS.textSecondary)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    D(p.title).font(.hs(15, .medium)).foregroundStyle(i == 0 ? HS.onGold : HS.text).lineLimit(1)
-                                    D(p.subtitle).font(.hs(12)).foregroundStyle(i == 0 ? HS.onGold.opacity(0.7) : HS.textMuted).lineLimit(1)
+                                    D(p.title).font(.hs(15, .medium)).foregroundStyle(first ? HS.onGold : HS.text).lineLimit(1)
+                                    D(p.subtitle).font(.hs(12)).foregroundStyle(first ? HS.onGold.opacity(0.7) : HS.textMuted).lineLimit(1)
                                 }
                                 Spacer()
-                                D(i == 0 ? tr("Begin") : "›").font(.hs(i == 0 ? 13 : 20, i == 0 ? .semibold : .regular)).foregroundStyle(i == 0 ? HS.onGold : HS.textMuted)
+                                D(first ? tr("Begin") : "›").font(.hs(first ? 13 : 20, .semibold)).foregroundStyle(first ? HS.onGold : HS.textMuted)
                             }
                             .padding(.horizontal, 20).padding(.vertical, 16)
-                            .background(RoundedRectangle(cornerRadius: 28).fill(i == 0 ? HS.goldButton : HS.cardFill))
-                            .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(i == 0 ? Color.clear : HS.gold.opacity(0.28)))
-                        }.buttonStyle(.plain)
+                            .background(RoundedRectangle(cornerRadius: 28).fill(first ? HS.goldButton : HS.cardFill))
+                            .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(first ? Color.clear : HS.gold.opacity(0.28)))
+                            .contentShape(RoundedRectangle(cornerRadius: 28))
+                        }
+                        .buttonStyle(.plain).padding(.vertical, 6)
                     }
-                }.padding(.horizontal, 24)
+                }
+                .padding(.horizontal, 24).padding(.top, 30)
 
-                Button { showAllAtNight = true } label: {
+                // Android: a full-width outlined button that swaps in the full Home until the night ends.
+                Button { clock = Date(); showAllNightKey = Self.nightKey(clock) } label: {
                     HStack(spacing: 8) { T("Show everything").font(.hs(16, .semibold)); D("›").font(.system(size: 20)) }
-                        .foregroundStyle(HS.text).frame(maxWidth: .infinity).padding(.vertical, 16)
+                        .foregroundStyle(HS.text).frame(maxWidth: .infinity, minHeight: 52)
                         .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
                         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(HS.gold.opacity(0.35)))
-                }.buttonStyle(.plain).padding(.horizontal, 20)
+                        .contentShape(RoundedRectangle(cornerRadius: 16))
+                }
+                .buttonStyle(.plain).padding(.horizontal, 44).padding(.top, 28)
+                .accessibilityIdentifier("night-show-everything")
 
-                Spacer().frame(height: 80)
+                Spacer().frame(height: 100)
             }
         }
+        .scrollIndicators(.hidden)
     }
 
     // MARK: Rings
@@ -1024,55 +1063,154 @@ struct HolyStepsMark: View {
     }
 }
 
-/// A simplified 9 PM–5 AM wind-down dial (Android's night clock face, minus its usual-bedtime marker, which
-/// reads from the windowed Habits engine this app doesn't port — see the #543 commit for why). The lit arc is
-/// how much of the night has passed; the dot marks now.
+/// Android's night clock face (HomeScreen.kt NightHome): a half circle from 9 PM to 5 AM with ticks at 9, 11, 1, 3
+/// and 5, the lit arc for how much of the night has passed, a glowing dot for now, an open ring at the usual
+/// wind-down time when one is known, and the big time in the middle.
 struct NightDial: View {
-    /// Minutes since 9 PM, continuing past midnight (9:30 PM = 30, midnight = 180, 5 AM = 480).
+    /// Minutes of the day, continuing past midnight (9 PM = 1260, 1:30 AM = 1650, 5 AM = 1740).
     let nowMinutes: Int
-    private var frac: Double { min(1, max(0, Double(nowMinutes) / 480)) }
+    var usualMinutes: Int? = nil
 
-    var body: some View {
-        VStack(spacing: 10) {
-            Canvas { ctx, size in
-                let center = CGPoint(x: size.width / 2, y: size.height * 0.94)
-                let r = min(size.width * 0.44, size.height * 0.86)
-                let track = Self.arc(center: center, radius: r, from: 0, to: 1)
-                ctx.stroke(track, with: .color(HS.overlay(0.10)), style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                if frac > 0 {
-                    let lit = Self.arc(center: center, radius: r, from: 0, to: frac)
-                    ctx.stroke(lit, with: .color(Color(hex: 0x64A5E8).opacity(0.85)), style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                }
-                let theta = Double.pi * (1 + frac)
-                let dot = CGPoint(x: center.x + r * CGFloat(cos(theta)), y: center.y + r * CGFloat(sin(theta)))
-                ctx.fill(Path(ellipseIn: CGRect(x: dot.x - 5, y: dot.y - 5, width: 10, height: 10)), with: .color(Color(hex: 0xF3D5C0)))
-            }
-            .frame(height: 108)
-            HStack {
-                D("9 PM").font(.hs(11)).foregroundStyle(HS.textMuted)
-                Spacer()
-                D("1 AM").font(.hs(11)).foregroundStyle(HS.textMuted)
-                Spacer()
-                D("5 AM").font(.hs(11)).foregroundStyle(HS.textMuted)
-            }
-            .padding(.horizontal, 30)
-        }
-        .padding(.horizontal, 24)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(tr("Tonight") + " \(Int(frac * 100))%")
+    static func frac(_ m: Int) -> Double { min(1, max(0, Double(m - 1260) / 480)) }
+    static func clock(_ m: Int) -> String {
+        let h24 = (m / 60) % 24, mm = m % 60
+        let h12 = h24 % 12 == 0 ? 12 : h24 % 12
+        return String(format: "%d:%02d %@", h12, mm, h24 < 12 ? "AM" : "PM")
     }
 
-    /// `point(f) = center + r·(cos θ, sin θ)` where `θ = π(1+f)`, sampled as line segments rather than
-    /// Path.addArc, so the 9PM(left)→1AM(top)→5AM(right) bowl can't come out mirrored by a clockwise-flag mixup.
-    private static func arc(center: CGPoint, radius: CGFloat, from: Double, to: Double) -> Path {
-        var p = Path()
-        let steps = 48
-        for i in 0...steps {
-            let f = from + (to - from) * Double(i) / Double(steps)
-            let theta = Double.pi * (1 + f)
-            let pt = CGPoint(x: center.x + radius * CGFloat(cos(theta)), y: center.y + radius * CGFloat(sin(theta)))
-            if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+    var body: some View {
+        let cream = HS.text, peach = HS.italic
+        ZStack(alignment: .bottom) {
+            Canvas { ctx, size in
+                let r = min(size.width * 0.44, size.height - 60)
+                let c = CGPoint(x: size.width / 2, y: size.height - 20)
+                func at(_ f: Double, _ rr: CGFloat = r) -> CGPoint {
+                    let a = Double.pi * (1 + f)
+                    return CGPoint(x: c.x + rr * CGFloat(cos(a)), y: c.y + rr * CGFloat(sin(a)))
+                }
+                func arc(_ to: Double) -> Path {
+                    var p = Path(); p.addArc(center: c, radius: r, startAngle: .degrees(180), endAngle: .degrees(180 + 180 * to), clockwise: false); return p
+                }
+                ctx.stroke(arc(1), with: .color(cream.opacity(0.18)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                let f = Self.frac(nowMinutes)
+                if f > 0 { ctx.stroke(arc(f), with: .color(peach.opacity(0.65)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round)) }
+                if let u = usualMinutes {
+                    let p = at(Self.frac(u))
+                    ctx.stroke(Path(ellipseIn: CGRect(x: p.x - 5, y: p.y - 5, width: 10, height: 10)), with: .color(cream.opacity(0.8)), lineWidth: 1.2)
+                }
+                for (tf, label) in [(0.0, "9 PM"), (0.25, "11 PM"), (0.5, "1 AM"), (0.75, "3 AM"), (1.0, "5 AM")] {
+                    var tick = Path(); tick.move(to: at(tf, r - 5)); tick.addLine(to: at(tf, r + 5))
+                    ctx.stroke(tick, with: .color(cream.opacity(0.35)), lineWidth: 1)
+                    let lp = at(tf, r + 20)
+                    let y = (tf == 0 || tf == 1) ? c.y + 16 : lp.y + 4
+                    ctx.draw(Text(label).font(.hs(10)).foregroundColor(cream.opacity(0.59)), at: CGPoint(x: min(max(lp.x, 22), size.width - 22), y: y))
+                }
+                let p = at(f)
+                ctx.fill(Path(ellipseIn: CGRect(x: p.x - 18, y: p.y - 18, width: 36, height: 36)),
+                         with: .radialGradient(Gradient(colors: [peach.opacity(0.45), .clear]), center: p, startRadius: 0, endRadius: 18))
+                ctx.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(peach))
+            }
+            VStack(spacing: 0) {
+                D(Self.clock(usualMinutes ?? nowMinutes)).font(.hs(40, .light)).tracking(-0.5).foregroundStyle(HS.text)
+                T(usualMinutes != nil ? "your usual wind-down" : "time to slow down").font(.hs(13)).foregroundStyle(HS.textMuted)
+                D(tr("now") + " " + Self.clock(nowMinutes)).font(.hs(11)).foregroundStyle(HS.textSubtle).padding(.top, 2)
+            }
+            .padding(.bottom, 2)
         }
+        .frame(maxWidth: .infinity).frame(height: 250)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Android's NightTogetherPanel: the day's main areas (Activity, Faith, and the cycle/men/vitality area) as one
+/// heartbeat line that draws itself in, a beat per area as high as its progress, the value and label under each;
+/// ring or watch readings (readiness, sleep, resting heart rate) on a quiet line beneath. Each part opens its area.
+struct NightTogetherPanel: View {
+    let stats: [HomeView.NightStat]
+    @State private var reveal: CGFloat = 0
+    private static let extraLabels: Set<String> = ["Readiness", "Sleep", "Heart rate"]
+
+    var body: some View {
+        let main = Array(stats.filter { !Self.extraLabels.contains($0.label) }.prefix(3))
+        let extra = stats.filter { Self.extraLabels.contains($0.label) }
+        if !main.isEmpty {
+            let heights = main.map { CGFloat(min(1, max(0.08, $0.progress ?? 0.45))) }
+            VStack(spacing: 0) {
+                ZStack {
+                    BeatLine(heights: heights).stroke(HS.goldButton.opacity(0.10), lineWidth: 1)
+                    BeatLine(heights: heights).trim(from: 0, to: reveal)
+                        .stroke(HS.goldButton, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                    GeometryReader { g in
+                        let seg = g.size.width / CGFloat(main.count)
+                        ForEach(Array(heights.enumerated()), id: \.offset) { i, f in
+                            if f >= 0.999 && reveal >= (CGFloat(i) + 0.6) / CGFloat(main.count) {
+                                ZStack {
+                                    Circle().fill(HS.italic.opacity(0.25)).frame(width: 12, height: 12)
+                                    Circle().fill(HS.italic).frame(width: 5, height: 5)
+                                }
+                                .position(x: seg * CGFloat(i) + seg / 2, y: 4)
+                            }
+                        }
+                    }
+                    HStack(spacing: 0) {
+                        ForEach(main) { s in
+                            Button(action: s.open) { Color.clear.contentShape(Rectangle()) }.buttonStyle(.plain)
+                                .accessibilityLabel(Text(tr("Open") + " " + tr(s.label)))
+                        }
+                    }
+                }
+                .frame(height: 64)
+                HStack(spacing: 0) {
+                    ForEach(main) { s in
+                        Button(action: s.open) {
+                            VStack(spacing: 0) {
+                                D(tr(s.value)).font(.hs(13)).foregroundStyle(HS.text).lineLimit(1)
+                                T(s.label).font(.hs(10)).foregroundStyle(HS.textMuted).lineLimit(1)
+                            }.frame(maxWidth: .infinity).contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                    }
+                }
+                if !extra.isEmpty {
+                    HStack {
+                        ForEach(Array(extra.enumerated()), id: \.offset) { i, s in
+                            if i > 0 { Spacer() }
+                            Button(action: s.open) {
+                                HStack(spacing: 0) {
+                                    D(tr(s.label == "Heart rate" ? "Resting" : s.label) + " ").font(.hs(11)).foregroundStyle(HS.textMuted)
+                                    D(s.label == "Heart rate" ? s.value + " bpm" : tr(s.value)).font(.hs(11)).foregroundStyle(HS.text)
+                                }.lineLimit(1).padding(.vertical, 2)
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 4).padding(.top, 10)
+                }
+            }
+            .padding(.horizontal, 20)
+            .onAppear { withAnimation(.timingCurve(0.4, 0, 0.2, 1, duration: 1.4)) { reveal = 1 } }
+        }
+    }
+}
+
+/// The heartbeat path behind NightTogetherPanel (Android's Path in NightTogetherPanel).
+struct BeatLine: Shape {
+    let heights: [CGFloat]
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let w = rect.width, h = rect.height, base = h * 0.66
+        let seg = w / CGFloat(max(1, heights.count))
+        p.move(to: CGPoint(x: 0, y: base))
+        for (i, f) in heights.enumerated() {
+            let cx = seg * CGFloat(i) + seg / 2
+            let up = (base - 4) * f
+            let dip = (h - base - 4) * (0.35 + 0.65 * f)
+            p.addLine(to: CGPoint(x: cx - 14, y: base))
+            p.addLine(to: CGPoint(x: cx - 8, y: base - 6 * f))
+            p.addLine(to: CGPoint(x: cx - 3, y: base + 4))
+            p.addLine(to: CGPoint(x: cx, y: base - up))
+            p.addLine(to: CGPoint(x: cx + 5, y: base + dip))
+            p.addLine(to: CGPoint(x: cx + 10, y: base))
+        }
+        p.addLine(to: CGPoint(x: w, y: base))
         return p
     }
 }
