@@ -62,6 +62,11 @@ enum Profile {
         UserDefaults.standard.set(s.stage, forKey: "lifeStage")
         if let g = s.goal { UserDefaults.standard.set(g, forKey: "cycleGoal") }
     }
+    /// The seasons offered in the picker: menopause seasons are kept back under 35 unless already chosen or she
+    /// asked to see everything (Android's AppState.seasonsOffered).
+    static func seasonsOffered(_ store: AppStore) -> [(id: String, emoji: String, label: String, description: String, stage: String, goal: String?)] {
+        seasons.filter { $0.stage == "CYCLING" || store.showsMenopauseContent || season == $0.id }
+    }
 
     static var onboarded: Bool { UserDefaults.standard.bool(forKey: "onboarded") }
     static var lifeStage: String { UserDefaults.standard.string(forKey: "lifeStage") ?? "CYCLING" }

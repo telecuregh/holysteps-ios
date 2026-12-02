@@ -478,6 +478,7 @@ struct ChipLayout: Layout {
 
 /// Android's BodyEnergyEntryCard: opens the Body & energy log (part of the Cycle or Wellness plan).
 struct BodyEnergyEntryCard: View {
+    @EnvironmentObject var store: AppStore
     @State private var open = false
     var body: some View {
         let on = !BodyEnergy.chosen.isEmpty
@@ -486,7 +487,9 @@ struct BodyEnergyEntryCard: View {
             HStack(spacing: 10) {
                 D("🔋").font(.system(size: 22))
                 VStack(alignment: .leading, spacing: 2) {
-                    T(on ? "Body & energy" : "Living with menopause, arthritis, thyroid or chronic pain?").font(.hs(15, .bold)).foregroundStyle(HS.text)
+                    // Age-aware, like the Life Stage picker: menopause isn't mentioned for younger women unless
+                    // she's there already or asked to see everything (Android's AppState.showsMenopauseContent).
+                    T(on ? "Body & energy" : (store.showsMenopauseContent ? "Living with menopause, arthritis, thyroid or chronic pain?" : "Living with arthritis, thyroid or chronic pain?")).font(.hs(15, .bold)).foregroundStyle(HS.text)
                     D(tr(!on ? "A daily check that turns flare days into rest days and shows your patterns."
                          : day?.rated == true ? (BodyEnergy.todayAdjust.rest ? "Logged ✓ · a rest day for your body" : "Logged ✓ · energy \(day!.energy > 0 ? "\(day!.energy)" : "–")/5")
                          : "How is your body today? Five seconds to log.")).font(.hs(12)).foregroundStyle(HS.textSecondary)

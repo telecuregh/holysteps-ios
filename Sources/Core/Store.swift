@@ -57,7 +57,22 @@ final class AppStore: ObservableObject {
     /// already wrote this key; nothing used to read it back, so irregularity was being guessed from a float
     /// average instead of this stored, self-reported setting.
     @Published var cycleRegularity: String { didSet { UserDefaults.standard.set(cycleRegularity, forKey: "cycleRegularity") } }
+    /// Optional; helps pick content for her age (Android UserProfile.birthYear). 0 (or <= 1900) means "not given".
+    @Published var birthYear: Int { didSet { UserDefaults.standard.set(birthYear, forKey: "birthYear") } }
+    /// Profile's "Show all topics": ignore age and life stage when deciding what menopause-related content to show.
+    @Published var showAllContent: Bool { didSet { UserDefaults.standard.set(showAllContent, forKey: "showAllContent") } }
     var stepGoal: Int { let g = UserDefaults.standard.integer(forKey: "stepGoal"); return g > 0 ? g : 8000 }
+    /// Her age from the optional birth year; nil when it wasn't given (Android's AppState.age()).
+    var age: Int? { birthYear > 1900 ? Calendar.current.component(.year, from: Date()) - birthYear : nil }
+    /// Perimenopause can start in the late 30s; under this age the topics wait until she asks for them (Android's MENOPAUSE_TOPICS_FROM_AGE).
+    static let menopauseTopicsFromAge = 35
+    /// Age-aware: menopause topics stay out of the way for younger women unless she's already there or asked to see
+    /// everything (Android's AppState.showsMenopauseContent). An unknown age defaults to showing them, same as Android.
+    var showsMenopauseContent: Bool {
+        let stage = UserDefaults.standard.string(forKey: "lifeStage") ?? "CYCLING"
+        if showAllContent || stage == "PERIMENOPAUSE" || stage == "POSTMENOPAUSE" { return true }
+        return age.map { $0 >= AppStore.menopauseTopicsFromAge } ?? true
+    }
     var journaledToday: Bool { journal.contains { Calendar.current.isDateInToday($0.created) } }
     var prayerDoneToday: [Bool] { prayerLog[AppStore.dayKey()] ?? [false, false, false, false] }
     var prayerDays: Set<String> { Set(prayerLog.filter { $0.value.contains(true) }.keys) }
@@ -94,6 +109,8 @@ final class AppStore: ObservableObject {
         cycleLength = d.integer(forKey: "cycleLength") > 0 ? d.integer(forKey: "cycleLength") : 28
         periodLength = d.integer(forKey: "periodLength") > 0 ? d.integer(forKey: "periodLength") : 5
         cycleRegularity = d.string(forKey: "cycleRegularity") ?? "REGULAR"
+        birthYear = d.integer(forKey: "birthYear")
+        showAllContent = d.bool(forKey: "showAllContent")
     }
 
     private func save<T: Encodable>(_ value: T, _ key: String) {

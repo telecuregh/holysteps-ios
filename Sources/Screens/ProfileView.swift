@@ -22,7 +22,7 @@ struct ProfileView: View {
     @AppStorage("dayNudgesOn") private var dayNudgesOn = true
     @AppStorage("morningStretchOn") private var morningStretchOn = true
 
-    enum Sheet: String, Identifiable { case name, gender, language, cycleLength, periodLength, stepGoal, narrator, sermon, bibleLanguage, faithWalk, tradition, units, season, reminder, healthProfile; var id: String { rawValue } }
+    enum Sheet: String, Identifiable { case name, gender, language, cycleLength, periodLength, stepGoal, narrator, sermon, bibleLanguage, faithWalk, tradition, units, season, reminder, healthProfile, birthYear; var id: String { rawValue } }
     @AppStorage("lifeStage") private var lifeStage = "CYCLING"
 
     /// Settings in four tabs, so the screen isn't one long list (Android ProfileScreen).
@@ -64,6 +64,7 @@ struct ProfileView: View {
                         group("About you") {
                             item(store.gender == "male" ? "person" : "person", "I am",
                                  store.gender == "male" ? tr("A man") : (store.gender == "female" ? tr("A woman") : tr("Tap to choose")), 0x14B8A6) { if store.gender.isEmpty { sheet = .gender } else { genderLocked = true } }
+                            item("birthday.cake", "Birth Year", store.birthYear > 0 ? "\(store.birthYear)" : tr("Optional — helps pick content for your age"), 0x14B8A6) { sheet = .birthYear }
                             if store.gender != "male" {
                                 let season = Profile.seasons.first { $0.id == Profile.season } ?? Profile.seasons[0]
                                 item("leaf", "Life Stage", "\(season.emoji) \(tr(season.label))", 0x14B8A6) { sheet = .season }
@@ -79,6 +80,17 @@ struct ProfileView: View {
                                  conds.isEmpty ? tr("Optional — conditions you live with")
                                                : offered.filter { conds.contains($0.id) }.map { tr($0.label) }.joined(separator: ", "),
                                  0xEC4899) { sheet = .healthProfile }
+                            // Android's Row + Switch: ignore age and life stage when deciding what to show.
+                            Toggle(isOn: $store.showAllContent) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    T("Show all topics").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                                    T("Ignore my age and life stage when choosing what to show").font(.hs(12)).foregroundStyle(HS.textMuted)
+                                }
+                            }
+                            .tint(HS.goldButton)
+                            .padding(.horizontal, 16).padding(.vertical, 14)
+                            .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
+                            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: 0x14B8A6).opacity(store.showAllContent ? 0.55 : 0.22), lineWidth: 1))
                         }
                         // Same rows, in the same order, as Android's Goals.
                         group("Goals") {
@@ -267,8 +279,11 @@ struct ProfileView: View {
             ChoiceSheet(title: "Your faith walk", options: Profile.faithStages.map { ($0.0, "\($0.1)  \(tr($0.2)) — \(tr($0.3))") },
                         selected: faithStage) { faithStage = $0 }
         case .season:
-            ChoiceSheet(title: "Your season", options: Profile.seasons.map { ($0.id, "\($0.emoji)  \(tr($0.label)) — \(tr($0.description))") },
+            ChoiceSheet(title: "Your season", options: Profile.seasonsOffered(store).map { ($0.id, "\($0.emoji)  \(tr($0.label)) — \(tr($0.description))") },
                         selected: Profile.season) { Profile.setSeason($0); lifeStage = UserDefaults.standard.string(forKey: "lifeStage") ?? "CYCLING" }
+        case .birthYear:
+            let y = Calendar.current.component(.year, from: Date())
+            NumberSheet(title: "Birth Year", suffix: "", range: (y - 100)...(y - 10), value: store.birthYear > 0 ? store.birthYear : y - 25) { store.birthYear = $0 }
         case .tradition:
             ChoiceSheet(title: "Your faith tradition", options: Profile.traditions.map { ($0.0, "\($0.1)  \(tr($0.2)) — \(tr($0.3))") },
                         selected: faithTradition) { faithTradition = $0 }
