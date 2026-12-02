@@ -27,6 +27,8 @@ struct WomensCycleView: View {
     @ObservedObject private var eng = EngagementStore.shared
     @State private var showAllTools = false
     @State private var showMoreSymptoms = false
+    @ObservedObject private var account = AccountStore.shared
+    @State private var insightsPaywall = false
 
     // Progressive disclosure: cards appear as the user engages. Existing history counts,
     // a symptom-focused goal shows Severity at once, and every hidden card stays one tap away.
@@ -375,6 +377,40 @@ struct WomensCycleView: View {
         // Cycle Q&A facts card
         SectionHeader(title: "Cycle Q&A").padding(.top, 8)
         CycleFactsCard().padding(.horizontal, 20)
+        // Pattern insights: which symptoms show up in which part of the cycle, from the person's own logged
+        // history (Android's buildInsights, CycleScreen.kt). Observational only, never diagnostic.
+        SectionHeader(title: "Your patterns 📊").padding(.top, 8)
+        let history = CycleLogic.symptomHistory(log.symptoms, periodStarts: store.periodStarts)
+        let patternInsights = CycleLogic.buildInsights(history, conditions: HealthProfile.conditions, periodLength: store.periodLength)
+        GlassCard {
+            VStack(alignment: .leading, spacing: 4) {
+                D("\(history.count) " + tr("days logged")).font(.hs(12)).foregroundStyle(HS.textMuted)
+                if patternInsights.isEmpty {
+                    T("Log how you feel for a few days and HolySteps will show which symptoms show up in which part of your cycle — so you can plan ahead.")
+                        .font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 4)
+                } else {
+                    let hasPlan = account.canUse(.cycleInsights)
+                    let visible = hasPlan ? patternInsights : Array(patternInsights.prefix(1))
+                    ForEach(visible, id: \.self) { line in
+                        HStack(alignment: .top, spacing: 8) {
+                            D("•").font(.hs(14)).foregroundStyle(HS.peach)
+                            D(line).font(.hs(13)).foregroundStyle(HS.text)
+                        }
+                        .padding(.top, 4)
+                    }
+                    if !hasPlan && patternInsights.count > 1 {
+                        Button { insightsPaywall = true } label: {
+                            D("👑 " + tr("{0} more insights with a plan →").replacingOccurrences(of: "{0}", with: "\(patternInsights.count - 1)"))
+                                .font(.hs(13, .bold)).foregroundStyle(HS.gold).padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                                .background(RoundedRectangle(cornerRadius: 10).fill(HS.goldButton.opacity(0.15)))
+                        }
+                        .buttonStyle(.plain).padding(.top, 4)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 20)
+        .sheet(isPresented: $insightsPaywall) { PlansView(feature: .cycleInsights) }
         let recent = log.symptoms.sorted { $0.key > $1.key }.prefix(7)
         if !recent.isEmpty {
             SectionHeader(title: "Recent logs").padding(.top, 8)

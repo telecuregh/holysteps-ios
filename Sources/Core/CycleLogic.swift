@@ -62,6 +62,61 @@ enum CycleLogic {
         return Prediction(nextPeriod: next, fertileStart: plus(start, max(0, ov - 5)), fertileEnd: plus(start, ov + 1),
                           ovulation: plus(start, ov), daysUntil: days(today, next), daysLate: late)
     }
+
+    /// One day's logged symptoms, tagged with which cycle day it fell on — Android's SymptomLog (AppState.kt),
+    /// except Android freezes cycleDay at log time while this recomputes it from the period history, since the
+    /// day-keyed symptom dictionary here doesn't carry its own cycle day.
+    struct SymptomLogEntry { let date: String; let cycleDay: Int; let symptoms: Set<String> }
+
+    /// Turns the day-keyed symptom log into dated, cycle-day-tagged entries for the insight engine below.
+    /// Days before the earliest logged period start have no cycle day to anchor to, so they're left out.
+    static func symptomHistory(_ symptoms: [String: [String]], periodStarts: [Date]) -> [SymptomLogEntry] {
+        let starts = periodStarts.sorted()
+        guard !starts.isEmpty else { return [] }
+        return symptoms.compactMap { key, list in
+            guard !list.isEmpty, let d = AppStore.date(fromKey: key), let start = starts.last(where: { $0 <= d }) else { return nil }
+            return SymptomLogEntry(date: key, cycleDay: days(start, d) + 1, symptoms: Set(list))
+        }
+    }
+
+    /// Android's buildInsights (CycleScreen.kt): which symptoms show up in which part of the cycle, from the
+    /// person's own logged history — observational, never diagnostic. Needs at least 3 logged days.
+    static func buildInsights(_ history: [SymptomLogEntry], conditions: Set<String>, periodLength: Int) -> [String] {
+        guard history.count >= 3 else { return [] }
+        var bySymptom: [String: [Int]] = [:]
+        for log in history { for s in log.symptoms { bySymptom[s, default: []].append(log.cycleDay) } }
+        let general = bySymptom
+            .filter { $0.value.count >= 2 }
+            .sorted { $0.value.count > $1.value.count }
+            .map { pair -> String in
+                let sorted = pair.value.sorted()
+                let lo = sorted[sorted.count / 4]
+                let hi = sorted[(sorted.count * 3) / 4]
+                let range = lo == hi ? "day \(lo)" : "days \(lo)–\(hi)"
+                return "\(pair.key) shows up most around cycle \(range) (logged \(pair.value.count)×)."
+            }
+
+        // Condition-aware pattern flags — observational only, never diagnostic, and always pointed at "worth
+        // discussing with a doctor" rather than a verdict.
+        var conditionInsights: [String] = []
+        if conditions.contains("ENDOMETRIOSIS") {
+            let painOutsidePeriod = history.filter { log in
+                log.cycleDay > periodLength + 2 &&
+                log.symptoms.contains { $0.contains("Pelvic pain") || $0.contains("intimacy") || $0.contains("bowel movements") || $0.contains("Cramps") }
+            }.count
+            if painOutsidePeriod >= 3 {
+                conditionInsights.append("Pelvic pain has shown up outside your period in \(painOutsidePeriod) of your logs — a pattern worth raising with your doctor.")
+            }
+        }
+        if conditions.contains("PCOS") {
+            let pcosSet = Set(CycleLog.pcosSymptoms)
+            let pcosSignals = history.filter { !$0.symptoms.isDisjoint(with: pcosSet) }.count
+            if pcosSignals >= 3 {
+                conditionInsights.append("PCOS-related symptoms have appeared in \(pcosSignals) of your logs — worth bringing up at your next doctor visit.")
+            }
+        }
+        return conditionInsights + general
+    }
 }
 
 /// Android's phase plans (data/AppState.kt phasePool), extracted to Resources/cycle_plans.json, with the same daily
