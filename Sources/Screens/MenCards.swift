@@ -1,124 +1,37 @@
 import SwiftUI
 
-// Cards on Android's Men tab (MensHealthScreen.kt): About you (AboutYouScreen.kt), Headaches & migraines
-// (HeadacheScreens.kt), Your body today (TogetherCards.kt), Readiness today and Quick log (BodyBasicsScreens.kt).
+// Cards on Android's Men tab (MensHealthScreen.kt): Readiness today and Quick log (BodyBasicsScreens.kt). About you,
+// Headaches, Your body today and the word for today are the shared cards in CycleCards.swift and Core/ComfortWords.swift.
 
-/// Android's AboutYouCard: the clearest thing HolySteps has learned, and one thing to try. Opens About you.
-struct AboutYouCard: View {
-    @EnvironmentObject var store: AppStore
-    @State private var picture: (String, String?)?
+/// Android's ComfortWords.forFitness and forWellness (the men's tab), next to the shared ComfortWords.
+extension ComfortWords {
+    static var epochDay: Int { Int(floor(Date().timeIntervalSince1970 / 86_400)) }
 
-    var body: some View {
-        NavigationLink { AboutYouView().environmentObject(store) } label: {
-            GlassCard {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack {
-                        T("About you").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
-                        Spacer()
-                        T("See all ›").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
-                    }
-                    T(picture?.0 ?? "Putting your picture together…").font(.hs(15)).foregroundStyle(HS.text)
-                        .multilineTextAlignment(.leading).padding(.top, 6)
-                    if let tip = picture?.1 {
-                        D(tr("Try this:") + " " + tr(tip)).font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 8)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint(tr("Open About you"))
-        .task {
-            let found = Learning.shared.settings.on ? WholeYou.findings(WholeYou.rows(store: store)) : []
-            if let first = found.first {
-                picture = ("The clearest pattern so far: " + first.title + ". " + first.detail, found.first { $0.lever }?.suggestion)
-            } else {
-                picture = ("Keep checking in, walking and praying. In a week or two HolySteps can show you what goes with your good days.", nil)
-            }
-        }
-    }
-}
+    /// A night under 6 hours on the ring, watch or Apple Health.
+    @MainActor private static var shortNight: Bool { (StepsModel.shared.sleepLastNight ?? WearableModel.shared.sleepMinutes ?? Int.max) < 6 * 60 }
+    @MainActor private static var lowMood: Bool { (CheckInStore.shared.today?.mood ?? 5) <= 2 }
 
-/// Android's HeadacheEntryCard: how many headaches in the last 30 days; opens the headache diary.
-struct HeadacheEntryCard: View {
-    @State private var refresh = 0
-    var body: some View {
-        let entries = Headache.entries
-        let monthStart = AppStore.dayKey(Date().addingTimeInterval(-29 * 86_400))
-        let month = entries.filter { $0.date >= monthStart }.count
-        let todayLogged = entries.contains { $0.date == AppStore.dayKey() }
-        NavigationLink { HeadacheView() } label: {
-            HStack(spacing: 10) {
-                D("🧠").font(.system(size: 22))
-                VStack(alignment: .leading, spacing: 2) {
-                    T("Headaches & migraines").font(.hs(15, .bold)).foregroundStyle(HS.text)
-                    T(todayLogged ? "Logged today · \(month) in the last 30 days"
-                      : month > 0 ? "\(month) in the last 30 days · tap to log or see what sets them off"
-                      : "Log one and HolySteps finds your triggers")
-                        .font(.hs(12)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.leading)
-                }
-                Spacer()
-                D("›").font(.hs(20)).foregroundStyle(HS.textMuted)
-            }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color(hex: 0x8B5CF6).opacity(0.3), lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint(tr("Open headaches"))
-        .onAppear { refresh += 1 }
-    }
-}
-
-/// Android's BodyTodayCard: last night's sleep, resting heart rate and HRV from the ring or watch, and what they mean today.
-struct BodyTodayCard: View {
-    @ObservedObject private var wear = WearableModel.shared
-    @ObservedObject private var account = AccountStore.shared
-    @State private var paywall = false
-
-    var body: some View {
-        if wear.on && (wear.sleepMinutes != nil || wear.restingHR != nil || wear.hrv != nil) {
-            let unlocked = account.canUse(.wearableInsights)
-            Button { if !unlocked { paywall = true } } label: {
-                GlassCard(glow: HS.body) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        T("⌚ Your body today").font(.hs(14, .bold)).foregroundStyle(HS.text)
-                        if !unlocked {
-                            T("👑 Last night's sleep, your resting heart rate and what they mean for today come with the Fitness or Wellness plan.")
-                                .font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.leading)
-                        } else {
-                            T(easy ? "🌿 Your body may want an easier day" : better ? "💪 Your numbers look better than usual" : "🌤️ Your numbers look like your usual")
-                                .font(.hs(13, .semibold)).foregroundStyle(easy ? HS.gold : HS.readable(0x3E6A4C, dark: 0x56B892))
-                            D(parts.joined(separator: "  ·  ")).font(.hs(12)).foregroundStyle(HS.textMuted)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-            .buttonStyle(.plain)
-            .sheet(isPresented: $paywall) { PlansView(feature: .wearableInsights) }
+    /// For the Fitness tab: the Sabbath, a short night, or the kind of day the coach planned.
+    @MainActor static func forFitness(zone: EnergyZone, sabbath: Bool) -> ComfortMoment {
+        if sabbath { return .sabbath }
+        if shortNight { return .shortSleep }
+        switch zone {
+        case .recover, .low: return .tired
+        case .high: return .strongDay
+        case .steady: return .steadyDay
         }
     }
 
-    /// HealthLogic.readiness: short sleep, resting heart rate 5+ above usual, or HRV 15% under usual.
-    private var easy: Bool {
-        if let m = wear.sleepMinutes, m < 6 * 60 { return true }
-        if let r = wear.restingHR, let u = wear.restingHRUsual, r >= u + 5 { return true }
-        if let v = wear.hrv, let u = wear.hrvUsual, Double(v) < Double(u) * 0.85 { return true }
-        return false
-    }
-    private var better: Bool {
-        if let r = wear.restingHR, let u = wear.restingHRUsual, r <= u - 2 { return true }
-        if let v = wear.hrv, let u = wear.hrvUsual, Double(v) > Double(u) * 1.1 { return true }
-        return false
-    }
-
-    private var parts: [String] {
-        var out: [String] = []
-        if let m = wear.sleepMinutes { out.append("😴 \(m / 60)h \(m % 60)m " + tr("sleep")) }
-        if let hr = wear.restingHR { out.append("❤️ \(hr) bpm " + tr("resting") + (wear.restingHRUsual.map { " (\(tr("usual")) \($0))" } ?? "")) }
-        if let v = wear.hrv { out.append("〰️ HRV \(v)" + (wear.hrvUsual.map { " (\(tr("usual")) \($0))" } ?? "")) }
-        return out
+    /// For the men's tab.
+    @MainActor static func forMen(_ phase: MensPhase) -> ComfortMoment {
+        if shortNight { return .shortSleep }
+        if lowMood { return .lowMood }
+        switch phase {
+        case .peak: return .menPeak
+        case .build: return .menBuild
+        case .rest: return .menRest
+        case .reset: return .menReset
+        }
     }
 }
 

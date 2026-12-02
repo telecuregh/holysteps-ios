@@ -346,7 +346,7 @@ struct FitnessView: View {
         }
         DailyCoachCard().padding(.horizontal, 20).padding(.top, 14)
         SectionHeader(title: "For the walk").padding(.top, 10)
-        ComfortCard(word: ComfortWords.word(ComfortWords.forFitness(zone: Coach.plan(store: store).zone, sabbath: sabbath)))
+        ComfortCard(word: ComfortWords.word(ComfortWords.forFitness(zone: Coach.plan(store: store).zone, sabbath: sabbath), daySeed: ComfortWords.epochDay))
             .padding(.horizontal, 20).padding(.bottom, 12)
         Button { music = true } label: {
             GlassCard {

@@ -996,8 +996,8 @@ struct MensWellnessView: View {
         SectionHeader(title: "This week")
         // Android's Men › Insights: a word for today, the body today, readiness, the quick log, then the numbers.
         VStack(spacing: 10) {
-            ComfortCard(word: ComfortWords.word(ComfortWords.forMen(MensPhase.today())))
-            BodyTodayCard()
+            ComfortCard(word: ComfortWords.word(ComfortWords.forMen(MensPhase.today()), daySeed: ComfortWords.epochDay))
+            BodyTodayCard(phase: nil)
         }
         .padding(.horizontal, 20)
         ReadinessCard().padding(.horizontal, 20).padding(.top, 12)
