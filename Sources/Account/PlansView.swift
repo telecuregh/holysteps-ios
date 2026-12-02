@@ -1,9 +1,9 @@
 import SwiftUI
 import StoreKit
 
-/// Android's WebPlansPaywall: why this is locked, Complete first, then each plan, family and couple, the free week.
-/// Complete and the four single plans are real In-App Purchases; Couple, Family and the 2-year Complete plan still
-/// pay on holysteps.org (US only) and the plan switches on here by itself once paid.
+/// Android's WebPlansPaywall: why this is locked, Complete first, then each plan, Family, church, the free week.
+/// Complete and the four single plans are real In-App Purchases; Family and the 2-year Complete plan still pay on
+/// holysteps.org (US only) and the plan switches on here by itself once paid. Couple is retired (not sold).
 struct PlansView: View {
     var feature: Feature? = nil
     @ObservedObject private var account = AccountStore.shared
@@ -35,8 +35,8 @@ struct PlansView: View {
                         completeCard
                         T("Or just the plan you use").font(.hs(15, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
                         ForEach(orderedPlans) { planCard($0) }
-                        if let c = prices.item("couple_yearly") { simpleCard(c, "Best for couples", "Cycle for her and Wellness for him, with partner coaching") }
-                        if let f = prices.item("family_yearly") { simpleCard(f, "Family", "All four plans for everyone in your home") }
+                        if let f = prices.item(yearly ? "family_yearly" : "family_monthly") { simpleCard(f, "Family", "All four plans for two people") }
+                        churchCard
 
                         if account.trialOpen { trialCard }
                         restoreLink
@@ -44,7 +44,7 @@ struct PlansView: View {
                             T("Complete, Faith, Fitness, Cycle and Wellness are billed through your Apple ID at the price shown and renew automatically for the same length unless you turn off auto-renew at least 24 hours before the current period ends. Manage or cancel any time in Settings on your iPhone, under your name then Subscriptions.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
                             if region.isUS {
-                                T("Couple, Family and the 2-year Complete plan are paid by card on holysteps.org (secure checkout by Stripe) and renew until you cancel. Cancel anytime at holysteps.org/manage and keep your plan to the end of the time you've paid for.")
+                                T("Family and the 2-year Complete plan are paid by card on holysteps.org (secure checkout by Stripe) and renew until you cancel. Cancel anytime at holysteps.org/manage and keep your plan to the end of the time you've paid for.")
                                     .font(.hs(12)).foregroundStyle(HS.textMuted)
                             }
                             T("Free forever: steps and walks, the daily devotional, reading the prayer wall, hymns and worship songs, Scripture duels, Freedom support, period tracking, a safety circle with SOS. Groups and circles come with any plan; your church with Complete.")
@@ -122,6 +122,19 @@ struct PlansView: View {
         }
     }
 
+    /// Church plans are arranged with us directly: no price or buy button in the app.
+    private var churchCard: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 8) {
+                T("For your church").font(.hs(18, .semibold)).foregroundStyle(HS.text)
+                T("HolySteps for a whole congregation. Contact us and we'll set it up with you.").font(.hs(13)).foregroundStyle(HS.textSecondary)
+                Button { openURL(URL(string: "mailto:support@holysteps.org?subject=HolySteps%20for%20our%20church")!) } label: {
+                    T("Contact support").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
+                }
+            }
+        }
+    }
+
     private var trialCard: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 8) {
@@ -147,17 +160,18 @@ struct PlansView: View {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 D(product.displayPrice).font(.hs(24, .semibold)).foregroundStyle(HS.text)
                 D(id.hasSuffix("_yearly") ? tr("/year") : tr("/month")).font(.hs(13)).foregroundStyle(HS.textSecondary)
+                if id.hasPrefix("family_") { D(tr("2 people")).font(.hs(12)).foregroundStyle(HS.textMuted) }
             }
         } else if let i = prices.item(id) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 D(i.priceText).font(.hs(24, .semibold)).foregroundStyle(HS.text)
                 D(i.per).font(.hs(13)).foregroundStyle(HS.textSecondary)
-                if i.listPrice > i.price { D(String(format: "$%.2f", i.listPrice)).font(.hs(13)).strikethrough().foregroundStyle(HS.textMuted) }
+                if i.seats > 1 { D("· \(i.seats) " + tr("people")).font(.hs(12)).foregroundStyle(HS.textMuted) }
             }
         }
     }
 
-    /// Complete and the four single plans are real In-App Purchases, working the same in every country. Couple,
+    /// Complete and the four single plans are real In-App Purchases, working the same in every country.
     /// Family and the 2-year Complete plan have no Apple product yet, so they still rely on the Guideline 3.1.1(a)
     /// carve-out that lets a US-storefront app link out to pay.
     @ViewBuilder private func buy(_ id: String) -> some View {
