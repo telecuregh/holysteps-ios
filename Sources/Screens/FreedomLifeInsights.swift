@@ -160,8 +160,15 @@ enum LifeInsights {
         let slippedUrges = mineUrges.filter { $0.outcome == .SLIPPED }.count
         let overallSlipRate = mineUrges.isEmpty ? 0 : Double(slippedUrges) / Double(mineUrges.count)
         let byTrigger: [(UrgeTrigger, [UrgeLog])] = triggerOrder.map { t in (t, mineUrges.filter { $0.triggers.contains(t) }) }.filter { $0.1.count >= 3 }
-        let hard = byTrigger.map { ($0.0, $0.1.count, $0.1.filter { $0.outcome == .SLIPPED }.count) }
-            .filter { $0.2 >= 2 && Double($0.2) / Double($0.1) >= 0.4 && Double($0.2) / Double($0.1) >= overallSlipRate + 0.2 }
+        // Split up with explicit types: as one chained expression Swift's type checker timed out on it.
+        let triggerCounts: [(UrgeTrigger, Int, Int)] = byTrigger.map { (pair: (UrgeTrigger, [UrgeLog])) -> (UrgeTrigger, Int, Int) in
+            let slipped: Int = pair.1.filter { $0.outcome == .SLIPPED }.count
+            return (pair.0, pair.1.count, slipped)
+        }
+        let hard: [(UrgeTrigger, Int, Int)] = triggerCounts.filter { (x: (UrgeTrigger, Int, Int)) -> Bool in
+            let rate: Double = Double(x.2) / Double(x.1)
+            return x.2 >= 2 && rate >= 0.4 && rate >= overallSlipRate + 0.2
+        }
         if let best = hard.reduce(nil as (UrgeTrigger, Int, Int)?, { best, x in
             guard let b = best else { return x }
             return Double(x.2) / Double(x.1) > Double(b.2) / Double(b.1) ? x : b
@@ -170,7 +177,10 @@ enum LifeInsights {
             patterns.append(LifeInsight(id: "trigger_hard", tone: .pattern, title: "Feeling \(triggerWord[t] ?? "") is your hardest trigger",
                 body: "You slipped on \(sl) of \(n) urges that came when you were \(triggerWord[t] ?? ""), against \(pct(slippedUrges, mineUrges.count))% of urges overall. Have a plan ready for exactly that feeling."))
         }
-        let strong = byTrigger.map { ($0.0, $0.1.count, $0.1.filter { $0.outcome != .SLIPPED }.count) }.filter { $0.1 >= 4 && $0.2 == $0.1 }
+        let strong: [(UrgeTrigger, Int, Int)] = byTrigger.map { (pair: (UrgeTrigger, [UrgeLog])) -> (UrgeTrigger, Int, Int) in
+            let held: Int = pair.1.filter { $0.outcome != .SLIPPED }.count
+            return (pair.0, pair.1.count, held)
+        }.filter { (x: (UrgeTrigger, Int, Int)) -> Bool in x.1 >= 4 && x.2 == x.1 }
         if let best = strong.reduce(nil as (UrgeTrigger, Int, Int)?, { best, x in
             guard let b = best else { return x }
             return x.1 > b.1 ? x : b
