@@ -1,86 +1,99 @@
 import SwiftUI
 import AVFoundation
 
-/// Today's coach on the Fitness tab: the energy zone and why, today's workout (with a gentler and a stronger
-/// option), the Scripture focus, what to eat, and the 10-second check-in that adapts it.
+/// Android's DailyCoachCard on the Fitness tab: the day's energy zone over the trainer, "Your coach for today", the
+/// check-in prompt, today's workout, today's word and a listen. Tapping it opens Today's plan.
 struct DailyCoachCard: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject private var checkIns = CheckInStore.shared
     @ObservedObject private var cycle = CycleLog.shared
+    @ObservedObject private var log = CoachLog.shared
     @State private var showCheckIn = false
     @State private var playing: GuidedRoutine?
+    @State private var openPlan = false
+    @State private var walk = false
 
     var body: some View {
         let plan = Coach.plan(store: store)
-        GlassCard(glow: Color(hex: plan.zone.colorHex)) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    T("YOUR COACH TODAY").font(.hs(11, .semibold)).tracking(1.4).foregroundStyle(HS.peach)
-                    Spacer()
-                    T(plan.zone.label).font(.hs(12, .semibold)).foregroundStyle(HS.readable(plan.zone.colorHex))
-                        .padding(.horizontal, 10).padding(.vertical, 4)
-                        .background(Capsule().fill(Color(hex: plan.zone.colorHex).opacity(0.16)))
-                }
-                T(plan.zone.headline).font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                ForEach(plan.reasons.prefix(3), id: \.self) { T($0).font(.hs(12)).foregroundStyle(HS.textMuted) }
-                if plan.needsCheckIn {
-                    Button { showCheckIn = true } label: {
-                        T("Check in · 10 seconds").font(.hs(13, .semibold)).foregroundStyle(HS.onGold)
-                            .padding(.horizontal, 16).padding(.vertical, 9).background(Capsule().fill(HS.goldButton))
+        let doneMin = CoachToday.doneMinutes()
+        let faith = ContentMode.isFaith
+        let zoneColor = Color(hex: plan.zone.colorHex)
+        VStack(spacing: 0) {
+                ZStack(alignment: .bottomLeading) {
+                    CoachHero(routine: plan.routine, zone: plan.zone).frame(height: 150)
+                    VStack(alignment: .leading, spacing: 4) {
+                        ZoneChip(zone: plan.zone)
+                        T("Your coach for today").font(.hs(18, .bold)).foregroundStyle(.white)
+                        D(tr(CoachToday.rhythmLabel(store: store, zone: plan.zone))).font(.hs(12)).foregroundStyle(.white.opacity(0.85)).lineLimit(2)
                     }
-                    .buttonStyle(.plain)
-                } else {
-                    Button { showCheckIn = true } label: { T("Change today's check-in").font(.hs(12)).foregroundStyle(HS.gold) }.buttonStyle(.plain)
+                    .frame(maxWidth: 240, alignment: .leading).padding(14)
                 }
-                if let r = plan.routine {
-                    Divider().overlay(HS.gold.opacity(0.25))
-                    routineRow(r, big: true)
-                    HStack(spacing: 8) {
-                        if let g = plan.gentler { chip("Gentler: \(tr(g.title))") { playing = g } }
-                        if let s = plan.stronger { chip("Stronger: \(tr(s.title))") { playing = s } }
+                .clipped()
+                VStack(spacing: 0) {
+                    if plan.needsCheckIn {
+                        Button { showCheckIn = true } label: {
+                            HStack {
+                                T(checkIns.today != nil ? "You logged your energy. Add mood and sleep (10 sec) so I can tune today"
+                                  : "Check in (10 sec) so I can tune today to how you feel").font(.hs(12)).foregroundStyle(HS.text)
+                                    .multilineTextAlignment(.leading)
+                                Spacer()
+                                D("›").font(.hs(18)).foregroundStyle(HS.faith)
+                            }
+                            .padding(.horizontal, 12).padding(.vertical, 10)
+                            .background(RoundedRectangle(cornerRadius: 12).fill(Color(hex: 0x8B5CF6).opacity(0.15)))
+                        }
+                        .buttonStyle(.plain).padding(.bottom, 10)
                     }
-                }
-                if let d = plan.devotional {
-                    Divider().overlay(HS.gold.opacity(0.25))
-                    T(d.theme.uppercased()).font(.hs(10, .semibold)).tracking(1.2).foregroundStyle(HS.textMuted)
-                    D("“\(d.verse)”").font(.hs(16)).foregroundStyle(HS.text)
-                    D("— \(d.reference)").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
-                    T(d.reflection).font(.hs(12)).foregroundStyle(HS.textSecondary)
-                }
-                if !plan.nourish.isEmpty {
-                    HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: "fork.knife").font(.system(size: 12)).foregroundStyle(HS.body).padding(.top, 2)
-                        T(plan.nourish).font(.hs(12)).foregroundStyle(HS.textSecondary)
+                    if let r = plan.routine {
+                        row(emoji: doneMin != nil ? "✅" : CoachToday.kindEmoji(r.kind), title: r.title,
+                            sub: doneMin.map { "Done today · \($0) min — nice work" } ?? "\(r.minutes) min · \(r.kindLabel)",
+                            action: doneMin == nil ? "Start" : nil) {
+                            if doneMin != nil { openPlan = true } else if r.externalRoute != nil { walk = true } else { playing = r }
+                        }
                     }
+                    if let d = plan.devotional {
+                        row(emoji: CoachToday.wordDoneToday ? "✅" : (faith ? "📖" : "💭"), title: d.theme,
+                            sub: faith && !d.reference.isEmpty ? d.reference : "Today's reflection", action: nil) { openPlan = true }
+                    }
+                    let j = CoachToday.journey(plan.zone)
+                    row(emoji: "🎧", title: j.title, sub: j.sub, action: "Play") { openPlan = true }
                 }
+                .padding(14)
             }
-        }
+            .background(RoundedRectangle(cornerRadius: 18).fill(HS.cardFill))
+            .clipShape(RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(zoneColor.opacity(0.45), lineWidth: 1))
+            .contentShape(Rectangle())
+            // The whole card opens Today's plan; the rows inside are their own buttons.
+            .onTapGesture { openPlan = true }
+            .accessibilityAction(named: Text(tr("Open today's plan"))) { openPlan = true }
         .sheet(isPresented: $showCheckIn) { CheckInSheet() }
         .fullScreenCover(item: $playing) { RoutinePlayerView(routine: $0) }
+        .navigationDestination(isPresented: $openPlan) { CoachTodayView() }
+        .navigationDestination(isPresented: $walk) { WalkSetupView() }
     }
 
-    private func routineRow(_ r: GuidedRoutine, big: Bool) -> some View {
-        Button { playing = r } label: {
-            HStack(spacing: 12) {
-                IconBadge(symbol: r.symbol, size: 40, tint: 0x56B892)
-                VStack(alignment: .leading, spacing: 2) {
-                    T(r.title).font(.hs(16, .semibold)).foregroundStyle(HS.text)
-                    T("\(r.kindLabel) · \(r.minutes) min").font(.hs(12)).foregroundStyle(HS.textMuted)
+    private func row(emoji: String, title: String, sub: String, action: String?, tap: @escaping () -> Void) -> some View {
+        Button(action: tap) {
+            HStack(spacing: 10) {
+                D(emoji).font(.system(size: 18))
+                VStack(alignment: .leading, spacing: 1) {
+                    T(title).font(.hs(14, .semibold)).foregroundStyle(HS.text).lineLimit(1)
+                    T(sub).font(.hs(11)).foregroundStyle(HS.textMuted).lineLimit(1)
                 }
                 Spacer()
-                GoldPlayBadge(size: 34)
+                if let action {
+                    T(action).font(.hs(12, .bold)).foregroundStyle(HS.onGold)
+                        .padding(.horizontal, 12).padding(.vertical, 6).background(RoundedRectangle(cornerRadius: 10).fill(HS.goldButton))
+                } else {
+                    D("›").font(.hs(18)).foregroundStyle(HS.peach)
+                }
             }
+            .padding(.horizontal, 12).padding(.vertical, 9)
+            .background(RoundedRectangle(cornerRadius: 12).fill(HS.overlay(0.03)))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-    }
-
-    private func chip(_ s: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            D(s).font(.hs(11)).foregroundStyle(HS.textSecondary).lineLimit(1)
-                .padding(.horizontal, 10).padding(.vertical, 6).background(Capsule().fill(HS.overlay(0.06)))
-        }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain).padding(.vertical, 3)
     }
 }
 
