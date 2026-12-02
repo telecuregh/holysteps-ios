@@ -47,8 +47,8 @@ struct PrayerListView: View {
         }
         .navigationTitle(tr("Prayer List"))
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $showAdd) { AddPrayerSheet { text, who in add(text, who) } }
-        .sheet(item: $answering) { r in AnsweredSheet(prayer: r) { testimony in markAnswered(r, testimony) } }
+        .sheet(isPresented: $showAdd) { PrayerListAddSheet { text, who in add(text, who) } }
+        .sheet(item: $answering) { r in PrayerListAnsweredSheet(prayer: r) { testimony in markAnswered(r, testimony) } }
     }
 
     private var header: some View {
@@ -174,7 +174,7 @@ struct PrayerListView: View {
 }
 
 /// Android's AddPrayerDialog.
-private struct AddPrayerSheet: View {
+private struct PrayerListAddSheet: View {
     let onAdd: (String, String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
@@ -203,7 +203,7 @@ private struct AddPrayerSheet: View {
 
 /// Android's AnsweredTestimonyDialog: the later life event tied to an answered prayer, the detail that turns a date
 /// stamp into a specific memory on the Prayer Answered Timeline.
-private struct AnsweredSheet: View {
+private struct PrayerListAnsweredSheet: View {
     let prayer: PrayerItem
     let onConfirm: (String) -> Void
     @Environment(\.dismiss) private var dismiss
