@@ -123,7 +123,7 @@ enum ComfortWords {
 
     static var epochDay: Int { Int(floor(Date().timeIntervalSince1970 / 86_400)) }
 
-    static func word(_ moment: ComfortMoment, daySeed: Int = epochDay) -> ComfortWord {
+    static func word(_ moment: ComfortMoment, daySeed: Int = ComfortWords.epochDay) -> ComfortWord {
         let list = verses[moment] ?? []
         let verse = list.isEmpty ? nil : list[((daySeed % list.count) + list.count) % list.count]
         return ComfortWord(moment: moment, verse: verse, line: lines[moment] ?? "")

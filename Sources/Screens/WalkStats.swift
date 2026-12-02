@@ -38,10 +38,7 @@ struct WalkBodyCard: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             T("Make calories and distance more accurate").font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                            D(!body_.isSet ? tr("Optional: weight and height. Stored on this phone only.")
-                              : imperial ? tr("Using \(Int((Double(body_.weightKg) * 2.20462).rounded())) lb") + (hasHeight ? ", \(ftIn(body_.heightCm).0) ft \(ftIn(body_.heightCm).1) in" : "")
-                              : tr("Using \(body_.weightKg) kg") + (hasHeight ? ", \(body_.heightCm) cm" : ""))
-                                .font(.hs(11)).foregroundStyle(HS.textMuted)
+                            D(summary(imperial, hasHeight)).font(.hs(11)).foregroundStyle(HS.textMuted)
                         }
                         Spacer()
                         D(open ? "▴" : "▾").font(.hs(16)).foregroundStyle(HS.textMuted)
@@ -70,6 +67,15 @@ struct WalkBodyCard: View {
         }
     }
 
+    private func summary(_ imperial: Bool, _ hasHeight: Bool) -> String {
+        if !body_.isSet { return tr("Optional: weight and height. Stored on this phone only.") }
+        if imperial {
+            let lb = Int((Double(body_.weightKg) * 2.20462).rounded())
+            let (ft, inch) = ftIn(body_.heightCm)
+            return tr("Using \(lb) lb") + (hasHeight ? ", \(ft) ft \(inch) in" : "")
+        }
+        return tr("Using \(body_.weightKg) kg") + (hasHeight ? ", \(body_.heightCm) cm" : "")
+    }
     private func ftIn(_ cm: Int) -> (Int, Int) { let inch = Int((Double(cm) / 2.54).rounded()); return (inch / 12, inch % 12) }
     private func fill(_ imperial: Bool) {
         guard body_.isSet else { return }
