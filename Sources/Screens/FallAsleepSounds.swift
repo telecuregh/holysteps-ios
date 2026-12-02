@@ -321,12 +321,7 @@ final class FallAsleepSounds: ObservableObject {
         if engine == nil {
             let e = AVAudioEngine()
             let mono = AVAudioFormat(standardFormatWithSampleRate: Double(ambientRate), channels: 1)!
-            let v = voice
-            let src = AVAudioSourceNode(format: mono) { _, _, frames, abl -> OSStatus in
-                let list = UnsafeMutableAudioBufferListPointer(abl)
-                if let p = list[0].mData?.assumingMemoryBound(to: Float.self) { v.render(p, Int(frames)) }
-                return noErr
-            }
+            let src = Self.sourceNode(voice, mono)
             e.attach(src)
             e.connect(src, to: e.mainMixerNode, format: mono)
             engine = e
@@ -348,6 +343,15 @@ final class FallAsleepSounds: ObservableObject {
             if left > 0 { try? await Task.sleep(nanoseconds: UInt64(left * 1_000_000_000)) }
             guard !Task.isCancelled, let self else { return }
             self.fadeAndStop(seconds: 30)
+        }
+    }
+
+    /// Built outside the main actor: the render block runs on the audio thread.
+    nonisolated private static func sourceNode(_ v: AmbientVoice, _ format: AVAudioFormat) -> AVAudioSourceNode {
+        AVAudioSourceNode(format: format) { _, _, frames, abl -> OSStatus in
+            let list = UnsafeMutableAudioBufferListPointer(abl)
+            if let p = list[0].mData?.assumingMemoryBound(to: Float.self) { v.render(p, Int(frames)) }
+            return noErr
         }
     }
 

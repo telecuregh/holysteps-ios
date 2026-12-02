@@ -550,11 +550,7 @@ final class SleepSoundsListener: ObservableObject {
             }
             guard let p = processor else { return false }
             p.queue.async { p.setRate(format.sampleRate) }
-            input.installTap(onBus: 0, bufferSize: 4096, format: format) { buf, _ in
-                guard let ch = buf.floatChannelData?[0] else { return }
-                let samples = Array(UnsafeBufferPointer(start: ch, count: Int(buf.frameLength)))
-                p.queue.async { p.process(samples) }
-            }
+            Self.installTap(input, format, p)
             e.prepare()
             try e.start()
             engine = e
@@ -562,6 +558,15 @@ final class SleepSoundsListener: ObservableObject {
         } catch {
             self.error = "Listening didn't start. Check that the microphone is allowed for HolySteps, then try again."
             return false
+        }
+    }
+
+    /// Built outside the main actor: the tap block runs on the audio thread.
+    nonisolated private static func installTap(_ input: AVAudioInputNode, _ format: AVAudioFormat, _ p: SleepSoundProcessor) {
+        input.installTap(onBus: 0, bufferSize: 4096, format: format) { buf, _ in
+            guard let ch = buf.floatChannelData?[0] else { return }
+            let samples = Array(UnsafeBufferPointer(start: ch, count: Int(buf.frameLength)))
+            p.queue.async { p.process(samples) }
         }
     }
 
