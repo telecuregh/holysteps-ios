@@ -26,7 +26,8 @@ struct ProfileView: View {
     @AppStorage("lifeStage") private var lifeStage = "CYCLING"
 
     /// Settings in four tabs, so the screen isn't one long list (Android ProfileScreen).
-    @State private var profileTab = 0
+    /// Kept per scene so changing the look or language (which rebuilds every screen) doesn't jump back to the first tab.
+    @SceneStorage("profileTab") private var profileTab = 0
     @ObservedObject private var sleepListener = SleepSoundsListener.shared
     @State private var askSleepMic = false
 
