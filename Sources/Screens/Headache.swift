@@ -24,7 +24,12 @@ enum Headache {
         var tookMeds = false
         var relief = -1
         var note = ""
+        /// Mood 1–5 that day (Android's MenstrualMigraine.Headache.mood); nil on entries logged before it was asked.
+        var mood: Int? = nil
+        /// Migraine with aura (logged as the aura symptom).
+        var aura: Bool { symptoms.contains(Headache.auraSymptom) }
     }
+    static let auraSymptom = "Aura (vision changes)"
     static var entries: [Entry] {
         get { UserDefaults.standard.data(forKey: "headaches").flatMap { try? JSONDecoder().decode([Entry].self, from: $0) } ?? [] }
         set {

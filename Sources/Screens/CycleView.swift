@@ -529,7 +529,7 @@ struct WomensCycleView: View {
             ToolItem(symbol: "face.smiling", color: Color(hex: 0xF9A8D4), title: "Skin Journal", sub: "A private photo a day, matched to your cycle",
                      destination: AnyView(SkinJournalView().environmentObject(store))),
         ] : []) + [
-            ToolItem(symbol: "brain.head.profile", color: Color(hex: 0xF472B6), title: "Headaches", sub: "See if they line up with your period", destination: AnyView(HeadacheView().environmentObject(store))),
+            ToolItem(symbol: "brain.head.profile", color: Color(hex: 0xF472B6), title: "Headaches", sub: "See if they line up with your period", destination: AnyView(HeadachesCycleView().environmentObject(store))),
         ] + (showSeverity ? [
             ToolItem(symbol: "waveform.path.ecg", color: HS.cycle, title: "Symptom severity", sub: "Rate pain and mood daily, and compare the week before your period",
                      destination: AnyView(SeverityView().environmentObject(store))),
