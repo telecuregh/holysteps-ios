@@ -24,18 +24,18 @@ struct ProgramsEntryCard: View {
         NavigationLink { if let active { ProgramDetailView(program: active) } else { ProgramsView() } } label: {
             GlassCard(padding: 14) {
                 HStack(spacing: 12) {
-                    T(active?.emoji ?? "🗓️").font(.system(size: 22)).frame(width: 40, height: 40).background(Circle().fill(HS.overlay(0.07)))
+                    T(active?.emoji ?? "🏋️").font(.system(size: 28))
                     VStack(alignment: .leading, spacing: 2) {
-                        T(active?.title ?? "Programs").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                        T(active?.title ?? (ContentMode.isFaith ? "Faith + fitness programs" : "Fitness programs")).font(.hs(15, .bold)).foregroundStyle(HS.text)
                         if let p = active {
                             let next = Programs.nextDay(p, store.done)
                             D(next > p.dayCount ? tr("Finished. Well done!") : tr("Day \(next) of \(p.dayCount) is ready")).font(.hs(12)).foregroundStyle(HS.textMuted)
                         } else {
-                            T("A few weeks of short workouts with Scripture for each day").font(.hs(12)).foregroundStyle(HS.textMuted)
+                            T(ContentMode.isFaith ? "Short workouts with a passage and a prayer each day" : "Short workouts that build week by week").font(.hs(12)).foregroundStyle(HS.textMuted)
                         }
                     }
                     Spacer()
-                    D("›").font(.hs(22)).foregroundStyle(HS.gold)
+                    D("›").font(.hs(22)).foregroundStyle(HS.textMuted)
                 }
             }
         }
@@ -51,19 +51,36 @@ struct ProgramsView: View {
             HSBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    T("Programs").font(.hs(26)).foregroundStyle(HS.text)
-                    ItalicAccent(text: "Train your body, feed your soul", size: 16)
+                    let faith = ContentMode.isFaith
+                    GlassCard(glow: HS.body, warm: true) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            T(faith ? "FAITH + FITNESS" : "FITNESS PROGRAMS").font(.hs(11, .semibold)).tracking(1.4).foregroundStyle(HS.peach)
+                            T(faith ? "Faith + fitness" : "Programs").font(.hs(26, .light)).foregroundStyle(HS.text)
+                            ItalicAccent(text: "strength & rhythm week by week", size: 18)
+                            T(faith ? "A few weeks of short workouts with a trainer, a passage to read each day and a prayer for each week. The first \(Programs.freeDays) days of every program are free."
+                              : "A few weeks of short workouts with a trainer and one thought a day. The first \(Programs.freeDays) days of every program are free.")
+                                .font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 4)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     ForEach(Programs.forGender(appStore.gender)) { p in
                         NavigationLink { ProgramDetailView(program: p) } label: {
                             GlassCard(padding: 14) {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    D(p.emoji + " " + tr(p.title)).font(.hs(16, .semibold)).foregroundStyle(HS.text)
-                                    D(tr("\(p.dayCount) days") + " · " + p.minutes).font(.hs(12, .semibold)).foregroundStyle(HS.gold)
+                                    HStack(spacing: 12) {
+                                        if let key = Programs.workout(p, day: 1).dropFirst(2).first?.move {
+                                            TrainerThumb(key: key).frame(width: 52, height: 52).clipShape(RoundedRectangle(cornerRadius: 14))
+                                        }
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            D(p.emoji + " " + tr(p.title)).font(.hs(16, .bold)).foregroundStyle(HS.text)
+                                            D(tr("\(p.dayCount) days") + " · " + p.minutes).font(.hs(12, .semibold)).foregroundStyle(HS.gold)
+                                        }
+                                    }
                                     T(p.blurb).font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
                                     let n = Programs.doneDays(p, store.done)
                                     if n > 0 {
                                         ProgressView(value: Double(n), total: Double(p.dayCount)).tint(HS.goldButton)
-                                        D(tr("\(n) of \(p.dayCount) days done")).font(.hs(11)).foregroundStyle(HS.textMuted)
+                                        D(n >= p.dayCount ? tr("Finished! 🎉") : tr("\(n) of \(p.dayCount) days done")).font(.hs(12)).foregroundStyle(HS.textMuted)
                                     }
                                 }
                             }
