@@ -106,69 +106,172 @@ struct BibleWalkView: View {
     @StateObject private var m = BibleWalkModel()
     @State private var reading: Int?
     @State private var restart = false
+    @State private var walk = false
+    @AppStorage("distanceUnit") private var unit = "mi"
+    private var miles: Bool { unit != "km" }
 
     var body: some View {
         let p = m.progress
         ZStack {
             HSBackground()
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    GlassCard(warm: true) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            T("📖 WALK THROUGH THE BIBLE").font(.hs(11, .semibold)).foregroundStyle(HS.readable(0xD9B49F))
-                            D(!p.started ? tr("About 1,300 steps, one chapter")
+                VStack(alignment: .leading, spacing: 0) {
+                    GlassCard(glow: HS.goldButton, warm: true) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            T("📖 WALK THROUGH THE BIBLE").font(.hs(11, .semibold)).tracking(1.4).foregroundStyle(HS.peach)
+                            D(!p.started ? tr(miles ? "About 1,300 steps, one chapter" : "One kilometer, one chapter")
                               : p.unlocked == 0 ? tr("Genesis 1 is \(p.stepsToNext.formatted()) steps away")
-                              : tr("You've walked into \(BibleWalk.label(p.unlocked))")).font(.hs(24)).foregroundStyle(HS.text)
-                            T("step by step through Scripture").font(.hs(14).italic()).foregroundStyle(HS.textSecondary)
-                            if p.started {
-                                ProgressView(value: p.fraction).tint(Color(hex: 0xD9B49F))
-                                D(tr("\(p.unlocked) of \(BibleWalk.total) chapters opened · \(p.read) read · \(BibleWalk.booksDone(p.unlocked)) books walked"))
-                                    .font(.hs(12)).foregroundStyle(HS.textMuted)
-                                if p.unlocked < BibleWalk.total {
-                                    D(tr("\(p.stepsToNext.formatted()) steps to \(BibleWalk.label(p.unlocked + 1))")).font(.hs(12)).foregroundStyle(HS.textMuted)
-                                }
-                            }
+                              : tr("You've walked into \(BibleWalk.label(p.unlocked))")).font(.hs(24, .light)).foregroundStyle(HS.text)
+                                .accessibilityAddTraits(.isHeader)
+                            ItalicAccent(text: "step by step through Scripture", size: 18)
+                            D(tr(miles ? "Every 1,300 steps or so (about 0.6 mile)" : "Every kilometer you walk")
+                              + " " + tr("opens the next chapter, from Genesis to Revelation: {0} chapters, {1}. About {2} steps a chapter, wherever you walk.")
+                                .replacingOccurrences(of: "{0}", with: BibleWalk.total.formatted())
+                                .replacingOccurrences(of: "{1}", with: miles ? String(format: "%.0f mi", Double(BibleWalk.total) * 0.621371) : "\(BibleWalk.total.formatted()) km")
+                                .replacingOccurrences(of: "{2}", with: BibleWalk.stepsPerChapter.formatted()))
+                                .font(.hs(13)).lineSpacing(4).foregroundStyle(HS.textSecondary).padding(.top, 4)
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 8)
+
                     if !p.started {
-                        T("Every kilometer you walk (about 1,300 steps) opens the next chapter, Genesis 1 to Revelation 22. Your walking opens chapters; reading them is up to you, and HolySteps keeps both counts so you can see whether your reading keeps pace with your feet.")
-                            .font(.hs(13)).foregroundStyle(HS.textSecondary)
-                        GoldButton(title: "Start at Genesis 1 today") { m.begin() }
+                        GoldButton(title: "Start at Genesis 1 today") { m.begin() }.padding(20)
                     } else {
-                        if p.waiting > 0 {
-                            let next = p.read + 1
-                            GlassCard {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    D(tr("Next to read: \(BibleWalk.label(next))")).font(.hs(15, .bold)).foregroundStyle(HS.text)
-                                    D(tr("\(p.waiting) opened chapter\(p.waiting == 1 ? "" : "s") waiting")).font(.hs(12)).foregroundStyle(HS.textMuted)
-                                    HStack {
-                                        GoldButton(title: "Read it") { reading = next }
-                                        Button(tr("Mark as read")) { m.markRead(true) }.buttonStyle(.bordered)
-                                    }
-                                }
-                            }
-                        } else if p.read > 0 {
-                            T("You've read every chapter you've walked to. Keep walking to open the next one.").font(.hs(13)).foregroundStyle(HS.textSecondary)
+                        progressCard(p)
+                        readingCard(p)
+                        T("The books").font(.hs(16, .bold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
+                            .padding(.leading, 20).padding(.top, 12).padding(.bottom, 4)
+                        books(p)
+                        Button { restart = true } label: {
+                            T(p.unlocked >= BibleWalk.total ? "Walk through the Bible again" : "Start over at Genesis 1").font(.hs(14)).foregroundStyle(HS.peach)
+                                .frame(maxWidth: .infinity, minHeight: 46)
+                                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.overlay(0.25), lineWidth: 1))
                         }
-                        if p.read > 0 { Button(tr("Take back the last chapter marked read")) { m.markRead(false) }.font(.hs(12)).foregroundStyle(HS.textMuted) }
-                        Button(tr("Start again from Genesis 1")) { restart = true }.font(.hs(12)).foregroundStyle(HS.textMuted)
+                        .buttonStyle(.plain).padding(20)
                     }
-                    T("Steps come from Apple Health, plus walks you log by hand.").font(.hs(11)).foregroundStyle(HS.textMuted)
-                }.padding(20)
-            }.refreshable { await m.refresh() }
+                }
+                .padding(.bottom, 100)
+            }
+            .refreshable { await m.refresh() }
         }
         .task { await m.refresh() }
+        .navigationDestination(isPresented: $walk) { WalkSetupView() }
         .sheet(item: Binding(get: { reading.map { WalkChapter(n: $0) } }, set: { reading = $0?.n })) { c in
             let ch = BibleWalk.chapter(c.n)
             NavigationStack { BibleReaderView(startBook: ch.book, startCh: ch.ch) }
         }
-        .alert(tr("Start again?"), isPresented: $restart) {
-            Button(tr("Start again"), role: .destructive) { m.begin() }
-            Button(tr("Cancel"), role: .cancel) {}
-        } message: { T("Your walk goes back to Genesis 1 from today. Your chapters read go back to zero.") }
+        .alert(tr("Start again at Genesis 1?"), isPresented: $restart) {
+            Button(tr("Start again")) { m.begin() }
+            Button(tr("Not now"), role: .cancel) {}
+        } message: { T("Your walk through the Bible starts over from today. Chapters you opened and read so far are cleared.") }
         .alert(Text(tr(m.celebrate ?? "")), isPresented: Binding(get: { m.celebrate != nil }, set: { if !$0 { m.celebrate = nil } })) {
             Button(tr("Amen")) { m.celebrate = nil }
         }
+    }
+
+    private func progressCard(_ p: BibleWalk.Progress) -> some View {
+        let finished = p.unlocked >= BibleWalk.total
+        let walked = miles ? String(format: "%.1f mi", p.km * 0.621371) : String(format: "%.1f km", p.km)
+        return GlassCard(glow: HS.goldButton) {
+            VStack(alignment: .leading, spacing: 0) {
+                HSProgressBar(progress: p.fraction)
+                Spacer().frame(height: 8)
+                D(tr("{0} of {1} chapters · {2} of 66 books · {3} walked")
+                    .replacingOccurrences(of: "{0}", with: p.unlocked.formatted()).replacingOccurrences(of: "{1}", with: BibleWalk.total.formatted())
+                    .replacingOccurrences(of: "{2}", with: "\(BibleWalk.booksDone(p.unlocked))").replacingOccurrences(of: "{3}", with: walked))
+                    .font(.hs(13, .semibold)).foregroundStyle(HS.text)
+                if !finished {
+                    D(tr("{0} more steps opens {1}.").replacingOccurrences(of: "{0}", with: p.stepsToNext.formatted())
+                        .replacingOccurrences(of: "{1}", with: BibleWalk.label(p.unlocked + 1)))
+                        .font(.hs(12)).foregroundStyle(HS.textMuted)
+                }
+                Spacer().frame(height: 6)
+                D(tr("Started {0}. It's always on: every step you take counts, whether you record a walk or not.")
+                    .replacingOccurrences(of: "{0}", with: startedLabel))
+                    .font(.hs(11)).foregroundStyle(HS.textSubtle)
+                if !finished {
+                    Spacer().frame(height: 10)
+                    GoldButton(title: "Start a walk") { walk = true }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 20).padding(.vertical, 8)
+    }
+
+    private func readingCard(_ p: BibleWalk.Progress) -> some View {
+        let finished = p.unlocked >= BibleWalk.total
+        return GlassCard {
+            VStack(alignment: .leading, spacing: 0) {
+                T("Your reading").font(.hs(16, .bold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
+                Spacer().frame(height: 4)
+                if p.waiting > 0 {
+                    let next = p.read + 1
+                    D(tr("Next to read: \(BibleWalk.label(next))") + (p.waiting > 1 ? " · " + tr("\(p.waiting) chapters ready") : ""))
+                        .font(.hs(14)).foregroundStyle(HS.textSecondary)
+                    Spacer().frame(height: 10)
+                    HStack(spacing: 10) {
+                        Button { reading = next } label: {
+                            D(tr("Read \(BibleWalk.label(next))")).font(.hs(14, .semibold)).foregroundStyle(HS.onGold)
+                                .padding(.horizontal, 16).padding(.vertical, 10).background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
+                        }.buttonStyle(.plain)
+                        Button { m.markRead(true) } label: {
+                            T("✓ I read it").font(.hs(14)).foregroundStyle(HS.body)
+                                .padding(.horizontal, 16).padding(.vertical, 10)
+                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(HS.overlay(0.25), lineWidth: 1))
+                        }.buttonStyle(.plain)
+                    }
+                } else if p.unlocked == 0 {
+                    T(miles ? "Walk your first 0.6 mile to open Genesis 1." : "Walk your first kilometer to open Genesis 1.").font(.hs(14)).foregroundStyle(HS.textSecondary)
+                } else {
+                    D(finished ? tr("You've read every chapter. Well done, good and faithful servant.")
+                      : tr("You're all caught up. Keep walking to open \(BibleWalk.label(p.unlocked + 1)).")).font(.hs(14)).foregroundStyle(HS.textSecondary)
+                }
+                if p.read > 0 {
+                    Button { m.markRead(false) } label: {
+                        D(tr("Undo: I didn't read \(BibleWalk.label(p.read))")).font(.hs(12)).foregroundStyle(HS.textSubtle).padding(.vertical, 4)
+                    }.buttonStyle(.plain).padding(.top, 6)
+                }
+                T("Each chapter opens in the HolySteps Bible.").font(.hs(11)).foregroundStyle(HS.textSubtle).padding(.top, 4)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 20).padding(.vertical, 8)
+    }
+
+    @ViewBuilder private func books(_ p: BibleWalk.Progress) -> some View {
+        let rows: [(name: String, chapters: Int, startAt: Int, open: Int)] = {
+            var before = 0
+            return BibleWalk.books.map { b in
+                let r = (name: b.0, chapters: b.1, startAt: before, open: min(max(p.unlocked - before, 0), b.1)); before += b.1; return r
+            }
+        }()
+        ForEach(rows, id: \.name) { b in
+            let done = b.open == b.chapters
+            let current = (!done && b.open > 0) || (!done && b.startAt == p.unlocked && p.unlocked < BibleWalk.total)
+            Button { if b.open > 0 { reading = b.startAt + b.open } } label: {
+                HStack(spacing: 10) {
+                    T(done ? "✅" : current ? "📖" : "▫️").font(.system(size: 14))
+                    D(tr(b.name)).font(.hs(14)).foregroundStyle(b.open > 0 ? HS.text : HS.textMuted)
+                    Spacer()
+                    D("\(b.open) / \(b.chapters)").font(.hs(12)).foregroundStyle(HS.textSubtle)
+                }
+                .padding(.horizontal, 12).padding(.vertical, 9)
+                .background(RoundedRectangle(cornerRadius: 12).fill(current ? HS.goldButton.opacity(0.18) : HS.cardFill))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(current ? HS.gold : HS.gold.opacity(0.16), lineWidth: 1))
+            }
+            .buttonStyle(.plain).disabled(b.open == 0)
+            .padding(.horizontal, 20).padding(.vertical, 3)
+        }
+    }
+
+    /// "2026-11-21" → "Nov 21" (or "Nov 21, 2025" for another year).
+    private var startedLabel: String {
+        guard let d = AppStore.date(fromKey: m.start) else { return m.start }
+        let sameYear = Calendar.current.component(.year, from: d) == Calendar.current.component(.year, from: Date())
+        return sameYear ? d.formatted(.dateTime.month(.abbreviated).day().locale(I18n.shared.locale))
+            : d.formatted(.dateTime.month(.abbreviated).day().year().locale(I18n.shared.locale))
     }
 }
 
