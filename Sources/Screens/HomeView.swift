@@ -75,6 +75,13 @@ struct HomeView: View {
                         if cards.contains("reflection") { SermonReflectionCard().padding(.horizontal, 16) }
                         if cards.contains("session") { rhythmCard.padding(.horizontal, 16) }
                         feelingCard.padding(.horizontal, 16)
+                        if cards.contains("firstWeek"), let day = week.step {
+                            VStack(spacing: 12) {
+                                FirstWeekCard(day: day) { go(firstWeek: $0) }
+                                if day == 7 { FreeWeekPanel() }
+                            }
+                            .padding(.horizontal, 16)
+                        }
                         // Freedom's optional day count (never what it's about), or its one-time invitation.
                         FreedomHomeCards { route = .feature("Freedom") }.padding(.horizontal, 16)
                         if cards.contains("season") { SeasonHomeCard { route = .season($0.id) }.padding(.horizontal, 16) }
@@ -84,7 +91,7 @@ struct HomeView: View {
                         dailyPlanCard.padding(.horizontal, 16)
                         shortcuts.padding(.horizontal, 16)
                         verseCard.padding(.horizontal, 16)
-                        if week.dayNumber >= 7 || week.done.contains(7) { weekStrip.padding(.horizontal, 16) }
+                        weekStrip.padding(.horizontal, 16)
                         footer.padding(.horizontal, 16).padding(.bottom, 24)
                     }
                 }
@@ -238,12 +245,6 @@ struct HomeView: View {
 
     @ViewBuilder private var nextUp: some View {
         RightNowCard { openRightNow($0) }
-        if let day = week.step {
-            VStack(spacing: 12) {
-                FirstWeekCard(day: day) { go(firstWeek: $0) }
-                if day == 7 { FreeWeekPanel() }
-            }
-        }
     }
 
     // MARK: For you
@@ -376,6 +377,8 @@ struct HomeView: View {
         let slot = ListenPlanner.Slot.now()
         let nowMin = Calendar.current.component(.hour, from: Date()) * 60 + Calendar.current.component(.minute, from: Date())
         if slot.range.contains(nowMin), ListenPlanner.isOn(slot) || ListenPlanner.isHabit(slot), !ListenPlanner.listenedToday(slot) { out.append("session") }
+        // Android's HomeRanking order: reflection, session, first week, season walk, right now, for you; three at most.
+        if week.step != nil { out.append("firstWeek") }
         if SeasonWalks.current(AppStore.dayKey()) != nil { out.append("season") }
         out += ["next", "forYou"]
         return Array(out.prefix(3))
@@ -699,10 +702,16 @@ struct HomeView: View {
         let action: () -> Void
     }
 
+    /// Android's sabbath: the chosen weekday has no step goal (Fitness › Sabbath).
+    private var sabbathToday: Bool {
+        let d = UserDefaults.standard.integer(forKey: "sabbathDay")
+        return d != 0 && Calendar.current.component(.weekday, from: Date()) == d
+    }
+
     private var dailyPlanCard: some View {
         let prayDone  = store.prayerDoneToday.contains(true)
         let devoDone  = devState.readToday
-        let walkDone  = steps.today >= store.stepGoal
+        let walkDone  = sabbathToday || steps.today >= store.stepGoal
         let checkDone = checkIns.today != nil || store.journaledToday
         let items: [PlanRow] = [
             PlanRow(id: 0, emoji: "🙏", title: "Pray",
@@ -711,8 +720,8 @@ struct HomeView: View {
             PlanRow(id: 1, emoji: "📖", title: "Devotional",
                     subtitle: devoDone ? "Day \(max(1, devState.day - 1)) · done today" : "Day \(devState.day) of your plan",
                     done: devoDone, action: { route = .devotional }),
-            PlanRow(id: 2, emoji: "👣", title: "Walk",
-                    subtitle: walkDone ? "Goal reached · \(steps.today.formatted()) steps" : "\(steps.today.formatted()) / \(store.stepGoal.formatted()) steps",
+            PlanRow(id: 2, emoji: sabbathToday ? "🕊️" : "👣", title: "Walk",
+                    subtitle: sabbathToday ? "Sabbath rest: no step goal today" : "\(steps.today.formatted()) / \(store.stepGoal.formatted()) steps",
                     done: walkDone, action: { router.open(tab: 2) }),
             PlanRow(id: 3, emoji: male ? "⚡" : "🌸", title: "Check in",
                     subtitle: checkDone ? "Logged — see your trends" : "10 seconds: mood, energy, peace",
