@@ -527,22 +527,37 @@ struct BabyWeekArt: View {
 
 // MARK: - Plan tab: This week
 
-/// A verse and a line of comfort for what today is like (Wellness mode: the line only).
-struct ComfortCard: View {
-    let word: ComfortWord
-    var body: some View {
-        let faith = ContentMode.isFaith
-        GlassCard(glow: HS.goldButton, warm: true) {
-            VStack(alignment: .leading, spacing: 0) {
-                T(faith ? "💛 A word for today" : "💛 For today").font(.hs(12, .bold)).foregroundStyle(HS.peach)
-                if faith, let v = word.verse {
-                    D("“\(v.verse)”").font(.hs(14)).foregroundStyle(HS.text).padding(.top, 6)
-                    D("\(v.reference) (KJV)").font(.hs(11, .semibold)).foregroundStyle(HS.peach).padding(.top, 2)
-                }
-                T(word.text(faith: faith)).font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 6)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+extension ComfortWords {
+    private static let painWords = ["Cramps", "Headache", "Back pain", "Pelvic pain", "Nausea"]
+
+    /// Android's ComfortWords.forCycle: the week of the cycle, unless a symptom, a short night, a low mood or a loss says
+    /// more about today.
+    @MainActor static func forCycle(symptoms: Set<String>, phase: CyclePhase?, cycleDay: Int?, cycleLength: Int,
+                                    perimenopause: Bool, lossPausing: Bool) -> ComfortMoment {
+        let words = phase == .menstrual ? painWords : ["Cramps", "Pelvic pain"]
+        let pain = symptoms.contains { s in words.contains { s.range(of: $0, options: .caseInsensitive) != nil } }
+        let daysLeft = cycleLength - (cycleDay ?? 0) + 1
+        let anxious = symptoms.contains { $0.range(of: "Anxious", options: .caseInsensitive) != nil || $0.range(of: "Anxiety", options: .caseInsensitive) != nil }
+        if lossPausing { return .loss }
+        if pain { return .periodPain }
+        if (StepsModel.shared.sleepLastNight ?? Int.max) < 6 * 60 { return .shortSleep }
+        if (CheckInStore.shared.today?.mood ?? 5) <= 2 { return .lowMood }
+        if anxious { return .anxious }
+        if perimenopause && phase != .menstrual { return .perimenopause }
+        switch phase {
+        case .menstrual: return .period
+        case .follicular: return .freshStart
+        case .ovulation: return .strong
+        case .luteal: return daysLeft <= 5 ? .lateLuteal : .luteal
+        case nil: return .steadyDay
         }
+    }
+
+    /// Android's ComfortWords.forWellness for women past menopause (the Vitality tab).
+    @MainActor static func forVitality() -> ComfortMoment {
+        if (StepsModel.shared.sleepLastNight ?? Int.max) < 6 * 60 { return .shortSleep }
+        if (CheckInStore.shared.today?.mood ?? 5) <= 2 { return .lowMood }
+        return .laterLife
     }
 }
 

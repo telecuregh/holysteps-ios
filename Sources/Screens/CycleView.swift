@@ -316,10 +316,8 @@ struct WomensCycleView: View {
         SectionHeader(title: "This week")
         VStack(spacing: 10) {
             let moment = ComfortWords.forCycle(symptoms: log.today, phase: r.phase, cycleDay: r.cycleDay, cycleLength: store.cycleLength,
-                                               lowMood: (CheckInStore.shared.today?.mood ?? 5) <= 2, perimenopause: CycleMode.perimenopause,
-                                               lossPausing: loss.pausing,
-                                               shortNight: (WearableModel.shared.sleepMinutes ?? Int.max) < 360 && account.canUse(.wearableInsights))
-            ComfortCard(word: ComfortWords.word(moment, daySeed: PhasePlan.epochDay))
+                                               perimenopause: CycleMode.perimenopause, lossPausing: loss.pausing)
+            ComfortCard(word: ComfortWords.word(moment, daySeed: PhasePlan.epochDay), faith: ContentMode.isFaith)
             BodyTodayCard(phase: r.phase)
             if ContentMode.isFaith, let d = Coach.plan(store: store).devotional {
                 PhaseDevotionalRow(devotional: d, label: r.phase != nil ? "Today's devotional for your \(phase.label.lowercased()) week" : "Today's devotional")
