@@ -100,6 +100,10 @@ struct LeaguesView: View {
                     D("\(LeagueTiers.emoji[m.tier] ?? "🌱") " + tr(LeagueTiers.name(m.tier))).font(.hs(26)).foregroundStyle(HS.text)
                     T("Up to 20 walkers at your level, Monday to Sunday. Steps count, plus 1,500 for each day you reach half your step goal. The top 3 move up and the bottom 3 move down.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
+                    if ContentMode.isFaith {
+                        T("\"The righteous shall flourish like the palm tree: he shall grow like a cedar in Lebanon.\" Psalm 92:12")
+                            .font(.hs(11)).foregroundStyle(HS.textMuted)
+                    }
                     if !m.result.isEmpty { D(m.result).font(.hs(14, .semibold)).foregroundStyle(HS.readable(0x10B981)) }
                     HStack(spacing: 4) {
                         ForEach((1...6).reversed(), id: \.self) { t in
@@ -108,6 +112,10 @@ struct LeaguesView: View {
                     }
                     if m.loading { ProgressView().frame(maxWidth: .infinity) }
                     else if AccountStore.shared.uid == nil { T("Leagues open in a moment.").task { _ = await AccountStore.shared.ensureUid() }.font(.hs(13)).foregroundStyle(HS.textMuted) }
+                    else if m.standings.isEmpty {
+                        T("Finding your league…\nCome back in a moment.").font(.hs(14)).foregroundStyle(HS.textMuted)
+                            .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(32)
+                    }
                     ForEach(Array(m.standings.enumerated()), id: \.element.id) { i, s in
                         let me = s.id == m.uid
                         let zone: UInt32 = i < LeagueTiers.promote ? 0x10B981 : (m.standings.count > LeagueTiers.demote && i >= m.standings.count - LeagueTiers.demote ? 0xF43F5E : 0xA8A29E)
@@ -122,6 +130,7 @@ struct LeaguesView: View {
                         }
                         .padding(12).background(RoundedRectangle(cornerRadius: 12).fill(me ? Color(hex: 0xD9B49F).opacity(0.15) : HS.text.opacity(0.04)))
                     }
+                    T("Top \(LeagueTiers.promote) move up, bottom \(LeagueTiers.demote) move down when the week resets Monday.").font(.hs(12)).foregroundStyle(HS.textMuted)
                     T("Steps come from Apple Health. Each day counts up to 15,000 steps here.").font(.hs(11)).foregroundStyle(HS.textMuted)
                 }.padding(20)
             }.refreshable { await m.sync(name: store.name); await m.refresh() }
