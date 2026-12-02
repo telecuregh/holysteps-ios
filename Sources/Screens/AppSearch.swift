@@ -68,7 +68,7 @@ struct AppFeature: Identifiable {
             AppFeature(title: "Headache diary", symbol: "bolt.heart", words: "headache migraine diary", target: .view { AnyView(HeadacheView()) }),
             // Every screen Android's search lists (FeatureSearch.kt), with Android's names, so search and "Your shortcuts"
             // find and learn the same things on both phones.
-            AppFeature(title: "Prayer Walk", symbol: "figure.walk", words: "prayer walk pray walking", target: .view { AnyView(PrayerWalkFeatureView()) }),
+            AppFeature(title: "Prayer Walk", symbol: "figure.walk", words: "prayer walk pray walking", target: .view { AnyView(PrayerWalkView()) }),
             AppFeature(title: "Verse Memory", symbol: "brain", words: "verse memory memorize scripture flashcard", target: .view { AnyView(VerseMemoryView()) }),
             AppFeature(title: "Prayer garden", symbol: "leaf", words: "garden prayer flower bloom answered grow", target: .view { AnyView(PrayerGardenView()) }),
             AppFeature(title: "Audio Sanctuary", symbol: "headphones", words: "audio sanctuary guided prayer meditation listen calm", target: .view { AnyView(AudioPrayerView()) }),

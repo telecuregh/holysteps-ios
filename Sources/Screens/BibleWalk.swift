@@ -27,6 +27,20 @@ enum BibleWalk {
         for b in books { if left <= b.1 { return (b.0, left) }; left -= b.1 }
         return (books.last!.0, books.last!.1)
     }
+    /// The Faith tile's line (Android's bibleWalkSubtitle), from the chapters opened when the walk was last looked at.
+    static var faithSubtitle: String {
+        let d = UserDefaults.standard
+        let started = !(d.string(forKey: "bibleWalkStart") ?? "").isEmpty, unlocked = d.integer(forKey: "bibleWalkUnlocked")
+        if !started {
+            return d.string(forKey: "distanceUnit") == "km" ? tr("1 km walked = 1 chapter opened, Genesis to Revelation")
+                : tr("About 1,300 steps opens each chapter, Genesis to Revelation")
+        }
+        if unlocked >= total { return tr("You walked through the whole Bible!") }
+        if unlocked == 0 { return tr("Walking toward Genesis 1") }
+        return tr("In {0} · {1} of {2} chapters").replacingOccurrences(of: "{0}", with: label(unlocked))
+            .replacingOccurrences(of: "{1}", with: unlocked.formatted()).replacingOccurrences(of: "{2}", with: total.formatted())
+    }
+
     static func label(_ n: Int) -> String { let c = chapter(n); return c.book == "Psalms" ? "Psalm \(c.ch)" : "\(c.book) \(c.ch)" }
     static func booksDone(_ chapters: Int) -> Int {
         var left = chapters, done = 0
@@ -81,6 +95,7 @@ final class BibleWalkModel: ObservableObject {
         let manual = (UserDefaults.standard.dictionary(forKey: "manualSteps") as? [String: Int] ?? [:]).filter { $0.key >= start }.values.reduce(0, +)
         steps = total + manual
         let u = progress.unlocked
+        UserDefaults.standard.set(u, forKey: "bibleWalkUnlocked")
         if u > seen { celebrate = (seen + 1...u).reversed().lazy.compactMap { BibleWalk.milestone($0) }.first; seen = u }
     }
     func begin() { start = AppStore.dayKey(); read = 0; seen = 0; steps = 0 }

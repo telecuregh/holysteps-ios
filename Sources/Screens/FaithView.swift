@@ -64,6 +64,8 @@ struct FaithView: View {
     // MARK: Today
 
     @ViewBuilder private var today: some View {
+        // The faith tools this person really uses (3+ days), as small icons; nothing until something is learned.
+        FaithYourTools()
         TodayStepCard(image: $image)
         Spacer().frame(height: 12)
         FriendStreakCard()
@@ -79,27 +81,17 @@ struct FaithView: View {
                 HStack {
                     D("— " + tr(verse.ref)).font(.hs(13, .semibold)).foregroundStyle(HS.peach)
                     Spacer()
-                    // Android's "Ask Faith Chat →" on today's Scripture (only while smart features are on).
-                    if UserDefaults.standard.object(forKey: "aiFeaturesOn") as? Bool ?? true {
+                    // Android's "Ask Faith Chat →" on today's Scripture (only while smart features are on); otherwise
+                    // "Share as image" takes its place.
+                    if aiOn {
                         NavigationLink { FaithCoachView() } label: { T("Ask Faith Chat →").font(.hs(13)).foregroundStyle(HS.peach).frame(minHeight: 44) }
                             .buttonStyle(.plain)
+                    } else {
+                        shareImage(verse, muted: false)
                     }
                 }
-                HStack {
-                    Spacer()
-                    // Logged the same way HomeView's verse card does: the Habit Circles/Family Relay "read
-                    // today's word" proof and the points-for-Scripture engagement both key off ActivityLog,
-                    // so without this a verse read only from the Faith tab never counts toward either.
-                    ShareLink(item: VerseShare.text(verse.shown, tr(verse.ref))) {
-                        T("Share ↗").font(.hs(13)).foregroundStyle(HS.peach).frame(minHeight: 44)
-                    }
-                    .simultaneousGesture(TapGesture().onEnded { ActivityLog.shared.add(.verse) })
-                    Button {
-                        ActivityLog.shared.add(.verse)
-                        image = VerseCard(text: verse.shown, ref: tr(verse.ref), translation: "", attribution: "")
-                    } label: {
-                        T("Image").font(.hs(13)).foregroundStyle(HS.peach).frame(minHeight: 44).padding(.leading, 12)
-                    }
+                if aiOn {
+                    HStack { Spacer(); shareImage(verse, muted: true) }
                 }
             }
         }
@@ -116,7 +108,7 @@ struct FaithView: View {
         SectionHeader(title: "Prayer Streak")
         prayerWeek
         Spacer().frame(height: 16)
-        InsightBubble(text: "\"The Lord is near to all who call on him, to all who call on him in truth.\", Psalm 145:18")
+        InsightBubble(text: "\"The Lord is near to all who call on him, to all who call on him in truth.\" — Psalm 145:18")
     }
 
     private var prayerLog: some View {
@@ -216,6 +208,20 @@ struct FaithView: View {
         .padding(.horizontal, 20)
     }
 
+    private var aiOn: Bool { UserDefaults.standard.object(forKey: "aiFeaturesOn") as? Bool ?? true }
+
+    /// "Share as image" on today's Scripture. Logged the same way HomeView's verse card does: the Habit Circles/Family
+    /// Relay "read today's word" proof and the points-for-Scripture engagement both key off ActivityLog.
+    private func shareImage(_ verse: Verse, muted: Bool) -> some View {
+        Button {
+            ActivityLog.shared.add(.verse)
+            image = VerseCard(text: verse.shown, ref: tr(verse.ref), translation: "", attribution: "")
+        } label: {
+            T("Share as image").font(.hs(muted ? 12 : 13)).foregroundStyle(muted ? HS.textMuted : HS.peach).frame(minHeight: muted ? 40 : 44)
+        }
+        .buttonStyle(.plain)
+    }
+
     // MARK: Other tabs
 
     @ViewBuilder private var pray: some View {
@@ -228,14 +234,14 @@ struct FaithView: View {
             [ToolItem(symbol: "building.columns", color: HS.peach, title: tr("{0} practice").replacingOccurrences(of: "{0}", with: tr(t.2)),
                       sub: "Today's prayers from your tradition", badge: t.1, destination: AnyView(TraditionPracticeView()))]
         } ?? []) + [
-            ToolItem(symbol: "hands.sparkles", color: HS.faith, title: "Pray about…", sub: "A guide for any need, for you or someone you love",
+            ToolItem(symbol: "hands.sparkles", color: HS.faith, title: "Pray about…", sub: "Sickness, a job, grief: words and verses to pray, for you or someone", badge: "New",
                      destination: AnyView(PrayAboutView())),
             ToolItem(symbol: "checklist", color: HS.peach, title: "Prayer List", sub: "\(store.prayers.count - answered) praying · \(answered) answered",
                      destination: AnyView(PrayerJournalView(section: 0))),
-            ToolItem(symbol: "figure.walk", color: HS.body, title: "Prayer Walk", sub: "Pray as you walk", badge: "+40 pts",
-                     destination: AnyView(PrayerWalkFeatureView())),
+            ToolItem(symbol: "figure.walk", color: HS.body, title: "Prayer Walk", sub: tr("Pray as you walk") + " · " + tr("\(PrayerWalkCount.done) done"), badge: "+40 pts",
+                     destination: AnyView(PrayerWalkView())),
             ToolItem(symbol: "map", color: HS.faith, title: "Prayer Walk Map", sub: "A prayer for each place you pass",
-                     destination: AnyView(PrayerWalkMapView())),
+                     destination: AnyView(PrayerWalkMapView()), locked: AccountStore.shared.canUse(.prayerWalkMap) ? nil : Feature.prayerWalkMap.lockLabel),
         ], visible: 8)
         Spacer().frame(height: 10)
         ToolSection(title: "Practices", items: [
@@ -248,8 +254,10 @@ struct FaithView: View {
 
     /// Android's Together section: community, then family and friends.
     @ViewBuilder private var together: some View {
-        ToolSection(title: "Community", items: [
-            ToolItem(symbol: "building.columns", color: HS.peach, title: "My church", sub: "Follow the sermon: passages and outline", destination: AnyView(ChurchTab()), locked: AccountStore.shared.canUse(.church) ? nil : Feature.church.lockLabel),
+        // A church comes with Complete (or a seat on a church's plan); without it, it isn't shown.
+        ToolSection(title: "Community", items: (AccountStore.shared.canUse(.church) ? [
+            ToolItem(symbol: "building.columns", color: HS.peach, title: "My church", sub: "Follow the sermon: passages and outline", destination: AnyView(ChurchTab())),
+        ] : []) + [
             ToolItem(symbol: "heart", color: HS.cycle, title: "Prayer Wall", sub: "Testimonies, requests and today's question", destination: AnyView(PrayerWallView())),
             ToolItem(symbol: "person.3", color: HS.faith, title: "Faith Leagues", sub: "Weekly board with your group", destination: AnyView(FaithGroupsView())),
             ToolItem(symbol: "bolt", color: HS.peach, title: "Scripture Duels", sub: "Head-to-head verse recall", destination: AnyView(DuelsView())),
@@ -269,13 +277,14 @@ struct FaithView: View {
             ToolItem(symbol: "book", color: HS.peach, title: "Read the Bible", sub: "37 translations in 30 languages · works offline", badge: "New",
                      destination: AnyView(BibleReaderView())),
             ToolItem(symbol: "book", color: HS.faith, title: "Devotional Plans",
-                     sub: dev.readToday ? "Day \(max(1, dev.day - 1)) · done today" : "Day \(dev.day) · continue",
-                     badge: dev.readToday ? "✓" : nil, destination: AnyView(DevotionalView())),
-            ToolItem(symbol: "figure.walk", color: HS.body, title: "Walk through the Bible", sub: "Walk the distance of Bible journeys", badge: "Free",
+                     sub: !dev.hasActivePlan ? "21 and 30-day plans" : dev.readToday ? "Day \(max(1, dev.day - 1)) · done today" : "Day \(dev.day) · continue",
+                     badge: dev.readToday ? "✓" : nil, destination: AnyView(DevotionalView()),
+                     locked: !dev.hasActivePlan && !AccountStore.shared.canUse(.devotionalPlans) ? Feature.devotionalPlans.lockLabel : nil),
+            ToolItem(symbol: "figure.walk", color: HS.body, title: "Walk through the Bible", sub: BibleWalk.faithSubtitle, badge: "Free",
                      destination: AnyView(BibleWalkView())),
-            ToolItem(symbol: "brain.head.profile", color: HS.gold, title: "Verse Memory", sub: "\(VerseMemory.mastered.count) of \(VerseMemory.all.count) mastered",
+            ToolItem(symbol: "brain.head.profile", color: HS.gold, title: "Verse Memory", sub: "\(VerseMemory.mastered.count) of \(VerseMemory.all.count) mastered", badge: "+30 pts",
                      destination: AnyView(VerseMemoryView())),
-            ToolItem(symbol: "highlighter", color: HS.body, title: "Highlights and notes", sub: "\(bible.highlights.count) saved",
+            ToolItem(symbol: "highlighter", color: HS.body, title: "Highlights and notes", sub: "Every verse you marked, in one place",
                      destination: AnyView(HighlightsView())),
             ToolItem(symbol: "graduationcap", color: HS.peach, title: "Bible studies", sub: "61 studies read by Grace, with questions and a prayer", badge: "New",
                      destination: AnyView(BibleStudiesView())),
@@ -289,9 +298,9 @@ struct FaithView: View {
         ProgramsEntryCard().padding(.horizontal, 20)
         Spacer().frame(height: 16)
         ToolSection(title: "Reflect", items: [
-            ToolItem(symbol: "book.closed", color: HS.body, title: "Faith Journal", sub: "\(store.journal.count) entries",
+            ToolItem(symbol: "book.closed", color: HS.body, title: "Faith Journal", sub: "\(store.journal.count) entries", badge: "+10 pts",
                      destination: AnyView(PrayerJournalView(section: 1))),
-            ToolItem(symbol: "note.text", color: HS.peach, title: "Sermon notes", sub: "\(SermonNotesStore.shared.notes.count) notes · private to you",
+            ToolItem(symbol: "note.text", color: HS.peach, title: "Sermon notes", sub: "Private notes, kept on this phone",
                      destination: AnyView(SermonNotesView())),
         ] + (UserDefaults.standard.object(forKey: "aiFeaturesOn") as? Bool ?? true ? [faithChatItem] : []))
     }
@@ -310,7 +319,7 @@ struct FaithView: View {
         ToolSection(title: "Audio", items: [
             ToolItem(symbol: "headphones", color: HS.mind, title: "Audio Sanctuary", sub: "Guided prayer and soundscapes", badge: "+15 pts", destination: AnyView(AudioPrayerView())),
             ToolItem(symbol: "moon.stars", color: HS.mind, title: "Bible Sleep Stories", sub: "Stories and night prayers for sleep", destination: AnyView(SleepView())),
-            ToolItem(symbol: "music.note", color: HS.peach, title: "Hymns", sub: "Sung hymns and country gospel", destination: AnyView(MusicView(tab: 1, only: true))),
+            ToolItem(symbol: "music.note", color: HS.peach, title: "Hymns", sub: "Classic hymns like Amazing Grace, instrumental", destination: AnyView(MusicView(tab: 1, only: true))),
             ToolItem(symbol: "music.note", color: HS.peach, title: "Gospel songs", sub: "Songs on Bible passages, and your own music", destination: AnyView(MusicView(tab: 0, only: true))),
         ])
     }
@@ -324,12 +333,15 @@ struct FaithView: View {
         ])
         Spacer().frame(height: 10)
         ToolSection(title: "Support", items: [
-            ToolItem(symbol: "brain", color: HS.mind, title: "Mind tracks", sub: "Seven short days on what's weighing on you", destination: AnyView(MindTracksView())),
+            ToolItem(symbol: "brain", color: HS.mind, title: "Mind tracks", sub: "Short daily tracks for what you're carrying", destination: AnyView(MindTracksView())),
             ToolItem(symbol: "shield", color: HS.body, title: "Freedom", sub: "Private help to break free", destination: AnyView(FreedomView())),
-            ToolItem(symbol: "heart.text.square", color: HS.peach, title: "True stories", sub: "Someone came through this, and so will you",
+            ToolItem(symbol: "heart.text.square", color: HS.peach, title: "True stories", sub: "Real stories of coming through — and how it worked out",
                      destination: AnyView(TrueStoriesView())),
-            // Sermons are weekly only (this week's sermon on the Faith tab), so no sermon is picked here.
+            // Sermons are weekly only (this week's sermon, on the Today and Listen tabs), so no sermon is picked here.
+            ToolItem(symbol: "headphones", color: HS.mind, title: "Anxious moments", sub: "Guided audio to settle your heart",
+                     destination: AnyView(AudioPrayerView())),
         ])
+        Spacer().frame(height: 10)
         ToolSection(title: "Calm", items: [
             ToolItem(symbol: "hand.tap", color: HS.mind, title: "Breath prayer", sub: "Your phone breathes with you, eyes closed", badge: "New",
                      destination: AnyView(BreathPrayerView())),
@@ -460,5 +472,95 @@ struct PrayerJournalView: View {
         if section == 0 { store.prayers.insert(PrayerItem(text: t), at: 0) }
         else { store.journal.insert(JournalEntry(text: t), at: 0) }
         draft = ""
+    }
+}
+
+/// Android's FaithYourTools: "Your usual", the faith tools this person really opens (on 3 or more of the last 28 days,
+/// recent use counting more), as up to five small icons. Nothing shows until something is learned.
+struct FaithYourTools: View {
+    private struct Tool { let title: String; let symbol: String; let make: () -> AnyView }
+
+    /// Faith tools by the names they're opened under (their Faith tile, or their name in search).
+    private static let tools: [Tool] = [
+        Tool(title: "Read the Bible", symbol: "book") { AnyView(BibleReaderView()) },
+        Tool(title: "Highlights and notes", symbol: "highlighter") { AnyView(HighlightsView()) },
+        Tool(title: "Bible Quiz", symbol: "questionmark.circle") { AnyView(BibleQuizView()) },
+        Tool(title: "Walk through the Bible", symbol: "figure.walk") { AnyView(BibleWalkView()) },
+        Tool(title: "Breathing Pace", symbol: "wind") { AnyView(BreathPaceView()) },
+        Tool(title: "Breath prayer", symbol: "hand.tap") { AnyView(BreathPrayerView()) },
+        Tool(title: "Calm Check", symbol: "heart") { AnyView(CalmCheckView()) },
+        Tool(title: "My church", symbol: "building.columns") { AnyView(ChurchTab()) },
+        Tool(title: "Scripture Duels", symbol: "bolt") { AnyView(DuelsView()) },
+        Tool(title: "Faith Leagues", symbol: "person.3") { AnyView(FaithGroupsView()) },
+        Tool(title: "Family Faith Relay", symbol: "flame") { AnyView(FamilyRelayView()) },
+        Tool(title: "Fasting", symbol: "leaf") { AnyView(FastingView()) },
+        Tool(title: "Freedom", symbol: "shield") { AnyView(FreedomView()) },
+        Tool(title: "Kids Profiles", symbol: "person.2") { AnyView(KidsProfilesView()) },
+        Tool(title: "Mind tracks", symbol: "brain") { AnyView(MindTracksView()) },
+        Tool(title: "Gospel songs", symbol: "music.note") { AnyView(MusicView(tab: 0, only: true)) },
+        Tool(title: "Hymns", symbol: "music.note") { AnyView(MusicView(tab: 1, only: true)) },
+        Tool(title: "Pray about…", symbol: "hands.sparkles") { AnyView(PrayAboutView()) },
+        Tool(title: "Prayer garden", symbol: "leaf.circle") { AnyView(PrayerGardenView()) },
+        Tool(title: "Prayer List", symbol: "checklist") { AnyView(PrayerJournalView(section: 0)) },
+        Tool(title: "Prayer Walk", symbol: "figure.walk") { AnyView(PrayerWalkView()) },
+        Tool(title: "Read together", symbol: "book") { AnyView(ReadingTogetherView()) },
+        Tool(title: "Sermon notes", symbol: "note.text") { AnyView(SermonNotesView()) },
+        Tool(title: "Bible Sleep Stories", symbol: "moon.stars") { AnyView(SleepView()) },
+        Tool(title: "Spatial Sanctuary", symbol: "headphones") { AnyView(SpatialSanctuaryView()) },
+        Tool(title: "Prayer Wall", symbol: "heart") { AnyView(PrayerWallView()) },
+        Tool(title: "Your practice", symbol: "building.columns") { AnyView(TraditionPracticeView()) },
+        Tool(title: "True stories", symbol: "heart.text.square") { AnyView(TrueStoriesView()) },
+        Tool(title: "Verse Memory", symbol: "brain.head.profile") { AnyView(VerseMemoryView()) },
+        Tool(title: "Wake-up alarm", symbol: "alarm") { AnyView(WakeAlarmView()) },
+        Tool(title: "Faith Journal", symbol: "book.closed") { AnyView(PrayerJournalView(section: 1)) },
+        Tool(title: "Audio Sanctuary", symbol: "headphones") { AnyView(AudioPrayerView()) },
+        Tool(title: "Devotional Plans", symbol: "book") { AnyView(DevotionalView()) },
+        Tool(title: "Faith Chat", symbol: "bubble.left.and.text.bubble.right") { AnyView(FaithCoachView()) },
+        Tool(title: "Mood check-in", symbol: "brain.head.profile") { AnyView(MoodCheckView()) },
+    ]
+    /// Other names the same tools are opened under (search, Home).
+    private static let aliases: [String: String] = [
+        "Scripture duels": "Scripture Duels", "Groups": "Faith Leagues", "Weekly league": "Faith Leagues",
+        "Reading together": "Read together", "Kids profiles": "Kids Profiles", "Sleep stories": "Bible Sleep Stories",
+        "Prayer Walk Map": "Prayer Walk", "Prayer Log": "Prayer List",
+    ]
+
+    var body: some View {
+        let learned = Self.learned()
+        if !learned.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                T("Your usual").font(.hs(12, .semibold)).foregroundStyle(HS.textMuted)
+                HStack(spacing: 6) {
+                    ForEach(learned, id: \.title) { t in
+                        NavigationLink { t.make().onAppear { Learning.shared.recordOpen(t.title) } } label: {
+                            VStack(spacing: 4) {
+                                Image(systemName: t.symbol).font(.system(size: 16)).foregroundStyle(HS.gold)
+                                    .frame(width: 40, height: 40).background(Circle().fill(HS.overlay(0.08)))
+                                T(t.title).font(.hs(10)).foregroundStyle(HS.textSecondary).lineLimit(1).minimumScaleFactor(0.7)
+                            }
+                            .frame(maxWidth: .infinity).padding(.vertical, 4)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    ForEach(0..<max(0, 5 - learned.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                }
+            }
+            .padding(.horizontal, 20).padding(.vertical, 8)
+        }
+    }
+
+    @MainActor private static func learned() -> [Tool] {
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1000), window = Int64(RhythmsLogic.windowDays) * 86_400_000
+        let half = 14.0 * 86_400_000
+        var score: [String: Double] = [:], days: [String: Set<Int64>] = [:]
+        for e in Learning.shared.allEvents() where e.ms >= nowMs - window && e.key.hasPrefix("open:") {
+            var title = String(e.key.dropFirst(5))
+            title = aliases[title] ?? title
+            guard tools.contains(where: { $0.title == title }) else { continue }
+            score[title, default: 0] += exp(-Double(nowMs - e.ms) / half * log(2))
+            days[title, default: []].insert(e.ms / 86_400_000)
+        }
+        let top = score.filter { (days[$0.key]?.count ?? 0) >= 3 }.sorted { $0.value > $1.value }.prefix(5).map(\.key)
+        return top.compactMap { t in tools.first { $0.title == t } }
     }
 }

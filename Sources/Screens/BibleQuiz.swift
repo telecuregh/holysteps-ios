@@ -256,12 +256,12 @@ struct QuizRow: View {
         NavigationLink { BibleQuizView() } label: {
             GlassCard {
                 HStack(spacing: 12) {
-                    Image(systemName: "figure.mind.and.body").font(.system(size: 24)).foregroundStyle(HS.textSecondary)
+                    T("🧠").font(.system(size: 26))
                     VStack(alignment: .leading, spacing: 2) {
                         T("Daily Bible quiz").font(.hs(16, .bold)).foregroundStyle(HS.text)
                         D(played != nil
-                          ? tr("Today: \(played!) of \(BibleQuiz.perDay)") + (streak > 1 ? " · " + tr("\(streak) days") : "") + " · " + tr("new one tomorrow")
-                          : tr("3 questions · 30 seconds"))
+                          ? tr("Today: \(played!) of \(BibleQuiz.perDay)") + (streak > 1 ? " · 🔥 " + tr("\(streak) days") : "") + " · " + tr("new one tomorrow")
+                          : tr("3 questions · 30 seconds · up to +{0} points").replacingOccurrences(of: "{0}", with: "\(BibleQuiz.perDay * 5 + 10)"))
                             .font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.leading)
                     }
                     Spacer(minLength: 0)

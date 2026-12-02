@@ -42,6 +42,8 @@ final class DevotionalState: ObservableObject {
     }
 
     var readToday: Bool { lastDate == AppStore.dayKey() }
+    /// A plan was picked or started (Android's activeDevotionalPlanId): until then the Faith tile offers the plans.
+    var hasActivePlan: Bool { d.string(forKey: "devotionalPlan") != nil || d.object(forKey: "devotionalDay") != nil }
 
     func plan(for gender: String) -> DevotionalPlan? {
         DevotionalPlan.all.first { $0.id == planId } ?? DevotionalPlan.plans(for: gender).first
