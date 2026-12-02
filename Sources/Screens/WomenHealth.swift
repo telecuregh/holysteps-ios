@@ -303,55 +303,124 @@ final class BirthControl: ObservableObject {
     func erase() { method = .none; start = nil; takenDay = "" }
 }
 
+/// Android's BirthControlCard: daily pill, patch/ring weeks, the shot every 13 weeks, IUD/implant replacement, with CDC
+/// missed-dose help.
 struct BirthControlCard: View {
     @ObservedObject private var bc = BirthControl.shared
     @State private var editing = false
 
+    private func clock(_ m: Int) -> String {
+        let d = Calendar.current.date(byAdding: .minute, value: m, to: Calendar.current.startOfDay(for: Date())) ?? Date()
+        return d.formatted(date: .omitted, time: .shortened)
+    }
+    private var startLabel: String {
+        switch bc.method {
+        case .combined, .drosp: return "Pack started"
+        case .minipill: return "Started"
+        case .patch: return "First patch of this cycle"
+        case .ring: return "Ring inserted"
+        case .shot: return "Last shot"
+        default: return "Placed on"
+        }
+    }
+    private func shift(_ days: Int) {
+        let base = bc.start ?? Calendar.current.startOfDay(for: Date())
+        bc.start = min(Calendar.current.startOfDay(for: Date()), CycleLogic.plus(base, days))
+    }
+
     var body: some View {
         GlassCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    T("💊 Birth control").font(.hs(15, .bold)).foregroundStyle(HS.text)
+                    T("💊 Birth control").font(.hs(14, .semibold)).foregroundStyle(HS.text)
                     Spacer()
-                    Button { editing.toggle() } label: { T(editing ? "Done" : (bc.method == .none ? "Set up" : "Change")).font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
+                    Button { editing.toggle() } label: { T(editing ? "Done" : (bc.method == .none ? "Set up" : "Edit")).font(.hs(12)).foregroundStyle(HS.gold) }
+                        .buttonStyle(.plain)
+                }
+                if bc.method == .none && !editing {
+                    T("Reminders for the pill, patch, ring, shot, IUD, or implant — private, free, on your phone only.").font(.hs(11)).foregroundStyle(HS.textMuted)
                 }
                 if editing {
-                    Picker(tr("Method"), selection: $bc.method) { ForEach(BcMethod.allCases) { m in Text(tr(m.label)).tag(m) } }
-                    if bc.method != .none && bc.method != .minipill {
-                        DatePicker(tr(bc.method.isPill || bc.method == .patch || bc.method == .ring ? "Pack or cycle started" : "Date you got it"),
-                                   selection: Binding(get: { bc.start ?? Date() }, set: { bc.start = $0 }), displayedComponents: .date)
-                    }
-                    if bc.method != .none {
-                        DatePicker(tr("Reminder time"), selection: Binding(
-                            get: { Calendar.current.date(byAdding: .minute, value: bc.minute, to: Calendar.current.startOfDay(for: Date())) ?? Date() },
-                            set: { let c = Calendar.current.dateComponents([.hour, .minute], from: $0); bc.minute = (c.hour ?? 21) * 60 + (c.minute ?? 0) }),
-                                   displayedComponents: .hourAndMinute)
-                    }
-                    if bc.method == .combined {
-                        Picker(tr("Active pills"), selection: $bc.activeDays) { Text("21/7").tag(21); Text("24/4").tag(24); Text(tr("28 active")).tag(28) }.pickerStyle(.segmented)
-                    }
-                    if bc.method == .iud || bc.method == .implant {
-                        Stepper(value: $bc.years, in: 3...12) { D(tr("Lasts \(bc.years) years")).font(.hs(13)) }
-                        T("Check your device: Mirena and Liletta 8 years, Kyleena 5, Skyla 3, Paragard 10 to 12; Nexplanon up to 5 (FDA label, 2026).")
-                            .font(.hs(10)).foregroundStyle(HS.textSubtle)
-                    }
-                } else if bc.method == .none {
-                    T("Pill, patch, ring, shot, IUD or implant: get a private reminder and help if you miss one.").font(.hs(12)).foregroundStyle(HS.textMuted)
-                } else {
-                    if let t = bc.todayTask { T(t).font(.hs(14, .semibold)).foregroundStyle(HS.text) }
-                    if bc.method.isPill {
-                        Button { bc.takenToday ? bc.undoTaken() : bc.markTaken() } label: {
-                            T(bc.takenToday ? "✓ Taken today (tap to undo)" : "Mark today's pill taken").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(BcMethod.allCases) { m in
+                                Chip(label: tr(m.label), on: bc.method == m) {
+                                    if bc.start == nil && m != .none { bc.start = Calendar.current.startOfDay(for: Date()) }
+                                    if m == .implant { bc.years = 5 } else if m == .iud { bc.years = 8 }
+                                    bc.method = m
+                                }
+                            }
                         }
-                        if let help = bc.missedHelp { T(help).font(.hs(12)).foregroundStyle(HS.textSecondary) }
                     }
-                    if let n = bc.nextLine { D(tr(n)).font(.hs(12)).foregroundStyle(HS.textMuted) }
-                    if let late = bc.lateHelp { T(late).font(.hs(11)).foregroundStyle(HS.textMuted) }
+                    .padding(.top, 8)
+                    if bc.method != .none {
+                        HStack(spacing: 6) {
+                            D(tr(startLabel) + ": " + (bc.start ?? Date()).formatted(date: .numeric, time: .omitted)).font(.hs(12)).foregroundStyle(HS.textSecondary)
+                            Spacer()
+                            Chip(label: tr("−1 day")) { shift(-1) }
+                            Chip(label: tr("+1 day")) { shift(1) }
+                        }
+                        .padding(.top, 8)
+                        if bc.method == .shot || bc.method == .iud || bc.method == .implant {
+                            HStack(spacing: 6) {
+                                Chip(label: tr("−1 month")) { shift(-30) }
+                                if bc.method != .shot { Chip(label: tr("−1 year")) { shift(-365) } }
+                            }
+                            .padding(.top, 4)
+                        }
+                        if bc.method == .combined {
+                            HStack(spacing: 6) {
+                                T("Active pills").font(.hs(11)).foregroundStyle(HS.textMuted)
+                                ForEach([21, 24, 28], id: \.self) { d in Chip(label: "\(d)", on: bc.activeDays == d) { bc.activeDays = d } }
+                            }
+                            .padding(.top, 6)
+                        }
+                        if bc.method == .iud || bc.method == .implant {
+                            HStack(spacing: 6) {
+                                T("Lasts").font(.hs(11)).foregroundStyle(HS.textMuted)
+                                ForEach(bc.method == .implant ? [3, 5] : [3, 5, 8, 10], id: \.self) { y in Chip(label: tr("\(y) yr"), on: bc.years == y) { bc.years = y } }
+                            }
+                            .padding(.top, 6)
+                            T(bc.method == .iud ? "Check your card: Skyla 3, Kyleena 5, Mirena & Liletta 8, Paragard (copper) 10." : "Nexplanon is FDA-approved for 5 years (since Jan 2026). Older cards may say 3.")
+                                .font(.hs(10)).foregroundStyle(HS.textMuted)
+                        }
+                        HStack(spacing: 6) {
+                            D(tr("Remind at") + " " + clock(bc.minute)).font(.hs(12)).foregroundStyle(HS.textSecondary)
+                            Spacer()
+                            Chip(label: "−30m") { bc.minute = (bc.minute - 30 + 1440) % 1440 }
+                            Chip(label: "+30m") { bc.minute = (bc.minute + 30) % 1440 }
+                        }
+                        .padding(.top, 6)
+                    }
                 }
-                T("Missed-pill and late-method help follows the CDC's 2024 guidance. Your doctor or pharmacist can tell you what fits your pill.").font(.hs(10)).foregroundStyle(HS.textSubtle)
+                if bc.method != .none && !editing {
+                    if bc.method.isPill {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 1) {
+                                T(bc.takenToday ? "✓ Taken today" : bc.todayTask ?? "Take today's pill").font(.hs(13, .semibold)).foregroundStyle(bc.takenToday ? HS.body : HS.text)
+                                D(tr("Reminder") + " " + clock(bc.minute) + (bc.method == .minipill ? " · " + tr("3-hour window") : "")).font(.hs(11)).foregroundStyle(HS.textMuted)
+                            }
+                            Spacer()
+                            if bc.takenToday {
+                                Button { bc.undoTaken() } label: { T("Undo").font(.hs(11)).foregroundStyle(HS.gold) }.buttonStyle(.plain)
+                            } else {
+                                Chip(label: tr("Taken")) { bc.markTaken() }
+                            }
+                        }
+                        .padding(.top, 6)
+                        if let help = bc.missedHelp {
+                            InsightBubble(text: tr("Missed a pill?") + " " + tr(help)).padding(.top, 8)
+                        }
+                    } else {
+                        if let t = bc.todayTask { T(t).font(.hs(13, .semibold)).foregroundStyle(HS.text).padding(.top, 6) }
+                        if let n = bc.nextLine { D(tr(n)).font(.hs(11)).foregroundStyle(HS.textMuted) }
+                        if let late = bc.lateHelp { D(tr("If you're late:") + " " + tr(late)).font(.hs(10)).foregroundStyle(HS.textMuted).padding(.top, 4) }
+                    }
+                    T("Follows CDC guidance. Your clinician's instructions come first.").font(.hs(10)).foregroundStyle(HS.textMuted).padding(.top, 6)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .onChange(of: bc.method) { _, m in if m == .implant && bc.years == 8 { bc.years = 5 } }
     }
 }
 
@@ -390,13 +459,25 @@ final class PeriodProducts: ObservableObject {
             if Self.collects(p) { using.remove("tampon") }
         }
     }
+    /// Android's PeriodCare.remindersOn: change and empty reminders can be switched off.
+    @Published var remindersOn: Bool = UserDefaults.standard.object(forKey: "ppRemindersOn") as? Bool ?? true {
+        didSet {
+            d.set(remindersOn, forKey: "ppRemindersOn")
+            if !remindersOn { WomenReminders.cancel(Self.all.map { "pp-\($0.id)" }) }
+        }
+    }
     func logChange(_ p: String, fill: String = "") {
         let now = Date()
         changes.append([p, String(now.timeIntervalSince1970), fill])
         if (0...4).contains(Calendar.current.component(.hour, from: now)) { setFlag("night", true) }
         WomenReminders.cancel(["pp-\(p)"])
-        WomenReminders.schedule(id: "pp-\(p)", at: now.addingTimeInterval(Double(hoursFor(p)) * 3600))
+        if remindersOn { WomenReminders.schedule(id: "pp-\(p)", at: now.addingTimeInterval(Double(hoursFor(p)) * 3600)) }
     }
+    func todayCount(_ p: String) -> Int {
+        changes.filter { $0.first == p && Calendar.current.isDateInToday(Date(timeIntervalSince1970: Double($0[safe: 1] ?? "") ?? 0)) }.count
+    }
+    /// When the next change or empty is due, from the last one logged.
+    func nextDue(_ p: String) -> Date? { last(p).map { $0.addingTimeInterval(Double(hoursFor(p)) * 3600) } }
     func undoLast() { if !changes.isEmpty { changes.removeLast() } }
     func flag(_ k: String) -> Bool { flags[AppStore.dayKey()]?.contains(k) ?? false }
     func setFlag(_ k: String, _ on: Bool) {
@@ -428,63 +509,102 @@ final class PeriodProducts: ObservableObject {
 }
 
 
+/// Android's PeriodProductsCard: products in use, change/empty reminders, and the CDC heavy-bleeding check.
 struct PeriodProductsCard: View {
     @ObservedObject private var pp = PeriodProducts.shared
+    @ObservedObject private var log = CycleLog.shared
     let periodDay: Int
     @State private var fillFor: String?
+    @State private var showHow = false
 
     var body: some View {
+        let today = pp.changes.filter { Calendar.current.isDateInToday(Date(timeIntervalSince1970: Double($0[safe: 1] ?? "") ?? 0)) }
         GlassCard {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 0) {
                 T("What are you using today?").font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                T("Pick all that apply. A pad as backup with a cup or tampon is fine.").font(.hs(11)).foregroundStyle(HS.textMuted)
+                T("Pick all that apply — a pad as backup with a cup or tampon is fine.").font(.hs(11)).foregroundStyle(HS.textMuted)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) { ForEach(PeriodProducts.all, id: \.id) { p in Chip(label: "\(p.emoji) \(tr(p.label))", on: pp.using.contains(p.id)) { pp.toggle(p.id) } } }
                 }
+                .padding(.top, 8)
                 ForEach(PeriodProducts.all.filter { pp.using.contains($0.id) }, id: \.id) { p in
-                    VStack(alignment: .leading, spacing: 6) {
+                    let verb = PeriodProducts.collects(p.id) ? "Emptied" : "Changed"
+                    let due = pp.nextDue(p.id)
+                    let overdue = due.map { $0 < Date() } ?? false
+                    VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            D("\(p.emoji) \(tr(p.label))").font(.hs(13, .semibold)).foregroundStyle(HS.text)
+                            VStack(alignment: .leading, spacing: 1) {
+                                D("\(p.emoji) \(tr(p.label)) · \(tr(verb).lowercased()) \(pp.todayCount(p.id))× " + tr("today")).font(.hs(13, .semibold)).foregroundStyle(HS.text)
+                                D(due == nil ? tr("Tap when you put a fresh one in")
+                                  : overdue ? tr("⏰ Due now — it's been over \(pp.hoursFor(p.id)) h")
+                                  : tr("Next reminder") + " " + due!.formatted(date: .omitted, time: .shortened))
+                                    .font(.hs(11)).foregroundStyle(overdue ? Color(hex: 0xF43F5E) : HS.textMuted)
+                            }
                             Spacer()
-                            Button {
-                                if PeriodProducts.collects(p.id) { fillFor = p.id } else { pp.logChange(p.id) }
-                            } label: { T(PeriodProducts.collects(p.id) ? "Emptied" : "Changed").font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
+                            Chip(label: tr(verb)) { if PeriodProducts.collects(p.id) { fillFor = p.id } else { pp.logChange(p.id) } }
                         }
                         if fillFor == p.id {
+                            T("How full was it?").font(.hs(11)).foregroundStyle(HS.textMuted)
                             HStack(spacing: 6) { ForEach(["¼", "½", "¾", "Full"], id: \.self) { f in Chip(label: f) { pp.logChange(p.id, fill: f); fillFor = nil } } }
                         }
-                        if let l = pp.last(p.id) {
-                            let due = l.addingTimeInterval(Double(pp.hoursFor(p.id)) * 3600)
-                            D(tr("Last \(l.formatted(date: .omitted, time: .shortened)) · next by \(due.formatted(date: .omitted, time: .shortened))")).font(.hs(11)).foregroundStyle(HS.textMuted)
-                        }
-                        HStack(spacing: 5) {
-                            ForEach([2, 3, 4, 6, 8, 10, 12].filter { $0 <= PeriodProducts.maxHours(p.id) }, id: \.self) { h in
-                                Chip(label: "\(h)h", on: pp.hoursFor(p.id) == h) { pp.hours[p.id] = h }
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 4) {
+                                T("Remind every").font(.hs(11)).foregroundStyle(HS.textMuted)
+                                ForEach([2, 3, 4, 6, 8, 10, 12].filter { $0 <= PeriodProducts.maxHours(p.id) }, id: \.self) { h in
+                                    Chip(label: "\(h)h", on: pp.hoursFor(p.id) == h) { pp.hours[p.id] = h }
+                                }
                             }
                         }
+                        if p.id == "tampon" { T("Use the lowest absorbency you need. Never more than 8 hours — toxic shock risk.").font(.hs(10)).foregroundStyle(HS.textMuted) }
+                        if PeriodProducts.collects(p.id) { T("Empty at least every 12 hours. Wash hands before and after; rinse and reinsert.").font(.hs(10)).foregroundStyle(HS.textMuted) }
                     }
+                    .padding(.top, 10)
                 }
-                if pp.using.contains("tampon") { T("Never leave a tampon in longer than 8 hours, and use the lowest absorbency you need (FDA).").font(.hs(11)).foregroundStyle(HS.textMuted) }
-                if pp.using.contains("cup") || pp.using.contains("disc") { T("Empty a cup or disc at least every 12 hours. If you have an IUD, ask your doctor before using one.").font(.hs(11)).foregroundStyle(HS.textMuted) }
-                if !pp.changes.isEmpty { Button { pp.undoLast() } label: { T("Undo last").font(.hs(11)).foregroundStyle(HS.gold) } }
-                T("Anything else today?").font(.hs(11, .semibold)).foregroundStyle(HS.textMuted)
-                HStack(spacing: 6) {
-                    ForEach([("clots", "Clots"), ("double", "Doubled up"), ("night", "Changed at night")], id: \.0) { k, l in
-                        Chip(label: tr(l), on: pp.flag(k)) { pp.setFlag(k, !pp.flag(k)) }
+                if !today.isEmpty {
+                    Button { pp.undoLast() } label: { T("Undo last").font(.hs(11)).foregroundStyle(HS.gold) }.buttonStyle(.plain).padding(.top, 6)
+                }
+                // Heavy-bleeding check (CDC)
+                T("Any of these today?").font(.hs(11)).foregroundStyle(HS.textMuted).padding(.top, 12)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach([("clots", "Clots ≥ a quarter"), ("double", "Doubling up"), ("night", "Changed overnight")], id: \.0) { k, l in
+                            Chip(label: tr(l), on: pp.flag(k)) { pp.setFlag(k, !pp.flag(k)) }
+                        }
                     }
                 }
                 let signs = pp.heavySigns(periodDay: periodDay)
                 if !signs.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        T("Signs of heavy bleeding").font(.hs(13, .semibold)).foregroundStyle(HS.text)
-                        ForEach(signs, id: \.self) { D("• " + tr($0)).font(.hs(12)).foregroundStyle(HS.textSecondary) }
-                        T("The CDC lists these as signs of heavy menstrual bleeding. Talk to your doctor: it's common, treatable, and can cause low iron. If you soak a pad or tampon every hour for 2 hours or more, or feel faint or dizzy, get care today.")
-                            .font(.hs(11)).foregroundStyle(HS.textMuted)
-                    }
+                    InsightBubble(text: tr("These can be signs of heavy menstrual bleeding:") + " " + signs.map { tr($0) }.joined(separator: "; ")
+                                  + ". " + tr("It's common and treatable — call your doctor. Dizzy, faint, short of breath, or chest pain? Get emergency care now."))
+                        .padding(.top, 8)
+                } else if log.flow[AppStore.dayKey()] == "Heavy" {
+                    InsightBubble(text: "Heavy today. If you soak a pad or tampon every hour for several hours, or bleed over 7 days, tell your doctor.").padding(.top, 8)
                 }
-                T("Toxic shock is rare but serious: sudden high fever, vomiting, a sunburn-like rash, dizziness or fainting while using a tampon, cup or disc. Remove it and get emergency care.")
-                    .font(.hs(10)).foregroundStyle(HS.textSubtle)
+                HStack {
+                    Button { pp.remindersOn.toggle() } label: {
+                        T(pp.remindersOn ? "🔔 Change reminders on" : "🔕 Change reminders off").font(.hs(11)).foregroundStyle(HS.textMuted)
+                    }
+                    .buttonStyle(.plain)
+                    Spacer()
+                    Button { withAnimation { showHow.toggle() } } label: {
+                        T(showHow ? "Hide guide" : "How each one works").font(.hs(11)).foregroundStyle(HS.gold)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.top, 10)
+                if showHow {
+                    ForEach([
+                        "🩹 Pad — sticks inside underwear. Change every 4–8 hours or when full. Good alone, overnight, or as backup.",
+                        "🌸 Tampon — goes inside and absorbs. Lowest absorbency you need, change every 4–8 hours, never over 8.",
+                        "🍷 Cup — folds, sits low in the vaginal canal and collects. Empty every 8–12 hours. Reusable for years.",
+                        "💿 Disc — sits higher, tucked behind the pubic bone. Empty every 8–12 hours. Can be worn during sex.",
+                        "🩲 Period underwear — absorbent layer built in. Change when full; rinse cold, then wash.",
+                        "Together: pad or period underwear + tampon, cup, or disc is fine as backup. Never a tampon with a cup or disc.",
+                    ], id: \.self) { T($0).font(.hs(11)).foregroundStyle(HS.textSecondary).padding(.vertical, 2) }
+                    .padding(.top, 6)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
