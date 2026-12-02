@@ -31,10 +31,22 @@ final class SpiritStressModel: ObservableObject {
 
     var canLog: Bool { if #available(iOS 18.0, *) { return HKHealthStore.isHealthDataAvailable() } else { return false } }
 
+    /// HRV is asked for on its own from this card, with its reason first (Android's HrvFromHealthConnect), so the
+    /// comparison works on iOS 17 too and for people who never log a mood. iOS can't say whether reading was allowed,
+    /// so this tracks whether Apple's sheet has been answered once.
+    @Published private(set) var hrvAsked = UserDefaults.standard.bool(forKey: "spiritHrvAsked")
+    func askHRV() async {
+        guard HKHealthStore.isHealthDataAvailable() else { return }
+        try? await health.requestAuthorization(toShare: [], read: [HKQuantityType(.heartRateVariabilitySDNN)])
+        hrvAsked = true; UserDefaults.standard.set(true, forKey: "spiritHrvAsked")
+        await refresh()
+    }
+
     func log(_ m: SpiritMood) async -> Bool {
         guard #available(iOS 18.0, *), HKHealthStore.isHealthDataAvailable() else { return false }
         let type = HKSampleType.stateOfMindType()
         do { try await health.requestAuthorization(toShare: [type], read: [type, HKQuantityType(.heartRateVariabilitySDNN)]) } catch { return false }
+        hrvAsked = true; UserDefaults.standard.set(true, forKey: "spiritHrvAsked")
         let labels: [HKStateOfMind.Label] = {
             switch m.id {
             case 0: [.sad, .stressed]
@@ -103,11 +115,13 @@ struct SpiritStressCard: View {
     @State private var paywall = false
 
     var body: some View {
-        if model.canLog {
+        if HKHealthStore.isHealthDataAvailable() {
             GlassCard {
                 VStack(alignment: .leading, spacing: 12) {
                     T("Spirit & Stress").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                    if let saved {
+                    if !model.canLog {
+                        T("See how your heart rate variability compares on days you pray or read the Bible and days you don't.").font(.hs(13)).foregroundStyle(HS.textSecondary)
+                    } else if let saved {
                         D(tr("Saved to Apple Health: {0}").replacingOccurrences(of: "{0}", with: tr(saved.title))).font(.hs(13)).foregroundStyle(HS.gold)
                     } else {
                         T("How do you feel right now?").font(.hs(13)).foregroundStyle(HS.textSecondary)
@@ -120,6 +134,15 @@ struct SpiritStressCard: View {
                                     }.frame(maxWidth: .infinity)
                                 }.buttonStyle(.plain)
                             }
+                        }
+                    }
+                    if !model.hrvAsked {
+                        VStack(alignment: .leading, spacing: 4) {
+                            T("Why: your ring or watch's heart rate variability (a common stress signal) lets HolySteps compare prayer days with other days.")
+                                .font(.hs(11)).foregroundStyle(HS.textMuted)
+                            Button { Task { await model.askHRV() } } label: {
+                                T("⌚ Allow heart rate variability").font(.hs(12, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
+                            }.buttonStyle(.plain)
                         }
                     }
                     if model.hrv != nil || model.mood != nil {
