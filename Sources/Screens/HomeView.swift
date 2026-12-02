@@ -472,6 +472,8 @@ struct HomeView: View {
     /// screen in place of the full dashboard: today's numbers, what usually helps about now, and a way through
     /// to everything, rather than workout prompts and stat grids at 2 am.
     private var isNightNow: Bool {
+        // UI tests run at any hour on the CI's clock: "-hs_dayHome YES" keeps the full dashboard for them.
+        if UserDefaults.standard.bool(forKey: "hs_dayHome") { return false }
         let h = Calendar.current.component(.hour, from: clock)
         return h >= 21 || h < 5
     }

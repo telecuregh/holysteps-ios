@@ -19,7 +19,7 @@ final class SmokeUITests: XCTestCase {
 
     private func launch(_ args: [String]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = args + ["-uiTestReset", "-sermonAskedNotify", "YES", "-legalAcceptedVersion", "2026-11-26.1"] + (args.contains("-onboarded") ? [] : ["-onboarded", "YES"])
+        app.launchArguments = args + ["-uiTestReset", "-sermonAskedNotify", "YES", "-legalAcceptedVersion", "2026-11-26.1", "-hs_dayHome", "YES"] + (args.contains("-onboarded") ? [] : ["-onboarded", "YES"])
         app.launch()
         return app
     }
@@ -186,7 +186,7 @@ final class SmokeUITests: XCTestCase {
         tab(app, "Faith").tap()
         // Sermons are weekly-only now: this week's sermon card lives on Today, not a Mind-tab topic picker.
         // Its header reads "New sermon today" on the sermon's own day, "This week's sermon" the rest of the week.
-        let weeklySermon = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'sermon today' OR label CONTAINS 'week''s sermon'")).firstMatch.waitForExistence(timeout: 5)
+        let weeklySermon = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "sermon today", "week's sermon")).firstMatch.waitForExistence(timeout: 5)
         dump(app, weeklySermon)
         XCTAssertTrue(weeklySermon, "Faith Today should show this week's sermon")
         app.swipeUp()
@@ -250,6 +250,9 @@ final class SmokeUITests: XCTestCase {
         }
         let app = launch(["-hs_lang", "en", "-themeMode", "canvasDark"])
         tab(app, "Profile").tap()
+        // Appearance is on Profile's "App" sub-tab now (Plan & account, You, App, Help).
+        let appTab = app.buttons["App"]
+        if appTab.waitForExistence(timeout: 5) { appTab.tap() }
         let dark = app.buttons["theme-dark"]
         let found = dark.waitForExistence(timeout: 10)
         dump(app, found)
