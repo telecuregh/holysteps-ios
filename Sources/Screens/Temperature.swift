@@ -1,4 +1,5 @@
 import SwiftUI
+import HealthKit
 
 /// Android's temperature check (data/TempLog.kt, TemperatureScreen.kt): a reading from a real thermometer and what it
 /// means for the person it was taken for, using the published rules (AAP, Mayo Clinic, CDC Hear Her). HolySteps never
@@ -76,6 +77,19 @@ enum TempLog {
         return Advice(level: .fever, title: "Fever", lines: ["A fever is the body fighting an infection. Check again in a few hours; call the doctor if it lasts \(until).", how, emergency])
     }
 
+    /// Android's TempLog.trend: last night's wrist/skin temperature against the median of up to 30 nights before it.
+    /// Needs 8 nights. A rise of 1 °C or more is notable (it can come before a cold or flu).
+    struct Trend { let lastDate: String; let riseF: Double; let nights: Int; let notable: Bool }
+    static func trend(_ nights: [(String, Double)]) -> Trend? {
+        let s = nights.sorted { $0.0 < $1.0 }
+        guard s.count >= 8, let last = s.last else { return nil }
+        let prior = s.dropLast().suffix(30).map(\.1).sorted()
+        let median = prior[prior.count / 2]
+        let riseC = last.1 - median
+        return Trend(lastDate: last.0, riseF: riseC * 1.8, nights: prior.count, notable: riseC >= 1.0)
+    }
+    static func cToF(_ c: Double) -> Double { c * 9 / 5 + 32 }
+
     static var entries: [Entry] {
         get { UserDefaults.standard.data(forKey: "tempLog").flatMap { try? JSONDecoder().decode([Entry].self, from: $0) } ?? [] }
         set { if let d = try? JSONEncoder().encode(Array(newValue.suffix(300))) { UserDefaults.standard.set(d, forKey: "tempLog") } }
@@ -92,6 +106,7 @@ struct TemperatureView: View {
     @State private var advice: TempLog.Advice?
     @State private var refresh = 0
     @FocusState private var typing: Bool
+    @StateObject private var health = HealthTemps()
 
     var body: some View {
         ZStack {
@@ -119,6 +134,22 @@ struct TemperatureView: View {
                         }
                     }
                     if let a = advice { adviceCard(a) }
+                    // ── Watch, ring or thermometer app (Android's DeviceTemps, through Apple Health) ──
+                    deviceTemps
+                    if let t = TempLog.trend(health.nights) {
+                        let c = Color(hex: 0xF97316)
+                        VStack(alignment: .leading, spacing: 6) {
+                            T("🌙 Night skin temperature").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                            D(tr("Last night:") + " " + (t.riseF >= 0 ? "+" : "−") + String(format: "%.1f°F", abs(t.riseF)) + " " + tr("compared with your usual") + " (\(t.nights) " + tr("nights") + ").")
+                                .font(.hs(14)).foregroundStyle(HS.text)
+                            T(t.notable ? "That's a big rise for you. It can come before a cold or flu. Take a real temperature, and rest if you can."
+                              : "Watches and rings measure skin, not body temperature, so this shows changes, not a fever.")
+                                .font(.hs(12)).foregroundStyle(HS.textSecondary)
+                        }
+                        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(t.notable ? c.opacity(0.14) : HS.cardFill))
+                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(t.notable ? c.opacity(0.45) : HS.textMuted.opacity(0.18)))
+                    }
                     history.id(refresh)
                     T("Not a diagnosis. How the person looks and acts matters as much as the number. Readings stay on this phone.")
                         .font(.hs(11)).foregroundStyle(HS.textMuted)
@@ -127,6 +158,28 @@ struct TemperatureView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .task { await health.load() }
+    }
+
+    /// Asked for here only, with the reason first (Android's per-kind request on the Temperature screen).
+    @ViewBuilder private var deviceTemps: some View {
+        if HKHealthStore.isHealthDataAvailable() && !health.asked {
+            GlassCard {
+                VStack(alignment: .leading, spacing: 8) {
+                    T("⌚ From a watch, ring or thermometer").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                    T("Bring in temperatures a smart thermometer app saves to Apple Health, or the nightly wrist temperature from Apple Watch or an Oura ring. HolySteps only reads them.")
+                        .font(.hs(13)).foregroundStyle(HS.textSecondary)
+                    T("Why: body temperature shows a thermometer app's readings here with fever guidance; wrist temperature shows how last night compared with your usual nights.")
+                        .font(.hs(11)).foregroundStyle(HS.textMuted)
+                    Button { Task { await health.connect() } } label: {
+                        T("Allow in Apple Health").font(.hs(14, .semibold)).foregroundStyle(HS.gold)
+                            .padding(.horizontal, 14).padding(.vertical, 9)
+                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(HS.gold.opacity(0.6)))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
     }
 
     private func check() {
@@ -153,14 +206,15 @@ struct TemperatureView: View {
     }
 
     @ViewBuilder private var history: some View {
-        let all = TempLog.entries.suffix(10).reversed()
+        let all = (TempLog.entries.map { ($0, false) } + health.body.map { ($0, true) }).sorted { $0.0.at < $1.0.at }.suffix(10).reversed()
         if !all.isEmpty {
             GlassCard {
                 VStack(alignment: .leading, spacing: 6) {
                     T("Recent readings").font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                    ForEach(Array(all.enumerated()), id: \.offset) { _, e in
+                    ForEach(Array(all.enumerated()), id: \.offset) { _, item in
+                        let e = item.0, fromDevice = item.1
                         HStack {
-                            D(e.at.formatted(.dateTime.month(.abbreviated).day().hour().minute().locale(I18n.shared.locale))).font(.hs(12)).foregroundStyle(HS.textMuted)
+                            D(e.at.formatted(.dateTime.month(.abbreviated).day().hour().minute().locale(I18n.shared.locale)) + (fromDevice ? " · " + tr("from your device") : "")).font(.hs(12)).foregroundStyle(HS.textMuted)
                             Spacer()
                             D((e.who == "me" ? "" : e.who + " · ") + TempLog.fmt(e.f) + " · " + tr(e.site.label)).font(.hs(12, .semibold))
                                 .foregroundStyle(TempLog.isFever(e) ? Color(hex: 0xF97316) : HS.text)
@@ -169,6 +223,67 @@ struct TemperatureView: View {
                     Button { TempLog.entries = []; refresh += 1 } label: { T("Clear readings").font(.hs(12)).foregroundStyle(HS.textMuted) }
                 }
             }
+        }
+    }
+}
+
+/// Temperatures other apps saved to Apple Health (Android's TemperatureReader, through HealthKit): body temperatures
+/// from thermometer apps, and Apple Watch / Oura sleeping wrist temperature as one value per night. Read-only, asked
+/// for only from the Temperature screen. Whether reading was allowed can't be seen on iOS, so "asked" means the
+/// person has already answered Apple's sheet once.
+@MainActor
+final class HealthTemps: ObservableObject {
+    private let store = HKHealthStore()
+    private static let askedKey = "tempHealthAsked"
+    @Published var asked = UserDefaults.standard.bool(forKey: askedKey)
+    @Published var body: [TempLog.Entry] = []
+    @Published var nights: [(String, Double)] = []
+
+    private var types: Set<HKObjectType> { [HKQuantityType(.bodyTemperature), HKQuantityType(.appleSleepingWristTemperature)] }
+
+    func connect() async {
+        guard HKHealthStore.isHealthDataAvailable() else { return }
+        try? await store.requestAuthorization(toShare: [], read: types)
+        UserDefaults.standard.set(true, forKey: Self.askedKey)
+        asked = true
+        await load()
+    }
+
+    func load() async {
+        guard asked, HKHealthStore.isHealthDataAvailable() else { return }
+        let bodySamples = await samples(HKQuantityType(.bodyTemperature), days: 30)
+        body = bodySamples.compactMap { s in
+            let f = TempLog.cToF(s.quantity.doubleValue(for: .degreeCelsius()))
+            guard (90...110).contains(f), s.sourceRevision.source.bundleIdentifier != Bundle.main.bundleIdentifier else { return nil }
+            return TempLog.Entry(at: s.startDate, f: f, site: Self.site(s.metadata?[HKMetadataKeyBodyTemperatureSensorLocation] as? Int), age: .ADULT)
+        }
+        let wrist = await samples(HKQuantityType(.appleSleepingWristTemperature), days: 45)
+        let fmt = DateFormatter(); fmt.locale = Locale(identifier: "en_US_POSIX"); fmt.dateFormat = "yyyy-MM-dd"
+        let byNight = Dictionary(grouping: wrist) { fmt.string(from: $0.endDate) }
+        nights = byNight.map { (d, list) in (d, list.map { $0.quantity.doubleValue(for: .degreeCelsius()) }.reduce(0, +) / Double(list.count)) }
+            .sorted { $0.0 < $1.0 }
+    }
+
+    private static func site(_ raw: Int?) -> TempLog.Site {
+        guard let raw, let loc = HKBodyTemperatureSensorLocation(rawValue: raw) else { return .OTHER }
+        switch loc {
+        case .rectum: return .RECTAL
+        case .mouth: return .ORAL
+        case .armpit: return .ARMPIT
+        case .ear, .earDrum: return .EAR
+        case .forehead, .temporalArtery: return .FOREHEAD
+        default: return .OTHER
+        }
+    }
+
+    private func samples(_ t: HKQuantityType, days: Int) async -> [HKQuantitySample] {
+        await withCheckedContinuation { cont in
+            let p = HKQuery.predicateForSamples(withStart: Date().addingTimeInterval(-Double(days) * 86400), end: Date())
+            let q = HKSampleQuery(sampleType: t, predicate: p, limit: HKObjectQueryNoLimit,
+                                  sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]) { _, r, _ in
+                cont.resume(returning: (r as? [HKQuantitySample]) ?? [])
+            }
+            store.execute(q)
         }
     }
 }

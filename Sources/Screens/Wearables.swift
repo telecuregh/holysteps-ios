@@ -19,22 +19,38 @@ final class WearableModel: ObservableObject {
     @Published private(set) var hrv: Int?
     @Published private(set) var hrvUsual: Int?
     @Published private(set) var sleepMinutes: Int?
+    /// Latest blood oxygen in the last two days, percent (Android's SpO2 tile on Rings & watches).
+    @Published private(set) var spo2: Double?
+    /// Average heart rate so far today.
+    @Published private(set) var avgHRToday: Int?
     @Published private(set) var workouts: [Workout] = []
     @Published private(set) var loading = false
 
     struct Workout: Identifiable { let id: UUID; let name: String; let start: Date; let minutes: Int; let source: String }
 
     var available: Bool { HKHealthStore.isHealthDataAvailable() }
-    var hasData: Bool { restingHR != nil || hrv != nil || sleepMinutes != nil || !workouts.isEmpty }
+    var hasData: Bool { restingHR != nil || hrv != nil || sleepMinutes != nil || spo2 != nil || avgHRToday != nil || !workouts.isEmpty }
 
     private var readTypes: Set<HKObjectType> {
         [HKQuantityType(.restingHeartRate), HKQuantityType(.heartRateVariabilitySDNN), HKQuantityType(.heartRate),
-         HKQuantityType(.stepCount), HKCategoryType(.sleepAnalysis), HKObjectType.workoutType()]
+         HKQuantityType(.stepCount), HKCategoryType(.sleepAnalysis), HKObjectType.workoutType(), HKQuantityType(.oxygenSaturation)]
+    }
+
+    /// Blood oxygen was added to Rings & watches after some people connected: ask for just the new kind once, from
+    /// this screen (in context, like Android's per-kind request), so their next Update can show it. iOS only shows
+    /// its sheet for kinds not asked about before.
+    private static let askedKey = "wearableAskedSpo2"
+    func askNewKindsIfNeeded() async {
+        guard on, available, !UserDefaults.standard.bool(forKey: Self.askedKey) else { return }
+        try? await health.requestAuthorization(toShare: [], read: [HKQuantityType(.oxygenSaturation)])
+        UserDefaults.standard.set(true, forKey: Self.askedKey)
+        await refresh()
     }
 
     func connect() async {
         guard available else { return }
         do { try await health.requestAuthorization(toShare: [], read: readTypes) } catch { return }
+        UserDefaults.standard.set(true, forKey: Self.askedKey)
         on = true
         await refresh()
         await StepsModel.shared.refresh()
@@ -43,7 +59,7 @@ final class WearableModel: ObservableObject {
     /// Forgets what was read; the Health permission itself is changed in Settings › Health.
     func disconnect() {
         on = false
-        sources = []; restingHR = nil; restingHRUsual = nil; hrv = nil; hrvUsual = nil; sleepMinutes = nil; workouts = []
+        sources = []; restingHR = nil; restingHRUsual = nil; hrv = nil; hrvUsual = nil; sleepMinutes = nil; spo2 = nil; avgHRToday = nil; workouts = []
         lastSync = nil; UserDefaults.standard.removeObject(forKey: Self.syncKey)
     }
 
@@ -57,12 +73,16 @@ final class WearableModel: ObservableObject {
         async let rhrWeek = average(.restingHeartRate, unit: .count().unitDivided(by: .minute()), from: weekAgo, to: dayAgo)
         async let hrvNow = latest(.heartRateVariabilitySDNN, unit: .secondUnit(with: .milli), since: dayAgo)
         async let hrvWeek = average(.heartRateVariabilitySDNN, unit: .secondUnit(with: .milli), from: weekAgo, to: dayAgo)
+        async let ox = latest(.oxygenSaturation, unit: .percent(), since: now.addingTimeInterval(-2 * 86400))
+        async let hrToday = average(.heartRate, unit: .count().unitDivided(by: .minute()), from: cal.startOfDay(for: now), to: now)
         async let w = recentWorkouts(since: weekAgo)
         async let src = wearableSources(since: weekAgo)
         restingHR = await rhrNow.map { Int($0.rounded()) }
         restingHRUsual = await rhrWeek.map { Int($0.rounded()) }
         hrv = await hrvNow.map { Int($0.rounded()) }
         hrvUsual = await hrvWeek.map { Int($0.rounded()) }
+        spo2 = await ox.map { $0 * 100 }
+        avgHRToday = await hrToday.map { Int($0.rounded()) }
         workouts = await w
         sources = await src
         await StepsModel.shared.refresh()
@@ -183,7 +203,7 @@ struct RingsWatchesView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .task { await wear.refresh() }
+        .task { await wear.refresh(); await wear.askNewKindsIfNeeded() }
         .alert(tr("Disconnect your ring and watch?"), isPresented: $confirmOff) {
             Button(tr("Disconnect"), role: .destructive) { wear.disconnect() }
             Button(tr("Cancel"), role: .cancel) {}
@@ -265,10 +285,13 @@ struct WearableSummaryCard: View {
             GlassCard {
                 VStack(alignment: .leading, spacing: 12) {
                     T("From your ring & watch").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                    HStack(spacing: 10) {
+                    // Android's tiles, two to a row: sleep, resting heart rate, HRV, blood oxygen, average heart rate today.
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], alignment: .leading, spacing: 10) {
                         if let s = wear.sleepMinutes { metric("\(s / 60)h \(s % 60)m", "Sleep", nil) }
                         if let r = wear.restingHR { metric("\(r)", "Resting heart rate", wear.restingHRUsual.map { tr("usual \($0)") }) }
                         if let h = wear.hrv { metric("\(h) ms", "HRV", wear.hrvUsual.map { tr("usual \($0)") }) }
+                        if let o = wear.spo2 { metric(String(format: "%.0f%%", o), "Blood oxygen", nil) }
+                        if let a = wear.avgHRToday { metric("\(a) bpm", "Average heart rate today", nil) }
                     }
                     if let a = wear.advice { T(a).font(.hs(13)).foregroundStyle(HS.textSecondary) }
                 }
