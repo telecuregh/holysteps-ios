@@ -132,6 +132,8 @@ struct MusicView: View {
     @State private var libMusic: [LibraryItem] = []
     @State private var libHymns: [LibraryItem] = []
     @State private var libLoading = true
+    /// The instrumental hymn being made before it plays.
+    @State private var preparing: String?
 
     var body: some View {
         ZStack {
@@ -218,8 +220,41 @@ struct MusicView: View {
                 trackRow(t.item, scripture: t.scripture) { player.play(WorshipMusic.countryGospel.map(\.item), start: i) }
             }
         }
+        // Android's instrumental hymns: old public-domain tunes played by the phone itself.
+        Section(header: header("Instrumental hymns"),
+                footer: T("These tunes are old public-domain melodies, played by a synthesizer on your phone, so they're instrumental. The first play of a hymn takes a moment while it's made.")
+                    .font(.hs(11)).foregroundStyle(HS.textMuted)) {
+            ForEach(Array(Hymn.all.enumerated()), id: \.element.id) { i, h in
+                VStack(alignment: .leading, spacing: 4) {
+                    trackRow(h.item, scripture: nil) { playHymns(from: i) }
+                    HStack {
+                        T(h.blurb).font(.hs(12)).foregroundStyle(HS.textSecondary)
+                        Spacer()
+                        D(String(format: "%d:%02d", Int(h.seconds) / 60, Int(h.seconds) % 60)).font(.hs(12)).foregroundStyle(HS.textMuted)
+                    }
+                    .padding(.leading, 42)
+                    if preparing == h.id { T("Getting ready…").font(.hs(11)).foregroundStyle(HS.textMuted).padding(.leading, 42) }
+                }
+            }
+        }
         if !libHymns.isEmpty {
-            Section(header: header("Recorded hymns")) { libraryRows(libHymns) }
+            Section(header: header("Recorded hymns"),
+                    footer: T("These hymns are recordings added by HolySteps and streamed, so the first play needs a connection.")
+                        .font(.hs(11)).foregroundStyle(HS.textMuted)) { libraryRows(libHymns) }
+        }
+    }
+
+    /// Makes the hymns (the one tapped first), then plays them in order from it.
+    private func playHymns(from i: Int) {
+        guard preparing == nil else { return }
+        let all = Hymn.all
+        preparing = all[i].id
+        Task {
+            for k in [i] + all.indices.filter({ $0 != i }) { _ = await all[k].file() }
+            preparing = nil
+            let ready = all.filter { Hymn.cachedFile($0.id) != nil }
+            guard let start = ready.firstIndex(where: { $0.id == all[i].id }) else { return }
+            player.play(ready.map(\.item), start: start)
         }
     }
 

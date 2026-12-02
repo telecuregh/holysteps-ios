@@ -11,6 +11,8 @@ struct MusicItem: Identifiable, Hashable {
         case own(Data)
         /// A recording from the HolySteps content library, streamed.
         case remote(URL)
+        /// One of the instrumental hymns the phone plays by itself (HymnSynth), rendered once to Caches.
+        case hymn(String)
     }
     let id: String
     let title: String
@@ -74,6 +76,7 @@ final class MusicPlayer: ObservableObject {
         case .bundled: FeatureUse.shared.use("listen_music_worship")
         case .remote: FeatureUse.shared.use("listen_music_lib")
         case .own: FeatureUse.shared.use("listen_music_file")
+        case .hymn: FeatureUse.shared.use("listen_music_hymn")
         }
         SermonPlayer.shared.stop()
         BibleListening.shared.stop()
@@ -150,6 +153,7 @@ final class MusicPlayer: ObservableObject {
         switch item.source {
         case .bundled(let id): return Bundle.main.url(forResource: id, withExtension: "m4a")
         case .remote(let u): return u
+        case .hymn(let id): return Hymn.cachedFile(id)
         case .own(let bookmark):
             var stale = false
             guard let u = try? URL(resolvingBookmarkData: bookmark, bookmarkDataIsStale: &stale) else { return nil }
