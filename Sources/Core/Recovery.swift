@@ -1,6 +1,5 @@
 import Foundation
 import CryptoKit
-import Network
 
 /// Opt-in email recovery, matching Android's Recovery.kt and the server's /holysteps/api/recovery/* (vault.ts).
 ///
@@ -201,83 +200,4 @@ enum Recovery {
 
     /// After a restore with a code that came back through [email]: this phone is enrolled with that same code.
     static func markRestored(email: String, code: String) { setLocal(cleanEmail(email), verified: true, code: code) }
-}
-
-/// After a restore, brings the plans saved with that backup over to the account now on this phone:
-/// POST /recovery/claim-plans { lookup, auth } (the backup's own lookup and X-Backup-Auth values, never the code).
-/// It never fails a restore: until it goes through it waits here, sealed on this phone, and tries again quietly at
-/// launch and when the connection comes back; Backup & restore shows "Try again". Then Apple subscriptions are
-/// re-linked to this account and /users/{uid} is read again so plan screens update.
-@MainActor
-enum PlanClaim {
-    private struct Pending: Codable { let lookup: String; let auth: String }
-    // "plan…" keys are device keys (Backup.isDeviceKey): never backed up or restored.
-    private static let pendingKey = "planClaimPending", failedKey = "planClaimFailed", noAccountKey = "planClaimNoAccountTries"
-    /// Quiet retries while the server says this phone's account isn't set up yet (409 no_account).
-    private static let maxNoAccountTries = 3
-    private static var running = false
-    private static var monitor: NWPathMonitor?
-
-    static var pending: Bool { SecureStore.get(Pending.self, forKey: pendingKey) != nil }
-    /// A claim is waiting and the last try didn't go through: Backup & restore offers "Try again".
-    static var failed: Bool { pending && UserDefaults.standard.bool(forKey: failedKey) }
-
-    static func afterRestore(_ k: Backup.Keys) async {
-        SecureStore.set(Pending(lookup: k.lookup, auth: k.secret), forKey: pendingKey)
-        UserDefaults.standard.set(false, forKey: failedKey)
-        UserDefaults.standard.set(0, forKey: noAccountKey)
-        await run(manual: true)
-    }
-
-    /// At launch: retry a waiting claim now, and again whenever the connection comes back.
-    static func start() async {
-        if monitor == nil {
-            let m = NWPathMonitor()
-            m.pathUpdateHandler = { path in
-                guard path.status == .satisfied else { return }
-                Task { @MainActor in if pending { await run(manual: false) } }
-            }
-            m.start(queue: DispatchQueue(label: "holysteps.planclaim"))
-            monitor = m
-        }
-        if pending { await run(manual: false) }
-    }
-
-    /// Returns true when nothing is left waiting.
-    @discardableResult
-    static func run(manual: Bool) async -> Bool {
-        guard let p = SecureStore.get(Pending.self, forKey: pendingKey) else { return true }
-        let d = UserDefaults.standard
-        if !manual && d.integer(forKey: noAccountKey) >= maxNoAccountTries { return false }
-        guard !running else { return false }
-        running = true; defer { running = false }
-        let (st, o) = await post(p)
-        let reason = o["reason"] as? String
-        let done: Bool
-        switch st {
-        case 200..<300, 400, 403, 404: done = true          // claimed, nothing to claim, bad request or banned
-        case 409 where reason == "no_account":
-            d.set(d.integer(forKey: noAccountKey) + 1, forKey: noAccountKey); done = false
-        case 409: done = true                                // same_account
-        default: done = false                                // 401, 429, 502, no connection: later
-        }
-        if done { SecureStore.set(Pending?.none, forKey: pendingKey); d.removeObject(forKey: failedKey); d.removeObject(forKey: noAccountKey) }
-        else { d.set(true, forKey: failedKey) }
-        if st != 0 {
-            // Apple subscriptions follow the person to this account too, then plan screens read the account again.
-            await StoreKitManager.shared.syncEntitlements()
-            await AccountStore.shared.refreshAccount()
-        }
-        return done
-    }
-
-    private static func post(_ p: Pending) async -> (Int, [String: Any]) {
-        guard let url = URL(string: "\(Backup.api)/recovery/claim-plans"), let tok = await AccountStore.shared.serverToken() else { return (0, [:]) }
-        var r = URLRequest(url: url, timeoutInterval: 30); r.httpMethod = "POST"
-        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
-        r.httpBody = try? JSONSerialization.data(withJSONObject: ["lookup": p.lookup, "auth": p.auth])
-        guard let (data, resp) = try? await URLSession.shared.data(for: r) else { return (0, [:]) }
-        return ((resp as? HTTPURLResponse)?.statusCode ?? 0, (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:])
-    }
 }

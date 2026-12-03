@@ -55,17 +55,10 @@ enum Backup {
 
     /// Settings that belong to this phone or this account, so they're neither saved nor restored.
     static func isDeviceKey(_ k: String) -> Bool {
-        let exact: Set<String> = ["accountUid", "healthAsked", "lastBackupAt", "lastBackupError", "legalSyncedVersion", hereKey, rearmKey,
-                                  // Postpartum check-ins, daily moods and safety plan: promised never to be uploaded or backed up.
-                                  "ppChecks", "npMoods", "npHelpers", "npPlan",
-                                  // A live Safety Circle share or SOS belongs to the phone that started it.
-                                  "safetySharing", "safetyShareStarted", "safetyShareUntil", "safetyDueAt", "safetySos"]
+        let exact: Set<String> = ["accountUid", "healthAsked", "lastBackupAt", "lastBackupError", "legalSyncedVersion", hereKey]
         // usernameAccount…: the account this phone is signed in to. A restore must not wipe it (a new phone signs in,
         // then restores the account's backup, which may have been saved before the account existed).
-        // freedom…/shield…: Freedom (and its site blocking) promises it's left out of backups.
-        // planClaim…: the plan claim still waiting after a restore. featureUse./profileSync: this phone's bookkeeping.
-        let prefixes = ["usernameAccount", "Apple", "NS", "AK", "com.apple", "WebKit", "INNext", "PK", "MSV", "plan", "purchase", "trial", "steps", "stepCache",
-                        "freedom", "shield", "featureUse.", "profileSync"]
+        let prefixes = ["usernameAccount", "Apple", "NS", "AK", "com.apple", "WebKit", "INNext", "PK", "MSV", "plan", "purchase", "trial", "steps", "stepCache"]
         return exact.contains(k) || prefixes.contains { k.hasPrefix($0) }
     }
 
@@ -79,30 +72,9 @@ enum Backup {
         }
         let mine = all.filter { !isDeviceKey($0.key) }
         let plist = try PropertyListSerialization.data(fromPropertyList: mine, format: .binary, options: 0)
-        // Data kept in files and Keychain items rather than UserDefaults (still "v": 1: older versions read only "defaults").
-        var files: [String: String] = [:]
-        for name in fileNames { if let d = try? Data(contentsOf: fileURL(name)) { files[name] = d.base64EncodedString() } }
-        var keychain: [String: String] = [:]
-        for p in keychainPrefixes { for a in Keychain.accounts(prefix: p) { if let v = Keychain.get(a) { keychain[a] = v } } }
-        let body: [String: Any] = ["v": 1, "platform": "ios", "createdAt": Int64(Date().timeIntervalSince1970 * 1000), "defaults": plist.base64EncodedString(),
-                                   "files": files, "keychain": keychain]
+        let body: [String: Any] = ["v": 1, "platform": "ios", "createdAt": Int64(Date().timeIntervalSince1970 * 1000), "defaults": plist.base64EncodedString()]
         return try JSONSerialization.data(withJSONObject: body)
     }
-
-    /// The person's own data kept as files in Application Support: the baby log and its family sharing, walks and
-    /// routes, and sermon notes. Not included: downloads (Bible, voice packs, sermon audio, trainer clips), skin
-    /// journal entries and photos and sleep sound clips (both promised never to leave the phone).
-    static let fileNames = ["baby.json", "baby_share.json", "walks.json", "sermon-notes.json"]
-    /// Keychain items that are the person's own: the keys for a shared baby log and for partner pairing.
-    /// Not included: sign-in, purchase and backup secrets, downloaded audio keys, and Freedom's partner link.
-    static let keychainPrefixes = ["babyFamily.", "partnerPair."]
-    static func fileURL(_ name: String) -> URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(name)
-    }
-
-    /// Set by a restore: the next launch (with every store loaded fresh from the restored data) re-arms reminders,
-    /// notifications and widgets. A device key, so it never travels.
-    static let rearmKey = "restoreRearmPending"
 
     enum Failure: Error, LocalizedError {
         case message(String)
@@ -214,31 +186,11 @@ enum Backup {
         // Re-seal SecureStore's fields with THIS device's own key, so they're protected here too instead of
         // sitting as the plaintext this snapshot carried them as (see snapshot() above).
         for key in SecureStore.managedKeys { SecureStore.resealAfterRestore(key) }
-        // Files and Keychain items, when the backup has them (backups from before they were included leave these alone).
-        if let files = j["files"] as? [String: String] {
-            try? FileManager.default.createDirectory(at: fileURL("x").deletingLastPathComponent(), withIntermediateDirectories: true)
-            for name in fileNames {
-                var url = fileURL(name)
-                if let b = files[name], let d = Data(base64Encoded: b) {
-                    try? d.write(to: url, options: [.atomic, .completeFileProtection])
-                    if name == "sermon-notes.json" { var v = URLResourceValues(); v.isExcludedFromBackup = true; try? url.setResourceValues(v) }
-                } else {
-                    try? FileManager.default.removeItem(at: url)
-                }
-            }
-        }
-        if let items = j["keychain"] as? [String: String] {
-            for p in keychainPrefixes { for a in Keychain.accounts(prefix: p) where items[a] == nil { Keychain.set(nil, for: a) } }
-            for (a, v) in items where keychainPrefixes.contains(where: { a.hasPrefix($0) }) { Keychain.set(v, for: a) }
-        }
-        ud.set(true, forKey: rearmKey)
         code = c
         // This phone's recovery email protected the old code: keep it protecting the code now in use.
         if let old = oldCode, old != c, rec.on, let e = rec.email, Recovery.state.email == nil || Recovery.state.email == e {
             Recovery.carryOver(email: e, old: old, new: c)
         }
-        // Bring the plans saved with this backup over to the account now on this phone (never fails the restore).
-        await PlanClaim.afterRestore(k)
         return nil
     }
 }
@@ -257,7 +209,6 @@ struct BackupView: View {
     @State private var emailRestore = false
     @State private var previousCode = Backup.previousInstallCode
     @State private var emailRestored = false
-    @State private var planFailed = PlanClaim.failed
 
     var body: some View {
         ZStack {
@@ -310,16 +261,6 @@ struct BackupView: View {
                             run { message = await Backup.backUpNow() ? tr("Backed up. Write your recovery code down now.") : (UserDefaults.standard.string(forKey: "lastBackupError") ?? "") }
                         }.disabled(busy)
                     }
-                    if planFailed {
-                        GlassCard(glow: HS.readable(0xF59E0B)) {
-                            VStack(alignment: .leading, spacing: 8) {
-                                T("Couldn't bring back your plan yet. Try again.").font(.hs(13, .semibold)).foregroundStyle(HS.text)
-                                GoldButton(title: busy ? "Trying…" : "Try again") {
-                                    run { await PlanClaim.run(manual: true); planFailed = PlanClaim.failed }
-                                }.disabled(busy)
-                            }
-                        }
-                    }
                     Button(tr("Restore from a recovery code")) { restoring = true }.buttonStyle(.bordered).disabled(busy)
                     Button(tr("Forgot your code? Use email recovery")) { emailRestore = true }.buttonStyle(.bordered).disabled(busy)
                     if busy { ProgressView() }
@@ -328,7 +269,6 @@ struct BackupView: View {
                 }.padding(20)
             }
         }
-        .onAppear { planFailed = PlanClaim.failed }
         .alert(tr("Restore your backup?"), isPresented: $restoring) {
             TextField("XXXX-XXXX-XXXX-XXXX-XXXX-XXXX", text: $input).textInputAutocapitalization(.characters).autocorrectionDisabled()
             Button(tr("Restore"), role: .destructive) { let i = input; input = ""; run { if let e = await Backup.restore(i) { message = tr(e) } else { afterRestore() } } }
@@ -338,7 +278,7 @@ struct BackupView: View {
             Button(tr("Turn off and delete it"), role: .destructive) { run { await Backup.turnOff(); code = nil; recState = Recovery.state; message = tr("Backup is off, and the copy on our server was deleted.") } }
             Button(tr("Cancel"), role: .cancel) {}
         } message: { T("The backup on our server is deleted, and your recovery code stops working.") }
-        .alert(tr("Restored"), isPresented: $restored) { Button(tr("OK")) {} } message: { T("Close HolySteps and open it again to see everything. Your reminders and widgets are set up again when it opens.") }
+        .alert(tr("Restored"), isPresented: $restored) { Button(tr("OK")) {} } message: { T("Close HolySteps and open it again to see everything.") }
         .alert(tr("Turn off email recovery?"), isPresented: $confirmRecOff) {
             Button(tr("Turn off"), role: .destructive) { let e = recState.email ?? ""; run { if let err = await Recovery.disable(e) { message = tr(err) } else { recState = Recovery.state; message = tr("Email recovery is off.") } } }
             Button(tr("Keep it on"), role: .cancel) {}
@@ -361,7 +301,7 @@ struct BackupView: View {
     }
 
     private func afterRestore() {
-        code = Backup.code; previousCode = nil; recState = Recovery.state; message = ""; restored = true; planFailed = PlanClaim.failed
+        code = Backup.code; previousCode = nil; recState = Recovery.state; message = ""; restored = true
     }
 
     @ViewBuilder private var recoveryCard: some View {
