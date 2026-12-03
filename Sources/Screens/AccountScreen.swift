@@ -213,6 +213,7 @@ struct AccountScreen: View {
                 if needsCode {
                     T("This account's saved key is from before — finish with your recovery code to pick it back up.").font(.hs(13)).foregroundStyle(HS.textSecondary)
                     field("Recovery code (XXXX-XXXX-XXXX-XXXX-XXXX-XXXX)", text: $recoveryInput, autocap: true)
+                    T(RecoveryText.codeHelp).font(.hs(11)).foregroundStyle(HS.textSecondary)
                         .font(.system(.body, design: .monospaced))
                     GoldButton(title: busy ? "Signing in…" : "Finish signing in") {
                         let u = siUsername, p = siPassword, c = recoveryInput
@@ -270,6 +271,7 @@ struct AccountScreen: View {
                 field("Username", text: $fUsername, autocap: false)
                     .textContentType(.username)
                 field("Recovery code (XXXX-XXXX-XXXX-XXXX-XXXX-XXXX)", text: $fCode, autocap: true)
+                T(RecoveryText.codeHelp).font(.hs(11)).foregroundStyle(HS.textSecondary)
                     .font(.system(.body, design: .monospaced))
                 SecureField(tr("New password"), text: $fPassword).textContentType(.newPassword).textFieldStyle()
                 StrengthBar(score: AccountRules.strength(fPassword))

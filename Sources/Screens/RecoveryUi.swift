@@ -4,6 +4,8 @@ import SwiftUI
 /// with it on a new phone. See Recovery.swift for the server calls.
 enum RecoveryText {
     static let emailNote = "We'll only use this to help you get back into your account if you lose your phone, password or recovery code. No marketing."
+    /// Under every field where a recovery code is typed (Backup.normalize reads it with or without dashes, any case).
+    static let codeHelp = "No need to type the dashes. Just enter the letters and numbers."
     static let sealedCopy = "Adding a recovery email means HolySteps keeps a sealed copy of your recovery code. We can use it only to help you restore."
 }
 

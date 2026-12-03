@@ -118,6 +118,15 @@ final class StoreKitManager: ObservableObject {
         return any ? nil : tr("No HolySteps purchases were found for this Apple ID.")
     }
 
+    /// Quietly re-links what this Apple ID already owns to the account now on this phone (after a restore moved
+    /// the person to it). Unlike restore(), no App Store sign-in prompt: only the entitlements StoreKit already has.
+    func syncEntitlements() async {
+        for await result in Transaction.currentEntitlements {
+            guard case .verified(let t) = result, Self.allProductIds.contains(t.productID), Self.grantsAccess(t) else { continue }
+            _ = await verifyWithServer(result.jwsRepresentation)
+        }
+    }
+
     /// Apple's own subscription management sheet — the one place an Apple-bought subscription can actually be
     /// changed or cancelled; holysteps.org/manage only knows about purchases made there.
     func showManageSubscriptions() async {

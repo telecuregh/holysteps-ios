@@ -169,7 +169,7 @@ enum Account {
 
     static let offline = "You're offline. Everything on this phone still works; connect to the internet to do this."
     static let wrong = "That username or password isn't right."
-    static let badCode = "That isn't a complete recovery code. It has 24 letters and numbers."
+    static let badCode = "That isn't a complete recovery code. It has 24 letters and numbers. Dashes and spaces are optional."
 
     // MARK: Create
 

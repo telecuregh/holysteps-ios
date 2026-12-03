@@ -50,7 +50,7 @@ enum SecureStore {
     /// deliberately ThisDeviceOnly and never travels — the raw ciphertext from one iPhone can't be opened on another.
     static let managedKeys: Set<String> = [
         "freedom.streak", "freedom.startDay", "freedom.note", "checkIns", "faithChat",
-        "cycleSymptoms", "cycleFlow", "signsBBT", "signsMucus", "signsLH", "pregnancyDue",
+        "cycleSymptoms", "cycleFlow", "signsBBT", "signsMucus", "signsLH", "signsSex", "pregnancyDue",
         "coachNote", "coachSleep", "coachStressors", "recoveryEmail"
     ]
 

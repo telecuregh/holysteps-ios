@@ -51,6 +51,8 @@ struct HolyStepsApp: App {
                 .task { await AccountStore.shared.start(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store) }
                 .task { await Account.sync() }
                 .task { StoreKitManager.shared.start() }
+                // After a restore: re-arm reminders and widgets from the restored data, and bring the plan back.
+                .task { await rearmAfterRestore(); await PlanClaim.start() }
                 .task { await updates.run() }
                 .task { SecurityLog.opened(); await VoicePace.sync(); await PlanOverrides.sync(); FeatureUse.shared.appForeground() }
                 // Day/night nudges (#544): recomputed fresh at launch, same as every later foreground.
@@ -86,6 +88,26 @@ struct HolyStepsApp: App {
                     }
                 }
         }
+    }
+
+    /// The first launch after a restore: every store has loaded the restored data, so set each reminder the person
+    /// had turned on again (notifications don't travel with a backup) and refresh the widgets.
+    @MainActor private func rearmAfterRestore() async {
+        let ud = UserDefaults.standard
+        guard ud.bool(forKey: Backup.rearmKey) else { return }
+        ud.removeObject(forKey: Backup.rearmKey)
+        await Profile.scheduleDaily(Profile.reminderTime)
+        for k in SelfCare.Kind.allCases { SelfCare.schedule(k, SelfCare.setting(k)) }
+        ListenPlanner.schedule()
+        BreathAdvisor.schedule()
+        SermonReminder.schedule()
+        _ = await WakeAlarm.schedule()
+        Medicines.shared.reschedule()
+        BloodPressureStore.shared.schedule()
+        BirthControl.shared.reschedule()
+        BabyFeedReminder.reschedule(BabyStore.shared.data.entries, baby: BabyStore.shared.baby)
+        DailyCheck.schedule()
+        shareWithWidgets()
     }
 
     /// What the widgets show (steps, prayer, streak, Faith plan), handed over each time the app goes to the background.
