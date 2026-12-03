@@ -37,6 +37,7 @@ final class SpiritStressModel: ObservableObject {
     @Published private(set) var hrvAsked = UserDefaults.standard.bool(forKey: "spiritHrvAsked")
     func askHRV() async {
         guard HKHealthStore.isHealthDataAvailable() else { return }
+        guard await AppleHealthIntro.shared.confirm() else { return }
         try? await health.requestAuthorization(toShare: [], read: [HKQuantityType(.heartRateVariabilitySDNN)])
         hrvAsked = true; UserDefaults.standard.set(true, forKey: "spiritHrvAsked")
         await refresh()
@@ -44,6 +45,7 @@ final class SpiritStressModel: ObservableObject {
 
     func log(_ m: SpiritMood) async -> Bool {
         guard #available(iOS 18.0, *), HKHealthStore.isHealthDataAvailable() else { return false }
+        guard await AppleHealthIntro.shared.confirm() else { return false }
         let type = HKSampleType.stateOfMindType()
         do { try await health.requestAuthorization(toShare: [type], read: [type, HKQuantityType(.heartRateVariabilitySDNN)]) } catch { return false }
         hrvAsked = true; UserDefaults.standard.set(true, forKey: "spiritHrvAsked")
@@ -118,11 +120,17 @@ struct SpiritStressCard: View {
         if HKHealthStore.isHealthDataAvailable() {
             GlassCard {
                 VStack(alignment: .leading, spacing: 12) {
-                    T("Spirit & Stress").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                    VStack(alignment: .leading, spacing: 2) {
+                        T("Spirit & Stress").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                        AppleHealthBadge(text: "Uses Apple Health")
+                    }
                     if !model.canLog {
                         T("See how your heart rate variability compares on days you pray or read the Bible and days you don't.").font(.hs(13)).foregroundStyle(HS.textSecondary)
                     } else if let saved {
-                        D(tr("Saved to Apple Health: {0}").replacingOccurrences(of: "{0}", with: tr(saved.title))).font(.hs(13)).foregroundStyle(HS.gold)
+                        HStack(spacing: 6) {
+                            Image(systemName: "heart.fill").font(.system(size: 12)).foregroundStyle(Color.red).accessibilityHidden(true)
+                            D(tr("Saved to Apple Health: {0}").replacingOccurrences(of: "{0}", with: tr(saved.title))).font(.hs(13)).foregroundStyle(HS.gold)
+                        }
                     } else {
                         T("How do you feel right now?").font(.hs(13)).foregroundStyle(HS.textSecondary)
                         HStack(spacing: 6) {
@@ -163,6 +171,7 @@ struct SpiritStressCard: View {
 
     @ViewBuilder private var insight: some View {
         if let h = model.hrv {
+            AppleHealthBadge()
             row(tr("Heart rate variability"), String(format: "%.0f ms", h.prayed), String(format: "%.0f ms", h.other), better: h.prayed > h.other)
         }
         if let m = model.mood {

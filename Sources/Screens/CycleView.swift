@@ -1015,6 +1015,9 @@ struct MensWellnessView: View {
             stat("🏆", "Points", Points.total.formatted(), color)
         }
         .padding(.horizontal, 20)
+        if steps.available && steps.asked {
+            AppleHealthBadge(text: "Steps from Apple Health").frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.top, 6)
+        }
     }
 
     /// Days in a row at the step goal (today counts once it's reached).

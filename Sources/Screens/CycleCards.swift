@@ -174,7 +174,11 @@ struct BBTFromHealthButton: View {
         if HKHealthStore.isHealthDataAvailable() {
             VStack(alignment: .leading, spacing: 2) {
                 Button { Task { await run() } } label: {
-                    T("🔗 Bring temperature from my ring or watch").font(.hs(12)).foregroundStyle(HS.faith).padding(.vertical, 6)
+                    HStack(spacing: 4) {
+                        Image(systemName: "heart.fill").font(.system(size: 10)).foregroundStyle(Color.red).accessibilityHidden(true)
+                        T("Bring waking temperatures from Apple Health").font(.hs(12)).foregroundStyle(HS.faith)
+                    }
+                    .padding(.vertical, 6)
                 }
                 .buttonStyle(.plain).disabled(busy)
                 if !msg.isEmpty { D(msg).font(.hs(11)).foregroundStyle(HS.textMuted).padding(.leading, 12) }
@@ -184,6 +188,7 @@ struct BBTFromHealthButton: View {
 
     @MainActor private func run() async {
         busy = true; defer { busy = false }
+        guard await AppleHealthIntro.shared.confirm() else { return }
         let type = HKQuantityType(.basalBodyTemperature)
         do { try await Self.health.requestAuthorization(toShare: [], read: [type]) } catch {
             msg = tr("HolySteps wasn't allowed to read temperature in Apple Health."); return

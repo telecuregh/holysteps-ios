@@ -690,6 +690,10 @@ struct HomeView: View {
                         .accessibilityElement(children: .combine)
                     }
                 }
+                if steps.available && steps.asked {
+                    AppleHealthBadge(text: steps.sleepLastNight != nil ? "Steps and sleep from Apple Health" : "Steps from Apple Health")
+                        .frame(maxWidth: .infinity)
+                }
             }
         }
     }

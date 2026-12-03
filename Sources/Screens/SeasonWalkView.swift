@@ -103,6 +103,7 @@ struct SeasonWalkView: View {
                     }
                 }
                 D(tr("Counted from the steps you already take. Nothing extra to turn on.")).font(.hs(11)).foregroundStyle(HS.textSubtle)
+                if steps.available && steps.asked { AppleHealthBadge(text: "Steps from Apple Health") }
             }
         }
     }

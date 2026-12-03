@@ -262,6 +262,7 @@ private struct GroupDetailView: View {
                                 let km = Double(m.mission.reduce(0) { $0 + $1.steps }) * BibleWalk.strideKm, goalKm = Double(max(1, group["missionKm"].int))
                                 ProgressView(value: min(1, km / goalKm)).tint(.green)
                                 D(tr("\(String(format: "%.1f", km)) of \(Int(goalKm)) km together")).font(.hs(12)).foregroundStyle(HS.textMuted)
+                                AppleHealthBadge(text: "Steps from Apple Health")
                                 if isOwner { Button(tr("End this walking goal")) { Task { await m.setMission(group, name: "", km: 0, why: ""); dismiss() } }.font(.hs(12)) }
                             }
                         }

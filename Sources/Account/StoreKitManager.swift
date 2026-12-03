@@ -3,13 +3,14 @@ import Foundation
 import UIKit
 
 // Real Apple In-App Purchase (App Store Review Guideline 3.1.1) for HolySteps' subscriptions. Mirrors the server's
-// appleCore.ts / apple.ts (HolySteps-admin): the same 10 Product IDs, the same "Apple's own expiresDate is the
+// appleCore.ts / apple.ts (HolySteps-admin): the same Product IDs, the same "Apple's own expiresDate is the
 // single authority" model, and the same appAccountToken bridge to this phone's HolySteps account.
 //
-// Couple, Family and the 2-year Complete term have no Apple product — StoreKit has no multi-seat subscription and
-// Apple limits auto-renewable terms to at most one year — so those three stay sold on holysteps.org only, linked
-// out the same low-key way PlansView already links out to "Bring HolySteps to your church" rather than sold with a
-// one-tap in-app buy button (see PlansView.swift).
+// Every paid plan the iPhone app shows is an Apple product, Couple and Family included (both yearly, with Apple
+// Family Sharing turned on in App Store Connect, so the other people in the buyer's Apple family get the plan too).
+// Only the 2-year Complete term has no Apple product (Apple limits auto-renewable terms to at most one year), so
+// the iPhone app doesn't offer it at all. Churches are an organization service handled by contacting HolySteps,
+// with no price or purchase in the app.
 @MainActor
 final class StoreKitManager: ObservableObject {
     static let shared = StoreKitManager()
@@ -28,6 +29,8 @@ final class StoreKitManager: ObservableObject {
         "cycle_yearly": "com.holysteps.app.cycle.yearly",
         "wellness_monthly": "com.holysteps.app.wellness.monthly",
         "wellness_yearly": "com.holysteps.app.wellness.yearly",
+        "couple_yearly": "com.holysteps.app.couple.yearly",   // 2 seats: Faith, Cycle and Wellness
+        "family_yearly": "com.holysteps.app.family.yearly",   // up to 6 people: all four plans
     ]
     static let allProductIds = Array(productIdsByItem.values)
 
@@ -104,7 +107,10 @@ final class StoreKitManager: ObservableObject {
         do { try await StoreKit.AppStore.sync() } catch { return tr("Couldn't reach the App Store. Check your connection and try again.") }
         var any = false
         for await result in Transaction.currentEntitlements {
-            guard case .verified(let t) = result, Self.allProductIds.contains(t.productID) else { continue }
+            // Includes transactions shared with this Apple ID through Family Sharing (ownershipType .familyShared),
+            // which grant the plan exactly like ones bought here.
+            guard case .verified(let t) = result, Self.allProductIds.contains(t.productID),
+                  Self.grantsAccess(t) else { continue }
             any = true
             // jwsRepresentation lives on the VerificationResult wrapper, not on the unwrapped Transaction.
             _ = await verifyWithServer(result.jwsRepresentation)
@@ -121,6 +127,13 @@ final class StoreKitManager: ObservableObject {
 
     // MARK: - Internals
 
+    /// Both ownership types unlock the plan: .purchased (bought on this Apple ID) and .familyShared (Couple or Family
+    /// shared by someone in this person's Apple family). Either way the signed transaction goes to the server's
+    /// /apple/verify the same way; the server verifies Apple's signature and expiry itself.
+    nonisolated static func grantsAccess(_ t: Transaction) -> Bool {
+        t.ownershipType == .purchased || t.ownershipType == .familyShared
+    }
+
     private func apply(_ verification: VerificationResult<Transaction>) async -> PurchaseOutcome {
         guard case .verified(let transaction) = verification else {
             return .failed(tr("Couldn't verify that purchase with Apple. Try again."))
@@ -133,9 +146,13 @@ final class StoreKitManager: ObservableObject {
     /// Transaction.updates also delivers the transaction from a purchase just made in this same session — that's
     /// fine (and expected): the server call it triggers here is a harmless repeat of the one purchase() already
     /// made, same as a renewal or restore picked up independently.
+    /// Family Sharing: when someone in the buyer's Apple family gets Couple or Family shared with them, their phone
+    /// learns of it here (ownershipType .familyShared) and sends it to the server just like a purchase.
     private func handleUpdate(_ update: VerificationResult<Transaction>) async {
         guard case .verified(let transaction) = update else { return }
-        _ = await verifyWithServer(update.jwsRepresentation)
+        if Self.allProductIds.contains(transaction.productID), Self.grantsAccess(transaction) {
+            _ = await verifyWithServer(update.jwsRepresentation)
+        }
         await transaction.finish()
     }
 

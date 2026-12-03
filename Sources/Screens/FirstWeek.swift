@@ -121,7 +121,7 @@ struct FirstWeekCard: View {
 /// Day 7 and the trial screen: what the free plan keeps, what the paid plans add, and when the free week ends.
 struct FreeWeekPanel: View {
     @ObservedObject private var week = FirstWeek.shared
-    @Environment(\.openURL) private var openURL
+    @State private var showPlans = false
 
     static let keeps = ["The whole Bible, today's verse and your prayer log", "Steps, walks and your cycle dates",
                         "One sleep story, one kids' story and one night prayer", "This week's sermon",
@@ -140,13 +140,14 @@ struct FreeWeekPanel: View {
                 ForEach(Self.keeps, id: \.self) { line($0, "checkmark") }
                 T("The paid plans add").font(.hs(13, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
                 ForEach(Self.adds, id: \.self) { line($0, "plus") }
-                T("Nothing is charged in the app. If you choose a plan, you pick it and pay on holysteps.org.")
+                T("Nothing is charged for the free week. If you choose a plan, you can subscribe right here with your Apple ID.")
                     .font(.hs(12)).foregroundStyle(HS.textMuted).padding(.top, 4)
-                Button { openURL(URL(string: AppLinks.site + "/plans")!) } label: {
-                    T("See plans on holysteps.org →").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                Button { showPlans = true } label: {
+                    T("See plans →").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
                 }
             }
         }
+        .sheet(isPresented: $showPlans) { PlansView() }
     }
 
     private func line(_ s: String, _ symbol: String) -> some View {

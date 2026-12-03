@@ -450,7 +450,7 @@ final class AccountStore: ObservableObject {
         guard when > Date() else { return }
         let n = UNMutableNotificationContent()
         n.title = tr("Your plan ends in 3 days")
-        n.body = tr("It ends on") + " " + end.formatted(date: .long, time: .omitted) + ". " + tr("Renew or manage it on holysteps.org.")
+        n.body = tr("It ends on") + " " + end.formatted(date: .long, time: .omitted) + ". " + tr("Manage it any time in the app, under Plan and account.")
         let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: when)
         c.add(UNNotificationRequest(identifier: "planEnding", content: n, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
     }
@@ -472,18 +472,7 @@ final class AccountStore: ObservableObject {
         return nil
     }
 
-    /// The address to pay on, tied to this account so the plan switches on here by itself (WebCheckout.start).
-    func checkoutURL(planId: String, gift: Bool = false) async -> (URL, String?) {
-        let plain = URL(string: "\(Self.site)/?plan=\(planId)&mode=faith\(gift ? "&gift=1" : "")#pricing")!
-        guard configured else { return (plain, nil) }
-        guard let r = await post("/holysteps/api/checkout/link", ["planId": planId, "mode": "faith", "gift": gift]) else {
-            return (plain, tr("Couldn't reach HolySteps, so your code will come by email."))
-        }
-        if (200..<300).contains(r.status), let s = r.json["url"] as? String, let u = URL(string: s), u.scheme == "https", u.host == "holysteps.org" {
-            return (u, nil)
-        }
-        return (plain, (r.json["error"] as? String) ?? tr("Your code will come by email."))
-    }
+    // No web checkout on iOS: every paid plan the iPhone app shows is an In-App Purchase (StoreKitManager.swift).
 
     /// A stable, private id for this phone (so a free week is given once per phone), never the raw identifier.
     private var deviceHash: String {

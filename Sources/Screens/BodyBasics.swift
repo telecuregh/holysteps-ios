@@ -160,6 +160,7 @@ enum HealthCycleImport {
     /// one-day gap allowed; temperatures fill only days that have none yet. Returns (periods added, temps added).
     static func run(store: AppStore) async -> (Int, Int)? {
         guard HKHealthStore.isHealthDataAvailable() else { return nil }
+        guard await AppleHealthIntro.shared.confirm() else { return nil }
         let flow = HKCategoryType(.menstrualFlow), bbt = HKQuantityType(.basalBodyTemperature)
         do { try await health.requestAuthorization(toShare: [], read: [flow, bbt]) } catch { return nil }
         let flowDays = await samples(flow, days: 5 * 366).compactMap { s -> Date? in
@@ -213,7 +214,12 @@ struct HealthImportButton: View {
                             : tr("Added \(p) periods and \(t) days of temperature.")
                     } else { msg = tr("Apple Health isn't available or wasn't allowed.") }
                 }
-            } label: { T(busy ? "Reading Apple Health…" : "🔗 Bring periods and temperature from Apple Health").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "heart.fill").font(.system(size: 12)).foregroundStyle(Color.red).accessibilityHidden(true)
+                    T(busy ? "Reading Apple Health…" : "Bring periods and temperature from Apple Health").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                }
+            }
             .disabled(busy)
             if !msg.isEmpty { D(msg).font(.hs(11)).foregroundStyle(HS.textMuted) }
         }

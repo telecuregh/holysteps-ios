@@ -30,6 +30,7 @@ final class StepsModel: ObservableObject {
 
     func request() async {
         guard available else { return }
+        guard await AppleHealthIntro.shared.confirm() else { return }
         do {
             try await health.requestAuthorization(toShare: [], read: [stepType, sleepType])
             asked = true
@@ -272,6 +273,7 @@ struct FitnessView: View {
                     VStack(spacing: 2) {
                         D(model.today.formatted()).font(.hs(40)).foregroundStyle(HS.text).lineLimit(1).minimumScaleFactor(0.5)
                         T("steps today").font(.hs(12)).foregroundStyle(HS.textMuted)
+                        if model.available && model.asked { AppleHealthBadge().padding(.top, 2) }
                     }
                 }
                 .frame(width: 168, height: 168)
@@ -442,6 +444,9 @@ struct FitnessView: View {
         ])
         .padding(.top, 14)
         SectionHeader(title: "This Week").padding(.top, 10)
+        if model.available && model.asked {
+            AppleHealthBadge(text: "Steps from Apple Health and walks you logged").frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.bottom, 6)
+        }
         HStack(spacing: 12) {
             statCard("shoeprints.fill", total.formatted(), "steps", 0x56B892)
             statCard("target", "\(goalDays)/7", "goal days", 0x9D7FEA)

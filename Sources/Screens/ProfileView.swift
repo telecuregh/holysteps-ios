@@ -107,6 +107,10 @@ struct ProfileView: View {
                                 if steps.available && !steps.asked { Task { await steps.request() } } else { openURL(URL(string: "x-apple-health://")!) }
                             }
                         }
+                        // Guideline 2.5.1: Apple Health is named plainly, with what HolySteps reads and writes (AppleHealth.swift).
+                        group("Apple Health") {
+                            link("heart.fill", "Apple Health", tr("What HolySteps reads and writes, and your choices"), 0xFF3B30) { AppleHealthView() }
+                        }
                         }
                         if profileTab == 2 {
                         // Same rows, in the same order, as Android's Faith and content.
@@ -167,6 +171,7 @@ struct ProfileView: View {
                             link("figure.and.child.holdinghands", "Kids profiles", "", 0x60A5FA) { KidsProfilesView() }
                         }
                         group("Devices") {
+                            link("heart.fill", "Apple Health", tr("What HolySteps reads and writes"), 0xFF3B30) { AppleHealthView() }
                             link("applewatch", "Rings & watches", WearableModel.shared.on ? tr("Connected") : tr("Connect"), 0x56B892) { RingsWatchesView() }
                         }
                         }
@@ -557,7 +562,7 @@ struct DeleteAccountRow: View {
             Button(tr("Request deletion"), role: .destructive) { Task { await request() } }
             Button(tr("Cancel"), role: .cancel) {}
         } message: {
-            T("This asks us to permanently erase your profile, your posts and group memberships, and your redeemed-code links from our servers within 30 days. It can't be undone once processed. Data on this phone stays until you erase it here or delete the app, and a plan paid on holysteps.org must be canceled there.")
+            T("This asks us to permanently erase your profile, your posts and group memberships, and your redeemed-code links from our servers within 30 days. It can't be undone once processed. Data on this phone stays until you erase it here or delete the app, and an App Store subscription must be canceled in Settings, under your name then Subscriptions.")
         }
     }
 

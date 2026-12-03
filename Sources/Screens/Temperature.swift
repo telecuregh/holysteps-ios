@@ -165,6 +165,7 @@ struct TemperatureView: View {
                     if let t = TempLog.trend(health.nights) {
                         card(tint: t.notable ? Self.warm : nil) {
                             T("🌙 Night skin temperature").font(.hs(16, .bold)).foregroundStyle(HS.text)
+                            AppleHealthBadge().padding(.top, 2)
                             D(tr("Last night:") + " " + (t.riseF >= 0 ? "+" : "−") + String(format: "%.1f°F", abs(t.riseF)) + " " + tr("compared with your usual") + " (\(t.nights) " + tr("nights") + ").")
                                 .font(.hs(14)).foregroundStyle(HS.text).padding(.top, 4)
                             T(t.notable ? "That's a big rise for you. It can come before a cold or flu. Take a real temperature, and rest if you can."
@@ -177,6 +178,7 @@ struct TemperatureView: View {
                     // ── History ──
                     if !all.isEmpty {
                         T("Recent readings").font(.hs(17, .bold)).foregroundStyle(HS.text).padding(.top, 16).padding(.bottom, 8)
+                        if !health.body.isEmpty { AppleHealthBadge(text: "Some readings are from Apple Health").padding(.bottom, 8) }
                         card {
                             ForEach(Array(all.suffix(12).reversed().enumerated()), id: \.offset) { _, item in
                                 let e = item.0, fromDevice = item.1
@@ -185,7 +187,7 @@ struct TemperatureView: View {
                                     Circle().fill(tone(a.level)).frame(width: 10, height: 10)
                                     VStack(alignment: .leading, spacing: 1) {
                                         D("\(TempLog.fmt(e.f)) · \(tr(a.title))").font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                                        D("\(whoText(e)) · \(tr(e.site.label)) · \(whenText(e.at))" + (fromDevice ? " · " + tr("from your device") : ""))
+                                        D("\(whoText(e)) · \(tr(e.site.label)) · \(whenText(e.at))" + (fromDevice ? " · " + tr("from Apple Health") : ""))
                                             .font(.hs(11)).foregroundStyle(HS.textMuted)
                                     }
                                     Spacer(minLength: 0)
@@ -250,6 +252,7 @@ struct TemperatureView: View {
         if HKHealthStore.isHealthDataAvailable() && !health.asked {
             card {
                 T("⌚ From a watch, ring or thermometer").font(.hs(16, .bold)).foregroundStyle(HS.text)
+                AppleHealthBadge(text: "Through Apple Health").padding(.top, 2)
                 T("Bring in temperatures a smart thermometer app saves to Apple Health, or the nightly wrist temperature from Apple Watch or an Oura ring. HolySteps only reads them.")
                     .font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 4)
                 T("Why: body temperature shows a thermometer app's readings here with fever guidance; wrist temperature shows how last night compared with your usual nights.")
@@ -362,6 +365,7 @@ final class HealthTemps: ObservableObject {
 
     func connect() async {
         guard HKHealthStore.isHealthDataAvailable() else { return }
+        guard await AppleHealthIntro.shared.confirm() else { return }
         try? await store.requestAuthorization(toShare: [], read: types)
         UserDefaults.standard.set(true, forKey: Self.askedKey)
         asked = true

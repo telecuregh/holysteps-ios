@@ -24,8 +24,8 @@ struct TrustView: View {
                         "If a plan is going to end, we tell you three days before, not after.",
                     ], link: "See plans") { plans = true }
                     card("Leaving", [
-                        "Cancel any time at holysteps.org/manage. You keep your plan until the end of the time you've paid for.",
-                    ], link: "Manage on holysteps.org") { openURL(URL(string: AppLinks.site + "/manage")!) }
+                        "Cancel any time in Settings on your iPhone, under your name then Subscriptions. You keep your plan until the end of the time you've paid for.",
+                    ], link: "Manage subscriptions") { Task { await StoreKitManager.shared.showManageSubscriptions() } }
                 }
                 .padding(20).padding(.bottom, 40)
             }

@@ -42,6 +42,7 @@ final class WearableModel: ObservableObject {
     private static let askedKey = "wearableAskedSpo2"
     func askNewKindsIfNeeded() async {
         guard on, available, !UserDefaults.standard.bool(forKey: Self.askedKey) else { return }
+        guard await AppleHealthIntro.shared.confirm() else { return }
         try? await health.requestAuthorization(toShare: [], read: [HKQuantityType(.oxygenSaturation)])
         UserDefaults.standard.set(true, forKey: Self.askedKey)
         await refresh()
@@ -49,6 +50,7 @@ final class WearableModel: ObservableObject {
 
     func connect() async {
         guard available else { return }
+        guard await AppleHealthIntro.shared.confirm() else { return }
         do { try await health.requestAuthorization(toShare: [], read: readTypes) } catch { return }
         UserDefaults.standard.set(true, forKey: Self.askedKey)
         on = true
@@ -192,7 +194,7 @@ struct RingsWatchesView: View {
                                 T("First, in your ring or watch app, turn on sharing with Apple Health. Then allow HolySteps to read it.")
                                     .font(.hs(13)).foregroundStyle(HS.textSecondary)
                                 GoldButton(title: "Connect with Apple Health") { Task { await wear.connect() } }
-                                T("HolySteps only reads. It never writes to Apple Health or changes your data there.").font(.hs(11)).foregroundStyle(HS.textMuted)
+                                T("Rings & watches only reads. It never writes to Apple Health or changes your data there.").font(.hs(11)).foregroundStyle(HS.textMuted)
                             }
                         }
                     } else {
@@ -218,7 +220,7 @@ struct RingsWatchesView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
                         Image(systemName: "checkmark.circle.fill").foregroundStyle(HS.ink(0x56B892))
-                        T("Connected").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                        T("Connected to Apple Health").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                     }
                     if wear.sources.isEmpty {
                         T("No data yet. Check sharing with Apple Health is on in your ring or watch app.").font(.hs(13)).foregroundStyle(HS.textMuted)
@@ -240,6 +242,7 @@ struct RingsWatchesView: View {
                 SectionHeader(title: "Recent workouts").padding(.horizontal, -20)
                 GlassCard {
                     VStack(alignment: .leading, spacing: 10) {
+                        AppleHealthBadge()
                         ForEach(wear.workouts) { w in
                             HStack {
                                 D(tr(w.name)).font(.hs(14, .semibold)).foregroundStyle(HS.text)
@@ -254,6 +257,10 @@ struct RingsWatchesView: View {
             Button { openURL(URL(string: "x-apple-health://")!) } label: {
                 T("Open Apple Health").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
             }
+            NavigationLink { AppleHealthView() } label: {
+                T("What HolySteps reads and writes in Apple Health").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+            }
+            .buttonStyle(.plain)
         }
     }
 }
@@ -284,7 +291,10 @@ struct WearableSummaryCard: View {
         } else if wear.on && wear.hasData {
             GlassCard {
                 VStack(alignment: .leading, spacing: 12) {
-                    T("From your ring & watch").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                    VStack(alignment: .leading, spacing: 2) {
+                        T("From your ring & watch").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                        AppleHealthBadge()
+                    }
                     // Android's tiles, two to a row: sleep, resting heart rate, HRV, blood oxygen, average heart rate today.
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], alignment: .leading, spacing: 10) {
                         if let s = wear.sleepMinutes { metric("\(s / 60)h \(s % 60)m", "Sleep", nil) }

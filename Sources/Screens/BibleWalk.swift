@@ -190,6 +190,9 @@ struct BibleWalkView: View {
                 D(tr("Started {0}. It's always on: every step you take counts, whether you record a walk or not.")
                     .replacingOccurrences(of: "{0}", with: startedLabel))
                     .font(.hs(11)).foregroundStyle(HS.textSubtle)
+                if StepsModel.shared.available && StepsModel.shared.asked {
+                    AppleHealthBadge(text: "Steps from Apple Health").padding(.top, 6)
+                }
                 if !finished {
                     Spacer().frame(height: 10)
                     GoldButton(title: "Start a walk") { walk = true }

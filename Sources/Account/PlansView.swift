@@ -2,19 +2,18 @@ import SwiftUI
 import StoreKit
 
 /// Android's WebPlansPaywall: why this is locked, Complete first, then each plan, family and couple, the free week.
-/// Complete and the four single plans are real In-App Purchases; Couple, Family and the 2-year Complete plan still
-/// pay on holysteps.org (US only) and the plan switches on here by itself once paid.
+/// Every paid plan shown here is a real In-App Purchase (App Review Guideline 3.1.1): Complete, the four single plans,
+/// Couple and Family. The 2-year Complete term has no Apple product (Apple's longest auto-renewable term is one
+/// year), so it isn't offered in the iPhone app at all, and nothing here links out to pay on the website.
 struct PlansView: View {
     var feature: Feature? = nil
     @ObservedObject private var account = AccountStore.shared
     @ObservedObject private var prices = StorePrices.shared
-    @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @State private var yearly = true
     @State private var busy: String?
     @State private var note: String?
-    @ObservedObject private var region = StoreRegion.shared
     @ObservedObject private var iap = StoreKitManager.shared
 
     var body: some View {
@@ -35,18 +34,16 @@ struct PlansView: View {
                         completeCard
                         T("Or just the plan you use").font(.hs(15, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
                         ForEach(orderedPlans) { planCard($0) }
-                        if let c = prices.item("couple_yearly") { simpleCard(c, "Best for couples", "Cycle for her and Wellness for him, with partner coaching") }
-                        if let f = prices.item("family_yearly") { simpleCard(f, "Family", "All four plans for everyone in your home") }
+                        simpleCard("couple_yearly", "Couple", "Faith, Cycle and Wellness for two people, with partner coaching")
+                        simpleCard("family_yearly", "Family", "All four plans for up to 6 people in your home, shared through Apple Family Sharing")
 
                         if account.trialOpen { trialCard }
                         restoreLink
                         Group {
-                            T("Complete, Faith, Fitness, Cycle and Wellness are billed through your Apple ID at the price shown and renew automatically for the same length unless you turn off auto-renew at least 24 hours before the current period ends. Manage or cancel any time in Settings on your iPhone, under your name then Subscriptions.")
+                            T("Complete, Faith, Fitness, Cycle, Wellness, Couple and Family are billed through your Apple ID at the price shown and renew automatically for the same length unless you turn off auto-renew at least 24 hours before the current period ends. Manage or cancel any time in Settings on your iPhone, under your name then Subscriptions.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
-                            if region.isUS {
-                                T("Couple, Family and the 2-year Complete plan are paid by card on holysteps.org (secure checkout by Stripe) and renew until you cancel. Cancel anytime at holysteps.org/manage and keep your plan to the end of the time you've paid for.")
-                                    .font(.hs(12)).foregroundStyle(HS.textMuted)
-                            }
+                            T("Couple and Family can be shared with the people in your Apple Family Sharing group.")
+                                .font(.hs(12)).foregroundStyle(HS.textMuted)
                             T("Free forever: steps and walks, the daily devotional, reading the prayer wall, hymns and worship songs, Scripture duels, Freedom support, period tracking, a safety circle with SOS. Groups and circles come with any plan; your church with Complete.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
                             HStack(spacing: 20) {
@@ -59,7 +56,7 @@ struct PlansView: View {
                 }
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } } }
-            .task { await region.refresh(); await prices.refresh(); await iap.loadProducts() }
+            .task { await prices.refresh(); await iap.loadProducts() }
             .onChange(of: phase) { _, p in if p == .active { Task { await account.refreshAccount(); if let feature, account.canUse(feature) { dismiss() } } } }
         }
     }
@@ -84,11 +81,6 @@ struct PlansView: View {
                 ForEach(Plan.everyPlanPerks, id: \.self) { bullet($0) }
                 priceLine(id)
                 buy(id)
-                if region.isUS, yearly, let two = prices.item("complete_2yr") {
-                    Button { checkout(two.id) } label: {
-                        D(tr("Or 2 years for") + " " + two.priceText).font(.hs(13, .semibold)).foregroundStyle(HS.gold)
-                    }
-                }
             }
         }
     }
@@ -111,13 +103,14 @@ struct PlansView: View {
         }
     }
 
-    private func simpleCard(_ item: StoreItem, _ title: String, _ sub: String) -> some View {
+    /// Couple and Family: yearly only, bought in the app exactly like the other plans.
+    private func simpleCard(_ id: String, _ title: String, _ sub: String) -> some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 8) {
                 T(title).font(.hs(18, .semibold)).foregroundStyle(HS.text)
                 T(sub).font(.hs(13)).foregroundStyle(HS.textSecondary)
-                priceLine(item.id)
-                buy(item.id)
+                priceLine(id)
+                buy(id)
             }
         }
     }
@@ -157,22 +150,13 @@ struct PlansView: View {
         }
     }
 
-    /// Complete and the four single plans are real In-App Purchases, working the same in every country. Couple,
-    /// Family and the 2-year Complete plan have no Apple product yet, so they still rely on the Guideline 3.1.1(a)
-    /// carve-out that lets a US-storefront app link out to pay.
+    /// Every plan card is a real In-App Purchase, working the same in every country (Guideline 3.1.1).
     @ViewBuilder private func buy(_ id: String) -> some View {
-        if StoreKitManager.productIdsByItem[id] != nil {
-            if iap.loadFailed && iap.product(for: id) == nil {
-                T("Couldn't load this plan from the App Store. Check your connection and try again.")
-                    .font(.hs(12)).foregroundStyle(HS.textMuted)
-            } else {
-                GoldButton(title: buyTitle(id)) { purchase(id) }.disabled(busy != nil)
-            }
-        } else if region.isUS {
-            GoldButton(title: busy == id ? "Opening checkout…" : "Finish on our website") { checkout(id) }.disabled(busy != nil)
-        } else {
-            T("This plan can't be bought in the app in your country yet. A plan you already have works here.")
+        if iap.loadFailed && iap.product(for: id) == nil {
+            T("Couldn't load this plan from the App Store. Check your connection and try again.")
                 .font(.hs(12)).foregroundStyle(HS.textMuted)
+        } else {
+            GoldButton(title: buyTitle(id)) { purchase(id) }.disabled(busy != nil)
         }
     }
 
@@ -204,24 +188,13 @@ struct PlansView: View {
             T(busy == "restore" ? "Restoring…" : "Restore purchases").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(maxWidth: .infinity).padding(.vertical, 10)
         }.disabled(busy != nil)
     }
-
-    private func checkout(_ id: String) {
-        busy = id
-        Task {
-            let (url, why) = await account.checkoutURL(planId: id)
-            note = why
-            busy = nil
-            openURL(url)
-        }
-    }
 }
 
-/// Android's Account screen: plan, end date, manage on the website or in the App Store, and the account ID.
+/// Android's Account screen: plan, end date, manage in the App Store, and the account ID.
 /// iOS has no "I have a code" redeem flow: Guideline 3.1.1 names license keys among the unlock mechanisms an app
 /// may not use in place of In-App Purchase, so a code that pays for or unlocks a plan can't be offered here.
 struct AccountView: View {
     @ObservedObject private var account = AccountStore.shared
-    @Environment(\.openURL) private var openURL
     @State private var showPlans = false
     @State private var restoring = false
     @State private var restoreNote: String?
@@ -247,9 +220,8 @@ struct AccountView: View {
                         } label: {
                             T("Manage subscription in the App Store").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(maxWidth: .infinity).padding(.vertical, 10)
                         }
-                        Button { openURL(URL(string: AccountStore.site + "/manage")!) } label: {
-                            T("Manage or cancel on holysteps.org").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(maxWidth: .infinity).padding(.vertical, 10)
-                        }
+                        T("If you subscribed on another device or another platform, manage or cancel it where you subscribed.")
+                            .font(.hs(12)).foregroundStyle(HS.textMuted)
                     }
                     Button {
                         restoring = true
@@ -386,19 +358,5 @@ struct PremiumLockCard: View {
                 .foregroundStyle(HS.ink(0xD9B49F))
             T(text).font(.hs(13)).foregroundStyle(Color.white.opacity(0.75))
         }
-    }
-}
-
-/// Which App Store country this phone uses. Apple allows a link to checkout on our website only on the United States
-/// storefront (App Review Guideline 3.1.1(a)) for the plans that have no Apple product (Couple, Family, 2-year
-/// Complete); everywhere else those plans show with no way to buy them, while Complete and the four single plans
-/// still work everywhere through real In-App Purchase.
-@MainActor
-final class StoreRegion: ObservableObject {
-    static let shared = StoreRegion()
-    /// True until the App Store says otherwise (it gives no answer when the phone isn't signed in to the store).
-    @Published private(set) var isUS = true
-    func refresh() async {
-        if let code = await Storefront.current?.countryCode { isUS = code == "USA" }
     }
 }

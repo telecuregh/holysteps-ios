@@ -136,8 +136,9 @@ struct ChurchTab: View {
                             .font(.hs(13)).foregroundStyle(HS.textSecondary)
                         GoldButton(title: "Enter church code") { joining = true }
                         ScanQRButton(label: "Scan your church's QR code") { c in Task { await model.join(code: c, name: store.name) } }
-                        Link(destination: URL(string: "https://holysteps.org/?plan=church&mode=faith#pricing")!) {
-                            T("Bring HolySteps to your church").font(.hs(13, .semibold)).foregroundStyle(HS.peach)
+                        // Churches are an organization service (Guideline 3.1.3(c)): contact only, no price in the app.
+                        Link(destination: URL(string: "mailto:support@holysteps.org?subject=HolySteps%20for%20our%20church")!) {
+                            T("Bring HolySteps to your church: contact us").font(.hs(13, .semibold)).foregroundStyle(HS.peach)
                         }
                     }
                 }.padding(.horizontal, 20)
