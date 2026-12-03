@@ -1,0 +1,28 @@
+name: Submit app and subscriptions for review
+
+# Puts every ready subscription group and subscription into review, then submits the given build.
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: 'Build number to submit'
+        required: true
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
+      APP_BUNDLE_ID: com.holysteps.app
+      BUILD_NUMBER:  ${{ github.event.inputs.build_number }}
+      REPLACE:       'no'
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip3 install --quiet cryptography
+      - name: Subscriptions into review
+        run: python3 .github/scripts/submit_iaps.py
+      - name: Submit the app version
+        run: python3 .github/scripts/submit_review.py
