@@ -755,41 +755,63 @@ struct HeadacheEntryCard: View {
     }
 }
 
-// MARK: - Log period (Android's 45-day picker)
+// MARK: - Log period (Android's LogPeriodDialog)
 
-/// Android's LogPeriodDialog: the last 45 days in a row, today first.
+/// Pick the day the period started: today first, the last 45 days in a row, and "Earlier date" for a
+/// calendar up to two years back, so a period she forgot to log can be added later. No future days.
 struct CycleLogPeriodSheet: View {
     let onLog: (Date) -> Void
     @State private var picked = Calendar.current.startOfDay(for: Date())
+    @State private var calendarOpen = false
     @Environment(\.dismiss) private var dismiss
     var body: some View {
-        let days = (0..<45).map { CycleLogic.plus(Date(), -$0) }
+        let today = Calendar.current.startOfDay(for: Date())
+        let days = (0..<45).map { CycleLogic.plus(today, -$0) }
+        let inStrip = days.contains { Calendar.current.isDate($0, inSameDayAs: picked) }
+        let ago = Calendar.current.dateComponents([.day], from: picked, to: today).day ?? 0
         HSSheet(title: "When did your period start?") {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 12) {
+                T("Forgot to log it? Pick the day it actually started.").font(.hs(13)).foregroundStyle(HS.textSecondary)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
+                        if !inStrip { chip(picked, top: picked.formatted(.dateTime.weekday(.abbreviated).locale(I18n.shared.locale)), selected: true) { calendarOpen = true } }
                         ForEach(Array(days.enumerated()), id: \.offset) { i, d in
-                            let sel = Calendar.current.isDate(d, inSameDayAs: picked)
-                            Button { picked = d } label: {
-                                VStack(spacing: 1) {
-                                    D(i == 0 ? tr("Today") : d.formatted(.dateTime.weekday(.abbreviated).locale(I18n.shared.locale))).font(.hs(10)).foregroundStyle(HS.textMuted)
-                                    D(d.formatted(.dateTime.day())).font(.hs(18, .bold)).foregroundStyle(HS.text)
-                                    D(d.formatted(.dateTime.month(.abbreviated).locale(I18n.shared.locale))).font(.hs(10)).foregroundStyle(HS.textMuted)
-                                }
-                                .frame(width: 54).padding(.vertical, 10)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(sel ? HS.goldButton.opacity(0.25) : HS.overlay(0.05)))
-                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(sel ? Color(hex: 0xD9B49F) : Color(hex: 0xD9B49F).opacity(0.22), lineWidth: sel ? 2 : 1))
-                            }
-                            .buttonStyle(.plain).accessibilityAddTraits(sel ? .isSelected : [])
+                            chip(d, top: i == 0 ? tr("Today") : d.formatted(.dateTime.weekday(.abbreviated).locale(I18n.shared.locale)),
+                                 selected: Calendar.current.isDate(d, inSameDayAs: picked)) { picked = d }
                         }
                     }
                 }
-                T("Logging each period teaches HolySteps your real cycle length.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                Button { calendarOpen.toggle() } label: {
+                    T("📅 Earlier date").font(.hs(14, .semibold)).foregroundStyle(HS.gold)
+                }.buttonStyle(.plain)
+                if calendarOpen {
+                    DatePicker("", selection: $picked, in: CycleLogic.plus(today, -730)...today, displayedComponents: .date)
+                        .datePickerStyle(.graphical).labelsHidden()
+                        .onChange(of: picked) { _, v in picked = Calendar.current.startOfDay(for: v) }
+                }
+                D(tr("Started") + " " + picked.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().year().locale(I18n.shared.locale))
+                  + (ago == 0 ? " (" + tr("today") + ")" : ago == 1 ? " (" + tr("yesterday") + ")" : " (\(ago) " + tr("days ago") + ")"))
+                    .font(.hs(13, .semibold)).foregroundStyle(HS.text)
+                T("Logging each period, even late, teaches HolySteps your real cycle length.").font(.hs(12)).foregroundStyle(HS.textMuted)
                 GoldButton(title: "Log · +5") { onLog(picked); dismiss() }
             }
             .padding(20)
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
+    }
+
+    private func chip(_ d: Date, top: String, selected sel: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 1) {
+                D(top).font(.hs(10)).foregroundStyle(HS.textMuted)
+                D(d.formatted(.dateTime.day())).font(.hs(18, .bold)).foregroundStyle(HS.text)
+                D(d.formatted(.dateTime.month(.abbreviated).locale(I18n.shared.locale))).font(.hs(10)).foregroundStyle(HS.textMuted)
+            }
+            .frame(width: 54).padding(.vertical, 10)
+            .background(RoundedRectangle(cornerRadius: 12).fill(sel ? HS.goldButton.opacity(0.25) : HS.overlay(0.05)))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(sel ? Color(hex: 0xD9B49F) : Color(hex: 0xD9B49F).opacity(0.22), lineWidth: sel ? 2 : 1))
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(sel ? .isSelected : [])
     }
 }
 
