@@ -1,0 +1,24 @@
+name: ASC subscription setup
+
+# Sets up every HolySteps auto-renewable subscription in App Store Connect (idempotent).
+# Never submits for review. Runs on push to branch asc-iap-setup.
+
+on:
+  push:
+    branches: [asc-iap-setup]
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip3 install --quiet cryptography requests
+      - name: Set up subscriptions
+        env:
+          ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
+          APP_ID: '6839025082'
+          PYTHONUNBUFFERED: '1'
+        run: python3 .github/scripts/setup_iap.py
