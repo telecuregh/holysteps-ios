@@ -180,6 +180,8 @@ struct AccountScreen: View {
             isError = false; mode = .intro; cPassword = ""; cConfirm = ""; cAgreed = false
             // The recovery code exists now: confirm the sign-up email right away (sign-up never waits on it).
             let email = Recovery.cleanEmail(cEmail)
+            // Kept on this phone first, so a bad connection can't lose it; the reminder sends the code if this can't.
+            Recovery.saveEmail(email)
             if Backup.code != nil, Recovery.validEmail(email) {
                 emailSheet = RecoveryEmailRequest(email: email, autoSend: true, resumeCode: false)
             }

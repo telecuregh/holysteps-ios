@@ -51,7 +51,7 @@ enum SecureStore {
     static let managedKeys: Set<String> = [
         "freedom.streak", "freedom.startDay", "freedom.note", "checkIns", "faithChat",
         "cycleSymptoms", "cycleFlow", "signsBBT", "signsMucus", "signsLH", "pregnancyDue",
-        "coachNote", "coachSleep", "coachStressors"
+        "coachNote", "coachSleep", "coachStressors", "recoveryEmail"
     ]
 
     /// The plain JSON bytes behind a managed key, exactly as `set` sealed them — for `Backup.snapshot()` to embed

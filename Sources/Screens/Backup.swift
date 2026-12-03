@@ -138,6 +138,17 @@ enum Backup {
         }
     }
 
+    /// Turns backup on (the same as "Turn on backup") if it isn't yet, so a recovery email has a code to protect.
+    /// Returns false, leaving it off, while an earlier install's code is waiting to be restored with (see `code`):
+    /// a new code would replace it, and the next backup would save this fresh app over the real one.
+    static func ensureOn() async -> Bool {
+        if code != nil { return true }
+        if previousInstallCode != nil { return false }
+        code = newCode()
+        await backUpNow()
+        return true
+    }
+
     /// Once a day at most, when the app leaves the screen.
     static func maybeAuto() {
         guard code != nil, Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: "lastBackupAt") > 86_400 else { return }

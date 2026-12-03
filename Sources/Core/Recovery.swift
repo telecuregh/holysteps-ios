@@ -23,30 +23,63 @@ enum Recovery {
         let email: String?
         let verified: Bool
         let stale: Bool
+        /// A 6-digit code went out for [email] (false: saved on this phone, but the email couldn't be sent yet).
+        var sent: Bool = true
         var on: Bool { email != nil && verified && !stale }
         /// Started but not finished (or needs redoing): show the "verify your email" reminder.
         var pending: Bool { email != nil && !on }
     }
 
-    private static let emailKey = "recoveryEmail", verifiedKey = "recoveryVerified", fpKey = "recoveryCodeFp"
+    private static let emailKey = "recoveryEmail", verifiedKey = "recoveryVerified", fpKey = "recoveryCodeFp", sentKey = "recoverySent"
+    /// Set once the person has given an email (sign-up, onboarding or the one-time "Add your email" step).
+    static let askedKey = "recoveryEmailAsked"
+
+    /// The email, kept only on this phone and sealed at rest by SecureStore (its key never leaves the Keychain).
+    /// Earlier versions kept it as a plain UserDefaults string: read that once and seal it.
+    private static var storedEmail: String? {
+        get {
+            if let e = SecureStore.get(String.self, forKey: emailKey) { return e }
+            guard let legacy = UserDefaults.standard.string(forKey: emailKey) else { return nil }
+            SecureStore.set(legacy, forKey: emailKey)
+            return legacy
+        }
+        set { SecureStore.set(newValue, forKey: emailKey) }
+    }
+
+    /// Whether this phone has an email saved (confirmed or not), without touching the recovery code.
+    static var hasEmail: Bool { storedEmail != nil }
 
     static var state: State {
         let d = UserDefaults.standard
-        let email = d.string(forKey: emailKey)
+        let email = storedEmail
         let fp = d.string(forKey: fpKey)
         // Enrollments from before the fingerprint was kept count as current.
         let stale = email != nil && fp != nil && Backup.code.map(fingerprint) != fp
-        return State(email: email, verified: d.bool(forKey: verifiedKey), stale: stale)
+        // Enrollments from before "sent" was kept had their code sent.
+        let sent = d.object(forKey: sentKey) == nil ? true : d.bool(forKey: sentKey)
+        return State(email: email, verified: d.bool(forKey: verifiedKey), stale: stale, sent: sent)
     }
 
-    private static func setLocal(_ email: String?, verified: Bool, code: String?) {
+    private static func setLocal(_ email: String?, verified: Bool, code: String?, sent: Bool = true) {
         let d = UserDefaults.standard
         if let email {
-            d.set(email, forKey: emailKey); d.set(verified, forKey: verifiedKey)
+            storedEmail = email; d.set(verified, forKey: verifiedKey); d.set(sent, forKey: sentKey)
+            d.set(true, forKey: askedKey)
             if let code { d.set(fingerprint(code), forKey: fpKey) }
         } else {
-            d.removeObject(forKey: emailKey); d.removeObject(forKey: verifiedKey); d.removeObject(forKey: fpKey)
+            storedEmail = nil
+            d.removeObject(forKey: verifiedKey); d.removeObject(forKey: fpKey); d.removeObject(forKey: sentKey)
         }
+    }
+
+    /// Keep the email on this phone before (or without) reaching the server, so it's never lost to a bad connection.
+    /// The reminder in Account and Backup then sends the code.
+    static func saveEmail(_ emailInput: String) {
+        let email = cleanEmail(emailInput)
+        guard validEmail(email) else { return }
+        if let cur = storedEmail, cur == email { UserDefaults.standard.set(true, forKey: askedKey); return }
+        UserDefaults.standard.removeObject(forKey: fpKey)
+        setLocal(email, verified: false, code: nil, sent: false)
     }
 
     private static func fingerprint(_ code: String) -> String {
@@ -99,7 +132,7 @@ enum Recovery {
         if (200..<300).contains(st) { setLocal(email, verified: false, code: code); return nil }
         if st == 503 {
             // The server saved the enrollment but couldn't send the email: keep it pending so the reminder can resend.
-            setLocal(email, verified: false, code: code)
+            setLocal(email, verified: false, code: code, sent: false)
             return "We couldn't send the email right now. Try again later."
         }
         return err(o, st)

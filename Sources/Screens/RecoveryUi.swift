@@ -209,6 +209,12 @@ struct RecoveryReminderCard: View {
                         D(tr("Your recovery code changed, so the copy kept for \(e) no longer opens your backup. Confirm the email again to keep email recovery working."))
                             .font(.hs(12)).foregroundStyle(HS.textSecondary)
                         GoldButton(title: "Confirm email") { onOpen(e, true, false) }
+                    } else if let e = s.email, !s.sent {
+                        T("Confirm your recovery email").font(.hs(14, .bold)).foregroundStyle(HS.text)
+                        D(tr("We haven't been able to send the 6-digit code to \(e) yet. Send it now so we can help you get back into your account if you lose your phone, password or recovery code."))
+                            .font(.hs(12)).foregroundStyle(HS.textSecondary)
+                        GoldButton(title: "Send code") { onOpen(e, true, false) }
+                        Button(tr("Use a different email")) { onOpen(nil, false, false) }.buttonStyle(.bordered)
                     } else if let e = s.email {
                         T("Verify your recovery email").font(.hs(14, .bold)).foregroundStyle(HS.text)
                         D(tr("We sent a 6-digit code to \(e). Enter it so we can help you get back into your account if you lose your phone, password or recovery code."))
@@ -233,4 +239,199 @@ struct RecoveryEmailRequest: Identifiable {
     var email: String?
     var autoSend: Bool
     var resumeCode: Bool
+}
+
+/// The required "Your email" step: in onboarding for everyone who goes on without creating an account, and once,
+/// full screen, for people who used HolySteps before it asked for an email. The email can't be skipped; confirming
+/// it with the 6-digit code can wait ("I'll verify later"), so nothing else stands between anyone and the app.
+///
+/// Continue keeps the email on this phone (sealed, never sent anywhere else), makes sure there's a recovery code and
+/// an encrypted backup (the same as "Turn on backup"), then enrolls the email for recovery and asks for the code.
+struct RecoveryEmailStep: View {
+    var title = "Your email"
+    var subtitle = "Add an email you'll keep, so you can always get back into HolySteps."
+    var onDone: () -> Void
+
+    /// UI tests run with no server: keep the email and go on without network calls (and without sending email).
+    static var offline: Bool { ProcessInfo.processInfo.arguments.contains("-uiTestReset") }
+
+    private enum Stage { case email, code, done }
+    @State private var stage = Stage.email
+    @State private var email = ""
+    @State private var pin = ""
+    @State private var busy = false
+    @State private var error = ""
+    @State private var info = ""
+    /// The email is saved but the code couldn't be sent: offer Try again, or go on and send it later.
+    @State private var sendFailed = false
+    @State private var cooldown = 0
+    @State private var doneNote = ""
+    @FocusState private var focused: Bool
+
+    private var valid: Bool { Recovery.validEmail(email) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(spacing: 12) {
+                    switch stage {
+                    case .email: emailStage
+                    case .code: codeStage
+                    case .done: doneStage
+                    }
+                    if !info.isEmpty { D(info).font(.hs(12)).foregroundStyle(HS.readable(0x56B892)).frame(maxWidth: .infinity, alignment: .leading) }
+                    if !error.isEmpty { D(error).font(.hs(12)).foregroundStyle(HS.readable(0xF43F5E)).frame(maxWidth: .infinity, alignment: .leading) }
+                    if busy { ProgressView().padding(.top, 4) }
+                }
+                .padding(.horizontal, 28).padding(.bottom, 16)
+            }
+            buttons.padding(.horizontal, 28).padding(.bottom, 24).padding(.top, 8)
+        }
+    }
+
+    private func header(_ t: String, _ sub: String) -> some View {
+        VStack(spacing: 10) {
+            T(t).font(.hs(26, .bold)).foregroundStyle(HS.text).multilineTextAlignment(.center).padding(.top, 24)
+            D(sub).font(.hs(15)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center).padding(.bottom, 12)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func fieldStyle<V: View>(_ v: V) -> some View {
+        v.font(.hs(17)).padding(14)
+            .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.overlay(0.12), lineWidth: 1))
+    }
+
+    @ViewBuilder private var emailStage: some View {
+        header(title, tr(subtitle))
+        fieldStyle(
+            TextField(tr("Email"), text: $email)
+                .keyboardType(.emailAddress).textContentType(.emailAddress)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                .submitLabel(.continue).focused($focused)
+                .onSubmit { if valid && !busy { submit() } }
+                .onChange(of: email) { _, v in
+                    let c = v.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                    if c != v { email = c }
+                    error = ""; sendFailed = false
+                }
+                .accessibilityIdentifier("recoveryEmailField")
+        )
+        if !email.isEmpty && !valid {
+            T("Enter a valid email address.").font(.hs(12)).foregroundStyle(HS.readable(0xF43F5E)).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        T(RecoveryText.emailNote).font(.hs(12)).foregroundStyle(HS.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var codeStage: some View {
+        header("Check your email", tr("Enter the 6-digit code we emailed to \(Recovery.cleanEmail(email))."))
+        fieldStyle(
+            TextField(tr("6-digit code"), text: $pin)
+                .keyboardType(.numberPad).textContentType(.oneTimeCode)
+                .font(.system(.title3, design: .monospaced)).multilineTextAlignment(.center)
+                .onChange(of: pin) { _, v in let c = Recovery.cleanPin(v); if c != v { pin = c }; error = "" }
+        )
+        T("The code works for 15 minutes. Check spam if it hasn't arrived.").font(.hs(11)).foregroundStyle(HS.textMuted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var doneStage: some View {
+        header("You're all set", doneNote.isEmpty ? tr("Email recovery is on. If you lose your phone, password or recovery code, enter this email on a new phone to get back in.") : doneNote)
+    }
+
+    @ViewBuilder private var buttons: some View {
+        VStack(spacing: 10) {
+            switch stage {
+            case .email:
+                if sendFailed {
+                    GoldButton(title: busy ? "Sending…" : "Try again") { submit() }.disabled(busy)
+                    Button(tr("I'll verify later")) { onDone() }.buttonStyle(.bordered).disabled(busy)
+                } else {
+                    GoldButton(title: busy ? "Saving…" : "Continue") { submit() }
+                        .disabled(!valid || busy).opacity(valid ? 1 : 0.45)
+                }
+            case .code:
+                GoldButton(title: busy ? "Checking…" : "Verify") { verify() }.disabled(busy || pin.count != 6).opacity(pin.count == 6 ? 1 : 0.45)
+                HStack {
+                    Button(cooldown > 0 ? tr("Resend code (\(cooldown)s)") : tr("Resend code")) { resend() }
+                        .buttonStyle(.bordered).disabled(busy || cooldown > 0)
+                    Button(tr("Use a different email")) { stage = .email; pin = ""; error = ""; info = ""; sendFailed = false }
+                        .buttonStyle(.bordered).disabled(busy)
+                }
+                Button(tr("I'll verify later")) { onDone() }.buttonStyle(.bordered).disabled(busy)
+            case .done:
+                GoldButton(title: "Continue") { onDone() }
+            }
+        }
+    }
+
+    private func submit() {
+        let e = Recovery.cleanEmail(email)
+        guard Recovery.validEmail(e) else { error = tr("Enter a valid email address."); return }
+        focused = false
+        Recovery.saveEmail(e)
+        if Self.offline { onDone(); return }
+        busy = true; error = ""; info = ""
+        Task {
+            defer { busy = false }
+            // The email protects the recovery code: make sure there is one, and a backup it opens.
+            guard await Backup.ensureOn() else {
+                // An earlier install's recovery code is waiting to restore with; a new one would replace it.
+                doneNote = tr("Your email is saved on this iPhone. Restore your backup in Profile > Backup & restore, then confirm the email there.")
+                stage = .done
+                return
+            }
+            if let err = await Recovery.enroll(e) {
+                error = tr(err); sendFailed = true
+            } else {
+                pin = ""; stage = .code; startCooldown()
+            }
+        }
+    }
+
+    private func resend() {
+        let e = Recovery.cleanEmail(email)
+        busy = true; error = ""; info = ""
+        Task {
+            defer { busy = false }
+            if let err = await Recovery.enroll(e) { error = tr(err) } else { info = tr("We sent a new code."); pin = "" }
+            startCooldown()
+        }
+    }
+
+    private func verify() {
+        let e = Recovery.cleanEmail(email), p = pin
+        guard p.count == 6 else { error = tr("Enter the 6-digit code from the email."); return }
+        busy = true; error = ""; info = ""
+        Task {
+            defer { busy = false }
+            if let err = await Recovery.verify(e, p) { error = tr(err) } else { doneNote = ""; stage = .done }
+        }
+    }
+
+    private func startCooldown() {
+        let running = cooldown > 0
+        cooldown = 30
+        guard !running else { return }
+        Task {
+            while cooldown > 0 {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                cooldown -= 1
+            }
+        }
+    }
+}
+
+/// Once, full screen, for people who used HolySteps before it asked for an email. Only the email is required.
+struct AddEmailGate: View {
+    var onDone: () -> Void
+    var body: some View {
+        ZStack {
+            HSBackground()
+            RecoveryEmailStep(title: "Add your email",
+                              subtitle: "HolySteps now asks everyone for an email, so we can help you get back in if you lose your phone, password or recovery code.",
+                              onDone: onDone)
+        }
+    }
 }

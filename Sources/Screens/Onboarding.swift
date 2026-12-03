@@ -125,12 +125,15 @@ struct OnboardingView: View {
     @State private var reminder = "MORNING"
     @State private var restoringBackup = false
     @State private var signingIn = false
+    /// This phone already has an email (a restored backup, or signed in to an account that has one): no email step.
+    @State private var emailKnown = Recovery.hasEmail
 
     private var isFemale: Bool { gender == "female" }
     private var postMenopause: Bool { isFemale && lifeStage == "POSTMENOPAUSE" }
     private var flow: [Step] {
         let cycleSteps: [Step] = [.periodStart, .cycleDetails, .cycleGoal]
         return Step.allCases.filter {
+            if $0 == .email && emailKnown { return false }
             if !isFemale { return !cycleSteps.contains($0) && $0 != .lifeStage }
             if postMenopause { return !cycleSteps.contains($0) }
             return true
@@ -259,6 +262,9 @@ struct OnboardingView: View {
                      subtitle: "A gentle daily reminder with your verse and streak. People with a reminder are far more likely to build the habit.", next: next) {
                 ForEach(Profile.reminders, id: \.0) { r in option(r.1, r.2, "", reminder == r.0) { reminder = r.0 } }
             }
+        case .email:
+            // Required for everyone who didn't create an account: the email is how we help them get back in.
+            RecoveryEmailStep(onDone: next)
         case .ready: ready
         }
     }
@@ -294,8 +300,8 @@ struct OnboardingView: View {
             GoldButton(title: "Get Started", action: next).padding(.horizontal, 28).padding(.top, 8)
             T("Takes about 1 minute").font(.hs(12)).foregroundStyle(HS.textSubtle).padding(.top, 8).padding(.bottom, 20)
         }
-        .sheet(isPresented: $restoringBackup) { OnboardingSheet { BackupView() } }
-        .sheet(isPresented: $signingIn) { OnboardingSheet { AccountScreen(startWithSignIn: true) } }
+        .sheet(isPresented: $restoringBackup, onDismiss: { emailKnown = Recovery.hasEmail }) { OnboardingSheet { BackupView() } }
+        .sheet(isPresented: $signingIn, onDismiss: { emailKnown = Recovery.hasEmail }) { OnboardingSheet { AccountScreen(startWithSignIn: true) } }
     }
 
     private var periodStart: some View {

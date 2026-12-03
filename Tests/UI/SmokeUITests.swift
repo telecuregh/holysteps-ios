@@ -19,7 +19,7 @@ final class SmokeUITests: XCTestCase {
 
     private func launch(_ args: [String]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = args + ["-uiTestReset", "-sermonAskedNotify", "YES", "-legalAcceptedVersion", "2026-11-26.1", "-hs_dayHome", "YES"] + (args.contains("-onboarded") ? [] : ["-onboarded", "YES"])
+        app.launchArguments = args + ["-uiTestReset", "-sermonAskedNotify", "YES", "-legalAcceptedVersion", "2026-11-26.1", "-hs_dayHome", "YES", "-recoveryEmailAsked", "YES"] + (args.contains("-onboarded") ? [] : ["-onboarded", "YES"])
         app.launch()
         return app
     }
@@ -62,8 +62,14 @@ final class SmokeUITests: XCTestCase {
         button(app, containing: "Lightly active").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "prayer life").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "No reminders").tap(); button(app, containing: "Continue").tap()
+        // "Your email" is required before the app opens (no network in UI tests: it's only kept on the phone).
+        let emailField = app.textFields["recoveryEmailField"]
+        XCTAssertTrue(emailField.waitForExistence(timeout: 5))
+        shot(app, "onb-03-email")
+        emailField.tap(); emailField.typeText("ama@example.com")
+        button(app, containing: "Continue").tap()
         let ready = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "your plan")).firstMatch.waitForExistence(timeout: 5)
-        shot(app, "onb-03-ready")
+        shot(app, "onb-04-ready")
         dump(app, ready)
         XCTAssertTrue(ready)
         button(app, containing: "Start My Journey").tap()
