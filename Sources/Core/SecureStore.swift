@@ -51,7 +51,8 @@ enum SecureStore {
     static let managedKeys: Set<String> = [
         "freedom.streak", "freedom.startDay", "freedom.note", "checkIns", "faithChat",
         "cycleSymptoms", "cycleFlow", "signsBBT", "signsMucus", "signsLH", "pregnancyDue",
-        "coachNote", "coachSleep", "coachStressors", "recoveryEmail"
+        "coachNote", "coachSleep", "coachStressors", "recoveryEmail", "signsSex", "freedom.vault", "npHelpers"
+        // npMoods and npPlan are sealed here too, but they never leave this phone (Backup.isDeviceKey).
     ]
 
     /// The plain JSON bytes behind a managed key, exactly as `set` sealed them — for `Backup.snapshot()` to embed
@@ -69,6 +70,8 @@ enum SecureStore {
     /// time that feature loads, the same as any other plaintext save from before this file existed.
     static func resealAfterRestore(_ key: String) {
         guard let plain = UserDefaults.standard.data(forKey: key),
+              // Already sealed with this phone's key (an older backup restored on the phone that made it): leave it.
+              Backup.open(Self.key, plain, context: "holysteps-local-v1:\(key)") == nil,
               let sealed = Backup.seal(Self.key, plain, context: "holysteps-local-v1:\(key)") else { return }
         UserDefaults.standard.set(sealed, forKey: key)
     }

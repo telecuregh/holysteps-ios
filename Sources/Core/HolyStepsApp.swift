@@ -48,7 +48,8 @@ struct HolyStepsApp: App {
                 .environmentObject(i18n)
                 .environmentObject(appearance)
                 .preferredColorScheme(appearance.mode.isLight ? .light : .dark)
-                .task { await AccountStore.shared.start(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store) }
+                // RestoreAftercare: once signed in, finish a restore from the last run (reminders) and retry a plan claim.
+                .task { await AccountStore.shared.start(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store); await RestoreAftercare.launch() }
                 .task { await Account.sync() }
                 .task { StoreKitManager.shared.start() }
                 .task { await updates.run() }

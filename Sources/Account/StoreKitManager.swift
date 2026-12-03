@@ -118,6 +118,16 @@ final class StoreKitManager: ObservableObject {
         return any ? nil : tr("No HolySteps purchases were found for this Apple ID.")
     }
 
+    /// After a backup restore moved this person onto another account id: sends every App Store subscription this
+    /// Apple ID already holds to the server again, so it links to the account now on this phone. Unlike restore() it
+    /// never calls AppStore.sync(), so it never asks for an Apple ID password. Quiet: nothing happens if there are none.
+    func resyncEntitlements() async {
+        for await result in Transaction.currentEntitlements {
+            guard case .verified(let t) = result, Self.allProductIds.contains(t.productID), Self.grantsAccess(t) else { continue }
+            _ = await verifyWithServer(result.jwsRepresentation)
+        }
+    }
+
     /// Apple's own subscription management sheet — the one place an Apple-bought subscription can actually be
     /// changed or cancelled; holysteps.org/manage only knows about purchases made there.
     func showManageSubscriptions() async {

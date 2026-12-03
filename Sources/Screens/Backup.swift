@@ -1,11 +1,16 @@
 import SwiftUI
 import CryptoKit
 import CommonCrypto
+import Security
 
 /// Android's encrypted backup (Backup.kt, Vault.kt), on the same server with the same keys: everything HolySteps keeps
 /// on this iPhone is sealed here with a key made from the person's recovery code (PBKDF2-SHA256, 120,000 rounds), and
-/// the server keeps only unreadable bytes. Without the code nobody, including us, can open it. Not included: things
-/// tied to this phone or account (sign-in, purchases, step counts from Apple Health) and skin journal photos.
+/// the server keeps only unreadable bytes. Without the code nobody, including us, can open it. Included: every setting
+/// and everything the person logged (all of UserDefaults but the keys in isDeviceKey), the baby log, sermon notes and
+/// walks (files), and partner and family pairing keys (Keychain). Not included: things tied to this phone or account
+/// (sign-in, plans and purchases, step counts from Apple Health, downloads), skin journal photos, sleep recordings,
+/// and postpartum check-ins, daily moods and safety plan, which were promised never to leave the phone. After a
+/// restore, RestoreAftercare brings back the person's plan, re-arms reminders and asks for a fresh start of the app.
 /// An iPhone backup restores on an iPhone; Android keeps its own format.
 enum Backup {
     static let api = "https://holysteps.org/holysteps/api"
@@ -54,12 +59,54 @@ enum Backup {
     }
 
     /// Settings that belong to this phone or this account, so they're neither saved nor restored.
+    /// Also never saved and never wiped by a restore: postpartum check-ins (ppChecks), daily moods (npMoods) and the
+    /// safety plan (npPlan) were promised to stay on this phone only (Postpartum.swift, NewParentCare.swift).
     static func isDeviceKey(_ k: String) -> Bool {
-        let exact: Set<String> = ["accountUid", "healthAsked", "lastBackupAt", "lastBackupError", "legalSyncedVersion", hereKey]
+        let exact: Set<String> = [
+            "accountUid", "lastBackupAt", "lastBackupError", "legalSyncedVersion", hereKey, RestoreAftercare.rearmKey,
+            // Promised never to leave this phone.
+            "ppChecks", "npMoods", "npPlan",
+            // The account's plan state (re-read from the server for the account now on this phone) and its caches.
+            "accountDocCache", "legacyTrackers", "freeAiQueriesLeft", "profileSyncAt", "profileSyncName",
+            // Apple Health: permission prompts and step histories it fills in again by itself.
+            "healthAsked", "tempHealthAsked", "appleHealthIntroSeen", "spiritHrvAsked", "wearableAskedSpo2",
+            "wearableOn", "wearableSync", "wyStepHistory", "seasonSteps",
+            // This phone's own state: a live location share, Screen Time picks, server-chosen defaults, prompts.
+            "safetySharing", "safetyShareUntil", "safetyShareStarted", "safetyDueAt", "safetySos",
+            "shieldSelection", "shieldUnlockAt", "shieldLockUntil", "shieldFailCount",
+            "voicePaceServer", "updateDismissedVersion"
+        ]
         // usernameAccount…: the account this phone is signed in to. A restore must not wipe it (a new phone signs in,
         // then restores the account's backup, which may have been saved before the account existed).
-        let prefixes = ["usernameAccount", "Apple", "NS", "AK", "com.apple", "WebKit", "INNext", "PK", "MSV", "plan", "purchase", "trial", "steps", "stepCache"]
+        let prefixes = ["usernameAccount", "Apple", "NS", "AK", "com.apple", "WebKit", "INNext", "PK", "MSV", "plan", "purchase", "trial",
+                        "steps", "stepCache", "featureUse."]
         return exact.contains(k) || prefixes.contains { k.hasPrefix($0) }
+    }
+
+    /// Files in Application Support that hold what the person logged. Skin journal photos and sleep recordings stay
+    /// out (they never leave the phone); Bible, voice, sermon audio and trainer downloads come back by downloading.
+    static let backedUpFiles = ["baby.json", "baby_share.json", "sermon-notes.json", "walks.json"]
+    /// Files the app itself keeps out of iCloud and computer backups: written back the same way.
+    private static let notInDeviceBackup: Set<String> = ["sermon-notes.json"]
+    private static var supportDir: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0] }
+
+    /// Keychain items that pair this person with a partner or family (AccountabilityPartner.swift "freedomPartner",
+    /// PartnerCoaching.swift "partnerPair.<doc>", BabyShare.swift "babyFamily.<fid>"). Sign-in, the recovery code, this
+    /// phone's local key, App Store and sermon audio keys are not in it.
+    static func isPairingItem(_ account: String) -> Bool {
+        account == "freedomPartner" || account.hasPrefix("partnerPair.") || account.hasPrefix("babyFamily.")
+    }
+    static func pairingItems() -> [String: String] {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.holysteps.app",
+                                kSecReturnAttributes as String: true, kSecMatchLimit as String: kSecMatchLimitAll]
+        var out: AnyObject?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let items = out as? [[String: Any]] else { return [:] }
+        var found: [String: String] = [:]
+        for item in items {
+            guard let a = item[kSecAttrAccount as String] as? String, isPairingItem(a), let v = Keychain.get(a) else { continue }
+            found[a] = v
+        }
+        return found
     }
 
     static func snapshot() throws -> Data {
@@ -72,7 +119,19 @@ enum Backup {
         }
         let mine = all.filter { !isDeviceKey($0.key) }
         let plist = try PropertyListSerialization.data(fromPropertyList: mine, format: .binary, options: 0)
-        let body: [String: Any] = ["v": 1, "platform": "ios", "createdAt": Int64(Date().timeIntervalSince1970 * 1000), "defaults": plist.base64EncodedString()]
+        var files: [String: String] = [:]
+        for name in backedUpFiles {
+            guard var d = try? Data(contentsOf: supportDir.appendingPathComponent(name)) else { continue }
+            // A family share's outbox is this phone's queue of changes still to send: the new phone starts its own.
+            if name == "baby_share.json", var o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] {
+                o["outbox"] = []
+                if let clean = try? JSONSerialization.data(withJSONObject: o) { d = clean }
+            }
+            files[name] = d.base64EncodedString()
+        }
+        // Extra fields are ignored by older versions of the app, so the format stays v1.
+        let body: [String: Any] = ["v": 1, "platform": "ios", "createdAt": Int64(Date().timeIntervalSince1970 * 1000), "defaults": plist.base64EncodedString(),
+                                   "files": files, "keychain": pairingItems()]
         return try JSONSerialization.data(withJSONObject: body)
     }
 
@@ -186,11 +245,28 @@ enum Backup {
         // Re-seal SecureStore's fields with THIS device's own key, so they're protected here too instead of
         // sitting as the plaintext this snapshot carried them as (see snapshot() above).
         for key in SecureStore.managedKeys { SecureStore.resealAfterRestore(key) }
+        // Files and pairing keys: only in backups from this version on. An older backup leaves this phone's as they are.
+        if let files = j["files"] as? [String: String] {
+            try? FileManager.default.createDirectory(at: supportDir, withIntermediateDirectories: true)
+            for name in backedUpFiles {
+                var url = supportDir.appendingPathComponent(name)
+                guard let b64 = files[name], let d = Data(base64Encoded: b64) else { try? FileManager.default.removeItem(at: url); continue }
+                try? d.write(to: url, options: [.atomic, .completeFileProtection])
+                if notInDeviceBackup.contains(name) { var v = URLResourceValues(); v.isExcludedFromBackup = true; try? url.setResourceValues(v) }
+            }
+        }
+        if let items = j["keychain"] as? [String: String] {
+            for (a, _) in pairingItems() where items[a] == nil { Keychain.set(nil, for: a) }
+            for (a, v) in items where isPairingItem(a) { Keychain.set(v, for: a) }
+        }
         code = c
         // This phone's recovery email protected the old code: keep it protecting the code now in use.
         if let old = oldCode, old != c, rec.on, let e = rec.email, Recovery.state.email == nil || Recovery.state.email == e {
             Recovery.carryOver(email: e, old: old, new: c)
         }
+        // Bring the person's plan back to the account now on this phone, re-arm reminders, refresh widgets, and ask
+        // for a fresh start so every screen reads the restored data.
+        await RestoreAftercare.didRestore(lookup: k.lookup, auth: k.secret)
         return nil
     }
 }
@@ -202,7 +278,7 @@ struct BackupView: View {
     @State private var input = ""
     @State private var message = ""
     @State private var confirmOff = false
-    @State private var restored = false
+    @ObservedObject private var planClaim = PlanClaim.shared
     @State private var recState = Recovery.state
     @State private var confirmRecOff = false
     @State private var emailSheet: RecoveryEmailRequest?
@@ -215,9 +291,11 @@ struct BackupView: View {
             HSBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    T("🔐 Encrypted backup").font(.hs(24)).foregroundStyle(HS.text)
-                    T("Your prayers, journal, cycle dates, highlights and settings, sealed on this iPhone with a recovery code only you hold. Our server keeps unreadable bytes; without the code nobody, including us, can open them. Skin journal photos and your sign-in aren't included.")
+                    T("Encrypted backup").font(.hs(24)).foregroundStyle(HS.text)
+                    T("Everything you keep in HolySteps and all your settings, sealed on this iPhone with a recovery code only you hold. Our server keeps unreadable bytes; without the code nobody, including us, can open them. When you restore, your plan comes back too.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
+                    if planClaim.needsRetry { planClaimCard }
+                    keptCard
                     if recState.on {
                         T(RecoveryText.sealedCopy).font(.hs(12)).foregroundStyle(HS.textMuted)
                     }
@@ -278,7 +356,6 @@ struct BackupView: View {
             Button(tr("Turn off and delete it"), role: .destructive) { run { await Backup.turnOff(); code = nil; recState = Recovery.state; message = tr("Backup is off, and the copy on our server was deleted.") } }
             Button(tr("Cancel"), role: .cancel) {}
         } message: { T("The backup on our server is deleted, and your recovery code stops working.") }
-        .alert(tr("Restored"), isPresented: $restored) { Button(tr("OK")) {} } message: { T("Close HolySteps and open it again to see everything.") }
         .alert(tr("Turn off email recovery?"), isPresented: $confirmRecOff) {
             Button(tr("Turn off"), role: .destructive) { let e = recState.email ?? ""; run { if let err = await Recovery.disable(e) { message = tr(err) } else { recState = Recovery.state; message = tr("Email recovery is off.") } } }
             Button(tr("Keep it on"), role: .cancel) {}
@@ -301,7 +378,33 @@ struct BackupView: View {
     }
 
     private func afterRestore() {
-        code = Backup.code; previousCode = nil; recState = Recovery.state; message = ""; restored = true
+        // RestoreAftercare shows the "close and open HolySteps again" screen over everything.
+        code = Backup.code; previousCode = nil; recState = Recovery.state; message = ""
+    }
+
+    private var planClaimCard: some View {
+        GlassCard(glow: HS.readable(0xF59E0B)) {
+            VStack(alignment: .leading, spacing: 8) {
+                T("Couldn't bring back your plan yet. Try again.").font(.hs(14, .bold)).foregroundStyle(HS.text)
+                T("Your data is restored. HolySteps also tries again by itself when you open the app or come back online.")
+                    .font(.hs(12)).foregroundStyle(HS.textSecondary)
+                GoldButton(title: planClaim.working ? "Trying…" : "Try again") { Task { await planClaim.retry() } }
+                    .disabled(planClaim.working)
+            }
+        }
+    }
+
+    private var keptCard: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 6) {
+                T("What's kept").font(.hs(14, .bold)).foregroundStyle(HS.text)
+                T("Your settings (theme, language, reminders, voice and pace, home shortcuts, Cycle lock), prayer list, prayer garden, journals, Bible notes, highlights and bookmarks, devotional and plan progress, streaks and points, sermon notes and reflections, routines, cycle logs, symptoms, temperature, fertility signs, headaches, blood pressure, pregnancy, loss and baby logs, men's and women's care, walks, and your partner and family pairings. Your plan comes back to this account when you restore.")
+                    .font(.hs(12)).foregroundStyle(HS.textSecondary)
+                T("What's not kept").font(.hs(14, .bold)).foregroundStyle(HS.text).padding(.top, 4)
+                T("Your sign-in and purchases (they stay with your account and Apple ID), Apple Health data and step counts, downloaded Bible, voice and sermon audio (download them again), skin journal photos, sleep recordings, and your postpartum check-ins, daily moods and safety plan, which never leave this phone.")
+                    .font(.hs(12)).foregroundStyle(HS.textSecondary)
+            }
+        }
     }
 
     @ViewBuilder private var recoveryCard: some View {
