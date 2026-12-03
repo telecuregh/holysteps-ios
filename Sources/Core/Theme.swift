@@ -37,7 +37,7 @@ final class Appearance: ObservableObject {
         // "light" and "pearl" are retired raw values from before this install's update; Android's own migration
         // folds both into Canvas Light, so a returning user keeps a light look instead of waking up to Dark.
         let stored = UserDefaults.standard.string(forKey: Self.key) ?? ""
-        let resolved = ThemeMode(rawValue: stored) ?? (stored == "light" || stored == "pearl" ? .canvasLight : .dark)
+        let resolved = ThemeMode(rawValue: stored) ?? (stored == "light" || stored == "pearl" ? .canvasLight : .canvasDark)
         mode = resolved
         UserDefaults.standard.set(resolved.rawValue, forKey: Self.key)
         HS.mode = mode
@@ -45,7 +45,7 @@ final class Appearance: ObservableObject {
 }
 
 enum HS {
-    static var mode: ThemeMode = .dark
+    static var mode: ThemeMode = .canvasDark
     static var isLight: Bool { mode.isLight }
     static var isCanvas: Bool { mode == .canvasDark || mode == .canvasLight }
     /// Sea: the slate page with interlaced rings, slate glass cards and champagne metal in place of gold.
