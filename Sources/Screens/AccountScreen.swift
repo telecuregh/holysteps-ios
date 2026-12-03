@@ -6,7 +6,9 @@ import SwiftUI
 /// forgot password, and the signed-in state with change-password and sign-out.
 struct AccountScreen: View {
     private enum Mode: Equatable { case intro, create, signIn, forgot }
-    @State private var mode = Mode.intro
+    @State private var mode: Mode
+    /// [startWithSignIn]: opened from onboarding's "Have an account? Sign in".
+    init(startWithSignIn: Bool = false) { _mode = State(initialValue: startWithSignIn ? .signIn : .intro) }
     @State private var busy = false
     @State private var message = ""
     @State private var isError = false
@@ -15,6 +17,8 @@ struct AccountScreen: View {
     @State private var cUsername = ""
     @State private var cPassword = ""
     @State private var cConfirm = ""
+    @State private var cEmail = ""
+    @State private var cAgreed = false
     @State private var showNewCode = false
     @State private var newCodeValue = ""
 
@@ -40,6 +44,12 @@ struct AccountScreen: View {
     @State private var resealPassword = ""
     @State private var showReseal = false
 
+    // Recovery email (after sign-up, and the reminder until it's confirmed)
+    @State private var emailSheet: RecoveryEmailRequest?
+    @State private var lostCode = false
+    @State private var lostCodeForSignIn = false
+    @State private var recoveryRefresh = 0
+
     var body: some View {
         ZStack {
             HSBackground()
@@ -59,6 +69,18 @@ struct AccountScreen: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showNewCode) { newCodeSheet }
+        .sheet(item: $emailSheet, onDismiss: { recoveryRefresh += 1 }) { r in
+            RecoveryEmailSheet(startEmail: r.email, autoSend: r.autoSend, resumeCode: r.resumeCode) { emailSheet = nil }
+        }
+        .sheet(isPresented: $lostCode, onDismiss: { recoveryRefresh += 1 }) {
+            RecoveryRestoreSheet(actionTitle: "Get my recovery code", onRecovered: { code, email in
+                let grouped = Backup.grouped(code)
+                if lostCodeForSignIn { recoveryInput = grouped } else { fCode = grouped }
+                Recovery.markRestored(email: email, code: code)
+                message = tr("Got your recovery code. It's filled in below."); isError = false
+                return nil
+            }, onClose: { lostCode = false })
+        }
         .alert(tr("No backup for this account yet"), isPresented: Binding(get: { offerAdopt != nil }, set: { if !$0 { offerAdopt = nil } })) {
             Button(tr("Use this phone's data")) { let c = offerAdopt ?? ""; offerAdopt = nil; run { _ = await Account.adoptThisPhone(code: c); message = tr("This phone is now the account's backup."); isError = false } }
             Button(tr("Not now"), role: .cancel) { offerAdopt = nil }
@@ -78,7 +100,7 @@ struct AccountScreen: View {
 
     @ViewBuilder private var notSignedIn: some View {
         let status = Account.status
-        T("A username and password you make up yourself — no email, no phone number. They bring your subscription and your encrypted backup to any iPhone, while HolySteps still can't read either one.")
+        T("A username and password you make up yourself, plus an email only for getting back in. They bring your subscription and your encrypted backup to any iPhone. Your password never leaves your phone.")
             .font(.hs(13)).foregroundStyle(HS.textSecondary)
         if status.sessionEnded {
             GlassCard {
@@ -107,21 +129,40 @@ struct AccountScreen: View {
             VStack(alignment: .leading, spacing: 10) {
                 T("Create an account").font(.hs(14, .bold)).foregroundStyle(HS.text)
                 field("Username", text: $cUsername, autocap: false)
+                    .textContentType(.username)
                 if let p = cUsername.isEmpty ? nil : AccountRules.usernameProblem(cUsername) { D(tr(p)).font(.hs(11)).foregroundStyle(HS.readable(0xF43F5E)) }
-                SecureField(tr("Password"), text: $cPassword).textFieldStyle()
+                TextField(tr("Email"), text: $cEmail)
+                    .keyboardType(.emailAddress).textContentType(.emailAddress)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .textFieldStyle()
+                if !cEmail.isEmpty && !Recovery.validEmail(cEmail) { T("Enter a valid email address.").font(.hs(11)).foregroundStyle(HS.readable(0xF43F5E)) }
+                T(RecoveryText.emailNote).font(.hs(11)).foregroundStyle(HS.textSecondary)
+                SecureField(tr("Password"), text: $cPassword).textContentType(.newPassword).textFieldStyle()
                 StrengthBar(score: AccountRules.strength(cPassword))
-                SecureField(tr("Confirm password"), text: $cConfirm).textFieldStyle()
+                SecureField(tr("Confirm password"), text: $cConfirm).textContentType(.newPassword).textFieldStyle()
                 if !cConfirm.isEmpty && cConfirm != cPassword { T("Passwords don't match.").font(.hs(11)).foregroundStyle(HS.readable(0xF43F5E)) }
-                GoldButton(title: busy ? "Creating…" : "Create account") { submitCreate() }.disabled(busy)
+                T("Choose a password you'll remember. We can't see it or send it to you. If you forget it, your recovery code lets you set a new one.")
+                    .font(.hs(12)).foregroundStyle(HS.textSecondary)
+                Toggle(isOn: $cAgreed) {
+                    T("I understand that if I lose both my password and my recovery code, nobody can bring my data back, not even HolySteps.")
+                        .font(.hs(12)).foregroundStyle(HS.textSecondary)
+                }.toggleStyle(.switch).tint(HS.gold)
+                GoldButton(title: busy ? "Creating your account…" : "Create account") { submitCreate() }.disabled(busy)
+                T(RecoveryText.sealedCopy).font(.hs(11)).foregroundStyle(HS.textMuted)
             }
         }
     }
 
     private func submitCreate() {
         let username = AccountRules.normalizeUsername(cUsername)
+        if username.isEmpty { message = tr("Choose a username."); isError = true; return }
         if let p = AccountRules.usernameProblem(username) { message = tr(p); isError = true; return }
+        if Recovery.cleanEmail(cEmail).isEmpty { message = tr("Enter your email."); isError = true; return }
+        if !Recovery.validEmail(cEmail) { message = tr("Enter a valid email address."); isError = true; return }
+        if cPassword.isEmpty { message = tr("Choose a password."); isError = true; return }
         if let p = AccountRules.passwordProblem(cPassword, username) { message = tr(p); isError = true; return }
-        guard cPassword == cConfirm else { message = tr("Passwords don't match."); isError = true; return }
+        guard cPassword == cConfirm else { message = tr("Type the same password again to confirm it."); isError = true; return }
+        guard cAgreed else { message = tr("Tick the box to confirm you understand how recovery works."); isError = true; return }
         message = ""
         if Backup.code == nil {
             newCodeValue = Backup.newCode()
@@ -136,7 +177,12 @@ struct AccountScreen: View {
             message = tr(e); isError = true
         } else {
             message = tr("Account created. Your subscription and backup will follow you to any iPhone you sign in on.")
-            isError = false; mode = .intro; cPassword = ""; cConfirm = ""
+            isError = false; mode = .intro; cPassword = ""; cConfirm = ""; cAgreed = false
+            // The recovery code exists now: confirm the sign-up email right away (sign-up never waits on it).
+            let email = Recovery.cleanEmail(cEmail)
+            if Backup.code != nil, Recovery.validEmail(email) {
+                emailSheet = RecoveryEmailRequest(email: email, autoSend: true, resumeCode: false)
+            }
         }
     }
 
@@ -165,6 +211,7 @@ struct AccountScreen: View {
                 if needsCode {
                     T("This account's saved key is from before — finish with your recovery code to pick it back up.").font(.hs(13)).foregroundStyle(HS.textSecondary)
                     field("Recovery code (XXXX-XXXX-XXXX-XXXX-XXXX-XXXX)", text: $recoveryInput, autocap: true)
+                        .font(.system(.body, design: .monospaced))
                     GoldButton(title: busy ? "Signing in…" : "Finish signing in") {
                         let u = siUsername, p = siPassword, c = recoveryInput
                         run {
@@ -172,17 +219,22 @@ struct AccountScreen: View {
                             handle(outcome)
                         }
                     }.disabled(busy)
+                    Button(tr("I lost my recovery code too")) { lostCodeForSignIn = true; lostCode = true }.buttonStyle(.bordered)
                 } else {
                     T("Sign in").font(.hs(14, .bold)).foregroundStyle(HS.text)
                     field("Username", text: $siUsername, autocap: false)
-                    SecureField(tr("Password"), text: $siPassword).textFieldStyle()
+                        .textContentType(.username)
+                    SecureField(tr("Password"), text: $siPassword).textContentType(.password).textFieldStyle()
                     GoldButton(title: busy ? "Signing in…" : "Sign in") {
                         let u = siUsername, p = siPassword
+                        guard !AccountRules.normalizeUsername(u).isEmpty, !p.isEmpty else { message = tr("Enter your username and password."); isError = true; return }
                         run {
                             let outcome = await Account.signIn(usernameInput: u, password: p)
                             handle(outcome)
                         }
                     }.disabled(busy)
+                    // Reinstalled or on a new phone, still holding the recovery code but not the password.
+                    Button(tr("Forgot your password?")) { fUsername = siUsername; mode = .forgot; message = "" }.buttonStyle(.bordered)
                 }
             }
         }
@@ -193,7 +245,10 @@ struct AccountScreen: View {
         case .ready:
             message = tr("Signed in."); isError = false; mode = .intro; siPassword = ""; needsCode = false; recoveryInput = ""
         case .restored(let err):
-            if let err { message = tr(err); isError = true } else { message = tr("Signed in, and your backup is restored. Close and reopen HolySteps to see everything."); isError = false }
+            if let err, err.hasPrefix("That backup was made on an Android phone") {
+                // Signed in fine; only the backup's format differs. Not a sign-in failure.
+                message = tr("Signed in.") + " " + tr(err); isError = false
+            } else if let err { message = tr("Signed in, but your backup couldn't be restored: ") + tr(err); isError = true } else { message = tr("Signed in, and your backup is restored. Close and reopen HolySteps to see everything."); isError = false }
             mode = .intro; siPassword = ""; needsCode = false; recoveryInput = ""
         case .noBackupYet(let code):
             message = tr("Signed in."); isError = false; mode = .intro; siPassword = ""; needsCode = false; recoveryInput = ""
@@ -208,26 +263,40 @@ struct AccountScreen: View {
     @ViewBuilder private var forgotForm: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
-                T("Forgot your password").font(.hs(14, .bold)).foregroundStyle(HS.text)
-                T("Your recovery code sets a new password. It's the same code that opens your encrypted backup.").font(.hs(12)).foregroundStyle(HS.textSecondary)
+                T("Set a new password").font(.hs(14, .bold)).foregroundStyle(HS.text)
+                T("Your recovery code is the 24-character code you saved when you turned on backup. It proves the account is yours without us ever seeing your data.").font(.hs(12)).foregroundStyle(HS.textSecondary)
                 field("Username", text: $fUsername, autocap: false)
+                    .textContentType(.username)
                 field("Recovery code (XXXX-XXXX-XXXX-XXXX-XXXX-XXXX)", text: $fCode, autocap: true)
-                SecureField(tr("New password"), text: $fPassword).textFieldStyle()
+                    .font(.system(.body, design: .monospaced))
+                SecureField(tr("New password"), text: $fPassword).textContentType(.newPassword).textFieldStyle()
                 StrengthBar(score: AccountRules.strength(fPassword))
-                SecureField(tr("Confirm new password"), text: $fConfirm).textFieldStyle()
-                GoldButton(title: busy ? "Resetting…" : "Reset password") {
-                    guard fPassword == fConfirm else { message = tr("Passwords don't match."); isError = true; return }
+                SecureField(tr("Type it again"), text: $fConfirm).textContentType(.newPassword).textFieldStyle()
+                GoldButton(title: busy ? "Setting your new password…" : "Set new password and sign in") {
+                    if AccountRules.normalizeUsername(fUsername).isEmpty || fCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || fPassword.isEmpty {
+                        message = tr("Fill in your username, recovery code and new password."); isError = true; return
+                    }
+                    if let p = AccountRules.passwordProblem(fPassword, fUsername) { message = tr(p); isError = true; return }
+                    guard fPassword == fConfirm else { message = tr("Type the same password again to confirm it."); isError = true; return }
                     let u = fUsername, c = fCode, p = fPassword
                     run {
                         let outcome = await Account.resetPassword(usernameInput: u, codeInput: c, newPassword: p)
                         switch outcome {
-                        case .ready, .restored: message = tr("Password reset. You're signed in."); isError = false; mode = .intro; fPassword = ""; fConfirm = ""; fCode = ""
+                        case .ready: message = tr("Password reset. You're signed in."); isError = false; mode = .intro; fPassword = ""; fConfirm = ""; fCode = ""
+                        case .restored(let err):
+                            if let err, !err.hasPrefix("That backup was made on an Android phone") { message = tr("Password reset. You're signed in, but your backup couldn't be restored: ") + tr(err); isError = true }
+                            else if let err { message = tr("Password reset. You're signed in.") + " " + tr(err); isError = false }
+                            else { message = tr("Password reset. You're signed in, and your backup is restored. Close and reopen HolySteps to see everything."); isError = false }
+                            mode = .intro; fPassword = ""; fConfirm = ""; fCode = ""
                         case .noBackupYet(let code): message = tr("Password reset. You're signed in."); isError = false; mode = .intro; fPassword = ""; fConfirm = ""; fCode = ""; offerAdopt = code
                         case .needsRecoveryCode: message = tr("Something went wrong. Try again."); isError = true
                         case .failed(let m): message = tr(m); isError = true
                         }
                     }
                 }.disabled(busy)
+                Button(tr("I lost my recovery code too")) { lostCodeForSignIn = false; lostCode = true }.buttonStyle(.bordered)
+                T("Your recovery email gets a one-time code, and we fill in your recovery code for you. If you never added a recovery email, sign in on a phone that's still signed in and open Backup & restore to see your code.")
+                    .font(.hs(11)).foregroundStyle(HS.textMuted)
             }
         }
     }
@@ -245,6 +314,9 @@ struct AccountScreen: View {
                     Button(tr("Finish syncing your backup key")) { showReseal = true }.buttonStyle(.bordered)
                 }
             }
+        }
+        RecoveryReminderCard(refresh: recoveryRefresh) { email, autoSend, resume in
+            emailSheet = RecoveryEmailRequest(email: email, autoSend: autoSend, resumeCode: resume)
         }
         if changingPassword {
             GlassCard {

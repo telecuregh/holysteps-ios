@@ -123,6 +123,8 @@ struct OnboardingView: View {
     @State private var stepGoal = 8000
     @State private var goals: [String] = []
     @State private var reminder = "MORNING"
+    @State private var restoringBackup = false
+    @State private var signingIn = false
 
     private var isFemale: Bool { gender == "female" }
     private var postMenopause: Bool { isFemale && lifeStage == "POSTMENOPAUSE" }
@@ -280,12 +282,20 @@ struct OnboardingView: View {
                             .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
                             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.gold.opacity(0.22), lineWidth: 1))
                     }
+                    // A new phone (or a reinstall): bring an encrypted backup back instead of starting over.
+                    Button { restoringBackup = true } label: { T("New phone? Restore your backup").font(.hs(14)).foregroundStyle(HS.gold) }
+                        .padding(.top, 12)
+                    // Have a HolySteps account: sign in and bring everything back (optional; the app works fully without one).
+                    Button { signingIn = true } label: { T("Have an account? Sign in").font(.hs(14)).foregroundStyle(HS.gold) }
+                        .padding(.bottom, 8)
                 }
                 .padding(.horizontal, 28)
             }
             GoldButton(title: "Get Started", action: next).padding(.horizontal, 28).padding(.top, 8)
             T("Takes about 1 minute").font(.hs(12)).foregroundStyle(HS.textSubtle).padding(.top, 8).padding(.bottom, 20)
         }
+        .sheet(isPresented: $restoringBackup) { OnboardingSheet { BackupView() } }
+        .sheet(isPresented: $signingIn) { OnboardingSheet { AccountScreen(startWithSignIn: true) } }
     }
 
     private var periodStart: some View {
@@ -534,6 +544,23 @@ private struct Scaffold<Content: View>: View {
             }
             GoldButton(title: button, action: next).disabled(!enabled).opacity(enabled ? 1 : 0.45)
                 .padding(.horizontal, 28).padding(.bottom, 24)
+        }
+    }
+}
+
+/// Backup or Account opened from the welcome page, with a way back.
+private struct OnboardingSheet<Content: View>: View {
+    @Environment(\.dismiss) private var dismiss
+    @ViewBuilder let content: () -> Content
+    var body: some View {
+        NavigationStack {
+            content()
+                .safeAreaInset(edge: .top) {
+                    HStack {
+                        Spacer()
+                        Button(tr("Close")) { dismiss() }.buttonStyle(.bordered).padding(.horizontal, 20).padding(.top, 8)
+                    }
+                }
         }
     }
 }

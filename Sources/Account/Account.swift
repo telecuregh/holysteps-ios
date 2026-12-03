@@ -367,7 +367,8 @@ final class AccountStore: ObservableObject {
         return r
     }
 
-    private func signUp() async {
+    /// Also used by UsernameAccount.swift to start a fresh anonymous identity before creating an account.
+    func signUp() async {
         guard let url = endpoint("https://identitytoolkit.googleapis.com/v1/accounts:signUp") else { return }
         guard let (data, resp) = try? await session.data(for: request(url, json: ["returnSecureToken": true])),
               (resp as? HTTPURLResponse)?.statusCode == 200,
@@ -409,7 +410,21 @@ final class AccountStore: ObservableObject {
               let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         if (resp as? HTTPURLResponse)?.statusCode != 200 {
             // The account was removed (for example a deletion request): start a fresh one.
-            if (resp as? HTTPURLResponse)?.statusCode == 400 { Keychain.set(nil, for: "refreshToken"); await signUp(); return idToken }
+            if (resp as? HTTPURLResponse)?.statusCode == 400 {
+                Keychain.set(nil, for: "refreshToken")
+                // A username account on this phone whose session was ended (its password was reset on another
+                // phone, which signs every other phone out): keep the account's name here and say so, rather than
+                // quietly carrying on as a new nobody. The phone still gets an identity of its own so everything
+                // else keeps working; Account shows "Signed out" with Sign in again (Account.status.sessionEnded).
+                if let name = UserDefaults.standard.string(forKey: "usernameAccountName"),
+                   UserDefaults.standard.string(forKey: "usernameAccountUid") == uid {
+                    idToken = nil
+                    await signUp()
+                    status = tr("You were signed out of @\(name) on this phone, maybe because its password was changed. Sign in again in Profile → Account.")
+                    return idToken
+                }
+                await signUp(); return idToken
+            }
             return nil
         }
         if let id = j["id_token"] as? String { setToken(id, expiresIn: j["expires_in"] as? String) }

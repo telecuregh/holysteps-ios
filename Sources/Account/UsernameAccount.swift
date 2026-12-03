@@ -178,6 +178,7 @@ enum Account {
         let username = AccountRules.normalizeUsername(usernameInput)
         if let p = AccountRules.usernameProblem(username) { return p }
         if let p = AccountRules.passwordProblem(password, username) { return p }
+        if Account.status.signedIn { return "This phone is already signed in to an account." }
         // Backup first: the account is how a new phone finds it.
         let code: String
         if let existing = Backup.code {
@@ -189,7 +190,16 @@ enum Account {
             code = c
         }
         let d = await Task.detached(priority: .userInitiated) { AccountRules.derive(username: username, password: password) }.value
-        guard let idToken = await AccountStore.shared.token() else { return offline }
+        guard var idToken = await AccountStore.shared.serverToken() else { return offline }
+        // accounts:update renames whatever identity the token belongs to. After "Sign out" this phone still holds the
+        // old account's identity (signing out keeps it, see the type's note), so linking here would have renamed THAT
+        // account to the new username and changed its password: the old username could never sign in again.
+        // Start a fresh anonymous identity first, as Android requires an anonymous user before linking.
+        if !isAnonymous(idToken) {
+            await AccountStore.shared.signUp()
+            guard let fresh = await AccountStore.shared.token(), isAnonymous(fresh) else { return offline }
+            idToken = fresh
+        }
         guard let url = AccountStore.shared.endpoint("https://identitytoolkit.googleapis.com/v1/accounts:update") else {
             return "This build isn't connected to HolySteps accounts."
         }
@@ -199,7 +209,7 @@ enum Account {
         let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         guard status == 200, let newIdToken = obj?["idToken"] as? String, let refresh = obj?["refreshToken"] as? String, let localId = obj?["localId"] as? String else {
             let msg = (obj?["error"] as? [String: Any])?["message"] as? String ?? ""
-            return msg == "EMAIL_EXISTS" ? "That username is taken. Try another." : "Something went wrong. Try again."
+            return msg == "EMAIL_EXISTS" ? "That username is taken. Try another." : toolkitProblem(msg, status)
         }
         AccountStore.shared.adoptIdentity(uid: localId, idToken: newIdToken, refreshToken: refresh, expiresIn: obj?["expiresIn"] as? String)
         remember(username: username, uid: localId, code: code, wrapKey: d.wrapKey)
@@ -254,7 +264,10 @@ enum Account {
            let b64 = obj["wrapped"] as? String, let sealed = Data(base64Encoded: b64) {
             code = AccountRules.openCode(wrapKey: d.wrapKey, username: username, sealed: sealed)
         } else if status != 404 {
-            return .failed("Something went wrong. Try again.")
+            if status == 429 { return .failed("Too many tries from this network. Wait a few minutes and try again.") }
+            if status == 401 || status == 403 { return .failed("Your sign-in didn't go through: check your username and password, or your session expired. Sign in again.") }
+            let msg = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? String
+            return .failed(msg ?? "Signed in, but couldn't reach your saved key (\(status)). Try again in a moment.")
         }
         guard let code else { return .needsRecoveryCode }
         remember(username: username, uid: uid, code: code, wrapKey: d.wrapKey)
@@ -273,19 +286,33 @@ enum Account {
         if let p = AccountRules.passwordProblem(newPassword, username) { return .failed(p) }
         let d = await Task.detached(priority: .userInitiated) { AccountRules.derive(username: username, password: newPassword) }.value
         guard let url = URL(string: "\(Backup.api)/account/reset") else { return .failed("Something went wrong. Try again.") }
+        // The server only answers a signed-in app (any identity: on a fresh install, this phone's new anonymous one).
+        guard let tok = await AccountStore.shared.serverToken() else { return .failed(offline) }
         var r = URLRequest(url: url, timeoutInterval: 30); r.httpMethod = "POST"
         r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
         let body: [String: Any] = ["username": username, "reset": AccountRules.resetProof(code), "password": d.signInPassword]
         r.httpBody = try? JSONSerialization.data(withJSONObject: body)
         guard let (data, resp) = try? await URLSession.shared.data(for: r) else { return .failed(offline) }
         let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             let msg = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? String
-            return .failed(msg ?? "Something went wrong. Try again.")
+            if status == 429 { return .failed(msg ?? "Too many tries from this network. Wait a few minutes and try again.") }
+            if status == 401 { return .failed("Couldn't connect to HolySteps. Close the app, open it again and try once more.") }
+            return .failed(msg ?? "Something went wrong (\(status)). Try again.")
         }
         switch await signInWithToolkit(email: AccountRules.email(username), signInPassword: d.signInPassword) {
         case .failed(let m): return .failed(m)
-        case .success(let uid): return await afterSignedIn(username: username, uid: uid, d: d)
+        case .success(let uid):
+            // The key saved on the server was sealed with the OLD password, so it can't be opened now: we already
+            // hold the code (it just proved the account is ours), so re-seal it with the new password and restore
+            // with it, the same as Android. (afterSignedIn here would always end in "needs recovery code".)
+            remember(username: username, uid: uid, code: code, wrapKey: d.wrapKey)
+            await uploadPendingKey()
+            await AccountStore.shared.refreshAccount()
+            if Backup.code == code { return .ready }
+            let err = await Backup.restore(code)
+            return err == nil ? .restored(error: nil) : (err!.hasPrefix("No backup found") ? .noBackupYet(code: code) : .restored(error: err))
         }
     }
 
@@ -374,6 +401,26 @@ enum Account {
 
     private enum ToolkitResult { case success(uid: String); case failed(String) }
 
+    /// Firebase's error in words, instead of one "Something went wrong" for everything (which hid real problems).
+    private static func toolkitProblem(_ msg: String, _ status: Int) -> String {
+        if msg.hasPrefix("TOO_MANY_ATTEMPTS_TRY_LATER") { return "Too many tries. Wait a few minutes and try again." }
+        if msg == "USER_DISABLED" { return "This account has been turned off. Write to support@holysteps.org." }
+        if msg.hasPrefix("WEAK_PASSWORD") { return "Choose a longer password." }
+        if msg.hasPrefix("INVALID_ID_TOKEN") || msg.hasPrefix("TOKEN_EXPIRED") || msg == "CREDENTIAL_TOO_OLD_LOGIN_AGAIN" { return "Your sign-in expired. Try again." }
+        if status == 0 { return offline }
+        return msg.isEmpty ? "Something went wrong (\(status)). Try again in a moment." : "Something went wrong (\(msg)). Try again in a moment."
+    }
+
+    /// Whether an ID token belongs to an anonymous identity (no email claim), read from its payload.
+    private static func isAnonymous(_ idToken: String) -> Bool {
+        let parts = idToken.split(separator: ".")
+        guard parts.count >= 2 else { return true }
+        var b = String(parts[1]).replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        while b.count % 4 != 0 { b += "=" }
+        guard let d = Data(base64Encoded: b), let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] else { return true }
+        return ((j["email"] as? String) ?? "").isEmpty
+    }
+
     private static func signInWithToolkit(email: String, signInPassword: String) async -> ToolkitResult {
         guard let url = AccountStore.shared.endpoint("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword") else {
             return .failed("This build isn't connected to HolySteps accounts.")
@@ -385,9 +432,19 @@ enum Account {
         guard status == 200, let idToken = obj?["idToken"] as? String, let refresh = obj?["refreshToken"] as? String, let localId = obj?["localId"] as? String else {
             let msg = (obj?["error"] as? [String: Any])?["message"] as? String ?? ""
             if ["EMAIL_NOT_FOUND", "INVALID_PASSWORD", "INVALID_LOGIN_CREDENTIALS"].contains(msg) { return .failed(wrong) }
-            return .failed("Something went wrong. Try again in a moment.")
+            return .failed(toolkitProblem(msg, status))
         }
         AccountStore.shared.adoptIdentity(uid: localId, idToken: idToken, refreshToken: refresh, expiresIn: obj?["expiresIn"] as? String)
         return .success(uid: localId)
+    }
+}
+
+extension AccountStore {
+    /// An ID token for HolySteps' server, signing this phone in first when it has no identity yet (a fresh install
+    /// or a reinstall that hasn't reached the server since launch). The recovery and reset endpoints accept any identity.
+    func serverToken() async -> String? {
+        if let t = await token() { return t }
+        await start()
+        return await token()
     }
 }

@@ -1,69 +1,170 @@
 import Foundation
+import CryptoKit
 
-/// Opt-in email recovery, matching Android's Recovery.kt.
+/// Opt-in email recovery, matching Android's Recovery.kt and the server's /holysteps/api/recovery/* (vault.ts).
 ///
 /// Normally a backup opens only with the recovery code the person holds, and the server keeps unreadable bytes — we
-/// can't open it, and can't help if the code is lost. If someone would rather HolySteps be able to restore for them
-/// when they lose both their phone and their code, they enroll an email: the app sends the recovery code once, and the
-/// server seals it with its own key. That is the one path where the server can open a backup, entered only by choosing
-/// it. Email ownership is the proof — to enroll, and to restore on a new phone. People who never enroll stay
-/// fully zero-knowledge.
+/// can't open it, and can't help if the code is lost. If someone adds a recovery email, the app sends the recovery
+/// code once, and the server keeps a sealed copy of it that HolySteps uses only to help that person restore. Email
+/// ownership is the proof — to enroll, and to restore on a new phone. People who never add one stay fully
+/// zero-knowledge.
+///
+///   PUT  /recovery/enroll  { email, code: recovery code }  → emails a 6-digit code (15 minutes, 5 tries)
+///   POST /recovery/verify  { email, code: 6 digits }
+///   POST /recovery/disable { email, code: recovery code }  → { ok }
+///   POST /recovery/request { email }                        → always { ok } (no hint whether the email is enrolled)
+///   POST /recovery/redeem  { email, code: 6 digits }        → { recoveryCode }
+/// Every call needs a Firebase ID token (any identity, the anonymous one on a fresh install too).
 enum Recovery {
-    struct State { let email: String?; let verified: Bool; var on: Bool { email != nil && verified } }
+    /// [email] is the address this phone enrolled (confirmed or not). [verified]: the 6-digit code was entered.
+    /// [stale]: the recovery code changed after enrolling (backup turned off and on, or another backup restored),
+    /// so the copy HolySteps keeps no longer opens this phone's backup: the email needs confirming again.
+    struct State {
+        let email: String?
+        let verified: Bool
+        let stale: Bool
+        var on: Bool { email != nil && verified && !stale }
+        /// Started but not finished (or needs redoing): show the "verify your email" reminder.
+        var pending: Bool { email != nil && !on }
+    }
+
+    private static let emailKey = "recoveryEmail", verifiedKey = "recoveryVerified", fpKey = "recoveryCodeFp"
+
     static var state: State {
-        State(email: UserDefaults.standard.string(forKey: "recoveryEmail"), verified: UserDefaults.standard.bool(forKey: "recoveryVerified"))
-    }
-    private static func setLocal(_ email: String?, _ verified: Bool) {
         let d = UserDefaults.standard
-        if let email { d.set(email, forKey: "recoveryEmail"); d.set(verified, forKey: "recoveryVerified") }
-        else { d.removeObject(forKey: "recoveryEmail"); d.removeObject(forKey: "recoveryVerified") }
+        let email = d.string(forKey: emailKey)
+        let fp = d.string(forKey: fpKey)
+        // Enrollments from before the fingerprint was kept count as current.
+        let stale = email != nil && fp != nil && Backup.code.map(fingerprint) != fp
+        return State(email: email, verified: d.bool(forKey: verifiedKey), stale: stale)
     }
+
+    private static func setLocal(_ email: String?, verified: Bool, code: String?) {
+        let d = UserDefaults.standard
+        if let email {
+            d.set(email, forKey: emailKey); d.set(verified, forKey: verifiedKey)
+            if let code { d.set(fingerprint(code), forKey: fpKey) }
+        } else {
+            d.removeObject(forKey: emailKey); d.removeObject(forKey: verifiedKey); d.removeObject(forKey: fpKey)
+        }
+    }
+
+    private static func fingerprint(_ code: String) -> String {
+        SHA256.hash(data: Data("holysteps-recovery|\(Backup.normalize(code) ?? code)".utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    // MARK: Input
+
+    /// Trimmed and lowercased, the way the server keys it.
+    static func cleanEmail(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+
+    /// Basic shape check, the same rule as the server's.
+    static func validEmail(_ s: String) -> Bool {
+        let e = cleanEmail(s)
+        return e.count <= 254 && e.range(of: #"^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$"#, options: .regularExpression) != nil
+    }
+
+    /// Digits only, at most 6 (what people paste from an email often has spaces or a trailing dot).
+    static func cleanPin(_ s: String) -> String { String(s.filter(\.isNumber).prefix(6)) }
+
+    // MARK: Server
 
     private static func call(_ method: String, _ path: String, _ body: [String: String]) async -> (Int, [String: Any]) {
         guard let url = URL(string: "\(Backup.api)\(path)") else { return (0, [:]) }
+        guard let tok = await AccountStore.shared.serverToken() else {
+            return (0, ["error": "Couldn't connect — check your internet connection and try again."])
+        }
         var r = URLRequest(url: url, timeoutInterval: 30); r.httpMethod = method
         r.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        if let tok = await AccountStore.shared.token() { r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization") }
+        r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
         r.httpBody = try? JSONSerialization.data(withJSONObject: body)
         guard let (d, resp) = try? await URLSession.shared.data(for: r) else { return (0, [:]) }
         let obj = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] ?? [:]
         return ((resp as? HTTPURLResponse)?.statusCode ?? 0, obj)
     }
     private static func err(_ o: [String: Any], _ st: Int) -> String {
-        (o["error"] as? String) ?? (st == 0 ? "Couldn't reach HolySteps. Check your connection and try again." : "Something went wrong (\(st)). Try again.")
+        if let e = o["error"] as? String { return e }
+        if st == 0 { return "Couldn't reach HolySteps. Check your connection and try again." }
+        if st == 429 { return "Too many tries. Wait an hour and try again." }
+        return "Something went wrong. Try again in a moment."
     }
 
-    /// Enroll this phone's recovery code under the email; the server emails a 6-digit code. Returns an error, or nil on success.
-    static func enroll(_ email: String) async -> String? {
+    /// Enroll this phone's recovery code under the email; the server emails a 6-digit code. Also "Resend": enrolling
+    /// again sends a fresh code. Returns an error, or nil on success.
+    static func enroll(_ emailInput: String) async -> String? {
+        let email = cleanEmail(emailInput)
+        guard validEmail(email) else { return "Enter a valid email address." }
         guard let code = Backup.code else { return "Turn on backup first, so there's a code to protect." }
         let (st, o) = await call("PUT", "/recovery/enroll", ["email": email, "code": code])
-        if (200..<300).contains(st) { setLocal(email, false); return nil }
+        if (200..<300).contains(st) { setLocal(email, verified: false, code: code); return nil }
+        if st == 503 {
+            // The server saved the enrollment but couldn't send the email: keep it pending so the reminder can resend.
+            setLocal(email, verified: false, code: code)
+            return "We couldn't send the email right now. Try again later."
+        }
         return err(o, st)
     }
 
-    static func verify(_ email: String, _ code: String) async -> String? {
-        let (st, o) = await call("POST", "/recovery/verify", ["email": email, "code": code])
-        if (200..<300).contains(st) { setLocal(email, true); return nil }
+    static func verify(_ emailInput: String, _ pin: String) async -> String? {
+        let email = cleanEmail(emailInput), p = cleanPin(pin)
+        guard p.count == 6 else { return "Enter the 6-digit code from the email." }
+        let (st, o) = await call("POST", "/recovery/verify", ["email": email, "code": p])
+        if (200..<300).contains(st) { setLocal(email, verified: true, code: Backup.code); return nil }
+        if st == 404 { return "That code has expired. Send a new one." }   // "Start email recovery first": no enrollment on the server
         return err(o, st)
     }
 
-    static func disable(_ email: String) async -> String? {
-        guard let code = Backup.code else { return "No recovery code on this phone." }
+    /// Turn email recovery off. The server erases its copy of the code; only the code itself opens backups again.
+    static func disable(_ emailInput: String) async -> String? {
+        let email = cleanEmail(emailInput)
+        guard let code = Backup.code else { setLocal(nil, verified: false, code: nil); return nil }
         let (st, o) = await call("POST", "/recovery/disable", ["email": email, "code": code])
-        if (200..<300).contains(st), (o["ok"] as? Bool) == true { setLocal(nil, false); return nil }
-        return "Couldn't turn it off. Check the email and try again."
+        // { ok: false } also means there was nothing (or an older code) stored for this email: nothing left to erase.
+        if (200..<300).contains(st), o["ok"] is Bool { setLocal(nil, verified: false, code: nil); return nil }
+        return "Couldn't turn it off. Check your connection and try again."
     }
+
+    /// The recovery code changed (a restore, or the account's code adopted) while email recovery was on: move the
+    /// server's sealed copy to the new code (POST /recovery/rotate, proof is the old code). If it can't, the
+    /// reminder asks to confirm the email again (State.stale).
+    static func rotateLater(email: String, old: String, new: String) {
+        Task {
+            let (st, o) = await call("POST", "/recovery/rotate", ["email": cleanEmail(email), "code": old, "newCode": new])
+            if (200..<300).contains(st), (o["ok"] as? Bool) == true, Backup.code == new { setLocal(cleanEmail(email), verified: true, code: new) }
+        }
+    }
+
+    /// After a restore wiped this phone's settings: keep its enrollment (still tied to [old] until the server moves
+    /// the copy, so it reads as "confirm again" if that fails) and rotate it to [new].
+    static func carryOver(email: String, old: String, new: String) {
+        setLocal(cleanEmail(email), verified: true, code: old)
+        rotateLater(email: email, old: old, new: new)
+    }
+
+    /// Forget this phone's enrollment without asking the server (used when backup itself is turned off).
+    static func forgetLocal() { setLocal(nil, verified: false, code: nil) }
 
     /// New phone: ask the server to email a one-time code. Always succeeds (so outsiders can't learn which emails are enrolled).
-    static func requestCode(_ email: String) async -> String? {
+    static func requestCode(_ emailInput: String) async -> String? {
+        let email = cleanEmail(emailInput)
+        guard validEmail(email) else { return "Enter a valid email address." }
         let (st, o) = await call("POST", "/recovery/request", ["email": email])
         return (200..<300).contains(st) ? nil : err(o, st)
     }
 
-    /// New phone: redeem the emailed code. Returns the recovery code to restore with, or an error.
-    static func redeem(_ email: String, _ code: String) async -> (code: String?, error: String?) {
-        let (st, o) = await call("POST", "/recovery/redeem", ["email": email, "code": code])
-        if (200..<300).contains(st), let rc = o["recoveryCode"] as? String { return (rc, nil) }
+    /// New phone: redeem the emailed code. Returns the recovery code to restore with, or an error. Single use.
+    static func redeem(_ emailInput: String, _ pin: String) async -> (code: String?, error: String?) {
+        let email = cleanEmail(emailInput), p = cleanPin(pin)
+        guard p.count == 6 else { return (nil, "Enter the 6-digit code from the email.") }
+        let (st, o) = await call("POST", "/recovery/redeem", ["email": email, "code": p])
+        if (200..<300).contains(st), let rc = o["recoveryCode"] as? String {
+            guard let n = Backup.normalize(rc) else { return (nil, "That recovery code isn't one this iPhone can read.") }
+            return (n, nil)
+        }
+        if st == 404 { return (nil, "That email and code don't match. Codes work once, for 15 minutes — send a new one if it's older.") }
         return (nil, err(o, st))
     }
+
+    /// After a restore with a code that came back through [email]: this phone is enrolled with that same code.
+    static func markRestored(email: String, code: String) { setLocal(cleanEmail(email), verified: true, code: code) }
 }

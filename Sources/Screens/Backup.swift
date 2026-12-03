@@ -18,9 +18,9 @@ enum Backup {
         if bits > 0 { out.append(alphabet[(buf << (5 - bits)) & 31]) }
         return out
     }
-    /// Reads the code the way people type it: any case, spaces or dashes, O for 0 and I or L for 1.
+    /// Reads the code the way people type it: any case, spaces, dashes or other separators, O for 0 and I or L for 1.
     static func normalize(_ text: String) -> String? {
-        let clean = text.uppercased().filter { !$0.isWhitespace && $0 != "-" }.map { c -> Character in c == "O" ? "0" : (c == "I" || c == "L") ? "1" : c }
+        let clean = text.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }.map { c -> Character in c == "O" ? "0" : (c == "I" || c == "L") ? "1" : c }
         guard clean.count == (recoveryBytes * 8 + 4) / 5 else { return nil }
         var out: [UInt8] = [], buf = 0, bits = 0
         for c in clean {
@@ -55,8 +55,10 @@ enum Backup {
 
     /// Settings that belong to this phone or this account, so they're neither saved nor restored.
     static func isDeviceKey(_ k: String) -> Bool {
-        let exact: Set<String> = ["accountUid", "healthAsked", "lastBackupAt", "lastBackupError", "legalSyncedVersion"]
-        let prefixes = ["Apple", "NS", "AK", "com.apple", "WebKit", "INNext", "PK", "MSV", "plan", "purchase", "trial", "steps", "stepCache"]
+        let exact: Set<String> = ["accountUid", "healthAsked", "lastBackupAt", "lastBackupError", "legalSyncedVersion", hereKey]
+        // usernameAccount…: the account this phone is signed in to. A restore must not wipe it (a new phone signs in,
+        // then restores the account's backup, which may have been saved before the account existed).
+        let prefixes = ["usernameAccount", "Apple", "NS", "AK", "com.apple", "WebKit", "INNext", "PK", "MSV", "plan", "purchase", "trial", "steps", "stepCache"]
         return exact.contains(k) || prefixes.contains { k.hasPrefix($0) }
     }
 
@@ -83,7 +85,7 @@ enum Backup {
         guard let url = URL(string: "\(api)/backup/\(k.lookup)") else { throw Failure.message("Bad address.") }
         var r = URLRequest(url: url, timeoutInterval: 60); r.httpMethod = method
         r.setValue(k.secret, forHTTPHeaderField: "X-Backup-Auth")
-        if let tok = await AccountStore.shared.token() { r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization") }
+        if let tok = await AccountStore.shared.serverToken() { r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization") }
         if let body { r.httpBody = body; r.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type") }
         let (d, resp) = try await URLSession.shared.data(for: r)
         return ((resp as? HTTPURLResponse)?.statusCode ?? 0, d)
@@ -92,7 +94,33 @@ enum Backup {
         ((try? JSONSerialization.jsonObject(with: d)) as? [String: Any])?["error"] as? String ?? "The backup server didn't answer. Try again later."
     }
 
-    static var code: String? { get { Keychain.get("backupCode") } set { Keychain.set(newValue, for: "backupCode") } }
+    /// The recovery code (Keychain, this device only). iOS keeps Keychain items when an app is deleted, so after a
+    /// reinstall an old code would still be here while everything else is gone: the next daily backup would then
+    /// save the fresh, empty app over the person's real backup. A code counts only once this install has used it
+    /// (hereKey); one left by an earlier install is set aside and offered for restoring instead (previousInstallCode).
+    static var code: String? {
+        get {
+            guard let c = Keychain.get("backupCode") else { return nil }
+            let d = UserDefaults.standard
+            if d.bool(forKey: hereKey) { return c }
+            // Installs from before this check: they've backed up (or tried to) from this install.
+            if d.double(forKey: "lastBackupAt") > 0 || d.string(forKey: "lastBackupError") != nil { d.set(true, forKey: hereKey); return c }
+            Keychain.set(c, for: previousKey); Keychain.set(nil, for: "backupCode")
+            return nil
+        }
+        set {
+            let old = Keychain.get("backupCode"), rec = Recovery.state   // before the change
+            Keychain.set(newValue, for: "backupCode")
+            if let old, let new = newValue, old != new, rec.on, let e = rec.email { Recovery.rotateLater(email: e, old: old, new: new) }
+            if newValue != nil { UserDefaults.standard.set(true, forKey: hereKey); Keychain.set(nil, for: previousKey) }
+            else { UserDefaults.standard.removeObject(forKey: hereKey) }
+        }
+    }
+    static let hereKey = "backupCodeHere"
+    private static let previousKey = "backupCodePrevious"
+    /// A recovery code an earlier install of HolySteps left on this iPhone (see `code`), until it's used or dismissed.
+    static var previousInstallCode: String? { code == nil ? Keychain.get(previousKey) : nil }
+    static func forgetPreviousInstallCode() { Keychain.set(nil, for: previousKey) }
 
     @discardableResult
     static func backUpNow() async -> Bool {
@@ -117,6 +145,9 @@ enum Backup {
     }
 
     static func turnOff() async {
+        // The copy of the code kept for email recovery would open nothing now: ask the server to erase it too.
+        if let e = Recovery.state.email { _ = await Recovery.disable(e) }
+        Recovery.forgetLocal()
         if let c = code { _ = try? await request("DELETE", keys(c)) }
         code = nil; UserDefaults.standard.removeObject(forKey: "lastBackupAt")
     }
@@ -125,6 +156,7 @@ enum Backup {
     static func restore(_ input: String) async -> String? {
         guard let c = normalize(input) else { return "That recovery code isn't complete. It has 24 letters and numbers." }
         let k = keys(c)
+        let oldCode = code, rec = Recovery.state   // email recovery as it was before this restore
         guard let (st, d) = try? await request("GET", k) else { return "Couldn't reach the backup server. Check your connection." }
         if st == 404 { return "No backup found for that recovery code. Check it and try again." }
         guard (200..<300).contains(st) else { return serverError(d) }
@@ -144,6 +176,10 @@ enum Backup {
         // sitting as the plaintext this snapshot carried them as (see snapshot() above).
         for key in SecureStore.managedKeys { SecureStore.resealAfterRestore(key) }
         code = c
+        // This phone's recovery email protected the old code: keep it protecting the code now in use.
+        if let old = oldCode, old != c, rec.on, let e = rec.email, Recovery.state.email == nil || Recovery.state.email == e {
+            Recovery.carryOver(email: e, old: old, new: c)
+        }
         return nil
     }
 }
@@ -157,13 +193,11 @@ struct BackupView: View {
     @State private var confirmOff = false
     @State private var restored = false
     @State private var recState = Recovery.state
-    @State private var recEmail = ""
-    @State private var recPin = ""
-    @State private var enrollEmail = false
-    @State private var enrollCode = false
     @State private var confirmRecOff = false
+    @State private var emailSheet: RecoveryEmailRequest?
     @State private var emailRestore = false
-    @State private var emailRestoreCode = false
+    @State private var previousCode = Backup.previousInstallCode
+    @State private var emailRestored = false
 
     var body: some View {
         ZStack {
@@ -173,6 +207,9 @@ struct BackupView: View {
                     T("🔐 Encrypted backup").font(.hs(24)).foregroundStyle(HS.text)
                     T("Your prayers, journal, cycle dates, highlights and settings, sealed on this iPhone with a recovery code only you hold. Our server keeps unreadable bytes; without the code nobody, including us, can open them. Skin journal photos and your sign-in aren't included.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
+                    if recState.on {
+                        T(RecoveryText.sealedCopy).font(.hs(12)).foregroundStyle(HS.textMuted)
+                    }
                     if let c = code {
                         GlassCard {
                             VStack(alignment: .leading, spacing: 8) {
@@ -186,19 +223,36 @@ struct BackupView: View {
                                 if let e = UserDefaults.standard.string(forKey: "lastBackupError") { D(e).font(.hs(12)).foregroundStyle(HS.readable(0xF43F5E)) }
                                 HStack {
                                     GoldButton(title: busy ? "Backing up…" : "Back up now") { run { message = await Backup.backUpNow() ? tr("Backed up.") : (UserDefaults.standard.string(forKey: "lastBackupError") ?? "") } }
-                                    Button(tr("Turn off"), role: .destructive) { confirmOff = true }.buttonStyle(.bordered)
+                                        .disabled(busy)
+                                    Button(tr("Turn off"), role: .destructive) { confirmOff = true }.buttonStyle(.bordered).disabled(busy)
                                 }
                             }
                         }
                         recoveryCard
                     } else {
-                        GoldButton(title: "Turn on backup") {
-                            let c = Backup.newCode(); Backup.code = c; code = c
-                            run { message = await Backup.backUpNow() ? tr("Backed up. Write your recovery code down now.") : (UserDefaults.standard.string(forKey: "lastBackupError") ?? "") }
+                        if let p = previousCode {
+                            // iOS keeps Keychain items after an app is deleted: the code from before a reinstall.
+                            GlassCard(glow: HS.readable(0x56B892)) {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    T("Reinstalled HolySteps?").font(.hs(14, .bold)).foregroundStyle(HS.text)
+                                    T("The recovery code from your earlier install is still on this iPhone. Restore your backup with it, or dismiss it to start fresh.")
+                                        .font(.hs(12)).foregroundStyle(HS.textSecondary)
+                                    D(Backup.grouped(p)).font(.system(.body, design: .monospaced)).foregroundStyle(HS.text).textSelection(.enabled)
+                                    GoldButton(title: busy ? "Restoring…" : "Restore with this code") {
+                                        run { if let e = await Backup.restore(p) { message = tr(e) } else { afterRestore() } }
+                                    }.disabled(busy)
+                                    Button(tr("Dismiss")) { Backup.forgetPreviousInstallCode(); previousCode = nil }.buttonStyle(.bordered).disabled(busy)
+                                }
+                            }
                         }
+                        GoldButton(title: "Turn on backup") {
+                            let c = Backup.newCode(); Backup.code = c; code = c; previousCode = nil; recState = Recovery.state
+                            run { message = await Backup.backUpNow() ? tr("Backed up. Write your recovery code down now.") : (UserDefaults.standard.string(forKey: "lastBackupError") ?? "") }
+                        }.disabled(busy)
                     }
-                    Button(tr("Restore from a recovery code")) { restoring = true }.buttonStyle(.bordered)
-                    Button(tr("Forgot your code? Use email recovery")) { recEmail = ""; emailRestore = true }.buttonStyle(.bordered)
+                    Button(tr("Restore from a recovery code")) { restoring = true }.buttonStyle(.bordered).disabled(busy)
+                    Button(tr("Forgot your code? Use email recovery")) { emailRestore = true }.buttonStyle(.bordered).disabled(busy)
+                    if busy { ProgressView() }
                     if !message.isEmpty { D(message).font(.hs(13)).foregroundStyle(HS.textSecondary) }
                     T("HolySteps backs up once a day when you leave the app, if backup is on.").font(.hs(11)).foregroundStyle(HS.textMuted)
                 }.padding(20)
@@ -206,59 +260,55 @@ struct BackupView: View {
         }
         .alert(tr("Restore your backup?"), isPresented: $restoring) {
             TextField("XXXX-XXXX-XXXX-XXXX-XXXX-XXXX", text: $input).textInputAutocapitalization(.characters).autocorrectionDisabled()
-            Button(tr("Restore"), role: .destructive) { let i = input; input = ""; run { if let e = await Backup.restore(i) { message = tr(e) } else { code = Backup.code; restored = true } } }
+            Button(tr("Restore"), role: .destructive) { let i = input; input = ""; run { if let e = await Backup.restore(i) { message = tr(e) } else { afterRestore() } } }
             Button(tr("Cancel"), role: .cancel) { input = "" }
-        } message: { T("This replaces what HolySteps has on this iPhone with the backup.") }
+        } message: { T("Enter the 24-character recovery code you saved when you turned on backup. This replaces what HolySteps has on this iPhone with the backup.") }
         .alert(tr("Turn off backup?"), isPresented: $confirmOff) {
-            Button(tr("Turn off and delete it"), role: .destructive) { run { await Backup.turnOff(); code = nil; message = tr("Backup is off, and the copy on our server was deleted.") } }
+            Button(tr("Turn off and delete it"), role: .destructive) { run { await Backup.turnOff(); code = nil; recState = Recovery.state; message = tr("Backup is off, and the copy on our server was deleted.") } }
             Button(tr("Cancel"), role: .cancel) {}
         } message: { T("The backup on our server is deleted, and your recovery code stops working.") }
         .alert(tr("Restored"), isPresented: $restored) { Button(tr("OK")) {} } message: { T("Close HolySteps and open it again to see everything.") }
-        .alert(tr("Email recovery"), isPresented: $enrollEmail) {
-            TextField("Email", text: $recEmail).textInputAutocapitalization(.never).keyboardType(.emailAddress).autocorrectionDisabled()
-            Button(tr("Send code")) { let e = recEmail.trimmingCharacters(in: .whitespaces); run { if let err = await Recovery.enroll(e) { message = tr(err) } else { enrollCode = true } } }
-            Button(tr("Cancel"), role: .cancel) {}
-        } message: { T("Enter an email you'll keep. We'll send a code to confirm it's yours.") }
-        .alert(tr("Enter the code"), isPresented: $enrollCode) {
-            TextField("6-digit code", text: $recPin).keyboardType(.numberPad)
-            Button(tr("Confirm")) { let e = recEmail.trimmingCharacters(in: .whitespaces); let p = recPin; recPin = ""; run { if let err = await Recovery.verify(e, p) { message = tr(err) } else { recState = Recovery.state; message = tr("Email recovery is on.") } } }
-            Button(tr("Cancel"), role: .cancel) { recPin = "" }
-        } message: { T("Enter the 6-digit code we emailed you.") }
         .alert(tr("Turn off email recovery?"), isPresented: $confirmRecOff) {
-            Button(tr("Turn off"), role: .destructive) { let e = recEmail; run { if let err = await Recovery.disable(e) { message = tr(err) } else { recState = Recovery.state; message = tr("Email recovery is off.") } } }
-            Button(tr("Cancel"), role: .cancel) {}
+            Button(tr("Turn off"), role: .destructive) { let e = recState.email ?? ""; run { if let err = await Recovery.disable(e) { message = tr(err) } else { recState = Recovery.state; message = tr("Email recovery is off.") } } }
+            Button(tr("Keep it on"), role: .cancel) {}
         } message: { T("HolySteps deletes the copy it could open. Your backup still works with your recovery code — but if you lose that code, no one can restore it.") }
-        .alert(tr("Restore with email"), isPresented: $emailRestore) {
-            TextField("Email", text: $recEmail).textInputAutocapitalization(.never).keyboardType(.emailAddress).autocorrectionDisabled()
-            Button(tr("Send code")) { let e = recEmail.trimmingCharacters(in: .whitespaces); run { if let err = await Recovery.requestCode(e) { message = tr(err) } else { emailRestoreCode = true } } }
-            Button(tr("Cancel"), role: .cancel) {}
-        } message: { T("Enter the email you set up for recovery. We'll send a one-time code.") }
-        .alert(tr("Enter the code"), isPresented: $emailRestoreCode) {
-            TextField("6-digit code", text: $recPin).keyboardType(.numberPad)
-            Button(tr("Restore"), role: .destructive) { let e = recEmail.trimmingCharacters(in: .whitespaces); let p = recPin; recPin = ""; run {
-                let out = await Recovery.redeem(e, p)
-                if let rc = out.code { if let e2 = await Backup.restore(rc) { message = tr(e2) } else { code = Backup.code; restored = true } }
-                else { message = tr(out.error ?? "That email and code don't match.") }
-            } }
-            Button(tr("Cancel"), role: .cancel) { recPin = "" }
-        } message: { T("Enter the 6-digit code we emailed you. If this email isn't set up for recovery, no code will arrive.") }
+        .sheet(item: $emailSheet, onDismiss: { recState = Recovery.state }) { r in
+            RecoveryEmailSheet(startEmail: r.email, autoSend: r.autoSend, resumeCode: r.resumeCode) { emailSheet = nil }
+        }
+        .sheet(isPresented: $emailRestore, onDismiss: {
+            recState = Recovery.state
+            // Shown once the sheet is gone (an alert can't appear over a sheet that's closing).
+            if emailRestored { emailRestored = false; afterRestore() }
+        }) {
+            RecoveryRestoreSheet(onRecovered: { rc, email in
+                if let e = await Backup.restore(rc) { return e }
+                Recovery.markRestored(email: email, code: rc)
+                emailRestored = true
+                return nil
+            }, onClose: { emailRestore = false })
+        }
+    }
+
+    private func afterRestore() {
+        code = Backup.code; previousCode = nil; recState = Recovery.state; message = ""; restored = true
     }
 
     @ViewBuilder private var recoveryCard: some View {
-        GlassCard {
-            VStack(alignment: .leading, spacing: 8) {
-                if recState.on {
+        if recState.on {
+            GlassCard {
+                VStack(alignment: .leading, spacing: 8) {
                     T("Email recovery is on").font(.hs(14, .bold)).foregroundStyle(HS.text)
-                    D(tr("If you lose this iPhone and your code, enter \(recState.email ?? "") on a new iPhone and we'll help you restore.")).font(.hs(12)).foregroundStyle(HS.textSecondary)
-                    T("Turning this on means HolySteps can open your backup. That's how we can restore it for you.").font(.hs(11)).foregroundStyle(HS.textMuted)
-                    Button(tr("Turn off email recovery"), role: .destructive) { recEmail = recState.email ?? ""; confirmRecOff = true }.buttonStyle(.bordered)
-                } else {
-                    T("Can't remember a code? Let us help").font(.hs(14, .bold)).foregroundStyle(HS.text)
-                    T("Give us an email and we can restore your backup for you if you ever lose your phone and your code. This is the one case where HolySteps can open your backup. Leave it off to keep the strongest privacy — then only your recovery code can ever open it.")
-                        .font(.hs(12)).foregroundStyle(HS.textSecondary)
-                    GoldButton(title: "Set up email recovery") { recEmail = ""; enrollEmail = true }
+                    D(tr("If you lose this phone and your recovery code, enter \(recState.email ?? "") on a new phone and we'll help you restore.")).font(.hs(12)).foregroundStyle(HS.textSecondary)
+                    T(RecoveryText.sealedCopy).font(.hs(11)).foregroundStyle(HS.textMuted)
+                    Button(tr("Turn off email recovery"), role: .destructive) { confirmRecOff = true }.buttonStyle(.bordered).disabled(busy)
                 }
             }
+        } else {
+            RecoveryReminderCard(refresh: recState.email.hashValue ^ (recState.verified ? 1 : 0)) { email, autoSend, resume in
+                emailSheet = RecoveryEmailRequest(email: email, autoSend: autoSend, resumeCode: resume)
+            }
+            T("Leave it off to keep the strongest privacy: then only your recovery code can ever open your backup.")
+                .font(.hs(11)).foregroundStyle(HS.textMuted)
         }
     }
 
