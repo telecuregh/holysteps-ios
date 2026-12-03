@@ -103,7 +103,7 @@ struct OnboardingView: View {
     @EnvironmentObject var store: AppStore
     let onDone: () -> Void
 
-    enum Step: CaseIterable { case welcome, persona, gender, name, lifeStage, periodStart, cycleDetails, cycleGoal, faith, tradition, activity, goals, reminder, ready }
+    enum Step: CaseIterable { case welcome, persona, gender, name, lifeStage, periodStart, cycleDetails, cycleGoal, faith, tradition, activity, goals, reminder, email, ready }
 
     @State private var step = Step.welcome
     @State private var forward = true
