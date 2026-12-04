@@ -142,7 +142,7 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            HSBackground()
+            HSBackground().appScreen("onboarding")
             VStack(spacing: 0) {
                 if step != .welcome {
                     HStack(spacing: 10) {

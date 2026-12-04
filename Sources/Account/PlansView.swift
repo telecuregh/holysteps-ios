@@ -19,7 +19,7 @@ struct PlansView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                HSBackground()
+                HSBackground().appScreen(feature == nil ? "plans" : "paywall")
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         T(headline).font(.hs(24, .semibold)).foregroundStyle(HS.text)

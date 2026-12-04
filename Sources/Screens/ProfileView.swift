@@ -197,7 +197,7 @@ struct ProfileView: View {
                                 }
                             }
                             link("sparkles", "Your rhythms", tr("What HolySteps has learned, and your controls"), 0x8B5CF6) { AboutYouView().environmentObject(store) }
-                            UsageShareToggle()
+                            AppActivityToggle()
                             Button(role: .destructive) { confirmErase = true } label: {
                                 T("Erase all my data on this phone").font(.hs(14, .semibold)).foregroundStyle(HS.ink(0xFCA5A5))
                                     .frame(maxWidth: .infinity).padding(.vertical, 12)
@@ -216,6 +216,7 @@ struct ProfileView: View {
             .toolbar(.hidden, for: .navigationBar)
             .overlay(alignment: .topTrailing) { TabSearchButton() }
             .sheet(item: $sheet) { s in sheetView(s) }
+            .onChange(of: profileTab) { _, t in AppTelemetry.screen(t == 2 ? "settings" : "profile") }
             .sleepMicRequest($askSleepMic) { ok in sleepListener.autoListen = ok }
             .alert(tr("Birth Year"), isPresented: $showBirthYear) {
                 TextField(tr("Year"), text: $birthYearText).keyboardType(.numberPad)
@@ -262,7 +263,7 @@ struct ProfileView: View {
     }
 
     private func link<Dest: View>(_ symbol: String, _ title: String, _ value: String, _ hex: UInt32, @ViewBuilder destination: @escaping () -> Dest) -> some View {
-        NavigationLink { destination() } label: { SettingsRow(symbol: symbol, title: title, value: value, hex: hex) }.buttonStyle(.plain)
+        NavigationLink { destination().onAppear { AppTelemetry.screen(title: title) } } label: { SettingsRow(symbol: symbol, title: title, value: value, hex: hex) }.buttonStyle(.plain)
     }
 
     @ViewBuilder private func sheetView(_ s: Sheet) -> some View {

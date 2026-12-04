@@ -220,7 +220,7 @@ struct FreedomView: View {
 
     var body: some View {
         ZStack {
-            HSBackground()
+            HSBackground().appScreen("freedom")
             FreedomGate {
                 if inSetup || !freedom.state.isSetUp {
                     FreedomSetupFlow(firstTime: true) { inSetup = false }

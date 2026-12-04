@@ -151,7 +151,7 @@ struct AppSearchView: View {
         }
         NavigationStack {
             ZStack {
-                HS.solidSurface.ignoresSafeArea()
+                HS.solidSurface.ignoresSafeArea().appScreen("search")
                 List {
                     if found.isEmpty {
                         T("Nothing by that name yet. Try another word.").font(.hs(14)).foregroundStyle(HS.textMuted).listRowBackground(Color.clear)

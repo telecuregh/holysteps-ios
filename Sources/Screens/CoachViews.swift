@@ -111,7 +111,7 @@ struct CheckInSheet: View {
         HSSheet(title: "How are you today?") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    scale("Mood", $mood, ["😞", "😕", "😐", "🙂", "😄"])
+                    scale("Mood", $mood, ["😞", "😕", "😐", "🙂", "😄"]).appScreen("check_in")
                     scale("Energy", $energy, ["🪫", "😪", "🙂", "💪", "⚡"])
                     scale("Peace", $peace, ["🌪️", "😟", "😌", "🕊️", "✨"])
                     VStack(alignment: .leading, spacing: 8) {

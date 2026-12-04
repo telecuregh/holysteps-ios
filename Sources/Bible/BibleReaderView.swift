@@ -49,7 +49,7 @@ struct BibleReaderView: View {
     var body: some View {
         let marks = bible.marks(book: book, ch: ch)
         VStack(spacing: 0) {
-            header
+            header.appScreen("bible_reader")
             translationRow
             content(marks: marks)
             if let sel = selected, let t = text, sel <= verses.count {

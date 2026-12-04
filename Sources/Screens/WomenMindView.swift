@@ -312,7 +312,7 @@ struct WomenMindView: View {
 
     var body: some View {
         ZStack {
-            HSBackground()
+            HSBackground().appScreen("mental_health")
             listBody
         }
         .toolbar(.hidden, for: .navigationBar)

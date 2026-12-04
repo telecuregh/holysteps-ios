@@ -28,6 +28,8 @@ struct RootTabView: View {
                 phoneView
             }
         }
+        // The activity timeline starts on the tab showing (every tab's page is built at once, so they can't say it).
+        .onAppear { AppTelemetry.tab(router.tab, faithSection: router.faithTab) }
     }
 
     private var iPadSplitView: some View {
@@ -172,7 +174,7 @@ struct RootTabView: View {
 /// Which tab is showing, so a card on one tab can open another (Android's onNavigate to a top-level route).
 final class TabRouter: ObservableObject {
     static let shared = TabRouter()
-    @Published var tab = 0 { didSet { if tab != oldValue { FeatureUse.shared.use(Self.tabKey(tab)) } } }
+    @Published var tab = 0 { didSet { if tab != oldValue { FeatureUse.shared.use(Self.tabKey(tab)); AppTelemetry.tab(tab, faithSection: faithTab) } } }
     /// The tab's name as Android's routes call it, so both apps count the same tab the same way.
     static func tabKey(_ i: Int) -> String {
         switch i {
@@ -187,7 +189,7 @@ final class TabRouter: ObservableObject {
         }
     }
     /// Faith's section: 0 Today, 1 Pray, 2 Bible, 3 Listen, 4 Mind, 5 Together.
-    @Published var faithTab = 0
+    @Published var faithTab = 0 { didSet { if faithTab != oldValue && tab == 1 { AppTelemetry.faithSection(faithTab) } } }
     /// A screen a Siri shortcut or the Action button asked for.
     @Published var quick: QuickRoute?
 

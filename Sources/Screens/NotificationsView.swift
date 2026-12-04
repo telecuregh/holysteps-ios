@@ -75,7 +75,7 @@ struct NotificationsView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                HSBackground()
+                HSBackground().appScreen("notifications")
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         if allowed == .denied {

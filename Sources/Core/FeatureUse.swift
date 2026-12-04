@@ -8,7 +8,8 @@ import SwiftUI
 /// Then, as the privacy policy says:
 ///  - Everyone: counts and problem codes are sent with no sign-in and no device id, so they can't be tied to anyone; and
 ///    while the app is open, which screen is showing, with a random code made at each launch (the console's live view).
-///  - Only if the person chose "Share how I use HolySteps": sent with their sign-in, with the time of each screen opened
+///  - Only if the person turned on sharing (Profile → Your data, now "Share app activity with HolySteps", which also
+///    controls AppTelemetry's screen timeline): sent with their sign-in, with the time of each screen opened
 ///    (a timeline), so the team can see what that person uses and fix problems for them. Off deletes what was shared.
 /// Never anything a person writes, prays or logs: only screen names, times, counts and problem codes.
 ///
@@ -236,29 +237,6 @@ final class FeatureUse: @unchecked Sendable {
         d.set(c, forKey: "featureUse.counts")
         d.set(p, forKey: "featureUse.problems")
         d.set(e, forKey: "featureUse.events")
-    }
-}
-
-/// "Share how I use HolySteps" in Profile → Your data (Android's UsageShareSwitch).
-struct UsageShareToggle: View {
-    @State private var on = FeatureUse.shared.shareChoice == true
-
-    var body: some View {
-        // Shown while the console collects usage, and always to someone sharing, so they can stop.
-        if FeatureUse.shared.flagOn || on {
-            Toggle(isOn: Binding(get: { on }, set: { on = $0; FeatureUse.shared.setShare($0) })) {
-                VStack(alignment: .leading, spacing: 2) {
-                    T("Share how I use HolySteps").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                    T(on ? "On: which features you open and when, and any app errors, are linked to your account so we can fix problems for you. Never what you write, pray or log."
-                         : "Off: only anonymous counts that can't be tied to you. Turning this off deletes what you shared.")
-                        .font(.hs(12)).foregroundStyle(HS.textMuted)
-                }
-            }
-            .tint(HS.goldButton)
-            .padding(.horizontal, 16).padding(.vertical, 14)
-            .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.goldEdge.opacity(on ? 0.55 : 0.22), lineWidth: 1))
-        }
     }
 }
 

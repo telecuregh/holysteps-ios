@@ -51,6 +51,27 @@ struct HomeView: View {
         var id: String { "\(self)" }
     }
 
+    /// The activity timeline's name for a screen Home opens (AppTelemetry masks the health ones; features go by title).
+    static func screenName(_ r: HomeRoute) -> String {
+        switch r {
+        case .sleep: return "sleep"
+        case .recap: return "your_week"
+        case .prayer: return "prayer_list"
+        case .journal: return "prayer"
+        case .quiz: return "quiz"
+        case .calmCheck: return "calm_check"
+        case .walk, .season: return "walk"
+        case .memory: return "verse_memory"
+        case .devotional: return "devotionals"
+        case .sanctuary: return "sanctuary"
+        case .faithCoach: return "faith"
+        case .circles: return "circles"
+        case .bible: return "bible_reader"
+        case .feature(let title): return AppTelemetry.titles[title] ?? title
+        case .aboutYou: return "about_you"
+        }
+    }
+
     private var male: Bool { store.gender == "male" }
     private var name: String { store.name.isEmpty ? (male ? "Brother" : "Sister") : store.name }
     private var greeting: String {
@@ -131,6 +152,7 @@ struct HomeView: View {
                         case .aboutYou: AboutYouView()
                         }
                     }
+                    .onAppear { if case .feature(let title) = r { AppTelemetry.screen(title: title) } else { AppTelemetry.screen(Self.screenName(r)) } }
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {
                             Button { route = nil } label: { Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)) }

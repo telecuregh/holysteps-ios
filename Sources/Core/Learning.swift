@@ -167,6 +167,7 @@ final class Learning: ObservableObject {
     /// A screen opened from Faith, search or Home, by its name in search.
     func recordOpen(_ title: String) {
         FeatureUse.shared.use(title)   // what gets used, for the team (only while the console allows it)
+        AppTelemetry.screen(title: title)   // the activity timeline: a screen key, masked in the health area
         record("open:\(title)")
     }
 

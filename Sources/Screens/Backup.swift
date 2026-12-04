@@ -80,6 +80,8 @@ enum Backup {
         // then restores the account's backup, which may have been saved before the account existed).
         let prefixes = ["usernameAccount", "Apple", "NS", "AK", "com.apple", "WebKit", "INNext", "PK", "MSV", "plan", "purchase", "trial",
                         "steps", "stepCache", "featureUse.",
+                        // This install's id, version and session for AppTelemetry: another phone is another install.
+                        "telemetry.",
                         // Freedom (its vault and older keys) is left out of backups, as its screens promise and Android does.
                         "freedom."]
         return exact.contains(k) || prefixes.contains { k.hasPrefix($0) }
@@ -397,6 +399,7 @@ struct BackupView: View {
     private func afterRestore() {
         // RestoreAftercare shows the "close and open HolySteps again" screen over everything.
         code = Backup.code; previousCode = nil; recState = Recovery.state; message = ""
+        AppTelemetry.signedIn(method: "restore")   // back into the account from a recovery code or recovery email
     }
 
     private var planClaimCard: some View {

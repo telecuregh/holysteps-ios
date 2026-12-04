@@ -128,7 +128,7 @@ struct SermonPlayerView: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: sermon.sky, startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            LinearGradient(colors: sermon.sky, startPoint: .top, endPoint: .bottom).ignoresSafeArea().appScreen(AppTelemetry.sermonScreen(sermon))
             Color.black.opacity(0.25).ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {

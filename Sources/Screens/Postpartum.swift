@@ -106,7 +106,7 @@ struct PostpartumView: View {
 
     var body: some View {
         ZStack {
-            HSBackground()
+            HSBackground().appScreen("postpartum")
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     T("👶 NEW PARENTS").font(.hs(12, .bold)).foregroundStyle(HS.readable(0xF472B6))

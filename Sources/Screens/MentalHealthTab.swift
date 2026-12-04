@@ -10,7 +10,7 @@ struct MentalHealthTab: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
-                T(men ? "🧠 Men's Mental Health" : "💜 Women's Mental Health").font(.hs(20, .bold)).foregroundStyle(HS.text)
+                T(men ? "🧠 Men's Mental Health" : "💜 Women's Mental Health").font(.hs(20, .bold)).foregroundStyle(HS.text).appScreen("mental_health")
                 T(men ? "Spoken guidance for depression, anger, grief, anxiety, burnout and recovery. Read by Grace. Private, on your phone."
                       : "Spoken guidance for anxiety, PMS/PMDD, postpartum, grief, burnout and self-worth. Read by Grace. Private, on your phone.")
                     .font(.hs(13)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)

@@ -196,7 +196,7 @@ struct AudioPrayerView: View {
     @State private var editing: TimeEdit?
 
     private func open(_ s: AudioPrayerSession) {
-        if s.isDeclaration { DeclarationPlanner.heard(s) } else { ListenPlanner.heard(s) }
+        if s.isDeclaration { DeclarationPlanner.heard(s); AppTelemetry.screen("declarations") } else { ListenPlanner.heard(s) }
         activeSession = s
     }
 

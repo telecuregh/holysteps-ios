@@ -138,7 +138,7 @@ struct BloodPressureView: View {
 
     var body: some View {
         ZStack {
-            HSBackground()
+            HSBackground().appScreen("blood_pressure")
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     T("❤️ Blood pressure").font(.hs(26)).foregroundStyle(HS.text)

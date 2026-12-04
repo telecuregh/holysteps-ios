@@ -294,7 +294,7 @@ struct MoodCheckView: View {
     var body: some View {
         let shown = full ? 9 : 2
         ZStack {
-            HSBackground()
+            HSBackground().appScreen("mood")
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     T("🧠 MIND").font(.hs(12, .bold)).foregroundStyle(HS.readable(0xA78BFA))

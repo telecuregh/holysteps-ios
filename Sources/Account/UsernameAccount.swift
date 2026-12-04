@@ -212,6 +212,7 @@ enum Account {
             return msg == "EMAIL_EXISTS" ? "That username is taken. Try another." : toolkitProblem(msg, status)
         }
         AccountStore.shared.adoptIdentity(uid: localId, idToken: newIdToken, refreshToken: refresh, expiresIn: obj?["expiresIn"] as? String)
+        AppTelemetry.signedIn(method: "password", signup: true)
         remember(username: username, uid: localId, code: code, wrapKey: d.wrapKey)
         await uploadPendingKey()
         await AccountStore.shared.refreshAccount()
@@ -226,7 +227,9 @@ enum Account {
         let d = await Task.detached(priority: .userInitiated) { AccountRules.derive(username: username, password: password) }.value
         switch await signInWithToolkit(email: AccountRules.email(username), signInPassword: d.signInPassword) {
         case .failed(let m): return .failed(m)
-        case .success(let uid): return await afterSignedIn(username: username, uid: uid, d: d)
+        case .success(let uid):
+            AppTelemetry.signedIn(method: "password")
+            return await afterSignedIn(username: username, uid: uid, d: d)
         }
     }
 
@@ -304,6 +307,7 @@ enum Account {
         switch await signInWithToolkit(email: AccountRules.email(username), signInPassword: d.signInPassword) {
         case .failed(let m): return .failed(m)
         case .success(let uid):
+            AppTelemetry.signedIn(method: "password")
             // The key saved on the server was sealed with the OLD password, so it can't be opened now: we already
             // hold the code (it just proved the account is ours), so re-seal it with the new password and restore
             // with it, the same as Android. (afterSignedIn here would always end in "needs recovery code".)

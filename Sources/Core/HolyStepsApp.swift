@@ -49,7 +49,8 @@ struct HolyStepsApp: App {
                 .environmentObject(appearance)
                 .preferredColorScheme(appearance.mode.isLight ? .light : .dark)
                 // RestoreAftercare: once signed in, finish a restore from the last run (reminders) and retry a plan claim.
-                .task { await AccountStore.shared.start(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store); await RestoreAftercare.launch() }
+                // AppTelemetry: the cold start's hello, once the account has a token to send with it.
+                .task { await AccountStore.shared.start(); AppTelemetry.launched(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store); await RestoreAftercare.launch() }
                 .task { await Account.sync() }
                 .task { StoreKitManager.shared.start() }
                 .task { await updates.run() }
@@ -77,9 +78,9 @@ struct HolyStepsApp: App {
                 .fullScreenCover(isPresented: $notifications.ringing) { WakeRingView { notifications.ringing = false }.environmentObject(i18n) }
                 .onChange(of: phase) { _, p in
                     if p != .active { shareWithWidgets() }
-                    if p == .background { Backup.maybeAuto(); FeatureUse.shared.appBackground(); SecurityLog.closed(); DailyCheck.schedule() }
+                    if p == .background { Backup.maybeAuto(); FeatureUse.shared.appBackground(); AppTelemetry.background(); SecurityLog.closed(); DailyCheck.schedule() }
                     if p == .active {
-                        FeatureUse.shared.appForeground(); SecurityLog.opened()
+                        FeatureUse.shared.appForeground(); AppTelemetry.foreground(); SecurityLog.opened()
                         Task {
                             await ProfileSync.run(store: store); await updates.run()
                             await DayNudges.refresh(store: store, steps: StepsModel.shared)

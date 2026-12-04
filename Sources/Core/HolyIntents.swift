@@ -127,5 +127,18 @@ struct QuickRouteScreen: View {
                 }
             }
         }
+        .onAppear {
+            // The activity timeline (AppTelemetry): a screen key for where this opened, masked in the health area.
+            switch route {
+            case .prayerWalk: AppTelemetry.screen("walk")
+            case .breathPrayer: AppTelemetry.screen("breathe")
+            case .faithCoach: AppTelemetry.screen("faith")
+            case .sanctuary: AppTelemetry.screen("sanctuary")
+            case .feature(let title): AppTelemetry.screen(title: title)
+            case .routine: AppTelemetry.screen("workout")
+            case .invite: AppTelemetry.screen("community")
+            case .link: AppTelemetry.screen("link_computer")
+            }
+        }
     }
 }
