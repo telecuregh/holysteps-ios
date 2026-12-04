@@ -17,6 +17,8 @@ struct HomeView: View {
     @ObservedObject private var checkIns = CheckInStore.shared
     @ObservedObject private var learning = Learning.shared
     @State private var learned: Learning.Analysis?
+    /// The feelings' order for this visit (Living Home): decided once when Home opens, so it never jumps while in view.
+    @State private var feelingOrder: [String] = []
     @State private var shortcutKeys: [String] = []
     @State private var showScan = false
     @State private var scanned: String?
@@ -69,7 +71,9 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 16) {
                         // Only what this person does: the one thing for right now, what they usually do about now, today's
                         // four steps, the shortcuts they use most, and today's verse. Everything else lives on the tabs.
-                        hero
+                        // Living Home: today's tailoring variables and four steps, gathered once per drawing.
+                        let live = living()
+                        hero(live.today)
                         // At most three smart cards, the most useful first (Android's HomeRanking); the feelings question always shows.
                         let cards = smartCards
                         if cards.contains("reflection") { SermonReflectionCard().padding(.horizontal, 16) }
@@ -88,10 +92,10 @@ struct HomeView: View {
                         if cards.contains("next") { nextUp.padding(.horizontal, 16) }
                         if cards.contains("forYou") { forYou.padding(.horizontal, 16) }
                         rings.padding(.horizontal, 16)
-                        dailyPlanCard.padding(.horizontal, 16)
+                        dailyPlanCard(live.steps).padding(.horizontal, 16)
                         shortcuts.padding(.horizontal, 16)
-                        verseCard.padding(.horizontal, 16)
-                        weekStrip.padding(.horizontal, 16)
+                        verseCard(todaysVerse(live.today)).padding(.horizontal, 16)
+                        weekStrip(live.today.faith).padding(.horizontal, 16)
                         footer.padding(.horizontal, 16).padding(.bottom, 24)
                     }
                 }
@@ -148,6 +152,10 @@ struct HomeView: View {
             .task {
                 // What's learned is on this phone: show it first, before anything waits on the network or Health.
                 learned = learning.analyze(store: store)
+                if feelingOrder.isEmpty {
+                    feelingOrder = LivingHome.feelingOrder(Self.feelingLabels, context: LivingHome.feelingContext(living().today),
+                                                           taps: LivingHome.feelingTaps())
+                }
                 shortcutKeys = learning.shortcuts(gender: store.gender)
                 await inbox.refresh()
                 await steps.refresh()
@@ -165,7 +173,7 @@ struct HomeView: View {
 
     // MARK: Greeting
 
-    private var hero: some View {
+    private func hero(_ today: LivingHome.Today) -> some View {
         let light = HS.isLight
         let ink = light ? Color(hex: 0x3A3135) : Color.white
         let chip = HS.chipFill
@@ -226,7 +234,8 @@ struct HomeView: View {
                         .foregroundStyle(light ? Color(hex: 0x2E2529) : Color.white.opacity(0.85))
                         .padding(.horizontal, light ? 14 : 0).padding(.vertical, light ? 4 : 0)
                         .background(Capsule().fill(light ? Color.white.opacity(0.85) : .clear))
-                    T(male ? "Your faith, body, mind & strength" : Vitality.isOn ? "Your faith, body, mind & vitality" : "Your faith, body, mind & cycle")
+                    // One plain line about today, from the person's own data (Living Home).
+                    D(tr(LivingHome.heroLine(today)))
                         .font(.hs(18)).lineLimit(1).minimumScaleFactor(0.8)
                         .foregroundStyle(light ? Color(hex: 0x3A3135) : Color.white.opacity(0.92))
                     ItalicAccent(text: "working together as one", size: 23)
@@ -455,13 +464,16 @@ struct HomeView: View {
                     .buttonStyle(.plain)
                 }
                 // (label, SF Symbol, the feeling's own color, where it goes)
-                let chips: [(String, String, UInt32, String?)] = [("Anxious", "heart", 0x6E96EB, "Crisis"), ("Overwhelmed", "wind", 0x56BEC8, nil),
-                                                                  ("Need strength", "checkmark.shield", 0xE6BA68, "Strength"),
-                                                                  ("Hurting in a relationship", "heart.slash", 0xE27896, "Relationships")]
+                let all: [(String, String, UInt32, String?)] = [("Anxious", "heart", 0x6E96EB, "Crisis"), ("Overwhelmed", "wind", 0x56BEC8, nil),
+                                                                ("Need strength", "checkmark.shield", 0xE6BA68, "Strength"),
+                                                                ("Hurting in a relationship", "heart.slash", 0xE27896, "Relationships")]
+                // Today's order (Living Home), decided when Home opened.
+                let chips = inFeelingOrder(all) { $0.0 }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(chips, id: \.0) { c in
                             Button {
+                                LivingHome.recordFeeling(c.0)
                                 if let cat = c.3, let s = ListenPlanner.forFeeling(cat) { UserDefaults.standard.set(s.id, forKey: "listen.autoplay"); route = .sanctuary }
                                 else { route = .feature("Breath prayer") }
                             } label: {
@@ -484,6 +496,20 @@ struct HomeView: View {
                 .padding(.horizontal, -14)
                 .padding(.top, 2)
             }
+        }
+    }
+
+    /// The feelings on Home, in their default order.
+    static let feelingLabels = ["Anxious", "Overwhelmed", "Need strength", "Hurting in a relationship"]
+
+    /// `list` in today's feelings order (unchanged until the order is decided).
+    private func inFeelingOrder<Item>(_ list: [Item], name: (Item) -> String) -> [Item] {
+        let order = feelingOrder
+        guard !order.isEmpty else { return list }
+        return list.sorted { a, b in
+            let ia = order.firstIndex(of: name(a)) ?? list.count
+            let ib = order.firstIndex(of: name(b)) ?? list.count
+            return ia < ib
         }
     }
 
@@ -780,25 +806,37 @@ struct HomeView: View {
         return d != 0 && Calendar.current.component(.weekday, from: Date()) == d
     }
 
-    private var dailyPlanCard: some View {
-        let prayDone  = store.prayerDoneToday.contains(true)
-        let devoDone  = devState.readToday
-        let walkDone  = sabbathToday || steps.today >= store.stepGoal
-        let checkDone = checkIns.today != nil || store.journaledToday
-        let items: [PlanRow] = [
-            PlanRow(id: 0, emoji: "🙏", title: "Pray",
-                    subtitle: prayDone ? "Prayer logged" : "Start with a short prayer",
-                    done: prayDone, action: { router.open(tab: 1, faith: 0) }),
-            PlanRow(id: 1, emoji: "📖", title: "Devotional",
-                    subtitle: devoDone ? "Day \(max(1, devState.day - 1)) · done today" : "Day \(devState.day) of your plan",
-                    done: devoDone, action: { route = .devotional }),
-            PlanRow(id: 2, emoji: sabbathToday ? "🕊️" : "👣", title: "Walk",
-                    subtitle: sabbathToday ? "Sabbath rest: no step goal today" : "\(steps.today.formatted()) / \(store.stepGoal.formatted()) steps",
-                    done: walkDone, action: { router.open(tab: 2) }),
-            PlanRow(id: 3, emoji: male ? "⚡" : "🌸", title: "Check in",
-                    subtitle: checkDone ? "Logged — see your trends" : "10 seconds: mood, energy, peace",
-                    done: checkDone, action: { if checkDone { route = .feature("Life & Health Trends") } else { showCheckIn = true } }),
-        ]
+    // MARK: Living Home
+
+    /// Today's tailoring variables and the four steps chosen from them (LivingHome, on this phone only).
+    private func living() -> (today: LivingHome.Today, steps: [LivingHome.Step]) {
+        let a = learned ?? learning.analysisForHome(store: store)
+        var t = LivingHome.today(store: store, findings: a.findings, doneCount: 0)
+        let list = LivingHome.steps(LivingHome.stepsInput(store: store, today: t, routines: a.routines))
+        t.doneCount = list.filter(\.done).count
+        return (t, list)
+    }
+
+    /// Where each of today's steps goes when tapped.
+    private func action(for s: LivingHome.Step) -> () -> Void {
+        switch s.kind {
+        case .pray: return { router.open(tab: 1, faith: 0) }
+        case .devotional: return { route = .devotional }
+        case .bible(let book, let ch): return { route = .bible(book, ch, nil) }
+        case .journal: return { route = .journal }
+        case .walk, .workout: return { router.open(tab: 2) }
+        case .cycleLog: return { router.open(tab: 3) }
+        case .checkIn:
+            if s.done { return { route = .feature("Life & Health Trends") } }
+            return { showCheckIn = true }
+        }
+    }
+
+    /// Today's four steps (faith, learn, move, care), each fitted to the person; a done row says one true thing.
+    private func dailyPlanCard(_ steps: [LivingHome.Step]) -> some View {
+        let items: [PlanRow] = steps.enumerated().map { i, s in
+            PlanRow(id: i, emoji: s.emoji, title: s.title, subtitle: s.subtitle, done: s.done, action: action(for: s))
+        }
         let doneCount = items.filter { $0.done }.count
         let perfect   = doneCount == 4
         return GlassCard {
@@ -862,6 +900,8 @@ struct HomeView: View {
                 }
             }
         }
+        // A Perfect Day is remembered by date, so tomorrow's Home can say so.
+        .task(id: perfect) { if perfect { LivingHome.mark("perfect") } }
     }
 
     /// A row of today's plan: rich navy, deep emerald when done (Sea and Canvas Dark keep their soft tints).
@@ -877,28 +917,43 @@ struct HomeView: View {
 
     // MARK: Verse
 
-    private var verseCardData: VerseCard {
+    /// Today's verse: chosen for the day from what today asks (comfort, rest, strength...), the usual rotation otherwise.
+    /// Spanish and Wellness mode keep the usual rotation (the tagged list is King James only).
+    struct TodaysVerse { let ref: String; let text: String; let recording: Int?; let reason: String? }
+
+    private func todaysVerse(_ t: LivingHome.Today) -> TodaysVerse {
         let v = AppContent.verseOfTheDay()
-        return VerseCard(text: v.shown, ref: tr(v.ref), translation: I18n.shared.spanish ? "RVES" : "KJV", attribution: "", label: "Today's verse")
+        let usual = TodaysVerse(ref: v.ref, text: v.shown, recording: v.id, reason: nil)
+        guard t.faith, !I18n.shared.spanish, let c = LivingHome.chosenVerse(need: LivingHome.verseNeed(t)) else { return usual }
+        // Grace's recording only when it reads exactly this text.
+        let rec = DailyVerses.all.first { $0.ref == c.verse.ref && $0.text == c.verse.text }?.id
+        return TodaysVerse(ref: c.verse.ref, text: c.verse.text, recording: rec, reason: LivingHome.reasonLine(c.need))
     }
 
-    private var verseCard: some View {
-        let v = AppContent.verseOfTheDay()
-        return GlassCard {
+    private var verseCardData: VerseCard {
+        let v = todaysVerse(living().today)
+        return VerseCard(text: v.text, ref: tr(v.ref), translation: I18n.shared.spanish ? "RVES" : "KJV", attribution: "", label: "Today's verse")
+    }
+
+    private func verseCard(_ v: TodaysVerse) -> some View {
+        GlassCard {
             VStack(alignment: .leading, spacing: 10) {
                 T("TODAY'S VERSE").font(.hs(11, .semibold)).tracking(1.4).foregroundStyle(HS.peach)
-                D("“\(v.shown)”").font(.hs(19)).foregroundStyle(HS.text).lineSpacing(5)
+                if let reason = v.reason {
+                    D(tr(reason)).font(.hs(12, .semibold)).foregroundStyle(HS.gold)
+                }
+                D("“\(v.text)”").font(.hs(19)).foregroundStyle(HS.text).lineSpacing(5)
                 HStack(spacing: 14) {
                     D("— \(tr(v.ref))").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
                     Spacer(minLength: 4)
-                    ShareLink(item: VerseShare.text(v.shown, tr(v.ref))) { T("Share ↗").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
+                    ShareLink(item: VerseShare.text(v.text, tr(v.ref))) { T("Share ↗").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
                         .simultaneousGesture(TapGesture().onEnded { ActivityLog.shared.add(.verse) })
                     Button { route = .memory } label: { T("Memorize →").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
                         .buttonStyle(.plain)
                 }
                 HStack(spacing: 10) {
                     verseButton("Open", "book") { ActivityLog.shared.add(.verse); openVerse(v.ref) }
-                    verseButton("Listen", "speaker.wave.2") { listenToVerse() }
+                    verseButton("Listen", "speaker.wave.2") { listenToVerse(v) }
                     verseButton("Image", "photo") { ActivityLog.shared.add(.verse); showVerseImage = true }
                 }
             }
@@ -931,6 +986,14 @@ struct HomeView: View {
         ActivityLog.shared.add(.verse)
         let v = AppContent.verseOfTheDay()
         VerseSpeaker.shared.speak("\(v.shown) \(tr(v.ref))", recording: "verse_\(v.id)_\(I18n.shared.spanish ? "es" : "en")")
+    }
+
+    /// Today's chosen verse read aloud: Grace's recording when there is one for this text; otherwise the verse opens
+    /// in the Bible, where it can be heard (the phone's own voice is never used).
+    private func listenToVerse(_ v: TodaysVerse) {
+        guard let id = v.recording else { ActivityLog.shared.add(.verse); openVerse(v.ref); return }
+        ActivityLog.shared.add(.verse)
+        VerseSpeaker.shared.speak("\(v.text) \(tr(v.ref))", recording: "verse_\(id)_\(I18n.shared.spanish ? "es" : "en")")
     }
 
     // MARK: Tiles
@@ -1010,14 +1073,18 @@ struct HomeView: View {
 
     // MARK: This week and help
 
-    private var weekStrip: some View {
-        Button { route = .recap } label: {
+    private func weekStrip(_ faith: Bool) -> some View {
+        let today = AppStore.dayKey()
+        let summary = LivingHome.weekSummary(faith: faith, prayedDays: LivingHome.count(store.prayerDays, days: 7, today: today),
+                                             stepsByDay: LivingHome.stepHistory(), today: today)
+        return Button { route = .recap } label: {
             GlassCard(padding: 14) {
                 HStack(spacing: 12) {
                     Image(systemName: "calendar.badge.clock").font(.system(size: 20)).foregroundStyle(HS.gold)
                     VStack(alignment: .leading, spacing: 2) {
                         T("This week").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                        T("Your week with God and your body").font(.hs(12)).foregroundStyle(HS.textMuted)
+                        // The last 7 days against the 7 before (Living Home).
+                        D(tr(summary)).font(.hs(12)).foregroundStyle(HS.textMuted)
                     }
                     Spacer()
                     D("›").font(.hs(22)).foregroundStyle(HS.gold)

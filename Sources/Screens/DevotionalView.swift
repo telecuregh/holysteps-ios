@@ -57,6 +57,7 @@ final class DevotionalState: ObservableObject {
         guard lastDate != today else { return }
         lastDate = today
         day += 1
+        LivingHome.mark("devotional")   // Home's plan and "What your days show" read the devotional by date
         Points.award(20) // matches Android's completeDevotionalDay (prefs.award(20))
     }
 

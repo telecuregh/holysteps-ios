@@ -313,6 +313,13 @@ enum WholeYou {
         var prayed = false
         var calm = false
         var journaled = false
+        // Living Home: every other activity the app keeps by date.
+        var bible = false
+        var devotional = false
+        var listened = false
+        var morningLight = false
+        var sleepStory = false
+        var grateful = false
         var mood: Int? = nil, energy: Int? = nil, peace: Int? = nil
         var sleepRated: Int? = nil
         var sleepMin: Int? = nil
@@ -354,6 +361,9 @@ enum WholeYou {
         let journal = Set(store.journal.map { AppStore.dayKey($0.created) })
         let prayed = store.prayerDays
         let checks = Dictionary(CheckInStore.shared.all.map { ($0.date, $0) }, uniquingKeysWith: { _, b in b })
+        let bibleDays = store.readDays
+        let devoDays = LivingHome.days("devotional")
+        let lightDays = MorningLight.days
         let starts = store.periodStarts.sorted()
         let tracksCycle = store.gender != "male" && !starts.isEmpty
         let today = Date()
@@ -368,6 +378,12 @@ enum WholeYou {
             r.prayed = prayed.contains(k)
             r.calm = log.did(.prayerAudio, on: k) || log.did(.sleepStory, on: k)
             r.journaled = journal.contains(k)
+            r.bible = bibleDays.contains(k)
+            r.devotional = devoDays.contains(k)
+            r.listened = log.did(.sermon, on: k) || log.did(.prayerAudio, on: k)
+            r.morningLight = lightDays.contains(k)
+            r.sleepStory = log.did(.sleepStory, on: k)
+            r.grateful = c.map { !$0.gratitude.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? false
             r.mood = c.map(\.mood).flatMap { (1...5).contains($0) ? $0 : nil }
             r.energy = c.map(\.energy).flatMap { (1...5).contains($0) ? $0 : nil }
             r.peace = c.map(\.peace).flatMap { (1...5).contains($0) ? $0 : nil }
@@ -425,6 +441,20 @@ enum WholeYou {
                                  tip: "Write a few lines on the evenings that feel heavy.") { $0.journaled }
         let slept = Factor(with: "days after a good night's sleep", without: "days after a short or poor night", lever: true,
                            tip: "Protect your bedtime: same time each night, screens down 30 minutes before.") { $0.sleptWell }
+        let bible = Factor(with: "days you read the Bible", without: "days you didn't", lever: true,
+                           tip: "Read a short passage before the day gets busy.") { $0.bible }
+        let devo = Factor(with: "days you did your devotional", without: "days you didn't", lever: true,
+                          tip: "Keep your devotional at the same time each day.") { $0.devotional }
+        let listen = Factor(with: "days you listened to a sermon or prayer", without: "days you didn't", lever: true,
+                            tip: "Play a short prayer or sermon on a walk or a drive.") { $0.listened }
+        let lightTip = "Step outside for ten minutes of morning light."
+        let light = Factor(with: "days with morning light", without: "days without it", lever: true, tip: lightTip) { $0.morningLight }
+        let lightNext = Factor(with: "nights after morning light", without: "nights after days without it", lever: true, tip: lightTip) { $0.morningLight }
+        let story = Factor(with: "nights with a sleep story", without: "nights without one", lever: true,
+                           tip: "Put on a sleep story at bedtime on restless nights.") { $0.sleepStory }
+        // Only days with a check-in can say whether a gratitude was written.
+        let grateful = Factor(with: "days you wrote a gratitude", without: "check-in days without one", lever: true,
+                              tip: "Write one thing you're thankful for when you check in.") { $0.mood == nil ? nil : $0.grateful }
         let pre = Factor(with: "the days before your period", without: "the rest of your cycle", lever: false,
                          tip: "Plan lighter days and an earlier night for the days before your period.") { $0.phase == nil ? nil : $0.premenstrual }
         return [
@@ -439,6 +469,13 @@ enum WholeYou {
             Q(id: "sleep_steps", factor: slept, lag: 0, outcome: stepsOut),
             Q(id: "pre_mood", factor: pre, lag: 0, outcome: mood), Q(id: "pre_energy", factor: pre, lag: 0, outcome: energy),
             Q(id: "pre_sleep", factor: pre, lag: 0, outcome: sleepRated),
+            Q(id: "bible_mood", factor: bible, lag: 0, outcome: mood), Q(id: "bible_peace", factor: bible, lag: 0, outcome: peace),
+            Q(id: "devo_mood", factor: devo, lag: 0, outcome: mood), Q(id: "devo_peace", factor: devo, lag: 0, outcome: peace),
+            Q(id: "listen_mood", factor: listen, lag: 0, outcome: mood), Q(id: "listen_peace", factor: listen, lag: 0, outcome: peace),
+            Q(id: "light_energy", factor: light, lag: 0, outcome: energy),
+            Q(id: "light_sleep", factor: lightNext, lag: 1, outcome: sleepMin), Q(id: "light_sleep_rated", factor: lightNext, lag: 1, outcome: sleepRated),
+            Q(id: "story_sleep", factor: story, lag: 1, outcome: sleepMin), Q(id: "story_sleep_rated", factor: story, lag: 1, outcome: sleepRated),
+            Q(id: "grateful_mood", factor: grateful, lag: 0, outcome: mood), Q(id: "grateful_peace", factor: grateful, lag: 0, outcome: peace),
         ]
     }
 
