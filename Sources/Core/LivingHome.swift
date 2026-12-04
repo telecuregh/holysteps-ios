@@ -44,6 +44,8 @@ enum LivingHome {
         /// MensPhase's raw value for men.
         var mensPhase: String? = nil
         var postMeno = false
+        /// Her own "My periods are changing" answer (perimenopause).
+        var periMeno = false
         var sabbath = false
         var doneCount = 0
         var stepsToday = 0
@@ -605,6 +607,7 @@ extension LivingHome {
         }
         t.mensPhase = t.male ? rhythm.mens.rawValue : nil
         t.postMeno = rhythm.postMeno
+        t.periMeno = !t.male && store.gender == "female" && Profile.lifeStage == "PERIMENOPAUSE"
         t.sabbath = sabbathToday()
         t.doneCount = doneCount
         t.stepsToday = steps.today
@@ -655,6 +658,6 @@ extension LivingHome {
     @MainActor static func feelingContext(_ t: Today) -> FeelingContext {
         FeelingContext(lowCheckIn: t.lowCheckIn, workedOut: t.workedOutToday,
                        periodNear: t.periodDay != nil || (t.daysToPeriod.map { (1...3).contains($0) } ?? false),
-                       menopause: t.postMeno)
+                       menopause: t.postMeno || t.periMeno)
     }
 }

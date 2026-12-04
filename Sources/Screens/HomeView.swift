@@ -463,10 +463,15 @@ struct HomeView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                // (label, SF Symbol, the feeling's own color, where it goes)
+                // (label, SF Symbol, the feeling's own color, where it goes). After a workout always; Period days for
+                // women tracking a cycle; Menopause symptoms in perimenopause or menopause (Android's visibleMoments).
                 let all: [(String, String, UInt32, String?)] = [("Anxious", "heart", 0x6E96EB, "Crisis"), ("Overwhelmed", "wind", 0x56BEC8, nil),
                                                                 ("Need strength", "checkmark.shield", 0xE6BA68, "Strength"),
-                                                                ("Hurting in a relationship", "heart.slash", 0xE27896, "Relationships")]
+                                                                ("Hurting in a relationship", "heart.slash", 0xE27896, "Relationships"),
+                                                                ("Just worked out", "dumbbell", 0x5AD2A0, "After a workout"),
+                                                                ("Period days", "drop", 0xD278AA, "Cycle care"),
+                                                                ("Menopause symptoms", "leaf", 0x8CBE78, "Menopause care")]
+                    .filter { Self.feelingShows($0.0, gender: store.gender, tracksCycle: !store.periodStarts.isEmpty, lifeStage: Profile.lifeStage) }
                 // Today's order (Living Home), decided when Home opened.
                 let chips = inFeelingOrder(all) { $0.0 }
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -500,7 +505,18 @@ struct HomeView: View {
     }
 
     /// The feelings on Home, in their default order.
-    static let feelingLabels = ["Anxious", "Overwhelmed", "Need strength", "Hurting in a relationship"]
+    static let feelingLabels = ["Anxious", "Overwhelmed", "Need strength", "Hurting in a relationship",
+                                "Just worked out", "Period days", "Menopause symptoms"]
+
+    /// Whether a feeling is offered to this person (Android's visibleMoments): Period days only for women tracking a
+    /// cycle, Menopause symptoms only in perimenopause or menopause; the rest for everyone.
+    static func feelingShows(_ label: String, gender: String, tracksCycle: Bool, lifeStage: String) -> Bool {
+        switch label {
+        case "Period days": return gender == "female" && lifeStage == "CYCLING" && tracksCycle
+        case "Menopause symptoms": return gender == "female" && (lifeStage == "PERIMENOPAUSE" || lifeStage == "POSTMENOPAUSE")
+        default: return true
+        }
+    }
 
     /// `list` in today's feelings order (unchanged until the order is decided).
     private func inFeelingOrder<Item>(_ list: [Item], name: (Item) -> String) -> [Item] {

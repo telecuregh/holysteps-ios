@@ -10,6 +10,11 @@ struct AudioPrayerSession: Identifiable {
     let durationSeconds: Int
     let category: String
     let script: String
+    /// Part of a plan: the server gives its recordings only to accounts with one (Android's PREMIUM_JOURNEY_IDS).
+    var premium = false
+    /// "FAITH" or "WELLNESS" for sessions that belong to one mode (Android's SANCTUARY_JOURNEYS vs WELLNESS_SESSIONS);
+    /// nil for the original prayers, which every mode keeps as before.
+    var mode: String? = nil
 
     var durationLabel: String {
         let m = durationSeconds / 60
@@ -20,9 +25,10 @@ struct AudioPrayerSession: Identifiable {
 
 /// The Sanctuary sessions Grace recorded (Android's LEGACY_AUDIO_SESSIONS; her recordings are the packs "j_<id>").
 let audioPrayerSessions: [AudioPrayerSession] = {
-    struct Item: Decodable { let id, title, category, script: String; let durationSeconds: Int }
+    struct Item: Decodable { let id, title, category, script: String; let durationSeconds: Int; let premium: Bool?; let mode: String? }
     guard let data = Bundle.main.resourceData("sanctuary.json"), let items = try? JSONDecoder().decode([Item].self, from: data) else { return [] }
-    return items.map { AudioPrayerSession(id: $0.id, title: $0.title, durationSeconds: $0.durationSeconds, category: $0.category, script: $0.script) }
+    return items.map { AudioPrayerSession(id: $0.id, title: $0.title, durationSeconds: $0.durationSeconds, category: $0.category, script: $0.script,
+                                          premium: $0.premium ?? false, mode: $0.mode) }
 }()
 
 // MARK: - Chosen for you (Android's ListenPlanner)
@@ -93,8 +99,18 @@ enum ListenPlanner {
         return p
     }
 
-    static func forFeeling(_ category: String) -> AudioPrayerSession? {
-        choose(audioPrayerSessions.filter { $0.category == category }, seed: Int(Date().timeIntervalSince1970 / 60))
+    @MainActor static func forFeeling(_ category: String) -> AudioPrayerSession? {
+        choose(pool(category, mode: ContentMode.current.rawValue, paid: AccountStore.shared.canUse(.sanctuaryFull)),
+               seed: Int(Date().timeIntervalSince1970 / 60))
+    }
+
+    /// Android's ListenPlanner.pool: the sessions for this feeling in the person's mode (Faith or Wellness), and without
+    /// a plan only the free ones (all of them if none is free).
+    static func pool(_ category: String, mode: String, paid: Bool, in all: [AudioPrayerSession] = audioPrayerSessions) -> [AudioPrayerSession] {
+        let mine = all.filter { $0.category == category && ($0.mode == nil || $0.mode == mode) }
+        if paid { return mine }
+        let free = mine.filter { !$0.premium }
+        return free.isEmpty ? mine : free
     }
 
     /// When the reminder comes: just before the median time they start this part of the day's session, within 90 min of their choice.
