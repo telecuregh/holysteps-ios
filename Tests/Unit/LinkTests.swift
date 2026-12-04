@@ -37,7 +37,7 @@ final class LinkTests: XCTestCase {
         var rng = SystemRandomNumberGenerator()
         let random = Data((0..<200_000).map { _ in UInt8.random(in: 0...255, using: &rng) })
         XCTAssertEqual(try random.gzipped().gunzipped(), random)
-        let json = try JSONSerialization.data(withJSONObject: ["v": 1, "platform": "ios", "files": ["a.json": String(repeating: "x", count: 70_000)]])
+        let json = try JSONSerialization.data(withJSONObject: ["v": 1, "platform": "ios", "files": ["a.json": String(repeating: "x", count: 70_000)]] as [String: Any])
         XCTAssertEqual(try json.gzipped().gunzipped(), json)
     }
 
