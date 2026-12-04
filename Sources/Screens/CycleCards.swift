@@ -335,7 +335,7 @@ struct PostpartumCard: View {
                 T("🍼 The months after birth").font(.hs(16, .bold)).foregroundStyle(HS.text)
                 T("Your body is healing, so period predictions are paused. Rest when you can, eat and drink well, and start with short walks. Wait for your doctor's okay before harder exercise. Periods often take weeks or months to return, especially while breastfeeding.")
                     .font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 6)
-                T("Feeling low, anxious or not like yourself for more than two weeks is common and treatable. Call or text the National Maternal Mental Health Hotline at 1-833-852-6262, any time. If you ever think about harming yourself or your baby, call 988 or 911 now.")
+                T("Feeling low, anxious or not like yourself for more than two weeks is common and treatable. Tell your doctor or midwife. If you ever think about harming yourself or your baby, call your local emergency number now, or reach out to a crisis line where you live.")
                     .font(.hs(12)).foregroundStyle(HS.text).padding(.top, 8)
                 Button { open = true } label: {
                     T("Open the new-parents check-in →").font(.hs(13, .semibold)).foregroundStyle(Color(hex: 0xF472B6)).padding(.vertical, 6)

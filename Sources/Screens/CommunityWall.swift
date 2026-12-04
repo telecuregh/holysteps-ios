@@ -350,7 +350,7 @@ struct PrayerWallView: View {
                     .background(RoundedRectangle(cornerRadius: 10).fill(HS.body.opacity(0.1)))
                 }
                 if p.flagged && p.type == "PRAYER_REQUEST" {
-                    T("If you're going through something heavy right now, please also talk to someone today: a friend, a pastor, or a counselor. In the US, you can call or text 988 (Suicide & Crisis Lifeline), free and available 24/7.")
+                    T("If you're going through something heavy right now, please also talk to someone today: a friend, a pastor, or a counselor. If you're in danger, call your local emergency number, or reach out to a crisis line where you live.")
                         .font(.hs(11)).foregroundStyle(HS.text).padding(10)
                         .background(RoundedRectangle(cornerRadius: 10).fill(Color.orange.opacity(0.12)))
                 }

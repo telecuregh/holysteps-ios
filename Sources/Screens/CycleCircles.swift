@@ -4,8 +4,8 @@ import SwiftUI
 /// the same Firestore documents and rules. Posts that mention suicide or self-harm are flagged for the moderator and
 /// show crisis help to everyone right away; the circle's moderator can hide or delete posts, and anyone can report one.
 enum CircleSafety {
-    static let rules = "Circle rules: be kind, keep others' stories private, and share experiences, not medical advice. Members aren't doctors and moderators aren't online all the time, so for anything urgent call your doctor, and in a crisis call or text 988 or call 911. Don't post names, phone numbers, addresses or photos that could identify anyone."
-    static let crisis = "If you or someone here is thinking about suicide or self-harm, call or text 988 now (24/7). New or expecting moms can also call or text 1-833-TLC-MAMA (1-833-852-6262). In danger right now, call 911."
+    static let rules = "Circle rules: be kind, keep others' stories private, and share experiences, not medical advice. Members aren't doctors and moderators aren't online all the time, so for anything urgent call your doctor, and in a crisis call your local emergency number or reach out to a crisis line where you live. Don't post names, phone numbers, addresses or photos that could identify anyone."
+    static let crisis = "If you or someone here is thinking about suicide or self-harm, or is in danger, call your local emergency number now, or reach out to a crisis line where you live."
     private static let keywords = ["kill myself", "suicide", "self harm", "self-harm", "want to die", "end it all",
                                    "suicid", "matarme", "quitarme la vida", "me quiero morir", "quiero morirme", "quiero morir",
                                    "hacerme daño", "lastimarme", "autolesi", "acabar con todo", "no quiero vivir"]

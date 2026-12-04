@@ -116,21 +116,13 @@ final class CheckupStore: ObservableObject {
     }
 }
 
-private func dial(_ s: String) { if let u = URL(string: s) { UIApplication.shared.open(u) } }
-
 struct CrisisBox: View {
     var body: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 8) {
                 T("You don't have to carry this alone").font(.hs(15, .bold)).foregroundStyle(HS.ink(0xF87171))
-                T("If you're thinking about hurting yourself, reach out right now. The 988 Suicide & Crisis Lifeline is free, private and open 24/7 — call or text. In danger right now? Call 911.")
-                    .font(.hs(12)).foregroundStyle(HS.textSecondary)
-                HStack(spacing: 14) {
-                    Button { dial("tel:988") } label: { T("📞 Call 988").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
-                    Button { dial("sms:988") } label: { T("💬 Text 988").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
-                    Button { dial("tel:911") } label: { T("📞 911").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
-                }
-                T("Veterans: call 988 and press 1, or text 838255.").font(.hs(11)).foregroundStyle(HS.textMuted)
+                T(CrisisLine.guidance)
+                    .font(.hs(12)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -216,7 +208,7 @@ struct CheckupsView: View {
                             "Some feel unusual tiredness for days before. Don't wait it out: call 911.", "Source: American Heart Association"])
                         Expand(emoji: "🧠", title: "When stress is more than stress", lines: [
                             "Feeling down, empty or on edge most days for two weeks or more, losing interest in things you enjoy, or sleep and appetite changes can be depression. After a baby, and around menopause, it's more common.",
-                            "It's treatable. Take the private check-in, and talk to your doctor — or someone you trust.", "Thinking about ending your life? Call or text 988 now."])
+                            "It's treatable. Take the private check-in, and talk to your doctor — or someone you trust.", "Thinking about ending your life? Call your local emergency number now, or reach out to a crisis line where you live."])
                     } else {
                         Expand(emoji: "😴", title: "Snoring & sleep apnea", lines: [
                             "Talk to your doctor if you have loud snoring with pauses, choking or gasping in sleep; feel sleepy during the day or doze off driving; wake with headaches; get up often at night to urinate; or have high blood pressure.",
@@ -232,9 +224,9 @@ struct CheckupsView: View {
                         Expand(emoji: "🧠", title: "When stress is more than stress", lines: [
                             "In men, depression often looks like anger, irritability, working nonstop, risk-taking, drinking more, or aches with no clear cause.",
                             "It's treatable. Take the private check-in, and talk to your doctor — or someone you trust.",
-                            "Thinking about ending your life? Call or text 988 now. Veterans: dial 988 then press 1."])
+                            "Thinking about ending your life? Call your local emergency number now, or reach out to a crisis line where you live."])
                     }
-                    CoverCard(emoji: "🧠", title: "Take the 1-minute mood check-in", subtitle: "Private, with 988 one tap away", tint: 0xA78BFA) { MoodCheckView() }
+                    CoverCard(emoji: "🧠", title: "Take the 1-minute mood check-in", subtitle: "Private, with crisis help if you need it", tint: 0xA78BFA) { MoodCheckView() }
                     D(tr("Guidance as of \(CheckupRules.version).")).font(.hs(10)).foregroundStyle(HS.textSubtle)
                 }.padding(20)
             }

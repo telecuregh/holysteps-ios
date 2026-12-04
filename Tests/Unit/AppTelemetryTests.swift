@@ -21,7 +21,7 @@ final class AppTelemetryTests: XCTestCase {
                   "Checkups & self-checks", "Know your numbers", "Pregnancy tools", "New parents", "Help list", "Safety plan",
                   "Baby tracker", "Baby log", "Headache diary", "Temperature & fever", "Medicines & supplements", "Health helper",
                   "Blood pressure", "Symptom severity", "Skin journal", "Bring your data", "Cycle Circles", "Support her cycle",
-                  "Partner coaching", "Calm Check", "Crisis help (988)", "Rings & watches", "Apple Health", "Life & Health Trends",
+                  "Partner coaching", "Calm Check", "Crisis help", "Rings & watches", "Apple Health", "Life & Health Trends",
                   "Your week", "Body & energy", "Women", "Vitality"] {
             XCTAssertEqual(AppTelemetry.key(title: t), "health", t)
         }

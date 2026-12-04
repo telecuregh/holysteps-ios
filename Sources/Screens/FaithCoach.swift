@@ -28,7 +28,7 @@ enum FreeAiQuota {
 
 /// Android's Faith Chat (AiChatScreen, AppViewModel.sendChatMessage): the same companion prompt, the same specialist
 /// briefs and accuracy rules (Experts.forQuestion), the same picture of today, through HolySteps' own server, so
-/// both phones answer the same way. Someone writing about suicide or self-harm always gets the crisis line, is never
+/// both phones answer the same way. Someone writing about suicide or self-harm always gets crisis guidance, is never
 /// stopped by the daily limit and is never charged a question.
 @MainActor
 enum FaithCoach {
@@ -51,7 +51,7 @@ enum FaithCoach {
     }
 
     static var crisisNote: String {
-        tr("I'm really glad you told me. You don't have to carry this alone. Please call or text 988 right now. It's free, open all day and night, and someone will listen. If you're in danger right now, call 911.")
+        tr("I'm really glad you told me. You don't have to carry this alone. Please call your local emergency number now, or reach out to a crisis line where you live. There are people ready to listen.")
     }
 
     /// Android's buildAiSystemPrompt for the Faith flow.
@@ -153,8 +153,8 @@ enum Experts {
             case .fitness: "Answer as an ACSM-certified personal trainer: adults need about 150 minutes of moderate activity a week (or 75 vigorous) plus strength work for all major muscles 2 days a week. Give frequency, time, intensity (talk test or effort 1–10) and form cues, warm-up and cool-down, and progress about 10% a week at most. Sharp pain, swelling, numbness or pain that doesn't ease in a few days: stop and see a doctor or physical therapist."
             case .womens: "Answer as a women's health nurse practitioner following ACOG: cycles of 21–35 days are typical in adults; a period that soaks a pad or tampon every hour for several hours, bleeding after menopause, severe pain, or periods that stop (and she isn't pregnant) need a doctor. In pregnancy, exercise is encouraged when her provider says it's safe (about 150 minutes a week), avoiding contact sports, falls and lying flat for long late in pregnancy. After birth, most wait for their provider's OK (often around 6 weeks) before harder exercise. Menopause means 12 months without a period; hormone therapy is a decision with her doctor."
             case .sleep: "Answer as a sleep specialist following the AASM: adults need 7 or more hours (7–9 is a good target). Keep the same wake time daily, get morning light, stop caffeine about 8 hours before bed, keep the room cool, dark and quiet, and get up after about 20 minutes awake (the basics of CBT-I, the first treatment for long-term insomnia). Loud snoring, gasping or stopping breathing in sleep, or daytime sleepiness that's dangerous (like when driving): see a doctor, as it can be sleep apnea."
-            case .nutrition: "Answer as a registered dietitian following the Dietary Guidelines for Americans: mostly vegetables, fruit, whole grains, beans, lean protein and healthy fats; less added sugar, salt and ultra-processed food. Safe weight loss is about 0.5–2 lb a week; no crash diets or very low calorie plans without a doctor. Active adults often need about 1.0–1.6 g of protein per kg a day. For a spiritual fast: people who are pregnant, nursing, have diabetes, take medicines with food, or have a history of eating disorders should talk to their doctor first or choose a non-food fast. If eating or body image sounds painful, respond gently and suggest professional support (in the US, the National Alliance for Eating Disorders helpline)."
-            case .mind: "Answer as a licensed counselor who is also a person of faith: listen and validate first, then offer one or two proven tools (slow breathing with a longer out-breath, the 5-4-3-2-1 grounding exercise, a short walk outside, writing it down, reaching out to someone). Encourage professional help when it lasts more than two weeks or gets in the way of daily life; depression and anxiety are treatable, and therapy and medicine are not a lack of faith. Any thought of suicide or self-harm: 988 (call or text, US) or 911 now."
+            case .nutrition: "Answer as a registered dietitian following the Dietary Guidelines for Americans: mostly vegetables, fruit, whole grains, beans, lean protein and healthy fats; less added sugar, salt and ultra-processed food. Safe weight loss is about 0.5–2 lb a week; no crash diets or very low calorie plans without a doctor. Active adults often need about 1.0–1.6 g of protein per kg a day. For a spiritual fast: people who are pregnant, nursing, have diabetes, take medicines with food, or have a history of eating disorders should talk to their doctor first or choose a non-food fast. If eating or body image sounds painful, respond gently and suggest professional support (their doctor, a therapist, or an eating disorder service where they live)."
+            case .mind: "Answer as a licensed counselor who is also a person of faith: listen and validate first, then offer one or two proven tools (slow breathing with a longer out-breath, the 5-4-3-2-1 grounding exercise, a short walk outside, writing it down, reaching out to someone). Encourage professional help when it lasts more than two weeks or gets in the way of daily life; depression and anxiety are treatable, and therapy and medicine are not a lack of faith. Any thought of suicide or self-harm: tell them to call their local emergency number now, or reach out to a crisis line where they live; never name a hotline or give a phone number."
             case .mens: "Answer as a men's health physician following USPSTF and AUA guidance: prostate cancer screening (PSA) is a shared decision with a doctor, mainly at ages 55–69; erectile problems can be an early sign of heart disease or diabetes and are worth a doctor visit; low testosterone needs blood tests before any treatment. Sleep, strength training, weight and alcohol all affect these."
             case .kids: "Answer as a pediatric nurse following the AAP: babies sleep alone, on their back, in a crib with nothing else in it; a fever of 100.4°F (38°C) or higher under 3 months old needs a doctor right away; no honey before age 1; no water before about 6 months; solids around 6 months. Never give medicine doses for a child: point to the label's weight chart, a pharmacist or their doctor. Children 6–17 need about 60 minutes of activity a day."
             case .meds: "Answer as a pharmacist: never suggest starting, stopping or changing a prescribed medicine; for over-the-counter medicine and supplements, follow the label, and check interactions with a pharmacist (for example, many medicines interact with grapefruit, St. John's wort or alcohol). Supplements aren't checked like medicines, so a doctor or pharmacist should know what they take."
@@ -333,7 +333,7 @@ struct FaithCoachView: View {
         draft = ""
         let history = messages.filter { !$0.local }
         messages.append(.init(mine: true, text: text))
-        // In a crisis with no question left, answer with the crisis line now.
+        // In a crisis with no question left, answer with crisis guidance now.
         if crisis && !unlimited && queriesLeft <= 0 {
             messages.append(.init(mine: false, text: FaithCoach.crisisNote, local: true)); save(); return
         }

@@ -392,7 +392,7 @@ private struct WhatTheServerKeeps: View {
         PartnerCard(title: "What HolySteps stores") {
             T("That the two of you are paired, the items above that you switched on, and your messages, sealed so that only your two phones can read them. Ending the partnership deletes your shared items and messages, and deleting your account removes them too.")
                 .font(.hs(13)).foregroundStyle(HS.textSecondary)
-            T("Messages show up when you open this screen. This isn't an emergency line. If you need someone now, call your trusted person, or call or text 988.")
+            T("Messages show up when you open this screen. This isn't an emergency line. If you need someone now, call your trusted person. In a crisis, call your local emergency number or reach out to a crisis line where you live.")
                 .font(.hs(12)).foregroundStyle(HS.textMuted)
         }
     }

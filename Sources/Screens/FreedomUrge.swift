@@ -4,7 +4,7 @@ import SwiftUI
 // "I need help now" and "after a slip" (Android's FreedomUrgeScreen and FreedomSlipScreen).
 //
 // Opened from inside an unlocked Freedom, the urge screen counts as part of it. Opened cold (the icon's quick action)
-// while Freedom is locked, it helps right away but stays neutral — the general session and the crisis line — until
+// while Freedom is locked, it helps right away but stays neutral — the general session and crisis guidance — until
 // the person unlocks.
 // ═══════════════════════════════════════════════════════════════════════════════
 
@@ -244,9 +244,7 @@ struct FreedomUrgeView: View {
                 }
                 FreedomVerseBlock(verse: kind.map { Freedom.profile($0).verses[0] } ?? Freedom.slipVerses[0], onDark: true).padding(.top, 12)
                 T("Talk to someone now").font(.hs(12)).foregroundStyle(.white.opacity(0.6)).padding(.top, 12)
-                ForEach(Freedom.localHelplines(kind.map { Freedom.profile($0).helplines } ?? [Freedom.helpCrisis]).filter { $0.call != nil }, id: \.name) {
-                    HelplineRow(line: $0, onDark: true)
-                }
+                HelplineRow(line: Freedom.helpCrisis, onDark: true)
                 Button { okayNow() } label: { T("I'm okay now").font(.hs(15)).foregroundStyle(.white.opacity(0.8)) }
                     .buttonStyle(.plain).frame(maxWidth: .infinity).padding(.vertical, 12)
             }

@@ -95,12 +95,14 @@ struct HelplineRow: View {
         VStack(alignment: .leading, spacing: 3) {
             T(line.name).font(.hs(14, .semibold)).foregroundStyle(onDark ? .white : HS.text)
             T(line.detail).font(.hs(12)).foregroundStyle(onDark ? .white.opacity(0.75) : HS.textMuted)
-            HStack(spacing: 8) {
-                if let n = line.call { FreedomSmallAction(label: "Call", onDark: onDark) { FreedomLinks.call(n) } }
-                if let n = line.text { FreedomSmallAction(label: "Text", onDark: onDark) { FreedomLinks.text(n, "") } }
-                if let w = line.web { FreedomSmallAction(label: line.call == nil ? "Find a group" : "Website", onDark: onDark) { FreedomLinks.web(w) } }
+            if line.call != nil || line.text != nil || line.web != nil {
+                HStack(spacing: 8) {
+                    if let n = line.call { FreedomSmallAction(label: "Call", onDark: onDark) { FreedomLinks.call(n) } }
+                    if let n = line.text { FreedomSmallAction(label: "Text", onDark: onDark) { FreedomLinks.text(n, "") } }
+                    if let w = line.web { FreedomSmallAction(label: line.call == nil ? "Find a group" : "Website", onDark: onDark) { FreedomLinks.web(w) } }
+                }
+                .padding(.top, 3)
             }
-            .padding(.top, 3)
         }
         .padding(.vertical, 6)
     }
@@ -533,7 +535,7 @@ struct FreedomHomeView: View {
                 T("Add someone you trust in settings, so help is one tap away.").font(.hs(12)).foregroundStyle(HS.textMuted)
             }
             Divider()
-            ForEach(Freedom.localHelplines(Freedom.profile(a.kind).helplines), id: \.name) { HelplineRow(line: $0) }
+            ForEach(Freedom.profile(a.kind).helplines, id: \.name) { HelplineRow(line: $0) }
             Divider()
             T("Celebrate Recovery").font(.hs(14, .semibold)).foregroundStyle(HS.text)
             T("A Christ-centered recovery group, in person or online. Find one near you.").font(.hs(12)).foregroundStyle(HS.textMuted)

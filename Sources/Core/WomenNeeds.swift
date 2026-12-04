@@ -225,9 +225,8 @@ final class PregnancyLoss: ObservableObject {
     static let emergency = "Call 911 if you feel faint, dizzy or short of breath with heavy bleeding."
     static let grief = "Grief after a loss is real grief, however early it was. Your partner may grieve differently, or later. If sadness stays heavy for more than two weeks, or you can't get through the day, tell your doctor."
     static let support = [
-        "Postpartum Support International: call or text 1-800-944-4773. They help after pregnancy loss too.",
-        "National Maternal Mental Health Hotline: call or text 1-833-852-6262, free, 24/7.",
-        "If you ever think about harming yourself, call or text 988.",
+        "Your doctor or midwife can connect you with counseling and pregnancy loss support groups near you.",
+        "If you ever think about harming yourself, call your local emergency number or reach out to a crisis line where you live.",
     ]
     static let tryingAgain = "When to try again is your decision. Ask your doctor what is right for your body, and give your heart the time it needs."
     static let returned = "Your period is back, so predictions have started again. The first few cycles can be uneven; that usually settles."

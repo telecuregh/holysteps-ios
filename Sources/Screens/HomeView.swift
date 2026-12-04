@@ -4,7 +4,7 @@ import AVFoundation
 
 /// Home, as one scroll (the clarity plan): the greeting with the avatar, search and theme switch; the "Right now" pick
 /// and first-week steps; today's rings; today's verse; four big tiles (Faith, Fitness, Wellness or Cycle,
-/// Sleep); "This week" from day 7; and 988 and safety help at the bottom. Everything longer lives on the tabs.
+/// Sleep); "This week" from day 7; and safety help at the bottom. Everything longer lives on the tabs.
 struct HomeView: View {
     @EnvironmentObject var store: AppStore
     @EnvironmentObject var appearance: Appearance
@@ -1154,9 +1154,6 @@ struct HomeView: View {
     private var footer: some View {
         HStack(spacing: 6) {
             Image(systemName: "phone").font(.system(size: 13)).foregroundStyle(HS.textMuted)
-            if CrisisLine.has988 {
-                Button { openURL(URL(string: "tel:988")!) } label: { T("Call or text 988").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
-            }
             Button { router.open(tab: 1, faith: 4) } label: { T("Safety help").font(.hs(13)).foregroundStyle(HS.textMuted) }
             Spacer()
         }

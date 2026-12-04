@@ -80,7 +80,7 @@ enum Perimenopause {
         if s.contains("Racing heart") { return "Palpitations can come with hot flashes, but get new or frequent ones checked. Chest pain, fainting, or shortness of breath means call 911." }
         if s.contains("Bladder leaks") { return "Very common and very treatable: daily pelvic floor exercises help most women within a few months. A pelvic floor physical therapist can make a big difference." }
         if s.contains("Dryness") { return "Common, and nothing to be embarrassed about — over-the-counter moisturizers help, and your doctor has effective treatments." }
-        if s.contains("Low mood") || s.contains("Anxious") { return "Hormone shifts can affect mood. Reach out to someone you trust and get outside today. If it lasts two weeks or more, talk to your doctor — and if you ever feel unsafe, call or text 988." }
+        if s.contains("Low mood") || s.contains("Anxious") { return "Hormone shifts can affect mood. Reach out to someone you trust and get outside today. If it lasts two weeks or more, talk to your doctor — and if you ever feel unsafe, call your local emergency number or reach out to a crisis line where you live." }
         if s.contains("Fatigue") { return "Short daylight walks and protein at breakfast help steady energy. Fatigue that doesn't lift with rest is worth a check-up (thyroid and iron are easy tests)." }
         if s.contains("Weight changes") { return "Muscle loss slows metabolism in this season — strength training twice a week and protein at every meal are the two biggest levers." }
         return nil

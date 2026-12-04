@@ -196,7 +196,7 @@ struct MindTalksView: View {
                           ? "Straight talk on what men go through, read by Grace. Every fact comes from a named source."
                           : "Honest talk on what women go through, read by Grace. Every fact comes from a named source.")
                             .font(.hs(13)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
-                        T("Not medical advice. In a crisis, call or text 988.").font(.hs(11)).foregroundStyle(HS.textSubtle)
+                        T("Not medical advice. If you're in crisis or in danger, call your local emergency number, or reach out to a crisis line where you live.").font(.hs(11)).foregroundStyle(HS.textSubtle)
                     }
                     .padding(.horizontal, 20).padding(.top, 58).padding(.bottom, 12)
 

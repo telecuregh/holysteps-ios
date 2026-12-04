@@ -125,7 +125,7 @@ struct FreeWeekPanel: View {
 
     static let keeps = ["The whole Bible, today's verse and your prayer log", "Steps, walks and your cycle dates",
                         "One sleep story, one kids' story and one night prayer", "This week's sermon",
-                        "Writing in your journal (the last 7 days stay open)", "988 and safety help, always"]
+                        "Writing in your journal (the last 7 days stay open)", "Safety help, always"]
     static let adds = ["Every sleep story, night prayer and kids' bedtime story", "Listen to any Bible chapter",
                        "Every hymn and worship song", "Devotional plans, verse images and your whole journal",
                        "Cycle insights, trends and the men's health plan"]

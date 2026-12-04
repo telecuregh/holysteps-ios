@@ -122,7 +122,6 @@ struct HealthHelperView: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject private var checkIns = CheckInStore.shared
     @ObservedObject private var meds = Medicines.shared
-    @Environment(\.openURL) private var openURL
     @State private var steps: [String: Int] = [:]
     @State private var sleep: [String: Int] = [:]
     @State private var patterns: [TrendInsight] = []
@@ -164,12 +163,8 @@ struct HealthHelperView: View {
                         T("💛 You've had a heavy couple of weeks").font(.hs(16, .bold)).foregroundStyle(HS.text)
                         T("Many of your check-ins have been low. That's worth talking about with someone: a friend, your pastor, or your doctor or a counselor. Depression is common and it gets better with help.")
                             .font(.hs(13)).foregroundStyle(HS.textSecondary)
-                        T("If you ever feel you might hurt yourself, call or text 988 (Suicide & Crisis Lifeline, US) any time, or your local emergency number.")
+                        T("If you ever feel you might hurt yourself, call your local emergency number now, or reach out to a crisis line where you live.")
                             .font(.hs(12)).foregroundStyle(HS.textSecondary)
-                        HStack(spacing: 10) {
-                            Button { if let u = URL(string: "tel:988") { openURL(u) } } label: { T("Call 988").font(.hs(14, .semibold)) }.buttonStyle(.borderedProminent).tint(Color(hex: 0xF59E0B))
-                            Button { if let u = URL(string: "sms:988") { openURL(u) } } label: { T("Text 988").font(.hs(14, .semibold)) }.buttonStyle(.bordered)
-                        }
                     }
                 } else if mood == .gentle {
                     card(tint: Color(hex: 0xF59E0B)) {

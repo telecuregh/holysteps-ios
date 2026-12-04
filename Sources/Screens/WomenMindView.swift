@@ -640,7 +640,7 @@ struct WomenMindView: View {
 
                 if mindTab == 0 { listenTab } else { checkInsTab }
 
-                T("Not medical advice. If you're in crisis, call or text 988. In an emergency, call 911.")
+                T("Not medical advice. If you're in crisis or in danger, call your local emergency number, or reach out to a crisis line where you live.")
                     .font(.hs(11)).foregroundStyle(HS.textMuted).padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 100)
             }
         }
@@ -744,7 +744,7 @@ struct WomenMindView: View {
         VStack(alignment: .leading, spacing: 10) {
             T("Private, on your phone. Nothing is shared.").font(.hs(12)).foregroundStyle(HS.textMuted).padding(.horizontal, 20)
             NavigationLink(destination: MoodCheckView()) {
-                WomenMindToolRow(emoji: "🧠", title: "Mood check-in", sub: "A private 1-minute check, with 988 one tap away", color: Color(hex: 0xA78BFA))
+                WomenMindToolRow(emoji: "🧠", title: "Mood check-in", sub: "A private 1-minute check, with crisis help if you need it", color: Color(hex: 0xA78BFA))
             }
             NavigationLink(destination: PostpartumView()) {
                 WomenMindToolRow(emoji: "🤱", title: "Postpartum check-in", sub: "The EPDS screening, tips, and help for you and your partner", color: Color(hex: 0xF472B6))

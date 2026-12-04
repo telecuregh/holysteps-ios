@@ -19,7 +19,7 @@ struct TrustView: View {
                         "Sharing your cycle with your partner sends only your phase dates, never symptoms, notes or moods. You choose how long the code works.",
                     ], link: "Read the Privacy Policy") { openURL(URL(string: AppLinks.site + "/privacy")!) }
                     card("Paying", [
-                        "Most of HolySteps is free for good. Safety help, including 988 and the mood check, is always free.",
+                        "Most of HolySteps is free for good. Safety help, including crisis guidance and the mood check, is always free.",
                         "Plans renew each month or year until you cancel. The price you see is the price you pay.",
                         "If a plan is going to end, we tell you three days before, not after.",
                     ], link: "See plans") { plans = true }

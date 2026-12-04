@@ -347,11 +347,11 @@ enum Freedom {
 
     static let slipPrayer = "Lord, I fell again, and I won't pretend I didn't. Thank you that your mercy is bigger than my failure. Forgive me, wash me clean, and give me strength for tomorrow. I'm not giving up, because you haven't given up on me. Amen."
 
-    // US helplines, checked against the official sites (as on Android).
-    static let helpCrisis = FreedomHelpline(name: "988 Suicide & Crisis Lifeline", detail: "If you feel hopeless or unsafe. Call or text 988, free and confidential, 24/7.", call: "988", text: "988", web: "https://988lifeline.org")
-    static let helpSAMHSA = FreedomHelpline(name: "SAMHSA National Helpline", detail: "1-800-662-4357. Free, confidential treatment referrals for alcohol, drugs and mental health, 24/7, in English and Spanish.", call: "18006624357", web: "https://www.samhsa.gov/find-help/helplines/national-helpline")
-    static let helpGambling = FreedomHelpline(name: "National Problem Gambling Helpline", detail: "1-800-MY-RESET (1-800-697-3738). Call, text or chat, free and confidential, 24/7.", call: "18006973738", text: "18006973738", web: "https://www.1800myreset.org")
-    static let helpQuitline = FreedomHelpline(name: "Quitline", detail: "1-800-QUIT-NOW (1-800-784-8669). Free coaching to quit smoking or vaping.", call: "18007848669")
+    // HolySteps is used worldwide, so no hotline names or numbers: where to turn, in words, wherever you live.
+    static let helpCrisis = FreedomHelpline(name: "Crisis help", detail: CrisisLine.guidance)
+    static let helpSAMHSA = FreedomHelpline(name: "Treatment help where you live", detail: "Your doctor can help you find treatment for alcohol or drug use, and many places have a free, confidential helpline.")
+    static let helpGambling = FreedomHelpline(name: "Gambling help where you live", detail: "Many places have a free, confidential gambling helpline, and your doctor can point you to support near you.")
+    static let helpQuitline = FreedomHelpline(name: "Quit help where you live", detail: "Many places have a free quitline that coaches you to stop smoking or vaping. Your doctor or pharmacist can help too.")
     static let helpCelebrateRecovery = FreedomHelpline(name: "Celebrate Recovery", detail: "Christ-centered recovery groups for any hurt, habit or hang-up, at churches near you and online.", web: "https://celebraterecovery.com")
 
     static func profile(_ kind: FreedomKind) -> FreedomProfile {
@@ -394,7 +394,7 @@ enum Freedom {
                 "Cravings usually pass within a few minutes. Ride them out with slow breaths or a glass of water.",
                 "Get rid of cigarettes, vapes, lighters and ashtrays.",
                 "Change the routines you smoke with, like coffee breaks or the drive home.",
-                "Quit coaching and medicines like patches or gum can make it easier — ask your doctor or the Quitline.",
+                "Quit coaching and medicines like patches or gum can make it easier — ask your doctor, or a quitline where you live.",
             ], helplines: [helpQuitline, helpCelebrateRecovery, helpCrisis])
         case .GAMING:
             return FreedomProfile(verses: [vRedeem, vCountDays, vNotMastered], tips: [
@@ -418,27 +418,6 @@ enum Freedom {
                 "Have a plan for your hardest hour.",
             ], helplines: [helpCelebrateRecovery, helpSAMHSA, helpCrisis])
         }
-    }
-
-    /// The US numbers only connect from the US, so elsewhere the list starts with the local emergency number and a
-    /// directory of verified helplines, and keeps only the entries that work from anywhere (Android's localHelplines).
-    static func localHelplines(_ lines: [FreedomHelpline]) -> [FreedomHelpline] {
-        if CrisisLine.has988 { return lines }
-        let n = emergencyNumber
-        let local = FreedomHelpline(name: "Crisis help where you are", detail: "Call \(n) in an emergency, or find a free, confidential helpline in your country.",
-                                    call: n, web: CrisisLine.directory.absoluteString)
-        return [local] + lines.filter { $0.call == nil && $0.text == nil }
-    }
-
-    /// The emergency number for the phone's region (Android's SafetyLogic.defaultEmergencyNumber, simplified).
-    static var emergencyNumber: String {
-        let r = Locale.current.region?.identifier.uppercased() ?? "US"
-        let numbers: [String: String] = [
-            "US": "911", "CA": "911", "PR": "911", "GU": "911", "VI": "911", "AS": "911", "MP": "911", "MX": "911", "PH": "911",
-            "GB": "999", "IE": "112", "HK": "999", "MY": "999", "SG": "999", "GH": "112", "KE": "999", "UG": "999", "NG": "112",
-            "ZA": "112", "AU": "000", "NZ": "111", "IN": "112", "JP": "110", "KR": "112", "CN": "110", "BR": "190",
-        ]
-        return numbers[r] ?? "112"
     }
 
     static func verseOfTheDay(_ kind: FreedomKind, day: Int = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 1) -> FreedomVerse {

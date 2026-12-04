@@ -306,7 +306,7 @@ struct BodyBasicsView: View {
                             ForEach([(1, "Caffeine after 2 PM"), (2, "Screens in the last hour before bed"), (3, "Smoked or vaped")], id: \.0) { i, l in
                                 Toggle(isOn: Binding(get: { h[i] == 1 }, set: { b.setHabit(i, $0 ? 1 : 0) })) { T(l).font(.hs(12)).foregroundStyle(HS.textSecondary) }.tint(HS.gold)
                             }
-                            T("Want to quit smoking or vaping? Call 1-800-QUIT-NOW (free).").font(.hs(10)).foregroundStyle(HS.textSubtle)
+                            T("Want to quit smoking or vaping? Ask your doctor, or look for a free quitline where you live.").font(.hs(10)).foregroundStyle(HS.textSubtle)
                         }
                     }
                     }

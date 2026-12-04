@@ -56,7 +56,7 @@ enum HealthProfile {
     /// which already have their own dedicated care content in the cycle tracker.
     static func care(_ id: String) -> String? {
         switch id {
-        case "PMDD": return "Mark the week before your period on your calendar and keep it lighter. Walks, steady meals and sleep help many women. If those days bring thoughts of hurting yourself, call or text 988 right away, and talk to your doctor: PMDD is treatable."
+        case "PMDD": return "Mark the week before your period on your calendar and keep it lighter. Walks, steady meals and sleep help many women. If those days bring thoughts of hurting yourself, don't wait: call your local emergency number or reach out to a crisis line where you live, and talk to your doctor. PMDD is treatable."
         case "FIBROIDS": return "On heavy days, iron-rich food and gentle movement usually feel better than hard workouts. Soaking a pad or tampon every hour, or feeling faint, is a reason to call your doctor."
         case "IRREGULAR": return "Predictions are rough guides for you. Log every period start so the app learns your real pattern, and mention big changes to your doctor."
         case "THYROID": return "Take your medicine at the same time each day as prescribed. Energy can swing, so let the plan go gentler on sluggish days."

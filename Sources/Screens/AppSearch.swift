@@ -52,7 +52,7 @@ struct AppFeature: Identifiable {
                        words: gender == "male" ? "wellness health strength" : "cycle period phase", target: .tab(3, faith: nil)),
             AppFeature(title: "Profile and settings", symbol: "person", words: "profile settings name language spanish theme appearance dark light pearl erase",
                        target: .tab(4, faith: nil)),
-            AppFeature(title: "Crisis help (988)", symbol: "phone", words: "crisis help 988 suicide emergency safety", target: .tab(1, faith: 4)),
+            AppFeature(title: "Crisis help", symbol: "phone", words: "crisis help hotline helpline suicide emergency safety", target: .tab(1, faith: 4)),
             AppFeature(title: "Body basics", symbol: "heart", words: "water blood pressure weight glucose habits medicine pill reminder", target: .view { AnyView(BodyBasicsView()) }),
             AppFeature(title: "Checkups & self-checks", symbol: "stethoscope", words: "checkup screening vaccine doctor exam self-check", target: .view { AnyView(CheckupsView(women: gender != "male")) }),
             AppFeature(title: "Mood check-in", symbol: "brain.head.profile", words: "mood depression anxiety check phq feeling", target: .view { AnyView(MoodCheckView()) }),

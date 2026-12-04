@@ -184,7 +184,7 @@ final class NewParentCare: ObservableObject {
             "Having the thought doesn't mean you'll act on it. People with these thoughts are usually extra careful.",
             "Don't argue with it or push it away hard. Notice it — \"there's that scary thought again\" — and let it pass, like a car going by.",
             "If they come often, upset you a lot, or you start avoiding the baby because of them, tell your doctor. It's very treatable.",
-            "If you ever feel you might act on a thought, or you're seeing or hearing things others don't, call 988 or 911 now.",
+            "If you ever feel you might act on a thought, or you're seeing or hearing things others don't, call your local emergency number now, or reach out to a crisis line where you live.",
         ]),
         Session(id: "ground", title: "Right here, right now", blurb: "When everything feels like too much.", steps: [
             "Put both feet flat on the floor.",
@@ -533,24 +533,19 @@ struct NpSessionView: View {
 /// Android's SafetyPlanScreen (Stanley-Brown sections), kept only on this phone.
 struct NpSafetyPlanView: View {
     @ObservedObject private var care = NewParentCare.shared
-    @Environment(\.openURL) private var openURL
     private var planText: String {
         var parts: [String] = []
         for (k, t) in NewParentCare.safetySections {
             let v = care.plan[k] ?? ""
             parts.append(tr(t) + ":\n" + (v.isEmpty ? "—" : v))
         }
-        return tr("My safety plan") + "\n\n" + parts.joined(separator: "\n\n") + "\n\n" + tr("Crisis help: call or text 988 · Maternal Mental Health Hotline 1-833-852-6262")
+        return tr("My safety plan") + "\n\n" + parts.joined(separator: "\n\n") + "\n\n" + tr("Crisis help: call your local emergency number, or reach out to a crisis line where you live.")
     }
     var body: some View {
         NpPage(kicker: "🛟 YOUR SAFETY PLAN", title: "For the hardest moments", intro: "Fill this in on a calmer day, so it's ready if a hard moment comes. Kept only on this phone, never uploaded or backed up.") {
             GlassCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    T("If you might act on thoughts of suicide or of hurting yourself or your baby, call or text 988, or call 911, now.").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                    HStack(spacing: 8) {
-                        Button { openURL(URL(string: "tel:988")!) } label: { NpButtonLabel(label: "Call 988", filled: true) }.buttonStyle(.plain)
-                        Button { openURL(URL(string: "tel:18338526262")!) } label: { NpButtonLabel(label: "Call 1-833-TLC-MAMA") }.buttonStyle(.plain)
-                    }
+                    T("If you might act on thoughts of suicide or of hurting yourself or your baby, call your local emergency number now, or reach out to a crisis line where you live.").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                 }
             }
             ForEach(Array(NewParentCare.safetySections.enumerated()), id: \.offset) { i, sec in

@@ -127,7 +127,7 @@ enum JournalPrompts {
     3. One brief closing prayer sentence (1 sentence, starts with "Lord,")
 
     Keep the total response under 100 words. Be warm, faith-centered, and genuine.
-    Never invent a verse or a reference. If the entry mentions self-harm or wanting to die, gently urge them to call or text 988 now.
+    Never invent a verse or a reference. If the entry mentions self-harm or wanting to die, gently urge them to call their local emergency number now, or reach out to a crisis line where they live. Never name a hotline or give a phone number.
     """
 }
 

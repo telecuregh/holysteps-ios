@@ -155,8 +155,6 @@ private func toolHeader(_ kicker: String, _ title: String, _ sub: String) -> som
     }
 }
 
-private func call988() { if let u = URL(string: "tel:988") { UIApplication.shared.open(u) } }
-
 // MARK: - Mood scale and pregnancy-test log
 
 
@@ -230,9 +228,8 @@ struct CycleMoodTestsView: View {
                         GlassCard {
                             VStack(alignment: .leading, spacing: 6) {
                                 T("A low week").font(.hs(13, .semibold)).foregroundStyle(HS.text)
-                                T("Your mood has been low most days this week. If it keeps up, or it gets heavy before your period each month, tell your doctor. If you are in crisis, call or text 988 any time.")
+                                T("Your mood has been low most days this week. If it keeps up, or it gets heavy before your period each month, tell your doctor. If you are in crisis, call your local emergency number or reach out to a crisis line where you live.")
                                     .font(.hs(12)).foregroundStyle(HS.textSecondary)
-                                Button(action: call988) { T("📞 Call or text 988").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
                             }
                         }
                     }
@@ -514,9 +511,8 @@ struct SeverityView: View {
                         GlassCard {
                             VStack(alignment: .leading, spacing: 6) {
                                 T("You don't have to get through this alone").font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                                T("If you're having thoughts of hurting yourself or that life isn't worth living, call or text 988 now. It's free and open 24/7. In danger right now, call 911. If days like this come before your period, tell your doctor: there is treatment that helps.")
+                                T("If you're having thoughts of hurting yourself or that life isn't worth living, call your local emergency number now, or reach out to a crisis line where you live. If days like this come before your period, tell your doctor: there is treatment that helps.")
                                     .font(.hs(12)).foregroundStyle(HS.textSecondary)
-                                Button(action: call988) { T("📞 Call or text 988").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
                             }
                         }
                     }
@@ -534,7 +530,7 @@ struct SeverityView: View {
                                 D(tr(r.0) + ": " + String(format: "%.1f", c.0) + " " + tr("the week before") + ", " + String(format: "%.1f", c.1) + " " + tr("the rest of the cycle") + " (" + tr("out of \(r.2)") + ")" + (higher ? " · " + tr("higher before your period") : ""))
                                     .font(.hs(12)).foregroundStyle(higher ? HS.text : HS.textSecondary)
                             }
-                            T("This is a record to show your doctor, not a diagnosis. Severe pain, symptoms that disrupt work or relationships, or any thoughts of hurting yourself are reasons to get care. In a crisis call or text 988.")
+                            T("This is a record to show your doctor, not a diagnosis. Severe pain, symptoms that disrupt work or relationships, or any thoughts of hurting yourself are reasons to get care. In a crisis, call your local emergency number or reach out to a crisis line where you live.")
                                 .font(.hs(10)).foregroundStyle(HS.textSubtle)
                         }
                     }

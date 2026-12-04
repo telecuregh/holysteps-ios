@@ -261,13 +261,11 @@ private let topics: [SermonTopic] = [
     SermonTopic(name: "After having a baby", feels: "You're exhausted and don't feel like yourself", sermonId: "facing_20", group: "Body, self and new seasons", crisisNote: true),
 ]
 
-/// 988 where it works (and when the country can't be told: HolySteps' home market is the US), else a directory.
+/// HolySteps is used worldwide, so it never names a hotline or gives a hotline number: it tells people to call their
+/// local emergency number or reach out to a crisis line where they live. An iPhone can't open the dialer without a
+/// number, so crisis help is words only, with no call button.
 enum CrisisLine {
-    static let directory = URL(string: "https://findahelpline.com")!
-    static var has988: Bool {
-        let r = Locale.current.region?.identifier.uppercased() ?? ""
-        return r.isEmpty || ["US", "PR", "GU", "VI", "AS", "MP"].contains(r)
-    }
+    static let guidance = "If you're thinking about ending your life or you're in danger, call your local emergency number now, or reach out to a crisis line where you live."
 }
 
 struct CrisisCard: View {
@@ -275,26 +273,10 @@ struct CrisisCard: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 8) {
                 T("Thinking about ending your life?").font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                T(CrisisLine.has988 ? "Call or text 988 now. It's free, open all day and night, and you can talk to someone right away."
-                  : "Call your local emergency number now, or find a free crisis line in your country.")
-                    .font(.hs(13)).foregroundStyle(HS.textSecondary)
-                HStack(spacing: 10) {
-                    if CrisisLine.has988 {
-                        Link(destination: URL(string: "tel:988")!) { linkLabel("Call 988", filled: true) }
-                        Link(destination: URL(string: "sms:988")!) { linkLabel("Text 988", filled: false) }
-                    } else {
-                        Link(destination: CrisisLine.directory) { linkLabel("Find a helpline", filled: true) }
-                    }
-                }
+                T("Call your local emergency number now, or reach out to a crisis line where you live. You don't have to carry this alone.")
+                    .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-
-    private func linkLabel(_ s: String, filled: Bool) -> some View {
-        T(s).font(.hs(14, .semibold)).foregroundStyle(filled ? HS.onGold : HS.text)
-            .padding(.horizontal, 14).padding(.vertical, 9)
-            .background(RoundedRectangle(cornerRadius: 12).fill(filled ? HS.goldFill : AnyShapeStyle(Color.clear)))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(HS.gold.opacity(filled ? 0 : 0.5), lineWidth: 1))
     }
 }
 
@@ -351,8 +333,7 @@ struct SermonTopicsView: View {
             let s = playable(for: t)
             var message = tr(t.name) + "\n" + tr(s?.subtitle ?? "") + "\n" + tr("About \(s?.minutesLabel ?? "")")
             if t.crisisNote {
-                message += "\n\n" + tr(CrisisLine.has988 ? "If you're thinking about ending your life, please call or text 988 first."
-                                        : "If you're thinking about ending your life, please call your local emergency number first.")
+                message += "\n\n" + tr(CrisisLine.guidance)
             }
             return Alert(title: D(tr(s?.title ?? t.name)), message: D(message),
                          primaryButton: .default(D(tr("Listen now"))) { open = s },

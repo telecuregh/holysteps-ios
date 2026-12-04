@@ -229,7 +229,7 @@ struct MensDepressionCheckView: View {
         case 5...9:  return ("Mild", "Consider talking to someone you trust.", HS.gold)
         case 10...14: return ("Moderate", "Consider speaking with your doctor.", Color(hex: 0xF59E0B))
         case 15...19: return ("Moderately severe", "Please reach out to your doctor soon.", Color(hex: 0xF43F5E))
-        default:     return ("Severe", "Please call 988 or see a doctor today.", Color(hex: 0xF43F5E))
+        default:     return ("Severe", "Please see a doctor today.", Color(hex: 0xF43F5E))
         }
     }
 
@@ -260,11 +260,8 @@ struct MensDepressionCheckView: View {
                             T("Score: \(score) — \(label)").font(.hs(16, .bold)).foregroundStyle(color)
                             T(advice).font(.hs(13)).foregroundStyle(HS.text)
                             if score >= 15 {
-                                Button { } label: {
-                                    T("Call or text 988 now").font(.hs(15, .bold)).foregroundStyle(.white)
-                                        .frame(maxWidth: .infinity).padding(.vertical, 14)
-                                        .background(Capsule().fill(Color(hex: 0xF43F5E)))
-                                }
+                                T(CrisisLine.guidance).font(.hs(13, .semibold)).foregroundStyle(HS.readable(0xF43F5E))
+                                    .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                             }
                         }
                         .padding(16).background(RoundedRectangle(cornerRadius: 14).fill(color.opacity(0.1)))
@@ -372,7 +369,7 @@ struct MensGriefView: View {
                         }
                         .padding(14).background(RoundedRectangle(cornerRadius: 14).fill(HS.faith.opacity(0.08)))
                     }
-                    T("If grief feels unmanageable, please reach out to a counselor or call 988.")
+                    T("If grief feels unmanageable, please reach out to a counselor, or to a crisis line where you live.")
                         .font(.hs(11)).foregroundStyle(HS.textSubtle)
                 }
                 .padding(20)
