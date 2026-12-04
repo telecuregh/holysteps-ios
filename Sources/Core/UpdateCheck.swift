@@ -80,7 +80,7 @@ struct UpdateRequiredView: View {
                     .font(.hs(14)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
                 Button { updates.openStore() } label: {
                     T("Update now").font(.hs(15, .semibold)).foregroundStyle(HS.onGold)
-                        .frame(maxWidth: .infinity).padding(.vertical, 14).background(Capsule().fill(HS.goldButton))
+                        .frame(maxWidth: .infinity).padding(.vertical, 14).background(GoldSatin(shape: Capsule()))
                 }
                 .buttonStyle(.plain)
             }

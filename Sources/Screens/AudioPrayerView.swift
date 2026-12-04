@@ -389,7 +389,7 @@ struct AudioPlayerView: View {
                     Circle().fill(HS.goldButton.opacity(0.3))
                         .frame(width: isPlaying ? 130 : 120, height: isPlaying ? 130 : 120)
                         .animation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true).delay(0.3), value: isPlaying)
-                    Circle().fill(HS.goldButton)
+                    Circle().fill(HS.goldFill)
                         .frame(width: 100, height: 100)
                     Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 32)).foregroundStyle(HS.onGold)

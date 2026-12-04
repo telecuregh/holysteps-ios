@@ -84,7 +84,7 @@ struct DailyCoachCard: View {
                 Spacer()
                 if let action {
                     T(action).font(.hs(12, .bold)).foregroundStyle(HS.onGold)
-                        .padding(.horizontal, 12).padding(.vertical, 6).background(RoundedRectangle(cornerRadius: 10).fill(HS.goldButton))
+                        .padding(.horizontal, 12).padding(.vertical, 6).background(GoldSatin(shape: RoundedRectangle(cornerRadius: 10)))
                 } else {
                     D("›").font(.hs(18)).foregroundStyle(HS.peach)
                 }
@@ -162,7 +162,7 @@ struct CheckInSheet: View {
                         Text(faces[i - 1]).font(.system(size: 22))
                             .frame(maxWidth: .infinity).padding(.vertical, 8)
                             .background(RoundedRectangle(cornerRadius: 12).fill(on ? HS.goldButton.opacity(0.25) : HS.overlay(0.04)))
-                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(on ? Color(hex: 0xD9B49F) : .clear, lineWidth: 1))
+                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(on ? HS.goldEdge : .clear, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(tr(title)) \(i)")
@@ -324,7 +324,7 @@ struct RoutinePlayerView: View {
     var body: some View {
         let r = runner.routine
         ZStack {
-            LinearGradient(colors: [Color(hex: 0x1A1226), Color(hex: 0x0B0810)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            LinearGradient(colors: HS.deepPage, startPoint: .top, endPoint: .bottom).ignoresSafeArea()
             VStack(spacing: 14) {
                 HStack {
                     Button { runner.stop(); dismiss() } label: { Image(systemName: "xmark").font(.system(size: 18)).foregroundStyle(.white).frame(width: 44, height: 44) }
@@ -359,7 +359,7 @@ struct RoutinePlayerView: View {
                     ZStack {
                         Circle().stroke(Color.white.opacity(0.12), lineWidth: 8)
                         Circle().trim(from: 0, to: CGFloat(runner.left) / CGFloat(max(1, s.seconds)))
-                            .stroke(s.rest ? Color(hex: 0x64A5E8) : Color(hex: 0xF3D5C0), style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                            .stroke(s.rest ? Color(hex: 0x64A5E8) : HS.peachTone, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                             .rotationEffect(.degrees(-90)).animation(.linear(duration: 1), value: runner.left)
                         D("\(runner.left)").font(.hs(44)).foregroundStyle(.white)
                     }

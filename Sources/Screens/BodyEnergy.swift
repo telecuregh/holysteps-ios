@@ -369,7 +369,7 @@ struct BodyEnergyView: View {
         }
         ShareLink(item: BodyEnergy.report(name: store.name, steps: steps.stepsByDay)) {
             T("Share 30 days with my doctor").font(.hs(14, .semibold)).foregroundStyle(HS.onGold).frame(maxWidth: .infinity).padding(.vertical, 13)
-                .background(Capsule().fill(HS.goldButton))
+                .background(GoldSatin(shape: Capsule()))
         }
         SectionHeader(title: "Caring for your body").padding(.horizontal, -20)
         ForEach(conds) { c in

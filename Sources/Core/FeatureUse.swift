@@ -257,7 +257,7 @@ struct UsageShareToggle: View {
             .tint(HS.goldButton)
             .padding(.horizontal, 16).padding(.vertical, 14)
             .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: 0xD9B49F).opacity(on ? 0.55 : 0.22), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.goldEdge.opacity(on ? 0.55 : 0.22), lineWidth: 1))
         }
     }
 }

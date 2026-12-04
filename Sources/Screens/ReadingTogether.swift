@@ -134,7 +134,7 @@ struct ReadingTogetherView: View {
             HSBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    T("📖 READING TOGETHER").font(.hs(12, .bold)).foregroundStyle(HS.readable(0xD9B49F))
+                    T("📖 READING TOGETHER").font(.hs(12, .bold)).foregroundStyle(HS.goldText)
                     T("Read the Bible with friends").font(.hs(24)).foregroundStyle(HS.text)
                     T("Pick a plan, invite friends with a code, and read the same chapters each day. Tick off your day and share a short reflection.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)

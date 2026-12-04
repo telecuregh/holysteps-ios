@@ -442,7 +442,7 @@ struct PregnancyRingHero: View {
             ZStack {
                 Circle().stroke(HS.overlay(0.10), lineWidth: 6.3)
                 Circle().trim(from: 0, to: max(0.001, min(1, Double(daysIn) / 280)))
-                    .stroke(HS.isLight ? HS.cycle : Color(hex: 0xF3D5C0), style: StrokeStyle(lineWidth: 6.3, lineCap: .round))
+                    .stroke(HS.isLight ? HS.cycle : HS.peachTone, style: StrokeStyle(lineWidth: 6.3, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 2) {
                     D("\(daysIn / 7)w \(daysIn % 7)d").font(.hs(30)).foregroundStyle(HS.text)
@@ -809,7 +809,7 @@ struct CycleLogPeriodSheet: View {
             }
             .frame(width: 54).padding(.vertical, 10)
             .background(RoundedRectangle(cornerRadius: 12).fill(sel ? HS.goldButton.opacity(0.25) : HS.overlay(0.05)))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(sel ? Color(hex: 0xD9B49F) : Color(hex: 0xD9B49F).opacity(0.22), lineWidth: sel ? 2 : 1))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(sel ? HS.goldEdge : HS.goldEdge.opacity(0.22), lineWidth: sel ? 2 : 1))
         }
         .buttonStyle(.plain).accessibilityAddTraits(sel ? .isSelected : [])
     }

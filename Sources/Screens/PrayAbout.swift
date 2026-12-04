@@ -145,7 +145,7 @@ struct PrayAboutTopicView: View {
                             T(v ? "For someone" : "For me").font(.hs(14, forSomeone == v ? .bold : .regular))
                                 .foregroundStyle(forSomeone == v ? HS.onGold : HS.textMuted)
                                 .frame(maxWidth: .infinity).padding(.vertical, 10)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(forSomeone == v ? AnyShapeStyle(HS.goldButton) : AnyShapeStyle(Color.clear)))
+                                .background(RoundedRectangle(cornerRadius: 12).fill(forSomeone == v ? HS.goldFill : AnyShapeStyle(Color.clear)))
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(forSomeone == v ? .isSelected : [])
@@ -245,7 +245,7 @@ struct PrayAboutTopicView: View {
                 if !prayed {
                     Button { stopReading(); prayed = true; prayedFromGuide() } label: {
                         T("🙏 Amen, I prayed").font(.hs(15, .bold)).foregroundStyle(HS.onGold).frame(maxWidth: .infinity, minHeight: 52)
-                            .background(RoundedRectangle(cornerRadius: 16).fill(HS.goldButton))
+                            .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 16)))
                     }
                     .buttonStyle(.plain).padding(.top, 6)
                 } else {

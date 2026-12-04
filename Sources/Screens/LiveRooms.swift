@@ -328,7 +328,7 @@ struct LiveRoomScreen: View {
                     if s.canSpeak {
                         Button { Task { await s.toggleMic() } } label: {
                             Label(tr(s.micOn ? "Mute" : "Unmute"), systemImage: s.micOn ? "mic.fill" : "mic.slash.fill").font(.hs(15, .semibold))
-                                .foregroundStyle(HS.onGold).padding(.horizontal, 18).padding(.vertical, 12).background(Capsule().fill(HS.goldButton))
+                                .foregroundStyle(HS.onGold).padding(.horizontal, 18).padding(.vertical, 12).background(GoldSatin(shape: Capsule()))
                         }
                     } else {
                         Button { Task { await s.raiseHand() } } label: {

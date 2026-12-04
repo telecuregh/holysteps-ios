@@ -125,7 +125,7 @@ struct StrengthLogView: View {
                             if let l = parsed.last { sets = [(String(l.reps), l.lb > 0 ? Strength.fmtLb(l.lb).replacingOccurrences(of: " lb", with: "") : "")] }
                         } label: {
                             T("Save").font(.hs(15, .semibold)).foregroundStyle(HS.onGold).frame(maxWidth: .infinity, minHeight: 46)
-                                .background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
+                                .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 14)))
                         }
                         .buttonStyle(.plain)
                         .disabled(name.isEmpty || parsed.isEmpty).opacity(name.isEmpty || parsed.isEmpty ? 0.5 : 1)

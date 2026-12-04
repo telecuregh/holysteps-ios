@@ -93,7 +93,7 @@ struct FirstWeekCard: View {
                 HStack(spacing: 6) {
                     ForEach(1...7, id: \.self) { d in
                         let on = week.done.contains(d)
-                        Circle().fill(on ? HS.goldButton : (d == day ? HS.peach.opacity(0.35) : HS.overlay(0.10)))
+                        Circle().fill(on ? HS.goldFill : AnyShapeStyle((d == day ? HS.peach.opacity(0.35) : HS.overlay(0.10))))
                             .overlay(Circle().strokeBorder(d == day ? HS.goldButton : .clear, lineWidth: 1))
                             .frame(width: 12, height: 12)
                     }

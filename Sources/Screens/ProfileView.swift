@@ -46,7 +46,7 @@ struct ProfileView: View {
                         SubTabs(tabs: ["Plan & account", "You", "App", "Help"], selected: $profileTab).padding(.bottom, 6)
                         if profileTab == 0 {
                         group("Your plan") {
-                            link("crown", "Your plan", tr(AccountStore.shared.planName), 0xD9B49F) { AccountView() }
+                            link("crown", "Your plan", tr(AccountStore.shared.planName), HS.goldEdgeHex) { AccountView() }
                             if let d = AccountStore.shared.doc, d.hasAdminGrant {
                                 AdminGrantBadge(expiry: d.adminGrantExpiry)
                             }
@@ -55,7 +55,7 @@ struct ProfileView: View {
                         }
                         group("Account") {
                             // Android's Account section: Account, Backup & restore, Bring your data, Language.
-                            link("person.badge.key", "Account", (Account.status.sessionEnded ? tr("Signed out. Sign in again to keep your account on this phone") : Account.status.username.map { tr("Signed in as") + " \($0)" } ?? tr("Sign in to bring your data to any phone, still private")), 0xD8B27A) { AccountScreen() }
+                            link("person.badge.key", "Account", (Account.status.sessionEnded ? tr("Signed out. Sign in again to keep your account on this phone") : Account.status.username.map { tr("Signed in as") + " \($0)" } ?? tr("Sign in to bring your data to any phone, still private")), HS.goldEdgeHex) { AccountScreen() }
                             link("lock.shield", "Backup & restore", tr("An encrypted backup only your recovery code can open, for a new phone"), 0x8B5CF6) { BackupView() }
                             link("laptopcomputer.and.iphone", "Link a computer", tr("See your HolySteps on a computer, sent straight from this phone"), 0x8B5CF6) { CycleLockGate { LinkComputerView() } }
                             link("shippingbox", "Bring your data", tr("Coming from another app? Bring your periods, journal, baby log or streak with you"), 0x8B5CF6) { CycleLockGate { BringDataView() }.environmentObject(store) }
@@ -129,7 +129,7 @@ struct ProfileView: View {
                                 .tint(HS.goldButton)
                                 .padding(.horizontal, 16).padding(.vertical, 14)
                                 .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-                                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: 0xD9B49F).opacity(aiOn ? 0.55 : 0.22), lineWidth: 1))
+                                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.goldEdge.opacity(aiOn ? 0.55 : 0.22), lineWidth: 1))
                                 T("Grace and Michael, the narrators, are computer voices.").font(.hs(11)).foregroundStyle(HS.textSubtle)
                             }
                             let now = Bible.known.first { $0.id == bible.translationId }
@@ -181,8 +181,8 @@ struct ProfileView: View {
                             SupportCodeCard()
                         }
                         group("About") {
-                            link("questionmark.circle", "How HolySteps works", "", 0xD9B49F) { HowItWorksView() }
-                            link("hand.raised", "Our promises to you", "", 0xD9B49F) { TrustView() }
+                            link("questionmark.circle", "How HolySteps works", "", HS.goldEdgeHex) { HowItWorksView() }
+                            link("hand.raised", "Our promises to you", "", HS.goldEdgeHex) { TrustView() }
                             item("doc.text", "Terms of Service", "", 0x9F948B) { openURL(URL(string: AppLinks.site + "/terms")!) }
                             item("lock", "Privacy Policy", "", 0x9F948B) { openURL(URL(string: AppLinks.site + "/privacy")!) }
                         }
@@ -358,7 +358,7 @@ struct SettingsRow: View {
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: 0xD9B49F).opacity(0.22), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.goldEdge.opacity(0.22), lineWidth: 1))
         .contentShape(Rectangle())
     }
 }
@@ -453,7 +453,7 @@ struct ThemeModeToggle: View {
                     }
                     .foregroundStyle(on ? HS.onGold : HS.textMuted)
                     .frame(maxWidth: .infinity).padding(.vertical, 10)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(on ? HS.goldButton : .clear))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(on ? HS.goldFill : AnyShapeStyle(Color.clear)))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -463,7 +463,7 @@ struct ThemeModeToggle: View {
         }
         .padding(4)
         .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color(hex: 0xD9B49F).opacity(0.24), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(HS.goldEdge.opacity(0.24), lineWidth: 1))
     }
 }
 
@@ -481,8 +481,13 @@ struct ProfileHeaderCard: View {
         VStack(spacing: 12) {
             ZStack(alignment: .bottomTrailing) {
                 ZStack {
-                    Circle().fill(LinearGradient(colors: [Color(hex: 0xF1D7A8), HS.goldButton, Color(hex: 0xB98C52)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    Circle().strokeBorder(Color(hex: 0xD9B49F), lineWidth: 1.5)
+                    if HS.isSea {
+                        Circle().fill(LinearGradient(colors: [Color(hex: 0xF1D7A8), HS.goldButton, Color(hex: 0xB98C52)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        Circle().strokeBorder(HS.goldEdge, lineWidth: 1.5)
+                    } else {
+                        GoldSatin(shape: Circle())
+                        Circle().strokeBorder(HS.goldFrame, lineWidth: 1.5)
+                    }
                     if let url = avatar.url {
                         AsyncImage(url: url) { phase in
                             if let img = phase.image { img.resizable().scaledToFill().frame(width: 80, height: 80).clipShape(Circle()) }
@@ -498,7 +503,7 @@ struct ProfileHeaderCard: View {
                 // tappable element's label would just have its taps swallowed by the outer control.
                 PhotosPicker(selection: $pick, matching: .images) {
                     Image(systemName: "camera.fill").font(.system(size: 11, weight: .semibold)).foregroundStyle(HS.onGold)
-                        .frame(width: 24, height: 24).background(Circle().fill(HS.goldButton))
+                        .frame(width: 24, height: 24).background(GoldSatin(shape: Circle()))
                         .overlay(Circle().strokeBorder(Color.white.opacity(0.85), lineWidth: 1.5))
                 }
                 .accessibilityLabel(tr("Change your photo"))
@@ -514,11 +519,11 @@ struct ProfileHeaderCard: View {
         .padding(.horizontal, 16).padding(.vertical, 22)
         .background {
             Image("profile_bg_meadow").resizable().scaledToFill().accessibilityHidden(true)
-                .overlay(LinearGradient(colors: [Color(hex: 0x140C18, alpha: Double(0x38) / 255), Color(hex: 0x140C18, alpha: Double(0x66) / 255),
-                                                 Color(hex: 0x140C18, alpha: Double(0xB3) / 255)], startPoint: .top, endPoint: .bottom))
+                .overlay(LinearGradient(colors: [HS.deepInk.opacity(Double(0x38) / 255), HS.deepInk.opacity(Double(0x66) / 255),
+                                                 HS.deepInk.opacity(Double(0xB3) / 255)], startPoint: .top, endPoint: .bottom))
         }
         .clipShape(shape)
-        .overlay(shape.strokeBorder(LinearGradient(colors: [Color(hex: 0x9D7FEA), Color(hex: 0xD9B49F), Color(hex: 0x9D7FEA)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5))
+        .overlay(shape.strokeBorder(HS.isRich ? AnyShapeStyle(HS.goldFrame) : AnyShapeStyle(LinearGradient(colors: [Color(hex: 0x9D7FEA), HS.goldEdge, Color(hex: 0x9D7FEA)], startPoint: .topLeading, endPoint: .bottomTrailing)), lineWidth: 1.5))
         .onChange(of: pick) { _, item in
             Task { if let d = try? await item?.loadTransferable(type: Data.self) { _ = await avatar.setPhoto(d) }; pick = nil }
         }

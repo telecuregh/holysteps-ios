@@ -126,7 +126,7 @@ struct TraditionPracticeView: View {
                     Spacer()
                     Button { taps += 1 } label: {
                         T("Pray it again").font(.hs(13, .semibold)).foregroundStyle(HS.onGold)
-                            .padding(.horizontal, 16).padding(.vertical, 10).background(Capsule().fill(HS.goldButton))
+                            .padding(.horizontal, 16).padding(.vertical, 10).background(GoldSatin(shape: Capsule()))
                     }
                     .buttonStyle(.plain)
                 }

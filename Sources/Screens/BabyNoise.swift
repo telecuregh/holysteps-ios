@@ -274,7 +274,7 @@ struct BabyNoiseCard: View {
                             D(m == BabyNoise.allNightMinutes ? tr("All night") : (m < 60 ? "\(m) min" : "\(m / 60) h"))
                                 .font(.hs(12, .semibold)).foregroundStyle(minutes == m ? HS.onGold : HS.text)
                                 .padding(.horizontal, 10).padding(.vertical, 8).frame(maxWidth: .infinity)
-                                .background(Capsule().fill(minutes == m ? HS.goldButton : HS.overlay(0.07)))
+                                .background(Capsule().fill(minutes == m ? HS.goldFill : AnyShapeStyle(HS.overlay(0.07))))
                         }
                         .buttonStyle(.plain)
                     }
@@ -292,7 +292,7 @@ struct BabyNoiseCard: View {
                 } else {
                     Button { noise.start(noise.sound, volume: noise.volume, minutes: minutes) } label: {
                         T("Play").font(.hs(14, .semibold)).foregroundStyle(HS.onGold).frame(maxWidth: .infinity)
-                            .padding(.vertical, 11).background(Capsule().fill(HS.goldButton))
+                            .padding(.vertical, 11).background(GoldSatin(shape: Capsule()))
                     }.buttonStyle(.plain)
                 }
             }

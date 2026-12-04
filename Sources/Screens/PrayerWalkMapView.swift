@@ -109,7 +109,7 @@ struct PrayerWalkMapView: View {
     private func prayerPinBadge(_ p: PrayerPrompt) -> some View {
         VStack(spacing: 0) {
             ZStack {
-                Circle().fill(Color(hex: p.color))
+                Circle().fill(Color(hex: HS.legacy(p.color)))
                     .frame(width: 36, height: 36)
                     .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
                 Image(systemName: p.icon)
@@ -117,7 +117,7 @@ struct PrayerWalkMapView: View {
                     .foregroundStyle(.white)
             }
             Triangle()
-                .fill(Color(hex: p.color))
+                .fill(Color(hex: HS.legacy(p.color)))
                 .frame(width: 10, height: 6)
         }
     }
@@ -128,8 +128,8 @@ struct PrayerWalkMapView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 ZStack {
-                    Circle().fill(Color(hex: p.color).opacity(0.18)).frame(width: 36, height: 36)
-                    Image(systemName: p.icon).font(.system(size: 15)).foregroundStyle(Color(hex: p.color))
+                    Circle().fill(Color(hex: HS.legacy(p.color)).opacity(0.18)).frame(width: 36, height: 36)
+                    Image(systemName: p.icon).font(.system(size: 15)).foregroundStyle(Color(hex: HS.legacy(p.color)))
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     T("Prayer for").font(.hs(10)).foregroundStyle(HS.textMuted)
@@ -146,7 +146,7 @@ struct PrayerWalkMapView: View {
             } label: {
                 T(tr("Next prayer")).font(.hs(13, .semibold)).foregroundStyle(HS.onGold)
                     .frame(maxWidth: .infinity).padding(.vertical, 10)
-                    .background(Capsule().fill(HS.goldButton))
+                    .background(GoldSatin(shape: Capsule()))
             }
         }
         .padding(18)
@@ -176,7 +176,7 @@ struct PrayerWalkMapView: View {
             } label: {
                 T(tr("Start walking")).font(.hs(14, .semibold)).foregroundStyle(HS.onGold)
                     .frame(maxWidth: .infinity).padding(.vertical, 12)
-                    .background(Capsule().fill(HS.goldButton))
+                    .background(GoldSatin(shape: Capsule()))
             }
         }
         .padding(18)

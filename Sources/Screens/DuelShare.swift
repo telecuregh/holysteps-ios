@@ -176,7 +176,7 @@ struct DuelShareView: View {
                         ShareLink(item: image, message: Text(shareLine),
                                   preview: SharePreview(tr(info.tied ? "We tied a Scripture Duel" : "I won a Scripture Duel"), image: image)) {
                             T("Share image").font(.hs(16, .semibold)).foregroundStyle(HS.onGold)
-                                .frame(maxWidth: .infinity).padding(.vertical, 14).background(Capsule().fill(HS.goldButton))
+                                .frame(maxWidth: .infinity).padding(.vertical, 14).background(GoldSatin(shape: Capsule()))
                         }
                         .padding(.horizontal, 24)
                     }

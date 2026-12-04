@@ -71,7 +71,7 @@ struct FriendStreakCard: View {
                     Button { Task { await inviteFriend() } } label: {
                         T(busy ? "Making your invite…" : "Invite a friend").font(.hs(13, .semibold)).foregroundStyle(HS.onGold)
                             .frame(maxWidth: .infinity).padding(.vertical, 11)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
+                            .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 14)))
                     }
                     .buttonStyle(.plain).disabled(busy)
                     Button { joining = true } label: {
@@ -100,7 +100,7 @@ struct FriendStreakCard: View {
                 D(s.inviteCode).font(.hs(24, .bold)).foregroundStyle(HS.gold)
                 ShareLink(item: InviteCode.link(s.inviteCode), message: Text(invite(s.inviteCode))) {
                     T("Share invite").font(.hs(15, .semibold)).foregroundStyle(HS.onGold).frame(maxWidth: .infinity).padding(.vertical, 13)
-                        .background(Capsule().fill(HS.goldButton))
+                        .background(GoldSatin(shape: Capsule()))
                 }
                 ShowQRButton(code: s.inviteCode)
             }

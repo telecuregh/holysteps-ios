@@ -65,7 +65,7 @@ struct BibleStudiesView: View {
                                     Button { group = g } label: {
                                         T(g).font(.hs(13, .medium)).foregroundStyle(group == g ? HS.onGold : HS.textMuted)
                                             .padding(.horizontal, 14).padding(.vertical, 7)
-                                            .background(Capsule().fill(group == g ? HS.goldButton : HS.cardFill))
+                                            .background(Capsule().fill(group == g ? HS.goldFill : AnyShapeStyle(HS.cardFill)))
                                     }.buttonStyle(.plain)
                                 }
                             }

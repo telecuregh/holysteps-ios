@@ -237,7 +237,7 @@ struct BibleQuizView: View {
                 if quiz.streak > 1 { T("🔥 \(quiz.streak) days in a row").font(.hs(13)).foregroundStyle(HS.textMuted) }
                 ShareLink(item: tr(share)) {
                     T(perfect ? "Share my perfect score" : "Challenge a friend").font(.hs(16, .semibold)).foregroundStyle(HS.onGold)
-                        .frame(maxWidth: .infinity).padding(.vertical, 13).background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
+                        .frame(maxWidth: .infinity).padding(.vertical, 13).background(GoldSatin(shape: RoundedRectangle(cornerRadius: 14)))
                 }
                 T("A new quiz opens tomorrow.").font(.hs(11)).foregroundStyle(HS.textMuted)
             }

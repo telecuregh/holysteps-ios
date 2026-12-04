@@ -84,7 +84,7 @@ private struct PracticeSheet: View {
                 T(["Read it slowly, out loud.", "Fill in the missing words.", "Half the words are gone.", "Say the whole verse from memory."][round]).font(.hs(12)).foregroundStyle(HS.textMuted)
                 D(shown).font(.hs(19)).foregroundStyle(HS.text)
                 if round > 0 && !revealed { Button { revealed = true } label: { T("Reveal answer").font(.hs(14, .semibold)).foregroundStyle(HS.faith) } }
-                HStack(spacing: 6) { ForEach(0..<4, id: \.self) { i in Capsule().fill(i <= round ? HS.goldButton : HS.overlay(0.1)).frame(height: 5) } }
+                HStack(spacing: 6) { ForEach(0..<4, id: \.self) { i in Capsule().fill(i <= round ? HS.goldFill : AnyShapeStyle(HS.overlay(0.1))).frame(height: 5) } }
                 Spacer()
                 if round < 3 { GoldButton(title: "Next round →") { round += 1; revealed = false } }
                 else { GoldButton(title: "I know it! · +30") { onMastered(); dismiss() } }

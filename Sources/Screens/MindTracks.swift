@@ -112,7 +112,7 @@ struct MindTrackView: View {
                                 Button { if !isDone { progress.mark(track.id, day); if day < 7 { open = day + 1 } } } label: {
                                     T(isDone ? "Done ✓" : "Mark done").font(.hs(13, .semibold)).foregroundStyle(isDone ? HS.onGold : HS.text)
                                         .frame(maxWidth: .infinity, minHeight: 40)
-                                        .background(RoundedRectangle(cornerRadius: 12).fill(isDone ? AnyShapeStyle(HS.goldButton) : AnyShapeStyle(HS.cardFill)))
+                                        .background(RoundedRectangle(cornerRadius: 12).fill(isDone ? HS.goldFill : AnyShapeStyle(HS.cardFill)))
                                 }
                                 .buttonStyle(.plain)
                             }

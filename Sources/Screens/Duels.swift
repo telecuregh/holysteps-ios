@@ -523,7 +523,7 @@ struct DuelsView: View {
             }
             Button { answered = []; m.again(name: store.name) } label: {
                 T("Duel again").font(.hs(16, .bold)).foregroundStyle(HS.onGold)
-                    .frame(maxWidth: .infinity, minHeight: 50).background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
+                    .frame(maxWidth: .infinity, minHeight: 50).background(GoldSatin(shape: RoundedRectangle(cornerRadius: 14)))
             }.buttonStyle(.plain)
             Spacer().frame(height: 10)
             Button { answered = []; m.leave() } label: {

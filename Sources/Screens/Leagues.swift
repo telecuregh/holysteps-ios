@@ -96,7 +96,7 @@ struct LeaguesView: View {
             HSBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    T("🏆 WEEKLY LEAGUE").font(.hs(12, .bold)).foregroundStyle(HS.readable(0xD9B49F))
+                    T("🏆 WEEKLY LEAGUE").font(.hs(12, .bold)).foregroundStyle(HS.goldText)
                     D("\(LeagueTiers.emoji[m.tier] ?? "🌱") " + tr(LeagueTiers.name(m.tier))).font(.hs(26)).foregroundStyle(HS.text)
                     T("Up to 20 walkers at your level, Monday to Sunday. Steps count, plus 1,500 for each day you reach half your step goal. The top 3 move up and the bottom 3 move down.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
@@ -128,7 +128,7 @@ struct LeaguesView: View {
                                 D(tr("\(s.active) active days")).font(.hs(10)).foregroundStyle(HS.textMuted)
                             }
                         }
-                        .padding(12).background(RoundedRectangle(cornerRadius: 12).fill(me ? Color(hex: 0xD9B49F).opacity(0.15) : HS.text.opacity(0.04)))
+                        .padding(12).background(RoundedRectangle(cornerRadius: 12).fill(me ? HS.goldEdge.opacity(0.15) : HS.text.opacity(0.04)))
                     }
                     T("Top \(LeagueTiers.promote) move up, bottom \(LeagueTiers.demote) move down when the week resets Monday.").font(.hs(12)).foregroundStyle(HS.textMuted)
                     T("Steps come from Apple Health. Each day counts up to 15,000 steps here.").font(.hs(11)).foregroundStyle(HS.textMuted)

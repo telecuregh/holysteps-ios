@@ -124,7 +124,8 @@ struct RootTabView: View {
                             VStack(spacing: 3) {
                                 ZStack {
                                     if on {
-                                        Circle().fill(RadialGradient(colors: [Color(hex: 0x9D7FEA).opacity(0.45), .clear], center: .center, startRadius: 0, endRadius: 28))
+                                        // The selected tab's soft halo: warm gold on the rich looks (no violet), violet on the others.
+                                        Circle().fill(RadialGradient(colors: [HS.isRich ? HS.goldButton.opacity(0.22) : Color(hex: 0x9D7FEA).opacity(0.45), .clear], center: .center, startRadius: 0, endRadius: 28))
                                             .frame(width: 48, height: 48)
                                         Rectangle().fill(HS.goldButton.opacity(0.8)).frame(width: 48 * 0.7, height: 1.5).offset(y: -24 - 10 + 0.75)
                                     }
@@ -155,8 +156,7 @@ struct RootTabView: View {
 
     private var barFill: LinearGradient {
         switch appearance.mode {
-        case .dark: LinearGradient(colors: [HS.bgMid.opacity(0.88), HS.bgBottom.opacity(0.96)], startPoint: .top, endPoint: .bottom)
-        case .canvasLight: LinearGradient(colors: [Color(hex: 0xFBFCFD, alpha: Double(0xE8) / 255), Color(hex: 0xF2F4F7, alpha: Double(0xF2) / 255)], startPoint: .top, endPoint: .bottom)
+        case .dark, .canvasLight: LinearGradient(colors: [HS.tabBarTop, HS.tabBarBottom], startPoint: .top, endPoint: .bottom)
         case .sea: LinearGradient(colors: [Color(hex: 0x222C37).opacity(0.92), Color(hex: 0x1B242E).opacity(0.97)], startPoint: .top, endPoint: .bottom)
         case .canvasDark: LinearGradient(colors: [HS.bgMid.opacity(0.90), HS.bgBottom.opacity(0.97)], startPoint: .top, endPoint: .bottom)
         }

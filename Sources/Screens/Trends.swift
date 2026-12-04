@@ -177,7 +177,7 @@ struct TrendsView: View {
                             D("\(r) " + tr("days") + (locked ? " 🔒" : "")).font(.hs(13, .semibold))
                                 .foregroundStyle(range == r ? HS.onGold : HS.text)
                                 .padding(.horizontal, 16).padding(.vertical, 8)
-                                .background(Capsule().fill(range == r ? HS.goldButton : HS.overlay(0.06)))
+                                .background(Capsule().fill(range == r ? HS.goldFill : AnyShapeStyle(HS.overlay(0.06))))
                         }
                         // No .lockedLook here: that disables hit-testing on the whole chip, which would silently
                         // swallow the tap instead of showing the paywall — the chip's own "🔒" already signals

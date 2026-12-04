@@ -435,7 +435,7 @@ struct BabyView: View {
         }
         BabySafetyGuide()
         ShareLink(item: BabyLog.report(store.data.entries, baby)) {
-            T("Share the last 24 hours").font(.hs(14, .semibold)).foregroundStyle(HS.onGold).frame(maxWidth: .infinity).padding(.vertical, 13).background(Capsule().fill(HS.goldButton))
+            T("Share the last 24 hours").font(.hs(14, .semibold)).foregroundStyle(HS.onGold).frame(maxWidth: .infinity).padding(.vertical, 13).background(GoldSatin(shape: Capsule()))
         }
         Button { confirmDelete = true } label: { T("Delete the baby log").font(.hs(12)).foregroundStyle(HS.textMuted) }
     }

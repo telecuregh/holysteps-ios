@@ -147,7 +147,7 @@ struct FormCoachView: View {
                     }
                     .foregroundStyle(HS.onGold)
                     .frame(maxWidth: .infinity).padding(.vertical, 14)
-                    .background(Capsule().fill(HS.goldButton))
+                    .background(GoldSatin(shape: Capsule()))
                 }
                 .buttonStyle(.plain)
 

@@ -137,7 +137,7 @@ struct NotificationsView: View {
                 .frame(width: 30, height: 30).background(Circle().fill(HS.overlay(0.07)))
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    if new { Circle().fill(HS.goldButton).frame(width: 7, height: 7).accessibilityLabel(tr("New")) }
+                    if new { Circle().fill(HS.goldFill).frame(width: 7, height: 7).accessibilityLabel(tr("New")) }
                     if !title.isEmpty { D(title).font(.hs(14, .semibold)).foregroundStyle(HS.text) }
                 }
                 if !body.isEmpty { D(body).font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true) }

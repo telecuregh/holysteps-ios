@@ -163,7 +163,7 @@ struct HighlightsView: View {
         Button(action: action) {
             T(label).font(.hs(12)).foregroundStyle(on ? HS.onGold : HS.text)
                 .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(Capsule().fill(on ? HS.goldButton : HS.overlay(0.06)))
+                .background(Capsule().fill(on ? HS.goldFill : AnyShapeStyle(HS.overlay(0.06))))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])

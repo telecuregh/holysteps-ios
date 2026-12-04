@@ -75,7 +75,7 @@ struct PlansView: View {
                 HStack {
                     T("HolySteps Complete").font(.hs(20, .semibold)).foregroundStyle(HS.text)
                     Spacer()
-                    T("Best value").font(.hs(11, .semibold)).foregroundStyle(HS.onGold).padding(.horizontal, 8).padding(.vertical, 3).background(Capsule().fill(HS.goldButton))
+                    T("Best value").font(.hs(11, .semibold)).foregroundStyle(HS.onGold).padding(.horizontal, 8).padding(.vertical, 3).background(GoldSatin(shape: Capsule()))
                 }
                 T("All four plans, working together").font(.hs(13)).foregroundStyle(HS.textSecondary)
                 ForEach(Plan.everyPlanPerks, id: \.self) { bullet($0) }
@@ -297,7 +297,7 @@ struct PremiumLockCard: View {
                     colors: [Color(hex: 0x251810), Color(hex: 0x180F08)],
                     startPoint: .topLeading, endPoint: .bottomTrailing))
             RadialGradient(
-                colors: [Color(hex: 0xD9B49F).opacity(0.14), .clear],
+                colors: [HS.goldEdge.opacity(0.14), .clear],
                 center: .topLeading, startRadius: 0, endRadius: 220)
             .clipShape(RoundedRectangle(cornerRadius: 20))
 
@@ -305,19 +305,19 @@ struct PremiumLockCard: View {
                 HStack(alignment: .top) {
                     ZStack {
                         Circle()
-                            .fill(Color(hex: 0xD9B49F).opacity(0.14))
+                            .fill(HS.goldEdge.opacity(0.14))
                             .frame(width: 52, height: 52)
                         Image(systemName: "crown.fill")
                             .font(.system(size: 24))
-                            .foregroundStyle(HS.ink(0xD9B49F))
+                            .foregroundStyle(HS.goldText)
                     }
                     Spacer()
                     Text("PREMIUM")
                         .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundStyle(HS.ink(0xD9B49F))
+                        .foregroundStyle(HS.goldText)
                         .padding(.horizontal, 9).padding(.vertical, 4)
-                        .background(Capsule().fill(Color(hex: 0xD9B49F).opacity(0.14)))
-                        .overlay(Capsule().strokeBorder(Color(hex: 0xD9B49F).opacity(0.3), lineWidth: 1))
+                        .background(Capsule().fill(HS.goldEdge.opacity(0.14)))
+                        .overlay(Capsule().strokeBorder(HS.goldEdge.opacity(0.3), lineWidth: 1))
                         .padding(.top, 4)
                 }
 
@@ -355,7 +355,7 @@ struct PremiumLockCard: View {
         HStack(spacing: 8) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 13))
-                .foregroundStyle(HS.ink(0xD9B49F))
+                .foregroundStyle(HS.goldText)
             T(text).font(.hs(13)).foregroundStyle(Color.white.opacity(0.75))
         }
     }

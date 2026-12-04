@@ -107,7 +107,7 @@ struct WomensCycleView: View {
                     ZStack {
                         Circle().stroke(HS.overlay(0.10), lineWidth: 6.3)
                         Circle().trim(from: 0, to: max(0.001, min(1, Double(day) / Double(max(1, store.cycleLength)))))
-                            .stroke(HS.isLight ? HS.cycle : Color(hex: 0xF3D5C0), style: StrokeStyle(lineWidth: 6.3, lineCap: .round))
+                            .stroke(HS.isLight ? HS.cycle : HS.peachTone, style: StrokeStyle(lineWidth: 6.3, lineCap: .round))
                             .rotationEffect(.degrees(-90))
                         VStack(spacing: 2) {
                             T("Day \(day)").font(.hs(30)).foregroundStyle(HS.text)
@@ -141,7 +141,7 @@ struct WomensCycleView: View {
                         T(!hasData ? "🌹 Log my last period" : (postpartum || loss.pausing) ? "🌹 Log when your period returns" : "🌹 Log period start")
                             .font(.hs(15, .bold)).foregroundStyle(HS.onGold)
                             .padding(.horizontal, 22).padding(.vertical, 12)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
+                            .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 14)))
                     }
                     .buttonStyle(.plain).padding(.top, 14)
                 }
@@ -274,7 +274,7 @@ struct WomensCycleView: View {
                                 T(label).font(.hs(12, .semibold)).foregroundStyle(planTab == i ? HS.peach : HS.text)
                                     .frame(maxWidth: .infinity).padding(.vertical, 9)
                                     .background(RoundedRectangle(cornerRadius: 10).fill(planTab == i ? HS.goldButton.opacity(0.25) : HS.overlay(0.04)))
-                                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(planTab == i ? Color(hex: 0xD9B49F) : .clear, lineWidth: 1))
+                                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(planTab == i ? HS.goldEdge : .clear, lineWidth: 1))
                             }
                             .buttonStyle(.plain)
                         }
@@ -349,7 +349,7 @@ struct WomensCycleView: View {
                             D((on ? "✓ " : "") + tr(s)).font(.hs(12)).foregroundStyle(on ? HS.text : HS.textSecondary)
                                 .frame(maxWidth: .infinity).padding(.vertical, 11).padding(.horizontal, 10)
                                 .background(RoundedRectangle(cornerRadius: 10).fill(on ? HS.goldButton.opacity(0.22) : HS.cardFill))
-                                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(on ? Color(hex: 0xD9B49F) : Color(hex: 0xD9B49F).opacity(0.22), lineWidth: 1))
+                                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(on ? HS.goldEdge : HS.goldEdge.opacity(0.22), lineWidth: 1))
                         }
                         .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
                     }
@@ -448,7 +448,7 @@ struct WomensCycleView: View {
                             D("👑 " + tr("{0} more insights with a plan →").replacingOccurrences(of: "{0}", with: "\(patternInsights.count - 1)"))
                                 .font(.hs(13, .bold)).foregroundStyle(HS.peach).padding(12).frame(maxWidth: .infinity, alignment: .leading)
                                 .background(RoundedRectangle(cornerRadius: 10).fill(HS.goldButton.opacity(0.18)))
-                                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: 0xD9B49F).opacity(0.4), lineWidth: 1))
+                                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(HS.goldEdge.opacity(0.4), lineWidth: 1))
                         }
                         .buttonStyle(.plain).padding(.top, 4)
                     }
@@ -629,9 +629,9 @@ struct FlowBandPicker: View {
                     VStack(spacing: 7) {
                         ZStack {
                             Circle()
-                                .fill(on ? Color(hex: 0xD9B49F) : Color(hex: 0xD9B49F).opacity(0.18))
+                                .fill(on ? HS.goldEdge : HS.goldEdge.opacity(0.18))
                                 .frame(width: dotSizes[i], height: dotSizes[i])
-                                .shadow(color: on ? Color(hex: 0xD9B49F).opacity(0.5) : .clear, radius: 4)
+                                .shadow(color: on ? HS.goldEdge.opacity(0.5) : .clear, radius: 4)
                             if on {
                                 Circle()
                                     .strokeBorder(Color(hex: 0xEDC9AE), lineWidth: 1.5)
@@ -652,7 +652,7 @@ struct FlowBandPicker: View {
         }
         .background(alignment: .top) {
             Rectangle()
-                .fill(Color(hex: 0xD9B49F).opacity(0.28))
+                .fill(HS.goldEdge.opacity(0.28))
                 .frame(height: 2)
                 .padding(.horizontal, 28)
                 .padding(.top, 15)
@@ -869,7 +869,7 @@ struct MensWellnessView: View {
                             VStack(spacing: 2) { D(e.0).font(.system(size: 18)); T(e.1).font(.hs(10, .medium)).foregroundStyle(sel ? HS.text : HS.textMuted) }
                                 .frame(maxWidth: .infinity).padding(.vertical, 10)
                                 .background(RoundedRectangle(cornerRadius: 12).fill(sel ? HS.goldButton.opacity(0.22) : HS.cardFill))
-                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(hex: 0xD9B49F).opacity(sel ? 1 : 0.22), lineWidth: 1))
+                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(HS.goldEdge.opacity(sel ? 1 : 0.22), lineWidth: 1))
                         }
                         .buttonStyle(.plain).accessibilityAddTraits(sel ? .isSelected : [])
                     }
@@ -879,7 +879,7 @@ struct MensWellnessView: View {
                     T(checkIns.today != nil ? "✓ Checked in today · Update" : energy == 0 ? "Pick your energy to check in" : "⚡ Save today's check-in · +5 pts")
                         .font(.hs(15, .bold)).foregroundStyle(HS.onGold)
                         .padding(.horizontal, 22).padding(.vertical, 12)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
+                        .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 14)))
                 }
                 .disabled(energy == 0).padding(.top, 14)
             }
@@ -902,7 +902,7 @@ struct MensWellnessView: View {
                             D((on ? "✓ " : "") + tr(s)).font(.hs(12)).foregroundStyle(on ? HS.text : HS.textSecondary)
                                 .frame(maxWidth: .infinity).padding(.vertical, 11).padding(.horizontal, 10)
                                 .background(RoundedRectangle(cornerRadius: 10).fill(on ? HS.goldButton.opacity(0.22) : HS.cardFill))
-                                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(on ? Color(hex: 0xD9B49F) : Color(hex: 0xD9B49F).opacity(0.22), lineWidth: 1))
+                                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(on ? HS.goldEdge : HS.goldEdge.opacity(0.22), lineWidth: 1))
                         }
                         .buttonStyle(.plain)
                     }
@@ -942,7 +942,7 @@ struct MensWellnessView: View {
                     }
                     .padding(.horizontal, 14).padding(.vertical, 12)
                     .background(RoundedRectangle(cornerRadius: 12).fill(sel ? HS.goldButton.opacity(0.18) : HS.cardFill))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(hex: 0xD9B49F).opacity(sel ? 1 : 0.22), lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(HS.goldEdge.opacity(sel ? 1 : 0.22), lineWidth: 1))
                 }
                 .buttonStyle(.plain)
             }
@@ -965,7 +965,7 @@ struct MensWellnessView: View {
                         Button { planTab = i } label: {
                             T(l).font(.hs(12, .semibold)).foregroundStyle(planTab == i ? HS.peach : HS.text).frame(maxWidth: .infinity).padding(.vertical, 9)
                                 .background(RoundedRectangle(cornerRadius: 10).fill(planTab == i ? HS.goldButton.opacity(0.25) : HS.overlay(0.04)))
-                                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(planTab == i ? Color(hex: 0xD9B49F) : .clear, lineWidth: 1))
+                                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(planTab == i ? HS.goldEdge : .clear, lineWidth: 1))
                         }.buttonStyle(.plain)
                     }
                 }
@@ -1114,7 +1114,7 @@ private struct FirstCycleReportCard: View {
                     ShareLink(item: summary) {
                         T("Share my cycle summary").font(.hs(16, .semibold)).foregroundStyle(HS.onGold)
                             .frame(maxWidth: .infinity).padding(.vertical, 14)
-                            .background(Capsule().fill(HS.goldButton))
+                            .background(GoldSatin(shape: Capsule()))
                     }
                     if !hasPlan {
                         Button { paywall = true } label: {

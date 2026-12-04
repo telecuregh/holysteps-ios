@@ -182,7 +182,7 @@ struct QuickLogCard: View {
             D((on ? "✓ " : "") + tr(label)).font(.hs(12, .semibold)).foregroundStyle(on ? HS.text : HS.textSecondary)
                 .frame(maxWidth: .infinity).padding(.vertical, 10)
                 .background(RoundedRectangle(cornerRadius: 10).fill(on ? HS.goldButton.opacity(0.22) : HS.cardFill))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: 0xD9B49F).opacity(on ? 1 : 0.22), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(HS.goldEdge.opacity(on ? 1 : 0.22), lineWidth: 1))
         }
         .buttonStyle(.plain)
     }

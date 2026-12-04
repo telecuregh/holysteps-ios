@@ -429,7 +429,7 @@ struct BabyShareSheet: View {
                                   message: Text(tr("Join {0} in HolySteps: open the baby tracker, tap Share, then Join, and enter this code:").replacingOccurrences(of: "{0}", with: baby.name.isEmpty ? tr("our baby") : baby.name)
                                                 + "\n\n" + FamilyCrypto.grouped(invite) + "\n\n" + tr("Keep it private: anyone with it can see and add to the baby's log."))) {
                             T("Send the invite").font(.hs(15, .semibold)).foregroundStyle(HS.onGold)
-                                .frame(maxWidth: .infinity).padding(.vertical, 13).background(Capsule().fill(HS.goldButton))
+                                .frame(maxWidth: .infinity).padding(.vertical, 13).background(GoldSatin(shape: Capsule()))
                         }
                         ShowQRButton(code: invite, kind: "baby")
                         T(share.syncing ? "Syncing…" : !share.message.isEmpty ? share.message

@@ -155,7 +155,7 @@ struct ReaderSettingsView: View {
         Button(action: action) {
             D(label).font(.hs(13)).foregroundStyle(on ? HS.onGold : HS.text)
                 .padding(.horizontal, 12).padding(.vertical, 7)
-                .background(RoundedRectangle(cornerRadius: 10).fill(on ? HS.goldButton : HS.overlay(0.06)))
+                .background(RoundedRectangle(cornerRadius: 10).fill(on ? HS.goldFill : AnyShapeStyle(HS.overlay(0.06))))
         }
         .accessibilityAddTraits(on ? .isSelected : [])
     }
@@ -496,7 +496,7 @@ struct VerseImageView: View {
                     if let image {
                         ShareLink(item: image, preview: SharePreview(card.ref, image: image)) {
                             T("Share image").font(.hs(16, .semibold)).foregroundStyle(HS.onGold)
-                                .frame(maxWidth: .infinity).padding(.vertical, 14).background(Capsule().fill(HS.goldButton))
+                                .frame(maxWidth: .infinity).padding(.vertical, 14).background(GoldSatin(shape: Capsule()))
                         }
                         .padding(.horizontal, 24)
                     }

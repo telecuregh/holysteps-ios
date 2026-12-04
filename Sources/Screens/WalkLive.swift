@@ -13,7 +13,7 @@ enum PaceBand: Int, CaseIterable, Codable {
     var label: String { ["Stroll", "Easy", "Moderate", "Brisk", "Power"][rawValue] }
     var minKmh: Double { [0, 3.2, 4.0, 5.6, 7.0][rawValue] }
     var minCadence: Int { [0, 90, 100, 120, 130][rawValue] }
-    var color: Color { Color(hex: [0x9F948B, 0x64A5E8, 0x56B892, 0xF3D5C0, 0xE57A9E][rawValue]) }
+    var color: Color { Color(hex: [0x9F948B, 0x64A5E8, 0x56B892, HS.peachHex, 0xE57A9E][rawValue]) }
     var counts: Bool { rawValue >= PaceBand.moderate.rawValue }
     static func from(kmh: Double) -> PaceBand { allCases.last { kmh >= $0.minKmh } ?? .stroll }
     static func from(cadence: Int) -> PaceBand { allCases.last { cadence >= $0.minCadence } ?? .stroll }
@@ -398,7 +398,7 @@ struct WalkSetupView: View {
                         }
                         .padding(12)
                         .background(RoundedRectangle(cornerRadius: 14).fill(on ? HS.goldButton.opacity(0.16) : HS.cardFill))
-                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(on ? Color(hex: 0xD9B49F) : Color(hex: 0xD9B49F).opacity(0.2), lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(on ? HS.goldEdge : HS.goldEdge.opacity(0.2), lineWidth: 1))
                     }
                     // No .lockedLook here: that disables hit-testing on the whole row, which would silently
                     // swallow the tap instead of showing the paywall — the row already shows its own lock
@@ -463,7 +463,7 @@ struct WalkRecordingView: View {
                     }
                     Button { confirmEnd = true } label: {
                         T("Finish").font(.hs(15, .semibold)).foregroundStyle(HS.onGold)
-                            .frame(maxWidth: .infinity).padding(.vertical, 14).background(Capsule().fill(HS.goldButton))
+                            .frame(maxWidth: .infinity).padding(.vertical, 14).background(GoldSatin(shape: Capsule()))
                     }
                 }
             }
@@ -549,7 +549,7 @@ struct WalkMapView: View {
             if follow { UserAnnotation() }
             ForEach(segments.indices, id: \.self) { i in
                 MapPolyline(coordinates: segments[i].map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) })
-                    .stroke(Color(hex: 0xD8B27A), lineWidth: 5)
+                    .stroke(HS.goldButton, lineWidth: 5)
             }
             if let first = route.first, !follow {
                 Annotation("", coordinate: CLLocationCoordinate2D(latitude: first.lat, longitude: first.lon)) {

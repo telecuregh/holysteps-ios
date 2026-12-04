@@ -138,7 +138,7 @@ struct ProgramDetailView: View {
                                         D(isDone ? "✓" : "\(day)").font(.hs(13, .semibold))
                                             .foregroundStyle(isDone ? HS.onGold : (day == open ? HS.text : HS.textMuted))
                                             .frame(maxWidth: .infinity, minHeight: 44)
-                                            .background(RoundedRectangle(cornerRadius: 10).fill(isDone ? AnyShapeStyle(HS.goldButton) : AnyShapeStyle(HS.overlay(day == open ? 0.14 : 0.06))))
+                                            .background(RoundedRectangle(cornerRadius: 10).fill(isDone ? HS.goldFill : AnyShapeStyle(HS.overlay(day == open ? 0.14 : 0.06))))
                                             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(day == open ? HS.gold : .clear, lineWidth: 1))
                                     }
                                     .buttonStyle(.plain)

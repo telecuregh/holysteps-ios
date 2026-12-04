@@ -163,7 +163,7 @@ struct BibleReaderView: View {
                             D(t.id + (downloaded.contains(t.id) || on ? "" : " ↓")).font(.hs(12, .semibold))
                                 .foregroundStyle(on ? HS.onGold : HS.text)
                                 .padding(.horizontal, 12).padding(.vertical, 6)
-                                .background(Capsule().fill(on ? HS.goldButton : HS.overlay(0.06)))
+                                .background(Capsule().fill(on ? HS.goldFill : AnyShapeStyle(HS.overlay(0.06))))
                                 .overlay(Capsule().stroke(HS.gold.opacity(on ? 0.8 : 0.2), lineWidth: 1))
                         }
                         .accessibilityAddTraits(on ? .isSelected : [])

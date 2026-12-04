@@ -152,7 +152,7 @@ struct CommitmentsView: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
-                    IconBadge(symbol: c.kind.symbol, size: 36, tint: 0xF3D5C0)
+                    IconBadge(symbol: c.kind.symbol, size: 36, tint: HS.peachHex)
                     VStack(alignment: .leading, spacing: 2) {
                         T(c.kind.title).font(.hs(15, .semibold)).foregroundStyle(HS.text)
                         T("\(c.progress)/\(c.days) days").font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -216,7 +216,7 @@ struct AddCommitmentSheet: View {
                     ForEach(ChallengeKind.allCases, id: \.self) { k in
                         Button { kind = k } label: {
                             HStack(spacing: 12) {
-                                IconBadge(symbol: k.symbol, size: 30, tint: kind == k ? 0xF3D5C0 : 0x4A4060)
+                                IconBadge(symbol: k.symbol, size: 30, tint: kind == k ? HS.peachHex : 0x4A4060)
                                 VStack(alignment: .leading, spacing: 2) {
                                     T(k.title).font(.hs(14, .semibold)).foregroundStyle(HS.text)
                                     T(k.description).font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -236,7 +236,7 @@ struct AddCommitmentSheet: View {
                                 T("\(d)").font(.hs(14, .semibold))
                                     .foregroundStyle(days == d ? HS.onGold : HS.text)
                                     .frame(maxWidth: .infinity).padding(.vertical, 10)
-                                    .background(Capsule().fill(days == d ? HS.goldButton : HS.overlay(0.07)))
+                                    .background(Capsule().fill(days == d ? HS.goldFill : AnyShapeStyle(HS.overlay(0.07))))
                             }
                             .buttonStyle(.plain)
                         }

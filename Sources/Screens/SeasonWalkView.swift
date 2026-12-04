@@ -119,7 +119,7 @@ struct SeasonWalkView: View {
                                 .font(.hs(14, .bold))
                                 .foregroundStyle(n == shown ? HS.onGold : (open ? HS.text : HS.textSubtle))
                                 .frame(width: 40, height: 40)
-                                .background(Circle().fill(n == shown ? HS.goldButton : HS.overlay(open ? 0.14 : 0.06)))
+                                .background(Circle().fill(n == shown ? HS.goldFill : AnyShapeStyle(HS.overlay(open ? 0.14 : 0.06))))
                         }
                         .id(n)
                     }

@@ -290,7 +290,7 @@ struct CalmCheckView: View {
                 }
                 T(CalmSignal.words(rmssd: r.rmssd)).font(.hs(14)).foregroundStyle(HS.text)
                 HStack {
-                    Button { phase = 0 } label: { T("Done").font(.hs(14, .semibold)).foregroundStyle(HS.onGold).padding(.horizontal, 20).padding(.vertical, 10).background(Capsule().fill(HS.goldButton)) }
+                    Button { phase = 0 } label: { T("Done").font(.hs(14, .semibold)).foregroundStyle(HS.onGold).padding(.horizontal, 20).padding(.vertical, 10).background(GoldSatin(shape: Capsule())) }
                     Button { failed = nil; camera = PulseCamera(); phase = 1; camera.begin() } label: { T("Check again").font(.hs(13)).foregroundStyle(HS.textMuted).padding(8) }
                 }
             }

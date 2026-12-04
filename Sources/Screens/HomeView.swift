@@ -168,8 +168,8 @@ struct HomeView: View {
     private var hero: some View {
         let light = HS.isLight
         let ink = light ? Color(hex: 0x3A3135) : Color.white
-        let chip = light ? Color.white.opacity(0.82) : Color(hex: 0x140C18).opacity(0.55)
-        let chipEdge = light ? Color(hex: 0x3A3135).opacity(0.18) : Color.white.opacity(0.35)
+        let chip = HS.chipFill
+        let chipEdge = HS.chipEdge
         return ZStack(alignment: .bottom) {
             // The photo fills the width without widening the page (an image's own size never sets the layout).
             Color.clear.frame(height: 318 + safeTop).frame(maxWidth: .infinity)
@@ -177,9 +177,14 @@ struct HomeView: View {
                 .clipped()
                 .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.5), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
                 .accessibilityHidden(true)
-            LinearGradient(stops: [.init(color: light ? Color.white.opacity(0.45) : Color.black.opacity(0.5), location: 0),
+            LinearGradient(stops: [.init(color: light ? Color.white.opacity(0.45) : (HS.isRich ? Color(hex: 0x05080F, alpha: 0.55) : Color.black.opacity(0.5)), location: 0),
                                    .init(color: .clear, location: light ? 0.25 : 0.28)], startPoint: .top, endPoint: .bottom)
                 .accessibilityHidden(true)
+            if HS.isRich && !light {
+                // The photo settles into the navy page.
+                LinearGradient(stops: [.init(color: .clear, location: 0.55), .init(color: Color(hex: 0x0D111B, alpha: 0.35), location: 1)], startPoint: .top, endPoint: .bottom)
+                    .accessibilityHidden(true)
+            }
             VStack(spacing: 0) {
                 HStack(spacing: 6) {
                     HolyStepsMark().frame(width: 22, height: 22)
@@ -201,8 +206,15 @@ struct HomeView: View {
                         Image(systemName: "bell").font(.system(size: 15))
                             .overlay(alignment: .topTrailing) {
                                 if inbox.unseen > 0 {
-                                    Circle().fill(Color(hex: 0xE5484D)).frame(width: 8, height: 8)
-                                        .overlay(Circle().strokeBorder(.white, lineWidth: 1)).offset(x: 3, y: -2)
+                                    Group {
+                                        if HS.isRich {
+                                            Circle().fill(RadialGradient(colors: [Color(hex: 0xFBE7B4), Color(hex: 0xD9AE5E), Color(hex: 0xB88A42)],
+                                                                         center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 5))
+                                        } else {
+                                            Circle().fill(Color(hex: 0xE5484D)).overlay(Circle().strokeBorder(.white, lineWidth: 1))
+                                        }
+                                    }
+                                    .frame(width: 8, height: 8).offset(x: 3, y: -2)
                                 }
                             }
                     }
@@ -358,7 +370,14 @@ struct HomeView: View {
                             Button { openLearned(k) } label: {
                                 VStack(spacing: 4) {
                                     Image(systemName: l.symbol).font(.system(size: 16)).foregroundStyle(HS.gold)
-                                        .frame(width: 40, height: 40).background(Circle().fill(HS.overlay(0.08)))
+                                        .frame(width: 40, height: 40)
+                                        .background {
+                                            if HS.isRich {
+                                                Circle().fill(HS.circleFill).overlay(Circle().strokeBorder(HS.circleEdge, lineWidth: 1))
+                                            } else {
+                                                Circle().fill(HS.overlay(0.08))
+                                            }
+                                        }
                                     T(l.title).font(.hs(10)).foregroundStyle(HS.textSecondary).lineLimit(1).minimumScaleFactor(0.7)
                                 }.frame(maxWidth: .infinity)
                             }.buttonStyle(.plain)
@@ -407,34 +426,72 @@ struct HomeView: View {
         }
     }
 
-    /// "How are you feeling?": one tap and the right audio starts (Android's FeelingCard).
+    /// "How are you feeling?": one tap and the right audio starts (Android's FeelingCard). One row of slim pills that
+    /// scrolls sideways, each with a small symbol in the feeling's own color; a suggestion, when there is one, is a
+    /// single gold line with a satin play dot.
     private var feelingCard: some View {
-        GlassCard(padding: 14) {
+        let light = HS.isLight
+        return GlassCard(glow: light ? Color(hex: 0xFFE2AA) : Color(hex: 0x788CDC), glowAt: .topTrailing,
+                         glowOpacity: HS.isRich ? (light ? 0.45 : 0.16) : 0, padding: 14) {
             VStack(alignment: .leading, spacing: 8) {
-                T("How are you feeling?").font(.hs(16, .semibold)).foregroundStyle(HS.text)
-                T("Tap one and the right audio starts.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                VStack(alignment: .leading, spacing: 2) {
+                    T("How are you feeling?").font(.hs(16, .bold)).foregroundStyle(HS.text)
+                    T("Tap one and the right audio starts.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                }
                 if let sug = ListenPlanner.suggestion(), let s = ListenPlanner.forFeeling(sug.category) {
                     Button { UserDefaults.standard.set(s.id, forKey: "listen.autoplay"); route = .sanctuary } label: {
-                        D("✨ " + tr(sug.why) + " · " + tr(s.title) + " ›").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
-                    }.buttonStyle(.plain)
+                        HStack(spacing: 8) {
+                            ZStack {
+                                GoldSatin(shape: Circle())
+                                Image(systemName: "play.fill").font(.system(size: 8, weight: .bold)).foregroundStyle(HS.onGold).offset(x: 0.5)
+                            }
+                            .frame(width: 20, height: 20)
+                            .accessibilityHidden(true)
+                            D(tr(sug.why) + " · " + tr(s.title) + ", " + s.durationLabel + " ›")
+                                .font(.hs(12.5, .medium)).foregroundStyle(HS.gold).lineLimit(1).truncationMode(.tail)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
-                let chips: [(String, String, String?)] = [("Anxious", "🫂", "Crisis"), ("Overwhelmed", "🌬️", nil),
-                                                         ("Need strength", "🛡️", "Strength"), ("Hurting in a relationship", "💞", "Relationships")]
+                // (label, SF Symbol, the feeling's own color, where it goes)
+                let chips: [(String, String, UInt32, String?)] = [("Anxious", "heart", 0x6E96EB, "Crisis"), ("Overwhelmed", "wind", 0x56BEC8, nil),
+                                                                  ("Need strength", "checkmark.shield", 0xE6BA68, "Strength"),
+                                                                  ("Hurting in a relationship", "heart.slash", 0xE27896, "Relationships")]
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(chips, id: \.0) { c in
                             Button {
-                                if let cat = c.2, let s = ListenPlanner.forFeeling(cat) { UserDefaults.standard.set(s.id, forKey: "listen.autoplay"); route = .sanctuary }
+                                if let cat = c.3, let s = ListenPlanner.forFeeling(cat) { UserDefaults.standard.set(s.id, forKey: "listen.autoplay"); route = .sanctuary }
                                 else { route = .feature("Breath prayer") }
                             } label: {
-                                D(c.1 + " " + tr(c.0)).font(.hs(13, .medium)).foregroundStyle(HS.text)
-                                    .padding(.horizontal, 12).padding(.vertical, 7).background(Capsule().fill(HS.overlay(0.06)))
-                            }.buttonStyle(.plain)
+                                HStack(spacing: 6) {
+                                    Image(systemName: c.1).font(.system(size: 14, weight: .medium)).foregroundStyle(Self.feelingTint(c.2))
+                                        .accessibilityHidden(true)
+                                    T(c.0).font(.hs(12, .semibold)).foregroundStyle(HS.isRich ? HS.pillText : HS.text).lineLimit(1)
+                                }
+                                .padding(.horizontal, 11).padding(.vertical, 6)
+                                .frame(minHeight: 30)
+                                .hsPill(RoundedRectangle(cornerRadius: 18, style: .continuous), fallback: HS.overlay(0.06))
+                                .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
+                    .padding(.horizontal, 14)
                 }
+                // Edge to edge inside the card, so the row visibly scrolls under its rounded sides.
+                .padding(.horizontal, -14)
+                .padding(.top, 2)
             }
         }
+    }
+
+    /// A feeling's own color for its small symbol: as given on dark looks, a little deeper on the light look so it reads.
+    private static func feelingTint(_ hex: UInt32) -> Color {
+        guard HS.isLight else { return Color(hex: hex) }
+        let r = Double((hex >> 16) & 0xFF) * 0.78, g = Double((hex >> 8) & 0xFF) * 0.78, b = Double(hex & 0xFF) * 0.78
+        return Color(.sRGB, red: r / 255, green: g / 255, blue: b / 255, opacity: 1)
     }
 
     /// Opens a learned shortcut the way search would.
@@ -597,7 +654,7 @@ struct HomeView: View {
                                 T("Play").font(.hs(13, .semibold)).foregroundStyle(HS.onGold)
                             }
                             .padding(.horizontal, 20).padding(.vertical, 16)
-                            .background(RoundedRectangle(cornerRadius: 28).fill(HS.goldButton))
+                            .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 28)))
                             .contentShape(RoundedRectangle(cornerRadius: 28))
                         }
                         .buttonStyle(.plain).padding(.vertical, 6)
@@ -615,7 +672,10 @@ struct HomeView: View {
                                 D(first ? tr("Begin") : "›").font(.hs(first ? 13 : 20, .semibold)).foregroundStyle(first ? HS.onGold : HS.textMuted)
                             }
                             .padding(.horizontal, 20).padding(.vertical, 16)
-                            .background(RoundedRectangle(cornerRadius: 28).fill(first ? HS.goldButton : HS.cardFill))
+                            .background {
+                                if first { GoldSatin(shape: RoundedRectangle(cornerRadius: 28)) }
+                                else { RoundedRectangle(cornerRadius: 28).fill(HS.cardFill) }
+                            }
                             .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(first ? Color.clear : HS.gold.opacity(0.28)))
                             .contentShape(RoundedRectangle(cornerRadius: 28))
                         }
@@ -677,10 +737,18 @@ struct HomeView: View {
                     ForEach(items) { it in
                         VStack(spacing: 8) {
                             ZStack {
-                                Circle().stroke(Color(hex: it.hex).opacity(0.18), lineWidth: 12)
-                                Circle().stroke(HS.overlay(0.08), lineWidth: 5)
-                                Circle().trim(from: 0, to: max(0.001, it.progress)).stroke(Color(hex: it.hex).opacity(0.7 + 0.3 * it.progress), style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                                    .rotationEffect(.degrees(-90))
+                                if HS.isRich {
+                                    // The Flagship rings: a fine metallic gold arc on a faint track.
+                                    Circle().inset(by: 2).stroke(HS.ringTrack, lineWidth: 3.5)
+                                    Circle().inset(by: 2).trim(from: 0, to: max(0.001, it.progress))
+                                        .stroke(HS.goldRing, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                                        .rotationEffect(.degrees(-90))
+                                } else {
+                                    Circle().stroke(Color(hex: it.hex).opacity(0.18), lineWidth: 12)
+                                    Circle().stroke(HS.overlay(0.08), lineWidth: 5)
+                                    Circle().trim(from: 0, to: max(0.001, it.progress)).stroke(Color(hex: it.hex).opacity(0.7 + 0.3 * it.progress), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                                        .rotationEffect(.degrees(-90))
+                                }
                                 D(it.value).font(.hs(14, .semibold)).foregroundStyle(HS.text).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 10)
                             }
                             .frame(width: 84, height: 84)
@@ -744,10 +812,17 @@ struct HomeView: View {
                     }
                     Spacer()
                     ZStack {
-                        Circle().stroke(HS.gold.opacity(0.18), lineWidth: 6)
-                        Circle().trim(from: 0, to: CGFloat(doneCount) / 4)
-                            .stroke(HS.gold.opacity(0.8), style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
+                        if HS.isRich {
+                            Circle().inset(by: 2).stroke(HS.ringTrack, lineWidth: 4)
+                            Circle().inset(by: 2).trim(from: 0, to: CGFloat(doneCount) / 4)
+                                .stroke(HS.goldRing, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                        } else {
+                            Circle().stroke(HS.gold.opacity(0.18), lineWidth: 6)
+                            Circle().trim(from: 0, to: CGFloat(doneCount) / 4)
+                                .stroke(HS.gold.opacity(0.8), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                        }
                         T("\(doneCount)/4").font(.hs(12, .semibold)).foregroundStyle(HS.text)
                     }.frame(width: 48, height: 48)
                 }
@@ -755,15 +830,25 @@ struct HomeView: View {
                     Button(action: item.action) {
                         HStack(spacing: 12) {
                             ZStack {
-                                Circle().fill(item.done ? HS.body.opacity(0.18) : HS.overlay(0.06))
-                                Circle().strokeBorder(item.done ? HS.body.opacity(0.6) : HS.overlay(0.15), lineWidth: 1)
+                                if HS.isRich {
+                                    // Done: a lit emerald bead with a dark check; not yet: a quiet navy (sand) mark.
+                                    if item.done {
+                                        Circle().fill(HS.doneCheck)
+                                    } else {
+                                        Circle().fill(HS.stepFill)
+                                        Circle().strokeBorder(HS.stepEdge, lineWidth: 1)
+                                    }
+                                } else {
+                                    Circle().fill(item.done ? HS.body.opacity(0.18) : HS.overlay(0.06))
+                                    Circle().strokeBorder(item.done ? HS.body.opacity(0.6) : HS.overlay(0.15), lineWidth: 1)
+                                }
                                 T(item.done ? "✓" : item.emoji)
                                     .font(item.done ? .hs(13, .bold) : .hs(12))
-                                    .foregroundStyle(item.done ? HS.body : HS.text)
+                                    .foregroundStyle(item.done ? (HS.isRich ? HS.doneCheckInk : HS.body) : HS.text)
                             }.frame(width: 28, height: 28)
                             VStack(alignment: .leading, spacing: 1) {
                                 T(item.title).font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                                T(item.subtitle).font(.hs(11)).foregroundStyle(HS.textMuted)
+                                T(item.subtitle).font(.hs(11)).foregroundStyle(item.done && HS.isRich ? HS.doneSub : HS.textMuted)
                             }
                             Spacer()
                             if !item.done {
@@ -771,12 +856,22 @@ struct HomeView: View {
                             }
                         }
                         .padding(.horizontal, 12).padding(.vertical, 10)
-                        .background(RoundedRectangle(cornerRadius: 14)
-                            .fill(item.done ? HS.body.opacity(0.08) : HS.overlay(0.04)))
+                        .background { planRowFace(done: item.done) }
                     }
                     .buttonStyle(.plain)
                 }
             }
+        }
+    }
+
+    /// A row of today's plan: rich navy, deep emerald when done (Sea and Canvas Dark keep their soft tints).
+    @ViewBuilder private func planRowFace(done: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14)
+        if HS.isRich {
+            shape.fill(done ? HS.doneFill : HS.rowFill)
+                .overlay(shape.strokeBorder(done ? HS.doneEdge : HS.rowEdge, lineWidth: 1))
+        } else {
+            shape.fill(done ? HS.body.opacity(0.08) : HS.overlay(0.04))
         }
     }
 
@@ -812,11 +907,10 @@ struct HomeView: View {
 
     private func verseButton(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label { T(title) } icon: { Image(systemName: symbol) }
-                .font(.hs(13, .semibold)).foregroundStyle(HS.text)
+            Label { T(title) } icon: { Image(systemName: symbol).foregroundStyle(HS.isRich ? HS.gold : HS.text) }
+                .font(.hs(13, .semibold)).foregroundStyle(HS.isRich ? HS.pillText : HS.text)
                 .frame(maxWidth: .infinity).padding(.vertical, 9)
-                .background(Capsule().fill(HS.overlay(0.07)))
-                .overlay(Capsule().strokeBorder(HS.gold.opacity(0.3), lineWidth: 1))
+                .hsPill(Capsule(), fallback: HS.overlay(0.07), edge: HS.gold.opacity(0.3))
         }
         .buttonStyle(.plain)
     }
@@ -845,7 +939,7 @@ struct HomeView: View {
         let cycleTitle = male ? "Men" : Vitality.isOn ? "Vitality" : "Women"
         return VStack(spacing: 14) {
             HStack(spacing: 14) {
-                tile("Faith", "Pray, read and listen", "hands.sparkles.fill", 0xF3D5C0, 0xC77D92) { router.open(tab: 1, faith: 0) }
+                tile("Faith", "Pray, read and listen", "hands.sparkles.fill", HS.peachHex, 0xC77D92) { router.open(tab: 1, faith: 0) }
                 tile("Fitness", "Steps and walks", "figure.walk", 0x56B892, 0x7FA86A) { router.open(tab: 2) }
             }
             HStack(spacing: 14) {
@@ -1005,7 +1099,7 @@ struct HarmonyRings: View {
                 if sweep > 0 {
                     var arc = Path()
                     arc.addArc(center: CGPoint(x: cx, y: cy), radius: outerR, startAngle: .degrees(-90), endAngle: .degrees(-90 + sweep), clockwise: false)
-                    ctx.stroke(arc, with: .conicGradient(Gradient(colors: [Color(hex: 0xE8C79E), Color(hex: 0xF3D5C0), Color(hex: 0xD9A98C), Color(hex: 0xE8C79E)]),
+                    ctx.stroke(arc, with: .conicGradient(Gradient(colors: [Color(hex: 0xF7E3B0), Color(hex: 0xEBC984), Color(hex: 0xBD914C), Color(hex: 0xF7E3B0)]),
                                                          center: CGPoint(x: cx, y: cy), angle: .degrees(0)),
                                style: StrokeStyle(lineWidth: 4, lineCap: .round))
                 }
@@ -1023,7 +1117,7 @@ struct HarmonyRings: View {
                     ctx.stroke(circle, with: .color(Color(hex: hex).opacity(a)), lineWidth: stroke)
                 }
                 let inner = Path(ellipseIn: CGRect(x: cx - cx * 0.27, y: cy - cx * 0.27, width: cx * 0.54, height: cx * 0.54))
-                ctx.fill(inner, with: .color(light ? Color.white.opacity(0.85) : Color(hex: 0x1C1820).opacity(0.92)))
+                ctx.fill(inner, with: .color(light ? Color.white.opacity(0.85) : HS.deepInk.opacity(0.92)))
                 ctx.stroke(inner, with: .color(light ? Color(hex: 0xE2D2CC) : Color.white.opacity(0.16)), lineWidth: 1)
             }
             D("\(score)%").font(.hs(18)).foregroundStyle(HS.text).lineLimit(1)
@@ -1041,7 +1135,7 @@ struct StatRing: View {
         ZStack {
             Circle().stroke(HS.overlay(0.10), lineWidth: 2.7)
             Circle().trim(from: 0, to: min(1, max(0, progress)))
-                .stroke(HS.isLight ? Color(hex: 0xC9A14A) : Color(hex: 0xF3D5C0), style: StrokeStyle(lineWidth: 2.7, lineCap: .round))
+                .stroke(HS.isLight ? Color(hex: 0xC9A14A) : HS.peachTone, style: StrokeStyle(lineWidth: 2.7, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             D(value).font(.hs(16)).foregroundStyle(HS.text).lineLimit(1).minimumScaleFactor(0.6)
         }

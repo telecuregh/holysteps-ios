@@ -91,7 +91,7 @@ struct SermonNotesView: View {
                 HStack {
                     Button { editing = SermonNote() } label: {
                         T("New note").font(.hs(15, .semibold)).foregroundStyle(HS.onGold).frame(maxWidth: .infinity, minHeight: 48)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
+                            .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 14)))
                     }
                     .buttonStyle(.plain)
                     if !store.notes.isEmpty {

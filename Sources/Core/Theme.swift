@@ -52,54 +52,64 @@ enum HS {
     static var isSea: Bool { mode == .sea }
     private static func pick(_ dark: UInt32, _ light: UInt32) -> Color { Color(hex: isLight ? light : dark) }
 
-    // Dark matches the Android "Harmony" dark theme; Canvas Dark/Light use Android's CanvasDark/LightPalette.
+    // Dark is the Flagship look: a deep navy page (no plum), rich navy glass and satin gold. Canvas Light is its light
+    // twin: warm alabaster, warm ivory cards and deeper gold. Sea and Canvas Dark keep Android's own palettes.
     static var bgTop: Color {
-        switch mode { case .dark: Color(hex: 0x1A1226); case .sea: Color(hex: 0x25313D); case .canvasDark: Color(hex: 0x1A2230); case .canvasLight: Color(hex: 0xF8F9FB) }
+        switch mode { case .dark: Color(hex: 0x11151F); case .sea: Color(hex: 0x25313D); case .canvasDark: Color(hex: 0x1A2230); case .canvasLight: Color(hex: 0xF1ECE3) }
     }
     static var bgMid: Color {
-        switch mode { case .dark: Color(hex: 0x120D1A); case .sea: Color(hex: 0x1D2732); case .canvasDark: Color(hex: 0x151C28); case .canvasLight: Color(hex: 0xF2F4F7) }
+        switch mode { case .dark: Color(hex: 0x0F131E); case .sea: Color(hex: 0x1D2732); case .canvasDark: Color(hex: 0x151C28); case .canvasLight: Color(hex: 0xEDE7DC) }
     }
     static var bgBottom: Color {
-        switch mode { case .dark: Color(hex: 0x0B0810); case .sea: Color(hex: 0x18212B); case .canvasDark: Color(hex: 0x0F1520); case .canvasLight: Color(hex: 0xE6E9EE) }
+        switch mode { case .dark: Color(hex: 0x0D111B); case .sea: Color(hex: 0x18212B); case .canvasDark: Color(hex: 0x0F1520); case .canvasLight: Color(hex: 0xE8E1D4) }
     }
     static var card: Color {
-        switch mode { case .dark: Color(hex: 0x1C1524); case .sea: Color(hex: 0x1F2A35); case .canvasDark: Color(hex: 0x1A2233); case .canvasLight: Color.white.opacity(Double(0xE8) / 255) }
+        switch mode { case .dark: Color(hex: 0x161E33); case .sea: Color(hex: 0x1F2A35); case .canvasDark: Color(hex: 0x1A2233); case .canvasLight: Color(hex: 0xFBF7F0) }
     }
-    /// Edge and gold text: HarmonyGoldEdge on Dark, Android's CanvasDark/LightPalette.goldText on Canvas.
+    /// Edge and gold text: the new gold on Dark, Android's CanvasDark/LightPalette.goldText on Canvas.
     static var gold: Color {
-        switch mode { case .dark: Color(hex: 0xD9B49F); case .sea: Color(hex: 0xD4BC9E); case .canvasDark: Color(hex: 0xE8D4B0); case .canvasLight: Color(hex: 0x8A6330) }
+        switch mode { case .dark: Color(hex: 0xE8CC93); case .sea: Color(hex: 0xD4BC9E); case .canvasDark: Color(hex: 0xE8D4B0); case .canvasLight: Color(hex: 0x8A6330) }
     }
-    static var goldButton: Color { Color(hex: isSea ? 0xD4BC9E : 0xD8B27A) }
-    static let onGold = Color(hex: 0x1A1208)
-    /// HarmonyAccent: soft peach on Dark and Canvas Dark, warm ink on Canvas Light.
-    static var peach: Color { mode == .canvasLight ? Color(hex: 0x3A2F33) : (isSea ? Color(hex: 0xECDDC4) : Color(hex: 0xF3D5C0)) }
-    /// The Playfair italic accent line (HarmonyItalicAccent).
-    static var italic: Color { mode == .canvasLight ? Color(hex: 0x2E2328) : (isSea ? Color(hex: 0xECDDC4) : Color(hex: 0xF3D5C0)) }
+    /// Gold as one flat color (tints, toggles, icons, thin lines). Where gold fills a shape, use goldFill or GoldSatin.
+    static var goldButton: Color {
+        switch mode { case .sea: Color(hex: 0xD4BC9E); case .canvasLight: Color(hex: 0xD4A95A); default: Color(hex: 0xE2BE76) }
+    }
+    /// Text and icons on gold.
+    static let onGold = Color(hex: 0x2B2110)
+    /// HarmonyAccent, now the new gold on Dark and Canvas Dark and a deep gold on Canvas Light (Sea keeps champagne).
+    static var peach: Color { mode == .canvasLight ? Color(hex: 0x7E5A2A) : (isSea ? Color(hex: 0xECDDC4) : Color(hex: 0xE8CC93)) }
+    /// The Playfair italic accent line (HarmonyItalicAccent); ItalicAccent draws it as metallic gold.
+    static var italic: Color { mode == .canvasLight ? Color(hex: 0x8A6330) : (isSea ? Color(hex: 0xECDDC4) : Color(hex: 0xE8CC93)) }
     static var text: Color {
-        switch mode { case .dark: Color(hex: 0xFAF6F2); case .sea: Color(hex: 0xF3EDE4); case .canvasDark: Color(hex: 0xF5F0E8); case .canvasLight: Color(hex: 0x1A1E28) }
+        switch mode { case .dark: Color(hex: 0xFAF6F2); case .sea: Color(hex: 0xF3EDE4); case .canvasDark: Color(hex: 0xF5F0E8); case .canvasLight: Color(hex: 0x17140F) }
     }
     static var textSecondary: Color {
-        switch mode { case .dark: Color(hex: 0xE6DDD5); case .sea: Color(hex: 0xE2DACE); case .canvasDark: Color(hex: 0xD9D0C4); case .canvasLight: Color(hex: 0x3A4050) }
+        switch mode { case .dark: Color(hex: 0xE6DDD5); case .sea: Color(hex: 0xE2DACE); case .canvasDark: Color(hex: 0xD9D0C4); case .canvasLight: Color(hex: 0x3A332A) }
     }
     static var textMuted: Color {
-        switch mode { case .dark: Color(hex: 0xC4B9B0); case .sea: Color(hex: 0xD2C9BC); case .canvasDark: Color(hex: 0xA89F93); case .canvasLight: Color(hex: 0x5A6270) }
+        switch mode { case .dark: Color(hex: 0xAEB6C6); case .sea: Color(hex: 0xD2C9BC); case .canvasDark: Color(hex: 0xA89F93); case .canvasLight: Color(hex: 0x5A5348) }
     }
     static var textSubtle: Color {
-        switch mode { case .dark: Color(hex: 0x9F948B); case .sea: Color(hex: 0xB4BAC0); case .canvasDark: Color(hex: 0x7A736A); case .canvasLight: Color(hex: 0x7A8290) }
+        switch mode { case .dark: Color(hex: 0x8F98AA); case .sea: Color(hex: 0xB4BAC0); case .canvasDark: Color(hex: 0x7A736A); case .canvasLight: Color(hex: 0x6E665A) }
     }
-    /// Card fill: HarmonyCardFill (0xA61C1524) on Dark, Android's CanvasDark/LightPalette bgCard on Canvas.
+    /// Card fill for flat cards, rows, pills and chips: rich navy on Dark, warm sand on Canvas Light, Android's
+    /// CanvasDark palette and Sea's slate glass elsewhere.
     static var cardFill: Color {
         switch mode {
-        case .dark: Color(hex: 0x1C1524, alpha: Double(0xA6) / 255)
+        case .dark: Color(hex: 0x1F2740, alpha: 0.96)
         case .sea: Color(hex: 0x1E2A36, alpha: 0.66)
         case .canvasDark: Color(hex: 0x1A2233, alpha: Double(0xA6) / 255)
-        case .canvasLight: Color.white.opacity(Double(0xE8) / 255)
+        case .canvasLight: Color(hex: 0xF1EADF)
         }
+    }
+    /// The faint rim around cardFill surfaces (rows, pills, tiles) on the rich looks; others keep their neutral overlay.
+    static var cardRim: Color {
+        switch mode { case .dark: Color.white.opacity(0.08); case .canvasLight: Color(hex: 0xDDD0BA); default: overlay(0.07) }
     }
     static let cardSheen = Color(hex: 0xF7E3D4, alpha: Double(0x18) / 255)
     /// Android's SolidSurface for dialogs and sheets (PremiumGlass's canvas-specific override on Canvas).
     static var solidSurface: Color {
-        switch mode { case .dark: Color(hex: 0x191322); case .sea: Color(hex: 0x1A242E); case .canvasDark: Color(hex: 0x131B2B); case .canvasLight: Color(hex: 0xF8F9FB) }
+        switch mode { case .dark: Color(hex: 0x161D2E); case .sea: Color(hex: 0x1A242E); case .canvasDark: Color(hex: 0x131B2B); case .canvasLight: Color(hex: 0xFBF7F0) }
     }
     /// The radial accent glow and haze behind the page (Android's SkyGlass glow/haze, canvas-specific).
     static var glow: Color {
@@ -211,12 +221,208 @@ enum HS {
     }
 }
 
+// MARK: The rich Flagship look (Dark and Canvas Light)
+
+/// Dark and Canvas Light wear the Flagship look: a deep navy (or warm alabaster) page, rich navy (or warm ivory) glass,
+/// satin metal gold, emerald for done. Sea and Canvas Dark keep their own looks, so every token here falls back to
+/// what those looks drew before. Nothing here moves or blinks.
+extension HS {
+    static var isRich: Bool { mode == .dark || mode == .canvasLight }
+
+    private static func stops(_ s: [(UInt32, Double)], alpha: Double = 1) -> [Gradient.Stop] {
+        s.map { Gradient.Stop(color: Color(hex: $0.0, alpha: alpha), location: $0.1) }
+    }
+
+    /// Gold as a fill (buttons, chips, badges, dots): satin metal, bright where the light falls at the upper left and
+    /// bronze toward the lower right. Canvas Light: a polished bar, brightest down the middle. Sea keeps its champagne.
+    static var goldFill: AnyShapeStyle {
+        switch mode {
+        case .sea:
+            return AnyShapeStyle(Color(hex: 0xD4BC9E))
+        case .canvasLight:
+            return AnyShapeStyle(LinearGradient(stops: stops([(0xBF9443, 0), (0xDCB765, 0.18), (0xF7E5A8, 0.48), (0xE4C172, 0.76), (0xBE9248, 1)]),
+                                                startPoint: .leading, endPoint: .trailing))
+        default:
+            return AnyShapeStyle(LinearGradient(stops: stops([(0xF7E3B0, 0), (0xEBC984, 0.38), (0xD4A960, 0.72), (0xBD914C, 1)]),
+                                                startPoint: .topLeading, endPoint: .bottomTrailing))
+        }
+    }
+
+    /// Gold as an edge or frame: pale gold that turns near white at the middle of each edge and bronze toward the
+    /// corners, like the web's conic gold frame. Canvas Light uses a deeper gold so the rim reads on ivory.
+    static var goldFrame: AngularGradient {
+        let (hi, pale, mid, bronze): (UInt32, UInt32, UInt32, UInt32) = isLight
+            ? (0xFFF4D2, 0xE2BB6E, 0xBF9046, 0x93702F)
+            : (0xFFF4D2, 0xE9C67E, 0xC89A4F, 0xA9803F)
+        var s: [(UInt32, Double)] = []
+        for k in 0..<4 {
+            let b = Double(k) * 0.25
+            s += [(hi, b), (pale, b + 0.05), (mid, b + 0.105), (bronze, b + 0.125), (mid, b + 0.145), (pale, b + 0.2)]
+        }
+        s.append((hi, 1))
+        // 0° is the middle of the right edge; 90° the bottom, 180° the left, 270° the top.
+        return AngularGradient(gradient: Gradient(stops: stops(s)), center: .center, startAngle: .degrees(0), endAngle: .degrees(360))
+    }
+
+    /// Gold for progress rings and lines: light at the upper left, deepening to bronze.
+    static var goldRing: LinearGradient {
+        isLight
+            ? LinearGradient(stops: stops([(0xE6C072, 0), (0xC8973E, 0.5), (0x94692A, 1)]), startPoint: .topLeading, endPoint: .bottomTrailing)
+            : LinearGradient(stops: stops([(0xF7E3B0, 0), (0xE7C27A, 0.45), (0xB98D48, 1)]), startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+    /// The faint track under a progress ring.
+    static var ringTrack: Color { isLight ? Color(hex: 0x1A1E28, alpha: 0.10) : Color.white.opacity(0.10) }
+
+    /// Gold for thin edges and selected outlines (the old HarmonyGoldEdge #D9B49F on Sea and Canvas Dark).
+    static var goldEdge: Color {
+        switch mode { case .dark: Color(hex: 0xE2BE76); case .canvasLight: Color(hex: 0xC8973E); default: Color(hex: 0xD9B49F) }
+    }
+    static var goldEdgeHex: UInt32 {
+        switch mode { case .dark: 0xE2BE76; case .canvasLight: 0xC8973E; default: 0xD9B49F }
+    }
+    /// Gold for small text (section labels, plan names): readable on every look.
+    static var goldText: Color { isRich ? gold : darkReadable(0xD9B49F) }
+    /// The soft peach accent (#F3D5C0) of older screens, now gold on the rich looks.
+    static var peachHex: UInt32 {
+        switch mode { case .dark: 0xE6C083; case .canvasLight: 0xC8973E; default: 0xF3D5C0 }
+    }
+    static var peachTone: Color { Color(hex: peachHex) }
+    /// Content colors stored as hex (lists made once at launch): the old peach and gold become the new gold on the
+    /// rich looks; every other color passes through.
+    static func legacy(_ hex: UInt32) -> UInt32 {
+        switch hex {
+        case 0xF3D5C0: return peachHex
+        case 0xD8B27A, 0xD9B49F: return goldEdgeHex
+        default: return hex
+        }
+    }
+
+    /// The always-dark backdrop of night and story screens: deep navy on the rich looks, plum on the others.
+    static var deepPage: [Color] {
+        isRich ? [Color(hex: 0x11151F), Color(hex: 0x0F131E), Color(hex: 0x0D111B)]
+               : [Color(hex: 0x1A1226), Color(hex: 0x120D1A), Color(hex: 0x0B0810)]
+    }
+    /// The darkest of that backdrop, for scrims and dark panels over pictures.
+    static var deepInk: Color { Color(hex: isRich ? 0x0D111B : 0x140C18) }
+
+    /// Round glass buttons over a photo (Home's hero, the walk map): navy glass on Dark, white glass on Canvas Light.
+    static var chipFill: Color {
+        switch mode { case .dark: Color(hex: 0x1C2230, alpha: 0.86); case .canvasLight: Color.white.opacity(0.82); default: Color(hex: 0x140C18, alpha: 0.55) }
+    }
+    static var chipEdge: Color {
+        switch mode { case .dark: Color(hex: 0x2E3543); case .canvasLight: Color(hex: 0x3A3135, alpha: 0.18); default: Color.white.opacity(0.35) }
+    }
+
+    // Pills and secondary buttons
+    static var pillFill: Color { Color(hex: isLight ? 0xF1EADF : 0x1F2740) }
+    static var pillEdge: Color { isLight ? Color(hex: 0xDDD0BA) : Color.white.opacity(0.08) }
+    static var pillText: Color { Color(hex: isLight ? 0x2A2217 : 0xE9ECF3) }
+
+    // Rows in a list of steps (Home's plan): rich navy rows; done rows in deep emerald.
+    static var rowFill: LinearGradient {
+        isLight ? LinearGradient(colors: [Color(hex: 0xF1E9DC), Color(hex: 0xEAE1D1)], startPoint: .leading, endPoint: .trailing)
+                : LinearGradient(colors: [Color(hex: 0x1F2944), Color(hex: 0x19213A)], startPoint: .leading, endPoint: .trailing)
+    }
+    static var rowEdge: Color { isLight ? Color(hex: 0xDCCFB8) : Color(hex: 0x7891D2, alpha: 0.16) }
+    static var doneFill: LinearGradient {
+        isLight ? LinearGradient(colors: [Color(hex: 0xCFE6D7), Color(hex: 0xBFDCCB)], startPoint: .leading, endPoint: .trailing)
+                : LinearGradient(stops: stops([(0x17614D, 0), (0x11463C, 0.7), (0x0F3B35, 1)]), startPoint: .leading, endPoint: .trailing)
+    }
+    static var doneEdge: Color { isLight ? Color(hex: 0x8CC4A6) : Color(hex: 0x50D2A0, alpha: 0.45) }
+    /// The secondary line on a done row, kept at 4.5:1 or better on the emerald.
+    static var doneSub: Color { isLight ? Color(hex: 0x3F4A40) : Color(hex: 0xCFE9DE) }
+    /// The round check on a done row: a lit emerald bead.
+    static var doneCheck: RadialGradient {
+        let s: [(UInt32, Double)] = isLight ? [(0x6FDDB0, 0), (0x23A874, 0.6), (0x17855A, 1)] : [(0x7CF0C2, 0), (0x2FCB8C, 0.6), (0x1E9C6A, 1)]
+        return RadialGradient(stops: stops(s), center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 16)
+    }
+    static var doneCheckInk: Color { isLight ? .white : Color(hex: 0x08251A) }
+    /// The round mark on a step that isn't done yet.
+    static var stepFill: Color { Color(hex: isLight ? 0xEAE0CF : 0x26304A) }
+    static var stepEdge: Color { Color(hex: isLight ? 0xD2C3A8 : 0x3A4766) }
+
+    /// Round icon buttons (Home's shortcuts, icon badges): navy (warm sand) with a faint gold rim.
+    static var circleFill: LinearGradient {
+        isLight ? LinearGradient(colors: [Color(hex: 0xF6EEDF), Color(hex: 0xE9DDC8)], startPoint: UnitPoint(x: 0.33, y: 0), endPoint: UnitPoint(x: 0.67, y: 1))
+                : LinearGradient(colors: [Color(hex: 0x26304A), Color(hex: 0x19213A)], startPoint: UnitPoint(x: 0.33, y: 0), endPoint: UnitPoint(x: 0.67, y: 1))
+    }
+    static var circleEdge: Color { isLight ? Color(hex: 0xB98C3C, alpha: 0.45) : Color(hex: 0xE2BE76, alpha: 0.30) }
+
+    /// The tab bar: deep navy (warm alabaster) on the rich looks.
+    static var tabBarTop: Color { Color(hex: isLight ? 0xF6F1E8 : 0x121828, alpha: 0.97) }
+    static var tabBarBottom: Color { Color(hex: isLight ? 0xEFE8DC : 0x0E1322, alpha: 0.99) }
+
+    /// The italic accent line's metallic gold (Sea keeps its flat champagne).
+    static var italicStyle: AnyShapeStyle {
+        switch mode {
+        case .sea: return AnyShapeStyle(italic)
+        case .canvasLight: return AnyShapeStyle(LinearGradient(colors: [Color(hex: 0xA47A38), Color(hex: 0x7C5A25)], startPoint: .top, endPoint: .bottom))
+        default: return AnyShapeStyle(LinearGradient(stops: stops([(0xF6E2B4, 0), (0xE3C083, 0.55), (0xC9A262, 1)]), startPoint: .top, endPoint: .bottom))
+        }
+    }
+}
+
+/// Gold as a fill, drawn as satin metal: the light lands on the upper left and the metal deepens to bronze at the lower
+/// right, with a fine light line along the top edge and a darker one along the bottom. On Canvas Light it is a polished
+/// bar, brightest down the middle, with a soft light from above. Sea keeps its flat champagne. Never animated.
+struct GoldSatin<S: InsettableShape>: View {
+    let shape: S
+    var body: some View {
+        if HS.isSea {
+            shape.fill(HS.goldButton)
+        } else if HS.isLight {
+            ZStack {
+                shape.fill(HS.goldFill)
+                shape.fill(LinearGradient(stops: [.init(color: Color.white.opacity(0.38), location: 0), .init(color: .clear, location: 0.42),
+                                                  .init(color: Color(hex: 0x785014, alpha: 0.14), location: 1)], startPoint: .top, endPoint: .bottom))
+                shape.strokeBorder(LinearGradient(stops: [.init(color: Color(hex: 0xFFFAE6, alpha: 0.85), location: 0), .init(color: .clear, location: 0.35),
+                                                          .init(color: .clear, location: 0.75), .init(color: Color(hex: 0x825A1E, alpha: 0.30), location: 1)],
+                                                  startPoint: .top, endPoint: .bottom), lineWidth: 1)
+            }
+            .shadow(color: Color(hex: 0xAA7D2D, alpha: 0.28), radius: 5, x: 0, y: 3)
+        } else {
+            ZStack {
+                shape.fill(HS.goldFill)
+                shape.fill(RadialGradient(colors: [Color(hex: 0xFFF3D2, alpha: 0.32), .clear], center: UnitPoint(x: 0.28, y: 0.15), startRadius: 0, endRadius: 70))
+                shape.strokeBorder(LinearGradient(stops: [.init(color: Color(hex: 0xFFF8E4, alpha: 0.6), location: 0), .init(color: .clear, location: 0.3),
+                                                          .init(color: .clear, location: 0.7), .init(color: Color(hex: 0x6E4C1E, alpha: 0.4), location: 1)],
+                                                  startPoint: .top, endPoint: .bottom), lineWidth: 1)
+            }
+            .shadow(color: Color.black.opacity(0.35), radius: 1.5, x: 0, y: 1)
+        }
+    }
+}
+
+extension View {
+    /// A pill or secondary button's face. On the rich looks: rich navy (warm sand) with a fine rim; other looks keep
+    /// `fallback` (and `edge`, when given).
+    func hsPill<S: InsettableShape>(_ shape: S, fallback: Color, edge: Color = .clear) -> some View {
+        background {
+            if HS.isRich {
+                shape.fill(HS.pillFill).overlay(shape.strokeBorder(HS.pillEdge, lineWidth: 1))
+            } else {
+                shape.fill(fallback).overlay(shape.strokeBorder(edge, lineWidth: 1))
+            }
+        }
+    }
+}
+
 /// Android's Harmony backdrop (SkyGlass): the plum/navy/ivory gradient per theme, a soft glow near the top and a
 /// warm haze toward the middle, with Canvas's sky/haze/glow pulled from HS so each Canvas look gets its own tint.
 struct HSBackground: View {
     var body: some View {
         GeometryReader { g in
-            if HS.isSea {
+            if HS.isRich {
+                // The Flagship page: a flat deep navy (warm alabaster on Canvas Light), no plum and no warm horizon glow;
+                // on Dark only a very faint cool vignette at the edges.
+                ZStack {
+                    LinearGradient(stops: [.init(color: HS.bgTop, location: 0), .init(color: HS.bgMid, location: 0.42), .init(color: HS.bgBottom, location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                    if !HS.isLight {
+                        RadialGradient(colors: [.clear, Color(hex: 0x05070D, alpha: 0.22)], center: .center, startRadius: g.size.width * 0.6, endRadius: g.size.height * 0.8)
+                    }
+                }
+            } else if HS.isSea {
                 // Sea: the ring-pattern picture fills the page, a touch darker so text and cards read.
                 ZStack {
                     Color(hex: 0x16202A)
@@ -266,12 +472,12 @@ extension Font {
     static func accent(_ size: CGFloat) -> Font { .custom("PlayfairDisplay-Italic", size: size) }
 }
 
-/// Android's HarmonyItalicAccent: the Playfair Display italic accent line in soft peach.
+/// Android's HarmonyItalicAccent: the Playfair Display italic accent line, in metallic gold (champagne on Sea).
 struct ItalicAccent: View {
     let text: String
     var size: CGFloat = 18
     var body: some View {
-        D(tr(text)).font(.accent(size)).foregroundStyle(HS.italic)
+        D(tr(text)).font(.accent(size)).foregroundStyle(HS.italicStyle)
     }
 }
 
@@ -285,7 +491,7 @@ struct GoldButton: View {
                 .foregroundStyle(HS.onGold)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
-                .background(Capsule().fill(HS.goldButton))
+                .background(GoldSatin(shape: Capsule()))
         }
     }
 }

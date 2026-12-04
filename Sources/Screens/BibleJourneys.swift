@@ -229,7 +229,7 @@ struct JourneysView: View {
                 HStack {
                     ForEach(Array(j.stops.enumerated()), id: \.offset) { i, s in
                         let on = km >= s.atKm
-                        RoundedRectangle(cornerRadius: 7).fill(on ? HS.goldButton : Color(hex: 0x241B30))
+                        RoundedRectangle(cornerRadius: 7).fill(on ? HS.goldFill : AnyShapeStyle(HS.isRich ? HS.stepFill : Color(hex: 0x241B30)))
                             .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(on ? HS.peach : HS.overlay(0.2), lineWidth: 2))
                             .frame(width: 14, height: 14)
                         if i < j.stops.count - 1 { Spacer(minLength: 0) }

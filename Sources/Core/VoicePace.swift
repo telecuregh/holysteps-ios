@@ -43,7 +43,7 @@ struct VoicePaceToggle: View {
                 Button { choice = p; VoicePace.choice = p } label: {
                     T(p.label).font(.hs(13, .semibold)).foregroundStyle(on ? HS.onGold : HS.text)
                         .frame(maxWidth: .infinity).padding(.vertical, 10)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(on ? HS.goldButton : Color.clear))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(on ? HS.goldFill : AnyShapeStyle(Color.clear)))
                 }
                 .buttonStyle(.plain)
             }

@@ -311,7 +311,7 @@ struct VitalityView: View {
                             Button { playing = r } label: {
                                 T(done ? "Again" : "Start").font(.hs(14, .semibold)).foregroundStyle(HS.onGold)
                                     .padding(.horizontal, 16).padding(.vertical, 9)
-                                    .background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
+                                    .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 14)))
                             }
                             .buttonStyle(.plain)
                             Button { showPlan = true } label: { T("Full plan ›").font(.hs(14, .semibold)).foregroundStyle(HS.gold) }
@@ -392,7 +392,7 @@ struct VitalityView: View {
                             D((on ? "✓ " : "") + tr(s)).font(.hs(12)).foregroundStyle(on ? HS.text : HS.textSecondary)
                                 .frame(maxWidth: .infinity).padding(.vertical, 11).padding(.horizontal, 10)
                                 .background(RoundedRectangle(cornerRadius: 10).fill(on ? HS.goldButton.opacity(0.22) : HS.cardFill))
-                                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: 0xD9B49F).opacity(on ? 1 : 0.22), lineWidth: 1))
+                                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(HS.goldEdge.opacity(on ? 1 : 0.22), lineWidth: 1))
                         }
                         .buttonStyle(.plain)
                     }
@@ -429,7 +429,7 @@ struct VitalityView: View {
                         VStack(spacing: 2) { D(e.0).font(.system(size: 18)); T(e.1).font(.hs(10, .medium)).foregroundStyle(sel ? HS.gold : HS.textMuted) }
                             .frame(maxWidth: .infinity).padding(.vertical, 10)
                             .background(RoundedRectangle(cornerRadius: 14).fill(sel ? HS.goldButton.opacity(0.22) : HS.cardFill))
-                            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: 0xD9B49F).opacity(sel ? 0.6 : 0.2), lineWidth: 1))
+                            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.goldEdge.opacity(sel ? 0.6 : 0.2), lineWidth: 1))
                     }
                     .buttonStyle(.plain).accessibilityAddTraits(sel ? .isSelected : [])
                 }
@@ -442,7 +442,7 @@ struct VitalityView: View {
                 T(checkIns.today != nil ? "Checked in today · Update" : energy == 0 ? "Pick your energy to check in" : "Save today's check-in · +5pts")
                     .font(.hs(15, .semibold)).foregroundStyle(HS.onGold)
                     .frame(maxWidth: .infinity).padding(.vertical, 15)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
+                    .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 14)))
             }
             .buttonStyle(.plain).disabled(energy == 0).opacity(energy == 0 ? 0.6 : 1)
         }

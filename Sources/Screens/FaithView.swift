@@ -168,7 +168,7 @@ struct FaithView: View {
                             .font(.system(size: 17, weight: read ? .bold : .regular))
                             .foregroundStyle(read ? HS.onGold : HS.peach)
                             .frame(width: 44, height: 44)
-                            .background(Circle().fill(read ? HS.goldButton : HS.cardFill))
+                            .background(Circle().fill(read ? HS.goldFill : AnyShapeStyle(HS.cardFill)))
                             .overlay(Circle().strokeBorder(read ? .clear : HS.gold.opacity(0.35), lineWidth: 1))
                     }
                     .accessibilityLabel(tr(read ? "Completed" : "Mark read"))

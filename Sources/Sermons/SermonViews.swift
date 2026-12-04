@@ -16,7 +16,7 @@ extension Sermon {
         case "FOREST": return [Color(hex: 0x0E1A14), Color(hex: 0x1F3A2A), Color(hex: 0x3F6B4C)]
         case "MEADOW": return [Color(hex: 0x1F2E1E), Color(hex: 0x4E6B3A), Color(hex: 0xB7A55E)]
         case "MOUNTAIN": return [Color(hex: 0x141824), Color(hex: 0x35405A), Color(hex: 0x7C8AA8)]
-        default: return [Color(hex: 0x1A1226), Color(hex: 0x120D1A), Color(hex: 0x0B0810)]
+        default: return HS.deepPage
         }
     }
 }
@@ -210,7 +210,7 @@ struct SermonPlayerView: View {
                 if player.needsPlan {
                     Button { showPlans = true } label: {
                         T("See plans").font(.hs(14, .semibold)).foregroundStyle(.black)
-                            .padding(.horizontal, 22).padding(.vertical, 11).background(Capsule().fill(HS.goldButton))
+                            .padding(.horizontal, 22).padding(.vertical, 11).background(GoldSatin(shape: Capsule()))
                     }
                     .frame(maxWidth: .infinity)
                     .sheet(isPresented: $showPlans) { PlansView(feature: .sanctuaryFull) }
@@ -293,7 +293,7 @@ struct CrisisCard: View {
     private func linkLabel(_ s: String, filled: Bool) -> some View {
         T(s).font(.hs(14, .semibold)).foregroundStyle(filled ? HS.onGold : HS.text)
             .padding(.horizontal, 14).padding(.vertical, 9)
-            .background(RoundedRectangle(cornerRadius: 12).fill(filled ? HS.goldButton : Color.clear))
+            .background(RoundedRectangle(cornerRadius: 12).fill(filled ? HS.goldFill : AnyShapeStyle(Color.clear)))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(HS.gold.opacity(filled ? 0 : 0.5), lineWidth: 1))
     }
 }
@@ -451,7 +451,7 @@ struct BibleSermonsView: View {
                                 HStack(spacing: 6) {
                                     T(s.title).font(.hs(16, .semibold)).foregroundStyle(out ? HS.text : HS.textMuted)
                                     if i == released - 1 { T("New").font(.hs(11, .bold)).foregroundStyle(HS.onGold)
-                                        .padding(.horizontal, 6).padding(.vertical, 2).background(Capsule().fill(HS.goldButton)) }
+                                        .padding(.horizontal, 6).padding(.vertical, 2).background(GoldSatin(shape: Capsule())) }
                                 }
                                 T(s.subtitle).font(.hs(12)).foregroundStyle(HS.textMuted)
                             }
@@ -596,7 +596,7 @@ struct WeeklySermonCard: View {
                                 Button { week.day = d } label: {
                                     D(short[d - 1]).font(.hs(12, on ? .bold : .regular)).foregroundStyle(on ? HS.onGold : HS.text)
                                         .frame(maxWidth: .infinity, minHeight: 44)
-                                        .background(RoundedRectangle(cornerRadius: 12).fill(on ? HS.goldButton : HS.overlay(0.08)))
+                                        .background(RoundedRectangle(cornerRadius: 12).fill(on ? HS.goldFill : AnyShapeStyle(HS.overlay(0.08))))
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel(tr(SermonWeekLogic.dayName(d)))

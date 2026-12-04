@@ -156,7 +156,7 @@ struct TemperatureView: View {
                     Button { logging = true } label: {
                         T("🌡️  Log a temperature").font(.hs(15, .bold)).foregroundStyle(HS.onGold)
                             .frame(maxWidth: .infinity).frame(height: 52)
-                            .background(RoundedRectangle(cornerRadius: 16).fill(HS.goldButton))
+                            .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 16)))
                     }
                     .buttonStyle(.plain).padding(.top, 12)
 

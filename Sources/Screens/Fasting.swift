@@ -141,7 +141,7 @@ struct FastingView: View {
                                 T(elapsed >= goal ? "Complete fast" : "End fast early").font(.hs(14, .semibold))
                                     .foregroundStyle(elapsed >= goal ? HS.onGold : HS.text)
                                     .frame(maxWidth: .infinity, minHeight: 46)
-                                    .background(RoundedRectangle(cornerRadius: 14).fill(elapsed >= goal ? AnyShapeStyle(HS.goldButton) : AnyShapeStyle(HS.overlay(0.12))))
+                                    .background(RoundedRectangle(cornerRadius: 14).fill(elapsed >= goal ? HS.goldFill : AnyShapeStyle(HS.overlay(0.12))))
                             }
                             .buttonStyle(.plain)
                         }

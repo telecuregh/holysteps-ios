@@ -432,7 +432,7 @@ private struct ShareToggles: View {
             D(tr(t)).font(.hs(12, .semibold)).foregroundStyle(on ? HS.text : HS.textSecondary)
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .background(Capsule().fill(on ? HS.goldButton.opacity(0.22) : HS.cardFill))
-                .overlay(Capsule().strokeBorder(Color(hex: 0xD9B49F).opacity(on ? 1 : 0.22), lineWidth: 1))
+                .overlay(Capsule().strokeBorder(HS.goldEdge.opacity(on ? 1 : 0.22), lineWidth: 1))
         }
         .buttonStyle(.plain)
     }
@@ -579,7 +579,7 @@ private struct PartnerHomeView: View {
                                     .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 10).textSelection(.enabled)
                                 ShareLink(item: InviteCode.link(link.inviteCode), message: Text(PartnerText.invite(link.inviteCode))) {
                                     T("Share the invitation").font(.hs(15, .semibold)).foregroundStyle(HS.onGold)
-                                        .frame(maxWidth: .infinity).padding(.vertical, 13).background(Capsule().fill(HS.goldButton))
+                                        .frame(maxWidth: .infinity).padding(.vertical, 13).background(GoldSatin(shape: Capsule()))
                                 }
                                 ShowQRButton(code: link.inviteCode)
                             }
@@ -719,7 +719,7 @@ private struct FlexibleChips: View {
                     T(t).font(.hs(13)).foregroundStyle(HS.text)
                         .padding(.horizontal, 12).padding(.vertical, 8)
                         .background(Capsule().fill(HS.cardFill))
-                        .overlay(Capsule().strokeBorder(Color(hex: 0xD9B49F).opacity(0.3), lineWidth: 1))
+                        .overlay(Capsule().strokeBorder(HS.goldEdge.opacity(0.3), lineWidth: 1))
                 }
                 .buttonStyle(.plain)
             }

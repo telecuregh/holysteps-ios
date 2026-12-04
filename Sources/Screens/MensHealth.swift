@@ -123,7 +123,7 @@ struct MensScreeningDetailView: View {
                             T(reminderSet ? "Reminder set" : "Set a reminder").font(.hs(15, .semibold))
                         }
                         .foregroundStyle(HS.onGold).frame(maxWidth: .infinity).padding(.vertical, 14)
-                        .background(Capsule().fill(HS.goldButton))
+                        .background(GoldSatin(shape: Capsule()))
                     }
                     .padding(.top, 8)
                     T("HolySteps is not a medical device. Talk to your doctor about all screening decisions.")
@@ -173,7 +173,7 @@ struct MensVitalsLogView: View {
                     Button { save() } label: {
                         T("Save").font(.hs(15, .semibold)).foregroundStyle(HS.onGold)
                             .frame(maxWidth: .infinity).padding(.vertical, 14)
-                            .background(Capsule().fill(HS.goldButton))
+                            .background(GoldSatin(shape: Capsule()))
                     }
                     if !entries.isEmpty {
                         T("HISTORY").font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).tracking(0.8).padding(.top, 8)
@@ -247,7 +247,7 @@ struct MensDepressionCheckView: View {
                                     Button { answers[i] = opt.1; if answers.allSatisfy({ $0 >= 0 }) { showResult = true } } label: {
                                         T(opt.0).font(.hs(10, .medium)).foregroundStyle(sel ? HS.onGold : HS.text).multilineTextAlignment(.center)
                                             .frame(maxWidth: .infinity).padding(.vertical, 8)
-                                            .background(RoundedRectangle(cornerRadius: 8).fill(sel ? HS.goldButton : HS.overlay(0.05)))
+                                            .background(RoundedRectangle(cornerRadius: 8).fill(sel ? HS.goldFill : AnyShapeStyle(HS.overlay(0.05))))
                                             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(sel ? HS.gold : HS.overlay(0.1), lineWidth: 1))
                                     }.buttonStyle(.plain)
                                 }
@@ -307,7 +307,7 @@ struct MensAngerJournalView: View {
                     Button { save() } label: {
                         T("Save entry").font(.hs(15, .semibold)).foregroundStyle(HS.onGold)
                             .frame(maxWidth: .infinity).padding(.vertical, 14)
-                            .background(Capsule().fill(HS.goldButton))
+                            .background(GoldSatin(shape: Capsule()))
                     }
                     if !entries.isEmpty {
                         T("RECENT").font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).tracking(0.8).padding(.top, 8)
@@ -418,7 +418,7 @@ struct MensIntegrityJournalView: View {
                         Button { logDay(victory: true) } label: {
                             T("✓ Victory today").font(.hs(14, .semibold)).foregroundStyle(HS.onGold)
                                 .frame(maxWidth: .infinity).padding(.vertical, 12)
-                                .background(Capsule().fill(HS.goldButton))
+                                .background(GoldSatin(shape: Capsule()))
                         }
                         Button { logDay(victory: false) } label: {
                             T("Reset streak").font(.hs(14, .semibold)).foregroundStyle(HS.text)
@@ -479,7 +479,7 @@ struct MensMarriageCheckInView: View {
                     HSField("One thing I'll do for us this week (optional)", text: $note)
                     Button { save() } label: {
                         T("Save check-in").font(.hs(15, .semibold)).foregroundStyle(HS.onGold)
-                            .frame(maxWidth: .infinity).padding(.vertical, 14).background(Capsule().fill(HS.goldButton))
+                            .frame(maxWidth: .infinity).padding(.vertical, 14).background(GoldSatin(shape: Capsule()))
                     }
                     if !history.isEmpty {
                         T("LAST CHECK-IN").font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).tracking(0.8).padding(.top, 8)
@@ -705,7 +705,7 @@ struct MensSleepApneaView: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill(color.opacity(0.1)))
                     Button { saveLog() } label: {
                         T("Log tonight").font(.hs(15, .semibold)).foregroundStyle(HS.onGold)
-                            .frame(maxWidth: .infinity).padding(.vertical, 14).background(Capsule().fill(HS.goldButton))
+                            .frame(maxWidth: .infinity).padding(.vertical, 14).background(GoldSatin(shape: Capsule()))
                     }
                     T("Not a diagnosis. If you have high risk or symptoms, ask your doctor about a sleep study.").font(.hs(11)).foregroundStyle(HS.textSubtle)
                 }
@@ -748,7 +748,7 @@ struct MensBackPainView: View {
                     HSField("Likely trigger (lifting, sitting, sleeping position...)", text: $trigger)
                     Button { saveEntry() } label: {
                         T("Log").font(.hs(15, .semibold)).foregroundStyle(HS.onGold)
-                            .frame(maxWidth: .infinity).padding(.vertical, 14).background(Capsule().fill(HS.goldButton))
+                            .frame(maxWidth: .infinity).padding(.vertical, 14).background(GoldSatin(shape: Capsule()))
                     }
                     T("TODAY'S STRETCHES").font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).tracking(0.8).padding(.top, 8)
                     ForEach(stretches, id: \.self) { s in
@@ -829,7 +829,7 @@ struct MensAccountabilityView: View {
                     ShareLink(item: questions.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n"),
                               subject: Text("Accountability questions")) {
                         T("Share questions with your partner").font(.hs(15, .semibold)).foregroundStyle(HS.onGold)
-                            .frame(maxWidth: .infinity).padding(.vertical, 14).background(Capsule().fill(HS.goldButton))
+                            .frame(maxWidth: .infinity).padding(.vertical, 14).background(GoldSatin(shape: Capsule()))
                     }
                 }
                 .padding(20)
@@ -866,7 +866,7 @@ struct MensFastingView: View {
                                     Button { selectedType = t } label: {
                                         T(t).font(.hs(12, .semibold)).foregroundStyle(selectedType == t ? HS.onGold : HS.text)
                                             .padding(.horizontal, 12).padding(.vertical, 8)
-                                            .background(Capsule().fill(selectedType == t ? HS.goldButton : HS.overlay(0.07)))
+                                            .background(Capsule().fill(selectedType == t ? HS.goldFill : AnyShapeStyle(HS.overlay(0.07))))
                                     }.buttonStyle(.plain)
                                 }
                             }
@@ -880,7 +880,7 @@ struct MensFastingView: View {
                     HStack(spacing: 10) {
                         Button { save(completed: true) } label: {
                             T("✓ Complete").font(.hs(14, .semibold)).foregroundStyle(HS.onGold)
-                                .frame(maxWidth: .infinity).padding(.vertical, 12).background(Capsule().fill(HS.goldButton))
+                                .frame(maxWidth: .infinity).padding(.vertical, 12).background(GoldSatin(shape: Capsule()))
                         }
                         Button { save(completed: false) } label: {
                             T("Log start").font(.hs(14, .semibold)).foregroundStyle(HS.text)

@@ -64,7 +64,7 @@ struct TodayStepCard: View {
 
     private func gold(_ title: String) -> some View {
         T(title).font(.hs(14, .semibold)).foregroundStyle(HS.onGold).frame(maxWidth: .infinity).padding(.vertical, 12)
-            .background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
+            .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 14)))
     }
 
     private func invite() async {

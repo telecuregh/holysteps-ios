@@ -244,7 +244,7 @@ struct PrayerWallView: View {
                 }
                 Spacer()
                 Button { compose(.TESTIMONY) } label: {
-                    T("+ Share").font(.hs(13, .semibold)).foregroundStyle(HS.onGold).padding(.horizontal, 14).padding(.vertical, 8).background(Capsule().fill(HS.goldButton))
+                    T("+ Share").font(.hs(13, .semibold)).foregroundStyle(HS.onGold).padding(.horizontal, 14).padding(.vertical, 8).background(GoldSatin(shape: Capsule()))
                 }
             }
             .padding(.horizontal, 20)
@@ -258,7 +258,7 @@ struct PrayerWallView: View {
                         if n > 0 { D(tr("{0} answers").replacingOccurrences(of: "{0}", with: "\(n)")).font(.hs(12)).foregroundStyle(HS.textMuted) }
                         Spacer()
                         Button { compose(.DISCUSSION) } label: {
-                            T("Answer").font(.hs(13, .semibold)).foregroundStyle(HS.onGold).padding(.horizontal, 14).padding(.vertical, 7).background(Capsule().fill(HS.goldButton))
+                            T("Answer").font(.hs(13, .semibold)).foregroundStyle(HS.onGold).padding(.horizontal, 14).padding(.vertical, 7).background(GoldSatin(shape: Capsule()))
                         }
                     }
                 }
@@ -271,7 +271,7 @@ struct PrayerWallView: View {
                         Button { filter = i } label: {
                             T(f).font(.hs(13, .semibold)).foregroundStyle(filter == i ? HS.onGold : HS.textSecondary)
                                 .padding(.horizontal, 12).padding(.vertical, 7)
-                                .background(Capsule().fill(filter == i ? HS.goldButton : HS.overlay(0.06)))
+                                .background(Capsule().fill(filter == i ? HS.goldFill : AnyShapeStyle(HS.overlay(0.06))))
                         }.buttonStyle(.plain)
                     }
                 }.padding(.horizontal, 20)

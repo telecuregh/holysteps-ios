@@ -131,7 +131,7 @@ struct WakeAlarmView: View {
                                     let sel = days.contains(d)
                                     Button { if sel { days.remove(d) } else { days.insert(d) } } label: {
                                         D(Calendar.current.veryShortWeekdaySymbols[d - 1]).font(.hs(13, .semibold)).foregroundStyle(sel ? HS.onGold : HS.text)
-                                            .frame(maxWidth: .infinity).padding(.vertical, 9).background(Circle().fill(sel ? HS.goldButton : HS.overlay(0.06)))
+                                            .frame(maxWidth: .infinity).padding(.vertical, 9).background(Circle().fill(sel ? HS.goldFill : AnyShapeStyle(HS.overlay(0.06))))
                                     }
                                     .buttonStyle(.plain)
                                     .accessibilityLabel(Calendar.current.weekdaySymbols[d - 1]).accessibilityAddTraits(sel ? .isSelected : [])

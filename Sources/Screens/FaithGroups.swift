@@ -152,7 +152,7 @@ struct FaithGroupsView: View {
             HSBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    T("👥 GROUPS").font(.hs(12, .bold)).foregroundStyle(HS.readable(0xD9B49F))
+                    T("👥 GROUPS").font(.hs(12, .bold)).foregroundStyle(HS.goldText)
                     T("Grow together").font(.hs(24)).foregroundStyle(HS.text)
                     T("Your family, small group or church, together each week: days of prayer, acts of service, devotionals and verses. Your own numbers stay private unless you choose to show them.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)

@@ -457,8 +457,8 @@ struct WalkStatsView: View {
                             Button { if locked { paywall = true } else { period = p } } label: {
                                 D(tr(p == 7 ? "Week" : p == 30 ? "Month" : "Year") + (locked ? " 🔒" : "")).font(.hs(13, .semibold)).foregroundStyle(sel ? HS.onGold : HS.textSecondary)
                                     .padding(.horizontal, 16).padding(.vertical, 8)
-                                    .background(Capsule().fill(sel ? HS.goldButton : HS.cardFill))
-                                    .overlay(Capsule().strokeBorder(Color(hex: 0xD9B49F).opacity(sel ? 1 : 0.22), lineWidth: 1))
+                                    .background(Capsule().fill(sel ? HS.goldFill : AnyShapeStyle(HS.cardFill)))
+                                    .overlay(Capsule().strokeBorder(HS.goldEdge.opacity(sel ? 1 : 0.22), lineWidth: 1))
                             }
                             .buttonStyle(.plain)
                         }

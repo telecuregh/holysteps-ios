@@ -850,7 +850,7 @@ struct FreedomSetupFlow: View {
             }
             Button(action: next) {
                 T(buttonLabel).font(.hs(16, .bold)).foregroundStyle(ready ? HS.onGold : HS.textMuted).frame(maxWidth: .infinity).padding(.vertical, 16)
-                    .background(Capsule().fill(ready ? HS.goldButton : HS.overlay(0.08)))
+                    .background(Capsule().fill(ready ? HS.goldFill : AnyShapeStyle(HS.overlay(0.08))))
             }
             .buttonStyle(.plain).disabled(!ready)
             .padding(.horizontal, 22).padding(.bottom, 28)

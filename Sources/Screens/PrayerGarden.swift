@@ -289,7 +289,7 @@ struct PrayerGardenView: View {
                         gardenButton("Plant a prayer", primary: true) { showAdd = true }.padding(.top, 4)
                     }
                     .padding(16)
-                    .background(RoundedRectangle(cornerRadius: 16).fill(Color(hex: 0x140C18).opacity(0.7)))
+                    .background(RoundedRectangle(cornerRadius: 16).fill(HS.deepInk.opacity(0.7)))
                     .padding(18)
                 }
             }
@@ -344,7 +344,7 @@ struct PrayerGardenView: View {
                     } else {
                         ShareLink(item: testimonyText(p)) {
                             T("Share testimony").font(.hs(13, .semibold)).foregroundStyle(HS.onGold).frame(maxWidth: .infinity).padding(.vertical, 11)
-                                .background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
+                                .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 14)))
                         }
                     }
                 }
@@ -394,7 +394,7 @@ struct PrayerGardenView: View {
             }
             .padding(.horizontal, 43).frame(width: 720, height: 143, alignment: .leading)
         }
-        .background(Color(hex: 0x140C18))
+        .background(HS.deepInk)
         guard let ui = ImageRenderer(content: card).uiImage else { return nil }
         return Image(uiImage: ui)
     }
@@ -402,7 +402,7 @@ struct PrayerGardenView: View {
     private func gardenButton(_ label: String, primary: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             T(label).font(.hs(13, .semibold)).foregroundStyle(primary ? HS.onGold : HS.text).frame(maxWidth: .infinity).padding(.vertical, 11)
-                .background(RoundedRectangle(cornerRadius: 14).fill(primary ? HS.goldButton : HS.cardFill))
+                .background(RoundedRectangle(cornerRadius: 14).fill(primary ? HS.goldFill : AnyShapeStyle(HS.cardFill)))
                 .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(primary ? .clear : HS.gold.opacity(0.35), lineWidth: 1))
         }
         .buttonStyle(.plain)
@@ -465,7 +465,7 @@ struct PrayerGardenCard: View {
         NavigationLink { PrayerGardenView() } label: {
             Color.clear.frame(height: 150)
                 .overlay(Image(PrayerGarden.scene(plants)).resizable().scaledToFill(), alignment: .bottom)
-                .overlay(LinearGradient(colors: [.clear, Color(hex: 0x140C18).opacity(0.8)], startPoint: .top, endPoint: .bottom))
+                .overlay(LinearGradient(colors: [.clear, HS.deepInk.opacity(0.8)], startPoint: .top, endPoint: .bottom))
                 .overlay(alignment: .bottomLeading) {
                     VStack(alignment: .leading, spacing: 2) {
                         T("Your prayer garden").font(.hs(17, .semibold)).foregroundStyle(.white)

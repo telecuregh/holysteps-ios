@@ -50,7 +50,7 @@ struct PeriStageCard: View {
                     Button(action: onVitality) {
                         T("🌿 Switch to the Vitality plan").font(.hs(14, .bold)).foregroundStyle(HS.onGold)
                             .padding(.horizontal, 18).padding(.vertical, 11)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
+                            .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 14)))
                     }
                     .buttonStyle(.plain).padding(.top, 10)
                 }

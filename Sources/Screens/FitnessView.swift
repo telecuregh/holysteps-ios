@@ -268,7 +268,7 @@ struct FitnessView: View {
                 ZStack {
                     Circle().stroke(HS.overlay(0.10), lineWidth: 6.3)
                     Circle().trim(from: 0, to: max(0.001, progress))
-                        .stroke(HS.isLight ? HS.body : Color(hex: 0xF3D5C0), style: StrokeStyle(lineWidth: 6.3, lineCap: .round))
+                        .stroke(HS.isLight ? HS.body : HS.peachTone, style: StrokeStyle(lineWidth: 6.3, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     VStack(spacing: 2) {
                         D(model.today.formatted()).font(.hs(40)).foregroundStyle(HS.text).lineLimit(1).minimumScaleFactor(0.5)
@@ -295,7 +295,7 @@ struct FitnessView: View {
         }
         .padding(.horizontal, 20)
         HStack(spacing: 12) {
-            statCard("flame", "\(kcal)", "kcal", 0xF3D5C0)
+            statCard("flame", "\(kcal)", "kcal", HS.peachHex)
             statCard("mappin", String(format: "%.2f", unit == "km" ? km : km / 1.609344), unit == "km" ? "km" : "mi", 0x64A5E8)
             statCard("timer", minutesText(model.today), "walking", 0x56B892)
         }
@@ -316,7 +316,7 @@ struct FitnessView: View {
             Button { Task { await model.request() } } label: {
                 GlassCard {
                     HStack(spacing: 12) {
-                        IconBadge(symbol: "figure.walk", size: 36, tint: 0xF3D5C0)
+                        IconBadge(symbol: "figure.walk", size: 36, tint: HS.peachHex)
                         VStack(alignment: .leading, spacing: 2) {
                             T("Count your steps").font(.hs(13, .semibold)).foregroundStyle(HS.text)
                             T("Allow HolySteps to read your steps from Apple Health. Until then, use \"Log a Walk\" under Train.")
@@ -353,7 +353,7 @@ struct FitnessView: View {
         Button { music = true } label: {
             GlassCard {
                 HStack(spacing: 12) {
-                    IconBadge(symbol: "headphones", size: 36, tint: 0xF3D5C0)
+                    IconBadge(symbol: "headphones", size: 36, tint: HS.peachHex)
                     VStack(alignment: .leading, spacing: 2) {
                         T("🎶 Worship for your walk").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                         T("Gospel songs to walk with").font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -462,7 +462,7 @@ struct FitnessView: View {
                     VStack(spacing: 4) {
                         if hit { Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(HS.body) }
                         UnevenRoundedRectangle(topLeadingRadius: 8, topTrailingRadius: 8)
-                            .fill(hit ? HS.body : (isToday ? Color(hex: 0xF3D5C0) : HS.body.opacity(0.35)))
+                            .fill(hit ? HS.body : (isToday ? HS.peachTone : HS.body.opacity(0.35)))
                             .frame(width: 26, height: max(4, min(80, Double(d.steps) / maxV * 80)))
                         D(isToday ? tr("Today") : d.day).font(.hs(10)).foregroundStyle(isToday ? HS.text : HS.textMuted)
                     }

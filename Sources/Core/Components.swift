@@ -6,14 +6,21 @@ import SwiftUI
 /// top-left, an optional colored corner glow, and a hairline edge that is brighter at the top. Radius 20, padding 16.
 struct GlassCard<Content: View>: View {
     var glow: Color? = nil
-    /// The warm, brighter glass used for the main card on a screen.
+    /// The warm, brighter glass used for the main card on a screen (on Dark and Canvas Light: framed in metallic gold).
     var warm = false
+    /// Where the card's own glow sits (top left unless a screen asks otherwise).
+    var glowAt = UnitPoint(x: 0.12, y: 0.08)
+    /// How strong the card's own glow is; nil keeps the look's usual strength.
+    var glowOpacity: Double? = nil
     var padding: CGFloat = 16
     let content: Content
 
-    init(glow: Color? = nil, warm: Bool = false, padding: CGFloat = 16, @ViewBuilder content: () -> Content) {
-        self.glow = glow; self.warm = warm; self.padding = padding; self.content = content()
+    init(glow: Color? = nil, warm: Bool = false, glowAt: UnitPoint = UnitPoint(x: 0.12, y: 0.08), glowOpacity: Double? = nil,
+         padding: CGFloat = 16, @ViewBuilder content: () -> Content) {
+        self.glow = glow; self.warm = warm; self.glowAt = glowAt; self.glowOpacity = glowOpacity; self.padding = padding; self.content = content()
     }
+
+    private static func stops(_ s: [(UInt32, Double)]) -> [Gradient.Stop] { s.map { Gradient.Stop(color: Color(hex: $0.0), location: $0.1) } }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
@@ -25,35 +32,44 @@ struct GlassCard<Content: View>: View {
                     let w = g.size.width
                     switch HS.mode {
                     case .canvasLight:
-                        // Canvas Light: plain white frosted glass over the cool ivory page — no colored corner
-                        // accents, just light and (when given) the card's own glow.
+                        // Canvas Light: warm ivory glass (the main card glows warm gold from the top), lit at the upper left.
                         ZStack {
-                            Color.white.opacity(warm ? 0.52 : 0.44)
-                            if let glow {
-                                RadialGradient(colors: [glow.opacity(0.70), .clear], center: UnitPoint(x: 0.12, y: 0.10), startRadius: 0, endRadius: w * 0.85)
+                            if warm {
+                                LinearGradient(stops: Self.stops([(0xFFF8EC, 0), (0xF4EBDB, 0.6), (0xEFE4D1, 1)]), startPoint: UnitPoint(x: 0.41, y: 0), endPoint: UnitPoint(x: 0.59, y: 1))
+                                RadialGradient(colors: [Color(hex: 0xFFDEA0, alpha: 0.6), .clear], center: UnitPoint(x: 0.5, y: 0), startRadius: 0, endRadius: w * 0.73)
+                                RadialGradient(colors: [Color(hex: 0xE6C4A0, alpha: 0.45), .clear], center: UnitPoint(x: 0.15, y: 0.85), startRadius: 0, endRadius: w * 0.5)
+                            } else {
+                                LinearGradient(stops: Self.stops([(0xFCF9F3, 0), (0xF3ECE0, 0.6), (0xEEE5D6, 1)]), startPoint: UnitPoint(x: 0.37, y: 0), endPoint: UnitPoint(x: 0.63, y: 1))
                             }
-                            LinearGradient(colors: [Color.white.opacity(0.30), .clear], startPoint: .topLeading, endPoint: UnitPoint(x: 0.5, y: 0.7))
+                            if let glow {
+                                RadialGradient(colors: [glow.opacity(glowOpacity ?? 0.30), .clear], center: glowAt, startRadius: 0, endRadius: w * 0.85)
+                            }
+                            LinearGradient(stops: [.init(color: Color.white.opacity(0.7), location: 0), .init(color: .clear, location: 0.55)], startPoint: .topLeading, endPoint: .bottomTrailing)
                         }
                     case .sea:
                         // Sea: slate glass over the ring pattern, the same on every card.
                         ZStack {
                             Color(hex: 0x1E2A36).opacity(warm ? 0.70 : 0.64)
                             if let glow {
-                                RadialGradient(colors: [glow.opacity(0.28), .clear], center: UnitPoint(x: 0.12, y: 0.08), startRadius: 0, endRadius: w * 0.85)
+                                RadialGradient(colors: [glow.opacity(glowOpacity ?? 0.28), .clear], center: glowAt, startRadius: 0, endRadius: w * 0.85)
                             }
                             LinearGradient(colors: [Color.white.opacity(0.07), .clear], startPoint: .topLeading, endPoint: UnitPoint(x: 0.6, y: 0.8))
                         }
                     case .dark:
+                        // Dark: rich navy glass, lit with a faint cool sheen at the upper left. The main card is warm: a
+                        // golden glow from the top over deep plum-free navy.
                         ZStack {
-                            Color.white.opacity(warm ? 0.08 : 0.065)
                             if warm {
-                                RadialGradient(colors: [Color(hex: 0xC89A6E).opacity(0.30), .clear], center: UnitPoint(x: 0.5, y: 0), startRadius: 0, endRadius: w * 0.75)
-                                RadialGradient(colors: [Color(hex: 0xB98A7A).opacity(0.22), .clear], center: UnitPoint(x: 0.18, y: 0.75), startRadius: 0, endRadius: w * 0.45)
+                                LinearGradient(stops: Self.stops([(0x252131, 0), (0x191C2C, 0.6), (0x141829, 1)]), startPoint: UnitPoint(x: 0.41, y: 0), endPoint: UnitPoint(x: 0.59, y: 1))
+                                RadialGradient(colors: [Color(hex: 0xD6A05A, alpha: 0.38), .clear], center: UnitPoint(x: 0.5, y: 0), startRadius: 0, endRadius: w * 0.73)
+                                RadialGradient(colors: [Color(hex: 0xAA6E5A, alpha: 0.22), .clear], center: UnitPoint(x: 0.18, y: 0.8), startRadius: 0, endRadius: w * 0.47)
+                            } else {
+                                LinearGradient(stops: Self.stops([(0x1C2540, 0), (0x141B2E, 0.6), (0x10172A, 1)]), startPoint: UnitPoint(x: 0.33, y: 0), endPoint: UnitPoint(x: 0.67, y: 1))
                             }
                             if let glow {
-                                RadialGradient(colors: [glow.opacity(0.45), .clear], center: UnitPoint(x: 0.12, y: 0.08), startRadius: 0, endRadius: w * 0.85)
+                                RadialGradient(colors: [glow.opacity(glowOpacity ?? 0.40), .clear], center: glowAt, startRadius: 0, endRadius: w * 0.85)
                             }
-                            LinearGradient(colors: [Color.white.opacity(0.07), .clear], startPoint: .topLeading, endPoint: UnitPoint(x: 0.6, y: 0.8))
+                            LinearGradient(stops: [.init(color: Color(hex: 0x7896DC, alpha: 0.10), location: 0), .init(color: .clear, location: 0.55)], startPoint: .topLeading, endPoint: .bottomTrailing)
                         }
                     case .canvasDark:
                         // Canvas Dark: Dark's same frosted-glass structure, with the navy page's cooler gold/slate warm glow.
@@ -64,7 +80,7 @@ struct GlassCard<Content: View>: View {
                                 RadialGradient(colors: [Color(hex: 0x3A4A5C).opacity(0.30), .clear], center: UnitPoint(x: 0.18, y: 0.75), startRadius: 0, endRadius: w * 0.45)
                             }
                             if let glow {
-                                RadialGradient(colors: [glow.opacity(0.45), .clear], center: UnitPoint(x: 0.12, y: 0.08), startRadius: 0, endRadius: w * 0.85)
+                                RadialGradient(colors: [glow.opacity(glowOpacity ?? 0.45), .clear], center: glowAt, startRadius: 0, endRadius: w * 0.85)
                             }
                             LinearGradient(colors: [Color.white.opacity(0.07), .clear], startPoint: .topLeading, endPoint: UnitPoint(x: 0.6, y: 0.8))
                         }
@@ -72,14 +88,52 @@ struct GlassCard<Content: View>: View {
                 }
             }
             .clipShape(shape)
-            .overlay(shape.strokeBorder(LinearGradient(colors: edge, startPoint: .top, endPoint: .bottom), lineWidth: 1))
+            .overlay { rim(shape) }
+            .background { depth(shape) }
+    }
+
+    /// The card's edge: on the rich looks a top-bright cool rim (warm ivory rim on Canvas Light), and the main card a
+    /// metallic gold frame; Sea and Canvas Dark keep their soft gradient edges.
+    @ViewBuilder private func rim(_ shape: RoundedRectangle) -> some View {
+        if HS.isRich && warm {
+            shape.strokeBorder(HS.goldFrame, lineWidth: 1.2)
+        } else {
+            shape.strokeBorder(LinearGradient(colors: edge, startPoint: .top, endPoint: .bottom), lineWidth: 1)
+        }
+    }
+
+    /// Depth under the card on the rich looks: a soft shadow, and around the gold-framed card a warm glow. Drawn behind
+    /// the card so it never touches the text. Sea and Canvas Dark have none, as before.
+    @ViewBuilder private func depth(_ shape: RoundedRectangle) -> some View {
+        switch HS.mode {
+        case .dark:
+            if warm {
+                ZStack {
+                    shape.fill(Color(hex: 0x141829)).shadow(color: Color(hex: 0xF0C878, alpha: 0.45), radius: 4)
+                    shape.fill(Color(hex: 0x141829)).shadow(color: Color(hex: 0xE2B460, alpha: 0.22), radius: 11)
+                }
+            } else {
+                shape.fill(Color(hex: 0x10172A)).shadow(color: Color.black.opacity(0.35), radius: 13, x: 0, y: 10)
+            }
+        case .canvasLight:
+            if warm {
+                ZStack {
+                    shape.fill(Color(hex: 0xEFE4D1)).shadow(color: Color(hex: 0xDCAA50, alpha: 0.35), radius: 9)
+                    shape.fill(Color(hex: 0xEFE4D1)).shadow(color: Color(hex: 0x6E5528, alpha: 0.16), radius: 12, x: 0, y: 10)
+                }
+            } else {
+                shape.fill(Color(hex: 0xEEE5D6)).shadow(color: Color(hex: 0x6E5528, alpha: 0.14), radius: 12, x: 0, y: 10)
+            }
+        case .sea, .canvasDark:
+            EmptyView()
+        }
     }
 
     private var edge: [Color] {
         switch HS.mode {
-        case .canvasLight: warm ? [Color(hex: 0xD9C7A8), Color(hex: 0x8A6330).opacity(0.5)] : [Color.white.opacity(0.95), Color(hex: 0xE0E4E8)]
+        case .canvasLight: [Color.white, Color(hex: 0xD9CBB2)]
         case .sea: [Color(hex: 0xD4BC9E).opacity(warm ? 0.8 : 0.6), Color(hex: 0xD4BC9E).opacity(0.32)]
-        case .dark: warm ? [Color(hex: 0xD9B49F).opacity(0.55), Color(hex: 0xD9B49F).opacity(0.22)] : [Color.white.opacity(0.22), Color.white.opacity(0.07)]
+        case .dark: [Color(hex: 0x96AFEB, alpha: 0.28), Color(hex: 0x5A6EA0, alpha: 0.10)]
         case .canvasDark: warm ? [Color(hex: 0xE8D4B0).opacity(0.55), Color(hex: 0xE8D4B0).opacity(0.22)] : [Color.white.opacity(0.22), Color.white.opacity(0.07)]
         }
     }
@@ -91,11 +145,16 @@ struct IconBadge: View {
     var size: CGFloat = 36
     /// The color the badge stands for. Harmony Dark (and Canvas Dark) draws every badge in gold and leaves the color
     /// to the card's glow; Canvas Light fills a deep circle of it with a white icon.
-    var tint: UInt32 = 0xD8B27A
+    var tint: UInt32 = HS.goldEdgeHex
     var body: some View {
         ZStack {
             switch HS.mode {
-            case .dark, .sea, .canvasDark:
+            case .dark:
+                // Dark: a rich navy bead with a faint gold rim and the icon in the new gold.
+                Circle().fill(HS.circleFill)
+                Circle().strokeBorder(HS.circleEdge, lineWidth: 1)
+                Image(systemName: symbol).font(.system(size: size * 0.42, weight: .regular)).foregroundStyle(HS.gold)
+            case .sea, .canvasDark:
                 Circle().fill(RadialGradient(colors: [Color.white.opacity(0.10), Color.black.opacity(0.30)], center: .center, startRadius: 0, endRadius: size / 2))
                 Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
                 Image(systemName: symbol).font(.system(size: size * 0.42, weight: .regular)).foregroundStyle(Color(hex: 0xE8C79E))
@@ -117,8 +176,12 @@ struct GoldPlayBadge: View {
     var size: CGFloat = 32
     var body: some View {
         ZStack {
-            Circle().fill(LinearGradient(colors: [Color(hex: 0xF1D7A8), HS.goldButton, Color(hex: 0xB98C52)], startPoint: .topLeading, endPoint: .bottomTrailing))
-            Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
+            if HS.isSea {
+                Circle().fill(LinearGradient(colors: [Color(hex: 0xF1D7A8), HS.goldButton, Color(hex: 0xB98C52)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
+            } else {
+                GoldSatin(shape: Circle())
+            }
             Image(systemName: symbol).font(.system(size: size * 0.4, weight: .semibold)).foregroundStyle(HS.onGold)
         }
         .frame(width: size, height: size)
@@ -294,7 +357,7 @@ struct ToolTile: View {
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(HS.overlay(0.07), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(HS.cardRim, lineWidth: 1))
         .contentShape(RoundedRectangle(cornerRadius: 16))
     }
 

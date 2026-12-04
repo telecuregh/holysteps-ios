@@ -346,8 +346,8 @@ struct HeaderSearchButton: View {
             Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .medium))
                 .foregroundStyle(HS.isLight ? Color(hex: 0x3A3135) : .white)
                 .frame(width: 38, height: 38)
-                .background(Circle().fill(HS.isLight ? Color.white.opacity(0.82) : Color(hex: 0x140C18).opacity(0.55)))
-                .overlay(Circle().strokeBorder(HS.isLight ? Color(hex: 0x3A3135).opacity(0.18) : Color.white.opacity(0.35), lineWidth: 1))
+                .background(Circle().fill(HS.chipFill))
+                .overlay(Circle().strokeBorder(HS.chipEdge, lineWidth: 1))
                 .frame(width: 48, height: 48)
                 .contentShape(Circle())
         }

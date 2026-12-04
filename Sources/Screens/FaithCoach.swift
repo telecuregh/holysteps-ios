@@ -295,7 +295,7 @@ struct FaithCoachView: View {
                                         }
                                     }
                                     .padding(12)
-                                    .background(RoundedRectangle(cornerRadius: 16).fill(m.mine ? HS.goldButton : HS.cardFill))
+                                    .background(RoundedRectangle(cornerRadius: 16).fill(m.mine ? HS.goldFill : AnyShapeStyle(HS.cardFill)))
                                     if !m.mine { Spacer(minLength: 40) }
                                 }.id(m.id)
                             }

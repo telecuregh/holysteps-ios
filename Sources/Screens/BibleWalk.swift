@@ -217,7 +217,7 @@ struct BibleWalkView: View {
                     HStack(spacing: 10) {
                         Button { reading = next } label: {
                             D(tr("Read \(BibleWalk.label(next))")).font(.hs(14, .semibold)).foregroundStyle(HS.onGold)
-                                .padding(.horizontal, 16).padding(.vertical, 10).background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton))
+                                .padding(.horizontal, 16).padding(.vertical, 10).background(GoldSatin(shape: RoundedRectangle(cornerRadius: 14)))
                         }.buttonStyle(.plain)
                         Button { m.markRead(true) } label: {
                             T("✓ I read it").font(.hs(14)).foregroundStyle(HS.body)

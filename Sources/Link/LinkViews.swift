@@ -310,7 +310,7 @@ struct LinkSignInCard: View {
                     .font(.hs(12)).foregroundStyle(HS.textSecondary)
                 NavigationLink { AccountScreen(startWithSignIn: true) } label: {
                     T(status.sessionEnded ? "Sign in again" : "Sign in").font(.hs(15, .semibold)).foregroundStyle(HS.onGold)
-                        .frame(maxWidth: .infinity).padding(.vertical, 12).background(Capsule().fill(HS.goldButton))
+                        .frame(maxWidth: .infinity).padding(.vertical, 12).background(GoldSatin(shape: Capsule()))
                 }
                 .buttonStyle(.plain)
             }

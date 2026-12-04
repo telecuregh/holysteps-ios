@@ -439,7 +439,7 @@ private struct NewCircleSheet: View {
                     T("Your circle is ready. Send the invite to your people.").font(.hs(14)).foregroundStyle(HS.text)
                     D(made.inviteCode).font(.hs(22, .semibold).monospaced()).foregroundStyle(HS.gold)
                     ShareLink(item: InviteCode.link(made.inviteCode), message: Text(tr("Join my HolySteps circle: {0}").replacingOccurrences(of: "{0}", with: made.name))) {
-                        T("Share invite").font(.hs(15, .semibold)).foregroundStyle(HS.onGold).frame(maxWidth: .infinity).padding(.vertical, 13).background(Capsule().fill(HS.goldButton))
+                        T("Share invite").font(.hs(15, .semibold)).foregroundStyle(HS.onGold).frame(maxWidth: .infinity).padding(.vertical, 13).background(GoldSatin(shape: Capsule()))
                     }
                     ShowQRButton(code: made.inviteCode).frame(maxWidth: .infinity)
                 } else if let t = pick {

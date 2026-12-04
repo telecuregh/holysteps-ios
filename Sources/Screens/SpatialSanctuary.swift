@@ -210,7 +210,7 @@ struct SpatialSanctuaryView: View {
                             T(room.playing ? "Pause" : "Enter the sanctuary").font(.hs(16, .semibold))
                         }
                         .foregroundStyle(HS.onGold).frame(maxWidth: .infinity).padding(.vertical, 14)
-                        .background(Capsule().fill(HS.goldButton))
+                        .background(GoldSatin(shape: Capsule()))
                     }
                     // No .lockedLook here: that disables hit-testing on the whole button, which would silently
                     // swallow the tap instead of showing the paywall.

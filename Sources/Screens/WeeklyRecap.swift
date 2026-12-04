@@ -190,7 +190,7 @@ struct WeeklyRecapView: View {
                             if let shareImage {
                                 ShareLink(item: shareImage, preview: SharePreview(tr("Your week"), image: shareImage)) {
                                     T("Share as a card").font(.hs(15, .semibold)).foregroundStyle(HS.onGold)
-                                        .frame(maxWidth: .infinity).padding(.vertical, 12).background(Capsule().fill(HS.goldButton))
+                                        .frame(maxWidth: .infinity).padding(.vertical, 12).background(GoldSatin(shape: Capsule()))
                                 }
                             }
                         }
@@ -226,7 +226,7 @@ struct WeeklyRecapView: View {
     @MainActor private func render(recap: WeeklyRecap) {
         let card = RecapCard(recap: recap, includeHealth: includeHealth)
             .padding(24).frame(width: 390)
-            .background(LinearGradient(colors: [Color(hex: 0x1A1226), Color(hex: 0x120D1A), Color(hex: 0x0B0810)], startPoint: .top, endPoint: .bottom))
+            .background(LinearGradient(colors: HS.deepPage, startPoint: .top, endPoint: .bottom))
             .environment(\.colorScheme, .dark)
         let r = ImageRenderer(content: card)
         r.scale = 3
@@ -250,14 +250,14 @@ struct RecapCard: View {
                 }
                 ForEach(shown) { i in
                     HStack(alignment: .top, spacing: 10) {
-                        Circle().fill(HS.goldButton).frame(width: 6, height: 6).padding(.top, 8)
+                        Circle().fill(HS.goldFill).frame(width: 6, height: 6).padding(.top, 8)
                         T(i.text).font(.hs(15)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Divider().overlay(HS.gold.opacity(0.3))
                 HStack(spacing: 4) {
                     ForEach(0..<7, id: \.self) { i in
-                        Capsule().fill(i < recap.streakDays ? HS.goldButton : HS.overlay(0.12)).frame(height: 6)
+                        Capsule().fill(i < recap.streakDays ? HS.goldFill : AnyShapeStyle(HS.overlay(0.12))).frame(height: 6)
                     }
                 }
                 T(recap.streakLine).font(.hs(14, .semibold)).foregroundStyle(HS.text)

@@ -130,7 +130,7 @@ struct MyRemindersView: View {
                                                 T(h == 1 ? "Every hour" : "Every \(h) hours").font(.hs(12, .semibold))
                                                     .foregroundStyle(s.every == h ? HS.onGold : HS.text)
                                                     .frame(maxWidth: .infinity).padding(.vertical, 8)
-                                                    .background(RoundedRectangle(cornerRadius: 10).fill(s.every == h ? HS.goldButton : HS.cardFill))
+                                                    .background(RoundedRectangle(cornerRadius: 10).fill(s.every == h ? HS.goldFill : AnyShapeStyle(HS.cardFill)))
                                             }
                                             .buttonStyle(.plain)
                                         }
