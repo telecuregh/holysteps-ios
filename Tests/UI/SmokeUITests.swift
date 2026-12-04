@@ -400,7 +400,7 @@ final class SmokeUITests: XCTestCase {
         var logAWalk = button(app, containing: "Log a Walk")
         if !logAWalk.isHittable { app.swipeUp(); sleep(1); logAWalk = button(app, containing: "Log a Walk") }
         logAWalk.tap()
-        let log = button(app, containing: "Log walk")
+        let log = button(app, containing: "Add walk")   // the "Log a walk" sheet's button
         XCTAssertTrue(log.waitForExistence(timeout: 5))
         log.tap(); sleep(1)
         tab(app, "Progress").tap(); sleep(1)
