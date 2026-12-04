@@ -1242,6 +1242,270 @@ You are on your way back. Keep going.
 Breathe. And believe it — even just a little.
 """
     ),
+    MensMindSession(
+        id: "men_before_you_say_it",
+        title: "Before You Say It",
+        category: "Anger",
+        durationSeconds: 145,
+        blurb: "A short cooldown for when the heat is rising.",
+        script: """
+If you're hot right now, if somebody just said the thing or did the thing, and you can feel the words lining up in your mouth, stay with me for two minutes.
+
+Here's what's happening. Your heart's speeding up. Your jaw's tight, your shoulders are up around your ears, and your hands might be balled up without you even noticing. Your body thinks it's in a fight. That's not a flaw. It's an old alarm doing its job, just at a bad moment for decisions.
+
+So let's bring the heat down a few degrees before you say anything. Breathe in slowly through your nose, and let it out even slower through your mouth, like you're cooling off a hot cup of coffee. Let's do a few together.
+
+[BREATHE CALM 3]
+
+Good. Now unclench your jaw. Drop your shoulders. Open your hands and lay them flat on your legs or on the table. Feel that? Your body just got the message that the fight isn't happening right this second.
+
+You're still allowed to be angry. Whatever set you off might really be wrong, and it might really need to be dealt with. But the man who handles it in ten minutes is going to handle it a whole lot better than the man who handles it right now.
+
+So here's your one thing for today. Before you text, call, or walk back into that room, give it ten minutes. Walk around the block, or step outside for some air. Then decide what you actually want to say, and say it calmly and plainly.
+
+You've got this. Ten minutes, and then you choose your words.
+"""
+    ),
+    MensMindSession(
+        id: "men_clocking_out",
+        title: "Clocking Out for Real",
+        category: "Burnout",
+        durationSeconds: 125,
+        blurb: "For when you're home, but your head is still at work.",
+        script: """
+You walked in the door a while ago. But be honest, are you actually here? Or are you still in the meeting, still rewriting that email in your head, still checking your phone in case something blew up?
+
+A lot of men live like this. The body comes home, and the job comes with it. You're at the dinner table nodding along while your mind is three days ahead. And then you wonder why you're exhausted all the time, even on weekends.
+
+Here's the thing. Burnout usually doesn't come from one brutal day. It comes from never really stopping between them. Your system needs a real off switch, and if it never gets one, it runs down. That's not weakness. That's wear and tear.
+
+So let's practice switching off, right now. Think of the one work thing that's taking up the most room in your head. Picture writing it on a sticky note and sticking it on a shelf by the door. It'll be there in the morning. You don't have to hold it tonight.
+
+[PAUSE 6 SECONDS]
+
+Now let your shoulders drop, and let one slow breath go all the way out. Notice the room you're actually in. The sounds, the people, the chair under you.
+
+[PAUSE 4 SECONDS]
+
+Here's your one thing for today. Build yourself a shutdown routine. Before you leave work, or close the laptop at home, write down tomorrow's top three tasks. Change your clothes, step outside for five minutes, and put your phone in another room for the first hour you're home.
+
+Work will always want more of you. Tonight, the people at home get the rest of you.
+"""
+    ),
+    MensMindSession(
+        id: "men_dad_gone",
+        title: "When Your Dad Is Gone",
+        category: "Grief",
+        durationSeconds: 125,
+        blurb: "For the man who's lost his father, recently or long ago.",
+        script: """
+If you've lost your dad, whether it was last month or twenty years ago, this is for you.
+
+Maybe you still reach for your phone to call him when something happens. Maybe you hear his words come out of your own mouth, and it stops you cold. Maybe you pick up one of his old tools, and it hits you all over again.
+
+Losing your father can shake the ground under a man in a way that's hard to explain. Overnight, you might feel like you've moved up a generation, like there's nobody standing between you and the world anymore. And a lot of men don't cry about it. They get quiet, or busy, or short-tempered. That's grief too.
+
+And if things with your dad were complicated, if there was distance, or hurt, or things you never got to say, your grief is just as real. You can miss the dad you had and grieve the dad you wished you'd had, both at the same time.
+
+Let's take a quiet moment for him. Picture his face, or his hands, or the way he laughed. Think of one thing he used to say.
+
+[PAUSE 8 SECONDS]
+
+Whatever came up, let it be there. You don't have to push it away.
+
+Here's your one thing for today. Tell somebody a story about him. Your kids, your brother, a friend. Or write down three things he taught you, even if one of them is something you've decided to do differently. Saying it out loud keeps him part of your life.
+
+You carry a lot of him with you. Let a little of it out today.
+"""
+    ),
+    MensMindSession(
+        id: "men_riding_the_urge",
+        title: "Riding Out the Urge",
+        category: "Recovery",
+        durationSeconds: 155,
+        blurb: "A guided moment for when a craving hits hard.",
+        script: """
+If you're feeling the pull right now, the drink, the bet, the pills, the thing you promised yourself you were done with, stay with me for a couple of minutes.
+
+First, a craving doesn't mean you're failing. It means you're in recovery. Cravings are part of the road, especially early on, and especially when you're tired, stressed, lonely, or bored. Every man who's gotten free of something has felt this exact pull.
+
+Here's something worth knowing. A craving feels like it'll keep climbing until you give in. But it doesn't. It moves like a wave. It builds, it peaks, and then it falls, often sooner than you'd expect, as long as you don't feed it.
+
+So let's ride this one out together. Notice where you feel it in your body. Your chest, your stomach, your hands, your jaw. Don't fight it. Just watch it, like a wave rolling in. Breathe with me.
+
+[BREATHE CALM 4]
+
+Good. Notice if it's shifted, even a little. Waves don't stay at the top.
+
+Now here's your one thing for today. Put some distance between you and the thing. Leave the room, leave the store, delete the app, pour it out. Then text one person who knows your story. Something like, rough night, the craving's loud. You don't need them to fix it. You just need to not be alone with it.
+
+And if you slip, it doesn't erase how far you've come. Tell someone, and start again. If you're stopping heavy drinking or certain drugs, talk to a doctor first, because quitting suddenly can be risky.
+
+This wave will pass. And you'll still be standing.
+"""
+    ),
+    MensMindSession(
+        id: "men_first_night_alone",
+        title: "The First Night Alone",
+        category: "Divorce",
+        durationSeconds: 120,
+        blurb: "For your first night in a new place after the split.",
+        script: """
+Maybe it's a new apartment with boxes still stacked by the door. Maybe it's a buddy's couch, a spare room, or a motel off the highway. Wherever you are, it's your first night on the other side of the split. And it's quiet in a way you didn't expect.
+
+You might be checking your phone every few minutes. You might feel angry, then numb, then scared, then relieved, all inside an hour.
+
+All of that is normal. The first night is one of the hardest. Not because it's the end of your story, but because everything feels unfamiliar at once. The bed. The sounds. The silence where the noise of your family used to be.
+
+Let's slow it down for a second. Look around the room and find one thing that's yours. Your jacket, your keys, your coffee mug. Rest your eyes on it, and take a slow breath.
+
+[PAUSE 6 SECONDS]
+
+That's a small piece of home. You'll build more of it, one thing at a time.
+
+Here's your one thing for tonight. Take care of three basics. Eat something real, even if it's simple. Make the bed, so it feels like a place to rest. And text one person who's in your corner. First night in the new place, it's rough. That's enough.
+
+Go easy on the alcohol tonight. It makes a hard night darker.
+
+And if the dark ever gets heavy enough that you think about not being here, reach out to a crisis line where you live, or call your local emergency number. Tonight, if you need to.
+
+You made it through today. Now just get through tonight.
+"""
+    ),
+    MensMindSession(
+        id: "men_after_the_handoff",
+        title: "After the Handoff",
+        category: "Divorce",
+        durationSeconds: 125,
+        blurb: "For the drive home after dropping the kids at their other home.",
+        script: """
+You just dropped them off. You watched them walk up to the door, maybe turn and wave, and then they were gone inside. Now you're sitting in the car, and the back seat is quiet.
+
+Maybe there's a little shoe under the seat, or a juice box, or a drawing they left behind. Maybe you held it together the whole time. Smiling, high fives, see you soon, buddy. And now that they can't see you, it hits.
+
+If that's you, you're not alone. For a lot of dads, handoffs are one of the hardest parts of a split. And the fact that you held it together for them, that you kept it calm and warm so they didn't have to carry your feelings, that's love. That's you doing your job well.
+
+But you don't have to hold it anymore right now. Before you start the car, let your hands rest in your lap, and let your breathing slow down.
+
+[PAUSE 8 SECONDS]
+
+Whatever you're feeling, sadness, anger, guilt, emptiness, it makes sense. It means you love them.
+
+Here's your one thing for today. Make a plan for the first hour after every handoff, so you're not just driving home to an empty house. Call a friend on the way. Hit the gym. Grab dinner somewhere with people around. And put your next day with the kids on your calendar where you can see it, so you've got something to count down to.
+
+If your kids are old enough, send a short message later tonight. Love you, see you Thursday. Keep it light, and keep it about them.
+
+They're coming back. And you'll be ready when they do.
+"""
+    ),
+    MensMindSession(
+        id: "men_lonely_at_home",
+        title: "Lonely in Your Own House",
+        category: "Loneliness",
+        durationSeconds: 120,
+        blurb: "When people are all around you, but no one really knows you.",
+        script: """
+You can be surrounded by people and still be lonely. You've got a partner, maybe kids, coworkers, a group chat that never stops buzzing. And still, there's this feeling that nobody actually knows what's going on inside you.
+
+For a lot of men, it's because people know your role, not you. You're the dad. The boss. The fixer. The guy who's always fine. And somewhere along the way, playing that part got easier than being honest. So you carry the worry about money, or your health, or the job, or the thing from years ago, all by yourself, in a full house.
+
+Here's the thing. Loneliness isn't really about how many people are around you. It's about the gap between the connection you have and the connection you need. And that gap can be wide, even at your own dinner table.
+
+Let's sit with that for a moment. Ask yourself, what's one thing I'm carrying right now that nobody in my life knows about?
+
+[PAUSE 8 SECONDS]
+
+You don't have to do anything with it yet. Just notice how heavy it's been.
+
+Now here's your one thing for today. Tonight, tell one person in your life one true sentence about how you're really doing. Not a speech, just one sentence. Something like, work's been heavier than I've let on. Or, I've been in a strange headspace lately. Then let them respond, and listen.
+
+That one sentence lets someone see the man behind the role. And being seen is where this kind of lonely starts to ease.
+
+You don't have to be fine all the time. Let somebody in.
+"""
+    ),
+    MensMindSession(
+        id: "men_be_a_regular",
+        title: "Somewhere to Be a Regular",
+        category: "Loneliness",
+        durationSeconds: 125,
+        blurb: "When your evenings are quiet and you're ready for people again.",
+        script: """
+If your evenings and weekends have gotten quiet, too quiet, this is for you.
+
+Maybe you could go a whole weekend without a real conversation. The TV stays on just for the noise. You scroll, you eat, you go to bed, and Monday comes around again.
+
+Here's something worth knowing. A lot of men's friendships didn't come from effort. They came from places. The locker room. The job site. The dorm. The team. You saw the same faces over and over, and friendship just happened. When those places went away, a lot of those friendships went with them. That's not because something's wrong with you. It's because the place disappeared.
+
+So the answer usually isn't trying harder to be likable. It's finding a new place.
+
+Take a breath, and let's think about it together. Picture the week ahead. Where could you show up at the same time, around the same people? A gym class, a rec league, a volunteer crew, a woodworking shop, a running group, the same diner counter on Saturday mornings.
+
+[PAUSE 6 SECONDS]
+
+Got one in mind? That's your one thing for this week. Go there. Then go back next week, and the week after that. The first time might feel awkward, and that's normal. By the third or fourth time, people start nodding at you. Keep going, and pretty soon they know your name.
+
+You don't have to make a friend on day one. You just have to keep showing up until you're a regular.
+
+And if the quiet ever turns into a heaviness you can't shake, talk to your doctor. You deserve people around you, and you deserve help.
+"""
+    ),
+    MensMindSession(
+        id: "men_worst_day",
+        title: "More Than Your Worst Day",
+        category: "Self-Worth",
+        durationSeconds: 125,
+        blurb: "When one mistake has you believing you are the mistake.",
+        script: """
+Maybe you blew it. You said something you can't take back, lost money you couldn't afford to lose, or let down someone who was counting on you. And now it's playing on a loop. Underneath the replay there's a voice saying, this is who you really are. You're a screwup.
+
+Let's slow that down, because there are two different things going on.
+
+Guilt says, I did something bad. Shame says, I am bad. Guilt can actually be useful. It points to something you can fix, and it pushes you to make it right. Shame just makes you want to hide, numb out, or give up. And shame is a liar. It takes one moment and tries to turn it into your whole identity.
+
+Try this with me. Say the mistake in one plain sentence, out loud or in your head. Not the whole story, just the facts. Then add this. That's something I did. It isn't all I am.
+
+[PAUSE 6 SECONDS]
+
+Say it once more, and let it land. That's something I did. It isn't all I am.
+
+[PAUSE 4 SECONDS]
+
+Now here's your one thing for today. Take one step toward repair. Make the apology, with no excuses attached. Make the phone call. Set up the payment plan. Or if there's nothing left to fix, decide on one thing you'll do differently next time, and write it down.
+
+Then let it be done for today. Replaying it all night won't make it right. Doing the next right thing will.
+
+You're a man who made a mistake. That makes you human, not worthless. Your worst day doesn't get to define the rest of them.
+"""
+    ),
+    MensMindSession(
+        id: "men_measuring_up",
+        title: "Measuring Yourself Against Other Men",
+        category: "Self-Worth",
+        durationSeconds: 150,
+        blurb: "When every other guy seems further ahead than you are.",
+        script: """
+Be honest. How many times today did you compare yourself to another man? The guy from high school with the boat and the perfect family photos. The brother-in-law who just got promoted again. The friend with the bigger house, the better body, the kids who seem to have it all together.
+
+And every time, you come out behind.
+
+Comparing yourself to other men is about as human as it gets. But here's the problem. You're comparing your inside to their outside. You know all your own doubts, your debts, the arguments, the nights you lie awake. And all you see of them is the highlight reel. You don't see what they're carrying. Trust me, they're carrying something.
+
+And when you measure yourself against everybody else, you can never really win. There'll always be someone with more.
+
+Let's take a breath and step off that scoreboard for a minute.
+
+[BREATHE CALM 3]
+
+Now think about what you've actually carried. Not what you've got, but what you've gotten through. The hard year you survived. The job you showed up to when you didn't want to. The people who are better off because you're in their life.
+
+Here's your one thing for today. Grab a piece of paper or open the notes on your phone, and write down three hard things you've gotten through, and one way you've shown up for somebody else lately. Read it back slowly. That's your real record.
+
+Then, if there's one account or one feed that leaves you feeling small every time, mute it for a while.
+
+Your life isn't a race against other men. It's yours. Measure it by what you're building, and who you're becoming.
+"""
+    )
 ]
 
 struct MensMindView: View {

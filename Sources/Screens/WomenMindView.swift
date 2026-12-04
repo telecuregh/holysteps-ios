@@ -263,6 +263,252 @@ Say it. And remember it.
 Breathe. You are still there.
 """
     ),
+    WomenMindSession(
+        id: "women_burnout_rest",
+        title: "When Rest Doesn't Reach You",
+        category: "Burnout",
+        durationSeconds: 145,
+        blurb: "For the tired that a weekend off just can't touch.",
+        script: """
+If you're tired in a way that sleep doesn't fix, this is for you. Maybe you took a day off and came back just as empty. Maybe you used to care about your work, your home and the people counting on you, and lately you mostly feel numb, or short-fused, or like you're watching yourself go through the motions.
+
+That's not laziness. It's what happens when you've been giving more than you get back for a long time, with no real break. Your body is telling you the truth.
+
+So let's give it a real break, right now. Let your shoulders drop. Unclench your jaw. Let your hands go loose. Breathe with me for a few slow rounds.
+
+[BREATHE CALM 3]
+
+Here's the thing about rest when you're burned out. Sometimes it doesn't reach you because part of you never clocks out. You're on the couch, but your mind is still answering emails and planning dinner. Real rest needs a door that closes, even for a few minutes.
+
+So today, do two small things. Pick one task that doesn't truly have to be yours, or doesn't have to happen this week, and let it go. Hand it off, push it back, or let it be good enough. Then give yourself ten minutes that belong to no one. No phone, no chores. Sit outside, take a slow shower, look out the window. You don't have to earn it.
+
+If this exhaustion has hung on for weeks, or it's sliding toward hopeless, talk to your doctor or a counselor. You deserve real help.
+
+You're not failing. You're depleted. And depleted can be refilled, a little at a time.
+"""
+    ),
+    WomenMindSession(
+        id: "women_grief_waves",
+        title: "When Grief Catches You Off Guard",
+        category: "Grief",
+        durationSeconds: 120,
+        blurb: "A song, a smell, a date. When the wave comes out of nowhere.",
+        script: """
+Maybe it happened in the grocery store. A song came on, or you saw her favorite cereal, or someone laughed the way he used to laugh. And all of a sudden you were crying in the aisle, wondering where that came from when you'd been doing okay.
+
+If grief just caught you off guard, take a breath. You're not going backward. This is how grief moves. It doesn't keep a schedule. It comes in waves, and some of them arrive with no warning at all. A wave like this doesn't erase the healing you've done. It's love, showing up with nowhere to go.
+
+So let it be here for a moment. You don't have to push it down or explain it to anyone. Put one hand on your chest. Feel it rise and fall. Breathe in slowly, and let the breath out like a long sigh.
+
+[PAUSE 6 SECONDS]
+
+Now gently notice where you are. Feel your feet on the floor. Name three things you can see. You're here, in this moment, and you're safe enough to feel this.
+
+When you're ready, here's one thing for today. Give that love somewhere to go. Say their name out loud. Write them a few lines. Text someone who knew them and say, I was thinking about her today. Grief gets a little lighter when it's shared.
+
+And if the waves are so strong, for so long, that you can't eat, sleep or get through your days, please talk to a doctor or a grief counselor. You don't have to carry this alone.
+
+The wave will pass. The love stays.
+"""
+    ),
+    WomenMindSession(
+        id: "women_pmdd_snap",
+        title: "After You Snap",
+        category: "PMS/PMDD",
+        durationSeconds: 150,
+        blurb: "For the moment the hard week boils over, and what to do next.",
+        script: """
+If you just snapped at someone you love, or you're shaking with a feeling that seems way too big for what just happened, and you know your period is coming, this is for you.
+
+First, take a breath. You're not a monster, and you're not broken. In the days before a period, some women's brains react strongly to normal hormone shifts. Irritability can rise fast. The fuse gets short. Things that would roll off you in another week suddenly feel unbearable. That's real, and it has a pattern.
+
+Right now, let's bring your body down a notch. Let your hands open. Drop your shoulders. Breathe with me.
+
+[BREATHE CALM 3]
+
+Now, let the shame step aside for a second. Shame says, you're terrible. The truth is more useful. You're having a hard week, and you reacted. Both things can be true: your feelings make sense, and the person on the other end may still need a repair.
+
+So here's one thing for today. When you're a little calmer, go back and say something simple. I'm sorry I snapped. It's my hard week, and it wasn't about you. That's not groveling. It's love. Then give yourself the same kindness. Cancel one thing if you can. Eat something real. Go to bed early.
+
+If this happens every month and it's wrecking your relationships or your work, write down how you feel each day for two cycles and take that to your doctor. PMDD is real, and it's treatable. And if your hard week ever brings thoughts of not wanting to be here, reach out to a crisis line where you live, right away.
+
+This week will end. You're still you.
+"""
+    ),
+    WomenMindSession(
+        id: "women_night_feed",
+        title: "Awake at the Night Feed",
+        category: "Postpartum",
+        durationSeconds: 120,
+        blurb: "For the quiet hours when it's just you, the baby and your thoughts.",
+        script: """
+If you're up in the middle of the night with your baby, maybe feeding, maybe rocking, maybe just sitting in the dark waiting for the crying to stop, this is for you. You don't have to do anything right now except keep doing what you're doing.
+
+The night feeds can be the loneliest part of new motherhood. The house is quiet. Everyone else seems to be asleep. And your thoughts get loud. Am I doing this right? Why don't I feel the way I thought I would? If your mind is spinning like that, you're not the only one. Right now, all over the world, other new moms are awake in the dark, asking the same questions.
+
+Let your shoulders soften. Breathe in slowly, and breathe out even slower. Feel your body held by the chair or the bed beneath you.
+
+[PAUSE 5 SECONDS]
+
+You don't have to love every minute. Tired and loving can live in the same heart. So can grateful and overwhelmed.
+
+Here's one thing for today, when the sun comes up. Ask your partner, a friend or a family member to take a feeding or watch the baby for a few hours, so you can sleep without listening for every sound. Sleep isn't a luxury right now. It's part of how you heal.
+
+And if the heaviness lasts more than two weeks, or you're having scary thoughts, or you just don't feel like yourself, call your doctor or midwife. If you ever feel like you might harm yourself or your baby, call your local emergency number right away.
+
+You're not alone in the dark. Morning is coming.
+"""
+    ),
+    WomenMindSession(
+        id: "women_gray_days",
+        title: "When Everything Feels Gray",
+        category: "Depression",
+        durationSeconds: 120,
+        blurb: "For the flat, numb days when nothing seems to matter.",
+        script: """
+If the color has drained out of things lately, this is for you. Maybe it's not sadness, exactly. It's more like flat. Food doesn't taste like much. The shows you used to love don't hold you. People talk and you nod along, but it's like you're behind glass.
+
+Let's be clear about one thing. Numbness isn't you being cold or ungrateful. It's one of the most common ways depression shows up. When your mind has carried too much for too long, it can turn the volume down on everything, the good along with the bad.
+
+So right now, I'm not going to ask you to feel joy. Just notice. Feel the air on your skin. Notice what you can hear, near and far. Let your breath come and go on its own.
+
+[PAUSE 5 SECONDS]
+
+That noticing counts. It's a small way of coming back into your body.
+
+Here's one thing for today. Do one small thing that used to bring you even a flicker of good, and do it without needing to enjoy it. Step outside for five minutes. Put on one song you used to love. Text one person a simple hello. Don't grade how it feels. You're just giving the color a chance to come back.
+
+If this gray has lasted more than two weeks, please tell your doctor or a counselor. Depression is common, and it's treatable. And if you ever have thoughts of not wanting to be here, reach out to a crisis line where you live, or call your local emergency number.
+
+You're still in there. Gray isn't forever.
+"""
+    ),
+    WomenMindSession(
+        id: "women_heavy_morning",
+        title: "When Mornings Feel Impossible",
+        category: "Depression",
+        durationSeconds: 135,
+        blurb: "When getting out of bed feels like climbing a mountain.",
+        script: """
+If you're lying in bed right now, and getting up feels like more than you can manage, this is for you. Maybe you've been staring at the ceiling, running through everything the day needs from you. Or maybe you just feel heavy, like your body is full of wet sand.
+
+For a lot of people with depression, mornings are the hardest part of the day. The weight is real. It isn't a lack of willpower, and you don't have to beat yourself up for it. Beating yourself up just adds more weight.
+
+So let's not tackle the whole day. Let's just take the next tiny step. Breathe with me, slow and easy.
+
+[BREATHE CALM 2]
+
+Now wiggle your fingers and your toes. Stretch your arms over your head if you can. Turn toward the light in the room.
+
+Here's the plan for today, and it's a small one. Sit up. Put your feet on the floor. Drink a glass of water. That counts. If you can, open a curtain and let some daylight in. Then pick just one more thing, like a shower or a slice of toast. Small steps aren't a sign that you're failing. They're how people climb out.
+
+If mornings like this have been going on for more than two weeks, please tell your doctor or a counselor. You deserve care, not just grit. And if you ever have thoughts of not wanting to be here, reach out to a crisis line where you live, or call your local emergency number.
+
+Feet on the floor. That's your first win today, and it's a real one.
+"""
+    ),
+    WomenMindSession(
+        id: "women_divorce_future",
+        title: "The Future You Pictured",
+        category: "Divorce",
+        durationSeconds: 125,
+        blurb: "Grieving the life you planned, not just the marriage.",
+        script: """
+If your marriage has ended, or it's ending right now, this is for you. Here's something people don't always say. You're not only losing a partner. You're losing a whole future you had pictured. The holidays you thought you'd have. The way you'd grow old. That's a real loss, and it deserves to be grieved.
+
+Maybe you chose to leave, and you still feel this. Maybe it wasn't your choice at all. Either way, you're allowed to mourn, even if part of you is also relieved, or angry, or numb. Mixed feelings don't mean you're doing it wrong.
+
+Take a slow breath with me. Let it fill your chest, and let it go.
+
+[PAUSE 4 SECONDS]
+
+Now picture that old future for a moment. Not to hurt yourself. Just to see it clearly. And then, quietly, tell it goodbye. You might say it in your head: I wanted that, and it's not coming, and I'm allowed to be sad.
+
+[PAUSE 4 SECONDS]
+
+Here's what's also true. An empty space is painful, but it's also open. You don't need a new plan today. You just need one small piece of a new life that's yours.
+
+So for today, do one thing the old version of your life didn't have room for. Rearrange a room. Cook the meal only you like. Sign up for the class you kept putting off. Call the friend who drifted away. It doesn't have to be big. It just has to be yours.
+
+And if the grief feels too heavy to carry, a counselor who works with divorce can help you sort through it.
+
+The future you pictured is gone. Your future isn't.
+"""
+    ),
+    WomenMindSession(
+        id: "women_divorce_reply",
+        title: "Before You Hit Send",
+        category: "Divorce",
+        durationSeconds: 150,
+        blurb: "When a message from your ex sets you on fire.",
+        script: """
+If a message from your ex just landed, and your heart is pounding, and your thumbs are already itching to type something back, this is for you. Before you answer, give yourself two minutes.
+
+Whatever you're feeling makes sense. Maybe it's anger. Maybe hurt, or that old familiar feeling of being misunderstood. After a split, one text can pull you right back into every fight you ever had. Your body reacts before your mind can catch up. That's normal.
+
+But a reply written in the first rush of feeling usually isn't the one you'd choose later. So let's slow your body down first. Put the phone face down. Breathe with me.
+
+[BREATHE CALM 4]
+
+Now ask yourself a few quiet questions. What actually needs an answer here? Is there a fact, a time, or a decision about the kids? And does it need an answer right now, or can it wait until tomorrow?
+
+Here's one thing to do today. If you do need to respond, keep it brief, kind, informative and firm. Answer the practical part, skip the bait, and leave out the history. You don't have to defend yourself in every message. You don't have to win. Read it once more before you send it, and ask, would I be okay with a judge, or my kids someday, reading this?
+
+And if most of your conversations with your ex leave you feeling scared or controlled, that's worth telling a counselor or someone you trust. You deserve to feel safe.
+
+Your peace is worth more than the last word.
+"""
+    ),
+    WomenMindSession(
+        id: "women_lonely_evening",
+        title: "The Long Quiet Evening",
+        category: "Loneliness",
+        durationSeconds: 145,
+        blurb: "For when the day ends and there's no one to tell about it.",
+        script: """
+If it's evening, and the house is quiet, and you've got no one to tell about your day, this is for you. Maybe something happened today, something funny or frustrating, and you reached for your phone and realized there wasn't really anyone to send it to. Maybe the TV's on just for the sound of voices.
+
+Loneliness at the end of the day can feel especially sharp. And it can whisper some unkind things. Nobody would notice if you disappeared for a week. Everyone else has their people. Let's be honest about what that voice is. Loneliness is a signal, like hunger or thirst. It tells you that you need connection. It doesn't tell you that you're unlovable.
+
+So let's take care of you for a moment. Get comfortable. Wrap yourself in a blanket if there's one nearby. Breathe with me, slowly.
+
+[BREATHE CALM 3]
+
+Now think of one person. Not a whole circle, just one. A cousin, an old coworker, a neighbor, the friend you lost touch with. Someone who'd probably be glad to hear from you.
+
+Here's your one thing for tonight. Send them a short message. You don't have to explain the gap or make it a big deal. Something like, hey, I was thinking about you, how are you? And then put the phone down and let it be. If they answer, wonderful. If not tonight, you still did something brave.
+
+If the loneliness has started to feel like a heavy, lasting low, talk to your doctor or a counselor. It's okay to need more support.
+
+You're not too much, and you're not forgotten. You're just ready for more connection.
+"""
+    ),
+    WomenMindSession(
+        id: "women_new_town",
+        title: "New Place, No People Yet",
+        category: "Loneliness",
+        durationSeconds: 120,
+        blurb: "When you've moved and haven't found your people.",
+        script: """
+If you've moved recently, for a job, a partner, or a fresh start, and you don't have your people yet, this is for you. Maybe you know where the grocery store is now, but there's nobody you could call if your car broke down. Maybe weekends stretch out long and quiet, and photos of friends back home bring a pang every time.
+
+That ache is normal. Friendships take time to grow, and starting over as an adult is hard. It's not a sign that something's wrong with you. It's a sign that you left something that mattered, and you're ready to build again.
+
+Let's pause here. Put a hand on your heart, or on your stomach. Breathe in slowly, and let it out.
+
+[PAUSE 5 SECONDS]
+
+Here's something that helps. Instead of trying to find friends all at once, try finding a place you'll keep showing up. The same coffee shop on Saturday mornings. A weekly class. A volunteer shift. A walking group. When you keep seeing the same faces, small talk slowly turns into real talk. Most friendships grow out of repetition, not one perfect conversation.
+
+So for today, pick one place, and put it on your calendar for this week and next. Then go, even if you feel awkward. Say hi to one person. Learn one name. That's enough.
+
+And keep the old friendships going, too. A quick call home can carry you while the new ones grow.
+
+If you've been feeling low for weeks, it's worth finding a doctor or counselor in your new area. That's part of settling in, too.
+
+You're not behind. You're planting. Give it a few seasons.
+"""
+    )
 ]
 
 // MARK: - Screen

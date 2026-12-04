@@ -1,29 +1,1073 @@
 [
-{
-"id": "decl_morning_01",
-"slot": "morning",
-"mode": "FAITH",
-"title": "Today Is a Good Day",
-"premium": false,
-"durationSeconds": 180,
-"script": "Good morning. Today, you speak over your day before it speaks over you.\n\n[PAUSE 2 SECONDS]\n\nTake a slow breath in, and let it all the way out.\n\n[BREATHE CALM 2]\n\nI'll say a declaration. Then say it back, out loud if you can, like you believe it.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Psalm 118:24]\n\nToday is a good day. God made this day, and I'm walking into it with Him.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 139:14]\n\nI was made on purpose, by God, for a day like this one.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 16:3]\n\nI will be successful today. I've given my work to God, and my plans will succeed.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Isaiah 41:10]\n\nI am strong today. When something feels too big, I'll take the next step anyway, because God is with me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 2 Timothy 1:7]\n\nI am in charge of my emotions. When pressure rises, I'll breathe first and answer second.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Galatians 6:9]\n\nI keep my promises to myself. When I want to skip what matters, I'll do just five minutes of it.\n\n[PAUSE 5 SECONDS]\n\nOne more slow breath in, and out.\n\n[PAUSE 3 SECONDS]\n\nGo and have that good day. God goes with you."
-},
-{
-"id": "decl_midday_01",
-"slot": "midday",
-"mode": "FAITH",
-"title": "Reset and Finish Strong",
-"premium": false,
-"durationSeconds": 120,
-"script": "It's the middle of your day. Let's reset, and finish strong.\n\n[PAUSE 2 SECONDS]\n\nDrop your shoulders. Unclench your jaw. Breathe with me.\n\n[BREATHE CALM 3]\n\nSay these back to me.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Matthew 11:28]\n\nI don't carry this afternoon alone. I hand God what's heavy.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Philippians 4:6-7]\n\nI am calm. Worry doesn't run my afternoon. Peace does.\n\n[PAUSE 5 SECONDS]\n\n[Rests on James 1:19]\n\nI respond, I don't react. When someone pushes me, I'll listen first and speak second.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 2 Corinthians 12:9]\n\nMy strength is coming back. When I feel tired, I'll stand up, drink some water, and start again.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Colossians 3:23]\n\nThe rest of today will go well. I'll do the next thing, and I'll do it well.\n\n[PAUSE 4 SECONDS]\n\nOne more slow breath in, and out.\n\n[PAUSE 3 SECONDS]\n\nBack you go. Finish strong."
-},
-{
-"id": "decl_bedtime_01",
-"slot": "bedtime",
-"mode": "FAITH",
-"title": "Tomorrow Will Be a Good Day",
-"premium": false,
-"durationSeconds": 240,
-"script": "The day is done. Whatever happened today, it doesn't get to follow you into tomorrow.\n\n[PAUSE 4 SECONDS]\n\nLet your body get heavy. Breathe in slowly, and let a long breath out.\n\n[BREATHE SLEEP 3]\n\nI'll say each declaration softly. Say it back in your heart, and let it settle.\n\n[PAUSE 3 SECONDS]\n\n[Rests on 1 John 1:9]\n\nFirst, take a moment and tell God anything you got wrong today.\n\n[PAUSE 8 SECONDS]\n\nI am forgiven. Today is finished, and I let it go.\n\n[PAUSE 6 SECONDS]\n\n[Rests on 1 Peter 5:7]\n\nI give God my worries about tomorrow. He's already there.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 4:8]\n\nI am safe. I will sleep deeply and wake up rested.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Lamentations 3:22-23]\n\nTomorrow will be a good day. New mercy is waiting for me in the morning.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Mark 11:24]\n\nWhat I've prayed for, I believe is on its way. I'll wake up ready to walk toward it.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 5:3]\n\nWhen I open my eyes, the first thing I'll do is thank God for the day.\n\n[PAUSE 8 SECONDS]\n\nLord, thank You for today. I trust You with tomorrow. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Tomorrow is a good day."
-}
+ {
+  "id": "decl_morning_01",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Today Is a Good Day",
+  "premium": false,
+  "durationSeconds": 125,
+  "script": "Good morning. Today, you speak over your day before it speaks over you.\n\n[PAUSE 2 SECONDS]\n\nTake a slow breath in, and let it all the way out.\n\n[BREATHE CALM 2]\n\nI'll say a declaration. Then say it back, out loud if you can, like you believe it.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Psalm 118:24]\n\nToday is a good day. God made this day, and I'm walking into it with Him.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 139:14]\n\nI was made on purpose, by God, for a day like this one.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 16:3]\n\nI will be successful today. I've given my work to God, and my plans will succeed.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Isaiah 41:10]\n\nI am strong today. When something feels too big, I'll take the next step anyway, because God is with me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 2 Timothy 1:7]\n\nI am in charge of my emotions. When pressure rises, I'll breathe first and answer second.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Galatians 6:9]\n\nI keep my promises to myself. When I want to skip what matters, I'll do just five minutes of it.\n\n[PAUSE 5 SECONDS]\n\nOne more slow breath in, and out.\n\n[PAUSE 3 SECONDS]\n\nGo and have that good day. God goes with you."
+ },
+ {
+  "id": "decl_morning_02",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Built for Good Work",
+  "premium": true,
+  "durationSeconds": 125,
+  "script": "Before the emails and the to-do list start calling, let's set the tone for your work today.\n\n[PAUSE 2 SECONDS]\n\nSit up tall, and breathe in slowly through your nose.\n\n[BREATHE CALM 2]\n\nI'll speak each line first. Then you say it right back to me, with some confidence.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Colossians 3:23]\n\nWhen I sit down to work, I'll give it my whole heart, because I'm really working for God.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 22:29]\n\nI'm growing in skill every single day, and good work gets noticed.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Ecclesiastes 9:10]\n\nWhen a task feels dull, I'll still give it my full effort and finish it.\n\n[PAUSE 5 SECONDS]\n\n[Rests on James 1:5]\n\nWhen I'm stuck, I'll ask God for wisdom first, and then I'll ask someone who knows.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 90:17]\n\nGod's favor rests on the work of my hands. What I build today is worth building.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Corinthians 15:58]\n\nMy effort matters, and nothing good I do today is wasted. When no one notices, I'll keep going anyway.\n\n[PAUSE 6 SECONDS]\n\nNow take one more deep breath in, and let it go.\n\n[PAUSE 3 SECONDS]\n\nGo do great work today. God's working right beside you."
+ },
+ {
+  "id": "decl_morning_03",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Small Habits, Strong Days",
+  "premium": true,
+  "durationSeconds": 135,
+  "script": "Morning, friend. Big changes are built out of small choices, and today's first choice is right now.\n\n[PAUSE 2 SECONDS]\n\nLet's slow down first. Breathe in, and let it out slowly.\n\n[BREATHE BOX 2]\n\nRepeat each declaration after me, and say it like you mean it.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Luke 16:10]\n\nI'm faithful in the small things. When a habit feels too small to matter, I'll do it anyway.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Zechariah 4:10]\n\nI don't look down on small beginnings. One page, one walk, one prayer still counts.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Corinthians 9:25]\n\nI'm training for a life that lasts. When I'd rather quit, I'll keep my streak alive one more day.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 2 Peter 1:5-6]\n\nI'm adding self-control to my faith. When my phone calls my name, I'll finish my habit first.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 24:16]\n\nIf I miss a day, I'll start again the very next day. I don't miss twice in a row.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Galatians 5:22-23]\n\nGod's Spirit is growing self-control in me, and I'm getting steadier every day.\n\n[PAUSE 6 SECONDS]\n\nBreathe in once more, nice and slow, and let it out.\n\n[PAUSE 3 SECONDS]\n\nGo keep your habits today. Small steps, with a big God behind them."
+ },
+ {
+  "id": "decl_morning_04",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Strong Body, Clear Mind",
+  "premium": true,
+  "durationSeconds": 120,
+  "script": "Rise and shine. You get one body, and today you're going to take good care of it.\n\n[PAUSE 2 SECONDS]\n\nRoll your shoulders back, and take a long, easy breath.\n\n[BREATHE CALM 2]\n\nSay each line back to me right after I say it.\n\n[PAUSE 2 SECONDS]\n\n[Rests on 1 Corinthians 6:19-20]\n\nMy body is a gift from God, and I'll treat it with respect today.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Corinthians 10:31]\n\nI make healthy choices today. When I'm hungry, I'll pick food that fuels me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Timothy 4:8]\n\nI move my body because it matters. When I've been sitting too long, I'll get up and walk.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 127:2]\n\nI honor rest. When it's time for bed tonight, I'll put my phone down and sleep.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 17:22]\n\nI choose a cheerful heart today, and that joy is good for me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Romans 12:2]\n\nMy mind is being renewed. When I have a spare minute, I'll fill it with something good instead of noise.\n\n[PAUSE 6 SECONDS]\n\nTake one more full breath in, and out.\n\n[PAUSE 3 SECONDS]\n\nGo treat that body well today. It's carrying you somewhere good."
+ },
+ {
+  "id": "decl_morning_05",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "I Know Who I Am",
+  "premium": true,
+  "durationSeconds": 120,
+  "script": "Hey, good morning. Before anyone else tells you who you are today, let's remind you.\n\n[PAUSE 2 SECONDS]\n\nBreathe in slowly, and let your whole body settle.\n\n[BREATHE CALM 2]\n\nI'll say a line, and you say it back. Out loud is best, but a whisper works too.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Ephesians 2:10]\n\nI am God's handiwork. He made me for good things, and today I'll walk in them.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Isaiah 43:1]\n\nGod calls me by name. I belong to Him.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Samuel 16:7]\n\nMy worth isn't measured by how I look. When I catch my reflection, I'll remember God looks at my heart.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 28:1]\n\nI walk in with my head up. When I feel small in a room, I'll remember Whose I am.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Romans 8:1]\n\nI'm not condemned. When old shame whispers, I'll answer with the truth that I'm forgiven.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Philippians 1:6]\n\nGod isn't finished with me. When I see my flaws, I'll remember He's still working.\n\n[PAUSE 6 SECONDS]\n\nOne more slow breath now. In, and out.\n\n[PAUSE 3 SECONDS]\n\nNow go be who God says you are."
+ },
+ {
+  "id": "decl_morning_06",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Brave Before Breakfast",
+  "premium": true,
+  "durationSeconds": 135,
+  "script": "Good morning, brave one. Something today might ask you to be bold, so let's get ready for it now.\n\n[PAUSE 2 SECONDS]\n\nPlant your feet on the floor, and breathe in deep.\n\n[BREATHE BOX 2]\n\nRepeat after me, and let your voice be strong.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Joshua 1:9]\n\nI am strong and courageous today. God is with me wherever I go.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 56:3]\n\nWhen I feel afraid, I'll put my trust in God and take one brave step.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 29:25]\n\nI don't live for other people's approval. When I'm scared of what they'll think, I'll do what's right anyway.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Deuteronomy 31:8]\n\nGod goes ahead of me into today. When I walk into the unknown, I'll remember He's already there.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Chronicles 28:20]\n\nWhen there's a hard thing on my list, I'll do it first. Courage grows when I move.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Hebrews 13:6]\n\nGod is helping me, so fear doesn't get the last word.\n\n[PAUSE 6 SECONDS]\n\nBreathe in once more, as deep as you can, and let it go.\n\n[PAUSE 3 SECONDS]\n\nGo be brave today. You're not walking in alone."
+ },
+ {
+  "id": "decl_morning_07",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Eyes Straight Ahead",
+  "premium": true,
+  "durationSeconds": 125,
+  "script": "A new day's here. Your attention is one of the most valuable things you'll spend today, so let's aim it well.\n\n[PAUSE 2 SECONDS]\n\nClose your eyes if you can, and take a slow breath.\n\n[BREATHE CALM 2]\n\nI'll say it first, and then you say it back to me.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Proverbs 4:25]\n\nI know what matters most today. When I sit down to work, I'll start with that.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Luke 10:41-42]\n\nI don't have to do everything. I'm choosing the good part, and I'm letting the rest wait.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Colossians 3:2]\n\nMy mind is set on what's good and lasting, not on every little noise.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Hebrews 12:1]\n\nI run my race with patience. When distractions pull at me, I'll set them down and keep going.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Philippians 4:8]\n\nWhen my thoughts start to wander, I'll bring them back to what's true and good.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Isaiah 26:3]\n\nI have a steady mind today. When I feel unsettled, I'll stop and tell God I trust Him.\n\n[PAUSE 6 SECONDS]\n\nNow breathe in once more, and slowly let it out.\n\n[PAUSE 3 SECONDS]\n\nGo give your best focus to what matters. God's guiding your steps."
+ },
+ {
+  "id": "decl_morning_08",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Here on Purpose",
+  "premium": true,
+  "durationSeconds": 120,
+  "script": "Welcome to today. You didn't wake up by accident. You're here on purpose, and for a purpose.\n\n[PAUSE 2 SECONDS]\n\nLet's breathe together, in slowly, and out slowly.\n\n[BREATHE CALM 2]\n\nSay each one back to me, and let it sink in.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Jeremiah 29:11]\n\nGod has good plans for me. My future is full of hope.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Esther 4:14]\n\nWhen I wonder why I'm here, I'll look for the good I can do right where I am.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Peter 4:10]\n\nI have gifts to share. When I see a need I can meet, I'll step up and help.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 19:21]\n\nI make my plans, and I hold them loosely. When plans change, I'll trust that God's purpose still stands.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Matthew 5:16]\n\nMy life points people to God. I'll let my good shine today.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Romans 8:28]\n\nWhen today doesn't go my way, I'll remember God is working it together for good.\n\n[PAUSE 6 SECONDS]\n\nOne more breath. Fill up all the way, and let it go.\n\n[PAUSE 3 SECONDS]\n\nGo live on purpose today. You were made for this."
+ },
+ {
+  "id": "decl_morning_09",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Love at Home",
+  "premium": true,
+  "durationSeconds": 125,
+  "script": "The people closest to you will feel how you show up today, so let's make it count.\n\n[PAUSE 2 SECONDS]\n\nBreathe in slowly, and let a soft breath out.\n\n[BREATHE CALM 2]\n\nI'll say each declaration, and you say it after me.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Joshua 24:15]\n\nMy home is a place where God is honored. When I walk through the door tonight, I'll bring peace with me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Ephesians 4:2]\n\nI'm patient with the people I love. When someone's having a rough morning, I'll give them grace instead of attitude.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 15:1]\n\nI answer gently. When a conversation gets tense, I'll lower my voice, not raise it.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Thessalonians 5:11]\n\nI build up my family with my words. Today I'll tell someone I love what I appreciate about them.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Colossians 3:13]\n\nI forgive quickly. When someone at home lets me down, I'll choose not to keep score.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Peter 4:8]\n\nLove covers a lot in my home. I choose love before I choose being right.\n\n[PAUSE 6 SECONDS]\n\nBreathe in once more, and let it go slowly.\n\n[PAUSE 3 SECONDS]\n\nGo love your people well today. God loves them through you."
+ },
+ {
+  "id": "decl_morning_10",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Kindness Goes First",
+  "premium": true,
+  "durationSeconds": 115,
+  "script": "Here we go, a brand new morning. Somebody out there needs the kindness you're about to carry.\n\n[PAUSE 2 SECONDS]\n\nTake a deep breath in, and let your shoulders fall.\n\n[BREATHE CALM 2]\n\nRepeat each line after me, warmly, like you're saying it to a friend.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Ephesians 4:32]\n\nI'm kind and tenderhearted today. When someone needs forgiving, I'll remember how much God forgave me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 3:27]\n\nWhen I can do something good for someone, I'll do it today, not someday.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Colossians 3:12]\n\nI'm wearing compassion today. When I see someone left out, I'll go say hello.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Luke 6:31]\n\nToday I'll give people the same patience and respect I'd want, even when I'm in a hurry.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Romans 12:21]\n\nWhen someone's rude to me, I'll answer with kindness. Good wins.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 11:17]\n\nKindness is good for me too. Every kind thing I do grows my own heart.\n\n[PAUSE 6 SECONDS]\n\nOne more slow breath in, and a long breath out.\n\n[PAUSE 3 SECONDS]\n\nGo be someone's good news today."
+ },
+ {
+  "id": "decl_morning_11",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "An Open Hand",
+  "premium": true,
+  "durationSeconds": 120,
+  "script": "Morning. Let's start today with open hands instead of clenched fists.\n\n[PAUSE 2 SECONDS]\n\nOpen your hands on your lap, and breathe in slowly.\n\n[BREATHE CALM 2]\n\nI'll say a line. You say it back, nice and clear.\n\n[PAUSE 2 SECONDS]\n\n[Rests on 2 Corinthians 9:7]\n\nI'm a cheerful giver. I give because I want to, not because I have to.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Acts 20:35]\n\nGiving makes me glad. When I'm with someone today, I'll look for a way to bless them.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Hebrews 13:16]\n\nI share what I have. When someone needs a hand, I'll give my time without a sigh.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 John 3:18]\n\nMy love shows up in what I do. When I say I'll help, I'll follow through.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Romans 12:13]\n\nMy door and my table are open. I'll make someone feel welcome today.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Hebrews 13:5]\n\nI'm content with what I have. When I want to hold on too tight, I'll remember God is holding me.\n\n[PAUSE 6 SECONDS]\n\nBreathe in deeply once more, and let it all go.\n\n[PAUSE 3 SECONDS]\n\nGo give something good away today. God sees every bit of it."
+ },
+ {
+  "id": "decl_morning_12",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Ready to Learn",
+  "premium": true,
+  "durationSeconds": 115,
+  "script": "Good morning, learner. Today's a chance to grow a little wiser than you were yesterday.\n\n[PAUSE 2 SECONDS]\n\nBreathe in slowly, and let your mind clear.\n\n[BREATHE CALM 2]\n\nRepeat after me. Take your time, and really say it.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Proverbs 1:5]\n\nI'm a learner. I listen well, and I keep growing in understanding.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 12:1]\n\nI welcome correction. When someone points out a mistake, I'll say thank you and learn from it.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 2:6]\n\nGod gives wisdom. When I face a problem today, I'll ask Him for it before I guess.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 18:15]\n\nI'm curious today. When I don't understand something, I'll ask instead of pretending.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 2 Timothy 2:15]\n\nI give real effort to getting better. When practice gets frustrating, I'll slow down and keep at it.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Luke 2:52]\n\nI'm growing wiser and stronger, the way Jesus did as He grew up.\n\n[PAUSE 6 SECONDS]\n\nTake one more deep breath in, and let it out slowly.\n\n[PAUSE 3 SECONDS]\n\nGo learn something today. God's teaching you as you go."
+ },
+ {
+  "id": "decl_morning_13",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "A Brand New Start",
+  "premium": true,
+  "durationSeconds": 120,
+  "script": "Whatever yesterday was, this morning is a fresh page. Let's write something good on it.\n\n[PAUSE 2 SECONDS]\n\nBreathe in the new day, and breathe out yesterday.\n\n[BREATHE CALM 2]\n\nI'll say each line, and you say it back like it's true, because it is.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Lamentations 3:22-23]\n\nGod's mercy is brand new this morning, and I get to start clean.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Isaiah 43:18-19]\n\nI'm not stuck in the past. When I look ahead today, I'll expect God to do something new.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 2 Corinthians 5:17]\n\nI'm being made new. Old patterns don't get to define me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Philippians 3:13-14]\n\nWhen old regrets come up today, I'll let them go and press forward.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Micah 7:8]\n\nIf I stumble today, I'll get right back up. Falling isn't the end of my story.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 51:10]\n\nWhen I feel the pull of old habits, I'll ask God for a clean heart and choose again.\n\n[PAUSE 6 SECONDS]\n\nNow breathe in once more, and let it out.\n\n[PAUSE 3 SECONDS]\n\nGo enjoy your fresh start. It's a gift."
+ },
+ {
+  "id": "decl_morning_14",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Words That Build",
+  "premium": true,
+  "durationSeconds": 125,
+  "script": "Hello, friend. The words you say today, to other people and to yourself, are going to shape your day.\n\n[PAUSE 2 SECONDS]\n\nLet's begin with a slow breath in, and a slow breath out.\n\n[BREATHE CALM 2]\n\nI'll go first, and then you say it back. These are words worth saying.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Proverbs 18:21]\n\nMy words carry life. I'll speak life over myself and the people around me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Ephesians 4:29]\n\nI use my words to build people up. When I'm tempted to complain, I'll find something helpful to say instead.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 16:24]\n\nMy words are kind and pleasant today. When I talk with someone, I'll leave them a little better off.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 141:3]\n\nI guard my mouth. When I'm upset, I'll wait before I speak.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 12:25]\n\nWhen I see someone weighed down today, I'll give them a kind word.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 19:14]\n\nI want my words and my thoughts to please God today. I'll talk to myself with truth and grace.\n\n[PAUSE 6 SECONDS]\n\nBreathe in again, slow and full, and let it out.\n\n[PAUSE 3 SECONDS]\n\nGo speak life today. Your words matter more than you know."
+ },
+ {
+  "id": "decl_morning_15",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Patient and Steady",
+  "premium": true,
+  "durationSeconds": 120,
+  "script": "Hello, and good morning. Today might test your patience, so let's decide right now how you'll handle it.\n\n[PAUSE 2 SECONDS]\n\nBreathe in slowly, and let it out even slower.\n\n[BREATHE CALM 2]\n\nSay each declaration after me, calm and steady.\n\n[PAUSE 2 SECONDS]\n\n[Rests on 1 Corinthians 13:4]\n\nI'm patient today, because I'm choosing love. I give people room to be human.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 14:29]\n\nI'm slow to anger. When I feel my temper rise, I'll pause and take a breath.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 37:7]\n\nI wait for God's timing without fretting. When something takes longer than I hoped, I'll trust Him with it.\n\n[PAUSE 5 SECONDS]\n\n[Rests on James 5:7]\n\nLike a farmer waiting on a harvest, I keep working while things grow.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Ecclesiastes 7:8]\n\nI'm patient in spirit, not proud. When things move slowly, I'll stay kind and keep going.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Romans 12:12]\n\nI'm hopeful while I wait. When waiting gets hard, I'll pray instead of panic.\n\n[PAUSE 6 SECONDS]\n\nOne more breath in, nice and full, and out.\n\n[PAUSE 3 SECONDS]\n\nGo into your day with a steady heart. God's timing is good."
+ },
+ {
+  "id": "decl_morning_16",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Lead Like a Servant",
+  "premium": true,
+  "durationSeconds": 135,
+  "script": "Good morning, leader. Whether you lead a team, a family, or just yourself, today you're leading somebody.\n\n[PAUSE 2 SECONDS]\n\nBreathe in deeply, and stand a little taller as you breathe out.\n\n[BREATHE BOX 2]\n\nRepeat each line after me, in your leader's voice.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Mark 10:43-44]\n\nI lead by serving. When someone needs direction, I'll ask how I can help before I tell them what to do.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Timothy 4:12]\n\nI set the example. People can see in my actions what I'm asking of them.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 15:22]\n\nI don't have to know everything. When a big decision comes, I'll ask for good counsel.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Philippians 2:3-4]\n\nI lift other people up. When someone on my team does well, I'll make sure they get the credit.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 10:9]\n\nI walk in integrity. I do the right thing, even when no one's watching.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Exodus 18:18]\n\nI don't carry it all alone. When I'm overloaded, I'll share the load with people I trust.\n\n[PAUSE 6 SECONDS]\n\nTake one more slow breath, all the way in, and out.\n\n[PAUSE 3 SECONDS]\n\nGo lead well today. Serve first, and the rest will follow."
+ },
+ {
+  "id": "decl_morning_17",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Thankful From the Start",
+  "premium": true,
+  "durationSeconds": 120,
+  "script": "Before you ask anything of today, let's start by thanking God for it.\n\n[PAUSE 2 SECONDS]\n\nBreathe in slowly, and as you breathe out, let yourself smile a little.\n\n[BREATHE CALM 2]\n\nI'll say each line. You say it back, and mean it.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Psalm 103:2]\n\nI'm thankful this morning. I won't forget the good God has already done.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Thessalonians 5:18]\n\nI give thanks in everything today. When something goes wrong, I'll look for one thing that's still right.\n\n[PAUSE 5 SECONDS]\n\n[Rests on James 1:17]\n\nEvery good thing in my life is a gift. When something good happens today, I'll stop and thank God for it.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 92:1-2]\n\nI start my day with gratitude. When I lie down tonight, I'll thank God all over again.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 16:6]\n\nThere's good all through my life. I see it, and I'm grateful.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Colossians 3:15]\n\nWhen I feel like grumbling, I'll thank someone instead.\n\n[PAUSE 6 SECONDS]\n\nOne more grateful breath in, and out.\n\n[PAUSE 3 SECONDS]\n\nGo have a thankful day. There's so much to be thankful for."
+ },
+ {
+  "id": "decl_morning_18",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Diligent Hands",
+  "premium": true,
+  "durationSeconds": 125,
+  "script": "It's a new day of getting things done, and you're going to meet it with energy.\n\n[PAUSE 2 SECONDS]\n\nBreathe in, fill your lungs, and let it go.\n\n[BREATHE CALM 2]\n\nSay these after me, nice and strong.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Proverbs 12:24]\n\nI'm diligent today. My steady work moves me forward.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 6:6-8]\n\nLike the ant, I get things done on my own. When no one's checking on me, I'll still do my best.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Nehemiah 6:3]\n\nI'm doing meaningful work today. When distractions call me down, I'll stay put and keep building.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 2 Thessalonians 3:13]\n\nI don't get tired of doing what's right. When I hit a slump, I'll take a short break and get back to it.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 37:5]\n\nI trust God with how today turns out. When I've done my part, I'll leave the rest to Him.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 2 Chronicles 15:7]\n\nI don't let my hands go slack. My faithful work counts for something.\n\n[PAUSE 6 SECONDS]\n\nBreathe in deep one more time, and let it out.\n\n[PAUSE 3 SECONDS]\n\nGo get after it today. God's blessing goes with your work."
+ },
+ {
+  "id": "decl_morning_19",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "One Good Choice",
+  "premium": true,
+  "durationSeconds": 125,
+  "script": "Good morning. A healthy day isn't one perfect day. It's one good choice, and then another.\n\n[PAUSE 2 SECONDS]\n\nTake a slow breath in through your nose, and out through your mouth.\n\n[BREATHE CALM 2]\n\nI'll say it, and you say it right after me.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Proverbs 25:28]\n\nI have self-control today. My choices are protected, like a city with strong walls.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Corinthians 9:27]\n\nI'm in charge of my body, not my cravings. When a craving hits, I'll drink a glass of water and wait ten minutes.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Mark 6:31]\n\nRest is part of a healthy day. When I start to feel worn down, I'll take a real break.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Titus 2:12]\n\nI choose balance today. When I'm tempted to overdo it, I'll stop at enough.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Kings 19:5-6]\n\nI take care of the basics. I'll eat real food, drink water, and get some sleep.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 4:23]\n\nI guard my heart and mind. When I catch myself scrolling, I'll put the phone down and do something good for me.\n\n[PAUSE 6 SECONDS]\n\nOne more breath, slow and deep, and release.\n\n[PAUSE 3 SECONDS]\n\nGo make that next good choice. God's cheering you on."
+ },
+ {
+  "id": "decl_morning_20",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Confident and Humble",
+  "premium": true,
+  "durationSeconds": 115,
+  "script": "Morning, and welcome. Real confidence doesn't come from being perfect. It comes from knowing Whose you are.\n\n[PAUSE 2 SECONDS]\n\nBreathe in slowly, and let your chest open up.\n\n[BREATHE CALM 2]\n\nRepeat each line after me, and let it sound sure.\n\n[PAUSE 2 SECONDS]\n\n[Rests on 1 John 3:1]\n\nI'm deeply loved by God. I'm His child, and nothing changes that.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Romans 8:37]\n\nI'm more than able to face today, because God loves me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Hebrews 4:16]\n\nI come to God boldly. When I need help today, I'll ask Him right away.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Romans 12:3]\n\nI see myself clearly. When I get praise or criticism today, I'll keep both in perspective.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Zephaniah 3:17]\n\nGod takes joy in me. When I feel unseen, I'll remember He's singing over me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Peter 2:9]\n\nI'm chosen and set apart. When I walk into a hard room today, I'll walk in like I belong.\n\n[PAUSE 6 SECONDS]\n\nBreathe in again, all the way, and let it out.\n\n[PAUSE 3 SECONDS]\n\nGo walk tall today. You're loved, and that's enough."
+ },
+ {
+  "id": "decl_morning_21",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Courage for Hard Things",
+  "premium": true,
+  "durationSeconds": 130,
+  "script": "Good morning. Maybe there's a hard conversation or a big task waiting today. You can do hard things.\n\n[PAUSE 2 SECONDS]\n\nBreathe in deep, hold it for a moment, and let it go.\n\n[BREATHE BOX 2]\n\nHere's how it works. I speak, and you speak it back, as boldly as you can.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Psalm 27:1]\n\nGod is my light. I don't have to be afraid of anyone or anything today.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Isaiah 43:2]\n\nWhen I face something hard today, I'll remember I'm not facing it alone.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Philippians 4:13]\n\nI can handle what today brings. Christ gives me the strength I need.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Corinthians 16:13-14]\n\nI stand firm. When I need to have a hard talk, I'll say it with courage and kindness.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 118:6]\n\nGod is for me. When I'm worried what people will say, I'll speak up anyway.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 31:24]\n\nMy heart takes courage. When fear shows up, I'll do it scared.\n\n[PAUSE 6 SECONDS]\n\nOne more brave breath in, and out.\n\n[PAUSE 3 SECONDS]\n\nGo do the hard thing today. God's got your back."
+ },
+ {
+  "id": "decl_morning_22",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "A Focused Mind",
+  "premium": true,
+  "durationSeconds": 120,
+  "script": "Let's clear the noise this morning, before the day gets loud.\n\n[PAUSE 2 SECONDS]\n\nBreathe in slowly, and as you breathe out, let the clutter go.\n\n[BREATHE CALM 2]\n\nSay each one after me, slow and clear.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Matthew 6:33]\n\nI put first things first. God comes first, and everything else finds its place.\n\n[PAUSE 5 SECONDS]\n\n[Rests on James 1:8]\n\nI'm single-minded today. When I start juggling too much, I'll pick one thing and finish it.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 86:11]\n\nMy heart isn't divided. I give my full attention to what's in front of me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Luke 9:62]\n\nI don't keep looking back. When yesterday's mess crosses my mind, I'll bring my focus back to today.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 16:9]\n\nI plan my day, and I trust God to guide my steps. When plans get interrupted, I'll adjust without panic.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Isaiah 30:21]\n\nWhen I'm not sure what to do next, I'll get quiet and listen for God's direction.\n\n[PAUSE 6 SECONDS]\n\nBreathe in fully one last time, and let it go.\n\n[PAUSE 3 SECONDS]\n\nGo focus on what matters most. You'll be glad you did."
+ },
+ {
+  "id": "decl_morning_23",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Purpose in the Ordinary",
+  "premium": true,
+  "durationSeconds": 120,
+  "script": "A new morning, and a whole lot of ordinary moments ahead. Every one of them can matter.\n\n[PAUSE 2 SECONDS]\n\nSettle in, and take a slow breath with me.\n\n[BREATHE CALM 2]\n\nI'll say the declaration, and you repeat it back.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Colossians 3:17]\n\nEverything I do today can honor God. When I'm doing a boring chore, I'll do it for Him.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 138:8]\n\nGod is working out the details of my life. Nothing about me is random.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Micah 6:8]\n\nI know what God asks of me. When I face a choice today, I'll pick what's right and kind.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Galatians 6:10]\n\nWhen I get a chance to do good today, I'll take it.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Philippians 2:13]\n\nGod is at work in me, giving me the desire and the strength to do what's good.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Matthew 25:40]\n\nWhen I serve someone who can't pay me back, I'll remember I'm serving Jesus.\n\n[PAUSE 6 SECONDS]\n\nBreathe in one more time, and let it out slowly.\n\n[PAUSE 3 SECONDS]\n\nGo find the purpose in your ordinary day. It's there."
+ },
+ {
+  "id": "decl_morning_24",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Better Together",
+  "premium": true,
+  "durationSeconds": 120,
+  "script": "Hey there. You weren't made to do life alone, so let's bless the people you'll see today.\n\n[PAUSE 2 SECONDS]\n\nBreathe in slowly, and breathe out with a soft sigh.\n\n[BREATHE CALM 2]\n\nRepeat these after me, and picture the people you love.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Ecclesiastes 4:9-10]\n\nI'm better with good people around me. When someone comes to mind today, I'll reach out.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 17:17]\n\nI'm a loyal friend. When a friend is going through something hard, I'll show up.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Romans 12:18]\n\nI make peace where I can. When there's tension, I'll do my part to settle it.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Romans 12:10]\n\nI honor the people around me. I'll celebrate someone else's win today.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Hebrews 10:24]\n\nI bring out the best in people. When I see someone doing good, I'll tell them.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 133:1]\n\nI bring people together, not apart. Where I am, people feel included.\n\n[PAUSE 6 SECONDS]\n\nTake one more full breath in, and let it out.\n\n[PAUSE 3 SECONDS]\n\nGo enjoy your people today. They're a gift, and so are you."
+ },
+ {
+  "id": "decl_morning_25",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Generous With My Time",
+  "premium": true,
+  "durationSeconds": 120,
+  "script": "Hi there, and good morning. Some of the best gifts you'll give today won't cost a thing.\n\n[PAUSE 2 SECONDS]\n\nRest your hands, and take an unhurried breath with me.\n\n[BREATHE CALM 2]\n\nI'll say one, and you say it back. Here we go.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Galatians 5:13]\n\nI use my freedom to serve. I have time today for someone who needs me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 18:13]\n\nI'm a good listener. When someone talks to me today, I'll put my phone away and really listen.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Matthew 5:41]\n\nI go the extra mile. When someone asks for a little help, I'll give a little more.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Timothy 6:18]\n\nI'm generous with good deeds. I'm ready to share and quick to help.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Philippians 2:4]\n\nI notice what other people need. When I walk into a room, I'll look for who could use a hand.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Luke 10:33-34]\n\nWhen I see someone hurting, I'll stop, even if I'm busy.\n\n[PAUSE 6 SECONDS]\n\nBreathe in again, nice and slow, and let it out.\n\n[PAUSE 3 SECONDS]\n\nGo give your time and your heart today. That's real generosity."
+ },
+ {
+  "id": "decl_morning_26",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Growing in Wisdom",
+  "premium": true,
+  "durationSeconds": 120,
+  "script": "Good morning. You don't have to know it all today. You just have to keep growing.\n\n[PAUSE 2 SECONDS]\n\nLet's take a slow, full breath together.\n\n[BREATHE CALM 2]\n\nRepeat after me, and say it like a promise to yourself.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Proverbs 9:9]\n\nI'm teachable. When someone gives me advice today, I'll listen with an open mind.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 32:8]\n\nGod is teaching me and guiding me, and I'm paying attention today.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 4:7]\n\nI value wisdom more than looking smart. When I don't know, I'll say so and find out.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 13:20]\n\nI learn from wise people. Today I'll spend time with someone who makes me better.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 119:105]\n\nWhen I don't know where to step, I'll open God's Word and let it light the way.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 24:3]\n\nMy life is built with wisdom. When a big choice comes up, I'll think it through before I jump.\n\n[PAUSE 6 SECONDS]\n\nBreathe in once more, and slowly let it go.\n\n[PAUSE 3 SECONDS]\n\nGo grow a little wiser today. God's a good teacher."
+ },
+ {
+  "id": "decl_morning_27",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Yesterday Is Done",
+  "premium": true,
+  "durationSeconds": 115,
+  "script": "Yesterday is finished. You don't have to drag it into this morning.\n\n[PAUSE 2 SECONDS]\n\nBreathe in fresh air, and breathe out what you're carrying.\n\n[BREATHE CALM 2]\n\nI'll say each line, and you say it back to me with hope.\n\n[PAUSE 2 SECONDS]\n\n[Rests on 1 John 1:9]\n\nI'm forgiven and clean. When I get something wrong today, I'll confess it and move on.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 30:5]\n\nJoy came with the morning. Whatever last night was, today is new.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Ezekiel 36:26]\n\nGod is giving me a new heart. I'm not who I used to be.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 37:23-24]\n\nWhen I trip up today, I'll take God's hand and keep walking.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Romans 6:4]\n\nI'm living a new life. When old guilt knocks, I'll leave the door shut.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 103:12]\n\nGod has put my mistakes far away. When I start replaying them, I'll stop and thank Him instead.\n\n[PAUSE 6 SECONDS]\n\nOne more breath, nice and easy, in, and out.\n\n[PAUSE 3 SECONDS]\n\nGo on and live this new day. It's all yours."
+ },
+ {
+  "id": "decl_morning_28",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Speak Life Today",
+  "premium": true,
+  "durationSeconds": 120,
+  "script": "Here's a new morning, and a fresh set of words to spend. Let's spend them well.\n\n[PAUSE 2 SECONDS]\n\nBreathe in slowly, and let your jaw relax as you breathe out.\n\n[BREATHE CALM 2]\n\nI'll say a line, and you say it back, out loud if you can.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Proverbs 15:4]\n\nMy tongue is gentle today. What I say helps people grow.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Colossians 4:6]\n\nI speak with grace. When I disagree, I'll say it kindly.\n\n[PAUSE 5 SECONDS]\n\n[Rests on James 3:9-10]\n\nI bless people with the same mouth I praise God with. When I'm about to criticize, I'll find something good to say.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 25:11]\n\nI say the right word at the right time. I'll encourage someone today.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 2 Corinthians 10:5]\n\nI take my thoughts captive. When negative self-talk starts, I'll replace it with the truth.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Ephesians 4:15]\n\nI'm honest and kind at the same time. When the truth is hard, I'll say it with love.\n\n[PAUSE 6 SECONDS]\n\nTake one more slow breath, and let it go.\n\n[PAUSE 3 SECONDS]\n\nGo use your words for good today. Someone needs to hear them."
+ },
+ {
+  "id": "decl_morning_29",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Leading With Integrity",
+  "premium": true,
+  "durationSeconds": 130,
+  "script": "Good morning. People are watching how you handle today, and you're going to handle it well.\n\n[PAUSE 2 SECONDS]\n\nBreathe in through your nose, slow and steady, and let it out.\n\n[BREATHE BOX 2]\n\nRepeat after me, steady and sure.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Proverbs 11:3]\n\nMy integrity guides me. When cutting a corner would be easier, I'll do it right anyway.\n\n[PAUSE 5 SECONDS]\n\n[Rests on James 3:17]\n\nI lead with wisdom that's peaceful, gentle, and fair. When people disagree, I'll hear every side.\n\n[PAUSE 5 SECONDS]\n\n[Rests on John 13:14-15]\n\nI'm not above any task. I'll pitch in wherever I'm needed.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 11:14]\n\nI listen before I lead. When I need to decide, I'll hear from the people it affects.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Titus 2:7]\n\nI'm an example of good work. The quality of what I do speaks for me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Nehemiah 4:14]\n\nWhen my team is discouraged, I'll remind them that God is great and we can do this.\n\n[PAUSE 6 SECONDS]\n\nBreathe in fully, and let it go.\n\n[PAUSE 3 SECONDS]\n\nGo show them what integrity looks like. God's leading you."
+ },
+ {
+  "id": "decl_morning_30",
+  "slot": "morning",
+  "mode": "FAITH",
+  "title": "Grateful and Ready",
+  "premium": true,
+  "durationSeconds": 125,
+  "script": "It's morning, and your day hasn't had its say yet. Let's start it with faith, before anything else gets a vote.\n\n[PAUSE 2 SECONDS]\n\nBreathe in slowly, all the way down, and let it go.\n\n[BREATHE CALM 2]\n\nYou know how this goes. I'll say it, and you say it back like it's already true.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Psalm 34:1]\n\nI praise God at all times today, in the easy moments and the hard ones.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 5:3]\n\nI bring my requests to God this morning, and I'll watch for His answer.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 16:8]\n\nWhen something shakes me, I'll remember God is right beside me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 121:8]\n\nGod watches over my coming and going today. When I head out the door, I'll go in peace.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Colossians 2:7]\n\nI'm rooted and growing. When I feel rushed today, I'll stop for one breath and say thank You.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Nehemiah 8:10]\n\nGod's joy is my strength. When the day feels heavy, I'll find my joy in Him.\n\n[PAUSE 6 SECONDS]\n\nLast breath now, slow and deep, in, and out.\n\n[PAUSE 3 SECONDS]\n\nGo on now. It's a good day, and you're ready for it."
+ },
+ {
+  "id": "decl_midday_01",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Reset and Finish Strong",
+  "premium": false,
+  "durationSeconds": 105,
+  "script": "It's the middle of your day. Let's reset, and finish strong.\n\n[PAUSE 2 SECONDS]\n\nDrop your shoulders. Unclench your jaw. Breathe with me.\n\n[BREATHE CALM 3]\n\nSay these back to me.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Matthew 11:28]\n\nI don't carry this afternoon alone. I hand God what's heavy.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Philippians 4:6-7]\n\nI am calm. Worry doesn't run my afternoon. Peace does.\n\n[PAUSE 5 SECONDS]\n\n[Rests on James 1:19]\n\nI respond, I don't react. When someone pushes me, I'll listen first and speak second.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 2 Corinthians 12:9]\n\nMy strength is coming back. When I feel tired, I'll stand up, drink some water, and start again.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Colossians 3:23]\n\nThe rest of today will go well. I'll do the next thing, and I'll do it well.\n\n[PAUSE 4 SECONDS]\n\nOne more slow breath in, and out.\n\n[PAUSE 3 SECONDS]\n\nBack you go. Finish strong."
+ },
+ {
+  "id": "decl_midday_02",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Pressure Doesn't Own Me",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Halfway through the day. Let's let some pressure out.\n\n[PAUSE 2 SECONDS]\n\nSit back, loosen your hands, and breathe with me.\n\n[BREATHE CALM 3]\n\nRepeat each one after me.\n\n[PAUSE 2 SECONDS]\n\n[Rests on 1 Peter 5:7]\n\nI hand God the pressure I'm feeling right now. He cares about me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 2 Corinthians 4:8-9]\n\nI feel the pressure, but it won't crush me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 55:22]\n\nGod holds me up. When a deadline feels heavy, I'll break it into the next small step.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Isaiah 30:15]\n\nI stay calm and confident. When everyone around me is rushing, I'll slow down and think.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Exodus 14:14]\n\nI don't have to fight every battle alone. When I can't fix something, I'll leave it with God.\n\n[PAUSE 4 SECONDS]\n\nBreathe in deeply, and let it all go.\n\n[PAUSE 3 SECONDS]\n\nNow go finish this day well. The pressure doesn't own you."
+ },
+ {
+  "id": "decl_midday_03",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Second Wind",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Hitting the afternoon slump? That's normal. Let's find your second wind.\n\n[PAUSE 2 SECONDS]\n\nSit up, stretch, and take a big breath.\n\n[BREATHE CALM 3]\n\nSay these back to me, with whatever energy you've got.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Isaiah 40:29]\n\nGod gives strength to the tired, and my energy is coming back.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Isaiah 40:31]\n\nI'm being renewed. When I feel drained, I'll pray for a minute, then push on.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 28:7]\n\nGod is my strength. When I feel like I've got nothing left, I'll lean on Him.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Kings 19:7-8]\n\nI take care of myself. When I'm running on empty, I'll eat something real and step outside.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 2 Corinthians 4:16]\n\nI'm renewed inside, day by day, and I've got a strong finish in me.\n\n[PAUSE 4 SECONDS]\n\nTake one more big breath in, and let it out.\n\n[PAUSE 3 SECONDS]\n\nAlright, up you get. Go finish with energy."
+ },
+ {
+  "id": "decl_midday_04",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Patience With People",
+  "premium": true,
+  "durationSeconds": 105,
+  "script": "Midday check-in. People can wear you out, so let's reset your patience.\n\n[PAUSE 2 SECONDS]\n\nDrop your shoulders, soften your face, and breathe.\n\n[BREATHE CALM 3]\n\nFollow my lead, line by line.\n\n[PAUSE 2 SECONDS]\n\n[Rests on 1 Thessalonians 5:14]\n\nI'm patient with everyone today, even the ones who test me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 19:11]\n\nI overlook small offenses. When someone annoys me, I'll let it go instead of letting it grow.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 12:16]\n\nI don't take every bait. When someone's short with me, I'll stay calm.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Romans 15:7]\n\nI accept people where they are, the way Christ accepted me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Corinthians 13:5]\n\nI don't keep a list of what people did wrong. When I'm tempted to bring it up, I'll let love win.\n\n[PAUSE 4 SECONDS]\n\nOne more breath now, slow in, and slow out.\n\n[PAUSE 3 SECONDS]\n\nGo on back. Be patient, and finish well."
+ },
+ {
+  "id": "decl_midday_05",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Back on Task",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Focus likes to wander by midday. Let's bring yours back.\n\n[PAUSE 2 SECONDS]\n\nPut your phone face down, and take a slow breath with me.\n\n[BREATHE CALM 3]\n\nSay these with me, one at a time.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Ecclesiastes 3:1]\n\nThere's a time for everything, and right now is my time to focus.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 17:24]\n\nMy eyes stay on my work. When my mind wanders, I'll bring it back without beating myself up.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 90:12]\n\nI use my time wisely. When I'm tempted to kill time, I'll spend it on what matters.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Hebrews 12:2]\n\nWhen I feel scattered, I'll fix my eyes on Jesus again and steady my mind.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Corinthians 9:26]\n\nI'm not running in circles. I'll work with a clear aim for the next hour.\n\n[PAUSE 4 SECONDS]\n\nBreathe in one more time, and let it go.\n\n[PAUSE 3 SECONDS]\n\nBack to it, focused and strong."
+ },
+ {
+  "id": "decl_midday_06",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Worry Takes a Back Seat",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Let's pause. If worry's been riding along today, it's time it moved to the back seat.\n\n[PAUSE 2 SECONDS]\n\nLoosen your grip on everything for a moment, and breathe.\n\n[BREATHE CALM 3]\n\nRepeat these after me.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Matthew 6:34]\n\nI'm living today, not tomorrow. When my mind jumps ahead, I'll bring it back to now.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Matthew 6:26]\n\nGod takes care of the birds, and He takes care of me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on John 14:27]\n\nI have God's peace right now. My heart doesn't have to be troubled.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 94:19]\n\nWhen my thoughts race, I'll let God's comfort slow them down.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Peter 5:7]\n\nWhen I catch myself worrying, I'll turn it into a prayer and hand it to God.\n\n[PAUSE 4 SECONDS]\n\nBreathe in deeply once more, and let it out slowly.\n\n[PAUSE 3 SECONDS]\n\nGo on back, lighter than before. This afternoon is yours."
+ },
+ {
+  "id": "decl_midday_07",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Cool Head, Kind Heart",
+  "premium": true,
+  "durationSeconds": 105,
+  "script": "Something got under your skin? Let's cool it down.\n\n[PAUSE 2 SECONDS]\n\nUnclench your fists, relax your jaw, and breathe slowly.\n\n[BREATHE CALM 3]\n\nSay each one after me, calm and low.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Proverbs 16:32]\n\nI'm stronger when I'm calm. Ruling my temper is real strength.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Ephesians 4:26]\n\nI can feel angry without doing wrong. I won't let this anger sit until tonight.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 29:11]\n\nI don't vent everything I feel. When I'm heated, I'll hold my words until I've cooled down.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 4:4]\n\nWhen anger rises, I'll step away, get quiet, and search my own heart.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Romans 12:19]\n\nRevenge isn't my job. When I want payback, I'll leave it in God's hands.\n\n[PAUSE 4 SECONDS]\n\nOne more slow, cooling breath in, and out.\n\n[PAUSE 3 SECONDS]\n\nYou're calmer now. Go finish the day with a clear head."
+ },
+ {
+  "id": "decl_midday_08",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "My Own Lane",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Quick reset. If you've been comparing today, let's bring your eyes back to your own life.\n\n[PAUSE 2 SECONDS]\n\nSet your phone down, sit back, and breathe.\n\n[BREATHE CALM 3]\n\nEcho each one back to me.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Galatians 6:4]\n\nI stay in my own lane, and I measure my work against my best.\n\n[PAUSE 5 SECONDS]\n\n[Rests on John 21:21-22]\n\nWhen I start comparing, I'll remember my job is just to follow Jesus.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 14:30]\n\nMy heart is at peace. When envy shows up, I'll name it and let it go.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Corinthians 12:18]\n\nGod placed me right where He wanted me, and my part matters.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Philippians 4:11]\n\nI'm practicing contentment. When I see someone's highlight reel, I'll thank God for my real life.\n\n[PAUSE 4 SECONDS]\n\nBreathe in once more, slow and full, and let it out.\n\n[PAUSE 3 SECONDS]\n\nBack to your own lane. Run your race well."
+ },
+ {
+  "id": "decl_midday_09",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Strong to the Finish",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "You're past halfway. Let's make the second half better than the first.\n\n[PAUSE 2 SECONDS]\n\nShake out your hands, roll your neck, and take a deep breath.\n\n[BREATHE CALM 3]\n\nYour turn after each one. Say it back.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Ecclesiastes 7:8]\n\nHow I finish matters more than how I started, so this afternoon counts.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 2 Timothy 4:7]\n\nI'm finishing this day well. When the clock slows down, I'll keep my pace steady.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Luke 14:28-30]\n\nWhen I want to leave something half done, I'll give it ten more minutes.\n\n[PAUSE 5 SECONDS]\n\n[Rests on John 17:4]\n\nWhen the end of the day gets close, I'll finish the work in front of me before I check out.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Acts 20:24]\n\nI'm finishing today with joy, not just relief.\n\n[PAUSE 4 SECONDS]\n\nBreathe in one more time, all the way, and out.\n\n[PAUSE 3 SECONDS]\n\nNow go bring it home, strong to the finish."
+ },
+ {
+  "id": "decl_midday_10",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Kind All Afternoon",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Here's your midday pause. It's easy to get short with people by now, so let's refill your kindness.\n\n[PAUSE 2 SECONDS]\n\nBreathe in slowly, and let your face soften.\n\n[BREATHE CALM 3]\n\nRepeat each line after me.\n\n[PAUSE 2 SECONDS]\n\n[Rests on 1 Corinthians 16:14]\n\nI'll do everything this afternoon with love, even the small stuff.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Peter 3:8]\n\nI'm courteous and tenderhearted. When I'm tired and someone needs me, I'll still answer warmly.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Peter 3:9]\n\nI don't trade insult for insult. When someone snaps at me, I'll answer with something good.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Titus 3:2]\n\nI speak badly of no one. When people start gossiping, I'll change the subject.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Zechariah 7:9]\n\nI show kindness and compassion to everyone I deal with today.\n\n[PAUSE 4 SECONDS]\n\nTake one more slow breath, in, and out.\n\n[PAUSE 3 SECONDS]\n\nGo back out there and be kind. Finish strong and gentle."
+ },
+ {
+  "id": "decl_midday_11",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Stronger Than the Urge",
+  "premium": true,
+  "durationSeconds": 105,
+  "script": "Midday is when cravings get loud. Let's get you steady.\n\n[PAUSE 2 SECONDS]\n\nBreathe slowly, and feel your feet on the ground.\n\n[BREATHE CALM 3]\n\nSay these after me, and mean them.\n\n[PAUSE 2 SECONDS]\n\n[Rests on 1 Corinthians 10:13]\n\nWhen temptation comes, I'll look for the way out God gives me, and take it.\n\n[PAUSE 5 SECONDS]\n\n[Rests on James 4:7]\n\nI submit to God, and I resist what's pulling at me. It loses its grip.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Matthew 26:41]\n\nWhen a craving hits, I'll pause, pray, and wait it out.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Romans 13:14]\n\nI don't set myself up to fail. When I know something tempts me, I'll put it out of reach.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Galatians 5:16]\n\nI'm led by God's Spirit, not by my urges.\n\n[PAUSE 4 SECONDS]\n\nOne more strong breath in, and let it out.\n\n[PAUSE 3 SECONDS]\n\nYou're stronger than the urge. Go finish strong."
+ },
+ {
+  "id": "decl_midday_12",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Calm About Money",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "If money's been on your mind today, let's breathe through it together.\n\n[PAUSE 2 SECONDS]\n\nPut a hand on your chest, and breathe in slowly.\n\n[BREATHE CALM 3]\n\nI'll say each line, and you say it back to me.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Matthew 6:32]\n\nGod knows what I need, so I don't carry this worry alone.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Luke 12:15]\n\nMy worth isn't my bank balance. My life is more than what I own.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 27:23]\n\nWhen money stress hits, I'll look at the facts calmly and take one wise step.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Philippians 4:12]\n\nI can be content with a lot or a little. When I want to buy my way to happy, I'll pause first.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 12:15]\n\nWhen I'm unsure about money, I'll ask someone wise for advice.\n\n[PAUSE 4 SECONDS]\n\nBreathe in deeply, and let it go.\n\n[PAUSE 3 SECONDS]\n\nGo on back with a plan and a steady heart."
+ },
+ {
+  "id": "decl_midday_13",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Clear Choices",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Got a decision to make? Let's clear your head first.\n\n[PAUSE 2 SECONDS]\n\nClose your eyes for a moment, and breathe in slow.\n\n[BREATHE CALM 3]\n\nRepeat after me, one line at a time.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Proverbs 3:5-6]\n\nI trust God more than my own guesses, and He's making my path clear.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 19:2]\n\nWhen I feel pushed to decide fast, I'll ask for more time.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Colossians 3:15]\n\nI let God's peace lead me. When a choice feels wrong in my gut, I'll pause and pray.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 14:15]\n\nI think before I act. I'll weigh it carefully, and then decide.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 25:4-5]\n\nGod is showing me the way. When I've done my homework, I'll decide and trust Him with it.\n\n[PAUSE 4 SECONDS]\n\nOne more clear breath in, and out.\n\n[PAUSE 3 SECONDS]\n\nGo make that good decision. Finish this day with confidence."
+ },
+ {
+  "id": "decl_midday_14",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Rest Is Allowed",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Here's your permission slip. Taking a few minutes to rest isn't lazy. It's wise.\n\n[PAUSE 2 SECONDS]\n\nLet your body go heavy in your seat, and breathe.\n\n[BREATHE CALM 3]\n\nSay these back to me, slowly.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Genesis 2:2-3]\n\nRest is holy. God rested, so I can too.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 23:2-3]\n\nGod gives me places to rest. When I find a quiet minute, I'll let Him refill my soul.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Matthew 11:29]\n\nI don't have to earn rest. When guilt says keep going, I'll take my break anyway.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Ecclesiastes 4:6]\n\nA calm heart beats a packed schedule.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Exodus 33:14]\n\nGod gives me rest. When this break ends, I'll go back refreshed.\n\n[PAUSE 4 SECONDS]\n\nTake one last, lazy breath in, and let it out.\n\n[PAUSE 3 SECONDS]\n\nRested is a good way to finish. Head back in when you're ready."
+ },
+ {
+  "id": "decl_midday_15",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "When the Day Gets Loud",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Lots of noise today? Let's turn the volume down for two minutes.\n\n[PAUSE 2 SECONDS]\n\nIn through your nose, and a long breath out.\n\n[BREATHE CALM 3]\n\nSay each one back to me.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Psalm 46:10]\n\nI can be still right now. God is in control, and I'm not alone.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 61:2]\n\nWhen I'm overwhelmed, I'll run to God, who is higher than all of this.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 62:5-6]\n\nMy soul is quiet before God. I won't be shaken this afternoon.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Matthew 11:30]\n\nJesus offers me a lighter load. When I've piled on too much, I'll put something down.\n\n[PAUSE 5 SECONDS]\n\n[Rests on John 16:33]\n\nI can have peace on a hard day. When things go sideways, I'll remember Jesus has already won.\n\n[PAUSE 4 SECONDS]\n\nOne more slow breath, in, and all the way out.\n\n[PAUSE 3 SECONDS]\n\nIt's quieter now. Take that calm with you, and finish strong."
+ },
+ {
+  "id": "decl_midday_16",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Recharge and Rise",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Feeling a little flat right now? Let's recharge, and then rise back up.\n\n[PAUSE 2 SECONDS]\n\nStand up if you can, stretch tall, and breathe in deep.\n\n[BREATHE CALM 3]\n\nRepeat each line after me, a little louder than you feel like.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Psalm 73:26]\n\nEven when I'm worn out, God is my strength.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Habakkuk 3:19]\n\nGod makes my steps light and sure. I've got energy for what's left.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Jeremiah 31:25]\n\nGod refreshes my tired soul. When I'm dragging, I'll find some daylight and move.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Nehemiah 8:10]\n\nJoy gives me energy. When I start to fade, I'll find one thing to smile about.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 18:32]\n\nGod gives me strength for what's left. When I want to coast, I'll start the next task.\n\n[PAUSE 4 SECONDS]\n\nBig breath in one more time, and let it go.\n\n[PAUSE 3 SECONDS]\n\nThere you go. Rise up and finish strong."
+ },
+ {
+  "id": "decl_midday_17",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Grace for Difficult People",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Someone testing you today? Let's reset, so you can go back with grace.\n\n[PAUSE 2 SECONDS]\n\nBreathe in slowly, and as you breathe out, let your shoulders drop.\n\n[BREATHE CALM 3]\n\nSay these after me.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Luke 6:28]\n\nWhen someone makes things hard for me, I'll bless them and pray for them.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 15:18]\n\nI'm a calm presence. When tension rises in the room, I'll be the one who cools it down.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Philippians 4:5]\n\nMy gentleness is easy to see, because God is near.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Ephesians 4:2]\n\nI give people room to be imperfect, and I bear with them in love.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 17:27]\n\nI keep a cool spirit. When someone pushes my buttons, I'll use fewer words, not more.\n\n[PAUSE 4 SECONDS]\n\nBreathe in one more time, and let it all go.\n\n[PAUSE 3 SECONDS]\n\nGo back with grace. You'll finish this day well."
+ },
+ {
+  "id": "decl_midday_18",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "One Thing at a Time",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Too many tabs open in your head? Let's close a few.\n\n[PAUSE 2 SECONDS]\n\nBreathe in for a slow count, and let it out.\n\n[BREATHE CALM 3]\n\nRepeat these back to me.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Philippians 3:13]\n\nI do one thing at a time, and I do it well.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Luke 10:41-42]\n\nWhen I'm pulled in five directions, I'll pick the one that matters most.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Corinthians 14:33]\n\nGod brings peace, not chaos. When things feel messy, I'll take two minutes to tidy up.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Thessalonians 4:11]\n\nI mind my own work today, and I'm quietly getting things done.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Ephesians 5:15-16]\n\nI make the most of my time. When I notice I'm drifting, I'll set a timer and start again.\n\n[PAUSE 4 SECONDS]\n\nOne more deep breath, in, and out.\n\n[PAUSE 3 SECONDS]\n\nNow pick your one thing and go. Finish this afternoon strong."
+ },
+ {
+  "id": "decl_midday_19",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Peace Over Worry",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Mind spinning on what could go wrong? Let's give it a better place to land.\n\n[PAUSE 2 SECONDS]\n\nBreathe, and let your forehead relax.\n\n[BREATHE CALM 3]\n\nSay each line back to me, slowly.\n\n[PAUSE 2 SECONDS]\n\n[Rests on John 14:1]\n\nI trust God with what's bothering me, so my heart can settle down.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 34:4]\n\nWhen I seek God, He answers me, and He's taking my fears away.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Philippians 4:6]\n\nWhen worry shows up, I'll pray right away and thank God while I wait.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 121:3-4]\n\nWhen something's out of my hands, I'll leave it with the God who never sleeps.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Matthew 6:27]\n\nWorry won't add a minute to my life. When I'm spinning, I'll take the next small step.\n\n[PAUSE 4 SECONDS]\n\nTake one more peaceful breath, and let it go.\n\n[PAUSE 3 SECONDS]\n\nGo on back in peace, and finish the day strong."
+ },
+ {
+  "id": "decl_midday_20",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Slow to Anger",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Running hot? This is your cool-down.\n\n[PAUSE 2 SECONDS]\n\nLet your hands rest open, and breathe in slowly.\n\n[BREATHE CALM 3]\n\nRepeat after me, nice and steady.\n\n[PAUSE 2 SECONDS]\n\n[Rests on James 1:20]\n\nMy anger doesn't fix things. When I'm mad, I'll choose a better way.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Ecclesiastes 7:9]\n\nI'm not quick to take offense. When I feel insulted, I'll give it a minute before I respond.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Colossians 3:8]\n\nI'm putting anger down. I won't say something I'll regret.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 37:8]\n\nI let go of anger, because it only leads me somewhere I don't want to go.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Matthew 5:9]\n\nI'm a peacemaker. When I could win the argument, I'll choose to make peace instead.\n\n[PAUSE 4 SECONDS]\n\nBreathe in once more, and let the heat go out with it.\n\n[PAUSE 3 SECONDS]\n\nYou're steady now. Go finish the afternoon in peace."
+ },
+ {
+  "id": "decl_midday_21",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Content Where I Am",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Let's stop looking at what everyone else has, and notice what you have.\n\n[PAUSE 2 SECONDS]\n\nLet your back sink into the chair, and breathe slowly.\n\n[BREATHE CALM 3]\n\nSay each one back to me, nice and easy.\n\n[PAUSE 2 SECONDS]\n\n[Rests on 1 Timothy 6:6]\n\nContentment is a treasure, and I have it today.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 2 Corinthians 10:12]\n\nWhen I start measuring myself by other people, I'll stop. That game has no winners.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Romans 12:6]\n\nMy gifts are different on purpose. When someone else shines, I'll cheer them on.\n\n[PAUSE 5 SECONDS]\n\n[Rests on James 3:16]\n\nI won't let jealousy mess up my day. When envy creeps in, I'll pray a blessing over that person.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Galatians 5:26]\n\nI don't compete with the people I'm supposed to love.\n\n[PAUSE 4 SECONDS]\n\nOne more slow, contented breath, in, and out.\n\n[PAUSE 3 SECONDS]\n\nGo enjoy your own life this afternoon, and finish it well."
+ },
+ {
+  "id": "decl_midday_22",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Finish What I Started",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Plenty of day left. Let's start the second half strong.\n\n[PAUSE 2 SECONDS]\n\nSit tall, breathe in through your nose, and let it out slowly.\n\n[BREATHE CALM 3]\n\nSay these with me.\n\n[PAUSE 2 SECONDS]\n\n[Rests on 2 Corinthians 8:11]\n\nI'm going to complete what I started today. When I'm tempted to quit halfway, I'll finish one more piece.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Nehemiah 6:15-16]\n\nSteady work gets big things done. This afternoon, I'll keep building.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Hebrews 10:36]\n\nI have endurance. When this gets long, I'll see it through.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 13:4]\n\nI'm diligent, not just wishful. I'll put action behind what I want this afternoon.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Corinthians 9:24]\n\nI run to finish, not just to start. When the end is near, I'll pick up the pace.\n\n[PAUSE 4 SECONDS]\n\nOne more full breath now, in and out.\n\n[PAUSE 3 SECONDS]\n\nGo finish what you started. You're closer than you think."
+ },
+ {
+  "id": "decl_midday_23",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Gentle Words This Afternoon",
+  "premium": true,
+  "durationSeconds": 105,
+  "script": "Let's take a short break. The way you talk to people this afternoon can make someone's whole day.\n\n[PAUSE 2 SECONDS]\n\nBreathe in gently, and breathe out gently.\n\n[BREATHE CALM 3]\n\nRepeat each one after me, softly.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Ephesians 4:31-32]\n\nI put away harsh words. I'm choosing kind ones all afternoon.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 31:26]\n\nI speak with wisdom and kindness. When someone asks for my help, I'll explain it patiently.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 12:18]\n\nMy words mend instead of wound. When I'm frustrated, I'll think before I speak.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Galatians 6:1]\n\nWhen someone messes up, I'll correct them gently.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 2 Timothy 2:24]\n\nI'm gentle with everyone, even when I'm tired and stretched thin.\n\n[PAUSE 4 SECONDS]\n\nOne more soft breath in, and out.\n\n[PAUSE 3 SECONDS]\n\nGo on back and be gentle. It's a strong way to finish."
+ },
+ {
+  "id": "decl_midday_24",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "I Choose Self-Control",
+  "premium": true,
+  "durationSeconds": 105,
+  "script": "Midday is when good intentions get tested. Let's make sure yours hold.\n\n[PAUSE 2 SECONDS]\n\nBreathe deep, and feel yourself get steady.\n\n[BREATHE CALM 3]\n\nSay each line back to me.\n\n[PAUSE 2 SECONDS]\n\n[Rests on 1 Peter 5:8]\n\nI'm alert and self-controlled. I see temptation coming, and I don't walk into it.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 2 Timothy 2:22]\n\nWhen something pulls me the wrong way, I'll walk away fast.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 119:11]\n\nI carry God's truth in my heart. When I'm tempted, I'll remind myself what's true.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Hebrews 4:15-16]\n\nJesus understands temptation. When I'm struggling, I'll ask Him for help right then.\n\n[PAUSE 5 SECONDS]\n\n[Rests on James 1:12]\n\nI'm getting stronger every time I say no, and saying no today is a win.\n\n[PAUSE 4 SECONDS]\n\nOne more steady breath in, and out.\n\n[PAUSE 3 SECONDS]\n\nGo on, and stay strong. Finish this day with nothing to regret."
+ },
+ {
+  "id": "decl_midday_25",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Enough for Today",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Money worries can creep in by mid-afternoon. Let's set them down for a minute.\n\n[PAUSE 2 SECONDS]\n\nBreathe slowly, and let your stomach soften.\n\n[BREATHE CALM 3]\n\nRepeat these after me, nice and slow.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Matthew 6:11]\n\nI bring today's needs to God, and I'll trust Him one day at a time.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Timothy 6:8]\n\nI'm grateful for the basics. When I want more, I'll count what I already have.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Luke 14:28]\n\nWhen I want to spend, I'll stop and count the cost first.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 15:16]\n\nA little with peace beats a lot with stress, and I choose peace.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Matthew 6:21]\n\nMy heart is set on God, not money. When bills worry me, I'll pray first and plan second.\n\n[PAUSE 4 SECONDS]\n\nOne more slow breath in, and let it out gently.\n\n[PAUSE 3 SECONDS]\n\nGo finish your day with a calm heart, one step at a time."
+ },
+ {
+  "id": "decl_midday_26",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Wise Next Steps",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Let's take a quick pause, especially if you've got choices to make this afternoon.\n\n[PAUSE 2 SECONDS]\n\nBreathe in slowly, and let your thoughts slow down with it.\n\n[BREATHE CALM 3]\n\nSay each of these back to me.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Psalm 37:23]\n\nGod orders my steps, and I'll take the next one with confidence.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 20:18]\n\nWhen I'm stuck, I'll get advice from someone I trust.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 4:11]\n\nGod is teaching me the way of wisdom. I'm on a straight path.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Kings 3:9]\n\nI ask God for an understanding heart. When I'm unsure what's right, I'll ask Him before I decide.\n\n[PAUSE 5 SECONDS]\n\n[Rests on James 1:6]\n\nWhen I've prayed and decided, I'll move forward without second-guessing.\n\n[PAUSE 4 SECONDS]\n\nTake one more clear, slow breath, and let it go.\n\n[PAUSE 3 SECONDS]\n\nGo take your next wise step, and finish strong."
+ },
+ {
+  "id": "decl_midday_27",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "A Pause Without Guilt",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "You've been going hard. For the next two minutes, there's nothing you need to do.\n\n[PAUSE 2 SECONDS]\n\nLet go of whatever's in your hands, and breathe slowly.\n\n[BREATHE CALM 3]\n\nLet these sink in as you say them back.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Hebrews 4:9-10]\n\nRest is built into God's design for me. I can stop without feeling guilty.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 62:1]\n\nMy soul rests in God. I'm more than what I produce.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Mark 2:27]\n\nRest was made as a gift for me. When I take a break, I'll actually rest, not scroll.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 116:7]\n\nWhen my mind won't slow down, I'll remember how good God has been to me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Exodus 34:21]\n\nEven when I'm busy, I'll make room for a short break.\n\n[PAUSE 4 SECONDS]\n\nOne more slow, easy breath, in, and out.\n\n[PAUSE 3 SECONDS]\n\nRested and ready. Head on back, and finish well."
+ },
+ {
+  "id": "decl_midday_28",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Steady in the Storm",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Stormy day? Let's find the calm in the middle of it.\n\n[PAUSE 2 SECONDS]\n\nPlant your feet, rest your hands, and breathe with me.\n\n[BREATHE CALM 3]\n\nRepeat each declaration after me.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Mark 4:39]\n\nJesus can calm any storm, including the one in my head.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 46:1]\n\nGod is my safe place. When trouble shows up, I'll run to Him first.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 112:7]\n\nBad news doesn't knock me over. When I hear it, I'll take a breath and trust God.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 18:2]\n\nMy feet are on solid ground today. God is my rock.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 2 Thessalonians 3:16]\n\nGod gives me peace at all times. When the pressure hits again, I'll come back to this calm.\n\n[PAUSE 4 SECONDS]\n\nBreathe in one last time, slow and deep, and out.\n\n[PAUSE 3 SECONDS]\n\nThe storm doesn't get the final word. Go and finish well."
+ },
+ {
+  "id": "decl_midday_29",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Halfway There",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Halfway there, and you've done more than you think. Let's reset.\n\n[PAUSE 2 SECONDS]\n\nBreathe in, hold it gently, and slowly let it out.\n\n[BREATHE CALM 3]\n\nI'll go first, and you follow.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Psalm 126:3]\n\nWhen I look back on this morning, I'll see the good God has done.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 4:18]\n\nMy path keeps getting brighter. I'm stepping into the rest of today with hope.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 1 Corinthians 15:58]\n\nI stay steady and keep working. When I feel like coasting, I'll give the next hour my best.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Hebrews 13:6]\n\nI'm not on my own. When I need help this afternoon, I'll ask God and the people around me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Romans 15:13]\n\nGod fills me with hope and peace for the rest of today.\n\n[PAUSE 4 SECONDS]\n\nOne more full, easy breath in, and let it go.\n\n[PAUSE 3 SECONDS]\n\nThe second half is yours. Go make it count."
+ },
+ {
+  "id": "decl_midday_30",
+  "slot": "midday",
+  "mode": "FAITH",
+  "title": "Strong Afternoon Ahead",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "You're still standing. Let's set up a strong afternoon.\n\n[PAUSE 2 SECONDS]\n\nRelax your shoulders, and breathe in slow.\n\n[BREATHE CALM 3]\n\nSay each one back to me, like you mean it.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Psalm 118:14]\n\nGod is my strength, and He puts a song in me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 3:6]\n\nI include God in all of it. When I start my next task, I'll invite Him into it.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Romans 12:11]\n\nI serve with a warm heart. When I start to drag, I'll remember I'm serving God.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Galatians 6:2]\n\nI help carry someone else's load. When I see a coworker struggling, I'll offer a hand.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Isaiah 41:13]\n\nGod holds my hand, so I'm not afraid of what's left today.\n\n[PAUSE 4 SECONDS]\n\nTake one more slow breath in, and let it out.\n\n[PAUSE 3 SECONDS]\n\nHere comes your strong afternoon. Go and get it."
+ },
+ {
+  "id": "decl_bedtime_01",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Tomorrow Will Be a Good Day",
+  "premium": false,
+  "durationSeconds": 175,
+  "script": "The day is done. Whatever happened today, it doesn't get to follow you into tomorrow.\n\n[PAUSE 4 SECONDS]\n\nLet your body get heavy. Breathe in slowly, and let a long breath out.\n\n[BREATHE SLEEP 3]\n\nI'll say each declaration softly. Say it back in your heart, and let it settle.\n\n[PAUSE 3 SECONDS]\n\n[Rests on 1 John 1:9]\n\nFirst, take a moment and tell God anything you got wrong today.\n\n[PAUSE 8 SECONDS]\n\nI am forgiven. Today is finished, and I let it go.\n\n[PAUSE 6 SECONDS]\n\n[Rests on 1 Peter 5:7]\n\nI give God my worries about tomorrow. He's already there.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 4:8]\n\nI am safe. I will sleep deeply and wake up rested.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Lamentations 3:22-23]\n\nTomorrow will be a good day. New mercy is waiting for me in the morning.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Mark 11:24]\n\nWhat I've prayed for, I believe is on its way. I'll wake up ready to walk toward it.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 5:3]\n\nWhen I open my eyes, the first thing I'll do is thank God for the day.\n\n[PAUSE 8 SECONDS]\n\nLord, thank You for today. I trust You with tomorrow. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Tomorrow is a good day."
+ },
+ {
+  "id": "decl_bedtime_02",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Setting the Day Down",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "You made it to the end of another day. Let's set it down gently, and leave it there.\n\n[PAUSE 4 SECONDS]\n\nSink into your pillow. Breathe in through your nose, and let the air drift slowly out.\n\n[BREATHE SLEEP 3]\n\nWhisper each line back, or say it inside, and let it sink in.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Genesis 2:2]\n\nMy work for today is finished. Resting now is part of doing it well.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 4:4]\n\nLet today play back once, slowly. Notice what you're still holding.\n\n[PAUSE 8 SECONDS]\n\nI've searched my heart, and now I'll be still. I'm putting today down.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Matthew 6:34]\n\nTomorrow's list can wait. If a to-do pops into my head, I'll leave it for the morning.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 127:2]\n\nI don't have to earn my sleep. God gives rest to those He loves, including me.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 3:5]\n\nI'll lie down and sleep, and God will hold me. When I wake, I'll know He kept me.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 143:8]\n\nTomorrow, before I reach for my phone, I'll ask God to show me the way to walk.\n\n[PAUSE 8 SECONDS]\n\nFather, here's my whole day, good parts and messy ones. Keep me tonight. Amen.\n\n[PAUSE 5 SECONDS]\n\nSleep well now. Tomorrow is already on its way, and it's a good one."
+ },
+ {
+  "id": "decl_bedtime_03",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Forgiven and Free",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "Before you sleep, let's clear the air with God. Nothing you're carrying is too much for His mercy.\n\n[PAUSE 4 SECONDS]\n\nLet your shoulders drop and your hands go loose. Breathe in deep, and let it out slow.\n\n[BREATHE SLEEP 3]\n\nSay each one back softly, even if only in your heart. God hears that just as clearly.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Psalm 32:5]\n\nQuietly, tell God the one thing from today you wish you'd done differently.\n\n[PAUSE 8 SECONDS]\n\nI've told God the truth, and He's forgiven me. I don't have to hide anything tonight.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 103:12]\n\nGod has moved my mistakes far away from me, farther than I can see.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Romans 8:1]\n\nThere's no condemnation waiting for me. When guilt whispers again, I'll answer, that's already forgiven.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Isaiah 1:18]\n\nI'm washed clean. Tomorrow I start with a fresh, white page.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Luke 15:20]\n\nGod runs toward me, not away. When I mess up tomorrow, I'll turn back to Him right away.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 51:10]\n\nGod is making my heart clean. In the morning, I'll ask Him to help me do better.\n\n[PAUSE 8 SECONDS]\n\nGod, thank You for forgiving me so completely. Help me forgive myself too. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. You wake up clean tomorrow, and it's going to be a good day."
+ },
+ {
+  "id": "decl_bedtime_04",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Letting Go of Grudges",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "As the lights go down, let's make room in your heart. Some of what you're holding isn't yours to carry.\n\n[PAUSE 4 SECONDS]\n\nLet your jaw go loose. Breathe in through your nose, and out through your mouth.\n\n[BREATHE SLEEP 3]\n\nI'll go slowly. Say each line back quietly, or silently in your heart.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Ephesians 4:26]\n\nI won't take today's anger to bed with me. I'm setting it down before I sleep.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Colossians 3:13]\n\nBring to mind someone who hurt you. You don't have to feel warm toward them yet.\n\n[PAUSE 8 SECONDS]\n\nI choose to forgive, just as I've been forgiven. I release them into God's hands.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Romans 12:19]\n\nGetting even isn't my job. God sees everything, and He'll handle what's fair.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Matthew 18:21-22]\n\nIf the hurt comes back tomorrow, I'll forgive again, as many times as it takes.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 37:8]\n\nWhen the memory replays tonight, I'll breathe slowly and let it pass without arguing with it.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Luke 6:28]\n\nTomorrow morning, I'll pray for that person by name, as honestly as I can.\n\n[PAUSE 8 SECONDS]\n\nLord, You've forgiven me so much. Soften my heart toward the people who've hurt me. Amen.\n\n[PAUSE 5 SECONDS]\n\nRest easy now, without that weight. Tomorrow will be lighter, and it'll be good."
+ },
+ {
+  "id": "decl_bedtime_05",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Hand Over the Worry",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "Worries like to get loud at bedtime. Let's hand them to the One who stays awake all night.\n\n[PAUSE 4 SECONDS]\n\nLay your arms by your sides. Breathe in slowly, and let it fall out like a sigh.\n\n[BREATHE SLEEP 3]\n\nRepeat each line in your heart, like you're setting something heavy down.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Psalm 55:22]\n\nName the worry that's been sitting on your chest. Just name it to God.\n\n[PAUSE 8 SECONDS]\n\nI've given this burden to God. He'll hold me up while I sleep.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 121:4]\n\nGod doesn't sleep, so I can. He's keeping watch over everything I love.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Philippians 4:6]\n\nIf worry wakes me tonight, I'll turn it into a short prayer and close my eyes.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Matthew 6:27]\n\nWorrying won't add a single minute to my life. When I catch myself spinning, I'll stop and breathe.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Matthew 6:26]\n\nGod watches over the birds, and I matter even more to Him.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 56:3]\n\nWhen fear shows up tomorrow, I'll say, I trust You, God, and take the next small step.\n\n[PAUSE 8 SECONDS]\n\nGod, here's everything I've been gripping too tightly. You hold it tonight. I'm going to sleep. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Your worries are in good hands, and tomorrow's going to be a good day."
+ },
+ {
+  "id": "decl_bedtime_06",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Safe Through the Night",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "The day is over, and you're exactly where you need to be. Let's settle in.\n\n[PAUSE 4 SECONDS]\n\nFeel the bed holding your weight. Breathe in slowly, and soften as you breathe out.\n\n[BREATHE SLEEP 3]\n\nAs I say each declaration, echo it quietly inside, and let it become true in you.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Psalm 91:4]\n\nI'm covered tonight. God's faithfulness is my shield while I sleep.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Proverbs 3:24]\n\nI can lie down without fear. Sweet sleep is coming for me tonight.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 121:8]\n\nPicture your home around you, and the people you love, wherever they are tonight.\n\n[PAUSE 8 SECONDS]\n\nGod is keeping my going out and my coming in. Everyone I love is in His care tonight.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 91:5]\n\nIf a noise wakes me tonight, I'll remember who's watching, and I'll roll over and rest.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 16:9]\n\nMy body is safe to rest. When I notice tension, I'll breathe out and let it go.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 139:18]\n\nWhen I wake up, I'll still be with God. I'll start the day by saying good morning to Him.\n\n[PAUSE 8 SECONDS]\n\nLord, You are my safe place. Watch over this house and everyone I love tonight. Amen.\n\n[PAUSE 5 SECONDS]\n\nRest now, safe and sound. Tomorrow is going to be good to you."
+ },
+ {
+  "id": "decl_bedtime_07",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Tomorrow Is Already Good",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "Before you drift off, let's speak some good things over tomorrow. It's a day you haven't seen yet, and that's good news.\n\n[PAUSE 4 SECONDS]\n\nGet comfortable and close your eyes. Breathe in slowly, then breathe out a little longer than you breathed in.\n\n[BREATHE SLEEP 3]\n\nLet each declaration land softly. Repeat it in your heart like you're tucking it in for the night.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Joshua 3:5]\n\nTomorrow God is going to do good things. I'm getting ready tonight by resting well.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 90:14]\n\nIn the morning, God's kindness will meet me. I'll wake up glad.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Proverbs 4:18]\n\nMy path is getting brighter, like the dawn. Tomorrow will be brighter than today.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 23:6]\n\nThink of one good thing from today, even a small one, that you didn't expect.\n\n[PAUSE 8 SECONDS]\n\nGoodness followed me today, and it'll follow me tomorrow too.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Proverbs 31:25]\n\nI can smile at the days ahead. When I picture tomorrow, I'll picture it going well.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 92:2]\n\nTomorrow morning, I'll tell God thank You before my feet touch the floor.\n\n[PAUSE 8 SECONDS]\n\nFather, I trust You with every hour of tomorrow. Thank You for the good You've already planned. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight now. You're going to love tomorrow."
+ },
+ {
+  "id": "decl_bedtime_08",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Counting Today's Gifts",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "Let's end today by noticing what was good in it. There's always more than we think.\n\n[PAUSE 4 SECONDS]\n\nLet your eyes close. Breathe in gently, hold it for just a moment, and let it go.\n\n[BREATHE SLEEP 3]\n\nSay each one back in a hush, and mean it.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Psalm 103:2]\n\nBring three good moments from today to mind. Take your time, and let them come.\n\n[PAUSE 8 SECONDS]\n\nI won't forget what God did for me today. I noticed His kindness, and I'm grateful.\n\n[PAUSE 6 SECONDS]\n\n[Rests on James 1:17]\n\nEvery good thing in my day came from God's hand, even the quiet ones.\n\n[PAUSE 6 SECONDS]\n\n[Rests on 1 Thessalonians 5:18]\n\nI can give thanks even after a hard day. When it's hard, I'll start with one small thing.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 16:6]\n\nMy life is full of gifts I didn't earn, and I see them tonight.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 40:5]\n\nGod's kindness to me is more than I can count. Tomorrow I'll look for it on purpose.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 9:1]\n\nTomorrow, I'll tell someone about one good thing God did for me.\n\n[PAUSE 8 SECONDS]\n\nGod, thank You for the food, the people, the breath in my lungs, and this bed. Amen.\n\n[PAUSE 5 SECONDS]\n\nSleep well, with a full heart. Tomorrow has more good waiting for you."
+ },
+ {
+  "id": "decl_bedtime_09",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "The People I Love",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "As this day winds down, let's bring the people you love along with you into the quiet.\n\n[PAUSE 4 SECONDS]\n\nSettle your body. Breathe in slowly, and as you breathe out, let your face soften.\n\n[BREATHE SLEEP 3]\n\nI'll say each line gently. Echo it back in your heart.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Philippians 1:3]\n\nPicture the faces of the people closest to you. Let each one come into view.\n\n[PAUSE 8 SECONDS]\n\nI thank God for the people He's given me. I won't take them for granted.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Numbers 6:24]\n\nGod is watching over my family tonight. I place every one of them in His hands.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Isaiah 54:13]\n\nGod Himself is teaching the children I love, and He'll grow their peace.\n\n[PAUSE 6 SECONDS]\n\n[Rests on 1 Corinthians 13:4]\n\nWhen someone at home gets on my nerves tomorrow, I'll choose patience and kindness.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Deuteronomy 6:7]\n\nTomorrow, I'll talk about God's goodness at home, at the table or on the way.\n\n[PAUSE 6 SECONDS]\n\n[Rests on John 13:34]\n\nI will love them the way I've been loved. Tomorrow, I'll tell someone I love them, out loud.\n\n[PAUSE 8 SECONDS]\n\nLord, cover the people I love tonight. Keep them safe, and draw them close to You. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Tomorrow you'll get to love them well, and it's going to be a good day."
+ },
+ {
+  "id": "decl_bedtime_10",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "A Hard Day Redeemed",
+  "premium": true,
+  "durationSeconds": 195,
+  "script": "If today was hard, you don't have to pretend. Let's bring it to God, just as it is.\n\n[PAUSE 4 SECONDS]\n\nLet out a long sigh. Then breathe slowly, and let each breath carry some of the day away.\n\n[BREATHE SLEEP 3]\n\nRepeat each line inside. You don't have to feel it yet. Saying it is a start.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Psalm 62:8]\n\nTell God honestly what hurt today. He can take all of it.\n\n[PAUSE 8 SECONDS]\n\nI've poured out my heart, and God is still my safe place.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Romans 8:28]\n\nGod can work even today for my good. Nothing is wasted in His hands.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Micah 7:8]\n\nToday knocked me down, but I'm getting back up. When I wake up, I'll stand and try again.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 30:5]\n\nMy heaviness won't last. Joy is on its way to me with the morning.\n\n[PAUSE 6 SECONDS]\n\n[Rests on 2 Corinthians 4:8-9]\n\nI'm pressed, but not crushed. If tomorrow starts hard, I'll take one small step, then another.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Ecclesiastes 4:10]\n\nI don't have to get back up alone. Tomorrow, I'll reach out to someone I trust.\n\n[PAUSE 8 SECONDS]\n\nGod, today was heavy, and You saw it all. Turn it into something good. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Today is over, and tomorrow gets to be a better, good day."
+ },
+ {
+  "id": "decl_bedtime_11",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Peace in My Body",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "Your body has carried you all day. Let's thank it, and let it finally rest.\n\n[PAUSE 4 SECONDS]\n\nLet everything go loose, from your head down. Breathe in slowly, and out even slower.\n\n[BREATHE SLEEP 3]\n\nLet each line echo softly inside you, wherever you feel tense.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Psalm 139:13]\n\nGod made this body with care. Tonight, I'll treat it kindly and let it rest.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Matthew 11:29]\n\nJesus is gentle with me, so I can be gentle with myself.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 23:2]\n\nNotice where your body is still holding on. Your shoulders, your hands, your stomach.\n\n[PAUSE 8 SECONDS]\n\nGod is leading me beside still waters. I let my whole body go soft.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 131:2]\n\nMy soul is quiet, like a child resting with its mother. I'm calm all the way through.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 116:7]\n\nMy soul can return to rest. If I wake up tense, I'll take three slow breaths and settle back.\n\n[PAUSE 6 SECONDS]\n\n[Rests on 1 Corinthians 6:19-20]\n\nMy body belongs to God. Tomorrow, I'll drink water early and take a short walk to care for it.\n\n[PAUSE 8 SECONDS]\n\nLord, thank You for this body and all it did today. Let it rest deeply under Your care. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. You'll wake up refreshed, and tomorrow is going to be a good day."
+ },
+ {
+  "id": "decl_bedtime_12",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "What I've Prayed For",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "There are things you've been praying about for a long time. Tonight, let's hold them up with hope, not worry.\n\n[PAUSE 4 SECONDS]\n\nBreathe in slowly, all the way down. And let it out, nice and easy.\n\n[BREATHE SLEEP 3]\n\nSay each line back in your heart, like a seed you're planting.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Psalm 38:9]\n\nBring to mind the prayer you've been carrying the longest.\n\n[PAUSE 8 SECONDS]\n\nGod knows exactly what I've been asking for. Not one of my prayers is hidden from Him.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 66:19]\n\nGod has heard me. I'm not talking into empty air.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Habakkuk 2:3]\n\nIf the answer feels slow, I'll keep waiting with hope. God's timing is never late.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Luke 18:1]\n\nI won't give up on praying. Tomorrow, I'll bring it to God again with fresh faith.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Ephesians 3:20]\n\nGod can do far more than I'm asking. I trust Him to answer in the best way.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Mark 4:26-27]\n\nGod is working on this even while I sleep. When I wake, I'll look for one small sign of His hand.\n\n[PAUSE 8 SECONDS]\n\nFather, You know what my heart wants. I trust Your answer and Your timing. Amen.\n\n[PAUSE 5 SECONDS]\n\nSleep now. God's working on it, and tomorrow is a good day to keep hoping."
+ },
+ {
+  "id": "decl_bedtime_13",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Waking Up With Purpose",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "Tonight's rest is getting you ready for something. Let's go to sleep remembering that tomorrow has a purpose.\n\n[PAUSE 4 SECONDS]\n\nLet your arms and legs grow heavy. Breathe in through your nose, and out through soft lips.\n\n[BREATHE SLEEP 3]\n\nSay each declaration back quietly, like a promise for the morning.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Ephesians 2:10]\n\nGod made me on purpose for good work. Tomorrow's good work is already prepared for me.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Isaiah 6:8]\n\nWhen God shows me someone to help tomorrow, I'll say yes.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Isaiah 50:4]\n\nThink about tomorrow for a moment. Who will you see? Where will you be?\n\n[PAUSE 8 SECONDS]\n\nGod will wake me up tomorrow, ready to listen. I'll have the right words for someone who's tired.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Proverbs 16:9]\n\nI've made my plans, and God will guide my steps. If plans change, I'll trust Him with the detour.\n\n[PAUSE 6 SECONDS]\n\n[Rests on 1 Corinthians 10:31]\n\nWhatever I do tomorrow, even the ordinary things, I'll do it for God's glory.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Mark 1:35]\n\nTomorrow morning, I'll take five quiet minutes with God before the day gets busy.\n\n[PAUSE 8 SECONDS]\n\nLord, use me tomorrow. Show me where to go and who to love. I'm Yours. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Rest well, because tomorrow is a good day with your name on it."
+ },
+ {
+  "id": "decl_bedtime_14",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "A Good Habit Begins",
+  "premium": true,
+  "durationSeconds": 195,
+  "script": "Big changes start small, and they usually start in the morning. Tonight, let's prepare the ground.\n\n[PAUSE 4 SECONDS]\n\nShift into your most comfortable position. Now breathe in slowly, and let it go.\n\n[BREATHE SLEEP 3]\n\nRepeat each line in your heart. These are plans you're agreeing to.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Zechariah 4:10]\n\nSmall beginnings matter to God. The little thing I start tomorrow is not too small.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Daniel 6:10]\n\nChoose one small, good habit you want to begin tomorrow. Picture yourself doing it.\n\n[PAUSE 8 SECONDS]\n\nI'm building a good habit, one day at a time. Tomorrow, I'll do it, even for just five minutes.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Luke 16:10]\n\nI'm faithful in little things. When I'm tempted to skip it, I'll do the smallest version instead.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Galatians 5:22-23]\n\nGod is growing self-control in me. If I slip, I'll start again the very next hour.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Hebrews 12:11]\n\nIt may feel hard at first, but good fruit is coming. I'll keep going past the first few days.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Proverbs 13:4]\n\nI'm becoming diligent. In the morning, I'll start right away, before I can talk myself out of it.\n\n[PAUSE 8 SECONDS]\n\nGod, I want to grow. Give me strength to begin and patience to keep going. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Tomorrow's a good day to begin."
+ },
+ {
+  "id": "decl_bedtime_15",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Quiet Mind, Quiet Night",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "If your thoughts are racing tonight, that's okay. We'll slow them down together, one line at a time.\n\n[PAUSE 4 SECONDS]\n\nBreathe in slowly, and as you breathe out, let your thoughts slow down too.\n\n[BREATHE SLEEP 3]\n\nDon't worry about the exact words. Just echo each one softly inside.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Mark 4:39]\n\nJesus calmed a storm with a word. When my mind races, I'll ask Him to calm it too.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Isaiah 26:3]\n\nMy mind is resting on God, and He's keeping me in perfect peace.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 94:19]\n\nLet your thoughts come and go. You don't have to chase any of them.\n\n[PAUSE 8 SECONDS]\n\nWhen my thoughts pile up, God's comfort is bigger than all of them.\n\n[PAUSE 6 SECONDS]\n\n[Rests on 2 Corinthians 10:5]\n\nIf an anxious thought loops back, I'll name it, hand it to God, and come back to my breath.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Philippians 4:8]\n\nI'll fill my mind with what's true and lovely. When I can't sleep, I'll think of three good things.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Luke 10:41-42]\n\nI don't have to fix everything tonight. Being near God is the one thing I need.\n\n[PAUSE 8 SECONDS]\n\nLord, quiet my mind like You quieted the sea. Tomorrow's problems are Yours tonight. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Let your mind rest. Tomorrow will be a clear, good day."
+ },
+ {
+  "id": "decl_bedtime_16",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Held in Grief",
+  "premium": true,
+  "durationSeconds": 195,
+  "script": "If you're missing someone, bring that ache with you tonight. You don't need to be strong.\n\n[PAUSE 4 SECONDS]\n\nLet your breath be slow and gentle, as soft as you need.\n\n[BREATHE SLEEP 3]\n\nRepeat each line in your heart if you can. If you can't, just listen. That's enough.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Psalm 34:18]\n\nGod is close tonight. He stays near to broken hearts like mine.\n\n[PAUSE 6 SECONDS]\n\n[Rests on John 11:35]\n\nJesus wept too. When my tears come, I'll let them come without apology.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 56:8]\n\nThink of the one you're missing. Remember their face, and let whatever you feel be there.\n\n[PAUSE 8 SECONDS]\n\nGod sees every tear I cry. Not one of them is lost or forgotten.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Matthew 5:4]\n\nI will be comforted. If the grief wakes me tonight, I'll let God hold me through it.\n\n[PAUSE 6 SECONDS]\n\n[Rests on 1 Thessalonians 4:13]\n\nI grieve, and I still have hope. This sorrow isn't the end of the story.\n\n[PAUSE 6 SECONDS]\n\n[Rests on 2 Corinthians 1:3-4]\n\nGod comforts me, and I'm not alone in this. Tomorrow, I'll let someone I trust know I'm hurting.\n\n[PAUSE 8 SECONDS]\n\nGod of all comfort, sit with me in this ache. Thank You for the love behind it. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Tomorrow will hold some gentleness for you, and it can still be a good day."
+ },
+ {
+  "id": "decl_bedtime_17",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Never Truly Alone",
+  "premium": true,
+  "durationSeconds": 195,
+  "script": "If the house feels too quiet tonight, or your heart does, you're not as alone as it feels.\n\n[PAUSE 4 SECONDS]\n\nPlace a hand on your chest if you'd like. Breathe in slowly, and feel it rise and fall.\n\n[BREATHE SLEEP 3]\n\nSay each declaration back softly. Let it be a conversation, not a performance.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Hebrews 13:5]\n\nGod will never leave me. He's here in this room right now.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Isaiah 49:15]\n\nEven if others forget me, God never will. I'm always on His mind.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 139:9-10]\n\nNotice the quiet around you. Now imagine God right there in it, closer than the quiet.\n\n[PAUSE 8 SECONDS]\n\nWherever I am, God's hand is holding me. Even here, even now.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 68:6]\n\nGod sets lonely people in families. When I'm invited somewhere this week, I'll say yes.\n\n[PAUSE 6 SECONDS]\n\n[Rests on John 15:15]\n\nJesus calls me His friend. When loneliness hits tomorrow, I'll talk to Him like a friend.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Ecclesiastes 4:9-10]\n\nI'm made for connection. Tomorrow, I'll send one message to someone I haven't talked to in a while.\n\n[PAUSE 8 SECONDS]\n\nJesus, thank You for being here with me. Bring me good friends, and help me be one. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight, friend. You're not alone, and tomorrow is going to be a good day."
+ },
+ {
+  "id": "decl_bedtime_18",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Under His Wings",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "The night can feel big. But you're safe inside something bigger, and that's where we'll rest.\n\n[PAUSE 4 SECONDS]\n\nPull the covers up close. Feel your chest fill slowly, then empty all the way.\n\n[BREATHE SLEEP 3]\n\nEcho each line quietly to the part of you that still feels afraid.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Psalm 17:8]\n\nI'm hidden in the shadow of God's wings. I'm the apple of His eye.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 27:1]\n\nGod is my light, so I won't be afraid of the dark.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 34:7]\n\nGod's angel camps around me tonight. When I hear a sound in the dark, I'll remember I'm guarded.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 3:3]\n\nNotice any fear you're carrying into bed, and hold it up to God.\n\n[PAUSE 8 SECONDS]\n\nGod is a shield around me. He lifts my head when fear pulls it down.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 139:12]\n\nEven the darkness isn't dark to God. If I wake up afraid, I'll whisper His name and breathe slowly.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Deuteronomy 33:27]\n\nGod's everlasting arms are underneath me. As I fall asleep, I'll let them hold all my weight.\n\n[PAUSE 8 SECONDS]\n\nFather, You've never once lost sight of me. Guard my sleep, and guard my dreams. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. You're safe, you're held, and tomorrow will be a good day."
+ },
+ {
+  "id": "decl_bedtime_19",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Rest for the Weary",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "You're tired, and that's okay. Tonight isn't for fixing anything. It's for being restored.\n\n[PAUSE 4 SECONDS]\n\nLet your whole body sink. Breathe in deeply, and breathe out the whole week.\n\n[BREATHE SLEEP 3]\n\nRepeat each one in a whisper, or just in your heart.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Matthew 11:30]\n\nThe load Jesus gives me is light. I'm putting down everything I wasn't meant to carry.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Isaiah 40:29]\n\nWhen I'm weak, God gives me power. He'll give my strength back while I rest.\n\n[PAUSE 6 SECONDS]\n\n[Rests on 1 Kings 19:5]\n\nFeel how tired you really are. Don't fight it. Just let yourself be tired.\n\n[PAUSE 8 SECONDS]\n\nI'm allowed to be this tired. God takes care of me when I'm worn out.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Exodus 33:14]\n\nGod's presence goes with me. When I feel rushed tomorrow, I'll slow down and remember that.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Isaiah 40:31]\n\nMy strength will be renewed. If I wake up tired, I'll go gently and take the day slower.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Mark 6:31]\n\nGod built rest into my life on purpose. Tomorrow, I'll take one real break in the middle of my day.\n\n[PAUSE 8 SECONDS]\n\nLord, I'm worn out, and You know it. Fill me back up while I sleep. Amen.\n\n[PAUSE 5 SECONDS]\n\nRest deeply now. Tomorrow will meet you with fresh strength, and it'll be good."
+ },
+ {
+  "id": "decl_bedtime_20",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Free From Shame",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "Some nights, the hardest person to forgive is yourself. Tonight, God gets the last word.\n\n[PAUSE 4 SECONDS]\n\nSoften your forehead and your eyes. Breathe in slowly, and let it out with a quiet sigh.\n\n[BREATHE SLEEP 3]\n\nRepeat each line softly inside, even if it feels too good to be true.\n\n[PAUSE 3 SECONDS]\n\n[Rests on 1 John 3:20]\n\nGod is greater than my guilty heart. He knows everything, and He still loves me.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 130:3-4]\n\nGod doesn't keep a list of my wrongs. There's forgiveness with Him, and it's for me.\n\n[PAUSE 6 SECONDS]\n\n[Rests on John 8:11]\n\nIf something's making you feel ashamed, bring it into the light now, just you and God.\n\n[PAUSE 8 SECONDS]\n\nJesus doesn't condemn me. He tells me to go and start fresh.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Isaiah 43:25]\n\nGod has chosen not to remember my sins. When I start replaying them, I'll choose to let them go too.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Philippians 3:13-14]\n\nI'm leaving yesterday behind. Tomorrow, I'll lean toward what's ahead.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 86:5]\n\nGod is always ready to forgive. If I stumble tomorrow, I'll own it quickly and keep walking.\n\n[PAUSE 8 SECONDS]\n\nFather, help me see myself the way You see me. Forgiven, loved, and Yours. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Your worst moment isn't your name, and tomorrow is a good day to live free."
+ },
+ {
+  "id": "decl_bedtime_21",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "When Sleep Won't Come",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "If sleep feels far away tonight, don't chase it. Let's rest here, and let sleep find you.\n\n[PAUSE 4 SECONDS]\n\nBreathe in slowly, and hold it for a gentle moment. Then let it out, long and quiet.\n\n[BREATHE SLEEP 3]\n\nSay each line in your heart, slowly. There's no rush at all.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Psalm 63:6]\n\nEven awake, my bed is a good place to be with God.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 46:10]\n\nI can be still. God is God, and I don't have to be.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 62:5]\n\nNotice the stillness underneath your thoughts. Rest in it for a moment.\n\n[PAUSE 8 SECONDS]\n\nMy soul waits quietly for God. Rest is coming, and I don't have to force it.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 42:8]\n\nGod's song is with me tonight. If I'm still awake later, I'll sing a worship song in my mind.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 68:19]\n\nGod carries my burdens daily. If a worry won't leave, I'll write it down and let Him hold it.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Ecclesiastes 3:1]\n\nThere's a time for everything, even sleep. Tomorrow, I'll keep a steady bedtime so my body learns the rhythm.\n\n[PAUSE 8 SECONDS]\n\nLord, asleep or awake, I'm resting in You. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Rest is rest, even before sleep arrives. Tomorrow will still be a good day."
+ },
+ {
+  "id": "decl_bedtime_22",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Hope Rising",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "Maybe you're in a long season of waiting. Tonight, let's put hope back in the center.\n\n[PAUSE 4 SECONDS]\n\nLie still, and let your breath slow down on its own, in and out, like a gentle tide.\n\n[BREATHE SLEEP 3]\n\nRepeat each line softly. Hope gets stronger every time you say it.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Romans 15:13]\n\nGod is filling me with hope, joy, and peace tonight.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Lamentations 3:24]\n\nGod is enough for me, so I won't stop hoping. If doubts come, I'll remember what He's already done.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 27:13]\n\nPicture the good you're hoping to see. Hold it gently, like something precious.\n\n[PAUSE 8 SECONDS]\n\nI'm going to see God's goodness in my own life, here and now.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Jeremiah 29:11]\n\nGod's thoughts toward me are peace, not harm. My future is in good hands.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Romans 12:12]\n\nI'll be patient in this season. When discouragement creeps in, I'll turn it into a prayer.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Proverbs 23:18]\n\nMy hope won't be cut off. Tomorrow, I'll write down one thing I'm hoping for and give it to God.\n\n[PAUSE 8 SECONDS]\n\nGod, I'm still hoping. Keep my heart soft while I wait. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Hope is rising in you, and tomorrow is a good day to keep believing."
+ },
+ {
+  "id": "decl_bedtime_23",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Covering My Home",
+  "premium": true,
+  "durationSeconds": 195,
+  "script": "As your home gets quiet, let's cover everyone under your roof, and everyone in your heart.\n\n[PAUSE 4 SECONDS]\n\nClose your eyes. Breathe in slowly, then out, soft and steady, like blowing out a candle.\n\n[BREATHE SLEEP 3]\n\nWhisper each line back, like a prayer over the people you love.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Joshua 24:15]\n\nMy home is a home that follows God, and that starts with me.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 127:1]\n\nGod is watching over my home tonight. I don't have to stand guard alone.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Isaiah 40:11]\n\nThink of the youngest person you love. Picture them sleeping peacefully tonight.\n\n[PAUSE 8 SECONDS]\n\nGod gathers the little ones close. The children I love are carried in His arms.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 133:1]\n\nPeace is growing in my home. When tension rises tomorrow, I'll lower my voice and look for unity.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Proverbs 17:17]\n\nI'll be someone my family can count on. Tomorrow, I'll check in on someone I love who's struggling.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Ephesians 4:29]\n\nMy words will build my family up. Tomorrow, I'll start with a kind word for each of them.\n\n[PAUSE 8 SECONDS]\n\nLord, watch over my home. Bring peace to every room and every heart in it. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Your home is covered, and tomorrow will be a good day for all of you."
+ },
+ {
+  "id": "decl_bedtime_24",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "A Fresh Start Tomorrow",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "Some days don't go as planned. If today was one, let God have the final say.\n\n[PAUSE 4 SECONDS]\n\nLet your hands rest open. Breathe in slowly, and sink into the bed as you breathe out.\n\n[BREATHE SLEEP 3]\n\nSay each line in your heart, louder than the replay of today.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Genesis 50:20]\n\nGod can still turn what went wrong today into good for me.\n\n[PAUSE 6 SECONDS]\n\n[Rests on 1 Peter 5:10]\n\nThis hard stretch won't last. God is making me steady and strong.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Proverbs 24:16]\n\nThink of the moment that went wrong. Look at it once, without beating yourself up.\n\n[PAUSE 8 SECONDS]\n\nThat moment was real, but it isn't the whole story. I can learn from it and rise again.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Isaiah 43:18-19]\n\nGod is doing something new. When I wake, I'll treat tomorrow as a fresh start, not a rerun.\n\n[PAUSE 6 SECONDS]\n\n[Rests on James 1:5]\n\nI'll ask God for wisdom. If I need to make something right tomorrow, I'll do it early.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 46:5]\n\nGod will help me when morning comes. I'll start tomorrow by asking Him to lead the way.\n\n[PAUSE 8 SECONDS]\n\nGod, today didn't go how I hoped, but You're still good and still here. Amen.\n\n[PAUSE 5 SECONDS]\n\nTime to sleep. Today's mistakes stay here, and tomorrow is a good, fresh day."
+ },
+ {
+  "id": "decl_bedtime_25",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Thankful Before Sleep",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "There's no better way to fall asleep than with thanks on your lips.\n\n[PAUSE 4 SECONDS]\n\nSettle in. Breathe in slowly through your nose, and let a long, quiet breath go.\n\n[BREATHE SLEEP 3]\n\nEcho each line in your heart, and let a little smile come if it wants to.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Psalm 107:1]\n\nGod has been good to me today. His kindness carried me all the way to this bed.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 31:19]\n\nGod has stored up goodness for me. I saw some of it today, and there's more coming.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 63:7]\n\nThink of a moment today when you were helped, by God or by someone He sent.\n\n[PAUSE 8 SECONDS]\n\nGod has been my help. I rest happily in the shadow of His wings.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Philippians 4:11]\n\nContentment is growing in me. When I start comparing tomorrow, I'll count what I have instead.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Colossians 3:15]\n\nGod's peace is ruling my heart. Tomorrow, I'll thank one person who made my life easier.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 145:2]\n\nEvery day I'll praise God. When I wake up, I'll name three things I'm thankful for.\n\n[PAUSE 8 SECONDS]\n\nThank You, God, for today. For every gift I noticed, and every one I missed. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Wake up grateful, because tomorrow is another good day."
+ },
+ {
+  "id": "decl_bedtime_26",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Ready for Tomorrow's Challenge",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "Maybe something big is waiting for you tomorrow. Let's get you ready with rest and trust.\n\n[PAUSE 4 SECONDS]\n\nLet your belly rise as you breathe in, slowly. Then let it fall, and let go a little more.\n\n[BREATHE SLEEP 3]\n\nRepeat each line softly inside. Let it calm the part of you that's bracing for tomorrow.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Deuteronomy 31:8]\n\nGod goes ahead of me into tomorrow, and He'll stay right beside me.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Joshua 1:9]\n\nPicture yourself walking into tomorrow's hardest moment. Now picture God walking in with you.\n\n[PAUSE 8 SECONDS]\n\nI'm strong and courageous. Wherever I go tomorrow, God goes too.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Exodus 14:14]\n\nGod will fight for me. I can be still tonight.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Proverbs 3:25-26]\n\nI won't panic at sudden fear. If my heart races tomorrow, I'll breathe slowly and remember God is my confidence.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Isaiah 41:13]\n\nGod is holding my right hand. When I walk in tomorrow, I'll stand tall and do my best.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 32:8]\n\nGod will teach me the way to go. Before I start tomorrow, I'll ask Him for wisdom and peace.\n\n[PAUSE 8 SECONDS]\n\nLord, I'm handing You tomorrow. Go before me, and give me peace tonight. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. You're more ready than you feel, and tomorrow is going to go well."
+ },
+ {
+  "id": "decl_bedtime_27",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Loved Just as I Am",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "Here's something worth falling asleep to. You are deeply loved, right now, just as you are.\n\n[PAUSE 4 SECONDS]\n\nLet your face relax, and then your hands. Breathe in slowly, and let it all the way out.\n\n[BREATHE SLEEP 3]\n\nI'll say each line slowly. Let it echo back in your heart until it starts to feel like yours.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Jeremiah 31:3]\n\nGod's love for me is everlasting. It didn't change today, and it won't change tomorrow.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Zephaniah 3:17]\n\nI'm God's delight. If I feel unwanted, I'll remember He sings over me.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Isaiah 43:1]\n\nHear your own name in your mind, the way someone who loves you would say it.\n\n[PAUSE 8 SECONDS]\n\nGod knows me by name, and I belong to Him.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Romans 8:38-39]\n\nNothing can separate me from God's love. Not my past, not my fears, not tomorrow.\n\n[PAUSE 6 SECONDS]\n\n[Rests on 1 John 3:1]\n\nI'm God's child. When I feel small tomorrow, I'll remember whose I am.\n\n[PAUSE 6 SECONDS]\n\n[Rests on 1 John 4:19]\n\nI'm loved, so I can love. Tomorrow, I'll show that love to someone who needs it.\n\n[PAUSE 8 SECONDS]\n\nFather, thank You for loving me on good days and hard ones. Help me rest in that. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight, beloved. Tomorrow's a good day to be loved and to love."
+ },
+ {
+  "id": "decl_bedtime_28",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Grieving What Changed",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "Not every loss has a funeral. Maybe something changed or ended. You can bring that to God too.\n\n[PAUSE 4 SECONDS]\n\nBreathe in slowly, and let your breath out without any hurry at all.\n\n[BREATHE SLEEP 3]\n\nSay each line back if you can. It's okay if your voice is quiet.\n\n[PAUSE 3 SECONDS]\n\n[Rests on Ecclesiastes 3:4]\n\nThere's a time to mourn, and I'm in it. God isn't rushing me.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 23:4]\n\nI'm walking through a valley, but not alone. When it feels dark, I'll remember God is here.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Isaiah 43:2]\n\nQuietly name what you've lost. Be honest with God about how much it hurts.\n\n[PAUSE 8 SECONDS]\n\nI'm passing through deep water, and it won't sweep me away. God is with me in it.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 30:11]\n\nGod can turn mourning into dancing. I trust He'll bring joy back, in His time.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Romans 12:15]\n\nI'll let others weep with me. Tomorrow, I'll tell one safe person what I'm going through.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Isaiah 61:3]\n\nGod is lifting my heaviness. When sadness rises tomorrow, I'll let it come, then step outside for fresh air.\n\n[PAUSE 8 SECONDS]\n\nGod, You know what I've lost. Hold my heart, and grow something new in it. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Go easy on yourself tonight. There's still good waiting in tomorrow."
+ },
+ {
+  "id": "decl_bedtime_29",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "Still Waters Tonight",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "Let everything get still now. The day is fading, and there's nothing left to do.\n\n[PAUSE 4 SECONDS]\n\nLie back and let your breath find a slow rhythm, like small waves on a quiet lake.\n\n[BREATHE SLEEP 3]\n\nSay each line back to me inside, softly, like water that's barely moving.\n\n[PAUSE 3 SECONDS]\n\n[Rests on John 14:27]\n\nJesus gives me His peace. My heart doesn't have to be troubled tonight.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 23:3]\n\nGod is restoring my soul right now, quietly, while I rest.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Isaiah 30:15]\n\nFeel the quiet in the room. Let it soak into you, like rain into soil.\n\n[PAUSE 8 SECONDS]\n\nMy strength is in quietness and trust. I don't have to strive tonight.\n\n[PAUSE 6 SECONDS]\n\n[Rests on 2 Thessalonians 3:16]\n\nGod gives me peace in every way. If I wake in the night, I'll breathe slowly and settle back into His peace.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 62:1]\n\nGod is where my soul finds its rest. When I feel rushed tomorrow, I'll pause and take three slow breaths.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Isaiah 55:12]\n\nTomorrow, I'll step out joyfully, with peace leading the way. I'll start my morning slowly, with no hurry.\n\n[PAUSE 8 SECONDS]\n\nLord of peace, settle every corner of my heart tonight. I'm resting in You. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Peace tonight, and a good, calm day tomorrow."
+ },
+ {
+  "id": "decl_bedtime_30",
+  "slot": "bedtime",
+  "mode": "FAITH",
+  "title": "A Brand New Morning",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "In a few hours, a brand new morning begins. Let's go to sleep expecting good things from it.\n\n[PAUSE 4 SECONDS]\n\nStretch out a little, then settle. Breathe in slowly, and let a long, easy breath out.\n\n[BREATHE SLEEP 3]\n\nRepeat each line in your heart, like you're looking forward to morning.\n\n[PAUSE 3 SECONDS]\n\n[Rests on 2 Corinthians 5:17]\n\nI'm a new creation, and tomorrow is a new day. I don't have to repeat today.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 57:8]\n\nI'll wake up the dawn with praise. My first words tomorrow will be good ones.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 16:11]\n\nImagine waking up tomorrow feeling rested and glad. Let that picture settle in.\n\n[PAUSE 8 SECONDS]\n\nGod will show me which way to go tomorrow, and being near Him fills me with joy.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Colossians 3:12]\n\nWhen I get dressed tomorrow, I'll put on kindness and compassion too.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Galatians 6:10]\n\nTomorrow, I'll look for a chance to do good for someone, and I'll take it.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 113:3]\n\nFrom sunrise to sunset tomorrow, I'll find reasons to praise God.\n\n[PAUSE 8 SECONDS]\n\nGod, thank You for a new day. Wake me up ready, and walk with me through every hour. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Tomorrow is a good day coming your way. Get some rest, so you can enjoy it."
+ },
+ {
+  "id": "wdecl_morning_01",
+  "slot": "morning",
+  "mode": "WELLNESS",
+  "title": "Ready for Today",
+  "premium": false,
+  "durationSeconds": 120,
+  "script": "Good morning. Before your day starts asking things of you, let's decide how you'll meet it.\n\n[PAUSE 2 SECONDS]\n\nSit up tall, or stay right where you are. Take a slow breath in, and let it all out.\n\n[BREATHE CALM 2]\n\nI'll say a declaration, and you say it right back, out loud if you can.\n\n[PAUSE 2 SECONDS]\n\nToday is going to be a good day. I've prepared for days like this, and I'm ready.\n\n[PAUSE 5 SECONDS]\n\nI've done hard things before, and I can do them again today.\n\n[PAUSE 5 SECONDS]\n\nWhen something unexpected happens, I'll pause, take a breath, and choose my next step.\n\n[PAUSE 5 SECONDS]\n\nI'm focused. I'll start with my most important task before I check messages.\n\n[PAUSE 5 SECONDS]\n\nMy effort matters. Even small progress today counts as progress.\n\n[PAUSE 5 SECONDS]\n\nI'll be kind to myself today. If I make a mistake, I'll fix it and move on.\n\n[PAUSE 5 SECONDS]\n\nTake one more full breath, and let it go.\n\n[PAUSE 3 SECONDS]\n\nNow go. Today is yours, and you're ready for it."
+ },
+ {
+  "id": "wdecl_morning_02",
+  "slot": "morning",
+  "mode": "WELLNESS",
+  "title": "Showing Up Strong",
+  "premium": true,
+  "durationSeconds": 120,
+  "script": "Morning. You're awake, you're here, and that's already the first win of the day.\n\n[PAUSE 2 SECONDS]\n\nLet's start with your breath. In slowly through your nose, and out through your mouth.\n\n[BREATHE CALM 2]\n\nRepeat each line after me, with as much conviction as you can find this early.\n\n[PAUSE 2 SECONDS]\n\nI show up for my life. I got up today, and I'll keep showing up.\n\n[PAUSE 5 SECONDS]\n\nI'm capable. I've learned new things before, and I'll figure out whatever today brings.\n\n[PAUSE 5 SECONDS]\n\nWhen I feel like quitting, I'll remember why I started and give it ten more minutes.\n\n[PAUSE 5 SECONDS]\n\nI take care of my body. I'll drink a full glass of water before my coffee.\n\n[PAUSE 5 SECONDS]\n\nMy values guide my choices. When I'm unsure, I'll ask what the person I want to be would do.\n\n[PAUSE 5 SECONDS]\n\nI'll finish today proud of how I showed up, whatever the results.\n\n[PAUSE 5 SECONDS]\n\nBreathe in deep once more, and breathe out.\n\n[PAUSE 3 SECONDS]\n\nThat's it. Have a strong, good day."
+ },
+ {
+  "id": "wdecl_morning_03",
+  "slot": "morning",
+  "mode": "WELLNESS",
+  "title": "A Calm, Clear Start",
+  "premium": true,
+  "durationSeconds": 125,
+  "script": "A brand new day is here. Let's start it calm and clear, before the rush begins.\n\n[PAUSE 2 SECONDS]\n\nRelax your shoulders. Breathe in for a slow count, and let it out even slower.\n\n[BREATHE CALM 2]\n\nSay each declaration back to me. Say it like you mean it, even if you're still waking up.\n\n[PAUSE 2 SECONDS]\n\nI am calm and clear-headed today. I don't have to rush to be productive.\n\n[PAUSE 5 SECONDS]\n\nI meet stress with steadiness. When pressure rises, I'll slow my breathing first.\n\n[PAUSE 5 SECONDS]\n\nI've stayed calm in hard moments before, and I'll do it again today.\n\n[PAUSE 5 SECONDS]\n\nI do one thing at a time. When I notice I'm multitasking, I'll come back to the task in front of me.\n\n[PAUSE 5 SECONDS]\n\nMy thoughts are organized. I'll write down my top three priorities before I start.\n\n[PAUSE 5 SECONDS]\n\nI protect my peace. If a conversation turns heated, I'll lower my voice and listen.\n\n[PAUSE 5 SECONDS]\n\nNow one more slow breath, all the way in, and all the way out.\n\n[PAUSE 3 SECONDS]\n\nYou're set. Go meet your day with a clear head."
+ },
+ {
+  "id": "wdecl_morning_04",
+  "slot": "morning",
+  "mode": "WELLNESS",
+  "title": "Brave Enough Today",
+  "premium": true,
+  "durationSeconds": 120,
+  "script": "Rise and shine. Something today might ask you to be brave, so let's get you ready for it.\n\n[PAUSE 2 SECONDS]\n\nPlant your feet, if you're sitting up. Breathe in deep, and let it out strong.\n\n[BREATHE CALM 2]\n\nI'll say it first. Then you say it back, nice and clear.\n\n[PAUSE 2 SECONDS]\n\nI'm braver than I feel. I've faced fear before and come out the other side.\n\n[PAUSE 5 SECONDS]\n\nWhen I feel nervous, I'll take one slow breath and do the brave thing anyway.\n\n[PAUSE 5 SECONDS]\n\nI speak up for what matters. If I have an idea today, I'll share it out loud.\n\n[PAUSE 5 SECONDS]\n\nMy voice deserves to be heard, and I'll use it with kindness.\n\n[PAUSE 5 SECONDS]\n\nDiscomfort means I'm growing. I won't run from it today.\n\n[PAUSE 5 SECONDS]\n\nTonight, I'll look back on one moment where I was brave, and I'll be proud of it.\n\n[PAUSE 5 SECONDS]\n\nLet's share one last breath together. Fill up, and let go.\n\n[PAUSE 3 SECONDS]\n\nGo on. Be brave today. It's going to be a good one."
+ },
+ {
+  "id": "wdecl_morning_05",
+  "slot": "morning",
+  "mode": "WELLNESS",
+  "title": "Small Steps, Big Day",
+  "premium": true,
+  "durationSeconds": 115,
+  "script": "Here's the thing about today. It doesn't need to be perfect. It just needs your next small step.\n\n[PAUSE 2 SECONDS]\n\nLet's breathe before anything else. In through your nose, and a long, easy breath out.\n\n[BREATHE CALM 2]\n\nEcho each declaration back to me, out loud if you're able.\n\n[PAUSE 2 SECONDS]\n\nSmall steps add up. Every one I take today moves me forward.\n\n[PAUSE 5 SECONDS]\n\nI'll start before I feel ready. If a task feels big, I'll do the first five minutes.\n\n[PAUSE 5 SECONDS]\n\nI'm patient with my progress. Look how far I've already come.\n\n[PAUSE 5 SECONDS]\n\nI trust myself to follow through. I did it yesterday, and I'll do it today.\n\n[PAUSE 5 SECONDS]\n\nWhen I get distracted, I'll notice it and gently come back.\n\n[PAUSE 5 SECONDS]\n\nBy tonight, I'll have done enough. My best effort always counts.\n\n[PAUSE 5 SECONDS]\n\nOne more breath for the road. In, and slowly out.\n\n[PAUSE 3 SECONDS]\n\nOff you go. Step by step, it's a good day."
+ },
+ {
+  "id": "wdecl_morning_06",
+  "slot": "morning",
+  "mode": "WELLNESS",
+  "title": "Kind and Steady",
+  "premium": true,
+  "durationSeconds": 120,
+  "script": "Welcome to a fresh morning. Today, you get to choose how you treat people, starting with yourself.\n\n[PAUSE 2 SECONDS]\n\nSoften your face and let your jaw relax. Breathe in slowly, and breathe out.\n\n[BREATHE CALM 2]\n\nSay each one back to me, warm and steady.\n\n[PAUSE 2 SECONDS]\n\nI'm a kind person, and I'll show it in small ways today.\n\n[PAUSE 5 SECONDS]\n\nWhen someone is short with me, I'll assume they're having a hard day and stay calm.\n\n[PAUSE 5 SECONDS]\n\nI talk to myself the way I'd talk to a good friend.\n\n[PAUSE 5 SECONDS]\n\nWhen I notice someone quietly doing good work today, I'll tell them.\n\n[PAUSE 5 SECONDS]\n\nI have patience to spare. When I'm stuck waiting, I'll use it as a chance to breathe.\n\n[PAUSE 5 SECONDS]\n\nMy kindness makes a difference. It always has, even when no one said so.\n\n[PAUSE 5 SECONDS]\n\nLet's finish with one deep breath, slow and full.\n\n[PAUSE 3 SECONDS]\n\nGo be kind today. Everything gets a little better when you do."
+ },
+ {
+  "id": "wdecl_morning_07",
+  "slot": "morning",
+  "mode": "WELLNESS",
+  "title": "Energy for the Day",
+  "premium": true,
+  "durationSeconds": 115,
+  "script": "Your body and your mind are waking up. Let's give them some good direction this morning.\n\n[PAUSE 2 SECONDS]\n\nRoll your shoulders back. Breathe in slowly, filling your lungs, and let it go.\n\n[BREATHE CALM 2]\n\nRepeat after me, and let each line wake you up a little more.\n\n[PAUSE 2 SECONDS]\n\nI have the energy I need for today, and I'll spend it on what matters most.\n\n[PAUSE 5 SECONDS]\n\nI'll move my body today. Before lunch, I'll take a ten-minute walk.\n\n[PAUSE 5 SECONDS]\n\nI fuel myself well. When I'm hungry, I'll choose something that gives me steady energy.\n\n[PAUSE 5 SECONDS]\n\nI've built good habits before, and I can build this one too.\n\n[PAUSE 5 SECONDS]\n\nWhen my energy dips later, I'll step outside for a few minutes of fresh air.\n\n[PAUSE 5 SECONDS]\n\nTonight, I'll put my phone down early, so tomorrow starts this well too.\n\n[PAUSE 5 SECONDS]\n\nOne more breath, nice and full. And let it go.\n\n[PAUSE 3 SECONDS]\n\nYou've got this. Have a bright, good day."
+ },
+ {
+  "id": "wdecl_morning_08",
+  "slot": "morning",
+  "mode": "WELLNESS",
+  "title": "Proud of My Work",
+  "premium": true,
+  "durationSeconds": 115,
+  "script": "Here's to a good morning. There's good work waiting for you today, and you're the right person to do it.\n\n[PAUSE 2 SECONDS]\n\nSettle in for a moment. Breathe in steadily, and let the breath out slowly.\n\n[BREATHE CALM 2]\n\nRepeat these back. Let them sound like the truth, because they are.\n\n[PAUSE 2 SECONDS]\n\nI'm good at what I do, and I keep getting better.\n\n[PAUSE 5 SECONDS]\n\nMy work matters. Someone will be better off today because I showed up.\n\n[PAUSE 5 SECONDS]\n\nWhen I hit a problem, I'll break it into smaller pieces and solve one piece at a time.\n\n[PAUSE 5 SECONDS]\n\nWhen I'm stuck for more than fifteen minutes, I'll ask for help. That's a strength.\n\n[PAUSE 5 SECONDS]\n\nI'll do my most focused work first. For the first hour, I'll keep notifications off.\n\n[PAUSE 5 SECONDS]\n\nToday's going to go well. I'm prepared, and I don't give up easily.\n\n[PAUSE 5 SECONDS]\n\nTake a final breath in, and let it out slowly.\n\n[PAUSE 3 SECONDS]\n\nGo do great work. You're ready."
+ },
+ {
+  "id": "wdecl_morning_09",
+  "slot": "morning",
+  "mode": "WELLNESS",
+  "title": "Choosing Joy Today",
+  "premium": true,
+  "durationSeconds": 120,
+  "script": "Joy isn't just something that happens to you. This morning, you're going to go looking for it.\n\n[PAUSE 2 SECONDS]\n\nLet a small smile come, even if it feels silly. Breathe in, and breathe out.\n\n[BREATHE CALM 2]\n\nI'll say a line, and you say it back with that little smile.\n\n[PAUSE 2 SECONDS]\n\nToday, I'm choosing joy. I'll notice the good, even in small moments.\n\n[PAUSE 5 SECONDS]\n\nI've gotten through hard seasons before, and I still found things to laugh about.\n\n[PAUSE 5 SECONDS]\n\nWhen something goes wrong, I'll look for the one thing that's still going right.\n\n[PAUSE 5 SECONDS]\n\nI'll share something good with someone today, a compliment, a laugh, or a kind word.\n\n[PAUSE 5 SECONDS]\n\nI'm grateful for this morning. I'll name three good things before I head out the door.\n\n[PAUSE 5 SECONDS]\n\nMy attitude is mine to choose. If I start the day grumpy, I'll reset with one deep breath.\n\n[PAUSE 5 SECONDS]\n\nOne more breath in. And out.\n\n[PAUSE 3 SECONDS]\n\nGo find the joy today. It's out there, waiting for you."
+ },
+ {
+  "id": "wdecl_morning_10",
+  "slot": "morning",
+  "mode": "WELLNESS",
+  "title": "Confident From the Start",
+  "premium": true,
+  "durationSeconds": 120,
+  "script": "Before your feet even hit the floor this morning, let's build a little confidence.\n\n[PAUSE 2 SECONDS]\n\nTake a slow breath in, all the way to the bottom of your lungs, and let it out.\n\n[BREATHE CALM 2]\n\nSay each declaration back to me, firm and sure.\n\n[PAUSE 2 SECONDS]\n\nI'm confident in who I am. I don't need anyone's permission to be myself.\n\n[PAUSE 5 SECONDS]\n\nMy past wins are proof. I've solved problems before, and I'll solve today's.\n\n[PAUSE 5 SECONDS]\n\nI walk into today with my head up. When I enter a room, I'll stand tall and make eye contact.\n\n[PAUSE 5 SECONDS]\n\nMy progress is my own. If I catch myself comparing, I'll come back to my own goals.\n\n[PAUSE 5 SECONDS]\n\nI make good decisions. When I'm stuck, I'll choose, and then adjust as I go.\n\n[PAUSE 5 SECONDS]\n\nI'm proud of who I'm becoming, and today adds to it.\n\n[PAUSE 5 SECONDS]\n\nLast breath now, nice and slow, and let it carry you into your day.\n\n[PAUSE 3 SECONDS]\n\nGo on, then. You're more ready than you know."
+ },
+ {
+  "id": "wdecl_midday_01",
+  "slot": "midday",
+  "mode": "WELLNESS",
+  "title": "Halfway and Holding Strong",
+  "premium": false,
+  "durationSeconds": 110,
+  "script": "You're halfway through the day. Let's take a minute and reset.\n\n[PAUSE 2 SECONDS]\n\nLet your shoulders drop away from your ears, and take a few slow breaths with me.\n\n[BREATHE CALM 3]\n\nSay each one right back.\n\n[PAUSE 2 SECONDS]\n\nI'm doing well today. I've already handled more than I give myself credit for.\n\n[PAUSE 5 SECONDS]\n\nI'm calm. If this afternoon gets hectic, I'll handle one thing at a time.\n\n[PAUSE 5 SECONDS]\n\nWhen I feel overwhelmed, I'll write down the next three things and start with one.\n\n[PAUSE 5 SECONDS]\n\nI'll take a real break. Before my next task, I'll step away from the screen for five minutes.\n\n[PAUSE 5 SECONDS]\n\nI'll finish today strong, and I'll be proud of my effort.\n\n[PAUSE 4 SECONDS]\n\nBreathe in once more, slowly, and let it go.\n\n[PAUSE 3 SECONDS]\n\nBack to it now, and finish well."
+ },
+ {
+  "id": "wdecl_midday_02",
+  "slot": "midday",
+  "mode": "WELLNESS",
+  "title": "A Midday Reset",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Pause right where you are. This is your midday reset.\n\n[PAUSE 2 SECONDS]\n\nRelax your hands. Let your forehead go smooth. Now follow my breath.\n\n[BREATHE CALM 3]\n\nRepeat after me.\n\n[PAUSE 2 SECONDS]\n\nThe morning is behind me. Whatever happened, I'm starting the afternoon fresh.\n\n[PAUSE 5 SECONDS]\n\nI can adjust my plans. If something didn't get done, I'll pick the most important part and do that.\n\n[PAUSE 5 SECONDS]\n\nI don't take things personally today. When someone's tone is sharp, I'll let it pass.\n\n[PAUSE 5 SECONDS]\n\nI've had good afternoons before, and this will be one of them.\n\n[PAUSE 5 SECONDS]\n\nMy focus is coming back. When I sit back down, I'll put my phone face down for an hour.\n\n[PAUSE 4 SECONDS]\n\nOne more breath in, and slowly out.\n\n[PAUSE 3 SECONDS]\n\nNow go have a great afternoon."
+ },
+ {
+  "id": "wdecl_midday_03",
+  "slot": "midday",
+  "mode": "WELLNESS",
+  "title": "Steady Through the Afternoon",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "It's the middle of your day, and it's a good time to check in with yourself.\n\n[PAUSE 2 SECONDS]\n\nUncross your arms and let your hands go loose. Breathe slowly along with me.\n\n[BREATHE CALM 3]\n\nSay these back, quietly or out loud.\n\n[PAUSE 2 SECONDS]\n\nI'm steady. If the afternoon throws me off, I'll pause, reset, and keep going.\n\n[PAUSE 5 SECONDS]\n\nI keep going when it gets boring. When my attention drifts, I'll set a timer for twenty minutes and focus.\n\n[PAUSE 5 SECONDS]\n\nI've been consistent before, and consistency is what gets results.\n\n[PAUSE 5 SECONDS]\n\nI look after myself. Before I get back to work, I'll refill my water and stretch.\n\n[PAUSE 5 SECONDS]\n\nThis afternoon will go well, because I'm showing up for it.\n\n[PAUSE 4 SECONDS]\n\nLet's take one last, slow breath.\n\n[PAUSE 3 SECONDS]\n\nNow finish your day steady and strong."
+ },
+ {
+  "id": "wdecl_midday_04",
+  "slot": "midday",
+  "mode": "WELLNESS",
+  "title": "Afternoon Turnaround",
+  "premium": true,
+  "durationSeconds": 105,
+  "script": "Midday check-in. If the morning was tough, this is where it turns around.\n\n[PAUSE 2 SECONDS]\n\nSit back. Let your belly relax. Breathe with me for a moment.\n\n[BREATHE CALM 3]\n\nI'll say it, and you say it back.\n\n[PAUSE 2 SECONDS]\n\nA rough morning doesn't mean a rough day. My afternoon can still be great.\n\n[PAUSE 5 SECONDS]\n\nI bounce back. I've recovered from worse than this.\n\n[PAUSE 5 SECONDS]\n\nWhen I feel frustrated, I'll take a short walk before I respond.\n\n[PAUSE 5 SECONDS]\n\nI'm not behind. When I feel rushed, I'll just take the next step from right here.\n\n[PAUSE 5 SECONDS]\n\nIf I need help this afternoon, I'll ask for it early.\n\n[PAUSE 4 SECONDS]\n\nBreathe in slowly. And let it all go.\n\n[PAUSE 3 SECONDS]\n\nOkay. Go turn this day around."
+ },
+ {
+  "id": "wdecl_midday_05",
+  "slot": "midday",
+  "mode": "WELLNESS",
+  "title": "Recharged and Ready",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Time for a quick recharge. Let's give your mind a minute to catch its breath.\n\n[PAUSE 2 SECONDS]\n\nStretch your arms up, then let them fall. Now let's breathe together.\n\n[BREATHE CALM 3]\n\nSay these back to me, nice and clear.\n\n[PAUSE 2 SECONDS]\n\nMy energy is coming back. A short pause is all I need.\n\n[PAUSE 5 SECONDS]\n\nWhen I get back to work, I'll start with the easiest thing to build momentum.\n\n[PAUSE 5 SECONDS]\n\nWhatever this morning looked like, I'm building on it. If I lose steam, I'll finish one small task.\n\n[PAUSE 5 SECONDS]\n\nI treat my mind well. After lunch, I'll get a few minutes of daylight if I can.\n\n[PAUSE 5 SECONDS]\n\nI'm going to end today feeling good about what I did.\n\n[PAUSE 4 SECONDS]\n\nLast slow breath, in and out.\n\n[PAUSE 3 SECONDS]\n\nGood. You're recharged. Go get it."
+ },
+ {
+  "id": "wdecl_midday_06",
+  "slot": "midday",
+  "mode": "WELLNESS",
+  "title": "Calm in the Rush",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "Things might be busy right now. Let's carve out a calm minute in the middle of it.\n\n[PAUSE 2 SECONDS]\n\nFeel your feet on the floor. Let your breathing slow down to match mine.\n\n[BREATHE CALM 3]\n\nRepeat each of these after me.\n\n[PAUSE 2 SECONDS]\n\nBusy doesn't have to mean frantic. When things speed up, I'll slow my breathing down.\n\n[PAUSE 5 SECONDS]\n\nWhen everything feels urgent, I'll ask what truly matters most and do that first.\n\n[PAUSE 5 SECONDS]\n\nI've handled busy days before, and I always got through them.\n\n[PAUSE 5 SECONDS]\n\nI'll speak gently, even when I'm stressed. If I snap, I'll apologize quickly.\n\n[PAUSE 5 SECONDS]\n\nI'm steady and capable, and the rest of today will go well.\n\n[PAUSE 4 SECONDS]\n\nLet's breathe in once more, deeply, and let it out.\n\n[PAUSE 3 SECONDS]\n\nHead back in now, calm and clear."
+ },
+ {
+  "id": "wdecl_midday_07",
+  "slot": "midday",
+  "mode": "WELLNESS",
+  "title": "Back on Track",
+  "premium": true,
+  "durationSeconds": 115,
+  "script": "Let's take a moment to check in. If the day has drifted, now's when you steer it back.\n\n[PAUSE 2 SECONDS]\n\nSit up a little, and let your hands rest in your lap. Breathe in time with me.\n\n[BREATHE CALM 3]\n\nSay these back, like you're reminding yourself.\n\n[PAUSE 2 SECONDS]\n\nI'm getting back on track right now, one choice at a time.\n\n[PAUSE 5 SECONDS]\n\nMy goals still matter to me. This afternoon, I'll do one thing that moves them forward.\n\n[PAUSE 5 SECONDS]\n\nWhen I want to scroll, I'll stand up and stretch instead.\n\n[PAUSE 5 SECONDS]\n\nI've started over plenty of times before, and every restart counts.\n\n[PAUSE 5 SECONDS]\n\nI'm proud of myself for pausing to reset. If I drift again, I'll come right back.\n\n[PAUSE 4 SECONDS]\n\nBreathe in again, and breathe all the way out.\n\n[PAUSE 3 SECONDS]\n\nThere you go. You're back on track."
+ },
+ {
+  "id": "wdecl_midday_08",
+  "slot": "midday",
+  "mode": "WELLNESS",
+  "title": "Patience for the Afternoon",
+  "premium": true,
+  "durationSeconds": 105,
+  "script": "It's the middle of the day, when patience starts to wear thin. Let's top it back up.\n\n[PAUSE 2 SECONDS]\n\nLet your eyes close for a moment. Loosen your grip on everything. Just breathe with me.\n\n[BREATHE CALM 3]\n\nSay each one back to me, slowly.\n\n[PAUSE 2 SECONDS]\n\nI have plenty of patience left for this afternoon.\n\n[PAUSE 5 SECONDS]\n\nWhen someone needs my time, I'll give them my full attention.\n\n[PAUSE 5 SECONDS]\n\nI don't need everything to go perfectly. If something goes sideways, I'll adjust and keep going.\n\n[PAUSE 5 SECONDS]\n\nI've stayed patient through harder days than this one.\n\n[PAUSE 5 SECONDS]\n\nIf I feel my temper rising, I'll count to five and breathe before I speak.\n\n[PAUSE 4 SECONDS]\n\nOne last, slow breath.\n\n[PAUSE 3 SECONDS]\n\nAlright. Go have a patient, good afternoon."
+ },
+ {
+  "id": "wdecl_midday_09",
+  "slot": "midday",
+  "mode": "WELLNESS",
+  "title": "Finish What Matters",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "You've still got good hours left in today. Let's make them count.\n\n[PAUSE 2 SECONDS]\n\nRoll your neck slowly. Let your shoulders loosen. Breathe deep with me.\n\n[BREATHE CALM 3]\n\nSay these back to me, strong and sure.\n\n[PAUSE 2 SECONDS]\n\nI finish what I start. I've done it before, and I'll do it today.\n\n[PAUSE 5 SECONDS]\n\nWhen I sit back down, I'll choose the one task that matters most and give it my best hour.\n\n[PAUSE 5 SECONDS]\n\nIf I get interrupted, I'll jot down where I was so I can jump right back in.\n\n[PAUSE 5 SECONDS]\n\nMy best effort is enough, and I'm giving it.\n\n[PAUSE 5 SECONDS]\n\nBy the end of today, I'll be glad I kept going.\n\n[PAUSE 4 SECONDS]\n\nOne final deep breath now, in and all the way out.\n\n[PAUSE 3 SECONDS]\n\nGo finish what matters. You're nearly there."
+ },
+ {
+  "id": "wdecl_midday_10",
+  "slot": "midday",
+  "mode": "WELLNESS",
+  "title": "Lighter This Afternoon",
+  "premium": true,
+  "durationSeconds": 110,
+  "script": "It's midday. Let's set down some of the weight you've been carrying since this morning.\n\n[PAUSE 2 SECONDS]\n\nLet your arms hang loose, and drop your shoulders. Follow these slow breaths.\n\n[BREATHE CALM 3]\n\nI'll go first. You say each line back.\n\n[PAUSE 2 SECONDS]\n\nI don't have to carry everything at once. I'm putting down what isn't mine.\n\n[PAUSE 5 SECONDS]\n\nI'm allowed to say no. If someone asks for more than I can give, I'll answer kindly and honestly.\n\n[PAUSE 5 SECONDS]\n\nI already feel lighter, just from stopping to breathe.\n\n[PAUSE 5 SECONDS]\n\nWhen my thoughts start racing, I'll name one thing I can see, one I can hear, and one I can feel.\n\n[PAUSE 5 SECONDS]\n\nThis afternoon will feel lighter, and I'll finish it well.\n\n[PAUSE 4 SECONDS]\n\nTake one more easy breath, in and out.\n\n[PAUSE 3 SECONDS]\n\nThere. Go enjoy the rest of your day."
+ },
+ {
+  "id": "wdecl_bedtime_01",
+  "slot": "bedtime",
+  "mode": "WELLNESS",
+  "title": "Letting Today Rest",
+  "premium": false,
+  "durationSeconds": 180,
+  "script": "The day is over now. You did what you could, and that's enough for tonight.\n\n[PAUSE 4 SECONDS]\n\nLet your body sink into the bed. Breathe in slowly, then let it out slower still.\n\n[BREATHE SLEEP 3]\n\nI'll speak softly now. Repeat each line quietly, or just in your mind.\n\n[PAUSE 3 SECONDS]\n\nThink back over today and find one thing you handled well, even something small.\n\n[PAUSE 8 SECONDS]\n\nI handled today. I gave it my effort, and I'm proud of that.\n\n[PAUSE 6 SECONDS]\n\nToday is finished. I'm letting it go, and I won't replay it tonight.\n\n[PAUSE 6 SECONDS]\n\nIf a worry pops up, I'll picture setting it on a shelf until morning.\n\n[PAUSE 6 SECONDS]\n\nI'm safe and comfortable right now. If I wake in the night, I'll breathe slowly and let sleep come back.\n\n[PAUSE 6 SECONDS]\n\nI'll wake up tomorrow with fresh energy and a clear mind.\n\n[PAUSE 6 SECONDS]\n\nWhen I wake up, I'll stretch, take three deep breaths, and start the day slowly.\n\n[PAUSE 8 SECONDS]\n\nLet all of it go now. There's nothing left to do tonight.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. A good day is waiting for you tomorrow."
+ },
+ {
+  "id": "wdecl_bedtime_02",
+  "slot": "bedtime",
+  "mode": "WELLNESS",
+  "title": "Proud of Today's Effort",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "Another day done. Before you sleep, let's give you some credit you probably didn't get today.\n\n[PAUSE 4 SECONDS]\n\nGet comfortable and let your eyes close. Breathe in, and let a slow breath go.\n\n[BREATHE SLEEP 3]\n\nSay each line back softly. Let it settle in as you get sleepier.\n\n[PAUSE 3 SECONDS]\n\nI showed up today. That took effort, and it counts.\n\n[PAUSE 6 SECONDS]\n\nThink of one moment today when you kept going, even though it would've been easier to stop.\n\n[PAUSE 8 SECONDS]\n\nI'm someone who keeps going. I proved it again today.\n\n[PAUSE 6 SECONDS]\n\nI don't need to be perfect to be proud. If I start picking at mistakes, I'll name one thing I did right.\n\n[PAUSE 6 SECONDS]\n\nWhatever I didn't finish can wait for fresh eyes. If it nags at me tonight, I'll tell it, see you in the morning.\n\n[PAUSE 6 SECONDS]\n\nRest is part of my progress. Sleeping well is how I get ready for tomorrow.\n\n[PAUSE 6 SECONDS]\n\nTomorrow, I'll start with my most important task, while my mind is fresh.\n\n[PAUSE 8 SECONDS]\n\nYou've done enough for today. Let the night take care of the rest.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. You've earned this rest, and tomorrow is going to be good."
+ },
+ {
+  "id": "wdecl_bedtime_03",
+  "slot": "bedtime",
+  "mode": "WELLNESS",
+  "title": "A Quiet Mind Tonight",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "If your mind is still busy, that's normal. Let's slow it down together, gently.\n\n[PAUSE 4 SECONDS]\n\nBreathe in through your nose, and let the breath out slowly through your mouth, like a long sigh.\n\n[BREATHE SLEEP 3]\n\nRepeat each declaration in your mind. Let the words be slow, like your breathing.\n\n[PAUSE 3 SECONDS]\n\nMy mind is slowing down. I don't need to solve anything right now.\n\n[PAUSE 6 SECONDS]\n\nIf a thought keeps looping, I'll notice it, call it thinking, and come back to my breath.\n\n[PAUSE 6 SECONDS]\n\nNotice the sounds around you, and the feeling of the bed beneath you. There's nothing to change.\n\n[PAUSE 8 SECONDS]\n\nI'm here, right now, and right now I'm okay.\n\n[PAUSE 6 SECONDS]\n\nI've quieted my mind before, and I can do it again tonight.\n\n[PAUSE 6 SECONDS]\n\nWhen I wake in the morning, I'll write down what's on my mind and handle it in daylight.\n\n[PAUSE 6 SECONDS]\n\nTomorrow, I'll give my brain a break by taking a walk without my phone.\n\n[PAUSE 8 SECONDS]\n\nLet your thoughts drift by like clouds. You don't have to follow any of them.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Rest easy. Tomorrow you'll think clearly, and it'll be a good day."
+ },
+ {
+  "id": "wdecl_bedtime_04",
+  "slot": "bedtime",
+  "mode": "WELLNESS",
+  "title": "Safe and at Ease",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "You're home, the day is behind you, and right now there's nowhere else you need to be.\n\n[PAUSE 4 SECONDS]\n\nFeel the weight of the blanket and the softness of the pillow. Take a slow breath in, and an even slower breath out.\n\n[BREATHE SLEEP 3]\n\nSay each line back softly to yourself. Let it feel true.\n\n[PAUSE 3 SECONDS]\n\nI'm safe in this moment. My body can let its guard down.\n\n[PAUSE 6 SECONDS]\n\nMy muscles are softening. If my shoulders creep up, I'll let them drop and sink a little deeper.\n\n[PAUSE 6 SECONDS]\n\nStarting at your toes, let each part of your body go heavy, one by one, all the way up.\n\n[PAUSE 8 SECONDS]\n\nI'm letting go, from my feet to my forehead. I'm at ease.\n\n[PAUSE 6 SECONDS]\n\nIf a noise wakes me, I'll remind myself I'm safe, roll over, and rest again.\n\n[PAUSE 6 SECONDS]\n\nI'm good at taking care of myself. Going to bed on time is one way I do it.\n\n[PAUSE 6 SECONDS]\n\nIn the morning, I'll open the curtains first thing and let the daylight in.\n\n[PAUSE 8 SECONDS]\n\nLet yourself be held by the quiet now.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. You're safe, and tomorrow is going to be a good day."
+ },
+ {
+  "id": "wdecl_bedtime_05",
+  "slot": "bedtime",
+  "mode": "WELLNESS",
+  "title": "Kind to Myself Tonight",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "Before you sleep, let's be a little kinder to the person who got you through today. That's you.\n\n[PAUSE 4 SECONDS]\n\nRest a hand on your stomach. Feel it rise as you breathe in, and fall as you breathe out.\n\n[BREATHE SLEEP 3]\n\nSay each line back quietly, the way you'd say it to a friend.\n\n[PAUSE 3 SECONDS]\n\nIf something from today is bothering you, let it come up, and look at it kindly.\n\n[PAUSE 8 SECONDS]\n\nI made mistakes today, and that's okay. I'm learning, and I'm still a good person.\n\n[PAUSE 6 SECONDS]\n\nI forgive myself for what I got wrong. Tomorrow, I'll make it right if I can.\n\n[PAUSE 6 SECONDS]\n\nI don't speak cruelly to myself. If I hear my inner critic, I'll answer it with something true and kind.\n\n[PAUSE 6 SECONDS]\n\nI'm letting go of today's frustrations with other people. Holding on only costs me sleep.\n\n[PAUSE 6 SECONDS]\n\nI've grown so much this year, and I'm still growing.\n\n[PAUSE 6 SECONDS]\n\nWhen I wake up, I'll start the day with one kind thought about myself.\n\n[PAUSE 8 SECONDS]\n\nYou've been hard on yourself long enough today. Let it soften now.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Be gentle with yourself, because tomorrow is going to be a good day."
+ },
+ {
+  "id": "wdecl_bedtime_06",
+  "slot": "bedtime",
+  "mode": "WELLNESS",
+  "title": "Thankful at Day's End",
+  "premium": true,
+  "durationSeconds": 185,
+  "script": "As the day comes to a close, let's look for what was good in it. There's always something.\n\n[PAUSE 4 SECONDS]\n\nLet your hands rest wherever they're comfortable. Breathe in slowly, and let it go.\n\n[BREATHE SLEEP 3]\n\nRepeat each declaration softly, and let yourself feel a little warmth with it.\n\n[PAUSE 3 SECONDS]\n\nThink of three good moments from today. A taste, a laugh, a kind word, anything.\n\n[PAUSE 8 SECONDS]\n\nToday had good moments in it, and I noticed them.\n\n[PAUSE 6 SECONDS]\n\nI'm grateful for the people in my life. Tomorrow, I'll tell one of them why.\n\n[PAUSE 6 SECONDS]\n\nI have more than I realize. When I start wanting more, I'll look at what I already have.\n\n[PAUSE 6 SECONDS]\n\nI'm thankful for my body. It carried me through today, and now it gets to rest.\n\n[PAUSE 6 SECONDS]\n\nGratitude is a habit I'm building. Before I fall asleep, I'll think of one more good thing.\n\n[PAUSE 6 SECONDS]\n\nTomorrow will bring new things to be grateful for, and I'll be looking for them.\n\n[PAUSE 8 SECONDS]\n\nHold onto that warm feeling as you drift.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Tomorrow is going to give you plenty to smile about."
+ },
+ {
+  "id": "wdecl_bedtime_07",
+  "slot": "bedtime",
+  "mode": "WELLNESS",
+  "title": "The People I Care About",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "As the house quiets down, let's think about the people who make your life fuller.\n\n[PAUSE 4 SECONDS]\n\nLet your eyelids grow heavy. Breathe in deeply, and as you breathe out, let your face relax.\n\n[BREATHE SLEEP 3]\n\nSay each line back gently, and let the faces of people you love come to mind.\n\n[PAUSE 3 SECONDS]\n\nPicture someone you love. See their face, and remember the last time they made you laugh.\n\n[PAUSE 8 SECONDS]\n\nI'm lucky to have people I love. They're a big part of what makes my life good.\n\n[PAUSE 6 SECONDS]\n\nI'm a good friend and a good family member, and I keep getting better at it.\n\n[PAUSE 6 SECONDS]\n\nIf I was short with someone today, I'll make it right tomorrow with a sincere apology.\n\n[PAUSE 6 SECONDS]\n\nI show love in practical ways. Tomorrow, I'll do one helpful thing at home without being asked.\n\n[PAUSE 6 SECONDS]\n\nI'll listen better tomorrow. When someone talks to me, I'll put my phone down.\n\n[PAUSE 6 SECONDS]\n\nThe people I love know they matter to me, because I tell them.\n\n[PAUSE 8 SECONDS]\n\nLet that warmth stay with you as you rest.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Tomorrow brings more good time with the people you care about."
+ },
+ {
+  "id": "wdecl_bedtime_08",
+  "slot": "bedtime",
+  "mode": "WELLNESS",
+  "title": "After a Hard Day",
+  "premium": true,
+  "durationSeconds": 190,
+  "script": "If today was hard, you made it through, and that matters. Now you get to rest.\n\n[PAUSE 4 SECONDS]\n\nLet your breath out in a long, slow sigh. Then breathe in gently, and breathe out even longer.\n\n[BREATHE SLEEP 3]\n\nSay each declaration back, even if it's only a whisper. Saying it is enough for now.\n\n[PAUSE 3 SECONDS]\n\nToday was hard, and I got through it. That's real strength.\n\n[PAUSE 6 SECONDS]\n\nThink of a time in the past when things were hard, and you came out the other side.\n\n[PAUSE 8 SECONDS]\n\nI've survived every hard day I've ever had. I'll get through this one too.\n\n[PAUSE 6 SECONDS]\n\nMy life is bigger than one hard day. Tomorrow, I get a fresh start.\n\n[PAUSE 6 SECONDS]\n\nIf the day replays in my head tonight, I'll breathe and tell myself it's over.\n\n[PAUSE 6 SECONDS]\n\nI don't have to handle this alone. Tomorrow, I'll reach out to someone who cares about me.\n\n[PAUSE 6 SECONDS]\n\nWhen I wake up, I'll do one small thing that makes me feel good, like a warm shower or a short walk.\n\n[PAUSE 8 SECONDS]\n\nToday is done. Let the night do its quiet work.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Tomorrow gets to be different, and better, and good."
+ },
+ {
+  "id": "wdecl_bedtime_09",
+  "slot": "bedtime",
+  "mode": "WELLNESS",
+  "title": "Ready for Tomorrow",
+  "premium": true,
+  "durationSeconds": 180,
+  "script": "Tomorrow is a brand new day, and tonight's rest is how you get ready for it.\n\n[PAUSE 4 SECONDS]\n\nSettle your head, and let your arms grow heavy. Take a slow breath in, and let it drift out.\n\n[BREATHE SLEEP 3]\n\nSay each declaration back to yourself quietly, like you're making a plan with a friend.\n\n[PAUSE 3 SECONDS]\n\nTomorrow's going to be a good one. I'm falling asleep expecting it.\n\n[PAUSE 6 SECONDS]\n\nPicture tomorrow going well. See yourself calm, focused, and smiling.\n\n[PAUSE 8 SECONDS]\n\nI can see tomorrow going well, and I'm ready to make it happen.\n\n[PAUSE 6 SECONDS]\n\nI'm prepared. I've done the work, and I trust myself.\n\n[PAUSE 6 SECONDS]\n\nWhen I wake up, I'll make my bed first. It's a small win to start the day.\n\n[PAUSE 6 SECONDS]\n\nIf something goes wrong tomorrow, I'll stay calm and find the next right step.\n\n[PAUSE 6 SECONDS]\n\nI'll start tomorrow with purpose. Before I check my phone, I'll decide what matters most.\n\n[PAUSE 8 SECONDS]\n\nEverything you need for tomorrow will be there in the morning. Rest now.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Sleep well, and wake up to a good day tomorrow."
+ }
 ]
