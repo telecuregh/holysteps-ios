@@ -34,8 +34,9 @@ final class NoHotlineTests: XCTestCase {
         }
 
         // The sessions written in the Swift sources, read by Grace.
-        let sessions = mensMindSessions.map { ($0.id, [$0.title, $0.blurb, $0.script].joined(separator: "\n")) }
-            + womenMindSessions.map { ($0.id, [$0.title, $0.blurb, $0.script].joined(separator: "\n")) }
+        var sessions: [(id: String, text: String)] = []
+        for m in mensMindSessions { sessions.append((m.id, [m.title, m.blurb, m.script].joined(separator: "\n"))) }
+        for w in womenMindSessions { sessions.append((w.id, [w.title, w.blurb, w.script].joined(separator: "\n"))) }
         XCTAssertFalse(sessions.isEmpty)
         for (id, text) in sessions {
             for hit in hits(text) { XCTFail("session \(id) gives a hotline: …\(hit)…") }

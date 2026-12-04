@@ -82,7 +82,9 @@ final class DeclarationsTests: XCTestCase {
             XCTAssertFalse(heard.suffix(12).contains(p.id), "day \(day) repeats \(p.id)")
             XCTAssertNotEqual(p.id, yesterday)
             yesterday = p.id
-            heard = Array((heard.filter { $0 != p.id } + [p.id]).suffix(40))
+            heard.removeAll { $0 == p.id }
+            heard.append(p.id)
+            heard = Array(heard.suffix(40))
         }
         // Not heard at all: it still moves on each day.
         XCTAssertNotEqual(DeclarationPlanner.choose(pool, seed: 20_000, recent: [])?.id, DeclarationPlanner.choose(pool, seed: 20_001, recent: [])?.id)
@@ -139,9 +141,10 @@ final class DeclarationsTests: XCTestCase {
         XCTAssertNil(Slot.at(minute: 18 * 60))
         XCTAssertEqual(Slot.at(minute: 19 * 60), .bedtime)
         XCTAssertEqual(Slot.at(minute: 23 * 60 + 59), .bedtime)
-        XCTAssertEqual(Slot.allCases.map(\.defaultMinute), [7 * 60, 12 * 60 + 30, 21 * 60 + 30])
-        XCTAssertEqual(DeclarationPlanner.clamp(.bedtime, 2 * 60), 19 * 60)
-        XCTAssertEqual(DeclarationPlanner.clamp(.morning, 23 * 60), 11 * 60)
+        let defaults: [Int] = [420, 750, 1290]   // 7:00, 12:30, 21:30
+        XCTAssertEqual(Slot.allCases.map(\.defaultMinute), defaults)
+        XCTAssertEqual(DeclarationPlanner.clamp(.bedtime, 120), 1140)    // 2:00 → 19:00
+        XCTAssertEqual(DeclarationPlanner.clamp(.morning, 1380), 660)    // 23:00 → 11:00
         XCTAssertNil(Slot(category: "Morning"))
         let day = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 9)))
         XCTAssertEqual(DeclarationPlanner.notificationId(.morning, on: day), "declare.morning.2026-12-04")

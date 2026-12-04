@@ -65,14 +65,14 @@ final class AppTelemetryTests: XCTestCase {
     // MARK: Batching
 
     func testBatchesHoldAtMost100PerPost() {
-        let events = (1...250).map { TelemetryRecorder.Event(n: $0, sid: "a", s: "home", t: Int64($0)) }
+        let events: [TelemetryRecorder.Event] = (1...250).map { TelemetryRecorder.Event(n: $0, sid: "a", s: "home", t: Int64($0)) }
         let batches = TelemetryRecorder.batches(events)
         XCTAssertEqual(batches.map { $0.events.count }, [100, 100, 50])
         XCTAssertEqual(batches.flatMap { $0.events.map(\.n) }, Array(1...250))
         // One session per post; screens still waiting for a session stay behind.
-        let mixed = (1...30).map { TelemetryRecorder.Event(n: $0, sid: "a", s: "home", t: Int64($0)) }
-            + (31...50).map { TelemetryRecorder.Event(n: $0, sid: "b", s: "bible", t: Int64($0)) }
-            + [TelemetryRecorder.Event(n: 51, sid: nil, s: "faith", t: 51)]
+        var mixed: [TelemetryRecorder.Event] = (1...30).map { TelemetryRecorder.Event(n: $0, sid: "a", s: "home", t: Int64($0)) }
+        mixed += (31...50).map { TelemetryRecorder.Event(n: $0, sid: "b", s: "bible", t: Int64($0)) }
+        mixed.append(TelemetryRecorder.Event(n: 51, sid: nil, s: "faith", t: 51))
         XCTAssertEqual(TelemetryRecorder.batches(mixed).map(\.sessionId), ["a", "b"])
         XCTAssertEqual(TelemetryRecorder.batches(mixed).map { $0.events.count }, [30, 20])
         XCTAssertEqual(TelemetryRecorder.batches([]), [])
@@ -101,8 +101,10 @@ final class AppTelemetryTests: XCTestCase {
         XCTAssertNotNil(r.takeBatches(now: 1_061, force: false))
         // A failure waits 2, 4, 8 minutes; the fourth in a row drops what was waiting.
         r.finished(sent: [], ok: false, now: 1_061)
-        XCTAssertNil(r.takeBatches(now: 1_061 + 100, force: true))
-        for (k, at) in [(1, 1_061.0 + 121), (2, 1_061.0 + 121 + 241), (3, 1_061.0 + 121 + 241 + 481)] {
+        XCTAssertNil(r.takeBatches(now: 1_161, force: true))   // 1061 + 100
+        // 1061 + 121, then + 241, then + 481 (typed and precomputed, so the compiler doesn't have to infer them).
+        let tries: [(Int, TimeInterval)] = [(1, 1182), (2, 1423), (3, 1904)]
+        for (k, at) in tries {
             XCTAssertNotNil(r.takeBatches(now: at, force: true), "try \(k + 1)")
             r.finished(sent: [], ok: false, now: at)
         }
