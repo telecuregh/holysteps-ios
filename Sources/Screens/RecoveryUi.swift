@@ -95,7 +95,9 @@ struct RecoveryEmailSheet: View {
         let e = email
         busy = true; error = ""; info = ""
         Task {
-            if let err = await Recovery.enroll(e) { error = tr(err) }
+            if let err = await Recovery.enroll(e) {
+                if err == Recovery.mailDelayed { info = tr(err) } else { error = tr(err) }
+            }
             else {
                 if stage == .code { info = tr("We sent a new code.") }
                 stage = .code; pin = ""
@@ -385,7 +387,13 @@ struct RecoveryEmailStep: View {
                 return
             }
             if let err = await Recovery.enroll(e) {
-                error = tr(err); sendFailed = true
+                if err == Recovery.mailDelayed {
+                    // The email couldn't go out right now (mail service down or slow). Sign-up must never stop here:
+                    // the email is saved and pending, and the reminder offers to send the code later.
+                    doneNote = tr(err); stage = .done
+                } else {
+                    error = tr(err); sendFailed = true
+                }
             } else {
                 pin = ""; stage = .code; startCooldown()
             }

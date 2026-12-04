@@ -122,6 +122,10 @@ enum Recovery {
         return "Something went wrong. Try again in a moment."
     }
 
+    /// What enroll() returns when the server kept the email but couldn't send the code yet. Callers treat it as a
+    /// soft outcome: the email is saved on this phone and the reminder resends the code later. Never a dead end.
+    static let mailDelayed = "Your email is saved. We couldn't send the confirmation code just now; we'll remind you to confirm it in Profile > Account."
+
     /// Enroll this phone's recovery code under the email; the server emails a 6-digit code. Also "Resend": enrolling
     /// again sends a fresh code. Returns an error, or nil on success.
     static func enroll(_ emailInput: String) async -> String? {
@@ -133,7 +137,7 @@ enum Recovery {
         if st == 503 {
             // The server saved the enrollment but couldn't send the email: keep it pending so the reminder can resend.
             setLocal(email, verified: false, code: code, sent: false)
-            return "We couldn't send the email right now. Try again later."
+            return mailDelayed
         }
         return err(o, st)
     }
