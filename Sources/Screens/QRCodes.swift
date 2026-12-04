@@ -105,6 +105,9 @@ struct ScanQRButton: View {
 struct QRScanSheet: View {
     /// What to say when camera access is off.
     var deniedHint = "To scan a QR code, allow HolySteps to use the camera in Settings. You can also type the code instead."
+    /// false only on the Link screen, which reads computer codes itself. Everywhere else a computer's link code opens
+    /// the Link screen instead of being handed back as an invite or join code, or opened in Safari (it holds the key).
+    var linkCodes = true
     let onFound: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var access = AVCaptureDevice.authorizationStatus(for: .video)
@@ -114,7 +117,7 @@ struct QRScanSheet: View {
                 Color.black.ignoresSafeArea()
                 switch access {
                 case .authorized:
-                    QRScannerView(onFound: onFound).ignoresSafeArea()
+                    QRScannerView(onFound: found).ignoresSafeArea()
                     VStack {
                         Spacer()
                         RoundedRectangle(cornerRadius: 20).stroke(Color.white.opacity(0.9), lineWidth: 3).frame(width: 240, height: 240)
@@ -141,6 +144,21 @@ struct QRScanSheet: View {
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel")) { dismiss() }.foregroundStyle(.white) } }
         }
+    }
+
+    private func found(_ text: String) {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if linkCodes, let url = URL(string: t), HSLink.isLinkURL(url) {
+            dismiss()
+            // Opened once this sheet has gone, so the Link screen isn't presented over a closing sheet.
+            let pairing = HSLink.parse(url: url)
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 600_000_000)
+                TabRouter.shared.quick = .link(pairing)
+            }
+            return
+        }
+        onFound(text)
     }
 }
 

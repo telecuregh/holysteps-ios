@@ -184,7 +184,7 @@ struct LinkComputerView: View {
             // Pushed once the camera sheet is gone, so the two don't animate over each other.
             if let s = scanned { scanned = nil; pairing = s }
         }) {
-            QRScanSheet(deniedHint: "To scan the code, allow HolySteps to use the camera in Settings. You can also open the code's link with the iPhone's Camera app.") { text in
+            QRScanSheet(deniedHint: "To scan the code, allow HolySteps to use the camera in Settings. You can also open the code's link with the iPhone's Camera app.", linkCodes: false) { text in
                 if let p = HSLink.parse(text) { scanned = p } else { badScan = true }
                 scanning = false
             }
