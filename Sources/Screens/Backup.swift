@@ -109,9 +109,11 @@ enum Backup {
         return found
     }
 
-    /// [includePairing] false leaves out the partner and family pairing keys: HolySteps Link (LinkSession.swift) sends
-    /// this same snapshot to the person's own browser to read, and a browser has no use for keys that pair phones.
-    static func snapshot(includePairing: Bool = true) throws -> Data {
+    /// [forLink] true is the copy HolySteps Link (Sources/Link) sends to the person's own browser to read. It leaves
+    /// out the partner and family pairing keys (a browser has no use for them), everything in Freedom (FreedomView
+    /// promises it stays on this phone; iOS has no setting to let it go) and each walk's GPS route (the browser shows
+    /// walk summaries only; the "route" field is kept, empty, so the file still decodes as WalkRecord).
+    static func snapshot(forLink: Bool = false) throws -> Data {
         var all = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
         // SecureStore's fields are sealed with a key that never leaves this phone, so the raw bytes sitting in
         // UserDefaults would be unreadable on another device. Swap in the plaintext here instead — safe, since
@@ -119,7 +121,7 @@ enum Backup {
         for key in SecureStore.managedKeys {
             if let plain = SecureStore.plainJSON(forKey: key) { all[key] = plain }
         }
-        let mine = all.filter { !isDeviceKey($0.key) }
+        let mine = all.filter { !isDeviceKey($0.key) && !(forLink && isLinkExcludedKey($0.key)) }
         let plist = try PropertyListSerialization.data(fromPropertyList: mine, format: .binary, options: 0)
         var files: [String: String] = [:]
         for name in backedUpFiles {
@@ -129,12 +131,23 @@ enum Backup {
                 o["outbox"] = []
                 if let clean = try? JSONSerialization.data(withJSONObject: o) { d = clean }
             }
+            if forLink, name == "walks.json", let clean = withoutRoutes(d) { d = clean }
             files[name] = d.base64EncodedString()
         }
         // Extra fields are ignored by older versions of the app, so the format stays v1.
         let body: [String: Any] = ["v": 1, "platform": "ios", "createdAt": Int64(Date().timeIntervalSince1970 * 1000), "defaults": plist.base64EncodedString(),
-                                   "files": files, "keychain": includePairing ? pairingItems() : [String: String]()]
+                                   "files": files, "keychain": forLink ? [String: String]() : pairingItems()]
         return try JSONSerialization.data(withJSONObject: body)
+    }
+
+    /// Settings HolySteps Link never sends: Freedom's vault and its older keys.
+    static func isLinkExcludedKey(_ k: String) -> Bool { k.hasPrefix("freedom.") }
+
+    /// walks.json with every walk's route emptied; nil if it isn't a list of walks.
+    static func withoutRoutes(_ d: Data) -> Data? {
+        guard let list = (try? JSONSerialization.jsonObject(with: d)) as? [[String: Any]] else { return nil }
+        let clean = list.map { w -> [String: Any] in var w = w; if w["route"] != nil { w["route"] = [Any]() }; return w }
+        return try? JSONSerialization.data(withJSONObject: clean)
     }
 
     enum Failure: Error, LocalizedError {

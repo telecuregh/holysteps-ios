@@ -140,6 +140,19 @@ final class LinkTests: XCTestCase {
         XCTAssertEqual(HSLink.unacked(sent: 96, lastAck: 95), 0)
     }
 
+    func testLinkLeavesOutFreedomAndRoutes() throws {
+        XCTAssertTrue(Backup.isLinkExcludedKey("freedom.vault"))
+        XCTAssertTrue(Backup.isLinkExcludedKey("freedom.streak"))
+        XCTAssertFalse(Backup.isLinkExcludedKey("journal"))
+        let walks = #"[{"id":"w1","start":786000000,"end":786001800,"outdoor":true,"distanceM":2100,"steps":2900,"activeSec":1700,"kcal":120,"route":[{"lat":1.5,"lon":2.5,"band":2,"seg":0}]}]"#
+        let out = try XCTUnwrap(Backup.withoutRoutes(Data(walks.utf8)))
+        let list = try XCTUnwrap(JSONSerialization.jsonObject(with: out) as? [[String: Any]])
+        XCTAssertEqual((list[0]["route"] as? [Any])?.count, 0)
+        XCTAssertEqual((list[0]["distanceM"] as? NSNumber)?.intValue, 2100)
+        XCTAssertEqual(list[0]["id"] as? String, "w1")
+        XCTAssertNil(Backup.withoutRoutes(Data("{}".utf8)))
+    }
+
     func testModelNames() {
         XCTAssertEqual(HSLink.modelName(machine: "iPhone14,3"), "iPhone 13 Pro Max")
         XCTAssertEqual(HSLink.modelName(machine: "iPhone99,1"), "iPhone")
@@ -149,7 +162,7 @@ final class LinkTests: XCTestCase {
 
     /// What the web parses: the backup JSON, gzipped, and nothing that pairs phones.
     func testPayloadIsBackupJsonWithoutPairingKeys() throws {
-        let json = try Backup.snapshot(includePairing: false)
+        let json = try Backup.snapshot(forLink: true)
         let back = try HSLink.payload(from: json).gunzipped()
         let obj = try XCTUnwrap(JSONSerialization.jsonObject(with: back) as? [String: Any])
         XCTAssertEqual(obj["platform"] as? String, "ios")

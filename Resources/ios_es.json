@@ -1070,7 +1070,6 @@
   "This link isn't complete": "Este enlace no está completo",
   "Show the code again on your computer and scan it in Profile → Link a computer.": "Vuelve a mostrar el código en tu computadora y escanéalo en Perfil → Vincular una computadora.",
   "Send your HolySteps data to the computer that's showing this code? It goes straight to that browser, not through HolySteps' server.": "¿Enviar tus datos de HolySteps a la computadora que muestra este código? Van directo a ese navegador, no pasan por el servidor de HolySteps.",
-  "Everything in your backup goes, your cycle and health logs too, so only do this on a computer you trust. Partner and family pairing keys stay on this phone.": "Se envía todo lo de tu copia de seguridad, también tus registros de ciclo y salud, así que hazlo solo en una computadora de confianza. Las claves de vinculación con tu pareja y tu familia se quedan en este teléfono.",
   "From your account": "Desde tu cuenta",
   "Keep HolySteps open on this phone and the code's page open on the computer.": "Mantén HolySteps abierto en este teléfono y la página del código abierta en la computadora.",
   "Sending {0}%": "Enviando {0}%",
@@ -1091,5 +1090,13 @@
   "This code has expired. Show a new code on the computer and scan it again.": "Este código venció. Muestra un código nuevo en la computadora y vuelve a escanearlo.",
   "Sign in to the same HolySteps account on your phone.": "Inicia sesión en la misma cuenta de HolySteps en tu teléfono.",
   "Couldn't start the connection. Try again.": "No se pudo iniciar la conexión. Inténtalo de nuevo.",
-  "Couldn't get your HolySteps data ready to send. Try again.": "No se pudieron preparar tus datos de HolySteps para enviarlos. Inténtalo de nuevo."
+  "Couldn't get your HolySteps data ready to send. Try again.": "No se pudieron preparar tus datos de HolySteps para enviarlos. Inténtalo de nuevo.",
+  "Everything in your backup goes, your cycle and health logs too, so only do this on a computer you trust. Freedom, your walk routes and partner and family pairing keys stay on this phone.": "Se envía todo lo de tu copia de seguridad, también tus registros de ciclo y salud, así que hazlo solo en una computadora de confianza. Libertad, las rutas de tus caminatas y las claves de vinculación con tu pareja y tu familia se quedan en este teléfono.",
+  "This email is already used by another HolySteps account. You can move it to this account (the other account will no longer be able to recover with it), or use a different email.": "Este correo ya lo usa otra cuenta de HolySteps. Puedes pasarlo a esta cuenta (la otra cuenta ya no podrá recuperarse con él) o usar otro correo.",
+  "This email is already the recovery email for another HolySteps account.": "Este correo ya es el correo de recuperación de otra cuenta de HolySteps.",
+  "If you move it, the other account will no longer be able to recover with this email.": "Si lo pasas a esta cuenta, la otra cuenta ya no podrá recuperarse con este correo.",
+  "Move this email to this account": "Pasar este correo a esta cuenta",
+  "Moving…": "Pasando…",
+  "Use a different email": "Usar otro correo",
+  "I'll verify later": "Lo verificaré después"
 }

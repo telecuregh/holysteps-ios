@@ -9,6 +9,35 @@ enum RecoveryText {
     static let sealedCopy = "Adding a recovery email means HolySteps keeps a sealed copy of your recovery code. We can use it only to help you restore."
 }
 
+/// The code was right, but the email is confirmed for a different HolySteps account (server 409 email_in_use):
+/// move it to this account, or use another email.
+struct RecoveryEmailInUse: Equatable {
+    let message: String
+    let canMove: Bool
+}
+
+struct RecoveryEmailInUseCard: View {
+    let inUse: RecoveryEmailInUse
+    let busy: Bool
+    var onMove: () -> Void
+    var onDifferent: () -> Void
+    var body: some View {
+        GlassCard(glow: HS.readable(0xF59E0B)) {
+            VStack(alignment: .leading, spacing: 8) {
+                D(tr(inUse.message)).font(.hs(13, .semibold)).foregroundStyle(HS.text)
+                if inUse.canMove {
+                    // The server's own message already says what moving means; older wording may not.
+                    if !inUse.message.contains("no longer") {
+                        T(Recovery.moveWarning).font(.hs(12)).foregroundStyle(HS.textSecondary)
+                    }
+                    GoldButton(title: busy ? "Moving…" : "Move this email to this account") { onMove() }.disabled(busy)
+                }
+                Button(tr("Use a different email")) { onDifferent() }.buttonStyle(.bordered).disabled(busy)
+            }
+        }
+    }
+}
+
 /// Add or confirm a recovery email: the email (unless given), then the 6-digit code we email to it, with Resend,
 /// "Use a different email" and "I'll verify later" so nobody gets stuck here.
 struct RecoveryEmailSheet: View {
@@ -27,6 +56,7 @@ struct RecoveryEmailSheet: View {
     @State private var error = ""
     @State private var info = ""
     @State private var started = false
+    @State private var inUse: RecoveryEmailInUse?
 
     var body: some View {
         ZStack {
@@ -75,10 +105,14 @@ struct RecoveryEmailSheet: View {
             .font(.system(.title3, design: .monospaced))
             .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.cardFill))
             .onChange(of: pin) { _, v in let c = Recovery.cleanPin(v); if c != v { pin = c }; error = "" }
-        GoldButton(title: busy ? "Checking…" : "Confirm") { confirm() }.disabled(busy)
-        HStack {
-            Button(tr("Resend code")) { send() }.buttonStyle(.bordered).disabled(busy)
-            Button(tr("Use a different email")) { stage = .email; pin = ""; error = ""; info = "" }.buttonStyle(.bordered).disabled(busy)
+        if let inUse {
+            RecoveryEmailInUseCard(inUse: inUse, busy: busy, onMove: { confirm(move: true) }, onDifferent: differentEmail)
+        } else {
+            GoldButton(title: busy ? "Checking…" : "Confirm") { confirm() }.disabled(busy)
+            HStack {
+                Button(tr("Resend code")) { send() }.buttonStyle(.bordered).disabled(busy)
+                Button(tr("Use a different email")) { differentEmail() }.buttonStyle(.bordered).disabled(busy)
+            }
         }
         Button(tr("I'll verify later")) { onClose() }.buttonStyle(.bordered).disabled(busy)
         T("The code works for 15 minutes. Check spam if it hasn't arrived.").font(.hs(11)).foregroundStyle(HS.textMuted)
@@ -106,12 +140,19 @@ struct RecoveryEmailSheet: View {
         }
     }
 
-    private func confirm() {
+    private func differentEmail() { stage = .email; pin = ""; error = ""; info = ""; inUse = nil }
+
+    private func confirm(move: Bool = false) {
         let e = email, p = pin
         guard p.count == 6 else { error = tr("Enter the 6-digit code from the email."); return }
         busy = true; error = ""; info = ""
         Task {
-            if let err = await Recovery.verify(e, p) { error = tr(err) } else { stage = .done }
+            switch await Recovery.verify(e, p, move: move) {
+            case .ok: inUse = nil; stage = .done
+            case .failed(let m): error = tr(m)
+            case .emailInUse(let m, let canMove):
+                if move { error = tr(m) } else { inUse = RecoveryEmailInUse(message: m, canMove: canMove) }
+            }
             busy = false
         }
     }
@@ -270,6 +311,7 @@ struct RecoveryEmailStep: View {
     @State private var sendFailed = false
     @State private var cooldown = 0
     @State private var doneNote = ""
+    @State private var inUse: RecoveryEmailInUse?
     @FocusState private var focused: Bool
 
     private var valid: Bool { Recovery.validEmail(email) }
@@ -356,13 +398,18 @@ struct RecoveryEmailStep: View {
                         .disabled(!valid || busy).opacity(valid ? 1 : 0.45)
                 }
             case .code:
-                GoldButton(title: busy ? "Checking…" : "Verify") { verify() }.disabled(busy || pin.count != 6).opacity(pin.count == 6 ? 1 : 0.45)
-                HStack {
-                    Button(cooldown > 0 ? tr("Resend code (\(cooldown)s)") : tr("Resend code")) { resend() }
-                        .buttonStyle(.bordered).disabled(busy || cooldown > 0)
-                    Button(tr("Use a different email")) { stage = .email; pin = ""; error = ""; info = ""; sendFailed = false }
-                        .buttonStyle(.bordered).disabled(busy)
+                if let inUse {
+                    RecoveryEmailInUseCard(inUse: inUse, busy: busy, onMove: { verify(move: true) }, onDifferent: differentEmail)
+                } else {
+                    GoldButton(title: busy ? "Checking…" : "Verify") { verify() }.disabled(busy || pin.count != 6).opacity(pin.count == 6 ? 1 : 0.45)
+                    HStack {
+                        Button(cooldown > 0 ? tr("Resend code (\(cooldown)s)") : tr("Resend code")) { resend() }
+                            .buttonStyle(.bordered).disabled(busy || cooldown > 0)
+                        Button(tr("Use a different email")) { differentEmail() }
+                            .buttonStyle(.bordered).disabled(busy)
+                    }
                 }
+                // Always a way forward: confirming can wait.
                 Button(tr("I'll verify later")) { onDone() }.buttonStyle(.bordered).disabled(busy)
             case .done:
                 GoldButton(title: "Continue") { onDone() }
@@ -410,13 +457,20 @@ struct RecoveryEmailStep: View {
         }
     }
 
-    private func verify() {
+    private func differentEmail() { stage = .email; pin = ""; error = ""; info = ""; sendFailed = false; inUse = nil }
+
+    private func verify(move: Bool = false) {
         let e = Recovery.cleanEmail(email), p = pin
         guard p.count == 6 else { error = tr("Enter the 6-digit code from the email."); return }
         busy = true; error = ""; info = ""
         Task {
             defer { busy = false }
-            if let err = await Recovery.verify(e, p) { error = tr(err) } else { doneNote = ""; stage = .done }
+            switch await Recovery.verify(e, p, move: move) {
+            case .ok: inUse = nil; doneNote = ""; stage = .done
+            case .failed(let m): error = tr(m)
+            case .emailInUse(let m, let canMove):
+                if move { error = tr(m) } else { inUse = RecoveryEmailInUse(message: m, canMove: canMove) }
+            }
         }
     }
 

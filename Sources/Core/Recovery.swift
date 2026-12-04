@@ -10,7 +10,8 @@ import CryptoKit
 /// zero-knowledge.
 ///
 ///   PUT  /recovery/enroll  { email, code: recovery code }  → emails a 6-digit code (15 minutes, 5 tries)
-///   POST /recovery/verify  { email, code: 6 digits }
+///   POST /recovery/verify  { email, code: 6 digits, move? }  → 409 { error, code: "email_in_use", canMove } when the
+///                                                              email is confirmed for another account; move: true moves it here
 ///   POST /recovery/disable { email, code: recovery code }  → { ok }
 ///   POST /recovery/request { email }                        → always { ok } (no hint whether the email is enrolled)
 ///   POST /recovery/redeem  { email, code: 6 digits }        → { recoveryCode }
@@ -102,7 +103,7 @@ enum Recovery {
 
     // MARK: Server
 
-    private static func call(_ method: String, _ path: String, _ body: [String: String]) async -> (Int, [String: Any]) {
+    private static func call(_ method: String, _ path: String, _ body: [String: Any]) async -> (Int, [String: Any]) {
         guard let url = URL(string: "\(Backup.api)\(path)") else { return (0, [:]) }
         guard let tok = await AccountStore.shared.serverToken() else {
             return (0, ["error": "Couldn't connect — check your internet connection and try again."])
@@ -142,13 +143,38 @@ enum Recovery {
         return err(o, st)
     }
 
-    static func verify(_ emailInput: String, _ pin: String) async -> String? {
+    enum VerifyResult: Equatable {
+        case ok
+        case failed(String)
+        /// The code was right, but the email is confirmed for a different HolySteps account. [canMove]: the server lets
+        /// this account take it over (verify again with move: true).
+        case emailInUse(message: String, canMove: Bool)
+    }
+
+    static let emailInUseDefault = "This email is already the recovery email for another HolySteps account."
+    static let moveWarning = "If you move it, the other account will no longer be able to recover with this email."
+
+    /// What the server's answer to /recovery/verify means.
+    static func verifyResult(status st: Int, body o: [String: Any]) -> VerifyResult {
+        if (200..<300).contains(st) { return .ok }
+        if st == 409, o["code"] as? String == "email_in_use" {
+            return .emailInUse(message: (o["error"] as? String) ?? emailInUseDefault, canMove: o["canMove"] as? Bool ?? false)
+        }
+        if st == 404 { return .failed("That code has expired. Send a new one.") }   // "Start email recovery first": no enrollment on the server
+        return .failed(err(o, st))
+    }
+
+    /// Confirms the email with the 6-digit code. [move]: take the email over from the account it's confirmed for now
+    /// (only after the person chose "Move this email to this account").
+    static func verify(_ emailInput: String, _ pin: String, move: Bool = false) async -> VerifyResult {
         let email = cleanEmail(emailInput), p = cleanPin(pin)
-        guard p.count == 6 else { return "Enter the 6-digit code from the email." }
-        let (st, o) = await call("POST", "/recovery/verify", ["email": email, "code": p])
-        if (200..<300).contains(st) { setLocal(email, verified: true, code: Backup.code); return nil }
-        if st == 404 { return "That code has expired. Send a new one." }   // "Start email recovery first": no enrollment on the server
-        return err(o, st)
+        guard p.count == 6 else { return .failed("Enter the 6-digit code from the email.") }
+        var body: [String: Any] = ["email": email, "code": p]
+        if move { body["move"] = true }
+        let (st, o) = await call("POST", "/recovery/verify", body)
+        let result = verifyResult(status: st, body: o)
+        if result == .ok { setLocal(email, verified: true, code: Backup.code) }
+        return result
     }
 
     /// Turn email recovery off. The server erases its copy of the code; only the code itself opens backups again.
