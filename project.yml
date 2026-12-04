@@ -12,6 +12,13 @@ packages:
   LiveKit:
     url: https://github.com/livekit/client-sdk-swift
     from: 2.0.0
+  # The WebRTC framework LiveKit already brings (LK-prefixed classes). Listed so HolySteps Link (Sources/Link) can
+  # import it directly: LiveKit imports it internally only. The wide range lets LiveKit's own exact pin decide the
+  # version, so the app never ships a second WebRTC.
+  LiveKitWebRTC:
+    url: https://github.com/livekit/webrtc-xcframework
+    minVersion: 114.0.0
+    maxVersion: 999.0.0
 targets:
   HolySteps:
     type: application
@@ -70,7 +77,7 @@ targets:
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: "With your OK, HolySteps saves the mood you log after prayer in Spirit & Stress to Apple Health as State of Mind. It writes nothing else to Apple Health."
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: HolySteps draws your walk on the map and measures how far you went. Your routes stay on your phone unless you share a walk with your safety circle or send an SOS.
-        INFOPLIST_KEY_NSCameraUsageDescription: HolySteps uses the camera during a calm check, to see your fingertip's color, in the Form Coach, to count your reps, to scan an invite's QR code, and in Morning light, to measure how bright it is outside; none of it is recorded. In the skin journal it takes the daily photo you choose to keep, which stays only on this iPhone.
+        INFOPLIST_KEY_NSCameraUsageDescription: HolySteps uses the camera during a calm check, to see your fingertip's color, in the Form Coach, to count your reps, to scan an invite's QR code or the code that links a computer, and in Morning light, to measure how bright it is outside; none of it is recorded. In the skin journal it takes the daily photo you choose to keep, which stays only on this iPhone.
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "HolySteps uses the microphone when you unmute yourself in a live room and, only if you turn on Sleep sounds, to log snoring, sleep talking and loud noises overnight. Sound is turned into times and loudness levels on your phone and nothing is sent; short clips are kept only if you turn on saving recordings, and they stay on your phone."
         INFOPLIST_KEY_NSMotionUsageDescription: HolySteps counts the steps and pace of your walks.
         INFOPLIST_KEY_NSSupportsLiveActivities: YES
@@ -88,6 +95,7 @@ targets:
         embed: true
       # The Apple Watch app is left out of App Store builds for now (it needs its own store screenshots).
       - package: LiveKit
+      - package: LiveKitWebRTC
   HolyStepsWidget:
     type: app-extension
     platform: iOS

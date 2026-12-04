@@ -103,6 +103,8 @@ struct ScanQRButton: View {
 }
 
 struct QRScanSheet: View {
+    /// What to say when camera access is off.
+    var deniedHint = "To scan a QR code, allow HolySteps to use the camera in Settings. You can also type the code instead."
     let onFound: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var access = AVCaptureDevice.authorizationStatus(for: .video)
@@ -129,7 +131,7 @@ struct QRScanSheet: View {
                 default:
                     VStack(spacing: 14) {
                         T("Camera access is off").font(.hs(18, .bold)).foregroundStyle(.white)
-                        T("To scan a QR code, allow HolySteps to use the camera in Settings. You can also type the code instead.")
+                        T(deniedHint)
                             .font(.hs(14)).foregroundStyle(.white.opacity(0.8)).multilineTextAlignment(.center)
                         Button(tr("Open Settings")) {
                             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }

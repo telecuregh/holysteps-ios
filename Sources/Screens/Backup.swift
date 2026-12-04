@@ -109,7 +109,9 @@ enum Backup {
         return found
     }
 
-    static func snapshot() throws -> Data {
+    /// [includePairing] false leaves out the partner and family pairing keys: HolySteps Link (LinkSession.swift) sends
+    /// this same snapshot to the person's own browser to read, and a browser has no use for keys that pair phones.
+    static func snapshot(includePairing: Bool = true) throws -> Data {
         var all = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
         // SecureStore's fields are sealed with a key that never leaves this phone, so the raw bytes sitting in
         // UserDefaults would be unreadable on another device. Swap in the plaintext here instead — safe, since
@@ -131,7 +133,7 @@ enum Backup {
         }
         // Extra fields are ignored by older versions of the app, so the format stays v1.
         let body: [String: Any] = ["v": 1, "platform": "ios", "createdAt": Int64(Date().timeIntervalSince1970 * 1000), "defaults": plist.base64EncodedString(),
-                                   "files": files, "keychain": pairingItems()]
+                                   "files": files, "keychain": includePairing ? pairingItems() : [String: String]()]
         return try JSONSerialization.data(withJSONObject: body)
     }
 

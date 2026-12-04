@@ -11,6 +11,8 @@ enum QuickRoute: Identifiable, Hashable {
     case routine(String)
     /// An invite link (holysteps://join?c=… or https://holysteps.org/join?c=…); nil when the link isn't valid.
     case invite(InviteInbox.Invite?)
+    /// A HolySteps Link code opened from its link (holysteps://link#… or https://holysteps.org/link#…); nil when incomplete.
+    case link(HSLink.Pairing?)
     var id: String { "\(self)" }
 }
 
@@ -98,6 +100,7 @@ struct QuickRouteScreen: View {
             case .faithCoach: FaithCoachView()
             case .sanctuary: SpatialSanctuaryView()
             case .invite(let i): JoinInviteView(invite: i)
+            case .link(let p): CycleLockGate { LinkFromURLView(pairing: p) }   // it sends cycle data: the Cycle lock applies
             case .routine(let id):
                 Group {
                     if let r = Coach.routines.first(where: { $0.id == id }) {

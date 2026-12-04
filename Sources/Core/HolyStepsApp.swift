@@ -69,6 +69,8 @@ struct HolyStepsApp: App {
                 } message: { Text(updates.notes.isEmpty ? tr("Update HolySteps to get the latest improvements.") : updates.notes) }
                 // Invite links: the join page's "Open in HolySteps" (holysteps://join?c=…), as on Android.
                 .onOpenURL { url in
+                    // HolySteps Link: the computer's code opened as a link. Nothing is sent until Send is tapped.
+                    if HSLink.isLinkURL(url) { TabRouter.shared.quick = .link(HSLink.parse(url: url)); return }
                     guard url.host == "join" || url.path.hasPrefix("/join") else { return }
                     TabRouter.shared.quick = .invite(InviteInbox.parse(url))
                 }
