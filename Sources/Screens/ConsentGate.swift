@@ -4,8 +4,8 @@ import SwiftUI
 /// either is updated ([Legal.version] changes). Same version string and the same Firestore record (consents/{uid}) as the
 /// Android app, so an account's acceptance is one fact on both phones.
 enum Legal {
-    static let version = "2026-11-26.1"
-    static let lastUpdated = "November 26, 2026"
+    static let version = "2026-12-04.1"
+    static let lastUpdated = "December 4, 2026"
     private static let acceptedKey = "legalAcceptedVersion"
     private static let syncedKey = "legalSyncedVersion"
 
@@ -40,6 +40,8 @@ struct ConsentGateView: View {
                     .font(.hs(14)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(["Your health, cycle, journal and Freedom information stays on your phone unless you choose to share it.",
+                             "To protect your account, HolySteps records your device, app version, sign-ins and the city and country your connection comes from, plus a 90-day list of the screens you open (never health areas). You can turn that list off in Profile.",
+                             "Nothing you write, log, pray or listen to is ever collected. Nothing is sold or used for ads.",
                              "You can delete your account and its data from Profile at any time.",
                              "HolySteps is a wellness companion with optional faith content, not medical care or a crisis service."], id: \.self) { line in
                         HStack(alignment: .top, spacing: 10) {

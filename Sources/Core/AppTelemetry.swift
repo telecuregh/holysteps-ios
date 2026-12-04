@@ -10,7 +10,8 @@ import SwiftUI
 ///    every cold start, on coming back after 30+ minutes away, right after signing in or up, and on the first start of
 ///    a new version (as "update"). Always sent: device, version and sign-ins protect the account.
 ///  - POST /api/app/screens: which screen was opened and when, in batches of up to 100, at most once a minute and on
-///    leaving the app, under the session id the hello gave back. Only while "Share app activity with HolySteps" is on.
+///    leaving the app, under the session id the hello gave back. Only while "Share app activity with HolySteps" is on;
+///    the hello carries that switch ("activity", "activitySetAt"), and the server deletes the kept screens when it's off.
 /// Never anything a person writes, logs, prays or listens to: a screen is sent as a key from the spec's allowlist,
 /// every health-area screen (and everything opened from the Cycle or Vitality tab) as "health", anything else as "other".
 enum AppTelemetry {
@@ -170,6 +171,8 @@ enum AppTelemetry {
         static let storeEnvFor = "telemetry.storeEnvFor"
         /// The older "Share how I use HolySteps" choice (FeatureUse): someone who said no stays off.
         static let share = "featureUse.share"
+        /// When the person last flipped "Share app activity with HolySteps" (ms), for the hello's activitySetAt.
+        static let shareSetAt = "telemetry.activitySetAt"
     }
 
     static let recorder = TelemetryRecorder()
@@ -197,6 +200,7 @@ enum AppTelemetry {
 
     static func setShareActivity(_ on: Bool) {
         FeatureUse.shared.setShare(on)
+        UserDefaults.standard.set(Double(nowMs()), forKey: K.shareSetAt)
         if !on { recorder.dropScreens() }
     }
 
@@ -343,6 +347,9 @@ enum AppTelemetry {
             "env": ["emulator": false, "testLab": false, "debuggable": debuggable, "simulator": simulator, "storeEnv": env] as [String: Any],
         ]
         if let name = friendlyName(model) { body["deviceName"] = name }
+        // The switch, so the server keeps (or stops and deletes) the screen timeline for this device and account.
+        body["activity"] = shareActivity
+        if let at = d.object(forKey: K.shareSetAt) as? Double { body["activitySetAt"] = NSNumber(value: Int64(at)) }
         if let method, event == "signin" || event == "signup" { body["signinMethod"] = method }
         return body
     }
@@ -590,9 +597,9 @@ struct AppActivityToggle: View {
         Toggle(isOn: Binding(get: { on }, set: { on = $0; AppTelemetry.setShareActivity($0) })) {
             VStack(alignment: .leading, spacing: 2) {
                 T("Share app activity with HolySteps").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                T("Which screens you open and when, so we can fix problems. Never what you write, log or listen to.")
+                T("Which screens you open and when, kept for 90 days, so we can fix problems and improve the app. Never health areas, and never anything you write, log, pray or listen to.")
                     .font(.hs(12)).foregroundStyle(HS.textMuted)
-                T("Your device, app version, sign-ins and city are always kept to protect your account.")
+                T("Your device, app version, sign-ins and the city, region and country your connection comes from are always kept to protect your account.")
                     .font(.hs(12)).foregroundStyle(HS.textMuted)
             }
         }
