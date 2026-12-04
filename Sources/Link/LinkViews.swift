@@ -23,10 +23,19 @@ final class LinkSession: ObservableObject {
         }
     }
 
-    /// "iPhone" or "iPad" (an iPhone app runs on iPad in compatibility mode); iOS hides the phone's own name.
+    /// The model's name ("iPhone 13 Pro Max"), never the name the person gave their phone (UIDevice.name).
     static var deviceName: String {
         if ProcessInfo.processInfo.isiOSAppOnMac { return "Mac" }
-        return UIDevice.current.model
+        return HSLink.modelName(machine: machineIdentifier) ?? UIDevice.current.model
+    }
+    /// The hardware identifier ("iPhone14,3"); the simulator reports the device it imitates.
+    static var machineIdentifier: String {
+        if let sim = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] { return sim }
+        var info = utsname()
+        uname(&info)
+        return withUnsafeBytes(of: &info.machine) { raw in
+            String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self)
+        }
     }
     static var appVersion: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "" }
 

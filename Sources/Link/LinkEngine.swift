@@ -130,6 +130,10 @@ final class LinkEngine: NSObject, LKRTCPeerConnectionDelegate, LKRTCDataChannelD
     private var remoteSet = false
     private var pendingRemote: [LKRTCIceCandidate] = []
     private var waitToken = 0
+    /// The relay keeps at most 60 messages per session for both sides together: this phone posts at most 40 candidates
+    /// (hello, offer and bye always go).
+    private var icePosted = 0
+    static let maxIcePosts = 40
 
     init(pairing: HSLink.Pairing) {
         self.pairing = pairing
@@ -215,7 +219,7 @@ final class LinkEngine: NSObject, LKRTCPeerConnectionDelegate, LKRTCDataChannelD
 
         // The browser checks the size and SHA-256, then answers ok or fail.
         while true {
-            guard let e = try await next(&it, within: 60) else { throw Failure(message: Self.stalled) }
+            guard let e = try await next(&it, within: 90) else { throw Failure(message: Self.stalled) }
             if case .ok = e { return }
             lastAck = try transferEvent(e, lastAck: lastAck)
         }
@@ -440,6 +444,12 @@ final class LinkEngine: NSObject, LKRTCPeerConnectionDelegate, LKRTCDataChannelD
     }
     func peerConnection(_ peerConnection: LKRTCPeerConnection, didChange newState: LKRTCIceGatheringState) {}
     func peerConnection(_ peerConnection: LKRTCPeerConnection, didGenerate candidate: LKRTCIceCandidate) {
+        guard !candidate.sdp.isEmpty else { return }
+        lock.lock()
+        let allowed = icePosted < Self.maxIcePosts
+        if allowed { icePosted += 1 }
+        lock.unlock()
+        guard allowed else { return }
         enqueue(["t": "ice", "candidate": candidate.sdp, "sdpMid": candidate.sdpMid ?? "0", "sdpMLineIndex": Int(candidate.sdpMLineIndex)])
     }
     func peerConnection(_ peerConnection: LKRTCPeerConnection, didRemove candidates: [LKRTCIceCandidate]) {}

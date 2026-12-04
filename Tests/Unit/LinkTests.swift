@@ -140,6 +140,13 @@ final class LinkTests: XCTestCase {
         XCTAssertEqual(HSLink.unacked(sent: 96, lastAck: 95), 0)
     }
 
+    func testModelNames() {
+        XCTAssertEqual(HSLink.modelName(machine: "iPhone14,3"), "iPhone 13 Pro Max")
+        XCTAssertEqual(HSLink.modelName(machine: "iPhone99,1"), "iPhone")
+        XCTAssertEqual(HSLink.modelName(machine: "iPad13,4"), "iPad")
+        XCTAssertNil(HSLink.modelName(machine: "x86_64"))
+    }
+
     /// What the web parses: the backup JSON, gzipped, and nothing that pairs phones.
     func testPayloadIsBackupJsonWithoutPairingKeys() throws {
         let json = try Backup.snapshot(includePairing: false)
