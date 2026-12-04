@@ -157,6 +157,9 @@ struct OnboardingView: View {
                             }
                         }
                         .frame(height: 6)
+                        // Changed their mind part way through setup: sign in to an account from any step.
+                        Button { signingIn = true } label: { T("Sign in").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
+                            .padding(.leading, 6)
                     }
                     .padding(.horizontal, 16).padding(.top, 8)
                 }
@@ -165,6 +168,7 @@ struct OnboardingView: View {
                     .transition(.asymmetric(insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity), removal: .opacity))
             }
         }
+        .sheet(isPresented: $signingIn, onDismiss: { emailKnown = Recovery.hasEmail }) { OnboardingSheet { AccountScreen(startWithSignIn: true) } }
     }
 
     private func move(_ d: Int) {
@@ -301,7 +305,6 @@ struct OnboardingView: View {
             T("Takes about 1 minute").font(.hs(12)).foregroundStyle(HS.textSubtle).padding(.top, 8).padding(.bottom, 20)
         }
         .sheet(isPresented: $restoringBackup, onDismiss: { emailKnown = Recovery.hasEmail }) { OnboardingSheet { BackupView() } }
-        .sheet(isPresented: $signingIn, onDismiss: { emailKnown = Recovery.hasEmail }) { OnboardingSheet { AccountScreen(startWithSignIn: true) } }
     }
 
     private var periodStart: some View {
