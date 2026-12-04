@@ -79,7 +79,9 @@ enum Backup {
         // usernameAccount…: the account this phone is signed in to. A restore must not wipe it (a new phone signs in,
         // then restores the account's backup, which may have been saved before the account existed).
         let prefixes = ["usernameAccount", "Apple", "NS", "AK", "com.apple", "WebKit", "INNext", "PK", "MSV", "plan", "purchase", "trial",
-                        "steps", "stepCache", "featureUse."]
+                        "steps", "stepCache", "featureUse.",
+                        // Freedom (its vault and older keys) is left out of backups, as its screens promise and Android does.
+                        "freedom."]
         return exact.contains(k) || prefixes.contains { k.hasPrefix($0) }
     }
 

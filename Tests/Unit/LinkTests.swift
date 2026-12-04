@@ -153,6 +153,14 @@ final class LinkTests: XCTestCase {
         XCTAssertNil(Backup.withoutRoutes(Data("{}".utf8)))
     }
 
+    func testFreedomIsNeverBackedUp() {
+        for k in ["freedom.vault", "freedom.streak", "freedom.note", "freedom.startDay", "freedom.checkInDay"] {
+            XCTAssertTrue(Backup.isDeviceKey(k), k)
+        }
+        XCTAssertFalse(Backup.isDeviceKey("journal"))
+        XCTAssertTrue(SecureStore.managedKeys.filter { $0.hasPrefix("freedom.") }.allSatisfy(Backup.isDeviceKey))
+    }
+
     func testModelNames() {
         XCTAssertEqual(HSLink.modelName(machine: "iPhone14,3"), "iPhone 13 Pro Max")
         XCTAssertEqual(HSLink.modelName(machine: "iPhone99,1"), "iPhone")
