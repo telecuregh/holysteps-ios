@@ -819,7 +819,7 @@ struct MensWellnessView: View {
     /// Practical, non-diagnostic care for what was logged (Android's mensSymptomCare); warning signs say when to get help.
     static func care(_ s: String) -> String? {
         if s.contains("Tired") { return "An earlier bedtime, a short walk in daylight and water through the day help most. Tiredness that lasts for weeks is worth a check-up." }
-        if s.contains("Headache") { return "Drink water, rest your eyes from screens and try a cool cloth on your forehead. A sudden, severe headache, or one with weakness or confusion, means call 911." }
+        if s.contains("Headache") { return "Drink water, rest your eyes from screens and try a cool cloth on your forehead. A sudden, severe headache, or one with weakness or confusion, means call your local emergency number." }
         if s.contains("Back pain") { return "Keep moving gently: a short walk and easy stretches usually help more than bed rest. See a doctor for numbness, leg weakness or pain after a fall." }
         if s.contains("Sore muscles") { return "Light movement, a warm shower and protein with your next meal help recovery. Keep today's training easy." }
         if s.contains("Stressed") { return "Breathe in for 4 and out for 6, for two minutes. A 10-minute walk lowers stress for hours afterward." }

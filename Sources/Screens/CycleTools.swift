@@ -349,7 +349,7 @@ struct PregnancyToolsView: View {
                         VStack(spacing: 14) { kickCard(now); contractionCard(now) }
                     }
                     appointmentsCard
-                    T("General information, not a medical device or a diagnosis. Your doctor or midwife's instructions come first. In an emergency call 911.")
+                    T("General information, not a medical device or a diagnosis. Your doctor or midwife's instructions come first. In an emergency, call your local emergency number.")
                         .font(.hs(10)).foregroundStyle(HS.textSubtle)
                 }.padding(20)
             }
@@ -418,7 +418,7 @@ struct PregnancyToolsView: View {
                         .font(.hs(13, .semibold)).foregroundStyle(HS.text)
                 }
                 if !all.isEmpty { Button { p.clearContractions() } label: { T("Clear").font(.hs(11)).foregroundStyle(HS.gold) } }
-                T("Call right away, whatever the timer says, if your water breaks, you have bleeding, the baby moves less, you have constant severe pain, or you are before 37 weeks and having regular contractions. If you've given birth before, live far from the hospital, or had a C-section, your provider may want you in sooner. Follow their numbers. In an emergency call 911.")
+                T("Call right away, whatever the timer says, if your water breaks, you have bleeding, the baby moves less, you have constant severe pain, or you are before 37 weeks and having regular contractions. If you've given birth before, live far from the hospital, or had a C-section, your provider may want you in sooner. Follow their numbers. In an emergency, call your local emergency number.")
                     .font(.hs(10)).foregroundStyle(HS.textMuted)
             }
         }

@@ -140,7 +140,7 @@ struct HeadacheView: View {
                             }
                         }
                     }
-                    T("Not medical advice. Call 911 for a sudden, severe \"worst ever\" headache, or one with weakness, confusion, trouble speaking, vision loss, a stiff neck with fever, or after a head injury. If you're pregnant or gave birth in the last year, a headache that won't go away or comes with vision changes or swelling can be preeclampsia: get care right away.")
+                    T("Not medical advice. Call your local emergency number for a sudden, severe \"worst ever\" headache, or one with weakness, confusion, trouble speaking, vision loss, a stiff neck with fever, or after a head injury. If you're pregnant or gave birth in the last year, a headache that won't go away or comes with vision changes or swelling can be preeclampsia: get care right away.")
                         .font(.hs(11)).foregroundStyle(HS.textMuted)
                 }
                 .padding(20).padding(.bottom, 40).id(refresh)
@@ -195,7 +195,7 @@ private struct HeadacheSheet: View {
                     }
                     TextField(tr("Note (optional)"), text: $entry.note, axis: .vertical).font(.hs(14)).padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.overlay(0.05)))
                     if entry.pain >= 9 || entry.symptoms.contains("Tingling or numbness") {
-                        T("If this came on suddenly, is the worst of your life, or comes with weakness, confusion or trouble speaking, call 911.")
+                        T("If this came on suddenly, is the worst of your life, or comes with weakness, confusion or trouble speaking, call your local emergency number.")
                             .font(.hs(12)).foregroundStyle(HS.readable(0xF43F5E))
                     }
                     if Headache.entries.contains(where: { $0.date == entry.date }) {

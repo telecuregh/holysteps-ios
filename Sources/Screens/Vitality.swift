@@ -77,7 +77,7 @@ enum Vitality {
         if s.contains("Poor sleep") { return "Same wake time every day, daylight early, caffeine before noon only, and a cool dark room. A sleep story or calm session tonight can help you wind down." }
         if s.contains("Joint aches") { return "Gentle movement usually helps more than rest — try today's mobility or a warm shower first. See your doctor if a joint is swollen, red, or hot." }
         if s.contains("Brain fog") { return "Very common in this transition and often improves. Sleep, movement, and writing things down help. Talk to your doctor if it's getting steadily worse." }
-        if s.contains("Racing heart") { return "Palpitations can come with hot flashes, but get new or frequent ones checked. Chest pain, fainting, or shortness of breath means call 911." }
+        if s.contains("Racing heart") { return "Palpitations can come with hot flashes, but get new or frequent ones checked. Chest pain, fainting, or shortness of breath means call your local emergency number." }
         if s.contains("Bladder leaks") { return "Very common and very treatable: daily pelvic floor exercises help most women within a few months. A pelvic floor physical therapist can make a big difference." }
         if s.contains("Dryness") { return "Common, and nothing to be embarrassed about — over-the-counter moisturizers help, and your doctor has effective treatments." }
         if s.contains("Low mood") || s.contains("Anxious") { return "Hormone shifts can affect mood. Reach out to someone you trust and get outside today. If it lasts two weeks or more, talk to your doctor — and if you ever feel unsafe, call your local emergency number or reach out to a crisis line where you live." }
@@ -278,7 +278,7 @@ struct VitalityView: View {
                             .padding(.horizontal, 20).padding(.top, 14)
                         wisdomCard(wisdom)
                         }
-                        T("General wellness guidance, not medical advice. For new or worsening symptoms — and always for any bleeding after menopause — talk with your doctor. In an emergency call 911.")
+                        T("General wellness guidance, not medical advice. For new or worsening symptoms — and always for any bleeding after menopause — talk with your doctor. In an emergency, call your local emergency number.")
                             .font(.hs(11)).foregroundStyle(HS.textMuted).padding(.horizontal, 20).padding(.top, 14)
                         NavigationLink { ProfileView() } label: {
                             T("Life stage changed? Update it in Profile").font(.hs(11)).foregroundStyle(HS.textMuted)

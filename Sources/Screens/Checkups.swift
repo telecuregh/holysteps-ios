@@ -205,7 +205,7 @@ struct CheckupsView: View {
                     if women {
                         Expand(emoji: "❤️", title: "Heart attack signs in women", lines: [
                             "Chest pain or pressure is still the most common sign, but women more often also have shortness of breath, nausea or vomiting, a cold sweat, lightheadedness, or pain in the back, jaw, neck or arm.",
-                            "Some feel unusual tiredness for days before. Don't wait it out: call 911.", "Source: American Heart Association"])
+                            "Some feel unusual tiredness for days before. Don't wait it out: call your local emergency number.", "Source: American Heart Association"])
                         Expand(emoji: "🧠", title: "When stress is more than stress", lines: [
                             "Feeling down, empty or on edge most days for two weeks or more, losing interest in things you enjoy, or sleep and appetite changes can be depression. After a baby, and around menopause, it's more common.",
                             "It's treatable. Take the private check-in, and talk to your doctor — or someone you trust.", "Thinking about ending your life? Call your local emergency number now, or reach out to a crisis line where you live."])

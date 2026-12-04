@@ -35,7 +35,7 @@ enum TempLog {
             return Advice(level: .check, title: "Check that reading", lines: ["\(fmt(e.f)) is outside what a body temperature can be. Take it again and check the °F or °C setting."])
         }
         let fever = isFever(e), hours = feverHours(e, history), baby = e.age != .ADULT
-        let emergency = baby ? "Call 911 for trouble breathing, blue or gray lips, a seizure, or if your child is very hard to wake."
+        let emergency = baby ? "Call your local emergency number for trouble breathing, blue or gray lips, a seizure, or if your child is very hard to wake."
             : "Get emergency care for trouble breathing, chest pain, confusion, a seizure, a stiff neck with a severe headache, or a rash that doesn't fade when pressed."
         let how = baby ? "How your child looks and acts matters as much as the number. A child who is playing and drinking is usually less worrying than one who is limp or won't drink."
             : "Rest and drink plenty. How you feel matters as much as the number."
@@ -45,7 +45,7 @@ enum TempLog {
                 "Hold your baby skin-to-skin, add a layer and a hat, and call your baby's doctor now, day or night.", emergency])
         }
         if e.age == .ADULT && e.f < 95 {
-            return Advice(level: .callNow, title: "Very low: get emergency care", lines: ["A body temperature under 95°F is hypothermia, a medical emergency. Call 911, and warm up slowly with dry clothes and blankets."])
+            return Advice(level: .callNow, title: "Very low: get emergency care", lines: ["A body temperature under 95°F is hypothermia, a medical emergency. Call your local emergency number, and warm up slowly with dry clothes and blankets."])
         }
         if !fever {
             var l = ["A fever \(e.site.label.lowercased()) starts at \(fmt(e.site.feverF))."]
@@ -139,11 +139,9 @@ struct TemperatureView: View {
                             T(a.title).font(.hs(18, .bold)).foregroundStyle(tone(a.level)).padding(.top, 8)
                             ForEach(a.lines, id: \.self) { T($0).font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 4) }
                             if a.level == .callNow {
-                                Link(destination: URL(string: "tel:911")!) {
-                                    T("Call 911").font(.hs(13, .semibold)).foregroundStyle(.white).padding(.horizontal, 14).padding(.vertical, 8)
-                                        .background(Capsule().fill(tone(a.level)))
-                                }
-                                .padding(.top, 8)
+                                // An iPhone can't open the dialer without a number, and HolySteps is used worldwide: words only.
+                                T("If it's an emergency, call your local emergency number now.").font(.hs(13, .semibold)).foregroundStyle(tone(a.level))
+                                    .fixedSize(horizontal: false, vertical: true).padding(.top, 8)
                             }
                         }
                     } else {

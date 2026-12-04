@@ -222,7 +222,7 @@ final class PregnancyLoss: ObservableObject {
         "Discharge that smells bad",
         "Bleeding that is still going after two weeks, or no period after eight weeks",
     ]
-    static let emergency = "Call 911 if you feel faint, dizzy or short of breath with heavy bleeding."
+    static let emergency = "Call your local emergency number if you feel faint, dizzy or short of breath with heavy bleeding."
     static let grief = "Grief after a loss is real grief, however early it was. Your partner may grieve differently, or later. If sadness stays heavy for more than two weeks, or you can't get through the day, tell your doctor."
     static let support = [
         "Your doctor or midwife can connect you with counseling and pregnancy loss support groups near you.",

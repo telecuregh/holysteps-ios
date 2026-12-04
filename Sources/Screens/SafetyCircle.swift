@@ -6,7 +6,8 @@ import UserNotifications
 /// safety) and Firestore documents, so iPhones and Android phones can share one circle. A circle is a few people who see
 /// each other's live walks, get each other's SOS, and are told when a safe-walk timer runs out unanswered. Who is in a
 /// circle is only changed by the server. The location is sent only while you choose to share, and SOS is never a
-/// replacement for calling 911.
+/// replacement for calling emergency services. There's no default emergency number (HolySteps is used worldwide): the
+/// person adds their own, and until then the app says "your local emergency number".
 @MainActor
 final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     static let shared = SafetyModel()
@@ -17,7 +18,7 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     @AppStorage("safetyShareUntil") var shareUntil = 0.0
     @AppStorage("safetyDueAt") var dueAt = 0.0
     @AppStorage("safetySos") var sosActive = false
-    @AppStorage("safetyEmergency") var emergency = "911"
+    @AppStorage("safetyEmergency") var emergency = ""
     @Published var members: [FSDoc] = []
     @Published var walks: [FSDoc] = []
     @Published var alerts: [FSDoc] = []
@@ -28,6 +29,9 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     private var last: CLLocation?, lastSent = 0.0, distance = 0.0, seenAlerts = Set<String>()
     private let api = URL(string: "https://holysteps.org/holysteps/api/safety")!
     var uid: String? { AccountStore.shared.uid }
+    /// The emergency number the person saved, digits only (a typo with a space must not break the call button).
+    var emergencyDigits: String { SafetyModel.digits(emergency) }
+    nonisolated static func digits(_ n: String) -> String { n.filter { $0.isNumber || $0 == "+" } }
     var inCircle: Bool { !circleId.isEmpty }
 
     override private init() {
@@ -74,7 +78,8 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
             if Firestore.nowMs - a["at"].int < 10 * 60_000 {
                 let n = UNMutableNotificationContent()
                 n.title = a["kind"].string == "SOS" ? tr("\(a["name"].string) sent an SOS") : tr("\(a["name"].string) hasn't checked in")
-                n.body = tr("Open HolySteps to see where they are. If they may be in danger, call \(emergency).")
+                n.body = emergencyDigits.isEmpty ? tr("Open HolySteps to see where they are. If they may be in danger, call your local emergency number.")
+                    : tr("Open HolySteps to see where they are. If they may be in danger, call \(emergency).")
                 n.sound = .default; n.interruptionLevel = .timeSensitive
                 n.userInfo = ["route": "feature:Safety circle"]
                 try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: a.id, content: n, trigger: nil))
@@ -168,8 +173,13 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
             if let p { body["lat"] = p.coordinate.latitude; body["lng"] = p.coordinate.longitude }
             if let r = await call(body) {
                 let n = r["members"] as? Int ?? 0
-                message = tr("SOS sent to \(n) \(n == 1 ? "person" : "people") in your circle. If you're in danger, call \(emergency) now.")
-            } else { message = tr("Your SOS couldn't be sent: ") + message + " " + tr("Call \(emergency) if you're in danger.") }
+                let who = n == 1 ? "person" : "people"
+                message = emergencyDigits.isEmpty ? tr("SOS sent to \(n) \(who) in your circle. If you're in danger, call your local emergency number now.")
+                    : tr("SOS sent to \(n) \(who) in your circle. If you're in danger, call \(emergency) now.")
+            } else {
+                message = tr("Your SOS couldn't be sent: ") + message + " "
+                    + (emergencyDigits.isEmpty ? tr("Call your local emergency number if you're in danger.") : tr("Call \(emergency) if you're in danger."))
+            }
             if let p { await publish(p, force: true) }
         }
     }
@@ -185,6 +195,8 @@ struct SafetyCircleView: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject private var s = SafetyModel.shared
     @Environment(\.openURL) private var openURL
+    /// The person's own emergency number (no default: HolySteps is used worldwide).
+    @AppStorage("safetyEmergency") private var emergency = ""
     @State private var joining = false
     /// Filled in when this screen was opened from an invite link (JoinInviteView).
     @State private var code = InviteInbox.take("safety")
@@ -206,8 +218,16 @@ struct SafetyCircleView: View {
                     if s.sosActive {
                         GoldButton(title: "I'm safe now") { Task { await s.imSafe() } }
                     }
-                    // Only the digits of the saved number (a typo with a space must not crash the SOS screen).
-                    Button { if let u = URL(string: "tel://" + (s.emergency.filter(\.isNumber).isEmpty ? "911" : s.emergency.filter(\.isNumber))) { openURL(u) } } label: { Label(tr("Call \(s.emergency)"), systemImage: "phone.fill") }.buttonStyle(.bordered).tint(.red)
+                    // A call button only for the number the person saved (an iPhone can't open the dialer without one).
+                    if let u = URL(string: "tel://" + SafetyModel.digits(emergency)), !SafetyModel.digits(emergency).isEmpty {
+                        Button { openURL(u) } label: { Label(tr("Call \(emergency)"), systemImage: "phone.fill") }.buttonStyle(.bordered).tint(.red)
+                    } else {
+                        T("In an emergency, call your local emergency number.").font(.hs(13, .semibold)).foregroundStyle(HS.readable(0xF43F5E))
+                    }
+                    HStack(spacing: 10) {
+                        T("Your emergency number").font(.hs(13)).foregroundStyle(HS.textSecondary)
+                        TextField(tr("Add yours"), text: $emergency).keyboardType(.phonePad).textFieldStyle(.roundedBorder).frame(maxWidth: 150)
+                    }
                     if !s.message.isEmpty { D(s.message).font(.hs(13)).foregroundStyle(HS.textSecondary) }
                     if s.inCircle { circle } else {
                         GlassCard {
@@ -221,7 +241,7 @@ struct SafetyCircleView: View {
                             }
                         }
                     }
-                    T("On iPhone, alerts from your circle show while HolySteps is open or running in the background. For an emergency, always call 911.")
+                    T("On iPhone, alerts from your circle show while HolySteps is open or running in the background. For an emergency, always call your local emergency number.")
                         .font(.hs(11)).foregroundStyle(HS.textMuted)
                 }.padding(20)
             }.refreshable { await s.refresh() }

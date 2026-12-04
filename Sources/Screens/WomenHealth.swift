@@ -683,7 +683,7 @@ final class PregnancyMode: ObservableObject {
     }
 
     /// CDC Hear Her urgent maternal warning signs, plus regular contractions before 37 weeks (preterm labor).
-    static let warning = "Get medical care right away for: a headache that won't go away or gets worse, dizziness or fainting, vision changes, a fever of 100.4°F or higher, extreme swelling of your hands or face, trouble breathing, chest pain or a racing heartbeat, severe nausea and vomiting, severe belly pain that doesn't go away, overwhelming tiredness, bleeding or fluid leaking from the vagina, a swollen, red or painful leg, regular contractions before 37 weeks, your baby moving less than usual, or thoughts of harming yourself or your baby. Call 911 for chest pain, trouble breathing, fainting or a seizure."
+    static let warning = "Get medical care right away for: a headache that won't go away or gets worse, dizziness or fainting, vision changes, a fever of 100.4°F or higher, extreme swelling of your hands or face, trouble breathing, chest pain or a racing heartbeat, severe nausea and vomiting, severe belly pain that doesn't go away, overwhelming tiredness, bleeding or fluid leaking from the vagina, a swollen, red or painful leg, regular contractions before 37 weeks, your baby moving less than usual, or thoughts of harming yourself or your baby. Call your local emergency number for chest pain, trouble breathing, fainting or a seizure."
 }
 
 struct PregnancyCard: View {

@@ -388,7 +388,7 @@ enum Freedom {
                 "Plan for your hardest hours — who you'll call and where you'll go.",
                 "Ask a doctor about treatment. Medicines and counseling can make this much easier.",
             ], helplines: [helpSAMHSA, helpCelebrateRecovery, helpCrisis],
-               safetyNote: "If you've been using every day, talk to a doctor before you stop — withdrawal from some drugs and pills can be dangerous. After a break your tolerance drops, so the amount you used to take can cause an overdose. If opioids are involved, keep naloxone (Narcan) nearby; it's sold without a prescription. If someone may be overdosing, call 911.")
+               safetyNote: "If you've been using every day, talk to a doctor before you stop — withdrawal from some drugs and pills can be dangerous. After a break your tolerance drops, so the amount you used to take can cause an overdose. If opioids are involved, keep naloxone (Narcan) nearby; it's sold without a prescription. If someone may be overdosing, call your local emergency number.")
         case .SMOKING:
             return FreedomProfile(verses: [vTemple, vStrength, vEscape], tips: [
                 "Cravings usually pass within a few minutes. Ride them out with slow breaths or a glass of water.",

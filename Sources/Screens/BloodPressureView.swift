@@ -63,7 +63,7 @@ final class BloodPressureStore: ObservableObject {
             let v = Numbers.judge(.bp, Double(last.sys), Double(last.dia), male: true, heightIn: 0, perinatal: perinatal)
             if v?.band == .urgent { return Alert(urgent: true, title: "Your last reading was very high", words: v!.words) }
             if perinatal && v?.band == .high { return Alert(urgent: false, title: "High for pregnancy or after birth", words: v!.words) }
-            if last.sys < 90 && last.dia < 60 { return Alert(urgent: false, title: "Your last reading was low", words: "Low readings are fine for some people. If you feel dizzy, faint, confused or very tired, call your doctor; if you faint or have chest pain, call 911.") }
+            if last.sys < 90 && last.dia < 60 { return Alert(urgent: false, title: "Your last reading was low", words: "Low readings are fine for some people. If you feel dizzy, faint, confused or very tired, call your doctor; if you faint or have chest pain, call your local emergency number.") }
         }
         let week = Self.window(s, days: 7)
         if let a = Self.average(week), week.count >= 6 {
@@ -148,7 +148,7 @@ struct BloodPressureView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             D("⚠️ " + tr(a.title)).font(.hs(14, .semibold)).foregroundStyle(.white)
                             T(a.words).font(.hs(13)).foregroundStyle(.white)
-                            if a.urgent { T("Call 911 now if you have chest pain, shortness of breath, back pain, numbness or weakness, vision changes or trouble speaking.").font(.hs(13, .semibold)).foregroundStyle(.white) }
+                            if a.urgent { T("Call your local emergency number now if you have chest pain, shortness of breath, back pain, numbness or weakness, vision changes or trouble speaking.").font(.hs(13, .semibold)).foregroundStyle(.white) }
                         }
                         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
                         .background(RoundedRectangle(cornerRadius: 14).fill(Color(hex: a.urgent ? 0x7F1D1D : 0x78350F)))
@@ -159,7 +159,7 @@ struct BloodPressureView: View {
                     case 3: report
                     default: log
                     }
-                    T("Home readings help your doctor; they don't diagnose. Categories follow the 2025 AHA/ACC guideline. In an emergency, call 911.")
+                    T("Home readings help your doctor; they don't diagnose. Categories follow the 2025 AHA/ACC guideline. In an emergency, call your local emergency number.")
                         .font(.hs(11)).foregroundStyle(HS.textSubtle).padding(.top, 8)
                 }
                 .padding(.horizontal, 20).padding(.bottom, 40)

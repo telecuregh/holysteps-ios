@@ -19,7 +19,7 @@ enum BabyGuide {
     static let callDoctor = [
         "A temperature of 100.4°F (38°C) or higher in a baby under 3 months: call the doctor right away, day or night. A rectal temperature is the most accurate at this age.",
         "From 3 to 6 months, a temperature of 101°F (38.3°C) or higher; from 6 months, 103°F (39.4°C) or higher; and under 2 years, any fever that lasts more than 24 hours (AAP).",
-        "A seizure, or your baby won't wake up: call 911.",
+        "A seizure, or your baby won't wake up: call your local emergency number.",
         "Trouble breathing, blue or grey lips, or a pause in breathing: call emergency services.",
         "Very hard to wake, unusually floppy, or a weak, high-pitched cry.",
         "Fewer wet diapers than usual, a dry mouth, or no tears when crying (signs of dehydration).",

@@ -234,7 +234,7 @@ struct MenstrualMigraineCard: View {
                 }
                 .buttonStyle(.plain).padding(.top, 6)
             }
-            T("Uses the medical definition: a headache from 2 days before to 3 days after your period starts, in at least 2 of 3 cycles. Log your period starts so this stays accurate. See a doctor for a sudden severe headache, or one with weakness, confusion or trouble speaking (call 911).")
+            T("Uses the medical definition: a headache from 2 days before to 3 days after your period starts, in at least 2 of 3 cycles. Log your period starts so this stays accurate. See a doctor for a sudden severe headache, or one with weakness, confusion or trouble speaking (call your local emergency number).")
                 .font(.hs(10)).foregroundStyle(HS.textMuted).padding(.top, 8)
         }
         .padding(14)
@@ -288,7 +288,7 @@ struct HeadacheQuickSheet: View {
                     if on { initial.symptoms.append(Headache.auraSymptom); initial.migraine = true }
                 })) { T("Had aura (vision changes, tingling before it)").font(.hs(13)).foregroundStyle(HS.textSecondary) }.tint(migraineViolet)
                 if initial.pain >= 9 {
-                    T("If this is the worst headache of your life or came on suddenly, call 911.").font(.hs(12)).foregroundStyle(HS.readable(0xF43F5E))
+                    T("If this is the worst headache of your life or came on suddenly, call your local emergency number.").font(.hs(12)).foregroundStyle(HS.readable(0xF43F5E))
                 }
                 GoldButton(title: "Save") { var e = initial; if e.mood == nil { e.mood = 3 }; onSave(e); dismiss() }.padding(.top, 6)
                 if exists {
