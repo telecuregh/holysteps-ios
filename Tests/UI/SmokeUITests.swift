@@ -408,7 +408,7 @@ final class SmokeUITests: XCTestCase {
         tab(app, "Women").tap(); sleep(1)
         shot(app, "53-cycle-empty")
         button(app, containing: "Log my last period").tap()
-        let save = button(app, containing: "Log period start")
+        let save = button(app, containing: "Log · +5")   // the "When did your period start?" sheet's button
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         save.tap(); sleep(1)
         shot(app, "54-cycle-today")
