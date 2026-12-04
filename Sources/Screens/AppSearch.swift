@@ -71,7 +71,7 @@ struct AppFeature: Identifiable {
             AppFeature(title: "Prayer Walk", symbol: "figure.walk", words: "prayer walk pray walking", target: .view { AnyView(PrayerWalkView()) }),
             AppFeature(title: "Verse Memory", symbol: "brain", words: "verse memory memorize scripture flashcard", target: .view { AnyView(VerseMemoryView()) }),
             AppFeature(title: "Prayer garden", symbol: "leaf", words: "garden prayer flower bloom answered grow", target: .view { AnyView(PrayerGardenView()) }),
-            AppFeature(title: "Audio Sanctuary", symbol: "headphones", words: "audio sanctuary guided prayer meditation listen calm", target: .view { AnyView(AudioPrayerView()) }),
+            AppFeature(title: "Audio Sanctuary", symbol: "headphones", words: "audio sanctuary guided prayer meditation listen calm declarations declare affirmations declaraciones", target: .view { AnyView(AudioPrayerView()) }),
             AppFeature(title: "Spatial Sanctuary", symbol: "ear", words: "spatial sanctuary rain creek bell headphones", target: .view { AnyView(SpatialSanctuaryView()) }),
             AppFeature(title: "Breath prayer", symbol: "wind", words: "breath prayer breathe haptic calm", target: .view { AnyView(BreathPrayerView()) }),
             AppFeature(title: "Prayer Wall", symbol: "rectangle.3.group.bubble", words: "prayer wall testimony requests community", target: .view { AnyView(PrayerWallView()) }),

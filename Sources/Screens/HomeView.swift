@@ -402,9 +402,8 @@ struct HomeView: View {
     private var smartCards: [String] {
         var out: [String] = []
         if let s = SermonWeek.shared.current(), SermonReflection.followUp(current: s.id) != nil || SermonReflection.shouldInvite(s.id) { out.append("reflection") }
-        let slot = ListenPlanner.Slot.now()
-        let nowMin = Calendar.current.component(.hour, from: Date()) * 60 + Calendar.current.component(.minute, from: Date())
-        if slot.range.contains(nowMin), ListenPlanner.isOn(slot) || ListenPlanner.isHabit(slot), !ListenPlanner.listenedToday(slot) { out.append("session") }
+        // The due listening session, or else due declarations: one card, in the session's place.
+        if listenDue || DeclarationPlanner.due() != nil { out.append("session") }
         // Android's HomeRanking order: reflection, session, first week, season walk, right now, for you; three at most.
         if week.step != nil { out.append("firstWeek") }
         if SeasonWalks.current(AppStore.dayKey()) != nil { out.append("season") }
@@ -412,27 +411,40 @@ struct HomeView: View {
         return Array(out.prefix(3))
     }
 
-    /// The morning, midday or evening session at its time: only when that rhythm is on (or already a habit) and not heard today.
-    @ViewBuilder private var rhythmCard: some View {
+    /// The morning, midday or evening session is at its time: that rhythm is on (or already a habit) and not heard today.
+    private var listenDue: Bool {
         let slot = ListenPlanner.Slot.now()
         let nowMin = Calendar.current.component(.hour, from: Date()) * 60 + Calendar.current.component(.minute, from: Date())
-        if slot.range.contains(nowMin), ListenPlanner.isOn(slot) || ListenPlanner.isHabit(slot), !ListenPlanner.listenedToday(slot),
-           let s = ListenPlanner.pick(slot) {
-            Button { UserDefaults.standard.set(s.id, forKey: "listen.autoplay"); route = .sanctuary } label: {
-                GlassCard(padding: 14) {
-                    HStack(spacing: 12) {
-                        T(slot.emoji).font(.system(size: 24))
-                        VStack(alignment: .leading, spacing: 2) {
-                            T(slot.label).font(.hs(12, .semibold)).foregroundStyle(HS.textMuted)
-                            T(s.title).font(.hs(15, .semibold)).foregroundStyle(HS.text).lineLimit(1)
-                            D(s.durationLabel).font(.hs(12)).foregroundStyle(HS.textMuted)
-                        }
-                        Spacer()
-                        Image(systemName: "play.circle.fill").font(.system(size: 30)).foregroundStyle(HS.gold)
-                    }
-                }
-            }.buttonStyle(.plain)
+        return slot.range.contains(nowMin) && (ListenPlanner.isOn(slot) || ListenPlanner.isHabit(slot)) && !ListenPlanner.listenedToday(slot)
+    }
+
+    /// The morning, midday or evening session at its time: only when that rhythm is on (or already a habit) and not heard today.
+    /// Otherwise the declarations of this part of the day, on the same terms (DeclarationPlanner.due); the session wins.
+    @ViewBuilder private var rhythmCard: some View {
+        let slot = ListenPlanner.Slot.now()
+        if listenDue, let s = ListenPlanner.pick(slot) {
+            dueSessionCard(emoji: slot.emoji, label: slot.label, session: s)
+        } else if let due = DeclarationPlanner.due() {
+            dueSessionCard(emoji: due.slot.emoji, label: due.slot.label, session: due.session)
         }
+    }
+
+    /// Tapping opens the Sanctuary, which starts the session (the "listen.autoplay" handoff).
+    private func dueSessionCard(emoji: String, label: String, session s: AudioPrayerSession) -> some View {
+        Button { UserDefaults.standard.set(s.id, forKey: "listen.autoplay"); route = .sanctuary } label: {
+            GlassCard(padding: 14) {
+                HStack(spacing: 12) {
+                    T(emoji).font(.system(size: 24))
+                    VStack(alignment: .leading, spacing: 2) {
+                        T(label).font(.hs(12, .semibold)).foregroundStyle(HS.textMuted)
+                        T(s.title).font(.hs(15, .semibold)).foregroundStyle(HS.text).lineLimit(1)
+                        D(s.durationLabel).font(.hs(12)).foregroundStyle(HS.textMuted)
+                    }
+                    Spacer()
+                    Image(systemName: "play.circle.fill").font(.system(size: 30)).foregroundStyle(HS.gold)
+                }
+            }
+        }.buttonStyle(.plain)
     }
 
     /// "How are you feeling?": one tap and the right audio starts (Android's FeelingCard). One row of slim pills that
@@ -613,6 +625,13 @@ struct HomeView: View {
         if out.isEmpty {
             out = [NightPick(emoji: "🌙", title: tr("Sleep"), subtitle: tr("Stories, sounds and your night"), usualMinute: nil) { route = .sleep }]
         }
+        // Bedtime declarations due now (on or a habit, not heard today) come first, still two rows at most.
+        if let due = DeclarationPlanner.due() {
+            let s = due.session
+            let declarations = NightPick(emoji: due.slot.emoji, title: tr(due.slot.label), subtitle: tr(s.title) + " · " + s.durationLabel,
+                                         usualMinute: nil) { UserDefaults.standard.set(s.id, forKey: "listen.autoplay"); route = .sanctuary }
+            out = [declarations] + Array(out.prefix(1))
+        }
         return out
     }
 
@@ -660,8 +679,8 @@ struct HomeView: View {
 
     @ViewBuilder private var nightHome: some View {
         let picks = tonightPicks
-        // The usual wind-down time on the dial: the first pick's learned minute, counted from 9 PM like Android's nowMin.
-        let usual = picks.first?.usualMinute.map { $0 < 300 ? $0 + 1440 : $0 }
+        // The usual wind-down time on the dial: the first learned pick's minute, counted from 9 PM like Android's nowMin.
+        let usual = picks.first(where: { $0.usualMinute != nil })?.usualMinute.map { $0 < 300 ? $0 + 1440 : $0 }
         ScrollView {
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {

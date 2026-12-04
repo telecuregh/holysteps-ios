@@ -1,0 +1,29 @@
+[
+{
+"id": "decl_morning_01",
+"slot": "morning",
+"mode": "FAITH",
+"title": "Today Is a Good Day",
+"premium": false,
+"durationSeconds": 180,
+"script": "Good morning. Today, you speak over your day before it speaks over you.\n\n[PAUSE 2 SECONDS]\n\nTake a slow breath in, and let it all the way out.\n\n[BREATHE CALM 2]\n\nI'll say a declaration. Then say it back, out loud if you can, like you believe it.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Psalm 118:24]\n\nToday is a good day. God made this day, and I'm walking into it with Him.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Psalm 139:14]\n\nI was made on purpose, by God, for a day like this one.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Proverbs 16:3]\n\nI will be successful today. I've given my work to God, and my plans will succeed.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Isaiah 41:10]\n\nI am strong today. When something feels too big, I'll take the next step anyway, because God is with me.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 2 Timothy 1:7]\n\nI am in charge of my emotions. When pressure rises, I'll breathe first and answer second.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Galatians 6:9]\n\nI keep my promises to myself. When I want to skip what matters, I'll do just five minutes of it.\n\n[PAUSE 5 SECONDS]\n\nOne more slow breath in, and out.\n\n[PAUSE 3 SECONDS]\n\nGo and have that good day. God goes with you."
+},
+{
+"id": "decl_midday_01",
+"slot": "midday",
+"mode": "FAITH",
+"title": "Reset and Finish Strong",
+"premium": false,
+"durationSeconds": 120,
+"script": "It's the middle of your day. Let's reset, and finish strong.\n\n[PAUSE 2 SECONDS]\n\nDrop your shoulders. Unclench your jaw. Breathe with me.\n\n[BREATHE CALM 3]\n\nSay these back to me.\n\n[PAUSE 2 SECONDS]\n\n[Rests on Matthew 11:28]\n\nI don't carry this afternoon alone. I hand God what's heavy.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Philippians 4:6-7]\n\nI am calm. Worry doesn't run my afternoon. Peace does.\n\n[PAUSE 5 SECONDS]\n\n[Rests on James 1:19]\n\nI respond, I don't react. When someone pushes me, I'll listen first and speak second.\n\n[PAUSE 5 SECONDS]\n\n[Rests on 2 Corinthians 12:9]\n\nMy strength is coming back. When I feel tired, I'll stand up, drink some water, and start again.\n\n[PAUSE 5 SECONDS]\n\n[Rests on Colossians 3:23]\n\nThe rest of today will go well. I'll do the next thing, and I'll do it well.\n\n[PAUSE 4 SECONDS]\n\nOne more slow breath in, and out.\n\n[PAUSE 3 SECONDS]\n\nBack you go. Finish strong."
+},
+{
+"id": "decl_bedtime_01",
+"slot": "bedtime",
+"mode": "FAITH",
+"title": "Tomorrow Will Be a Good Day",
+"premium": false,
+"durationSeconds": 240,
+"script": "The day is done. Whatever happened today, it doesn't get to follow you into tomorrow.\n\n[PAUSE 4 SECONDS]\n\nLet your body get heavy. Breathe in slowly, and let a long breath out.\n\n[BREATHE SLEEP 3]\n\nI'll say each declaration softly. Say it back in your heart, and let it settle.\n\n[PAUSE 3 SECONDS]\n\n[Rests on 1 John 1:9]\n\nFirst, take a moment and tell God anything you got wrong today.\n\n[PAUSE 8 SECONDS]\n\nI am forgiven. Today is finished, and I let it go.\n\n[PAUSE 6 SECONDS]\n\n[Rests on 1 Peter 5:7]\n\nI give God my worries about tomorrow. He's already there.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 4:8]\n\nI am safe. I will sleep deeply and wake up rested.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Lamentations 3:22-23]\n\nTomorrow will be a good day. New mercy is waiting for me in the morning.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Mark 11:24]\n\nWhat I've prayed for, I believe is on its way. I'll wake up ready to walk toward it.\n\n[PAUSE 6 SECONDS]\n\n[Rests on Psalm 5:3]\n\nWhen I open my eyes, the first thing I'll do is thank God for the day.\n\n[PAUSE 8 SECONDS]\n\nLord, thank You for today. I trust You with tomorrow. Amen.\n\n[PAUSE 5 SECONDS]\n\nGoodnight. Tomorrow is a good day."
+}
+]

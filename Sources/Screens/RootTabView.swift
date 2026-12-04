@@ -198,7 +198,7 @@ final class TabRouter: ObservableObject {
     @MainActor func open(route: String) {
         if route == "cycle" || route == "wellness" { open(tab: 3); return }
         if route == "walk" { open(tab: 2); return }
-        // A daily listening reminder: open the Audio Sanctuary and start that day's session.
+        // A daily listening or declarations reminder: open the Audio Sanctuary and start that day's session.
         if route.hasPrefix("listen:") {
             UserDefaults.standard.set(String(route.dropFirst("listen:".count)), forKey: "listen.autoplay")
             open(route: "feature:Audio Sanctuary"); return

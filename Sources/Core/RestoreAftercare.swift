@@ -36,6 +36,7 @@ enum RestoreAftercare {
         _ = await WakeAlarm.schedule()
         for k in SelfCare.Kind.allCases { SelfCare.schedule(k, SelfCare.setting(k)) }
         ListenPlanner.schedule()
+        DeclarationPlanner.schedule()
         BreathAdvisor.schedule()
         SermonReminder.schedule()
         BloodPressureStore.shared.schedule()

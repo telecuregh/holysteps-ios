@@ -69,16 +69,25 @@ enum ListenPlanner {
     static func heard(_ session: AudioPrayerSession, at date: Date = Date()) {
         d.set(Array((recent.filter { $0 != session.id } + [session.id]).suffix(40)), forKey: "listen.recent")
         if let slot = Slot(rawValue: session.category) {
-            let c = Calendar.current.dateComponents([.hour, .minute], from: date)
-            let entry = "\(AppStore.dayKey(date))|\((c.hour ?? 0) * 60 + (c.minute ?? 0))"
-            let k = "listen.times.\(slot.rawValue)"
-            d.set(Array(((d.stringArray(forKey: k) ?? []) + [entry]).suffix(60)), forKey: k)
+            record(times: "listen.times.\(slot.rawValue)", at: date)
             // Already listened today: today's reminder isn't needed.
             UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["listen.\(slot.rawValue).\(AppStore.dayKey(date))"])
         }
     }
 
-    static func choose(_ pool: [AudioPrayerSession], seed: Int) -> AudioPrayerSession? {
+    /// Notes when a part of the day's session started ("day|minute", the last 60), under its own key: it marks the day
+    /// as heard and teaches the reminder. DeclarationPlanner keeps its times the same way, under its own keys.
+    static func record(times key: String, at date: Date) {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+        let entry = "\(AppStore.dayKey(date))|\((c.hour ?? 0) * 60 + (c.minute ?? 0))"
+        d.set(Array(((d.stringArray(forKey: key) ?? []) + [entry]).suffix(60)), forKey: key)
+    }
+
+    static func choose(_ pool: [AudioPrayerSession], seed: Int) -> AudioPrayerSession? { choose(pool, seed: seed, avoiding: recent) }
+
+    /// The daily rotation: the pool in id order without the last few heard (up to 12, always leaving one), indexed by
+    /// the seed, so it moves on each day.
+    static func choose(_ pool: [AudioPrayerSession], seed: Int, avoiding recent: [String]) -> AudioPrayerSession? {
         guard !pool.isEmpty else { return nil }
         let sorted = pool.sorted { $0.id < $1.id }
         let skip = Set(recent.suffix(min(12, max(0, sorted.count - 1))))
@@ -87,7 +96,7 @@ enum ListenPlanner {
         return list[((seed % list.count) + list.count) % list.count]
     }
 
-    private static func epochDay(_ date: Date) -> Int { Int(floor(date.timeIntervalSince1970 / 86_400)) }
+    static func epochDay(_ date: Date) -> Int { Int(floor(date.timeIntervalSince1970 / 86_400)) }
 
     /// The session for a part of the day: picked once a day, then the same all day.
     static func pick(_ s: Slot, on date: Date = Date()) -> AudioPrayerSession? {
@@ -114,26 +123,29 @@ enum ListenPlanner {
     }
 
     /// When the reminder comes: just before the median time they start this part of the day's session, within 90 min of their choice.
-    static func reminderMinute(_ s: Slot) -> Int {
-        let chosen = minute(s)
+    static func reminderMinute(_ s: Slot) -> Int { reminderMinute(times: "listen.times.\(s.rawValue)", chosen: minute(s), range: s.range) }
+    static func reminderMinute(times key: String, chosen: Int, range: ClosedRange<Int>) -> Int {
         let cutoff = AppStore.dayKey(Date().addingTimeInterval(-30 * 86_400))
         var firsts: [String: Int] = [:]
-        for e in d.stringArray(forKey: "listen.times.\(s.rawValue)") ?? [] {
-            let p = e.split(separator: "|"); guard p.count == 2, let m = Int(p[1]), String(p[0]) >= cutoff, s.range.contains(m) else { continue }
+        for e in d.stringArray(forKey: key) ?? [] {
+            let p = e.split(separator: "|"); guard p.count == 2, let m = Int(p[1]), String(p[0]) >= cutoff, range.contains(m) else { continue }
             firsts[String(p[0])] = min(firsts[String(p[0])] ?? .max, m)
         }
         guard firsts.count >= 4 else { return chosen }
         let v = firsts.values.sorted()[firsts.count / 2] - 5
-        return min(max(v, max(chosen - 90, s.range.lowerBound)), min(chosen + 90, s.range.upperBound))
+        return min(max(v, max(chosen - 90, range.lowerBound)), min(chosen + 90, range.upperBound))
     }
 
-    static func isHabit(_ s: Slot) -> Bool {
+    static func isHabit(_ s: Slot) -> Bool { isHabit(times: "listen.times.\(s.rawValue)") }
+    /// Heard on at least 4 of the last 30 days.
+    static func isHabit(times key: String) -> Bool {
         let cutoff = AppStore.dayKey(Date().addingTimeInterval(-30 * 86_400))
-        return Set((d.stringArray(forKey: "listen.times.\(s.rawValue)") ?? []).compactMap { e -> String? in
+        return Set((d.stringArray(forKey: key) ?? []).compactMap { e -> String? in
             let day = String(e.split(separator: "|").first ?? ""); return day >= cutoff ? day : nil }).count >= 4
     }
-    static func listenedToday(_ s: Slot) -> Bool {
-        (d.stringArray(forKey: "listen.times.\(s.rawValue)") ?? []).contains { $0.hasPrefix(AppStore.dayKey() + "|") }
+    static func listenedToday(_ s: Slot) -> Bool { heardToday(times: "listen.times.\(s.rawValue)") }
+    static func heardToday(times key: String, on date: Date = Date()) -> Bool {
+        (d.stringArray(forKey: key) ?? []).contains { $0.hasPrefix(AppStore.dayKey(date) + "|") }
     }
 
     /// A gentle "for you" line when something the person told the app today points to one feeling.
@@ -180,9 +192,13 @@ struct AudioPrayerView: View {
         return Set(raw)
     }()
     @State private var plans: [ListenPlanner.Slot: (on: Bool, minute: Int)] = Dictionary(uniqueKeysWithValues: ListenPlanner.Slot.allCases.map { ($0, (ListenPlanner.isOn($0), ListenPlanner.minute($0))) })
-    @State private var editing: ListenPlanner.Slot?
+    @State private var declarationPlans: [DeclarationPlanner.Slot: (on: Bool, minute: Int)] = Dictionary(uniqueKeysWithValues: DeclarationPlanner.Slot.allCases.map { ($0, (DeclarationPlanner.isOn($0), DeclarationPlanner.minute($0))) })
+    @State private var editing: TimeEdit?
 
-    private func open(_ s: AudioPrayerSession) { ListenPlanner.heard(s); activeSession = s }
+    private func open(_ s: AudioPrayerSession) {
+        if s.isDeclaration { DeclarationPlanner.heard(s) } else { ListenPlanner.heard(s) }
+        activeSession = s
+    }
 
     var body: some View {
         ZStack {
@@ -243,7 +259,7 @@ struct AudioPrayerView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 T(s.label).font(.hs(15, .semibold)).foregroundStyle(HS.text)
                                 if p.on {
-                                    Button { editing = s } label: { D(tr("Every day at \(clock(p.minute)) · tap to change")).font(.hs(12)).foregroundStyle(HS.textMuted) }.buttonStyle(.plain)
+                                    Button { editing = .listen(s) } label: { D(tr("Every day at \(clock(p.minute)) · tap to change")).font(.hs(12)).foregroundStyle(HS.textMuted) }.buttonStyle(.plain)
                                 } else { T("Off").font(.hs(12)).foregroundStyle(HS.textMuted) }
                             }
                             Spacer()
@@ -253,20 +269,67 @@ struct AudioPrayerView: View {
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 32)
+
+                declarations
             }
+            .padding(.bottom, 32)
         }
         .onAppear {
             if let id = UserDefaults.standard.string(forKey: "listen.autoplay") {
                 UserDefaults.standard.removeObject(forKey: "listen.autoplay")
-                if let s = audioPrayerSessions.first(where: { $0.id == id }) { open(s) }
+                // A Sanctuary session or a declaration (Home's cards and the reminders both come this way).
+                if let s = AudioPrayerSession.find(id) { open(s) }
             }
             ListenPlanner.schedule()
+            DeclarationPlanner.schedule()
         }
-        .sheet(item: Binding(get: { editing.map { SlotBox(slot: $0) } }, set: { editing = $0?.slot })) { box in
-            TimeSheet(slot: box.slot, minute: plans[box.slot]?.minute ?? box.slot.defaultMinute) { m in
-                plans[box.slot] = (true, m); ListenPlanner.set(box.slot, on: true, minute: m); editing = nil
+        .sheet(item: $editing) { edit in
+            switch edit {
+            case .listen(let s):
+                TimeSheet(title: s.label, minute: plans[s]?.minute ?? s.defaultMinute) { m in
+                    plans[s] = (true, m); ListenPlanner.set(s, on: true, minute: m); editing = nil
+                }
+            case .declare(let s):
+                TimeSheet(title: s.label, minute: declarationPlans[s]?.minute ?? s.defaultMinute) { m in
+                    DeclarationPlanner.set(s, on: true, minute: m); declarationPlans[s] = (true, DeclarationPlanner.minute(s)); editing = nil
+                }
             }
+        }
+    }
+
+    /// Faith Declarations: a row per part of the day that has something to play in this mode, like the rhythm rows,
+    /// with a play button to hear today's now.
+    @ViewBuilder private var declarations: some View {
+        let slots = DeclarationPlanner.Slot.allCases.filter { DeclarationPlanner.pick($0) != nil }
+        if !slots.isEmpty {
+            section(ContentMode.isFaith ? "Faith Declarations" : "Declarations")
+            T("Short, bold words for your day. Grace says each line; you say it back.")
+                .font(.hs(12)).foregroundStyle(HS.textMuted).padding(.horizontal, 20).padding(.bottom, 8)
+            VStack(spacing: 8) {
+                ForEach(slots, id: \.self) { s in
+                    let p = declarationPlans[s] ?? (false, s.defaultMinute)
+                    HStack(spacing: 12) {
+                        T(s.emoji).font(.system(size: 22))
+                        VStack(alignment: .leading, spacing: 2) {
+                            T(s.label).font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                            if p.on {
+                                Button { editing = .declare(s) } label: { D(tr("Every day at \(clock(p.minute)) · tap to change")).font(.hs(12)).foregroundStyle(HS.textMuted) }.buttonStyle(.plain)
+                            } else { T("Off").font(.hs(12)).foregroundStyle(HS.textMuted) }
+                        }
+                        Spacer()
+                        Button { if let today = DeclarationPlanner.pick(s) { open(today) } } label: {
+                            Image(systemName: "play.circle.fill").font(.system(size: 28)).foregroundStyle(HS.gold)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(tr("Play") + " " + tr(s.label))
+                        Toggle("", isOn: Binding(get: { p.on }, set: { on in declarationPlans[s] = (on, p.minute); DeclarationPlanner.set(s, on: on, minute: p.minute) }))
+                            .labelsHidden()
+                            .accessibilityLabel(tr(s.label))
+                    }
+                    .padding(14).background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
+                }
+            }
+            .padding(.horizontal, 20)
         }
     }
 
@@ -280,20 +343,29 @@ struct AudioPrayerView: View {
     }
 }
 
-private struct SlotBox: Identifiable { let slot: ListenPlanner.Slot; var id: String { slot.rawValue } }
+/// Which daily time is being changed: a listening rhythm's or a declarations slot's.
+private enum TimeEdit: Identifiable {
+    case listen(ListenPlanner.Slot), declare(DeclarationPlanner.Slot)
+    var id: String {
+        switch self {
+        case .listen(let s): return "listen." + s.rawValue
+        case .declare(let s): return "declare." + s.rawValue
+        }
+    }
+}
 
 /// Picks the time a daily session arrives.
 private struct TimeSheet: View {
-    let slot: ListenPlanner.Slot
+    let title: String
     @State var date: Date
     let onSave: (Int) -> Void
-    init(slot: ListenPlanner.Slot, minute: Int, onSave: @escaping (Int) -> Void) {
-        self.slot = slot; self.onSave = onSave
+    init(title: String, minute: Int, onSave: @escaping (Int) -> Void) {
+        self.title = title; self.onSave = onSave
         _date = State(initialValue: Calendar.current.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: Date()) ?? Date())
     }
     var body: some View {
         VStack(spacing: 16) {
-            T(slot.label).font(.hs(18, .semibold)).foregroundStyle(HS.text).padding(.top, 20)
+            T(title).font(.hs(18, .semibold)).foregroundStyle(HS.text).padding(.top, 20)
             DatePicker("", selection: $date, displayedComponents: .hourAndMinute).datePickerStyle(.wheel).labelsHidden()
             GoldButton(title: "Save") {
                 let c = Calendar.current.dateComponents([.hour, .minute], from: date)
