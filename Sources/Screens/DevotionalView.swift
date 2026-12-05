@@ -144,7 +144,7 @@ struct DevotionalView: View {
                                 T(day.title).font(.hs(20, .semibold)).foregroundStyle(HS.text)
                                 D("\"" + tr(day.scripture) + "\"").font(.hs(16)).lineSpacing(10).foregroundStyle(HS.peach)
                                 D("— " + tr(day.reference)).font(.hs(13, .medium)).foregroundStyle(HS.textMuted)
-                                ShareLink(item: VerseShare.text(tr(day.scripture), tr(day.reference))) {
+                                ShareLink(item: VerseShare.text(tr(day.scripture), tr(day.reference), kind: .devotional)) {
                                     T("Share ↗").font(.hs(13))
                                 }
                                 .tint(HS.goldButton)
@@ -202,7 +202,7 @@ struct DevotionalView: View {
                             }
                             Spacer()
                             if p.id == state.planId { T("Reading").font(.hs(12, .bold)).foregroundStyle(HS.gold) }
-                            else if locked { Image(systemName: "lock.fill").font(.system(size: 14)).foregroundStyle(HS.textMuted) }
+                            else if locked { Image(systemName: "lock.fill").font(.scaled(14)).foregroundStyle(HS.textMuted) }
                         }
                     }
                     .listRowBackground(HS.card.opacity(0.65))

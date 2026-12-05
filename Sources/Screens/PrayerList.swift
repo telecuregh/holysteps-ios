@@ -27,7 +27,7 @@ struct PrayerListView: View {
                     }
                     if list.isEmpty {
                         VStack(spacing: 10) {
-                            T(tab == 0 ? "🕊️" : "🙌").font(.system(size: 48))
+                            T(tab == 0 ? "🕊️" : "🙌").font(.scaled(48))
                             T(tab == 0 ? "Add the people and needs on your heart. Tap \"I prayed\" each time you lift them up."
                               : "When God answers, mark it here and tell your coach what happened. Over time this becomes a visual timeline of His faithfulness.")
                                 .font(.hs(14)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
@@ -39,7 +39,7 @@ struct PrayerListView: View {
                 }
             }
             Button { showAdd = true } label: {
-                T("＋").font(.system(size: 26)).foregroundStyle(.white).frame(width: 56, height: 56)
+                T("＋").font(.scaled(26)).foregroundStyle(.white).frame(width: 56, height: 56)
                     .background(RoundedRectangle(cornerRadius: 16).fill(Self.purple))
             }
             .accessibilityLabel(tr("New prayer request"))
@@ -140,7 +140,7 @@ struct PrayerListView: View {
     private func shareText(_ r: PrayerItem) -> String {
         var s = tr("🙌 Prayer answered: \(r.text)")
         if !r.testimony.isEmpty { s += "\n\n\"\(r.testimony)\"" }
-        return s + "\n\n" + tr("— shared from HolySteps")
+        return s + "\n\n" + tr("— shared from HolySteps") + "\n" + ShareLinks.text(.testimony)
     }
 
     /// Android's awardCapped: a few points the first few times a day, so the list can't be farmed.
@@ -182,6 +182,7 @@ struct PrayerListView: View {
         if paid.insert(r.id.uuidString).inserted {
             UserDefaults.standard.set(Array(paid), forKey: "prayerAnsweredPaid")
             Points.award(25)
+            ReviewPrompt.positiveMoment()
         }
     }
 

@@ -196,7 +196,7 @@ struct ProfileView: View {
                                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
                                 }
                             }
-                            link("sparkles", "Your rhythms", tr("What HolySteps has learned, and your controls"), 0x8B5CF6) { AboutYouView().environmentObject(store) }
+                            link("waveform.path", "Your rhythms", tr("What HolySteps has learned, and your controls"), 0x8B5CF6) { AboutYouView().environmentObject(store) }
                             AppActivityToggle()
                             Button(role: .destructive) { confirmErase = true } label: {
                                 T("Erase all my data on this phone").font(.hs(14, .semibold)).foregroundStyle(HS.ink(0xFCA5A5))
@@ -328,7 +328,7 @@ struct AdminGrantBadge: View {
     }
     var body: some View {
         HStack(spacing: 10) {
-            Text("🎁").font(.system(size: 18))
+            Text("🎁").font(.scaled(18))
             VStack(alignment: .leading, spacing: 2) {
                 T("Admin grant").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
                 T(label).font(.hs(13)).foregroundStyle(HS.text)
@@ -347,7 +347,7 @@ struct SettingsRow: View {
     var body: some View {
         let asSubtitle = value.count > 18
         HStack(spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 15)).foregroundStyle(HS.readable(hex))
+            Image(systemName: symbol).font(.scaled(15)).foregroundStyle(HS.readable(hex))
                 .frame(width: 36, height: 36).background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: hex).opacity(0.1)))
             VStack(alignment: .leading, spacing: 2) {
                 T(title).font(.hs(14)).foregroundStyle(HS.text)
@@ -449,7 +449,7 @@ struct ThemeModeToggle: View {
                 let on = appearance.mode == m
                 Button { appearance.mode = m } label: {
                     HStack(spacing: 4) {
-                        T(m.emoji).font(.system(size: 13))
+                        T(m.emoji).font(.scaled(13))
                         T(m.label).font(.hs(13, on ? .bold : .regular))
                     }
                     .foregroundStyle(on ? HS.onGold : HS.textMuted)
@@ -503,7 +503,7 @@ struct ProfileHeaderCard: View {
                 // A separate control from the name button below, not nested inside it — a picker inside another
                 // tappable element's label would just have its taps swallowed by the outer control.
                 PhotosPicker(selection: $pick, matching: .images) {
-                    Image(systemName: "camera.fill").font(.system(size: 11, weight: .semibold)).foregroundStyle(HS.onGold)
+                    Image(systemName: "camera.fill").font(.scaled(11, weight: .semibold)).foregroundStyle(HS.onGold)
                         .frame(width: 24, height: 24).background(GoldSatin(shape: Circle()))
                         .overlay(Circle().strokeBorder(Color.white.opacity(0.85), lineWidth: 1.5))
                 }
@@ -534,7 +534,7 @@ struct ProfileHeaderCard: View {
     }
 
     @ViewBuilder private func fallback(_ initials: String) -> some View {
-        if initials.isEmpty { Image(systemName: "person.fill").font(.system(size: 30)).foregroundStyle(HS.onGold) }
+        if initials.isEmpty { Image(systemName: "person.fill").font(.scaled(30)).foregroundStyle(HS.onGold) }
         else { D(initials).font(.hs(28, .bold)).foregroundStyle(HS.onGold) }
     }
 }

@@ -202,6 +202,8 @@ struct BreathPrayerView: View {
     @State private var done = false
     @State private var introDone = false
     @State private var voice: Task<Void, Never>?
+    /// With Reduce Motion the circle stays still; the words and haptics still pace the breath.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -247,7 +249,7 @@ struct BreathPrayerView: View {
             }
             GoldButton(title: "Begin") { begin() }
             HStack(spacing: 12) {
-                T("🌬️").font(.system(size: 22))
+                T("🌬️").font(.scaled(22))
                 VStack(alignment: .leading, spacing: 2) {
                     T("Daily breath break").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                     if breakOn {
@@ -283,7 +285,7 @@ struct BreathPrayerView: View {
             VStack(spacing: 22) {
                 ZStack {
                     Circle().fill(RadialGradient(colors: [HS.gold.opacity(0.55), HS.faith.opacity(0.12)], center: .center, startRadius: 0, endRadius: 150))
-                        .frame(width: 280, height: 280).scaleEffect(scale)
+                        .frame(width: 280, height: 280).scaleEffect(reduceMotion ? 0.8 : scale)
                     VStack(spacing: 6) {
                         T(label).font(.hs(22, .semibold)).foregroundStyle(HS.text)
                         T(label == "Breathe out" || label == "Rest" ? line.out : line.inn).font(.accent(20)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)

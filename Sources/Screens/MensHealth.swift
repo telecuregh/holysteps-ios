@@ -10,7 +10,7 @@ struct MensTabSectionHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 8) {
-                D(emoji).font(.system(size: 18))
+                D(emoji).font(.scaled(18))
                 T(title).font(.hs(16, .bold)).foregroundStyle(HS.text)
             }
             T(subtitle).font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -139,7 +139,7 @@ struct MensScreeningDetailView: View {
         HSSheet(title: i.title) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    D(i.emoji).font(.system(size: 48)).frame(maxWidth: .infinity, alignment: .center)
+                    D(i.emoji).font(.scaled(48)).frame(maxWidth: .infinity, alignment: .center)
                     T(i.body).font(.hs(14)).foregroundStyle(HS.text)
                     detailRow(icon: "calendar", label: "When", text: i.whenText)
                     detailRow(icon: "checkmark.circle", label: "How", text: i.howText)
@@ -167,7 +167,7 @@ struct MensScreeningDetailView: View {
 
     private func detailRow(icon: String, label: String, text: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon).font(.system(size: 15)).foregroundStyle(HS.faith).frame(width: 22).padding(.top, 2)
+            Image(systemName: icon).font(.scaled(15)).foregroundStyle(HS.faith).frame(width: 22).padding(.top, 2)
             VStack(alignment: .leading, spacing: 3) {
                 T(label).font(.hs(12, .semibold)).foregroundStyle(HS.textMuted)
                 T(text).font(.hs(13)).foregroundStyle(HS.text)
@@ -588,7 +588,7 @@ struct MensFatherhoodView: View {
                     T("Research-backed guidance for each stage of your child's development. What they actually need from their father right now.").font(.hs(13)).foregroundStyle(HS.textMuted)
                     ForEach(stages, id: \.0) { stage in
                         VStack(alignment: .leading, spacing: 10) {
-                            HStack(spacing: 8) { D(stage.0).font(.system(size: 24)); T(stage.1).font(.hs(16, .bold)).foregroundStyle(HS.text) }
+                            HStack(spacing: 8) { D(stage.0).font(.scaled(24)); T(stage.1).font(.hs(16, .bold)).foregroundStyle(HS.text) }
                             ForEach(stage.2, id: \.self) { tip in
                                 HStack(alignment: .top, spacing: 8) {
                                     D("•").font(.hs(14, .bold)).foregroundStyle(HS.faith)
@@ -627,7 +627,7 @@ struct MensBrotherhoodView: View {
                     T("Men's close friendships decline sharply after 30. By 45, many men have no close male friend at all. This costs lives.").font(.hs(14)).foregroundStyle(HS.text)
                     ForEach(tips, id: \.0) { tip in
                         HStack(alignment: .top, spacing: 12) {
-                            D(tip.0).font(.system(size: 24)).frame(width: 36)
+                            D(tip.0).font(.scaled(24)).frame(width: 36)
                             VStack(alignment: .leading, spacing: 3) {
                                 T(tip.1).font(.hs(14, .bold)).foregroundStyle(HS.text)
                                 T(tip.2).font(.hs(13)).foregroundStyle(HS.textMuted)
@@ -710,7 +710,7 @@ struct MensFertilityView: View {
                     T("Male factor is involved in roughly 50% of infertility cases. Most apps only talk to women about this.").font(.hs(14)).foregroundStyle(HS.text)
                     ForEach(factors, id: \.1) { f in
                         HStack(alignment: .top, spacing: 12) {
-                            D(f.0).font(.system(size: 24)).frame(width: 32)
+                            D(f.0).font(.scaled(24)).frame(width: 32)
                             VStack(alignment: .leading, spacing: 3) {
                                 T(f.1).font(.hs(14, .bold)).foregroundStyle(HS.text)
                                 T(f.2).font(.hs(13)).foregroundStyle(HS.textMuted)
@@ -862,7 +862,7 @@ struct MensEDHeartView: View {
         HSSheet(title: "ED as a heart warning") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    T("❤️").font(.system(size: 48)).frame(maxWidth: .infinity, alignment: .center)
+                    T("❤️").font(.scaled(48)).frame(maxWidth: .infinity, alignment: .center)
                     T("Erectile dysfunction (ED) is often the first visible sign of cardiovascular disease — typically appearing 3–5 years before a heart attack or stroke.").font(.hs(14)).foregroundStyle(HS.text)
                     T("Why?").font(.hs(16, .bold)).foregroundStyle(HS.faith)
                     T("The penile arteries are smaller than coronary arteries. Atherosclerosis (plaque buildup) shows up there first. ED is essentially a warning light on the cardiovascular dashboard.").font(.hs(13)).foregroundStyle(HS.textMuted)
@@ -1032,12 +1032,12 @@ struct MensBiblicalIdentityView: View {
                 }
                 HStack(spacing: 12) {
                     Button { index = (index - 1 + prompts.count) % prompts.count } label: {
-                        Image(systemName: "chevron.left").font(.system(size: 18, weight: .semibold)).foregroundStyle(HS.faith)
+                        Image(systemName: "chevron.left").font(.scaled(18, weight: .semibold)).foregroundStyle(HS.faith)
                             .frame(width: 48, height: 48).background(Circle().fill(HS.overlay(0.07)))
                     }
                     T("\(index + 1) / \(prompts.count)").font(.hs(13)).foregroundStyle(HS.textMuted).frame(maxWidth: .infinity, alignment: .center)
                     Button { index = (index + 1) % prompts.count } label: {
-                        Image(systemName: "chevron.right").font(.system(size: 18, weight: .semibold)).foregroundStyle(HS.faith)
+                        Image(systemName: "chevron.right").font(.scaled(18, weight: .semibold)).foregroundStyle(HS.faith)
                             .frame(width: 48, height: 48).background(Circle().fill(HS.overlay(0.07)))
                     }
                 }
@@ -1657,7 +1657,7 @@ struct MensMindView: View {
                 // Header
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 8) {
-                        T("🧠").font(.system(size: 28))
+                        T("🧠").font(.scaled(28))
                         T("Men's Mental Health").font(.hs(26, .bold)).foregroundStyle(HS.text)
                     }
                     T("Spoken guidance for depression, anger, grief, burnout, and recovery.\nBuilt for how men actually experience these things.")
@@ -1802,11 +1802,11 @@ private struct MensMindCard: View {
                                 .background(Capsule().fill(.white.opacity(0.2)))
                             Spacer()
                             if isPlayed {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(.white).font(.system(size: 18))
+                                Image(systemName: "checkmark.circle.fill").foregroundStyle(.white).font(.scaled(18))
                             }
                         }
                         Spacer()
-                        T(catEmoji).font(.system(size: 40))
+                        T(catEmoji).font(.scaled(40))
                         T(session.title).font(.hs(22, .bold)).foregroundStyle(.white)
                         T(session.blurb).font(.hs(13)).foregroundStyle(.white.opacity(0.85))
                         HStack(spacing: 10) {
@@ -1815,7 +1815,7 @@ private struct MensMindCard: View {
                             T("·").foregroundStyle(.white.opacity(0.5))
                             T(session.category).font(.hs(12)).foregroundStyle(.white.opacity(0.85))
                             Spacer()
-                            Image(systemName: isLocked ? "lock.circle.fill" : "play.circle.fill").font(.system(size: 32)).foregroundStyle(.white)
+                            Image(systemName: isLocked ? "lock.circle.fill" : "play.circle.fill").font(.scaled(32)).foregroundStyle(.white)
                         }
                     }
                     .padding(18)
@@ -1824,7 +1824,7 @@ private struct MensMindCard: View {
             } else {
                 // Regular row card
                 HStack(spacing: 14) {
-                    T(catEmoji).font(.system(size: 26))
+                    T(catEmoji).font(.scaled(26))
                         .frame(width: 48, height: 48)
                         .background(Circle().fill(catColor.opacity(0.15)))
                     VStack(alignment: .leading, spacing: 4) {
@@ -1832,7 +1832,7 @@ private struct MensMindCard: View {
                             T(session.title).font(.hs(15, .semibold)).foregroundStyle(HS.text)
                             Spacer()
                             if isPlayed {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(catColor).font(.system(size: 15))
+                                Image(systemName: "checkmark.circle.fill").foregroundStyle(catColor).font(.scaled(15))
                             }
                         }
                         T(session.blurb).font(.hs(12)).foregroundStyle(HS.textMuted).lineLimit(2)
@@ -1849,7 +1849,7 @@ private struct MensMindCard: View {
                             }
                         }
                     }
-                    Image(systemName: isLocked ? "lock.fill" : "play.circle").font(.system(size: isLocked ? 18 : 24)).foregroundStyle(isLocked ? HS.textMuted : catColor)
+                    Image(systemName: isLocked ? "lock.fill" : "play.circle").font(.scaled(isLocked ? 18 : 24)).foregroundStyle(isLocked ? HS.textMuted : catColor)
                 }
                 .padding(14)
                 .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
@@ -1865,7 +1865,7 @@ private struct MensMindToolRow: View {
     let emoji: String; let title: String; let sub: String; let color: Color
     var body: some View {
         HStack(spacing: 14) {
-            T(emoji).font(.system(size: 22))
+            T(emoji).font(.scaled(22))
                 .frame(width: 42, height: 42)
                 .background(RoundedRectangle(cornerRadius: 10).fill(color.opacity(0.13)))
             VStack(alignment: .leading, spacing: 2) {
@@ -1873,7 +1873,7 @@ private struct MensMindToolRow: View {
                 T(sub).font(.hs(12)).foregroundStyle(HS.textMuted)
             }
             Spacer()
-            Image(systemName: "chevron.right").font(.system(size: 13, weight: .medium)).foregroundStyle(HS.textMuted)
+            Image(systemName: "chevron.right").font(.scaled(13, weight: .medium)).foregroundStyle(HS.textMuted)
         }
         .padding(.horizontal, 16).padding(.vertical, 11)
         .background(RoundedRectangle(cornerRadius: 13).fill(HS.cardFill))
@@ -1902,7 +1902,7 @@ private struct MensMindPlayerView: View {
                 // Nav bar
                 HStack {
                     Button(action: { timer?.invalidate(); onClose() }) {
-                        Image(systemName: "xmark").font(.system(size: 17, weight: .medium))
+                        Image(systemName: "xmark").font(.scaled(17, weight: .medium))
                             .foregroundStyle(HS.text).padding(10)
                             .background(Circle().fill(HS.cardFill))
                     }
@@ -1916,7 +1916,7 @@ private struct MensMindPlayerView: View {
                 ScrollView {
                     VStack(spacing: 24) {
                         // Large emoji
-                        T("🧠").font(.system(size: 72))
+                        T("🧠").font(.scaled(72))
                             .padding(.top, 24)
 
                         VStack(spacing: 6) {
@@ -1945,7 +1945,7 @@ private struct MensMindPlayerView: View {
                         // Play / pause
                         Button(action: togglePlay) {
                             Image(systemName: playing ? "pause.circle.fill" : "play.circle.fill")
-                                .font(.system(size: 72))
+                                .font(.scaled(72))
                                 .foregroundStyle(HS.ink(0x8B5CF6))
                         }
 

@@ -41,7 +41,7 @@ struct TrustView: View {
                 T(title).font(.hs(16, .semibold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
                 ForEach(lines, id: \.self) { l in
                     HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(HS.gold).padding(.top, 3).accessibilityHidden(true)
+                        Image(systemName: "checkmark").font(.scaled(11, weight: .bold)).foregroundStyle(HS.gold).padding(.top, 3).accessibilityHidden(true)
                         T(l).font(.hs(13)).foregroundStyle(HS.textSecondary)
                     }
                 }

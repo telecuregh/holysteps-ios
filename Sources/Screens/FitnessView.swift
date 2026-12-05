@@ -397,7 +397,7 @@ struct FitnessView: View {
     private func statCard(_ symbol: String, _ value: String, _ unit: String, _ hex: UInt32) -> some View {
         GlassCard(padding: 12) {
             VStack(spacing: 4) {
-                Image(systemName: symbol).font(.system(size: 17)).foregroundStyle(HS.readable(hex))
+                Image(systemName: symbol).font(.scaled(17)).foregroundStyle(HS.readable(hex))
                 D(value).font(.hs(17, .semibold)).foregroundStyle(HS.readable(hex)).lineLimit(1).minimumScaleFactor(0.7)
                 T(unit).font(.hs(11)).foregroundStyle(HS.textMuted)
             }
@@ -483,7 +483,7 @@ struct FitnessView: View {
                     let isToday = i == week.count - 1
                     let hit = d.steps >= goal
                     VStack(spacing: 4) {
-                        if hit { Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(HS.body) }
+                        if hit { Image(systemName: "checkmark").font(.scaled(9, weight: .bold)).foregroundStyle(HS.body) }
                         UnevenRoundedRectangle(topLeadingRadius: 8, topTrailingRadius: 8)
                             .fill(hit ? HS.body : (isToday ? HS.peachTone : HS.body.opacity(0.35)))
                             .frame(width: 26, height: max(4, min(80, Double(d.steps) / maxV * 80)))

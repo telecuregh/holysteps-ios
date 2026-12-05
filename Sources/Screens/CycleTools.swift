@@ -78,14 +78,14 @@ struct CycleLockGate<Content: View>: View {
     }
 
     private var privacyCover: some View {
-        ZStack { HSBackground(); Text("🔒").font(.system(size: 44)) }.ignoresSafeArea()
+        ZStack { HSBackground(); Text("🔒").font(.scaled(44)) }.ignoresSafeArea()
     }
 
     private var lockScreen: some View {
         ZStack {
             HSBackground()
             VStack(spacing: 12) {
-                Text("🔒").font(.system(size: 44))
+                Text("🔒").font(.scaled(44))
                 T("Your cycle is locked").font(.hs(20, .bold)).foregroundStyle(HS.text)
                 T("Use Face ID, Touch ID or your passcode to open it.").font(.hs(14)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
                 if !error.isEmpty { D(error).font(.hs(12)).foregroundStyle(HS.textMuted) }

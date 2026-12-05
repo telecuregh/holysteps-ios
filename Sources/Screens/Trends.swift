@@ -203,7 +203,7 @@ struct TrendsView: View {
                                 let before = prev.isEmpty ? nil : Double(prev.map(m.value).reduce(0, +)) / Double(prev.count)
                                 let d = now.flatMap { n in before.map { n - $0 } }
                                 VStack(spacing: 2) {
-                                    Text(m.emoji).font(.system(size: 18))
+                                    Text(m.emoji).font(.scaled(18))
                                     Text(now.map(Trends.fmt1) ?? "—").font(.hs(16, .bold)).foregroundStyle(HS.text)
                                     D(d == nil ? tr(m.label) : abs(d!) < 0.05 ? "= " + tr(m.label) : (d! > 0 ? "▲ " : "▼ ") + Trends.fmt1(abs(d!)))
                                         .font(.hs(11, .semibold)).foregroundStyle(d == nil || abs(d!) < 0.05 ? HS.textMuted : d! > 0 ? Color(hex: 0x10B981) : Color(hex: 0xFB7185))
@@ -327,7 +327,7 @@ struct TrendsView: View {
 
     private func kpi(_ emoji: String, _ value: String, _ label: String, _ delta: Double?) -> some View {
         VStack(spacing: 2) {
-            Text(emoji).font(.system(size: 18))
+            Text(emoji).font(.scaled(18))
             Text(value).font(.hs(18, .bold)).foregroundStyle(HS.text)
             T(label).font(.hs(11)).foregroundStyle(HS.textMuted)
             if let delta, abs(delta) >= 0.05 {

@@ -34,7 +34,7 @@ struct ConsentGateView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
-                Text("👣").font(.system(size: 44)).padding(.top, 60)
+                Text("👣").font(.scaled(44)).padding(.top, 60)
                 T("Before you begin").font(.hs(24, .bold)).foregroundStyle(HS.text).multilineTextAlignment(.center)
                 D(tr("Please read and accept the HolySteps Terms of Service and Privacy Policy. Updated \(Legal.lastUpdated)."))
                     .font(.hs(14)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)

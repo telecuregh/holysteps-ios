@@ -129,7 +129,7 @@ struct WomensCycleView: View {
         GlassCard(glow: Color(hex: 0xE57A9E), warm: true) {
             VStack(spacing: 0) {
                 if !hasData && pregnantDue == nil {
-                    D("🌸").font(.system(size: 56))
+                    D("🌸").font(.scaled(56))
                     T("Let's set up your cycle").font(.hs(20, .bold)).foregroundStyle(HS.text).padding(.top, 8)
                     T("Log the first day of your last period to unlock your phase, predictions, and daily wellness plan.")
                         .font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
@@ -450,7 +450,7 @@ struct WomensCycleView: View {
                 // HolySteps never marks days as safe for avoiding pregnancy: that is a contraceptive claim. Estimate only.
                 GlassCard(glow: ttc ? HS.body : HS.cycle) {
                     HStack(spacing: 12) {
-                        D("🌿").font(.system(size: 22))
+                        D("🌿").font(.scaled(22))
                         VStack(alignment: .leading, spacing: 1) {
                             T("Fertile window (estimate)").font(.hs(14, .semibold)).foregroundStyle(HS.text)
                             D("\(prettyDate(pred.fertileStart)) – \(prettyDate(pred.fertileEnd))").font(.hs(13)).foregroundStyle(HS.textSecondary)
@@ -545,7 +545,7 @@ struct WomensCycleView: View {
     private func predCard(_ emoji: String, _ label: String, _ value: String, _ hex: UInt32) -> some View {
         GlassCard(glow: Color(hex: hex)) {
             VStack(alignment: .leading, spacing: 2) {
-                D(emoji).font(.system(size: 20)).padding(.bottom, 2)
+                D(emoji).font(.scaled(20)).padding(.bottom, 2)
                 T(label).font(.hs(11)).foregroundStyle(HS.textMuted)
                 D(value).font(.hs(16, .bold)).foregroundStyle(HS.readable(hex))
             }
@@ -925,7 +925,7 @@ struct MensWellnessView: View {
                     ForEach(Array([("🪫", "Low"), ("😐", "OK"), ("💪", "Good"), ("⚡", "Peak"), ("🔥", "On Fire")].enumerated()), id: \.offset) { i, e in
                         let sel = energy == i + 1
                         Button { energy = i + 1 } label: {
-                            VStack(spacing: 2) { D(e.0).font(.system(size: 18)); T(e.1).font(.hs(10, .medium)).foregroundStyle(sel ? HS.text : HS.textMuted) }
+                            VStack(spacing: 2) { D(e.0).font(.scaled(18)); T(e.1).font(.hs(10, .medium)).foregroundStyle(sel ? HS.text : HS.textMuted) }
                                 .frame(maxWidth: .infinity).padding(.vertical, 10)
                                 .background(RoundedRectangle(cornerRadius: 12).fill(sel ? HS.goldButton.opacity(0.22) : HS.cardFill))
                                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(HS.goldEdge.opacity(sel ? 1 : 0.22), lineWidth: 1))
@@ -1093,7 +1093,7 @@ struct MensWellnessView: View {
 
     private func stat(_ emoji: String, _ label: String, _ value: String, _ color: Color) -> some View {
         VStack(spacing: 4) {
-            D(emoji).font(.system(size: 20))
+            D(emoji).font(.scaled(20))
             D(value).font(.hs(18, .bold)).foregroundStyle(color)
             T(label).font(.hs(11)).foregroundStyle(HS.textMuted)
         }
@@ -1219,7 +1219,7 @@ struct CyclePrivacySheet: View {
     private func privRow(icon: String, title: String, body: String) -> some View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: icon)
-                .font(.system(size: 16))
+                .font(.scaled(16))
                 .foregroundStyle(HS.faith)
                 .frame(width: 24)
                 .padding(.top, 2)

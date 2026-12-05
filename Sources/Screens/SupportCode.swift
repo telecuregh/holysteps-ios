@@ -15,7 +15,7 @@ struct SupportCodeCard: View {
                     T("Read this to the person helping you:").font(.hs(13)).foregroundStyle(HS.textSecondary)
                     D(stride(from: 0, to: c.code.count, by: 3).map { i in
                         String(c.code.dropFirst(i).prefix(3)) }.joined(separator: " "))
-                        .font(.system(size: 34, weight: .bold)).tracking(4).foregroundStyle(HS.text)
+                        .font(.scaled(34, weight: .bold)).tracking(4).foregroundStyle(HS.text)
                         .accessibilityLabel(c.code.map(String.init).joined(separator: " "))
                     D(tr("Works once, until {0}. HolySteps will never ask for your password.")
                         .replacingOccurrences(of: "{0}", with: c.expiresAt.formatted(date: .omitted, time: .shortened)))

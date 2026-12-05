@@ -14,7 +14,7 @@ struct JournalSuggestionButton: View {
         if #available(iOS 17.2, *), Bundle.main.object(forInfoDictionaryKey: "HSJournalingEnabled") as? Bool ?? false {
             JournalingSuggestionsPicker {
                 HStack(spacing: 8) {
-                    Image(systemName: "sparkles")
+                    Image(systemName: "book")
                     T("Reflect on a moment from your day").font(.hs(14, .semibold))
                 }
                 .foregroundStyle(HS.gold)

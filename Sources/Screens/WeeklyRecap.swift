@@ -188,7 +188,7 @@ struct WeeklyRecapView: View {
                             }
                             .tint(HS.goldButton)
                             if let shareImage {
-                                ShareLink(item: shareImage, preview: SharePreview(tr("Your week"), image: shareImage)) {
+                                ShareLink(item: shareImage, message: Text(tr("My week with HolySteps") + " " + ShareLinks.text(.recap)), preview: SharePreview(tr("Your week"), image: shareImage)) {
                                     T("Share as a card").font(.hs(15, .semibold)).foregroundStyle(HS.onGold)
                                         .frame(maxWidth: .infinity).padding(.vertical, 12).background(GoldSatin(shape: Capsule()))
                                 }

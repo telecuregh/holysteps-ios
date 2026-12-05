@@ -85,7 +85,7 @@ struct PrayAboutView: View {
                     ForEach(topics) { t in
                         NavigationLink { PrayAboutTopicView(topic: t) } label: {
                             HStack(spacing: 10) {
-                                D(t.emoji).font(.system(size: 22))
+                                D(t.emoji).font(.scaled(22))
                                 T(t.title).font(.hs(14, .semibold)).foregroundStyle(HS.text).multilineTextAlignment(.leading)
                                 Spacer(minLength: 0)
                             }
@@ -180,7 +180,7 @@ struct PrayAboutTopicView: View {
                 if topic.id == "addiction" {
                     NavigationLink { FreedomView() } label: {
                         HStack(spacing: 10) {
-                            D("🕊️").font(.system(size: 20))
+                            D("🕊️").font(.scaled(20))
                             T("Freedom walks with you day by day, free. Open Freedom →").font(.hs(13)).foregroundStyle(HS.text).multilineTextAlignment(.leading)
                         }
                         .padding(14).frame(maxWidth: .infinity, alignment: .leading)

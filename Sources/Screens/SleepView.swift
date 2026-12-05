@@ -110,7 +110,7 @@ struct SleepView: View {
                     NavigationLink { WakeAlarmView() } label: {
                         GlassCard(padding: 14) {
                             HStack(spacing: 12) {
-                                Image(systemName: "alarm").font(.system(size: 20)).foregroundStyle(HS.gold)
+                                Image(systemName: "alarm").font(.scaled(20)).foregroundStyle(HS.gold)
                                 VStack(alignment: .leading, spacing: 2) {
                                     T("Wake-up alarm").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                                     D(WakeAlarm.on ? WakeAlarm.timeLabel : tr("Off")).font(.hs(12)).foregroundStyle(HS.textMuted)

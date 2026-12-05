@@ -239,13 +239,13 @@ struct AudioPrayerView: View {
                 section("Breathe")
                 NavigationLink { BreathPrayerView() } label: {
                     HStack(spacing: 12) {
-                        T("🌬️").font(.system(size: 22))
+                        T("🌬️").font(.scaled(22))
                         VStack(alignment: .leading, spacing: 2) {
                             T("Breathe now").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                             D(tr(BreathAdvisor.forNow().pattern.name) + " · \(BreathAdvisor.forNow().minutes) min").font(.hs(12)).foregroundStyle(HS.textMuted)
                         }
                         Spacer()
-                        Image(systemName: "play.circle.fill").font(.system(size: 28)).foregroundStyle(HS.gold)
+                        Image(systemName: "play.circle.fill").font(.scaled(28)).foregroundStyle(HS.gold)
                     }
                     .padding(14).background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
                 }.buttonStyle(.plain).padding(.horizontal, 20)
@@ -258,7 +258,7 @@ struct AudioPrayerView: View {
                     ForEach(ListenPlanner.Slot.allCases, id: \.self) { s in
                         let p = plans[s] ?? (false, s.defaultMinute)
                         HStack(spacing: 12) {
-                            T(s.emoji).font(.system(size: 22))
+                            T(s.emoji).font(.scaled(22))
                             VStack(alignment: .leading, spacing: 2) {
                                 T(s.label).font(.hs(15, .semibold)).foregroundStyle(HS.text)
                                 if p.on {
@@ -312,7 +312,7 @@ struct AudioPrayerView: View {
                 ForEach(slots, id: \.self) { s in
                     let p = declarationPlans[s] ?? (false, s.defaultMinute)
                     HStack(spacing: 12) {
-                        T(s.emoji).font(.system(size: 22))
+                        T(s.emoji).font(.scaled(22))
                         VStack(alignment: .leading, spacing: 2) {
                             T(s.label).font(.hs(15, .semibold)).foregroundStyle(HS.text)
                             if p.on {
@@ -321,7 +321,7 @@ struct AudioPrayerView: View {
                         }
                         Spacer()
                         Button { if let today = DeclarationPlanner.pick(s) { open(today) } } label: {
-                            Image(systemName: "play.circle.fill").font(.system(size: 28)).foregroundStyle(HS.gold)
+                            Image(systemName: "play.circle.fill").font(.scaled(28)).foregroundStyle(HS.gold)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(tr("Play") + " " + tr(s.label))
@@ -408,7 +408,7 @@ private struct AudioSessionCard: View {
         Button(action: onTap) {
             HStack(spacing: 14) {
                 // Emoji badge
-                T(catEmoji).font(.system(size: 28))
+                T(catEmoji).font(.scaled(28))
                     .frame(width: 50, height: 50)
                     .background(Circle().fill(catColor.opacity(0.15)))
 
@@ -418,7 +418,7 @@ private struct AudioSessionCard: View {
                         Spacer()
                         if isCompleted {
                             Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(HS.goldButton).font(.system(size: 16))
+                                .foregroundStyle(HS.goldButton).font(.scaled(16))
                         }
                     }
                     HStack(spacing: 6) {
@@ -444,6 +444,7 @@ struct AudioPlayerView: View {
     let onClose: () -> Void
 
     @State private var isPlaying = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var elapsed = 0
     @State private var finished = false
     @StateObject private var tts = GraceSessionReader()
@@ -464,7 +465,7 @@ struct AudioPlayerView: View {
                         onClose()
                     }) {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 28))
+                            .font(.scaled(28))
                             .foregroundStyle(HS.textMuted)
                     }
                 }
@@ -472,18 +473,18 @@ struct AudioPlayerView: View {
 
                 Spacer()
 
-                // Pulse circle
+                // Play circle: a little larger while playing (one calm change, never a loop; none with Reduce Motion)
                 ZStack {
                     Circle().fill(HS.goldButton.opacity(0.15))
                         .frame(width: isPlaying ? 160 : 140, height: isPlaying ? 160 : 140)
-                        .animation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true), value: isPlaying)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: isPlaying)
                     Circle().fill(HS.goldButton.opacity(0.3))
                         .frame(width: isPlaying ? 130 : 120, height: isPlaying ? 130 : 120)
-                        .animation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true).delay(0.3), value: isPlaying)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: isPlaying)
                     Circle().fill(HS.goldFill)
                         .frame(width: 100, height: 100)
                     Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 32)).foregroundStyle(HS.onGold)
+                        .font(.scaled(32)).foregroundStyle(HS.onGold)
                 }
                 .onTapGesture { togglePlay() }
                 .padding(.bottom, 32)

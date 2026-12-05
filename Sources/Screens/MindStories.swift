@@ -73,7 +73,7 @@ struct MindStoriesSection: View {
                         let locked = MindStories.locked(s)
                         Button { if locked { paywall = true } else { open = s } } label: {
                             HStack(spacing: 14) {
-                                T(catEmoji[MindStories.category(s)] ?? "📖").font(.system(size: 24))
+                                T(catEmoji[MindStories.category(s)] ?? "📖").font(.scaled(24))
                                     .frame(width: 46, height: 46)
                                     .background(RoundedRectangle(cornerRadius: 12).fill(tint.opacity(0.14)))
                                 VStack(alignment: .leading, spacing: 3) {
@@ -91,7 +91,7 @@ struct MindStoriesSection: View {
                                 }
                                 Spacer(minLength: 6)
                                 Image(systemName: locked ? "lock.fill" : "play.circle")
-                                    .font(.system(size: locked ? 18 : 24)).foregroundStyle(locked ? HS.textMuted : tint)
+                                    .font(.scaled(locked ? 18 : 24)).foregroundStyle(locked ? HS.textMuted : tint)
                             }
                             .padding(14)
                             .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
@@ -154,7 +154,7 @@ struct MindTalksEntryCard: View {
         if count > 0 {
             NavigationLink(destination: MindTalksView(hub: hub, tint: tint)) {
                 HStack(spacing: 14) {
-                    T("🎙️").font(.system(size: 26))
+                    T("🎙️").font(.scaled(26))
                         .frame(width: 50, height: 50)
                         .background(RoundedRectangle(cornerRadius: 14).fill(tint.opacity(0.16)))
                     VStack(alignment: .leading, spacing: 3) {
@@ -248,7 +248,7 @@ struct MindTalksView: View {
                     }
                     Spacer(minLength: 6)
                     Image(systemName: locked ? "lock.fill" : "play.circle")
-                        .font(.system(size: locked ? 18 : 26)).foregroundStyle(locked ? HS.textMuted : tint)
+                        .font(.scaled(locked ? 18 : 26)).foregroundStyle(locked ? HS.textMuted : tint)
                 }
             }
             // No .lockedLook here: that disables hit-testing on the whole row (and the Sources button below it),

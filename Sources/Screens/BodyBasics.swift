@@ -221,7 +221,7 @@ struct HealthImportButton: View {
                 }
             } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: "heart.fill").font(.system(size: 12)).foregroundStyle(Color.red).accessibilityHidden(true)
+                    Image(systemName: "heart.fill").font(.scaled(12)).foregroundStyle(Color.red).accessibilityHidden(true)
                     T(busy ? "Reading Apple Health…" : "Bring periods and temperature from Apple Health").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
                 }
             }

@@ -198,7 +198,7 @@ struct WakeAlarmView: View {
                     ForEach(WakeAlarm.Style.allCases, id: \.self) { s in
                         Button { style = s } label: {
                             HStack(spacing: 12) {
-                                D(s.emoji).font(.system(size: 22))
+                                D(s.emoji).font(.scaled(22))
                                 VStack(alignment: .leading, spacing: 2) { T(s.label).font(.hs(15, .semibold)).foregroundStyle(HS.text); T(s.blurb).font(.hs(12)).foregroundStyle(HS.textMuted) }
                                 Spacer()
                                 if style == s { Image(systemName: "checkmark").foregroundStyle(dawn) }
@@ -249,7 +249,7 @@ struct WakeRingView: View {
             HSBackground()
             VStack(spacing: 18) {
                 Spacer()
-                D(Date().formatted(date: .omitted, time: .shortened)).font(.system(size: 64, weight: .light)).foregroundStyle(HS.text)
+                D(Date().formatted(date: .omitted, time: .shortened)).font(.scaled(64, weight: .light)).foregroundStyle(HS.text)
                 T("Good morning").font(.hs(24)).foregroundStyle(HS.text)
                 D(speaker.line).font(.hs(19)).foregroundStyle(HS.italic).multilineTextAlignment(.center).padding(.horizontal, 28).frame(minHeight: 120)
                 Spacer()

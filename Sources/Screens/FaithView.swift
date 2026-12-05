@@ -49,7 +49,7 @@ struct FaithView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                IconBadge(symbol: "hands.sparkles", size: 30, tint: 0x9D7FEA)
+                IconBadge(symbol: "heart", size: 30, tint: 0x9D7FEA)
                 T("Faith").font(.hs(13, .semibold)).tracking(0.6).foregroundStyle(HS.peach)
             }
             Spacer().frame(height: 10)
@@ -124,7 +124,7 @@ struct FaithView: View {
                             GlassCard {
                                 VStack(alignment: .leading, spacing: 0) {
                                     HStack {
-                                        IconBadge(symbol: done[i] ? "checkmark.circle" : "hands.sparkles", size: 32, tint: 0x9D7FEA)
+                                        IconBadge(symbol: done[i] ? "checkmark.circle" : "heart", size: 32, tint: 0x9D7FEA)
                                         Spacer()
                                         if done[i] { T("Done").font(.hs(11, .semibold)).foregroundStyle(HS.body) }
                                     }
@@ -165,7 +165,7 @@ struct FaithView: View {
                     Spacer()
                     Button { if read { bible.undoBibleReading(store: store) } else { bible.completeBibleReading(store: store) } } label: {
                         Image(systemName: read ? "checkmark" : "book")
-                            .font(.system(size: 17, weight: read ? .bold : .regular))
+                            .font(.scaled(17, weight: read ? .bold : .regular))
                             .foregroundStyle(read ? HS.onGold : HS.peach)
                             .frame(width: 44, height: 44)
                             .background(Circle().fill(read ? HS.goldFill : AnyShapeStyle(HS.cardFill)))
@@ -196,7 +196,7 @@ struct FaithView: View {
                         ZStack {
                             RoundedRectangle(cornerRadius: 10).fill(filled ? HS.goldButton.opacity(0.25) : HS.overlay(0.05))
                             RoundedRectangle(cornerRadius: 10).strokeBorder(ago == 0 ? HS.peach : (filled ? HS.gold.opacity(0.45) : HS.overlay(0.10)), lineWidth: 1)
-                            if filled { Image(systemName: "flame").font(.system(size: 14)).foregroundStyle(HS.peach) }
+                            if filled { Image(systemName: "flame").font(.scaled(14)).foregroundStyle(HS.peach) }
                             else { D("○").font(.hs(14)).foregroundStyle(HS.textMuted) }
                         }
                         .frame(height: 36)
@@ -235,7 +235,7 @@ struct FaithView: View {
             [ToolItem(symbol: "building.columns", color: HS.peach, title: tr(t.2),
                       sub: "Today's prayers from your tradition", badge: t.1, destination: AnyView(TraditionPracticeView()))]
         } ?? []) + [
-            ToolItem(symbol: "hands.sparkles", color: HS.faith, title: "Pray about…", sub: "Sickness, a job, grief: words and verses to pray, for you or someone", badge: "New",
+            ToolItem(symbol: "heart", color: HS.faith, title: "Pray about…", sub: "Sickness, a job, grief: words and verses to pray, for you or someone", badge: "New",
                      destination: AnyView(PrayAboutView())),
             ToolItem(symbol: "checklist", color: HS.peach, title: "Prayer List", sub: "\(store.prayers.count - answered) praying · \(answered) answered",
                      destination: AnyView(PrayerListView())),
@@ -412,7 +412,7 @@ struct FaithYourTools: View {
         Tool(title: "Mind tracks", symbol: "brain") { AnyView(MindTracksView()) },
         Tool(title: "Gospel songs", symbol: "music.note") { AnyView(MusicView(tab: 0, only: true)) },
         Tool(title: "Hymns", symbol: "music.note") { AnyView(MusicView(tab: 1, only: true)) },
-        Tool(title: "Pray about…", symbol: "hands.sparkles") { AnyView(PrayAboutView()) },
+        Tool(title: "Pray about…", symbol: "heart") { AnyView(PrayAboutView()) },
         Tool(title: "Prayer garden", symbol: "leaf.circle") { AnyView(PrayerGardenView()) },
         Tool(title: "Prayer List", symbol: "checklist") { AnyView(PrayerListView()) },
         Tool(title: "Prayer Walk", symbol: "figure.walk") { AnyView(PrayerWalkView()) },
@@ -447,7 +447,7 @@ struct FaithYourTools: View {
                     ForEach(learned, id: \.title) { t in
                         NavigationLink { t.make().onAppear { Learning.shared.recordOpen(t.title) } } label: {
                             VStack(spacing: 4) {
-                                Image(systemName: t.symbol).font(.system(size: 16)).foregroundStyle(HS.gold)
+                                Image(systemName: t.symbol).font(.scaled(16)).foregroundStyle(HS.gold)
                                     .frame(width: 40, height: 40).background(Circle().fill(HS.overlay(0.08)))
                                 T(t.title).font(.hs(10)).foregroundStyle(HS.textSecondary).lineLimit(1).minimumScaleFactor(0.7)
                             }

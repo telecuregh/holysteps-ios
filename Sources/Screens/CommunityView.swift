@@ -54,7 +54,7 @@ struct TogetherLinks: View {
     private func row<Dest: View>(_ e: String, _ t: String, _ sub: String, @ViewBuilder _ dest: @escaping () -> Dest) -> some View {
         NavigationLink { dest() } label: {
             HStack(spacing: 10) {
-                D(e).font(.system(size: 22))
+                D(e).font(.scaled(22))
                 VStack(alignment: .leading, spacing: 2) { T(t).font(.hs(15, .bold)).foregroundStyle(HS.text); T(sub).font(.hs(12)).foregroundStyle(HS.textSecondary) }
                 Spacer(); Image(systemName: "chevron.right").foregroundStyle(HS.textMuted)
             }.padding(12).background(RoundedRectangle(cornerRadius: 14).fill(HS.text.opacity(0.05)))

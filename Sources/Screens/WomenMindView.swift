@@ -711,7 +711,7 @@ struct WomenMindView: View {
         return VStack(alignment: .leading, spacing: 8) {
             Button { start(item) } label: {
                 HStack(spacing: 14) {
-                    T("🎙️").font(.system(size: 24)).frame(width: 48, height: 48).background(Circle().fill(tint.opacity(0.15)))
+                    T("🎙️").font(.scaled(24)).frame(width: 48, height: 48).background(Circle().fill(tint.opacity(0.15)))
                     VStack(alignment: .leading, spacing: 4) {
                         T(s.title).font(.hs(15, .semibold)).foregroundStyle(HS.text)
                         T(s.subtitle).font(.hs(12)).foregroundStyle(HS.textMuted).lineLimit(2)
@@ -724,7 +724,7 @@ struct WomenMindView: View {
                         }
                     }
                     Spacer(minLength: 6)
-                    Image(systemName: locked ? "lock.fill" : "play.circle").font(.system(size: locked ? 18 : 24)).foregroundStyle(locked ? HS.textMuted : tint)
+                    Image(systemName: locked ? "lock.fill" : "play.circle").font(.scaled(locked ? 18 : 24)).foregroundStyle(locked ? HS.textMuted : tint)
                 }
             }
             .buttonStyle(.plain)
@@ -781,11 +781,11 @@ private struct WomenMindCard: View {
                                 .background(Capsule().fill(.white.opacity(0.2)))
                             Spacer()
                             if isPlayed {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(.white).font(.system(size: 18))
+                                Image(systemName: "checkmark.circle.fill").foregroundStyle(.white).font(.scaled(18))
                             }
                         }
                         Spacer()
-                        T(catEmoji).font(.system(size: 40))
+                        T(catEmoji).font(.scaled(40))
                         T(session.title).font(.hs(22, .bold)).foregroundStyle(.white)
                         T(session.blurb).font(.hs(13)).foregroundStyle(.white.opacity(0.85))
                         HStack(spacing: 10) {
@@ -794,7 +794,7 @@ private struct WomenMindCard: View {
                             T("·").foregroundStyle(.white.opacity(0.5))
                             T(session.category).font(.hs(12)).foregroundStyle(.white.opacity(0.85))
                             Spacer()
-                            Image(systemName: isLocked ? "lock.circle.fill" : "play.circle.fill").font(.system(size: 32)).foregroundStyle(.white)
+                            Image(systemName: isLocked ? "lock.circle.fill" : "play.circle.fill").font(.scaled(32)).foregroundStyle(.white)
                         }
                     }
                     .padding(18)
@@ -802,7 +802,7 @@ private struct WomenMindCard: View {
                 .frame(height: 220)
             } else {
                 HStack(spacing: 14) {
-                    T(catEmoji).font(.system(size: 26))
+                    T(catEmoji).font(.scaled(26))
                         .frame(width: 48, height: 48)
                         .background(Circle().fill(catColor.opacity(0.15)))
                     VStack(alignment: .leading, spacing: 4) {
@@ -810,7 +810,7 @@ private struct WomenMindCard: View {
                             T(session.title).font(.hs(15, .semibold)).foregroundStyle(HS.text)
                             Spacer()
                             if isPlayed {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(catColor).font(.system(size: 15))
+                                Image(systemName: "checkmark.circle.fill").foregroundStyle(catColor).font(.scaled(15))
                             }
                         }
                         T(session.blurb).font(.hs(12)).foregroundStyle(HS.textMuted).lineLimit(2)
@@ -827,7 +827,7 @@ private struct WomenMindCard: View {
                             }
                         }
                     }
-                    Image(systemName: isLocked ? "lock.fill" : "play.circle").font(.system(size: isLocked ? 18 : 24)).foregroundStyle(isLocked ? HS.textMuted : catColor)
+                    Image(systemName: isLocked ? "lock.fill" : "play.circle").font(.scaled(isLocked ? 18 : 24)).foregroundStyle(isLocked ? HS.textMuted : catColor)
                 }
                 .padding(14)
                 .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
@@ -843,7 +843,7 @@ private struct WomenMindToolRow: View {
     let emoji: String; let title: String; let sub: String; let color: Color
     var body: some View {
         HStack(spacing: 14) {
-            T(emoji).font(.system(size: 22))
+            T(emoji).font(.scaled(22))
                 .frame(width: 42, height: 42)
                 .background(RoundedRectangle(cornerRadius: 10).fill(color.opacity(0.13)))
             VStack(alignment: .leading, spacing: 2) {
@@ -851,7 +851,7 @@ private struct WomenMindToolRow: View {
                 T(sub).font(.hs(12)).foregroundStyle(HS.textMuted)
             }
             Spacer()
-            Image(systemName: "chevron.right").font(.system(size: 13, weight: .medium)).foregroundStyle(HS.textMuted)
+            Image(systemName: "chevron.right").font(.scaled(13, weight: .medium)).foregroundStyle(HS.textMuted)
         }
         .padding(.horizontal, 16).padding(.vertical, 11)
         .background(RoundedRectangle(cornerRadius: 13).fill(HS.cardFill))
@@ -879,7 +879,7 @@ private struct WomenMindPlayerView: View {
             VStack(spacing: 0) {
                 HStack {
                     Button(action: { timer?.invalidate(); onClose() }) {
-                        Image(systemName: "xmark").font(.system(size: 17, weight: .medium))
+                        Image(systemName: "xmark").font(.scaled(17, weight: .medium))
                             .foregroundStyle(HS.text).padding(10)
                             .background(Circle().fill(HS.cardFill))
                     }
@@ -892,7 +892,7 @@ private struct WomenMindPlayerView: View {
 
                 ScrollView {
                     VStack(spacing: 24) {
-                        T("💜").font(.system(size: 72)).padding(.top, 24)
+                        T("💜").font(.scaled(72)).padding(.top, 24)
 
                         VStack(spacing: 6) {
                             T(session.title).font(.hs(24, .bold)).foregroundStyle(HS.text).multilineTextAlignment(.center)
@@ -918,7 +918,7 @@ private struct WomenMindPlayerView: View {
 
                         Button(action: togglePlay) {
                             Image(systemName: playing ? "pause.circle.fill" : "play.circle.fill")
-                                .font(.system(size: 72))
+                                .font(.scaled(72))
                                 .foregroundStyle(HS.ink(0xF472B6))
                         }
 

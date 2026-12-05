@@ -165,7 +165,7 @@ struct JourneysView: View {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack(spacing: 12) {
-                                D(active.emoji).font(.system(size: 30))
+                                D(active.emoji).font(.scaled(30))
                                 VStack(alignment: .leading, spacing: 2) {
                                     T("Now walking").font(.hs(11, .bold)).foregroundStyle(HS.body)
                                     T(active.title).font(.hs(17, .bold)).foregroundStyle(HS.text)
@@ -300,7 +300,7 @@ struct JourneysView: View {
             if store.start(j) { Task { await store.refresh() } }
         } label: {
             HStack(spacing: 12) {
-                D(j.emoji).font(.system(size: 26))
+                D(j.emoji).font(.scaled(26))
                 VStack(alignment: .leading, spacing: 2) {
                     T(j.title).font(.hs(14, .bold)).foregroundStyle(HS.text)
                     T(j.subtitle).font(.hs(11)).foregroundStyle(HS.textMuted)

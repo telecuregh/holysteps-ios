@@ -37,16 +37,23 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
     private var recording: AVPlayer?
     /// Keeps the decrypting loader alive while its recording plays.
     private var audioLoader: CTRLoader?
+    /// The recording's length in seconds while one plays (0 when the lines are played one by one).
+    private var recordingDuration: Double = 0
+
+    // MARK: Sleep timer (Android Sanctuary's): 15/30/45/60 minutes, or the end of this sermon, fading out at the end.
+
+    /// When the timer stops playback; nil when off or set to the end of the sermon.
+    @Published private(set) var sleepEndsAt: Date?
+    /// The timer is set to stop at the end of this sermon or story.
+    @Published private(set) var sleepAtEnd = false
+    private var sleepTask: Task<Void, Never>?
+    /// How long the sound fades before the timer stops it.
+    private static let fadeSeconds: Double = 60
+    private var volume: Float = 1 { didSet { recording?.volume = volume; clip.volume = volume } }
 
     override private init() {
         super.init()
         synth.delegate = self
-        let rc = MPRemoteCommandCenter.shared()
-        rc.playCommand.addTarget { [weak self] _ in Task { @MainActor in self?.resume() }; return .success }
-        rc.pauseCommand.addTarget { [weak self] _ in Task { @MainActor in self?.pause() }; return .success }
-        rc.togglePlayPauseCommand.addTarget { [weak self] _ in Task { @MainActor in self?.toggle() }; return .success }
-        rc.nextTrackCommand.addTarget { [weak self] _ in Task { @MainActor in self?.skip(1) }; return .success }
-        rc.previousTrackCommand.addTarget { [weak self] _ in Task { @MainActor in self?.skip(-1) }; return .success }
         NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
             let began = (n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue
             Task { @MainActor in if began { self?.pause() } }
@@ -81,6 +88,7 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         // session below is set up for playing and listening together.
         if s.group == .sleep { SleepSoundsListener.shared.sleepStoryBegan() }
         activateSession()
+        claimControls()
         task = Task { await run(s) }
         LiveActivities.start(.sermon, title: tr(s.group == .sleep ? "Sleep" : s.group == .mind ? "Story" : "Sermon"), liveState(s))
     }
@@ -92,6 +100,75 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
     }
 
     func toggle() { playing ? pause() : resume() }
+
+    /// The Lock Screen, Control Center and AirPods controls come to this player (NowPlaying owns them).
+    private func claimControls() {
+        NowPlaying.shared.claim(self, .init(
+            play: { [weak self] in self?.resume() },
+            pause: { [weak self] in self?.pause() },
+            toggle: { [weak self] in self?.toggle() },
+            next: { [weak self] in self?.skip(1) },
+            previous: { [weak self] in self?.skip(-1) },
+            seek: { [weak self] t in self?.seek(to: t) },
+            skip: { [weak self] by in self?.skip(seconds: by) }))
+    }
+
+    /// Seconds from the start: the recording moves there; read line by line, the line at that point plays.
+    func seek(to t: Double) {
+        guard active else { return }
+        if let r = recording, recordingDuration > 0 {
+            let to = max(0, min(t, recordingDuration - 1))
+            r.seek(to: CMTime(seconds: to, preferredTimescale: 600))
+            index = captionIndex(at: to / recordingDuration)
+            updateNowPlaying(elapsed: to)
+        } else {
+            let total = estimatedDuration
+            guard total > 0 else { return }
+            jump(to: captionIndex(at: max(0, min(1, t / total))))
+        }
+    }
+
+    /// The 15-second buttons: moves through the recording, or a paragraph forward or back when there's none.
+    func skip(seconds by: Double) {
+        guard active else { return }
+        if let r = recording, recordingDuration > 0 { seek(to: r.currentTime().seconds + by) }
+        else { skip(by > 0 ? 1 : -1) }
+    }
+
+    /// Minutes (15, 30, 45, 60), -1 for the end of this sermon, or 0 for off.
+    func setSleepTimer(_ minutes: Int) {
+        sleepTask?.cancel(); sleepTask = nil
+        sleepEndsAt = nil
+        sleepAtEnd = minutes == -1
+        volume = 1
+        guard minutes > 0 else { return }
+        let total = Double(minutes * 60)
+        sleepEndsAt = Date().addingTimeInterval(total)
+        sleepTask = Task { [weak self] in
+            let fade = min(Self.fadeSeconds, total)
+            try? await Task.sleep(nanoseconds: UInt64((total - fade) * 1_000_000_000))
+            if Task.isCancelled { return }
+            await self?.fadeOutAndStop(over: fade)
+        }
+    }
+
+    /// Lowers the sound step by step over `seconds`, then stops (the volume is back to full for the next sermon).
+    private func fadeOutAndStop(over seconds: Double) async {
+        let steps = 30
+        for i in 1...steps {
+            try? await Task.sleep(nanoseconds: UInt64(seconds / Double(steps) * 1_000_000_000))
+            if Task.isCancelled { return }
+            volume = Float(1 - Double(i) / Double(steps))
+        }
+        stop()
+    }
+
+    private func clearSleepTimer() {
+        sleepTask?.cancel(); sleepTask = nil
+        sleepEndsAt = nil
+        sleepAtEnd = false
+        volume = 1
+    }
 
     func pause() {
         guard active, playing else { return }
@@ -108,6 +185,7 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         guard let s = sermon else { return }
         if finished { play(s); return }
         activateSession()
+        if !NowPlaying.shared.owns(self) { claimControls() }
         paused = false
         playing = true
         clip.resume()
@@ -137,7 +215,8 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         if sermon != nil { LiveActivities.end() }
         sermon = nil
         captions = []
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        clearSleepTimer()
+        NowPlaying.shared.release(self)
         // Keep the session while sleep sounds are still listening overnight.
         if !SleepSoundsListener.shared.running {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -150,6 +229,7 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         clip.stop()
         recording?.pause()
         recording = nil
+        recordingDuration = 0
         audioLoader = nil
         synth.stopSpeaking(at: .immediate)
         finishSpeaking()
@@ -172,11 +252,7 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         let k = "sermonTake.\(s.id)"
         let n = UserDefaults.standard.integer(forKey: k)
         let raw = s.recorded[n % s.recorded.count]
-        if raw.hasPrefix("bundle:") {
-            let name = String(raw.dropFirst(7))
-            let base = (name as NSString).deletingPathExtension, ext = (name as NSString).pathExtension
-            return Bundle.main.url(forResource: base, withExtension: ext) ?? Bundle.main.url(forResource: base, withExtension: ext, subdirectory: "sermon_audio")
-        }
+        // Every recording comes from holysteps.org, encrypted per file (SermonAudio); none ship as plain files in the app.
         guard let u = URL(string: raw), u.scheme == "https", u.host == "holysteps.org" else { return nil }
         return u
     }
@@ -224,7 +300,9 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         guard let duration = try? await asset.load(.duration), duration.seconds > 1, !Task.isCancelled else { return false }
         let item = AVPlayerItem(asset: asset)
         let player = AVPlayer(playerItem: item)
+        player.volume = volume
         recording = player
+        recordingDuration = duration.seconds
         let start = fraction(at: index) * duration.seconds
         if start > 1 { await player.seek(to: CMTime(seconds: start, preferredTimescale: 600)) }
         loading = false
@@ -239,6 +317,8 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
             let t = player.currentTime().seconds
             let i = captionIndex(at: t / duration.seconds)
             if i != index { index = i; updateNowPlaying() }
+            // Sleep timer set to the end of the sermon: the last minute fades out.
+            if sleepAtEnd { volume = Float(max(0, min(1, (duration.seconds - t) / Self.fadeSeconds))) }
             if t >= duration.seconds - 0.4 { break }
         }
         if Task.isCancelled { return true }
@@ -249,8 +329,9 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         if let s = sermon { NightResume.shared.onStopped(s, line: index, lines: segments.count, finished: true) }
         LiveActivities.end()
         playing = false
-        if s.group != .sleep && s.group != .mind { SermonWeek.shared.markHeard(s.id) }
+        if s.group != .sleep && s.group != .mind { SermonWeek.shared.markHeard(s.id); ReviewPrompt.positiveMoment() }
         updateNowPlaying()
+        if sleepAtEnd { stop() }
         return true
     }
 
@@ -300,8 +381,9 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         if let s = sermon { NightResume.shared.onStopped(s, line: index, lines: segments.count, finished: true) }
         LiveActivities.end()
         playing = false
-        if s.group != .sleep && s.group != .mind { SermonWeek.shared.markHeard(s.id) }
+        if s.group != .sleep && s.group != .mind { SermonWeek.shared.markHeard(s.id); ReviewPrompt.positiveMoment() }
         updateNowPlaying()
+        if sleepAtEnd { stop() }
     }
 
     private func speak(_ text: String) async {
@@ -324,12 +406,30 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         Task { @MainActor in self.finishSpeaking() }
     }
 
-    private func updateNowPlaying() {
+    /// Read line by line, the length is estimated from the words (about 2.5 a second) and the pauses.
+    private var estimatedDuration: Double {
+        segments.reduce(0.0) { acc, seg in
+            switch seg {
+            case .speech(let t): acc + Double(t.split(whereSeparator: \.isWhitespace).count) / 2.5 + 0.6
+            case .pause(let n): acc + Double(n)
+            }
+        }
+    }
+
+    /// The Now Playing card: title, who is speaking, length, how far along, artwork and whether it's playing.
+    private func updateNowPlaying(elapsed known: Double? = nil) {
         guard let s = sermon else { return }
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = [
-            MPMediaItemPropertyTitle: tr(s.title),
-            MPMediaItemPropertyArtist: "HolySteps · " + tr("Sermon"),
-            MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0,
-        ]
+        let kind: NowPlaying.Kind = s.group == .sleep ? .sleepStory : (s.group == .mind || s.group == .stories) ? .story : .sermon
+        let duration: Double, elapsed: Double
+        if let r = recording, recordingDuration > 0 {
+            duration = recordingDuration
+            elapsed = known ?? r.currentTime().seconds
+        } else {
+            duration = estimatedDuration
+            elapsed = finished ? duration : fraction(at: index) * duration
+        }
+        let artist = recording != nil ? "Joel" : (s.voice == nil ? tr("Preacher") : "Grace")
+        NowPlaying.shared.update(self, kind: kind, title: tr(s.title), artist: artist,
+                                 duration: duration, elapsed: elapsed, playing: playing)
     }
 }

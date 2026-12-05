@@ -505,7 +505,7 @@ private struct PartnerSetupView: View {
                     PartnerCard(title: "Enter the code your partner gave you") {
                         TextField("PAIR-ABC2345678-…", text: $code)
                             .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                            .font(.system(size: 15, design: .monospaced)).padding(12).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
+                            .font(.scaled(15, design: .monospaced)).padding(12).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
                             .onChange(of: code) { _, v in
                                 let c = String(v.uppercased().filter { $0.isLetter || $0.isNumber || $0 == "-" }.prefix(40))
                                 if c != v { code = c }
@@ -575,7 +575,7 @@ private struct PartnerHomeView: View {
                         PartnerCard(title: "Waiting for your partner to join") {
                             T("Send them this code. It works once, for one person.").font(.hs(12)).foregroundStyle(HS.textMuted)
                             if !link.inviteCode.isEmpty {
-                                Text(link.inviteCode).font(.system(size: 18, weight: .bold, design: .monospaced)).foregroundStyle(HS.text)
+                                Text(link.inviteCode).font(.scaled(18, weight: .bold, design: .monospaced)).foregroundStyle(HS.text)
                                     .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 10).textSelection(.enabled)
                                 ShareLink(item: InviteCode.link(link.inviteCode), message: Text(PartnerText.invite(link.inviteCode))) {
                                     T("Share the invitation").font(.hs(15, .semibold)).foregroundStyle(HS.onGold)

@@ -368,7 +368,7 @@ struct VitalityView: View {
                 ZStack {
                     Circle().stroke(HS.overlay(0.10), lineWidth: 6)
                     Circle().trim(from: 0, to: max(0.001, frac)).stroke(color, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
-                    D(frac >= 1 ? "✓" : emoji).font(.system(size: frac >= 1 ? 20 : 18)).foregroundStyle(color)
+                    D(frac >= 1 ? "✓" : emoji).font(.scaled(frac >= 1 ? 20 : 18)).foregroundStyle(color)
                 }
                 .frame(width: 62, height: 62)
                 D("\(value) / \(target)").font(.hs(14, .semibold)).foregroundStyle(HS.text)
@@ -426,7 +426,7 @@ struct VitalityView: View {
                 ForEach(Array([("🪫", "Low"), ("😐", "OK"), ("💪", "Good"), ("⚡", "Peak"), ("🔥", "On Fire")].enumerated()), id: \.offset) { i, e in
                     let sel = energy == i + 1
                     Button { energy = i + 1 } label: {
-                        VStack(spacing: 2) { D(e.0).font(.system(size: 18)); T(e.1).font(.hs(10, .medium)).foregroundStyle(sel ? HS.gold : HS.textMuted) }
+                        VStack(spacing: 2) { D(e.0).font(.scaled(18)); T(e.1).font(.hs(10, .medium)).foregroundStyle(sel ? HS.gold : HS.textMuted) }
                             .frame(maxWidth: .infinity).padding(.vertical, 10)
                             .background(RoundedRectangle(cornerRadius: 14).fill(sel ? HS.goldButton.opacity(0.22) : HS.cardFill))
                             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.goldEdge.opacity(sel ? 0.6 : 0.2), lineWidth: 1))
@@ -458,7 +458,7 @@ struct VitalityView: View {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(spacing: 10) {
-                                D(p.emoji).font(.system(size: 20))
+                                D(p.emoji).font(.scaled(20))
                                 T(p.title).font(.hs(14, .semibold)).foregroundStyle(HS.text)
                                 Spacer()
                                 D(isOpen ? "▲" : "▼").font(.hs(11)).foregroundStyle(HS.textMuted)
@@ -521,7 +521,7 @@ struct VitalityView: View {
         NavigationLink { dest() } label: {
             GlassCard {
                 VStack(spacing: 4) {
-                    D(emoji).font(.system(size: 18))
+                    D(emoji).font(.scaled(18))
                     T(label).font(.hs(12, .semibold)).foregroundStyle(HS.text)
                 }
                 .frame(maxWidth: .infinity)

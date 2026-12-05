@@ -233,6 +233,8 @@ final class ClipPlayer: NSObject, AVAudioPlayerDelegate {
     private var done: CheckedContinuation<Bool, Never>?
 
     var isPlaying: Bool { player?.isPlaying ?? false }
+    /// 0...1; kept for the next clip too (the sleep timer's fade-out).
+    var volume: Float = 1 { didSet { player?.volume = volume } }
 
     /// Plays the clip; returns false if it couldn't play. Returns when it ends or is stopped.
     func play(_ data: Data, rate requested: Float? = nil) async -> Bool {
@@ -243,6 +245,7 @@ final class ClipPlayer: NSObject, AVAudioPlayerDelegate {
         p.delegate = self
         p.enableRate = rate != 1.0
         p.rate = rate
+        p.volume = volume
         player = p
         return await withCheckedContinuation { cont in
             done = cont

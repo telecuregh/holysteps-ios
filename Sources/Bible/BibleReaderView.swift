@@ -245,9 +245,9 @@ struct BibleReaderView: View {
         let design: Font.Design = prefs.font == .serif ? .serif : .default
         var line = D("")
         if prefs.verseNumbers {
-            line = D("\(n) ").font(.system(size: size * 0.65, weight: .bold, design: design)).foregroundColor(HS.faith)
+            line = D("\(n) ").font(.scaled(size * 0.65, weight: .bold, design: design)).foregroundColor(HS.faith)
         }
-        line = line + D(v).font(.system(size: size, design: design)).foregroundColor(prefs.highContrast ? .white : HS.text)
+        line = line + D(v).font(.scaled(size, design: design)).foregroundColor(prefs.highContrast ? .white : HS.text)
         let bg: Color = mark?.isHighlighted == true ? Color(hex: mark!.color.hex).opacity(0.22)
             : (selected == n ? HS.overlay(0.08) : .clear)
         return VStack(alignment: .leading, spacing: 2) {
@@ -391,21 +391,16 @@ struct BibleReaderView: View {
 enum AppLinks {
     static let site      = "https://holysteps.org"
     static let appStore  = "https://apps.apple.com/app/holysteps/id6839025082"
-    static let playStore = "https://play.google.com/store/apps/details?id=com.holysteps.app"
-    /// Legacy single-link alias (quiz share, church plan link, etc.)
-    static let store     = appStore
 }
 
-/// Android's one share helper for verses: "<verse>" — <reference>, a blank line, then where to get the app.
+/// Android's one share helper for verses: "<verse>" — <reference>, a blank line, then the one link that gets the app
+/// on any phone (ShareLinks: holysteps.org/get, tagged as a verse share).
 enum VerseShare {
-    static func text(_ verse: String, _ ref: String) -> String {
+    static func text(_ verse: String, _ ref: String, kind: ShareLinks.Kind = .verse) -> String {
         """
         "\(verse)" — \(ref)
 
-        \(tr("Shared from HolySteps"))
-        🌐 \(AppLinks.site)
-        🍎 \(AppLinks.appStore)
-        🤖 \(AppLinks.playStore)
+        \(tr("Shared from HolySteps")): \(ShareLinks.text(kind))
         """
     }
 }

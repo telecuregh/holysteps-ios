@@ -174,7 +174,7 @@ struct FaithGroupsView: View {
                         NavigationLink { GroupDetailView(m: m, group: g).environmentObject(store) } label: {
                             GlassCard {
                                 HStack {
-                                    D(GroupKind(rawValue: g["type"].string)?.emoji ?? "👥").font(.system(size: 26))
+                                    D(GroupKind(rawValue: g["type"].string)?.emoji ?? "👥").font(.scaled(26))
                                     VStack(alignment: .leading) {
                                         D(g["name"].string).font(.hs(15, .bold)).foregroundStyle(HS.text)
                                         D(tr("\(g["memberUids"].array.count) members")).font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -236,7 +236,7 @@ private struct GroupDetailView: View {
                     D(group["name"].string).font(.hs(24)).foregroundStyle(HS.text)
                     HStack {
                         D(group["inviteCode"].string).font(.system(.callout, design: .monospaced)).foregroundStyle(HS.text).textSelection(.enabled)
-                        ShareLink(item: group["inviteCode"].string, message: Text(tr("Join my HolySteps group. Open Faith, then Groups, tap \"Join with code\" and enter it."))) { Image(systemName: "square.and.arrow.up") }
+                        ShareLink(item: group["inviteCode"].string, message: Text(tr("Join my HolySteps group. Open Faith, then Groups, tap \"Join with code\" and enter it.") + "\n" + ShareLinks.text(.invite))) { Image(systemName: "square.and.arrow.up") }
                         ShowQRButton(code: group["inviteCode"].string, label: "QR")
                     }
                     GlassCard {

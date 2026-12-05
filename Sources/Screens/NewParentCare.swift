@@ -247,7 +247,7 @@ struct DailyMoodCard: View {
                         let on = mine == v
                         Button { care.setMood(v) } label: {
                             VStack(spacing: 2) {
-                                D(["", "😞", "🙁", "😐", "🙂", "😊"][v]).font(.system(size: 22))
+                                D(["", "😞", "🙁", "😐", "🙂", "😊"][v]).font(.scaled(22))
                                 T(NewParentCare.moodWords[v]).font(.hs(10)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center).lineLimit(2)
                             }
                             .frame(maxWidth: .infinity).padding(.vertical, 10)

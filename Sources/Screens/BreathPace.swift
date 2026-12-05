@@ -156,7 +156,7 @@ struct BreathPaceView: View {
                         ZStack {
                             Circle().stroke(Color(hex: 0x7DD3FC).opacity(0.15), lineWidth: 8)
                             Circle().trim(from: 0, to: min(1, elapsed / Double(BreathPace.seconds))).stroke(Color(hex: 0x7DD3FC), style: StrokeStyle(lineWidth: 8, lineCap: .round)).rotationEffect(.degrees(-90))
-                            D("\(max(0, BreathPace.seconds - Int(elapsed)))").font(.system(size: 38, weight: .heavy)).foregroundStyle(HS.text)
+                            D("\(max(0, BreathPace.seconds - Int(elapsed)))").font(.scaled(38, weight: .heavy)).foregroundStyle(HS.text)
                         }
                         .frame(width: 140, height: 140)
                         T("Breathe normally and stay still.").font(.hs(14)).foregroundStyle(HS.textSecondary)

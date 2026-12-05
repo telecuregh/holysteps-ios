@@ -61,6 +61,9 @@ targets:
         # Time Sensitive (wake-up alarm and Safety SOS through Focus): add
         # com.apple.developer.usernotifications.time-sensitive: true here once the App ID has the capability turned on.
         com.apple.security.application-groups: [group.com.holysteps.app]
+        # Universal links (Sources/Core/DeepLinks.swift): /get, /s/*, /join*, /sermon/*, /link on holysteps.org open the app.
+        # The server must serve /.well-known/apple-app-site-association listing 4N2U2W77LM.com.holysteps.app.
+        com.apple.developer.associated-domains: ["applinks:holysteps.org", "applinks:www.holysteps.org"]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.holysteps.app

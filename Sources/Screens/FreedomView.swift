@@ -184,7 +184,7 @@ struct FreedomGate<Content: View>: View {
     private var cover: some View {
         ZStack {
             HS.solidSurface.ignoresSafeArea()
-            Image(systemName: "lock.fill").font(.system(size: 34)).foregroundStyle(HS.textMuted)
+            Image(systemName: "lock.fill").font(.scaled(34)).foregroundStyle(HS.textMuted)
         }
     }
 
@@ -192,7 +192,7 @@ struct FreedomGate<Content: View>: View {
         ZStack {
             HSBackground()
             VStack(spacing: 14) {
-                ZStack { Circle().fill(HS.faith.opacity(0.18)); Image(systemName: "lock.fill").font(.system(size: 36)).foregroundStyle(HS.faith) }
+                ZStack { Circle().fill(HS.faith.opacity(0.18)); Image(systemName: "lock.fill").font(.scaled(36)).foregroundStyle(HS.faith) }
                     .frame(width: 84, height: 84)
                 T("Freedom is locked").font(.hs(22, .bold)).foregroundStyle(HS.text)
                 T("Use Face ID or your passcode to open it.").font(.hs(14)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
@@ -319,7 +319,7 @@ struct FreedomHomeView: View {
             }
             Spacer()
             NavigationLink { FreedomSettingsView() } label: {
-                Image(systemName: "gearshape").font(.system(size: 18)).foregroundStyle(HS.textMuted).frame(width: 44, height: 44)
+                Image(systemName: "gearshape").font(.scaled(18)).foregroundStyle(HS.textMuted).frame(width: 44, height: 44)
             }
             .accessibilityLabel(tr("Freedom settings"))
         }
@@ -829,7 +829,7 @@ struct FreedomSetupFlow: View {
         VStack(spacing: 0) {
             HStack {
                 Button { back() } label: {
-                    Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)).foregroundStyle(HS.text)
+                    Image(systemName: "chevron.left").font(.scaled(17, weight: .semibold)).foregroundStyle(HS.text)
                         .frame(width: 40, height: 40).background(Circle().fill(HS.cardFill))
                 }
                 .buttonStyle(.plain).accessibilityLabel(tr("Back"))
@@ -932,7 +932,7 @@ struct FreedomSetupFlow: View {
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: 14) {
-            D("🕊️").font(.system(size: 44))
+            D("🕊️").font(.scaled(44))
             T("Break free, one day at a time").font(.hs(26, .bold)).foregroundStyle(HS.text)
             T("Freedom helps you fight a habit or addiction with God's help: a counter, a guided session for hard moments, honest check-ins, Scripture and real help when you need it.")
                 .font(.hs(15)).foregroundStyle(HS.textSecondary)
@@ -994,7 +994,7 @@ struct FreedomSetupFlow: View {
 
     private func stepper(_ symbol: String, _ tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
-            Image(systemName: symbol).font(.system(size: 22)).foregroundStyle(HS.text).frame(width: 52, height: 52).background(Circle().fill(HS.overlay(0.08)))
+            Image(systemName: symbol).font(.scaled(22)).foregroundStyle(HS.text).frame(width: 52, height: 52).background(Circle().fill(HS.overlay(0.08)))
         }
         .buttonStyle(.plain)
     }
@@ -1343,7 +1343,7 @@ struct FreedomHomeCards: View {
             let next = Freedom.nextMilestone(a.currentDays(now))
             Button(action: onOpen) {
                 HStack(spacing: 12) {
-                    D("🕊️").font(.system(size: 26))
+                    D("🕊️").font(.scaled(26))
                     VStack(alignment: .leading, spacing: 2) {
                         T("Freedom").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                         D("\(c.0) " + tr(c.1) + (next.map { " · " + tr("next:") + " " + tr(Freedom.milestoneLabel($0)) } ?? "")).font(.hs(12)).foregroundStyle(HS.textMuted)

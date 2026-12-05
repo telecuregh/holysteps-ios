@@ -147,7 +147,7 @@ struct OnboardingView: View {
             VStack(spacing: 0) {
                 if step != .welcome {
                     HStack(spacing: 10) {
-                        Button { move(-1) } label: { Image(systemName: "chevron.left").font(.system(size: 18)).foregroundStyle(HS.textMuted).frame(width: 40, height: 40) }
+                        Button { move(-1) } label: { Image(systemName: "chevron.left").font(.scaled(18)).foregroundStyle(HS.textMuted).frame(width: 40, height: 40) }
                             .accessibilityLabel(tr("Back"))
                         GeometryReader { g in
                             let i = Double(flow.firstIndex(of: step) ?? 0), n = Double(max(1, flow.count - 1))
@@ -454,7 +454,7 @@ struct OnboardingView: View {
         return Button { gender = key } label: {
             GlassCard {
                 HStack(spacing: 16) {
-                    D(emoji).font(.system(size: 28)).frame(width: 60, height: 60)
+                    D(emoji).font(.scaled(28)).frame(width: 60, height: 60)
                         .background(RoundedRectangle(cornerRadius: 16).fill(Color(hex: hex).opacity(0.18)))
                         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(sel ? HS.gold : Color(hex: hex).opacity(0.35), lineWidth: 1))
                     VStack(alignment: .leading, spacing: 4) {
@@ -462,7 +462,7 @@ struct OnboardingView: View {
                         T(desc).font(.hs(13)).foregroundStyle(HS.textMuted)
                     }
                     Spacer(minLength: 0)
-                    if sel { Image(systemName: "checkmark").font(.system(size: 18, weight: .bold)).foregroundStyle(HS.gold) }
+                    if sel { Image(systemName: "checkmark").font(.scaled(18, weight: .bold)).foregroundStyle(HS.gold) }
                 }
             }
             .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(sel ? HS.gold : .clear, lineWidth: 1.5))
@@ -474,13 +474,13 @@ struct OnboardingView: View {
     private func option(_ emoji: String, _ title: String, _ desc: String, _ sel: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 14) {
-                D(emoji).font(.system(size: 24))
+                D(emoji).font(.scaled(24))
                 VStack(alignment: .leading, spacing: 2) {
                     T(title).font(.hs(15, .semibold)).foregroundStyle(HS.text)
                     if !desc.isEmpty { T(desc).font(.hs(12)).foregroundStyle(HS.textMuted) }
                 }
                 Spacer(minLength: 0)
-                if sel { Image(systemName: "checkmark").font(.system(size: 16, weight: .bold)).foregroundStyle(HS.gold) }
+                if sel { Image(systemName: "checkmark").font(.scaled(16, weight: .bold)).foregroundStyle(HS.gold) }
             }
             .padding(.horizontal, 16).padding(.vertical, 14)
             .background(RoundedRectangle(cornerRadius: 16).fill(sel ? HS.goldButton.opacity(0.22) : HS.cardFill))
@@ -524,7 +524,7 @@ struct OnboardingView: View {
 
     private func round(_ symbol: String, _ enabled: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 15, weight: .bold)).foregroundStyle(enabled ? HS.text : HS.textSubtle)
+            Image(systemName: symbol).font(.scaled(15, weight: .bold)).foregroundStyle(enabled ? HS.text : HS.textSubtle)
                 .frame(width: 36, height: 36).background(Circle().fill(enabled ? HS.goldButton.opacity(0.24) : HS.overlay(0.04)))
         }
         .buttonStyle(.plain).disabled(!enabled)
@@ -532,7 +532,7 @@ struct OnboardingView: View {
 
     private func planRow(_ emoji: String, _ title: String, _ desc: String) -> some View {
         HStack(spacing: 14) {
-            D(emoji).font(.system(size: 22))
+            D(emoji).font(.scaled(22))
             VStack(alignment: .leading, spacing: 1) {
                 D(tr(title)).font(.hs(14, .semibold)).foregroundStyle(HS.text)
                 D(tr(desc)).font(.hs(12)).foregroundStyle(HS.textMuted)

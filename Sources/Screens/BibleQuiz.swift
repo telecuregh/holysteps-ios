@@ -225,8 +225,8 @@ struct BibleQuizView: View {
 
     private func result(_ score: Int) -> some View {
         let perfect = score == BibleQuiz.perDay
-        let share = (perfect ? "I got 3 out of 3 on today's HolySteps Bible quiz! 🏆 Can you?"
-                     : "I got \(score) out of 3 on today's HolySteps Bible quiz. Can you beat me?") + " " + tr("Same three questions for everyone today:") + " " + AppLinks.site
+        let share = tr(perfect ? "I got 3 out of 3 on today's HolySteps Bible quiz! 🏆 Can you?"
+                     : "I got \(score) out of 3 on today's HolySteps Bible quiz. Can you beat me?") + " " + tr("Same three questions for everyone today:") + " " + ShareLinks.text(.quiz)
         return GlassCard {
             VStack(spacing: 8) {
                 D(perfect ? "🏆" : (score > 0 ? "📖" : "🌱")).font(.hs(44))
@@ -235,7 +235,7 @@ struct BibleQuizView: View {
                     .font(.hs(14, .semibold)).foregroundStyle(HS.gold).multilineTextAlignment(.center)
                 if seconds > 0 && seconds <= 600 { D("\(seconds)s").font(.hs(12)).foregroundStyle(HS.textMuted) }
                 if quiz.streak > 1 { T("🔥 \(quiz.streak) days in a row").font(.hs(13)).foregroundStyle(HS.textMuted) }
-                ShareLink(item: tr(share)) {
+                ShareLink(item: share) {
                     T(perfect ? "Share my perfect score" : "Challenge a friend").font(.hs(16, .semibold)).foregroundStyle(HS.onGold)
                         .frame(maxWidth: .infinity).padding(.vertical, 13).background(GoldSatin(shape: RoundedRectangle(cornerRadius: 14)))
                 }
@@ -256,7 +256,7 @@ struct QuizRow: View {
         NavigationLink { BibleQuizView() } label: {
             GlassCard {
                 HStack(spacing: 12) {
-                    T("🧠").font(.system(size: 26))
+                    T("🧠").font(.scaled(26))
                     VStack(alignment: .leading, spacing: 2) {
                         T("Daily Bible quiz").font(.hs(16, .bold)).foregroundStyle(HS.text)
                         D(played != nil
