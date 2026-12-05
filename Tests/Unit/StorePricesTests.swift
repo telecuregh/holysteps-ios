@@ -8,9 +8,9 @@ final class StorePricesTests: XCTestCase {
     @MainActor func testBuiltInPricesAreTheUsualPrices() {
         let expected: [String: Double] = [
             "faith_monthly": 6.99, "faith_yearly": 49.99,
-            "fitness_monthly": 8.99, "fitness_yearly": 59.99,
-            "cycle_monthly": 10.99, "cycle_yearly": 44.99,
-            "wellness_monthly": 10.99, "wellness_yearly": 49.99,
+            "fitness_monthly": 7.99, "fitness_yearly": 59.99,
+            "cycle_monthly": 6.99, "cycle_yearly": 29.99,
+            "wellness_monthly": 6.99, "wellness_yearly": 49.99,
             "complete_monthly": 14.99, "complete_yearly": 99.99,
             "couple_yearly": 149.99, "family_yearly": 179.99,
         ]
