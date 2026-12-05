@@ -153,7 +153,7 @@ struct WeekRecapCard: View {
                     T("What you used most").font(.hs(12)).foregroundStyle(HS.textMuted)
                     ForEach(offer.used, id: \.key) { u in
                         HStack(spacing: 12) {
-                            Text(u.emoji).font(.scaled(20)).accessibilityHidden(true)
+                            SymbolIcon(emoji: u.emoji, size: 18, fallback: "checkmark.circle").frame(width: 26)
                             VStack(alignment: .leading, spacing: 1) {
                                 T(u.title).font(.hs(15, .semibold)).foregroundStyle(HS.text).lineLimit(1)
                                 D(WeekRecap.often(u.days)).font(.hs(12)).foregroundStyle(HS.textMuted)

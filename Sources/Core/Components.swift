@@ -182,6 +182,18 @@ struct IconBadge: View {
     }
 }
 
+/// An emoji that served as an icon, drawn as its SF Symbol in gold instead (no emoji in the app's chrome). User
+/// content keeps its emoji; this is only for icons the app chose.
+struct SymbolIcon: View {
+    let emoji: String
+    var size: CGFloat = 18
+    var fallback = "circle"
+    var body: some View {
+        Image(systemName: Emoji.symbol(emoji.trimmingCharacters(in: .whitespaces)) ?? fallback)
+            .font(.scaled(size)).foregroundStyle(HS.gold).accessibilityHidden(true)
+    }
+}
+
 /// Android's GoldPlayBadge.
 struct GoldPlayBadge: View {
     var symbol = "play.fill"

@@ -326,7 +326,7 @@ struct FormCoachPickerView: View {
                 if !account.canUse(.formCoach) {
                     GlassCard(warm: true) {
                         VStack(spacing: 12) {
-                            Text("📷").font(.scaled(48))
+                            Image(systemName: "camera").font(.scaled(40, weight: .light)).foregroundStyle(HS.gold)
                             T("Your phone's camera counts reps and checks your depth on squats and push-ups — entirely on your device.")
                                 .font(.hs(14)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
                             GoldButton(title: "Get the Fitness plan") { paywall = true }
@@ -355,7 +355,7 @@ struct FormCoachPickerView: View {
                     }
                 }
                 HStack(alignment: .top, spacing: 8) {
-                    Text("🔒").font(.scaled(14))
+                    Image(systemName: "lock").font(.scaled(13)).foregroundStyle(HS.gold)
                     T("On-device only — every frame is analyzed on your phone and discarded immediately. Nothing is recorded, saved, or uploaded.")
                         .font(.hs(11)).foregroundStyle(HS.textMuted)
                 }

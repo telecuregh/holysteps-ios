@@ -796,7 +796,7 @@ struct SleepSoundsCard: View {
                             .font(.hs(13)).foregroundStyle(HS.textSecondary)
                         Spacer()
                         Button { if clipPlayer.playing == c { clipPlayer.stop() }; listener.deleteClip(c) } label: {
-                            Text("🗑").font(.scaled(13)).padding(6)
+                            Image(systemName: "trash").font(.scaled(13)).padding(6)
                         }.buttonStyle(.plain).accessibilityLabel(Text(tr("Delete")))
                     }
                 }

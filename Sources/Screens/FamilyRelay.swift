@@ -138,7 +138,11 @@ struct FamilyRelayView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 2) {
-                        T("🔥 FAMILY FAITH RELAY").font(.hs(12, .bold)).foregroundStyle(HS.readable(0xFB923C))
+                        HStack(spacing: 6) {
+                            Image(systemName: "flame").font(.scaled(11, weight: .semibold)).accessibilityHidden(true)
+                            T("FAMILY FAITH RELAY").font(.hs(12, .bold))
+                        }
+                        .foregroundStyle(HS.gold)
                         T("One baton, passed daily").font(.hs(18, .bold)).foregroundStyle(HS.text)
                     }
                     .padding(.horizontal, 20).padding(.top, 58).padding(.bottom, 4)
@@ -175,7 +179,7 @@ struct FamilyRelayView: View {
     private var empty: some View {
         let can = account.canUse(.familyRelay)
         return VStack(spacing: 0) {
-            T("🔥").font(.scaled(48))
+            Image(systemName: "flame").font(.scaled(40, weight: .light)).foregroundStyle(HS.gold).accessibilityHidden(true)
             Spacer().frame(height: 12)
             T("No relay yet").font(.hs(16, .semibold)).foregroundStyle(HS.text)
             Spacer().frame(height: 6)
@@ -209,7 +213,10 @@ struct FamilyRelayView: View {
         return VStack(alignment: .leading, spacing: 0) {
             GlassCard(glow: HS.cycle) {
                 VStack(spacing: 2) {
-                    D("🔥 \(r.liveStreak)").font(.hs(36, .light)).foregroundStyle(HS.text).monospacedDigit()
+                    HStack(spacing: 8) {
+                        Image(systemName: "flame").font(.scaled(24, weight: .light)).foregroundStyle(HS.gold).accessibilityHidden(true)
+                        D("\(r.liveStreak)").font(.hs(36, .light)).foregroundStyle(HS.text).monospacedDigit()
+                    }
                     T("day streak").font(.hs(13, .semibold)).foregroundStyle(HS.peach)
                 }.frame(maxWidth: .infinity)
             }

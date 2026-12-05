@@ -68,7 +68,7 @@ struct JoinInviteView: View {
         ZStack {
             HSBackground()
             VStack(spacing: 12) {
-                Text(what.1).font(.scaled(52))
+                SymbolIcon(emoji: what.1, size: 44, fallback: "person.2")
                 if let invite {
                     D(tr("You're invited to {0}").replacingOccurrences(of: "{0}", with: tr(what.0)))
                         .font(.hs(20, .bold)).foregroundStyle(HS.text).multilineTextAlignment(.center)

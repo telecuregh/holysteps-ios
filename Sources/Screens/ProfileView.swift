@@ -351,7 +351,7 @@ struct AdminGrantBadge: View {
     }
     var body: some View {
         HStack(spacing: 10) {
-            Text("🎁").font(.scaled(18))
+            Image(systemName: "gift").font(.scaled(17)).foregroundStyle(HS.gold).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 T("Admin grant").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
                 T(label).font(.hs(13)).foregroundStyle(HS.text)

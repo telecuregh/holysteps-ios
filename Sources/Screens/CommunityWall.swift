@@ -294,7 +294,7 @@ struct PrayerWallView: View {
                 }.padding(30)
             } else if list.isEmpty {
                 VStack(spacing: 8) {
-                    Text("🕊️").font(.scaled(44))
+                    Image(systemName: "bubble.left.and.bubble.right").font(.scaled(38, weight: .light)).foregroundStyle(HS.gold).accessibilityHidden(true)
                     T("No posts yet").font(.hs(16, .semibold)).foregroundStyle(HS.text)
                     T("Be the first to share a testimony or a prayer request.").font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
                 }.padding(30)
@@ -369,7 +369,7 @@ struct PrayerWallView: View {
                         .background(Capsule().fill(praying ? HS.peach.opacity(0.12) : HS.overlay(0.06)))
                     }.buttonStyle(.plain)
                     Button { open = p } label: {
-                        HStack(spacing: 4) { Text("💬"); D(p.commentCount > 0 ? "\(p.commentCount)" : tr("Comment")).font(.hs(12)) }
+                        HStack(spacing: 4) { Image(systemName: "bubble.left").accessibilityHidden(true); D(p.commentCount > 0 ? "\(p.commentCount)" : tr("Comment")).font(.hs(12)) }
                             .foregroundStyle(HS.textMuted)
                     }.buttonStyle(.plain)
                     Spacer()
