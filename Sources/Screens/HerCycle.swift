@@ -49,8 +49,9 @@ enum HerCycleCode {
     }
     static func daysToNext(_ s: Share, _ today: Int64) -> Int { s.cycleLen - cycleDay(s, today) + 1 }
 
-    static var saved: Share? { UserDefaults.standard.string(forKey: "herCycleCode").flatMap(decode) }
-    static func save(_ code: String?) { UserDefaults.standard.set(code, forKey: "herCycleCode") }
+    /// Her shared code holds her cycle start and length: sealed at rest (SecureStore) like the rest of cycle data.
+    static var saved: Share? { SecureStore.load(String.self, forKey: "herCycleCode").flatMap(decode) }
+    static func save(_ code: String?) { SecureStore.set(code, forKey: "herCycleCode") }
 
     static func tips(_ p: CyclePhase) -> [String] {
         switch p {

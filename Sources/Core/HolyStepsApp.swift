@@ -16,8 +16,6 @@ struct HolyStepsApp: App {
     @AppStorage("onboarded") private var onboarded = UserDefaults.standard.object(forKey: "name") != nil
     /// The Terms and Privacy Policy version accepted on this phone (see Legal); a new version asks again.
     @AppStorage("legalAcceptedVersion") private var legalAccepted = ""
-    /// The person has given an email (sign-up, onboarding, or the one-time "Add your email" step).
-    @AppStorage(Recovery.askedKey) private var emailAsked = false
 
     init() {
         // UI tests start each run from a fresh install's data (the arguments themselves live in their own domain).
@@ -38,11 +36,8 @@ struct HolyStepsApp: App {
             Group {
                 // Setup and the Terms come first: the free week only starts once both are done (AccountStore.autoStartTrial).
                 if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version; Task { await AccountStore.shared.autoStartTrial() } } }
-                else if onboarded {
-                    if emailAsked { RootTabView() }
-                    // Used HolySteps before it asked for an email: add one once (confirming it can wait).
-                    else { AddEmailGate { withAnimation { emailAsked = true } } }
-                }
+                // The recovery email is optional (Backup & restore offers it); nothing stands between anyone and the app.
+                else if onboarded { RootTabView() }
                 else { OnboardingView { withAnimation { onboarded = true }; Task { await AccountStore.shared.autoStartTrial() } } }
             }
                 .environmentObject(store)

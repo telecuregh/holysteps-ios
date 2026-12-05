@@ -3,7 +3,9 @@ import SwiftUI
 /// Android's RecoveryUi.kt: adding and confirming a recovery email, the reminder until it's confirmed, and restoring
 /// with it on a new phone. See Recovery.swift for the server calls.
 enum RecoveryText {
-    static let emailNote = "We'll only use this to help you get back into your account if you lose your phone, password or recovery code. No marketing."
+    static let emailNote = "Optional. We'll only use it to help you get back into your account if you lose your phone and your recovery code. No marketing."
+    /// The default, with no email: the code is kept in the person's own iCloud Keychain, never on our server.
+    static let keychainDefault = "Without an email, your recovery code is saved in your iCloud Keychain (end-to-end encrypted by Apple), and only that code can open your backup. HolySteps never has a copy."
     /// Under every field where a recovery code is typed (Backup.normalize reads it with or without dashes, any case).
     static let codeHelp = "No need to type the dashes. Just enter the letters and numbers."
     static let sealedCopy = "Adding a recovery email means HolySteps keeps a sealed copy of your recovery code. We can use it only to help you restore."
@@ -286,15 +288,15 @@ struct RecoveryEmailRequest: Identifiable {
     var resumeCode: Bool
 }
 
-/// The required "Your email" step: in onboarding for everyone who goes on without creating an account, and once,
-/// full screen, for people who used HolySteps before it asked for an email. The email can't be skipped; confirming
-/// it with the 6-digit code can wait ("I'll verify later"), so nothing else stands between anyone and the app.
+/// The optional "Recovery email" step in onboarding. Skipping is the default path: backup turns on with its recovery
+/// code kept in the person's iCloud Keychain, and HolySteps' server never holds a copy (zero-knowledge). Adding an
+/// email is the opt-in for server escrow: the server keeps a sealed copy of the code to help that person restore.
 ///
-/// Continue keeps the email on this phone (sealed, never sent anywhere else), makes sure there's a recovery code and
-/// an encrypted backup (the same as "Turn on backup"), then enrolls the email for recovery and asks for the code.
+/// Continue keeps the email on this phone (sealed), makes sure there's a recovery code and an encrypted backup (the
+/// same as "Turn on backup"), then enrolls the email for recovery and asks for the code. Skip does only the backup.
 struct RecoveryEmailStep: View {
-    var title = "Your email"
-    var subtitle = "Add an email you'll keep, so you can always get back into HolySteps."
+    var title = "Recovery email (optional)"
+    var subtitle = "Add an email only if you want HolySteps to help you restore when you lose both your phone and your recovery code."
     var onDone: () -> Void
 
     /// UI tests run with no server: keep the email and go on without network calls (and without sending email).
@@ -368,6 +370,8 @@ struct RecoveryEmailStep: View {
             T("Enter a valid email address.").font(.hs(12)).foregroundStyle(HS.readable(0xF43F5E)).frame(maxWidth: .infinity, alignment: .leading)
         }
         T(RecoveryText.emailNote).font(.hs(12)).foregroundStyle(HS.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
+        T(RecoveryText.sealedCopy).font(.hs(12)).foregroundStyle(HS.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
+        T(RecoveryText.keychainDefault).font(.hs(12)).foregroundStyle(HS.textMuted).frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder private var codeStage: some View {
@@ -394,8 +398,10 @@ struct RecoveryEmailStep: View {
                     GoldButton(title: busy ? "Sending…" : "Try again") { submit() }.disabled(busy)
                     Button(tr("I'll verify later")) { onDone() }.buttonStyle(.bordered).disabled(busy)
                 } else {
-                    GoldButton(title: busy ? "Saving…" : "Continue") { submit() }
+                    GoldButton(title: busy ? "Saving…" : "Add email recovery") { submit() }
                         .disabled(!valid || busy).opacity(valid ? 1 : 0.45)
+                    Button(tr("Skip, keep my code in iCloud Keychain")) { skip() }.buttonStyle(.bordered).disabled(busy)
+                        .accessibilityIdentifier("recoveryEmailSkip")
                 }
             case .code:
                 if let inUse {
@@ -447,6 +453,13 @@ struct RecoveryEmailStep: View {
         }
     }
 
+    /// No email: backup still turns on (its code goes to iCloud Keychain, Backup.code), with no copy on our server.
+    private func skip() {
+        UserDefaults.standard.set(true, forKey: Recovery.askedKey)
+        if !Self.offline { Task { _ = await Backup.ensureOn() } }
+        onDone()
+    }
+
     private func resend() {
         let e = Recovery.cleanEmail(email)
         busy = true; error = ""; info = ""
@@ -487,15 +500,14 @@ struct RecoveryEmailStep: View {
     }
 }
 
-/// Once, full screen, for people who used HolySteps before it asked for an email. Only the email is required.
+/// Was a required, full-screen "Add your email" step for people who used HolySteps before it asked for one. The
+/// email is optional now, so the app no longer shows it (HolyStepsApp); kept for the optional prompt's layout.
 struct AddEmailGate: View {
     var onDone: () -> Void
     var body: some View {
         ZStack {
             HSBackground()
-            RecoveryEmailStep(title: "Add your email",
-                              subtitle: "HolySteps now asks everyone for an email, so we can help you get back in if you lose your phone, password or recovery code.",
-                              onDone: onDone)
+            RecoveryEmailStep(onDone: onDone)
         }
     }
 }

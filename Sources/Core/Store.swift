@@ -50,7 +50,8 @@ final class AppStore: ObservableObject {
     @Published var gender: String { didSet { UserDefaults.standard.set(gender, forKey: "gender") } }
     @Published var prayers: [PrayerItem] { didSet { save(prayers, "prayers") } }
     @Published var journal: [JournalEntry] { didSet { save(journal, "journal") } }
-    @Published var periodStarts: [Date] { didSet { save(periodStarts, "periodStarts") } }
+    /// Health data: sealed at rest with this phone's Keychain key (SecureStore), never in plain UserDefaults.
+    @Published var periodStarts: [Date] { didSet { SecureStore.set(periodStarts, forKey: "periodStarts") } }
     @Published var readDays: Set<String> { didSet { UserDefaults.standard.set(Array(readDays), forKey: "readDays") } }
     /// Faith → Today's prayer log (Morning, Gratitude, Intercession, Evening), and the days anything was prayed.
     @Published var prayerLog: [String: [Bool]] { didSet { UserDefaults.standard.set(prayerLog.filter { $0.key >= AppStore.dayKey(Date().addingTimeInterval(-40 * 86400)) }, forKey: "prayerLog") } }
@@ -93,7 +94,7 @@ final class AppStore: ObservableObject {
         gender = d.string(forKey: "gender") ?? ""
         prayers = AppStore.load("prayers") ?? []
         journal = AppStore.load("journal") ?? []
-        periodStarts = AppStore.load("periodStarts") ?? []
+        periodStarts = SecureStore.load([Date].self, forKey: "periodStarts") ?? []
         readDays = Set(d.stringArray(forKey: "readDays") ?? [])
         prayerLog = d.dictionary(forKey: "prayerLog") as? [String: [Bool]] ?? [:]
         cycleLength = d.integer(forKey: "cycleLength") > 0 ? d.integer(forKey: "cycleLength") : 28

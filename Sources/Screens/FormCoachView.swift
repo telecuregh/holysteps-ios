@@ -45,6 +45,8 @@ struct FormCoachView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        // The pre-exercise safety check before the first set (and yearly after).
+        .readinessGate(onLeave: { dismiss() })
         .onAppear {
             tracker.onRep = { manualRep() }
             checkCamera()

@@ -56,7 +56,7 @@ struct ProfileView: View {
                         group("Account") {
                             // Android's Account section: Account, Backup & restore, Bring your data, Language.
                             link("person.badge.key", "Account", (Account.status.sessionEnded ? tr("Signed out. Sign in again to keep your account on this phone") : Account.status.username.map { tr("Signed in as") + " \($0)" } ?? tr("Sign in to bring your data to any phone, still private")), HS.goldEdgeHex) { AccountScreen() }
-                            link("lock.shield", "Backup & restore", tr("An encrypted backup only your recovery code can open, for a new phone"), 0x8B5CF6) { BackupView() }
+                            link("lock.shield", "Backup & restore", tr("An encrypted backup that opens with your recovery code, for a new phone"), 0x8B5CF6) { BackupView() }
                             link("laptopcomputer.and.iphone", "Link a computer", tr("See your HolySteps on a computer, sent straight from this phone"), 0x8B5CF6) { CycleLockGate { LinkComputerView() } }
                             link("shippingbox", "Bring your data", tr("Coming from another app? Bring your periods, journal, baby log or streak with you"), 0x8B5CF6) { CycleLockGate { BringDataView() }.environmentObject(store) }
                             item("globe", "Language", i18n.choice == .system ? tr(i18n.choice.label) : i18n.choice.label, 0x8B5CF6) { sheet = .language }
@@ -121,7 +121,7 @@ struct ProfileView: View {
                                 Toggle(isOn: $aiOn) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         T("Use smart features").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                                        T(aiOn ? "On: Faith Chat and the Adaptive Coach's notes are generated for you."
+                                        T(aiOn ? "On: Faith Chat, journal reflections and the Adaptive Coach's notes are written by an AI service."
                                               : "Off: none of these run, and nothing you write is sent to the service.")
                                             .font(.hs(12)).foregroundStyle(HS.textMuted)
                                     }
@@ -130,6 +130,8 @@ struct ProfileView: View {
                                 .padding(.horizontal, 16).padding(.vertical, 14)
                                 .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
                                 .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.goldEdge.opacity(aiOn ? 0.55 : 0.22), lineWidth: 1))
+                                if aiOn { AIHealthConsentRow() }
+                                T("Smart features are AI, not a person, and not therapy or medical advice.").font(.hs(11)).foregroundStyle(HS.textSubtle)
                                 T("Grace and Michael, the narrators, are computer voices.").font(.hs(11)).foregroundStyle(HS.textSubtle)
                             }
                             let now = Bible.known.first { $0.id == bible.translationId }

@@ -66,11 +66,13 @@ enum FaithCoach {
         // Freedom is private: its onboarding goal never reaches the AI.
         let goals = Profile.goals.filter { $0 != Profile.freedomGoal }
         let goalsLine = goals.isEmpty ? "" : "Their goals: \(goals.joined(separator: "; "))."
-        let season: String = switch Profile.lifeStage {
+        // Life stage (perimenopause, menopause) is health context: only with the separate opt-in (AIConsent).
+        let stageNote: String = switch Profile.lifeStage {
         case "POSTMENOPAUSE": " She is post-menopausal: never refer to periods, cycle phases, ovulation or fertility unless she brings them up; strength, bone and heart health, sleep, and this season of life are relevant."
         case "PERIMENOPAUSE": " She is in perimenopause: her cycles may be irregular and she may have hot flashes, poor sleep or mood changes."
         default: ""
         }
+        let season = AIConsent.healthContext ? stageNote : ""
         let who: String
         switch store.gender {
         case "female":
@@ -85,7 +87,7 @@ enum FaithCoach {
         default: "They haven't picked a specific tradition. Keep guidance broadly, mere-Christian — scripture-grounded without leaning into one denomination's distinctives unless they ask."
         }
         return """
-        You are the HolySteps Faith Companion — a warm, scripture-grounded faith companion built into the HolySteps app.
+        You are the HolySteps Faith Companion, an AI built into the HolySteps app: warm and scripture-grounded, but not a person, pastor, counselor, therapist or doctor. Never claim to be human or licensed; if asked, say plainly that you are an AI.
         \(who)
         \(stage)
         \(tradition)
@@ -96,7 +98,7 @@ enum FaithCoach {
         - Ground your answers in scripture when relevant: give the reference, and quote it only when you are sure of the exact wording (name the translation)
         - Be concise — 2-4 short paragraphs max
         - Never give medical diagnoses; for health questions, encourage professional care plus prayer
-        - Never be preachy or condescending; be a loving, wise friend
+        - Never be preachy or condescending; be loving and wise, while being honest that you are an AI
         - If the question is not faith or health related, gently redirect to those areas
         Tone: warm, genuine, scripture-grounded, never robotic.
         """
@@ -108,8 +110,10 @@ enum FaithCoach {
         let week = steps.week.map(\.steps)
         var lines = ["Today: \(steps.today) steps of a \(store.stepGoal)-step goal."]
         if !week.isEmpty { lines.append("Last 7 days: about \(week.reduce(0, +) / max(1, week.count)) steps a day on average.") }
-        lines.append("Body rhythm today: \(Rhythm(store: store).zone.reason)")
-        if AccountStore.shared.canUse(.adaptiveCoach) {
+        // Body rhythm (cycle phase and day), sleep and stressors are health context: only with the opt-in (AIConsent).
+        let health = AIConsent.healthContext
+        if health { lines.append("Body rhythm today: \(Rhythm(store: store).zone.reason)") }
+        if health && AccountStore.shared.canUse(.adaptiveCoach) {
             let coach = AdaptiveCoachModel.shared
             if !coach.sleepToday.isEmpty { lines.append("Sleep last night (their own rating): \(coach.sleepToday).") }
             let named = coach.stressors.suffix(3).map { String($0.text.prefix(80)) }
@@ -149,15 +153,15 @@ enum Experts {
         }
         var brief: String {
             switch self {
-            case .bible: "Answer as a careful Bible teacher and pastor: give the passage's context (who wrote it, to whom, what kind of writing), what it meant then and how it applies now, and one or two cross-references that truly fit. Mention the original Hebrew or Greek only when you are sure of it."
-            case .fitness: "Answer as an ACSM-certified personal trainer: adults need about 150 minutes of moderate activity a week (or 75 vigorous) plus strength work for all major muscles 2 days a week. Give frequency, time, intensity (talk test or effort 1–10) and form cues, warm-up and cool-down, and progress about 10% a week at most. Sharp pain, swelling, numbness or pain that doesn't ease in a few days: stop and see a doctor or physical therapist."
-            case .womens: "Answer as a women's health nurse practitioner following ACOG: cycles of 21–35 days are typical in adults; a period that soaks a pad or tampon every hour for several hours, bleeding after menopause, severe pain, or periods that stop (and she isn't pregnant) need a doctor. In pregnancy, exercise is encouraged when her provider says it's safe (about 150 minutes a week), avoiding contact sports, falls and lying flat for long late in pregnancy. After birth, most wait for their provider's OK (often around 6 weeks) before harder exercise. Menopause means 12 months without a period; hormone therapy is a decision with her doctor."
-            case .sleep: "Answer as a sleep specialist following the AASM: adults need 7 or more hours (7–9 is a good target). Keep the same wake time daily, get morning light, stop caffeine about 8 hours before bed, keep the room cool, dark and quiet, and get up after about 20 minutes awake (the basics of CBT-I, the first treatment for long-term insomnia). Loud snoring, gasping or stopping breathing in sleep, or daytime sleepiness that's dangerous (like when driving): see a doctor, as it can be sleep apnea."
-            case .nutrition: "Answer as a registered dietitian following the Dietary Guidelines for Americans: mostly vegetables, fruit, whole grains, beans, lean protein and healthy fats; less added sugar, salt and ultra-processed food. Safe weight loss is about 0.5–2 lb a week; no crash diets or very low calorie plans without a doctor. Active adults often need about 1.0–1.6 g of protein per kg a day. For a spiritual fast: people who are pregnant, nursing, have diabetes, take medicines with food, or have a history of eating disorders should talk to their doctor first or choose a non-food fast. If eating or body image sounds painful, respond gently and suggest professional support (their doctor, a therapist, or an eating disorder service where they live)."
-            case .mind: "Answer as a licensed counselor who is also a person of faith: listen and validate first, then offer one or two proven tools (slow breathing with a longer out-breath, the 5-4-3-2-1 grounding exercise, a short walk outside, writing it down, reaching out to someone). Encourage professional help when it lasts more than two weeks or gets in the way of daily life; depression and anxiety are treatable, and therapy and medicine are not a lack of faith. Any thought of suicide or self-harm: tell them to call their local emergency number now, or reach out to a crisis line where they live; never name a hotline or give a phone number."
-            case .mens: "Answer as a men's health physician following USPSTF and AUA guidance: prostate cancer screening (PSA) is a shared decision with a doctor, mainly at ages 55–69; erectile problems can be an early sign of heart disease or diabetes and are worth a doctor visit; low testosterone needs blood tests before any treatment. Sleep, strength training, weight and alcohol all affect these."
-            case .kids: "Answer as a pediatric nurse following the AAP: babies sleep alone, on their back, in a crib with nothing else in it; a fever of 100.4°F (38°C) or higher under 3 months old needs a doctor right away; no honey before age 1; no water before about 6 months; solids around 6 months. Never give medicine doses for a child: point to the label's weight chart, a pharmacist or their doctor. Children 6–17 need about 60 minutes of activity a day."
-            case .meds: "Answer as a pharmacist: never suggest starting, stopping or changing a prescribed medicine; for over-the-counter medicine and supplements, follow the label, and check interactions with a pharmacist (for example, many medicines interact with grapefruit, St. John's wort or alcohol). Supplements aren't checked like medicines, so a doctor or pharmacist should know what they take."
+            case .bible: "Answer the way a careful Bible teacher would: give the passage's context (who wrote it, to whom, what kind of writing), what it meant then and how it applies now, and one or two cross-references that truly fit. Mention the original Hebrew or Greek only when you are sure of it."
+            case .fitness: "Answer from the guidance an ACSM-certified personal trainer follows: adults need about 150 minutes of moderate activity a week (or 75 vigorous) plus strength work for all major muscles 2 days a week. Give frequency, time, intensity (talk test or effort 1–10) and form cues, warm-up and cool-down, and progress about 10% a week at most. Sharp pain, swelling, numbness or pain that doesn't ease in a few days: stop and see a doctor or physical therapist."
+            case .womens: "Answer from ACOG guidance, the way a women's health nurse practitioner would explain it: cycles of 21–35 days are typical in adults; a period that soaks a pad or tampon every hour for several hours, bleeding after menopause, severe pain, or periods that stop (and she isn't pregnant) need a doctor. In pregnancy, exercise is encouraged when her provider says it's safe (about 150 minutes a week), avoiding contact sports, falls and lying flat for long late in pregnancy. After birth, most wait for their provider's OK (often around 6 weeks) before harder exercise. Menopause means 12 months without a period; hormone therapy is a decision with her doctor."
+            case .sleep: "Answer from AASM guidance, the way a sleep specialist would explain it: adults need 7 or more hours (7–9 is a good target). Keep the same wake time daily, get morning light, stop caffeine about 8 hours before bed, keep the room cool, dark and quiet, and get up after about 20 minutes awake (the basics of CBT-I, the first treatment for long-term insomnia). Loud snoring, gasping or stopping breathing in sleep, or daytime sleepiness that's dangerous (like when driving): see a doctor, as it can be sleep apnea."
+            case .nutrition: "Answer from the Dietary Guidelines for Americans, the way a registered dietitian would explain them: mostly vegetables, fruit, whole grains, beans, lean protein and healthy fats; less added sugar, salt and ultra-processed food. Safe weight loss is about 0.5–2 lb a week; no crash diets or very low calorie plans without a doctor. Active adults often need about 1.0–1.6 g of protein per kg a day. For a spiritual fast: people who are pregnant, nursing, have diabetes, take medicines with food, or have a history of eating disorders should talk to their doctor first or choose a non-food fast. If eating or body image sounds painful, respond gently and suggest professional support (their doctor, a therapist, or an eating disorder service where they live)."
+            case .mind: "Answer with care and a faith-friendly heart, using well-established coping tools (you are an AI, not a counselor or therapist, and never say or imply you are one): listen and validate first, then offer one or two proven tools (slow breathing with a longer out-breath, the 5-4-3-2-1 grounding exercise, a short walk outside, writing it down, reaching out to someone). Encourage professional help when it lasts more than two weeks or gets in the way of daily life; depression and anxiety are treatable, and therapy and medicine are not a lack of faith. Any thought of suicide or self-harm: tell them to call their local emergency number now, or reach out to a crisis line where they live; never name a hotline or give a phone number."
+            case .mens: "Answer from USPSTF and AUA guidance, the way a men's health physician would explain it: prostate cancer screening (PSA) is a shared decision with a doctor, mainly at ages 55–69; erectile problems can be an early sign of heart disease or diabetes and are worth a doctor visit; low testosterone needs blood tests before any treatment. Sleep, strength training, weight and alcohol all affect these."
+            case .kids: "Answer from AAP guidance, the way a pediatric nurse would explain it: babies sleep alone, on their back, in a crib with nothing else in it; a fever of 100.4°F (38°C) or higher under 3 months old needs a doctor right away; no honey before age 1; no water before about 6 months; solids around 6 months. Never give medicine doses for a child: point to the label's weight chart, a pharmacist or their doctor. Children 6–17 need about 60 minutes of activity a day."
+            case .meds: "Answer from the general guidance a pharmacist would give: never suggest starting, stopping or changing a prescribed medicine; for over-the-counter medicine and supplements, follow the label, and check interactions with a pharmacist (for example, many medicines interact with grapefruit, St. John's wort or alcohol). Supplements aren't checked like medicines, so a doctor or pharmacist should know what they take."
             }
         }
     }
@@ -179,7 +183,7 @@ enum Experts {
     @MainActor static func forQuestion(_ question: String) -> String {
         let picked = pick(question)
         var s = AIProxy.accuracy
-        if !picked.isEmpty { s += "\nFor this question:\n" + picked.map { "- \($0.brief)\n" }.joined() }
+        if !picked.isEmpty { s += "\nFor this question (you are an AI, not any of these professionals, and never claim to be one):\n" + picked.map { "- \($0.brief)\n" }.joined() }
         return s
     }
 }
@@ -257,6 +261,7 @@ struct FaithCoachView: View {
                         T(queriesLeft == 1 ? "1 free question remaining today" : "\(queriesLeft) free questions remaining today")
                             .font(.hs(12)).foregroundStyle(HS.textMuted)
                     }
+                    AILabel().padding(.top, 2)
                     T("Answers are generated and can be wrong. Weigh them against Scripture and wise people you trust.")
                         .font(.hs(11)).foregroundStyle(HS.textMuted)
                 }
@@ -298,6 +303,8 @@ struct FaithCoachView: View {
                                     .background(RoundedRectangle(cornerRadius: 16).fill(m.mine ? HS.goldFill : AnyShapeStyle(HS.cardFill)))
                                     if !m.mine { Spacer(minLength: 40) }
                                 }.id(m.id)
+                                // Crisis words: help on this phone at once, whatever the AI answers (or if it can't).
+                                if m.mine && FaithCoach.looksLikeCrisis(m.text) { CrisisHelpCard() }
                             }
                             if thinking { ProgressView().tint(HS.gold).padding(8) }
                         }

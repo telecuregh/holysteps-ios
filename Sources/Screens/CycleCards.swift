@@ -823,14 +823,15 @@ struct CyclePrivacyCard: View {
     @State private var confirmDelete = false
     @State private var status: String?
     @AppStorage("aiFeaturesOn") private var aiOn = true
+    @AppStorage(AIConsent.key) private var healthOn = false
 
     var body: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 0) {
                 T("🔒 Where your cycle data lives").font(.hs(15, .bold)).foregroundStyle(HS.text).padding(.bottom, 8)
-                line("📱", "On this phone only", "Your period dates, flow, symptoms, signs, headaches and pregnancy details are kept on this phone. HolySteps doesn't upload them, and they are left out of iCloud backups and phone transfers.")
+                line("📱", "On this phone only", "Your period dates, flow, symptoms, signs, headaches and pregnancy details are kept on this phone. HolySteps doesn't upload them, and they are sealed with a key that never leaves this phone, so iCloud backups and phone transfers can't read them. Only your own encrypted HolySteps backup, if you set one up, carries them.")
                 line("🤝", "Shared only if you choose", "Partner Coaching sends your partner a daily tip and your phase name. With predictions turned on, it also sends days until your period, your fertile level or your pregnancy week. It never sends your dates or which symptoms you logged. Cycle Circle posts are seen by your circle.")
-                line("💬", "Smart features", aiOn ? "Smart features are on, so the daily reflection, coach note and chats get your phase and cycle day (like “Luteal phase, day 22”), never your dates or symptoms. Turn smart features off in Profile to stop it." : "Smart features are off, so nothing about your cycle is sent to the service.")
+                line("💬", "Smart features", aiOn && healthOn ? "You turned on \"Use my health info in coaching\", so the coach note and chats get your phase and cycle day (like “Luteal phase, day 22”), never your dates or symptoms. Turn it off in Profile to stop it." : "Nothing about your cycle is sent to the AI service. It's only added if you turn on \"Use my health info in coaching\" in Profile.")
                 CycleLockSettings().padding(.top, 8)
                 VStack(alignment: .leading, spacing: 8) {
                     HealthImportButton()
@@ -849,11 +850,16 @@ struct CyclePrivacyCard: View {
                 CycleMoodTests.shared.erase(); SeverityLog.shared.erase(); PregTools.shared.erase()
                 FertilitySigns.shared.erase(); PeriodProducts.shared.erase(); BirthControl.shared.erase(); PregnancyMode.shared.end()
                 PregnancyLoss.shared.clear()
+                // Fertility goal and partner-shared cycle code too; BirthControl and PeriodProducts erase cancel their
+                // reminders ("bc-daily", "pp-…"), cancelled again here in case either was never opened this launch.
+                UserDefaults.standard.set("WELLNESS", forKey: "cycleGoal")
+                HerCycleCode.save(nil); Headache.entries = []
+                WomenReminders.cancel(["bc-daily"] + PeriodProducts.all.map { "pp-\($0.id)" })
                 status = "Your cycle data was deleted from this phone."
             }
             Button(tr("Cancel"), role: .cancel) {}
         } message: {
-            T("This removes every period date, flow and symptom log, sign, headache log, prediction and pregnancy detail from this phone. It can't be undone. Download a copy first if you might want it. To stop what Partner Coaching shares, end Partner Coaching too.")
+            T("This removes every period date, flow and symptom log, sign, headache log, prediction, pregnancy detail, birth control and period product setting, and their reminders, from this phone. It can't be undone. Download a copy first if you might want it. To stop what Partner Coaching shares, end Partner Coaching too.")
         }
     }
 

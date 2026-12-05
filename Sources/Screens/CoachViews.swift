@@ -382,7 +382,9 @@ struct RoutinePlayerView: View {
             .padding(.horizontal, 20)
         }
         .preferredColorScheme(.dark)
-        .onAppear { runner.start() }
+        // The pre-exercise safety check comes first; the workout's clock starts only once it's done.
+        .onAppear { if ReadinessCheck.isCurrent { runner.start() } }
+        .readinessGate(onReady: { runner.start() }, onLeave: { runner.stop(); dismiss() })
         .task { await TrainerLoops.shared.prefetch(runner.routine.steps) }
         .task { await media.refresh() }
         .onDisappear { runner.stop() }

@@ -163,13 +163,14 @@ final class CycleMoodTests: ObservableObject {
     static let moods = [("😞", "Very low"), ("😕", "Low"), ("😐", "Okay"), ("🙂", "Good"), ("😄", "Great")]
     static let results = ["Negative", "Positive", "Faint line", "Invalid"]
 
-    @Published private(set) var mood: [String: Int] { didSet { UserDefaults.standard.set(mood, forKey: "cycleMood") } }
+    @Published private(set) var mood: [String: Int] { didSet { SecureStore.set(mood, forKey: "cycleMood") } }
     /// [date, result], oldest first.
-    @Published private(set) var tests: [[String]] { didSet { UserDefaults.standard.set(tests, forKey: "pregnancyTests") } }
+    @Published private(set) var tests: [[String]] { didSet { SecureStore.set(tests, forKey: "pregnancyTests") } }
 
     private init() {
-        mood = UserDefaults.standard.dictionary(forKey: "cycleMood") as? [String: Int] ?? [:]
-        tests = UserDefaults.standard.array(forKey: "pregnancyTests") as? [[String]] ?? []
+        // Health data: sealed at rest (SecureStore); an older plain copy is sealed in its place on first read.
+        mood = SecureStore.load([String: Int].self, forKey: "cycleMood") ?? [:]
+        tests = SecureStore.load([[String]].self, forKey: "pregnancyTests") ?? []
     }
     func setMood(_ v: Int) {
         let firstToday = mood[AppStore.dayKey()] == nil
@@ -263,29 +264,29 @@ final class PregTools: ObservableObject {
     private let d = UserDefaults.standard
 
     /// [date, minutes to reach 10 movements], last 30.
-    @Published private(set) var kicks: [[String]] { didSet { d.set(kicks, forKey: "pregKicks") } }
+    @Published private(set) var kicks: [[String]] { didSet { SecureStore.set(kicks, forKey: "pregKicks") } }
     @Published var kickStart: Double { didSet { d.set(kickStart, forKey: "pregKickStart") } }
     @Published var kickCount: Int { didSet { d.set(kickCount, forKey: "pregKickCount") } }
     /// [start, end] seconds since 1970, kept 12 hours.
-    @Published private(set) var contractions: [[Double]] { didSet { d.set(contractions, forKey: "pregContractions") } }
+    @Published private(set) var contractions: [[Double]] { didSet { SecureStore.set(contractions, forKey: "pregContractions") } }
     @Published var contractionStart: Double { didSet { d.set(contractionStart, forKey: "pregContractionStart") } }
     @Published var firstBirth: Bool { didSet { d.set(firstBirth, forKey: "pregFirstBirth") } }
     /// [date, note], sorted by date.
-    @Published private(set) var appointments: [[String]] { didSet { d.set(appointments, forKey: "pregAppointments") } }
+    @Published private(set) var appointments: [[String]] { didSet { SecureStore.set(appointments, forKey: "pregAppointments") } }
 
     private init() {
-        kicks = d.array(forKey: "pregKicks") as? [[String]] ?? []
+        kicks = SecureStore.load([[String]].self, forKey: "pregKicks") ?? []
         var ks = d.double(forKey: "pregKickStart")
         // A count left open for hours (forgotten, or yesterday's) is dropped rather than shown as an overdue warning.
         if ks > 0 && Date().timeIntervalSince1970 - ks > 3 * 3600 { ks = 0 }
         kickStart = ks
         kickCount = ks > 0 ? d.integer(forKey: "pregKickCount") : 0
         let cut = Date().timeIntervalSince1970 - 12 * 3600
-        contractions = (d.array(forKey: "pregContractions") as? [[Double]] ?? []).filter { ($0.first ?? 0) >= cut }
+        contractions = (SecureStore.load([[Double]].self, forKey: "pregContractions") ?? []).filter { ($0.first ?? 0) >= cut }
         let cs = d.double(forKey: "pregContractionStart")
         contractionStart = cs > 0 && Date().timeIntervalSince1970 - cs < 1800 ? cs : 0
         firstBirth = d.object(forKey: "pregFirstBirth") as? Bool ?? true
-        appointments = d.array(forKey: "pregAppointments") as? [[String]] ?? []
+        appointments = SecureStore.load([[String]].self, forKey: "pregAppointments") ?? []
     }
 
     func startKicks() { kickStart = Date().timeIntervalSince1970; kickCount = 0 }
@@ -455,8 +456,8 @@ final class SeverityLog: ObservableObject {
     static let shared = SeverityLog()
     static let items = ["Irritability", "Anxiety", "Low mood", "Fatigue"]
     /// date -> [pain 0-10, irritability 0-3, anxiety 0-3, low mood 0-3, fatigue 0-3]
-    @Published private(set) var log: [String: [Int]] { didSet { UserDefaults.standard.set(log, forKey: "severityLog") } }
-    private init() { log = UserDefaults.standard.dictionary(forKey: "severityLog") as? [String: [Int]] ?? [:] }
+    @Published private(set) var log: [String: [Int]] { didSet { SecureStore.set(log, forKey: "severityLog") } }
+    private init() { log = SecureStore.load([String: [Int]].self, forKey: "severityLog") ?? [:] }
     func save(_ v: [Int]) { log[AppStore.dayKey()] = v; ActivityLog.shared.add(.tracker) }
     func erase() { log = [:] }
 
@@ -560,6 +561,27 @@ enum CycleExport {
         for (d, v) in SeverityLog.shared.log where v.count == 5 {
             rows.append((d, "severity", "pain \(v[0])/10; irritability \(v[1])/3; anxiety \(v[2])/3; low mood \(v[3])/3; fatigue \(v[4])/3"))
         }
+        // Everything else the Cycle tab keeps about her, so the copy is complete (as "Delete my data" is).
+        for d in FertilitySigns.shared.sexDay.keys { rows.append((d, "intimacy_logged", "yes")) }
+        let bc = BirthControl.shared
+        if bc.method != .none {
+            rows.append((bc.start.map { AppStore.dayKey($0) } ?? "", "birth_control", bc.method.label))
+        }
+        let products = PeriodProducts.shared
+        if !products.using.isEmpty { rows.append(("", "period_products", products.using.sorted().joined(separator: "; "))) }
+        for c in products.changes where c.count >= 2 {
+            let at = Double(c[1]).map { AppStore.dayKey(Date(timeIntervalSince1970: $0)) } ?? ""
+            rows.append((at, "period_product_change", c[0] + (c.count > 2 && !c[2].isEmpty ? " (\(c[2]))" : "")))
+        }
+        for (d, f) in products.flags where !f.isEmpty { rows.append((d, "heavy_flow_signs", f.sorted().joined(separator: "; "))) }
+        rows.append(("", "cycle_goal", UserDefaults.standard.string(forKey: "cycleGoal") ?? "WELLNESS"))
+        if let stage = UserDefaults.standard.string(forKey: "lifeStage") { rows.append(("", "life_stage", stage)) }
+        if let due = PregnancyMode.shared.due { rows.append((AppStore.dayKey(due), "pregnancy_due_date", "")) }
+        if let since = PregnancyLoss.shared.since { rows.append((AppStore.dayKey(since), "pregnancy_loss", "")) }
+        let preg = PregTools.shared
+        for k in preg.kicks where k.count == 2 { rows.append((k[0], "kick_count_minutes_to_10", k[1])) }
+        for a in preg.appointments where a.count == 2 { rows.append((a[0], "pregnancy_appointment", a[1])) }
+        for h in Headache.entries { rows.append((h.date, h.migraine ? "migraine" : "headache", "pain \(h.pain)/10")) }
         let body = rows.sorted { ($0.0, $0.1) < ($1.0, $1.1) }.map { "\($0.0),\($0.1),\(cell($0.2))" }.joined(separator: "\n")
         return "date,type,detail\n" + body + "\n"
     }

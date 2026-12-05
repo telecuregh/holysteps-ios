@@ -47,6 +47,7 @@ enum AIProxy {
     /// Android's Experts.accuracy(faith = true): the rules every HolySteps AI answer follows first.
     static var accuracy: String { """
     Accuracy rules (these come first):
+    - You are an AI. Never claim or imply to be a human, a pastor, a licensed counselor, therapist, doctor or other professional, and say plainly that you are an AI if asked. You are not therapy or medical care.
     - Be accurate before you are confident. If you aren't sure, say so plainly. Never invent facts, numbers, studies, quotes, names or sources.
     - Follow current mainstream guidance (CDC, WHO, ACOG, AAP, ACSM, AASM, American Heart Association, USPSTF). Give honest ranges rather than false precision, and say when experts disagree.
     - Never diagnose. Say clearly when something needs a doctor, and how soon. Never tell anyone to start, stop or change a prescribed medicine or dose; that's for their doctor or pharmacist. For over-the-counter medicine, follow the label or a pharmacist.
@@ -114,16 +115,21 @@ final class AdaptiveCoachModel: ObservableObject {
         let plan = Coach.plan(store: store)
         let rhythm = Rhythm(store: store)
         let fallback = Self.fallback(plan.zone, rhythm.zone.reason)
-        let deep = AccountStore.shared.canUse(.adaptiveCoach)
+        // Health context (body rhythm from the cycle, check-ins, sleep, stressors, journal tone) only with the separate
+        // opt-in (AIConsent); without it the coach gets steps and today's workout, nothing about health.
+        let health = AIConsent.healthContext
+        let deep = AccountStore.shared.canUse(.adaptiveCoach) && health
         let check = CheckInStore.shared.today
         let goal = UserDefaults.standard.integer(forKey: "stepGoal").nonZero ?? 8000
         var s = "Today's real signals for this user:\n"
-        s += "- Body rhythm: \(rhythm.zone.reason)\n"
+        if health { s += "- Body rhythm: \(rhythm.zone.reason)\n" }
         s += "- Steps so far: \(StepsModel.shared.today) of a \(goal) daily goal\n"
-        s += "- Today's coach plan: \(plan.zone.label)\(plan.routine.map { " — workout \"\($0.title)\" (\($0.nominalMinutes) min)" } ?? "")\(plan.devotional.map { ", scripture \($0.reference)" } ?? "")\n"
-        if let c = check {
-            s += "- Today's check-in (1-5): mood \(c.mood), energy \(c.energy), mental clarity \(c.clarity), spiritual peace \(c.peace)\(c.sleep.isEmpty ? "" : ", sleep \(c.sleep)")\n"
-        } else { s += "- No check-in yet today\n" }
+        s += "- Today's coach plan: \(health ? plan.zone.label : "")\(plan.routine.map { (health ? " — " : "") + "workout \"\($0.title)\" (\($0.nominalMinutes) min)" } ?? "")\(plan.devotional.map { ", scripture \($0.reference)" } ?? "")\n"
+        if health {
+            if let c = check {
+                s += "- Today's check-in (1-5): mood \(c.mood), energy \(c.energy), mental clarity \(c.clarity), spiritual peace \(c.peace)\(c.sleep.isEmpty ? "" : ", sleep \(c.sleep)")\n"
+            } else { s += "- No check-in yet today\n" }
+        }
         if deep {
             if !sleepToday.isEmpty { s += "- Sleep quality logged today: \(sleepToday)\n" }
             let recent = stressors.suffix(3).map(\.text)
@@ -135,9 +141,10 @@ final class AdaptiveCoachModel: ObservableObject {
         s += "Write today's coaching plan grounded in at least one concrete signal above."
         let depth = deep
             ? "- You have this user's personal context (named stressors, sleep, journal tone) when given — weave in the MOST relevant one specifically. Don't list every signal; pick what matters most today."
-            : "- Keep it to body rhythm and today's plan — don't invent personal context you weren't given."
+            : health ? "- Keep it to body rhythm and today's plan — don't invent personal context you weren't given."
+            : "- Keep it to steps and today's workout — you were given no health details, so don't guess or invent any."
         let system = """
-        You are the HolySteps Adaptive Coach — a performance coach who writes exactly ONE short, specific plan for today, never a generic script.
+        You are the HolySteps Adaptive Coach, an AI (not a person, coach, therapist or doctor) that writes exactly ONE short, specific plan for today, never a generic script.
         Rules:
         - 3-5 sentences, under 100 words total.
         - Reference at least one concrete real signal you were given — be specific, not vague ("your legs want a rest day", not "take care of yourself").
@@ -146,12 +153,13 @@ final class AdaptiveCoachModel: ObservableObject {
         - On a low or rest day, frame recovery as strategy, not failure.
         - Never quote journal text back to them verbatim; let it inform tone only.
         - End with one concrete, doable action for today.
-        Tone: direct, warm, competent — like a real coach who actually looked at your data, not a push notification.
+        - Never claim to be a human, a licensed professional or a therapist; if asked, say plainly that you are an AI.
+        Tone: direct, warm, competent, specific to the signals you were given, not a push notification.
 
         \(AIProxy.accuracy)
         """
         // Smart features off in Profile: nothing leaves the phone, so the plain note is shown.
-        guard UserDefaults.standard.object(forKey: "aiFeaturesOn") as? Bool ?? true else { note = fallback; return }
+        guard AIConsent.smartFeaturesOn else { note = fallback; return }
         loading = true
         defer { loading = false }
         if let reply = try? await AIProxy.chat(system: system, user: s) {
@@ -181,6 +189,7 @@ struct AdaptiveCoachView: View {
     @ObservedObject private var account = AccountStore.shared
     @State private var stressor = ""
     @State private var paywall = false
+    @AppStorage(AIConsent.key) private var healthOn = false
 
     var body: some View {
         let deep = account.canUse(.adaptiveCoach)
@@ -202,11 +211,15 @@ struct AdaptiveCoachView: View {
                             if deep { T("Deep plan").font(.hs(11, .semibold)).foregroundStyle(HS.gold) }
                             if coach.loading { ProgressView().controlSize(.small) }
                         }
+                        AILabel()
                         if coach.loading && coach.note.isEmpty {
                             T("Reading today's signals…").font(.hs(13)).foregroundStyle(HS.textMuted)
                         } else {
                             D(coach.note.isEmpty ? tr("Tap below to tell your coach what's on your mind, or just check back after your first log today.") : coach.note)
                                 .font(.hs(13)).foregroundStyle(coach.loading ? HS.textMuted : HS.textSecondary)
+                        }
+                        if deep && !healthOn {
+                            AIHealthConsentRow()
                         }
                         if !deep {
                             Button { paywall = true } label: {
@@ -237,6 +250,9 @@ struct AdaptiveCoachView: View {
                                 coach.addStressor(stressor, store: store); stressor = ""
                             } label: { T(deep ? "Tell coach" : tr("Tell coach") + "  " + Feature.adaptiveCoach.lockLabel).font(.hs(12, .semibold)).foregroundStyle(stressor.isEmpty ? HS.textMuted : HS.gold) }
                             .disabled(stressor.trimmingCharacters(in: .whitespaces).isEmpty || !deep)
+                        }
+                        if FaithCoach.looksLikeCrisis(stressor) || coach.stressors.suffix(3).contains(where: { FaithCoach.looksLikeCrisis($0.text) }) {
+                            CrisisHelpCard()
                         }
                         ForEach(coach.stressors.suffix(3).reversed()) { s in
                             HStack {

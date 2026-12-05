@@ -349,7 +349,7 @@ enum Freedom {
 
     // HolySteps is used worldwide, so no hotline names or numbers: where to turn, in words, wherever you live.
     static let helpCrisis = FreedomHelpline(name: "Crisis help", detail: CrisisLine.guidance)
-    static let helpSAMHSA = FreedomHelpline(name: "Treatment help where you live", detail: "Your doctor can help you find treatment for alcohol or drug use, and many places have a free, confidential helpline.")
+    static let helpTreatment = FreedomHelpline(name: "Treatment help where you live", detail: "Your doctor can help you find treatment for alcohol or drug use, and many places have a free, confidential helpline.")
     static let helpGambling = FreedomHelpline(name: "Gambling help where you live", detail: "Many places have a free, confidential gambling helpline, and your doctor can point you to support near you.")
     static let helpQuitline = FreedomHelpline(name: "Quit help where you live", detail: "Many places have a free quitline that coaches you to stop smoking or vaping. Your doctor or pharmacist can help too.")
     static let helpCelebrateRecovery = FreedomHelpline(name: "Celebrate Recovery", detail: "Christ-centered recovery groups for any hurt, habit or hang-up, at churches near you and online.", web: "https://celebraterecovery.com")
@@ -379,7 +379,7 @@ enum Freedom {
                 "Have your answer ready when someone offers: “No thanks, I'm good.”",
                 "Stay away from the places and people you usually drink with, for now.",
                 "Evenings are often hardest. Plan a walk, a call or an early night.",
-            ], helplines: [helpSAMHSA, helpCelebrateRecovery, helpCrisis],
+            ], helplines: [helpTreatment, helpCelebrateRecovery, helpCrisis],
                safetyNote: "If you drink heavily every day, talk to a doctor before you stop. Quitting suddenly can cause dangerous withdrawal, including seizures.")
         case .DRUGS:
             return FreedomProfile(verses: [vTemple, vSober, vEscape, vRefuge], tips: [
@@ -387,7 +387,7 @@ enum Freedom {
                 "Delete the numbers of people you get it from.",
                 "Plan for your hardest hours — who you'll call and where you'll go.",
                 "Ask a doctor about treatment. Medicines and counseling can make this much easier.",
-            ], helplines: [helpSAMHSA, helpCelebrateRecovery, helpCrisis],
+            ], helplines: [helpTreatment, helpCelebrateRecovery, helpCrisis],
                safetyNote: "If you've been using every day, talk to a doctor before you stop — withdrawal from some drugs and pills can be dangerous. After a break your tolerance drops, so the amount you used to take can cause an overdose. If opioids are involved, keep naloxone (Narcan) nearby; it's sold without a prescription. If someone may be overdosing, call your local emergency number.")
         case .SMOKING:
             return FreedomProfile(verses: [vTemple, vStrength, vEscape], tips: [
@@ -416,7 +416,7 @@ enum Freedom {
                 "Make it harder to reach: remove easy access wherever you can.",
                 "Tell one person you trust.",
                 "Have a plan for your hardest hour.",
-            ], helplines: [helpCelebrateRecovery, helpSAMHSA, helpCrisis])
+            ], helplines: [helpCelebrateRecovery, helpTreatment, helpCrisis])
         }
     }
 

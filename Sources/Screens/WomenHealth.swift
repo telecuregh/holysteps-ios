@@ -188,8 +188,8 @@ enum BcMethod: String, CaseIterable, Identifiable {
 final class BirthControl: ObservableObject {
     static let shared = BirthControl()
     private let d = UserDefaults.standard
-    @Published var method: BcMethod { didSet { d.set(method.rawValue, forKey: "bcMethod"); reschedule() } }
-    @Published var start: Date? { didSet { d.set(start?.timeIntervalSince1970 ?? 0, forKey: "bcStart"); reschedule() } }
+    @Published var method: BcMethod { didSet { SecureStore.set(method == .none ? String?.none : method.rawValue, forKey: "bcMethod"); reschedule() } }
+    @Published var start: Date? { didSet { SecureStore.set(start?.timeIntervalSince1970, forKey: "bcStart"); reschedule() } }
     /// Reminder time, minutes after midnight.
     @Published var minute: Int { didSet { d.set(minute, forKey: "bcMinute"); reschedule() } }
     @Published var activeDays: Int { didSet { d.set(activeDays, forKey: "bcActive") } }
@@ -197,8 +197,9 @@ final class BirthControl: ObservableObject {
     @Published private(set) var takenDay: String { didSet { d.set(takenDay, forKey: "bcTaken") } }
 
     private init() {
-        method = BcMethod(rawValue: d.string(forKey: "bcMethod") ?? "") ?? .none
-        let s = d.double(forKey: "bcStart"); start = s > 0 ? Date(timeIntervalSince1970: s) : nil
+        // The method and its start date are health data: sealed at rest (SecureStore), older plain copies sealed on first read.
+        method = BcMethod(rawValue: SecureStore.load(String.self, forKey: "bcMethod") ?? "") ?? .none
+        let s = SecureStore.load(Double.self, forKey: "bcStart") ?? 0; start = s > 0 ? Date(timeIntervalSince1970: s) : nil
         minute = d.object(forKey: "bcMinute") as? Int ?? 21 * 60
         activeDays = d.object(forKey: "bcActive") as? Int ?? 21
         years = d.object(forKey: "bcYears") as? Int ?? 8
@@ -300,7 +301,11 @@ final class BirthControl: ObservableObject {
         let at = cal.date(byAdding: .minute, value: minute, to: cal.startOfDay(for: Date())) ?? Date()
         WomenReminders.schedule(id: "bc-daily", at: at, repeatsDaily: true)
     }
-    func erase() { method = .none; start = nil; takenDay = "" }
+    func erase() {
+        method = .none; start = nil; takenDay = ""
+        for k in ["bcMinute", "bcActive", "bcYears", "bcTaken"] { d.removeObject(forKey: k) }
+        WomenReminders.cancel(["bc-daily"])
+    }
 }
 
 /// Android's BirthControlCard: daily pill, patch/ring weeks, the shot every 13 weeks, IUD/implant replacement, with CDC
@@ -435,19 +440,19 @@ final class PeriodProducts: ObservableObject {
     static func defaultHours(_ p: String) -> Int { ["tampon": 4, "pad": 4, "cup": 8, "disc": 8][p] ?? 6 }
 
     private let d = UserDefaults.standard
-    @Published var using: Set<String> { didSet { d.set(Array(using), forKey: "ppUsing") } }
+    @Published var using: Set<String> { didSet { SecureStore.set(Array(using).sorted(), forKey: "ppUsing") } }
     @Published var hours: [String: Int] { didSet { d.set(hours, forKey: "ppHours") } }
     /// [product, epoch seconds, fill], last two days
-    @Published private(set) var changes: [[String]] { didSet { d.set(changes, forKey: "ppChanges") } }
+    @Published private(set) var changes: [[String]] { didSet { SecureStore.set(changes, forKey: "ppChanges") } }
     /// day -> flags ("clots", "double", "night")
-    @Published private(set) var flags: [String: [String]] { didSet { d.set(flags, forKey: "ppFlags") } }
+    @Published private(set) var flags: [String: [String]] { didSet { SecureStore.set(flags, forKey: "ppFlags") } }
 
     private init() {
-        using = Set(d.stringArray(forKey: "ppUsing") ?? [])
+        using = Set(SecureStore.load([String].self, forKey: "ppUsing") ?? [])
         hours = d.dictionary(forKey: "ppHours") as? [String: Int] ?? [:]
         let cut = Date().timeIntervalSince1970 - 48 * 3600
-        changes = (d.array(forKey: "ppChanges") as? [[String]] ?? []).filter { (Double($0[safe: 1] ?? "") ?? 0) >= cut }
-        flags = d.dictionary(forKey: "ppFlags") as? [String: [String]] ?? [:]
+        changes = (SecureStore.load([[String]].self, forKey: "ppChanges") ?? []).filter { (Double($0[safe: 1] ?? "") ?? 0) >= cut }
+        flags = SecureStore.load([String: [String]].self, forKey: "ppFlags") ?? [:]
     }
 
     func hoursFor(_ p: String) -> Int { min(Self.maxHours(p), hours[p] ?? Self.defaultHours(p)) }
@@ -505,7 +510,7 @@ final class PeriodProducts: ObservableObject {
         if periodDay > 7 { out.append("Bleeding longer than 7 days") }
         return out
     }
-    func erase() { using = []; hours = [:]; changes = []; flags = [:]; WomenReminders.cancel(Self.all.map { "pp-\($0.id)" }) }
+    func erase() { using = []; hours = [:]; changes = []; flags = [:]; d.removeObject(forKey: "ppRemindersOn"); WomenReminders.cancel(Self.all.map { "pp-\($0.id)" }) }
 }
 
 

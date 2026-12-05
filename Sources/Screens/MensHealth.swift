@@ -203,76 +203,13 @@ struct MensVitalsLogView: View {
     }
 }
 
-// MARK: - Depression check (PHQ-9 phrased for men)
+// MARK: - Depression check (the standard PHQ-9)
 
+/// The men's depression check is the shared PHQ-2/PHQ-9 mood check-in (Checkups.swift MoodCheckView): the exact
+/// validated wording, crisis help at once when item 9 is above "Not at all" at any total, and its own history.
+/// It used to carry reworded items and showed crisis help only at a total of 15 or more.
 struct MensDepressionCheckView: View {
-    @Environment(\.dismiss) private var dismiss
-    private let questions = [
-        "Little interest or pleasure in doing things you used to enjoy",
-        "Feeling down, irritable, angry, or hopeless",
-        "Trouble falling or staying asleep, or sleeping too much",
-        "Feeling tired or having little energy",
-        "Poor appetite, or overeating",
-        "Feeling bad about yourself — like you've failed or let people down",
-        "Trouble concentrating on work, TV, or reading",
-        "Moving or speaking more slowly — or more restless and agitated — than usual",
-        "Thoughts that you would be better off dead, or of hurting yourself"
-    ]
-    private let options = [("Not at all", 0), ("Several days", 1), ("More than half", 2), ("Nearly every day", 3)]
-    @State private var answers: [Int] = Array(repeating: -1, count: 9)
-    @State private var showResult = false
-
-    private var score: Int { answers.filter { $0 >= 0 }.reduce(0, +) }
-    private var severity: (String, String, Color) {
-        switch score {
-        case 0...4:  return ("Minimal", "No action needed. Keep checking in.", HS.faith)
-        case 5...9:  return ("Mild", "Consider talking to someone you trust.", HS.gold)
-        case 10...14: return ("Moderate", "Consider speaking with your doctor.", Color(hex: 0xF59E0B))
-        case 15...19: return ("Moderately severe", "Please reach out to your doctor soon.", Color(hex: 0xF43F5E))
-        default:     return ("Severe", "Please see a doctor today.", Color(hex: 0xF43F5E))
-        }
-    }
-
-    var body: some View {
-        HSSheet(title: "Depression check") {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    T("Over the past 2 weeks, how often have you been bothered by each of the following?").font(.hs(13)).foregroundStyle(HS.textMuted)
-                    ForEach(questions.indices, id: \.self) { i in
-                        VStack(alignment: .leading, spacing: 8) {
-                            T(questions[i]).font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                            HStack(spacing: 6) {
-                                ForEach(options, id: \.0) { opt in
-                                    let sel = answers[i] == opt.1
-                                    Button { answers[i] = opt.1; if answers.allSatisfy({ $0 >= 0 }) { showResult = true } } label: {
-                                        T(opt.0).font(.hs(10, .medium)).foregroundStyle(sel ? HS.onGold : HS.text).multilineTextAlignment(.center)
-                                            .frame(maxWidth: .infinity).padding(.vertical, 8)
-                                            .background(RoundedRectangle(cornerRadius: 8).fill(sel ? HS.goldFill : AnyShapeStyle(HS.overlay(0.05))))
-                                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(sel ? HS.gold : HS.overlay(0.1), lineWidth: 1))
-                                    }.buttonStyle(.plain)
-                                }
-                            }
-                        }
-                    }
-                    if showResult {
-                        let (label, advice, color) = severity
-                        VStack(alignment: .leading, spacing: 6) {
-                            T("Score: \(score) — \(label)").font(.hs(16, .bold)).foregroundStyle(color)
-                            T(advice).font(.hs(13)).foregroundStyle(HS.text)
-                            if score >= 15 {
-                                T(CrisisLine.guidance).font(.hs(13, .semibold)).foregroundStyle(HS.readable(0xF43F5E))
-                                    .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
-                            }
-                        }
-                        .padding(16).background(RoundedRectangle(cornerRadius: 14).fill(color.opacity(0.1)))
-                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(color.opacity(0.3), lineWidth: 1))
-                    }
-                    T("PHQ-9 is a validated screening tool, not a diagnosis. Talk to your doctor about your score.").font(.hs(11)).foregroundStyle(HS.textSubtle)
-                }
-                .padding(20)
-            }
-        }
-    }
+    var body: some View { MoodCheckView() }
 }
 
 // MARK: - Anger journal
@@ -1660,7 +1597,7 @@ struct MensMindView: View {
                         .padding(.horizontal, 20)
 
                     NavigationLink(destination: MensDepressionCheckView()) {
-                        MensMindToolRow(emoji: "📋", title: "Depression check", sub: "PHQ-9 phrased for how men experience it", color: Color(hex: 0x8B5CF6))
+                        MensMindToolRow(emoji: "📋", title: "Depression check", sub: "The standard PHQ-9 mood check-in", color: Color(hex: 0x8B5CF6))
                     }
                     NavigationLink(destination: MensAngerJournalView()) {
                         MensMindToolRow(emoji: "📔", title: "Anger journal", sub: "Log triggers privately. Find what's underneath.", color: Color(hex: 0xF43F5E))

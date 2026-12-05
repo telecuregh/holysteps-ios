@@ -189,6 +189,8 @@ enum Backup {
         set {
             let old = Keychain.get("backupCode"), rec = Recovery.state   // before the change
             Keychain.set(newValue, for: "backupCode")
+            // The default safe place for the code: the person's own iCloud Keychain (never our server).
+            ICloudCode.save(ICloudCode.enabled ? newValue : nil)
             if let old, let new = newValue, old != new, rec.on, let e = rec.email { Recovery.rotateLater(email: e, old: old, new: new) }
             if newValue != nil { UserDefaults.standard.set(true, forKey: hereKey); Keychain.set(nil, for: previousKey) }
             else { UserDefaults.standard.removeObject(forKey: hereKey) }
@@ -227,8 +229,10 @@ enum Backup {
         return true
     }
 
-    /// Once a day at most, when the app leaves the screen.
+    /// Once a day at most, when the app leaves the screen. Also puts a code made before iCloud Keychain copies
+    /// existed into iCloud Keychain once.
     static func maybeAuto() {
+        if ICloudCode.enabled, let c = code, ICloudCode.read() != c { ICloudCode.save(c) }
         guard code != nil, Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: "lastBackupAt") > 86_400 else { return }
         Task { await backUpNow() }
     }
@@ -290,6 +294,40 @@ enum Backup {
     }
 }
 
+/// The recovery code's default backup: a copy in the person's iCloud Keychain (a synchronizable Keychain item, end to
+/// end encrypted by Apple and synced only to their own devices), so a new iPhone on the same Apple ID can restore
+/// without email and without HolySteps ever holding the code. Mirrors Android's Block Store default. The person can
+/// turn it off in Backup & restore; email recovery (server escrow) stays a separate opt-in.
+enum ICloudCode {
+    static let toggleKey = "recoveryCodeICloud"
+    static var enabled: Bool { UserDefaults.standard.object(forKey: toggleKey) as? Bool ?? true }
+    private static var query: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.holysteps.app.recovery",
+         kSecAttrAccount as String: "backupCode", kSecAttrSynchronizable as String: kCFBooleanTrue as Any]
+    }
+    static func save(_ code: String?) {
+        SecItemDelete(query as CFDictionary)
+        guard let code, let d = code.data(using: .utf8) else { return }
+        var add = query
+        add[kSecValueData as String] = d
+        // Synced items can't be ThisDeviceOnly; AfterFirstUnlock keeps it readable for the daily backup.
+        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        SecItemAdd(add as CFDictionary, nil)
+    }
+    static func read() -> String? {
+        var q = query
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: AnyObject?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
+        return String(data: d, encoding: .utf8).flatMap(Backup.normalize)
+    }
+    static func setEnabled(_ on: Bool) {
+        UserDefaults.standard.set(on, forKey: toggleKey)
+        save(on ? Backup.code : nil)
+    }
+}
+
 struct BackupView: View {
     @State private var code = Backup.code
     @State private var busy = false
@@ -304,6 +342,8 @@ struct BackupView: View {
     @State private var emailRestore = false
     @State private var previousCode = Backup.previousInstallCode
     @State private var emailRestored = false
+    @State private var iCloudOn = ICloudCode.enabled
+    @State private var iCloudCode = ICloudCode.read()
 
     var body: some View {
         ZStack {
@@ -311,7 +351,10 @@ struct BackupView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     T("Encrypted backup").font(.hs(24)).foregroundStyle(HS.text)
-                    T("Everything you keep in HolySteps and all your settings, sealed on this iPhone with a recovery code only you hold. Our server keeps unreadable bytes; without the code nobody, including us, can open them. When you restore, your plan comes back too.")
+                    // True wording: "only your recovery code" holds only while email recovery (server escrow) is off.
+                    T(recState.email == nil
+                      ? "Everything you keep in HolySteps and all your settings, sealed on this iPhone with a recovery code only you hold. Our server keeps unreadable bytes; only your recovery code can open them, and nobody, including us, has a copy. When you restore, your plan comes back too."
+                      : "Everything you keep in HolySteps and all your settings, sealed on this iPhone with your recovery code. Our server keeps unreadable bytes. Because you added a recovery email, HolySteps also keeps a sealed copy of the code, used only to help you restore. Turn off email recovery to remove it. When you restore, your plan comes back too.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
                     if planClaim.needsRetry { planClaimCard }
                     keptCard
@@ -329,6 +372,14 @@ struct BackupView: View {
                                 D(last > 0 ? tr("Last backup: \(Date(timeIntervalSince1970: last).formatted(date: .abbreviated, time: .shortened))") : tr("Not backed up yet"))
                                     .font(.hs(12)).foregroundStyle(HS.textSecondary)
                                 if let e = UserDefaults.standard.string(forKey: "lastBackupError") { D(e).font(.hs(12)).foregroundStyle(HS.readable(0xF43F5E)) }
+                                Toggle(isOn: Binding(get: { iCloudOn }, set: { iCloudOn = $0; ICloudCode.setEnabled($0) })) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        T("Keep my code in iCloud Keychain").font(.hs(13, .semibold)).foregroundStyle(HS.text)
+                                        T("End-to-end encrypted by Apple and on your own devices only, so a new iPhone with your Apple ID can restore. HolySteps never sees it.")
+                                            .font(.hs(11)).foregroundStyle(HS.textMuted)
+                                    }
+                                }
+                                .tint(HS.goldButton)
                                 HStack {
                                     GoldButton(title: busy ? "Backing up…" : "Back up now") { run { message = await Backup.backUpNow() ? tr("Backed up.") : (UserDefaults.standard.string(forKey: "lastBackupError") ?? "") } }
                                         .disabled(busy)
@@ -350,6 +401,19 @@ struct BackupView: View {
                                         run { if let e = await Backup.restore(p) { message = tr(e) } else { afterRestore() } }
                                     }.disabled(busy)
                                     Button(tr("Dismiss")) { Backup.forgetPreviousInstallCode(); previousCode = nil }.buttonStyle(.bordered).disabled(busy)
+                                }
+                            }
+                        }
+                        if let ic = iCloudCode, ic != previousCode {
+                            // A new iPhone on the same Apple ID: the code from iCloud Keychain, no email or server needed.
+                            GlassCard(glow: HS.readable(0x56B892)) {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    T("Your recovery code is in iCloud Keychain").font(.hs(14, .bold)).foregroundStyle(HS.text)
+                                    T("Restore the backup it opens, or turn on a new backup to start fresh.")
+                                        .font(.hs(12)).foregroundStyle(HS.textSecondary)
+                                    GoldButton(title: busy ? "Restoring…" : "Restore with my iCloud Keychain code") {
+                                        run { if let e = await Backup.restore(ic) { message = tr(e) } else { afterRestore() } }
+                                    }.disabled(busy)
                                 }
                             }
                         }
@@ -398,7 +462,7 @@ struct BackupView: View {
 
     private func afterRestore() {
         // RestoreAftercare shows the "close and open HolySteps again" screen over everything.
-        code = Backup.code; previousCode = nil; recState = Recovery.state; message = ""
+        code = Backup.code; previousCode = nil; recState = Recovery.state; message = ""; iCloudCode = ICloudCode.read()
         AppTelemetry.signedIn(method: "restore")   // back into the account from a recovery code or recovery email
     }
 

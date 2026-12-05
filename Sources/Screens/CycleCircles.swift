@@ -1,4 +1,5 @@
 import SwiftUI
+import CryptoKit
 
 /// Android's Cycle Circles (CycleCirclesScreen.kt): small private support groups (up to 12) joined by invite code, with
 /// the same Firestore documents and rules. Posts that mention suicide or self-harm are flagged for the moderator and
@@ -12,7 +13,31 @@ enum CircleSafety {
     static func needsFlag(_ text: String) -> Bool { let l = text.lowercased(); return keywords.contains { l.contains($0) } }
 }
 
-struct CirclePost: Identifiable, Equatable { let id, authorUid, authorName, text: String; let at: Int64; let flagged, hidden: Bool }
+/// [authorUid] is empty on a post made without a name: such a post carries only a per-circle [pseudonym].
+struct CirclePost: Identifiable, Equatable {
+    let id, authorUid, authorName, text: String; let at: Int64; let flagged, hidden: Bool
+    var pseudonym = ""
+    var shownName: String { !pseudonym.isEmpty ? pseudonym : authorName }
+}
+
+/// The name this person posts under, without a name, in one circle: "Member" and four characters made from an HMAC of
+/// the circle id with a random key that never leaves this phone's Keychain. The same in one circle every time, different
+/// in every circle, and nothing on the post (no account id) leads back to the person. Same shape as Android.
+enum CirclePseudonym {
+    private static let keyName = "circlePseudonymKey"
+    private static var key: SymmetricKey {
+        if let b = Keychain.get(keyName), let d = Data(base64Encoded: b), d.count == 32 { return SymmetricKey(data: d) }
+        let fresh = SymmetricKey(size: .bits256)
+        Keychain.set(fresh.withUnsafeBytes { Data($0) }.base64EncodedString(), for: keyName)
+        return fresh
+    }
+    static func forCircle(_ circleId: String) -> String {
+        let mac = HMAC<SHA256>.authenticationCode(for: Data("holysteps-circle-pseudonym|\(circleId)".utf8), using: key)
+        let alphabet = Array("ABCDEFGHJKMNPQRSTVWXYZ23456789")
+        let tag = Array(mac).prefix(4).map { String(alphabet[Int($0) % alphabet.count]) }.joined()
+        return "Member \(tag)"
+    }
+}
 
 @MainActor
 final class CycleCirclesModel: ObservableObject {
@@ -56,17 +81,26 @@ final class CycleCirclesModel: ObservableObject {
     func loadPosts(_ circle: String) async {
         let docs = (try? await Firestore.query("posts", parent: "cycleCircles/\(circle)", orderBy: "createdAt", limit: 100)) ?? []
         posts = docs.map { CirclePost(id: $0.id, authorUid: $0["authorUid"].string, authorName: $0["authorName"].string, text: $0["text"].string,
-                                      at: $0["createdAt"].int, flagged: $0["flagged"].bool, hidden: $0["hidden"].bool) }
+                                      at: $0["createdAt"].int, flagged: $0["flagged"].bool, hidden: $0["hidden"].bool, pseudonym: $0["pseudonym"].string) }
     }
 
     func post(_ circle: String, text: String, name: String, anonymous: Bool) async -> Bool {
         guard let uid else { return false }
         let t = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(600))
         guard !t.isEmpty else { return false }
+        let postId = Firestore.newId()
+        // Without a name: no account id on the post, only this circle's pseudonym. Who wrote it is kept apart, in a
+        // document only the author can read (postOwners), so the author can still delete it.
+        let fields: [String: FSValue] = anonymous
+            ? ["pseudonym": .string(CirclePseudonym.forCircle(circle)), "text": .string(t),
+               "createdAt": .int(Firestore.nowMs), "flagged": .bool(CircleSafety.needsFlag(t)), "hidden": .bool(false)]
+            : ["authorUid": .string(uid), "authorName": .string(String(name.prefix(100))), "text": .string(t),
+               "createdAt": .int(Firestore.nowMs), "flagged": .bool(CircleSafety.needsFlag(t)), "hidden": .bool(false)]
         do {
-            try await Firestore.commit([.set("cycleCircles/\(circle)/posts/\(Firestore.newId())", [
-                "authorUid": .string(uid), "authorName": .string(anonymous ? "A member" : String(name.prefix(100))), "text": .string(t),
-                "createdAt": .int(Firestore.nowMs), "flagged": .bool(CircleSafety.needsFlag(t)), "hidden": .bool(false)], mustNotExist: true)])
+            try await Firestore.commit([.set("cycleCircles/\(circle)/posts/\(postId)", fields, mustNotExist: true)])
+            if anonymous {
+                try? await Firestore.commit([.set("cycleCircles/\(circle)/postOwners/\(postId)", ["uid": .string(uid)], mustNotExist: true)])
+            }
         } catch { message = error.togetherText(tr("Couldn't post. Check your connection and try again."), denied: tr("Couldn't post in this circle.")); return false }
         await loadPosts(circle); return true
     }
@@ -78,6 +112,8 @@ final class CycleCirclesModel: ObservableObject {
 
     func delete(_ circle: String, _ p: CirclePost) async {
         try? await Firestore.commit([.delete("cycleCircles/\(circle)/posts/\(p.id)")])
+        // A post without a name keeps its author in postOwners: remove that too (only its author may).
+        if p.authorUid.isEmpty, !p.pseudonym.isEmpty { try? await Firestore.commit([.delete("cycleCircles/\(circle)/postOwners/\(p.id)")]) }
         await loadPosts(circle)
     }
 
@@ -158,6 +194,10 @@ private struct CircleFeedView: View {
     @State private var reporting: CirclePost?
 
     private var isMod: Bool { circle["moderatorUid"].string == m.uid }
+    /// Mine: my account id on a named post, or this circle's pseudonym (made on this phone) on one without a name.
+    private func mine(_ p: CirclePost) -> Bool {
+        p.pseudonym.isEmpty ? (!p.authorUid.isEmpty && p.authorUid == m.uid) : p.pseudonym == CirclePseudonym.forCircle(circle.id)
+    }
 
     var body: some View {
         ZStack {
@@ -179,16 +219,16 @@ private struct CircleFeedView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             TextField(tr("Share something with the circle"), text: $text, axis: .vertical).lineLimit(2...6)
                                 .onChange(of: text) { _, v in if v.count > 600 { text = String(v.prefix(600)) } }
-                            Toggle(tr("Post as \"A member\""), isOn: $anonymous).font(.hs(12))
+                            Toggle(tr("Post without my name (as \"\(CirclePseudonym.forCircle(circle.id))\")"), isOn: $anonymous).font(.hs(12))
                             if CircleSafety.needsFlag(text) { T(CircleSafety.crisis).font(.hs(12)).foregroundStyle(HS.readable(0xF43F5E)) }
                             GoldButton(title: "Post") { let t = text; Task { if await m.post(circle.id, text: t, name: store.name, anonymous: anonymous) { text = "" } } }
                         }
                     }
-                    ForEach(m.posts.filter { !$0.hidden || isMod || $0.authorUid == m.uid }) { p in
+                    ForEach(m.posts.filter { !$0.hidden || isMod || mine($0) }) { p in
                         GlassCard {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
-                                    D(p.authorName.isEmpty ? tr("A member") : p.authorName).font(.hs(12, .bold)).foregroundStyle(HS.textSecondary)
+                                    D(p.shownName.isEmpty ? tr("A member") : p.shownName).font(.hs(12, .bold)).foregroundStyle(HS.textSecondary)
                                     Spacer()
                                     D(Date(timeIntervalSince1970: Double(p.at) / 1000).formatted(.dateTime.month(.abbreviated).day())).font(.hs(10)).foregroundStyle(HS.textMuted)
                                 }
@@ -198,9 +238,9 @@ private struct CircleFeedView: View {
                                     T(CircleSafety.crisis).font(.hs(11)).foregroundStyle(HS.textSecondary)
                                 }
                                 HStack(spacing: 14) {
-                                    if p.authorUid != m.uid { Button(tr("Report")) { reporting = p } }
+                                    if !mine(p) { Button(tr("Report")) { reporting = p } }
                                     if isMod { Button(tr(p.hidden ? "Unhide" : "Hide")) { Task { await m.moderate(circle.id, p, hide: !p.hidden) } } }
-                                    if isMod || p.authorUid == m.uid { Button(tr("Delete"), role: .destructive) { Task { await m.delete(circle.id, p) } } }
+                                    if isMod || mine(p) { Button(tr("Delete"), role: .destructive) { Task { await m.delete(circle.id, p) } } }
                                 }.font(.hs(11)).foregroundStyle(HS.textMuted)
                             }
                         }

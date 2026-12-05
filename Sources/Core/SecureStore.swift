@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+import Security
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Encrypts the sensitive things people type into HolySteps — recovery notes, named
@@ -24,9 +25,20 @@ enum SecureStore {
             return SymmetricKey(data: data)
         }
         let fresh = SymmetricKey(size: .bits256)
-        Keychain.set(fresh.withUnsafeBytes { Data($0) }.base64EncodedString(), for: keychainKey)
+        // Only make and keep a new key when the Keychain says there is none. A launch before the first unlock after a
+        // restart (location or background fetch) gets errSecInteractionNotAllowed: saving a new key then would
+        // replace the real one and make everything sealed so far unreadable. That launch works with a throwaway key.
+        if keychainStatus(keychainKey) == errSecItemNotFound {
+            Keychain.set(fresh.withUnsafeBytes { Data($0) }.base64EncodedString(), for: keychainKey)
+        }
         return fresh
     }()
+
+    private static func keychainStatus(_ account: String) -> OSStatus {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: account,
+                                kSecAttrService as String: "com.holysteps.app", kSecMatchLimit as String: kSecMatchLimitOne]
+        return SecItemCopyMatching(q as CFDictionary, nil)
+    }
 
     /// Encrypts `value` and stores it under `key` in UserDefaults (as opaque Data). Pass nil to remove it.
     static func set<T: Encodable>(_ value: T?, forKey key: String) {
@@ -45,13 +57,29 @@ enum SecureStore {
         return try? JSONDecoder().decode(T.self, from: plain)
     }
 
+    /// Reads a sealed value, or, the first time, an older plain one under the same key (a plist value such as an
+    /// array, dictionary or number, or JSON bytes) and seals it in its place, so the readable copy is gone from
+    /// UserDefaults. Every health store reads through this, so its plain copy is replaced on first launch.
+    static func load<T: Codable>(_ type: T.Type, forKey key: String) -> T? {
+        if let v = get(type, forKey: key) { return v }
+        guard let raw = UserDefaults.standard.object(forKey: key) else { return nil }
+        var legacy = raw as? T
+        if legacy == nil, let d = raw as? Data { legacy = try? JSONDecoder().decode(T.self, from: d) }
+        guard let legacy else { return nil }
+        set(legacy, forKey: key)
+        return legacy
+    }
+
     /// Every UserDefaults key this file encrypts at rest. Backup.swift uses this list so its own (separately,
     /// end-to-end sealed) cloud snapshot carries each one's plaintext across devices, since this layer's key is
     /// deliberately ThisDeviceOnly and never travels — the raw ciphertext from one iPhone can't be opened on another.
     static let managedKeys: Set<String> = [
         "freedom.streak", "freedom.startDay", "freedom.note", "checkIns", "faithChat",
         "cycleSymptoms", "cycleFlow", "signsBBT", "signsMucus", "signsLH", "pregnancyDue",
-        "coachNote", "coachSleep", "coachStressors", "recoveryEmail", "signsSex", "freedom.vault", "npHelpers"
+        "coachNote", "coachSleep", "coachStressors", "recoveryEmail", "signsSex", "freedom.vault", "npHelpers",
+        // Period, cycle and health logs that used to sit in plain UserDefaults (sealed on first read since then).
+        "periodStarts", "cycleConditions", "cycleMood", "pregnancyTests", "pregKicks", "pregContractions", "pregAppointments",
+        "severityLog", "bcMethod", "bcStart", "ppUsing", "ppChanges", "ppFlags", "loss_since_v1", "checkupMoods", "checkupPhq2", "herCycleCode", "headaches"
         // npMoods and npPlan are sealed here too, but they never leave this phone (Backup.isDeviceKey).
     ]
 

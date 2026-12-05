@@ -2,7 +2,9 @@ import SwiftUI
 
 /// Android's real-stakes commitment challenges (data/Challenges.kt, ui/screens/ChallengesScreen.kt).
 /// User picks a challenge (steps, walks, scripture, prayer) and a duration.
-/// Card stakes are optional and paid on holysteps.org; this file handles the on-device tracking.
+/// Card stakes are optional and only on holysteps.org (18 and over, a forfeit goes to a charity or the person's church,
+/// never to HolySteps); the iPhone app has no money stakes. This file handles the on-device tracking. A day with no
+/// check-in is never just counted as missed: the next day the app asks whether it was done.
 
 // MARK: - Model
 
@@ -44,6 +46,8 @@ struct Commitment: Codable, Identifiable {
     let startDay: String
     var daysHit: Set<String>
     var active: Bool
+    /// Days the person answered "No" to "Did you do it?" (nil on challenges saved before the question existed).
+    var missedDays: Set<String>?
 
     init(kind: ChallengeKind, days: Int) {
         self.id = UUID().uuidString
@@ -68,6 +72,14 @@ struct Commitment: Codable, Identifiable {
         return s
     }
     var isComplete: Bool { daysHit.count >= days }
+
+    /// Yesterday, when it was part of this challenge and has no answer yet: ask instead of assuming it was missed.
+    var unansweredYesterday: String? {
+        guard active, !isComplete, let y = Calendar.current.date(byAdding: .day, value: -1, to: Date()) else { return nil }
+        let k = AppStore.dayKey(y)
+        guard k >= startDay, !daysHit.contains(k), !(missedDays ?? []).contains(k) else { return nil }
+        return k
+    }
 }
 
 // MARK: - Store
@@ -95,6 +107,17 @@ final class CommitmentStore: ObservableObject {
         if commitments[i].isComplete { commitments[i].active = false }
         save()
         ActivityLog.shared.add(.commitmentCheckIn)
+    }
+    /// The answer to "Did you do it yesterday?" for [day].
+    func report(_ id: String, day: String, done: Bool) {
+        guard let i = commitments.firstIndex(where: { $0.id == id }) else { return }
+        if done {
+            commitments[i].daysHit.insert(day)
+            if commitments[i].isComplete { commitments[i].active = false }
+        } else {
+            commitments[i].missedDays = (commitments[i].missedDays ?? []).union([day])
+        }
+        save()
     }
     func remove(_ id: String) { commitments.removeAll { $0.id == id }; save() }
 }
@@ -165,6 +188,15 @@ struct CommitmentsView: View {
                     }
                 }
                 HSProgressBar(progress: pct)
+                if let y = c.unansweredYesterday {
+                    VStack(alignment: .leading, spacing: 6) {
+                        T("No check-in yesterday. Did you do it?").font(.hs(13, .semibold)).foregroundStyle(HS.text)
+                        HStack(spacing: 10) {
+                            Button(tr("Yes, I did")) { store.report(c.id, day: y, done: true) }.buttonStyle(.bordered)
+                            Button(tr("No, I missed it")) { store.report(c.id, day: y, done: false) }.buttonStyle(.bordered)
+                        }
+                    }
+                }
                 HStack {
                     if !c.isComplete && c.active {
                         if doneToday {

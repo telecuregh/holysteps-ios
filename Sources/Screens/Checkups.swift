@@ -85,15 +85,29 @@ final class CheckupStore: ObservableObject {
     @Published var flags: Set<String> { didSet { d.set(Array(flags), forKey: "checkupFlags") } }
     @Published private(set) var done: [String: Double] { didSet { d.set(done, forKey: "checkupDone") } }
     @Published private(set) var selfChecks: [String: Double] { didSet { d.set(selfChecks, forKey: "checkupSelf") } }
-    /// [epoch seconds, PHQ score] (the PHQ-2 score when the short screen was negative), last 52.
-    @Published private(set) var moods: [[Double]] { didSet { d.set(moods, forKey: "checkupMoods") } }
+    /// [epoch seconds, PHQ-9 score 0-27], last 52. Sealed on this phone (SecureStore).
+    @Published private(set) var moods: [[Double]] { didSet { SecureStore.set(moods, forKey: "checkupMoods") } }
+    /// [epoch seconds, PHQ-2 score 0-2] for short screens that ended negative, kept apart so a 0-6 short score is
+    /// never read on the 0-27 PHQ-9 scale, last 52.
+    @Published private(set) var shortChecks: [[Double]] { didSet { SecureStore.set(shortChecks, forKey: "checkupPhq2") } }
 
     private init() {
         birthYear = d.integer(forKey: "checkupBirthYear")
         flags = Set(d.stringArray(forKey: "checkupFlags") ?? [])
         done = d.dictionary(forKey: "checkupDone") as? [String: Double] ?? [:]
         selfChecks = d.dictionary(forKey: "checkupSelf") as? [String: Double] ?? [:]
-        moods = d.array(forKey: "checkupMoods") as? [[Double]] ?? []
+        var all = SecureStore.load([[Double]].self, forKey: "checkupMoods") ?? []
+        var short = SecureStore.load([[Double]].self, forKey: "checkupPhq2") ?? []
+        // One-time split of the older mixed history: a full PHQ-9 is only reached when the PHQ-2 is 3 or more, so a
+        // saved score under 3 can only be a negative PHQ-2.
+        if !d.bool(forKey: "checkupMoodsSplit") {
+            short = Array((short + all.filter { ($0.last ?? 0) < 3 }).suffix(52))
+            all = all.filter { ($0.last ?? 0) >= 3 }
+            SecureStore.set(all, forKey: "checkupMoods"); SecureStore.set(short, forKey: "checkupPhq2")
+            d.set(true, forKey: "checkupMoodsSplit")
+        }
+        moods = all
+        shortChecks = short
     }
 
     var profile: CheckupRules.Profile? {
@@ -110,8 +124,10 @@ final class CheckupStore: ObservableObject {
         return Calendar.current.isDate(Date(timeIntervalSince1970: t), equalTo: Date(), toGranularity: .month)
     }
     func markSelfCheck(_ id: String) { selfChecks[id] = Date().timeIntervalSince1970 }
-    func saveMood(_ s: Int) {
-        moods = Array((moods + [[Date().timeIntervalSince1970, Double(s)]]).suffix(52))
+    /// `full` true: a PHQ-9 total (0-27). false: a negative PHQ-2 (0-2), saved in its own history.
+    func saveMood(_ s: Int, full: Bool) {
+        let entry = [Date().timeIntervalSince1970, Double(s)]
+        if full { moods = Array((moods + [entry]).suffix(52)) } else { shortChecks = Array((shortChecks + [entry]).suffix(52)) }
         Task { @MainActor in EngagementStore.shared.recordMoodCheck() }
     }
 }
@@ -292,7 +308,9 @@ struct MoodCheckView: View {
                     T("🧠 MIND").font(.hs(12, .bold)).foregroundStyle(HS.readable(0xA78BFA))
                     T("Mood check-in").font(.hs(24)).foregroundStyle(HS.text)
                     T("Over the last 2 weeks, how often have you been bothered by the following? Private — it stays on your phone.").font(.hs(13)).foregroundStyle(HS.textSecondary)
-                    if let last = store.moods.last, last.count == 2 {
+                    if let short = store.shortChecks.last, short.count == 2, (store.moods.last?.first ?? 0) < short[0] {
+                        D(tr("Last check-in \(Date(timeIntervalSince1970: short[0]).formatted(date: .abbreviated, time: .omitted)): short check, doing okay")).font(.hs(11)).foregroundStyle(HS.textMuted)
+                    } else if let last = store.moods.last, last.count == 2 {
                         D(tr("Last check-in \(Date(timeIntervalSince1970: last[0]).formatted(date: .abbreviated, time: .omitted)): \(tr(Self.band(Int(last[1])))) (\(Int(last[1])))")).font(.hs(11)).foregroundStyle(HS.textMuted)
                     }
                     ForEach(0..<shown, id: \.self) { i in
@@ -316,7 +334,7 @@ struct MoodCheckView: View {
                             T("Thanks for being honest. A few more questions will give a clearer picture.").font(.hs(12)).foregroundStyle(HS.textSecondary)
                             GoldButton(title: tr("Continue (7 more)")) { full = true }
                         } else {
-                            GoldButton(title: tr("See my result")) { let sc = full ? v.reduce(0, +) : v[0] + v[1]; store.saveMood(sc); saved = sc }
+                            GoldButton(title: tr("See my result")) { let sc = full ? v.reduce(0, +) : v[0] + v[1]; store.saveMood(sc, full: full); saved = sc }
                         }
                     }
                     if let sc = saved {

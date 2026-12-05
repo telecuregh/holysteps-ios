@@ -1,6 +1,7 @@
 import StoreKit
 import Foundation
 import UIKit
+import CryptoKit
 
 // Real Apple In-App Purchase (App Store Review Guideline 3.1.1) for HolySteps' subscriptions. Mirrors the server's
 // appleCore.ts / apple.ts (HolySteps-admin): the same Product IDs, the same "Apple's own expiresDate is the
@@ -39,16 +40,34 @@ final class StoreKitManager: ObservableObject {
 
     private var startedUpdatesListener = false
 
-    /// This phone's own id for Product.PurchaseOption.appAccountToken(_:) (a Firebase uid isn't a valid UUID).
-    /// Generated once and kept in the Keychain (see Account.swift) — Apple carries it forward onto every later
-    /// transaction for the same subscription, renewals included, which is what lets the server's stateless
-    /// notification webhook (no sign-in of its own) resolve a renewal or refund back to this account.
-    private(set) lazy var appAccountToken: UUID = {
-        if let s = Keychain.get("iapAccountToken"), let u = UUID(uuidString: s) { return u }
-        let u = UUID()
-        Keychain.set(u.uuidString, for: "iapAccountToken")
-        return u
-    }()
+    /// The server's fixed namespace for appAccountToken (appleCore.ts APP_ACCOUNT_TOKEN_NAMESPACE).
+    static let accountTokenNamespace = UUID(uuidString: "6f1c2b7e-1d0a-4b55-9b8e-2f6a3c9d4e10")!
+
+    /// RFC 9562 name-based UUID, version 5 (SHA-1): the first 16 bytes of SHA-1(namespace bytes + name bytes), with
+    /// the version and variant bits set. Matches appleCore.ts appAccountTokenFor.
+    static func uuidV5(namespace: UUID, name: String) -> UUID {
+        var data = withUnsafeBytes(of: namespace.uuid) { Data($0) }
+        data.append(Data(name.utf8))
+        var h = Array(Insecure.SHA1.hash(data: data).prefix(16))
+        h[6] = (h[6] & 0x0F) | 0x50   // version 5
+        h[8] = (h[8] & 0x3F) | 0x80   // RFC 4122 variant
+        return UUID(uuid: (h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], h[8], h[9], h[10], h[11], h[12], h[13], h[14], h[15]))
+    }
+
+    /// The account's appAccountToken: UUIDv5 of the Firebase uid (UTF-8) in the server's namespace, so Apple stamps
+    /// every transaction (renewals included) with the account that bought it and the server binds it to that account.
+    static func appAccountToken(forUid uid: String) -> UUID { uuidV5(namespace: accountTokenNamespace, name: uid) }
+
+    /// The random token older builds made and linked to this account on the server (never made any more). Sent with
+    /// verify so those older purchases still bind; new purchases carry the uid-based token.
+    private var legacyAccountToken: UUID? { Keychain.get("iapAccountToken").flatMap(UUID.init(uuidString:)) }
+
+    /// The token for a purchase now: the uid-based one once the account is known, else (no account, development
+    /// builds without Firebase) the older random one or a fresh UUID.
+    private var appAccountToken: UUID {
+        if let uid = AccountStore.shared.uid, !uid.isEmpty { return Self.appAccountToken(forUid: uid) }
+        return legacyAccountToken ?? UUID()
+    }
 
     /// Call once at launch: starts listening for renewals/refunds StoreKit learns about on its own (so the app
     /// reflects them even if /apple/notifications hasn't reached the server yet) and loads the product catalog.
@@ -85,6 +104,8 @@ final class StoreKitManager: ObservableObject {
         guard let product = product(for: itemId) else {
             return .failed(tr("That plan isn't available from the App Store right now. Try again in a moment."))
         }
+        // Make sure the account (and so its uid) is known before buying, so the purchase carries its token.
+        _ = await AccountStore.shared.token()
         do {
             let result = try await product.purchase(options: [.appAccountToken(appAccountToken)])
             switch result {
@@ -178,7 +199,9 @@ final class StoreKitManager: ObservableObject {
         req.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
         req.httpBody = try? JSONSerialization.data(withJSONObject: [
             "signedTransaction": signedTransaction,
-            "appAccountToken": appAccountToken.uuidString.lowercased(),
+            // An older build's linked token when there is one (lets its purchases bind); new purchases carry the
+            // uid-based token, which the server recognizes for this account by itself.
+            "appAccountToken": (legacyAccountToken ?? appAccountToken).uuidString.lowercased(),
         ])
         guard let (data, resp) = try? await URLSession.shared.data(for: req) else {
             return .failed(tr("You're offline. Your purchase is saved with Apple and will apply automatically once you're connected."))

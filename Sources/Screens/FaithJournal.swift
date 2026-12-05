@@ -119,7 +119,7 @@ enum JournalPrompts {
     ]
     static let fallback = "\"He gives strength to the weary.\" — Isaiah 40:29\n\nThank you for sharing your heart. Keep pressing forward in faith."
     static let system = """
-    You are a compassionate Christian devotional guide.
+    You are a compassionate Christian devotional guide: an AI, not a person or pastor, and never claim to be one.
     The user just wrote a personal prayer journal entry.
     Respond with:
     1. One short (1 sentence) personalized encouragement
@@ -168,7 +168,10 @@ struct NewJournalEntryView: View {
                 }
                 .background(RoundedRectangle(cornerRadius: 16).fill(Color(hex: 0x0F0A20).opacity(HS.isLight ? 0.06 : 1)))
                 .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(focused ? PrayerJournalView.purple.opacity(0.5) : HS.overlay(0.08), lineWidth: 1))
-                T("A personalized scripture reflection will be generated after you save.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                if FaithCoach.looksLikeCrisis(text) { CrisisHelpCard() }
+                T(AIConsent.healthContext ? "A personalized scripture reflection will be generated after you save."
+                  : "A scripture reflection is added after you save. For one written to your entry, turn on \"Use my health info in coaching\" in Profile.")
+                    .font(.hs(12)).foregroundStyle(HS.textMuted)
                 Button { save() } label: {
                     HStack(spacing: 8) {
                         if saving { ProgressView().tint(.white); T("Preparing your reflection...") }
@@ -195,7 +198,8 @@ struct NewJournalEntryView: View {
         saving = true
         Task {
             var reflection = JournalPrompts.fallback
-            let aiOn = UserDefaults.standard.object(forKey: "aiFeaturesOn") as? Bool ?? true
+            // Journal text is health context: it goes to the AI only with the separate opt-in (AIConsent).
+            let aiOn = AIConsent.healthContext
             if aiOn, let r = try? await AIProxy.chat(system: JournalPrompts.system + "\n\n" + AIProxy.accuracy, user: "My journal entry: " + t),
                !r.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 reflection = r.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -229,9 +233,11 @@ struct JournalEntryDetail: View {
                         .font(.hs(13, .medium)).foregroundStyle(HS.faith)
                     Spacer().frame(height: 16)
                     D(entry.text).font(.hs(15)).lineSpacing(12).foregroundStyle(HS.text).textSelection(.enabled)
+                    if FaithCoach.looksLikeCrisis(entry.text) { CrisisHelpCard().padding(.top, 16) }
                     if let r = entry.reflection, !r.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             T("Faith Reflection").font(.hs(14, .semibold)).foregroundStyle(HS.faith)
+                            if r != JournalPrompts.fallback { AILabel() }
                             D(r).font(.hs(14).italic()).lineSpacing(9).foregroundStyle(HS.text.opacity(0.9)).textSelection(.enabled)
                             // Only the reflection is shared, never the journal entry itself.
                             ShareLink(item: r) { T("Share ↗").font(.hs(13)).foregroundStyle(HS.peach) }

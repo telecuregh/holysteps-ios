@@ -71,8 +71,8 @@ enum HealthProfile {
     /// The person's opted-in conditions (GynCondition.id values). Local only — never shared, never synced to
     /// an account, same as every other personal-health setting in HolySteps.
     static var conditions: Set<String> {
-        get { Set(UserDefaults.standard.stringArray(forKey: "cycleConditions") ?? []) }
-        set { UserDefaults.standard.set(Array(newValue), forKey: "cycleConditions") }
+        get { Set(SecureStore.load([String].self, forKey: "cycleConditions") ?? []) }
+        set { SecureStore.set(newValue.isEmpty ? [String]?.none : Array(newValue).sorted(), forKey: "cycleConditions") }
     }
 }
 

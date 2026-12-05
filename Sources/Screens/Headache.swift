@@ -31,10 +31,12 @@ enum Headache {
     }
     static let auraSymptom = "Aura (vision changes)"
     static var entries: [Entry] {
-        get { UserDefaults.standard.data(forKey: "headaches").flatMap { try? JSONDecoder().decode([Entry].self, from: $0) } ?? [] }
+        // Health data: sealed at rest (SecureStore); the older plain JSON copy is sealed in its place on first read.
+        get { SecureStore.load([Entry].self, forKey: "headaches") ?? [] }
         set {
             let cut = AppStore.dayKey(Date().addingTimeInterval(-730 * 86400))
-            if let d = try? JSONEncoder().encode(newValue.filter { $0.date >= cut }.sorted { $0.date < $1.date }) { UserDefaults.standard.set(d, forKey: "headaches") }
+            let kept = newValue.filter { $0.date >= cut }.sorted { $0.date < $1.date }
+            SecureStore.set(kept.isEmpty ? [Entry]?.none : kept, forKey: "headaches")
         }
     }
     static func save(_ e: Entry) { entries = entries.filter { $0.date != e.date } + [e]; ActivityLog.shared.add(.tracker) }

@@ -531,7 +531,10 @@ struct NpSessionView: View {
 }
 
 /// Android's SafetyPlanScreen (Stanley-Brown sections), kept only on this phone.
+/// `general` true is the same plan opened from a crisis card outside the new-parent pages (Faith Chat, the journal),
+/// so its first line doesn't speak about a baby.
 struct NpSafetyPlanView: View {
+    var general = false
     @ObservedObject private var care = NewParentCare.shared
     private var planText: String {
         var parts: [String] = []
@@ -545,7 +548,8 @@ struct NpSafetyPlanView: View {
         NpPage(kicker: "🛟 YOUR SAFETY PLAN", title: "For the hardest moments", intro: "Fill this in on a calmer day, so it's ready if a hard moment comes. Kept only on this phone, never uploaded or backed up.") {
             GlassCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    T("If you might act on thoughts of suicide or of hurting yourself or your baby, call your local emergency number now, or reach out to a crisis line where you live.").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                    T(general ? "If you might act on thoughts of suicide or of hurting yourself, call your local emergency number now, or reach someone you trust."
+                      : "If you might act on thoughts of suicide or of hurting yourself or your baby, call your local emergency number now, or reach out to a crisis line where you live.").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                 }
             }
             ForEach(Array(NewParentCare.safetySections.enumerated()), id: \.offset) { i, sec in

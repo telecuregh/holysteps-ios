@@ -6,10 +6,10 @@ import XCTest
 /// text table (sermons, stories, talks, sanctuary, sleep, plans, and the Spanish tables es.json.gz and ios_es.json) and
 /// the sessions written in the Swift sources, so a re-import from Android or a new script can't bring 988 back.
 final class NoHotlineTests: XCTestCase {
-    /// "988" on its own (not part of a longer number, a year like 1988, or a map coordinate like 35.0988) and the
-    /// spoken "nine eight eight".
+    /// "988" on its own (not part of a longer number, a year like 1988, or a map coordinate like 35.0988), the
+    /// spoken "nine eight eight", toll-free numbers (1-800-…) and the SAMHSA name (a cited samhsa.gov link is fine).
     private static let hotline = try! NSRegularExpression(
-        pattern: #"(?<![\d.,])988(?!\d)|nine[\s-]+eight[\s-]+eight"#, options: [.caseInsensitive])
+        pattern: #"(?<![\d.,])988(?!\d)|nine[\s-]+eight[\s-]+eight|\b1-8[0-9]{2}-[0-9]{3}|\bsamhsa\b(?!\.gov)"#, options: [.caseInsensitive])
 
     private func hits(_ text: String) -> [String] {
         let ns = text as NSString

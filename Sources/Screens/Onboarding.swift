@@ -267,7 +267,8 @@ struct OnboardingView: View {
                 ForEach(Profile.reminders, id: \.0) { r in option(r.1, r.2, "", reminder == r.0) { reminder = r.0 } }
             }
         case .email:
-            // Required for everyone who didn't create an account: the email is how we help them get back in.
+            // Optional: an email turns on email recovery (a sealed copy of the code on our server); Skip keeps the
+            // code in iCloud Keychain only.
             RecoveryEmailStep(onDone: next)
         case .ready: ready
         }

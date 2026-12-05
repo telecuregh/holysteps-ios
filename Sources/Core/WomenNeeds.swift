@@ -163,7 +163,8 @@ final class PregnancyLoss: ObservableObject {
     private let pausedKey = "loss_paused_v1"
 
     private init() {
-        if let ts = UserDefaults.standard.object(forKey: key) as? Double {
+        // The loss date is health data: sealed at rest (SecureStore); an older plain copy is sealed on first read.
+        if let ts = SecureStore.load(Double.self, forKey: key) {
             since = Date(timeIntervalSince1970: ts)
         }
         paused = since != nil && UserDefaults.standard.bool(forKey: pausedKey)
@@ -200,7 +201,7 @@ final class PregnancyLoss: ObservableObject {
     }
 
     private func save() {
-        if let d = since { UserDefaults.standard.set(d.timeIntervalSince1970, forKey: key) }
+        if let d = since { SecureStore.set(d.timeIntervalSince1970, forKey: key) }
         UserDefaults.standard.set(paused, forKey: pausedKey)
     }
 
