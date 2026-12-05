@@ -1,0 +1,26 @@
+name: Spanish App Store listing
+
+# Adds or updates the Spanish App Store listings from .github/store/es.json. Run it from Actions → Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      locales:
+        description: 'Locales to write (comma separated)'
+        required: false
+        default: 'es-MX,es-ES'
+
+jobs:
+  localize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cryptography
+        run: pip3 install --quiet cryptography
+      - name: Write Spanish listings
+        env:
+          ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
+          LOCALES:       ${{ github.event.inputs.locales || 'es-MX,es-ES' }}
+        run: python3 .github/scripts/localize_store.py
