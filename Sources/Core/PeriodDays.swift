@@ -1,7 +1,7 @@
 import Foundation
 
 /// Period logging by day, the way Flo, Clue, Natural Cycles and Apple Health keep it. Each day she bled is stored with
-/// its flow ("spotting", "light", "medium" or "heavy", by "yyyy-MM-dd"), and the periods are worked out from those days:
+/// its flow ("spotting", "light", "medium", "heavy" or "very heavy", by "yyyy-MM-dd"), and the periods are worked out from those days:
 /// - A period starts on the first day of light, medium or heavy bleeding. Spotting never starts or lengthens a period
 ///   (spotting before a period belongs to the cycle before it).
 /// - A run of bleeding days ends after at least one full day without light or heavier bleeding.
@@ -11,11 +11,11 @@ import Foundation
 /// The Android app follows the same rules and numbers.
 enum PeriodDays {
     /// The flows, lightest first: the stored values.
-    static let flows = ["spotting", "light", "medium", "heavy"]
+    static let flows = ["spotting", "light", "medium", "heavy", "very heavy"]
     static let defaultFlow = "medium"
 
-    /// Light, medium or heavy: bleeding that counts as a period day. Spotting doesn't.
-    static func isBleeding(_ flow: String?) -> Bool { flow == "light" || flow == "medium" || flow == "heavy" }
+    /// Light, medium, heavy or very heavy: bleeding that counts as a period day. Spotting doesn't.
+    static func isBleeding(_ flow: String?) -> Bool { flow == "light" || flow == "medium" || flow == "heavy" || flow == "very heavy" }
 
     struct Period: Equatable {
         /// The first light-or-heavier day.

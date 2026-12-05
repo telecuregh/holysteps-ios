@@ -452,7 +452,7 @@ enum WholeYou {
             if tracksCycle, let start = starts.last(where: { cal.startOfDay(for: $0) <= cal.startOfDay(for: day) }) {
                 let n = (cal.dateComponents([.day], from: cal.startOfDay(for: start), to: cal.startOfDay(for: day)).day ?? 0) + 1
                 if n <= store.cycleLength + 10 {
-                    r.phase = CyclePhase.forDay(n, periodLength: store.periodLength, cycleLength: store.cycleLength)
+                    r.phase = CyclePhase.forDay(n, periodLength: store.periodLength, cycleLength: store.cycleLength, luteal: CycleModel.luteal, hormonal: CycleModel.hormonal)
                     // Android's CareSignals.isPremenstrual: the last five days before the next period.
                     r.premenstrual = n > store.cycleLength - 5 && n <= store.cycleLength
                 }

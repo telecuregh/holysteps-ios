@@ -60,6 +60,12 @@ enum CycleNormals {
             out.append(Row(label: "How much it varies", value: tr("\(spread) days"), typical: "Up to 7–9 days", ok: spread <= 9,
                            note: spread <= 9 ? "Your cycle is fairly regular." : "Your cycle length varies a lot. Stress, sleep and health conditions such as PCOS can cause this; a doctor can help."))
         }
+        // Every gap counts here, cycles over 90 days too (for example with PCOS): they're kept, not dropped, with a note.
+        if let longest = CycleModel.longestCycle(starts), longest > 35 {
+            let long = longest > CycleModel.longCycleDays
+            out.append(Row(label: "Longest cycle", value: tr("\(longest) days"), typical: "21–35 days", ok: false,
+                           note: long ? CycleModel.longCycleNote : "A cycle longer than 35 days now and then can happen. If it's often, tell your doctor."))
+        }
         return out
     }
 }

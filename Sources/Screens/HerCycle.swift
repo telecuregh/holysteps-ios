@@ -90,7 +90,7 @@ private struct SmallChip: View {
 }
 
 /// On her Cycle screen: make and send a code.
-struct ShareWithHusbandCard: View {
+struct SharePartnerCycleCard: View {
     @EnvironmentObject var store: AppStore
     @State private var fertile = false
     @State private var days = 30
@@ -99,19 +99,22 @@ struct ShareWithHusbandCard: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 8) {
                 T("💞 Let your partner support you").font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                T("Send him a private code. His HolySteps shows your phase, when your period is due, and how to love you well that week. Your symptoms, notes and moods are never shared.")
+                T("Send your partner a private code. Their HolySteps shows your phase, when your period is due, and how to support you that week. Your symptoms, notes and moods are never shared.")
                     .font(.hs(11)).foregroundStyle(HS.textMuted)
-                T("You choose how long the code works. A code can't be pulled back once it's sent, so pick the shortest time you're comfortable with. When it ends, he sees nothing until you send a new one.")
+                T("You choose how long the code works. A code can't be pulled back once it's sent, so pick the shortest time you're comfortable with. When it ends, your partner sees nothing until you send a new one.")
                     .font(.hs(11)).foregroundStyle(HS.textMuted)
                 if let start = store.periodStarts.max() {
                     HStack(spacing: 6) {
                         ForEach([7, 30, 60], id: \.self) { d in SmallChip(label: "\(d) days", on: days == d) { days = d } }
                     }
                     HStack(spacing: 6) {
-                        SmallChip(label: fertile ? "✓ Include fertile days" : "Include fertile days", on: fertile) { fertile.toggle() }
+                        // Fertile days are offered only while she's trying to conceive with no method (CycleModel).
+                        if CycleModel.showsFertilityChances {
+                            SmallChip(label: fertile ? "✓ Include fertile days" : "Include fertile days", on: fertile) { fertile.toggle() }
+                        }
                         let code = HerCycleCode.encode(.init(startEpoch: HerCycleCode.epochDay(start), cycleLen: store.cycleLength, periodLen: store.periodLength,
-                                                             untilEpoch: HerCycleCode.epochDay() + Int64(days), fertile: fertile))
-                        ShareLink(item: tr("Here's my HolySteps cycle code. Open HolySteps → Men's Wellness → Support her cycle and paste it:") + "\n" + code) {
+                                                             untilEpoch: HerCycleCode.epochDay() + Int64(days), fertile: fertile && CycleModel.showsFertilityChances))
+                        ShareLink(item: tr("Here's my HolySteps cycle code. Open HolySteps → Men's Wellness → Support your partner's cycle and paste it:") + "\n" + code) {
                             D(tr("Send code")).font(.hs(12, .semibold)).foregroundStyle(HS.text)
                                 .padding(.horizontal, 12).padding(.vertical, 8)
                                 .background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
@@ -139,7 +142,7 @@ struct SupportHerCycleView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     T("💞 PARTNERS").font(.hs(12, .bold)).foregroundStyle(HS.readable(0xF472B6))
-                    T("Support her cycle").font(.hs(24)).foregroundStyle(HS.text)
+                    T("Support your partner's cycle").font(.hs(24)).foregroundStyle(HS.text)
                     T("When your partner shares her code, you'll see where she is in her cycle and simple ways to love her well. It stays on your phone.").font(.hs(13)).foregroundStyle(HS.textSecondary)
                     if let s = share, s.untilEpoch >= today {
                         let day = HerCycleCode.cycleDay(s, today)

@@ -35,17 +35,30 @@ struct FertilityDaysCard: View {
         let now = Fertility.today(ov)
         let green = Color(hex: 0x10B981)
         let lhToday = s.lhPositive.contains(AppStore.dayKey())
+        // Percentages and the day grid only for someone trying to conceive with no method (CycleModel); everyone else
+        // sees the window and that no day is safe by dates alone.
+        let chances = CycleModel.showsFertilityChances
         GlassCard(glow: HS.body) {
             VStack(alignment: .leading, spacing: 0) {
-                T(ttc ? "👶 Best days to try" : "🌿 Fertility today").font(.hs(15, .bold)).foregroundStyle(HS.text)
+                T(ttc ? "👶 Best days to try" : "🌿 Your fertile window").font(.hs(15, .bold)).foregroundStyle(HS.text)
                 if !ttc {
                     // No "avoiding pregnancy" mode: HolySteps can't tell anyone which days are safe.
                     T(Fertility.avoidingNote).font(.hs(11)).foregroundStyle(HS.textMuted).padding(.top, 4)
                 }
-                D(now.chance > 0
-                  ? tr("Today: \(tr(now.level.label).lowercased()) fertility (about \(Int(now.chance * 100))% chance of pregnancy from sex today, in studies of couples trying).")
-                  : tr("Today: lower chance of pregnancy, but not zero."))
-                    .font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 4)
+                if chances {
+                    if now.chance > 0 {
+                        D(tr("Today: \(tr(now.level.label).lowercased()) fertility (about \(Int(now.chance * 100))% chance of pregnancy from sex today, in studies of couples trying)."))
+                            .font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 4)
+                    }
+                } else {
+                    let w = Fertility.window(ov)
+                    if let first = w.first?.date, let last = w.last?.date {
+                        D(tr("Estimated window: {0} – {1}").replacingOccurrences(of: "{0}", with: pretty(first)).replacingOccurrences(of: "{1}", with: pretty(last)))
+                            .font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 4)
+                    }
+                    T("Dates alone can't tell you that any day is safe.").font(.hs(12)).foregroundStyle(HS.textMuted).padding(.top, 2)
+                }
+                if chances {
                 HStack(spacing: 4) {
                     ForEach(Fertility.window(ov), id: \.offset) { d in
                         let isToday = Calendar.current.isDateInToday(d.date)
@@ -61,6 +74,7 @@ struct FertilityDaysCard: View {
                     }
                 }
                 .padding(.top, 10)
+                }
                 if ttc {
                     T("Sex every day or every other day from 5 days before ovulation through ovulation day gives the best chance. Peak days are the 2 days before ovulation and the day itself.")
                         .font(.hs(12)).foregroundStyle(HS.readable(0x6EE7B7)).padding(.top, 8)
@@ -387,47 +401,77 @@ struct FlowSliderCard: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject private var log = CycleLog.shared
     @ObservedObject private var pp = PeriodProducts.shared
-    @State private var slide: Double = 1
+    @State private var slide: Double = 0
     @State private var touched = false
     /// Real flow today would join a period that started a few days ago: "Is this a new period?" first.
     @State private var asking: (flow: String, daysAfter: Int, start: Date)?
 
+    /// "Flow saved · Undo" for 10 seconds: what today held before the change (the slider's flow and the period day).
+    @State private var undo: (logFlow: String?, dayFlow: String?)?
+    @State private var undoTick = 0
+
     var body: some View {
-        let flows = CycleLog.flows
-        let saved = store.periodDays[PeriodDays.key(Date())]?.capitalized ?? log.flow[AppStore.dayKey()]
+        // None (takes today's mark off) through Very heavy.
+        let flows = CycleLog.sliderFlows
+        let savedDay = store.periodDays[PeriodDays.key(Date())]
+        let saved = savedDay.flatMap { d in flows.first { $0.lowercased() == d } } ?? log.flow[AppStore.dayKey()]
         let idx = saved.flatMap { flows.firstIndex(of: $0) }
-        let drops = Int(slide.rounded())
+        let step = min(flows.count - 1, max(0, Int(slide.rounded())))
+        let drops = max(0, step - 1)
         GlassCard {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     HStack(spacing: 2) {
-                        if drops == 0 { Image(systemName: "drop.fill").font(.scaled(11)).foregroundStyle(Color(hex: 0xF43F5E).opacity(0.4)) }
+                        if drops == 0 { Image(systemName: step == 0 ? "drop" : "drop.fill").font(.scaled(11)).foregroundStyle(Color(hex: 0xF43F5E).opacity(0.4)) }
                         else { ForEach(0..<drops, id: \.self) { _ in Image(systemName: "drop.fill").font(.scaled(16)).foregroundStyle(Color(hex: 0xF43F5E)) } }
                     }
                     VStack(alignment: .leading, spacing: 1) {
-                        T(idx == nil && !touched ? "Slide to log your flow" : flows[min(3, max(0, drops))]).font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                        T(idx == nil && !touched ? "Slide to log your flow" : flows[step]).font(.hs(15, .semibold)).foregroundStyle(HS.text)
                         D(tr("Day \(cycleDay) of about \(periodLength)")).font(.hs(11)).foregroundStyle(HS.textMuted)
                     }
+                    Spacer()
+                    if undo != nil {
+                        Button {
+                            if let u = undo {
+                                log.restoreFlow(u.logFlow)
+                                store.setPeriodFlow(u.dayFlow)
+                                let back = u.dayFlow.flatMap { d in flows.first { $0.lowercased() == d } } ?? u.logFlow
+                                slide = Double(back.flatMap { flows.firstIndex(of: $0) } ?? 0)
+                            }
+                            undo = nil
+                        } label: { T("Flow saved · Undo").font(.hs(12, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44) }
+                        .buttonStyle(.plain)
+                    }
                 }
-                Slider(value: $slide, in: 0...3, step: 1, onEditingChanged: { editing in
+                Slider(value: $slide, in: 0...Double(flows.count - 1), step: 1, onEditingChanged: { editing in
                     if !editing {
                         touched = true
-                        let f = flows[min(3, max(0, Int(slide.rounded())))]
-                        log.setFlow(f)
-                        if PeriodDays.isBleeding(f.lowercased()), let q = store.newPeriodQuestion() {
-                            asking = (f, q.daysAfter, q.start)
+                        let before = (logFlow: log.flow[AppStore.dayKey()], dayFlow: store.periodDays[PeriodDays.key(Date())])
+                        let f = flows[min(flows.count - 1, max(0, Int(slide.rounded())))]
+                        if f == "None" {
+                            log.restoreFlow(nil)
+                            store.setPeriodFlow(nil)
                         } else {
-                            store.setPeriodFlow(f)
+                            log.setFlow(f)
+                            if PeriodDays.isBleeding(f.lowercased()), let q = store.newPeriodQuestion() {
+                                asking = (f, q.daysAfter, q.start)
+                            } else {
+                                store.setPeriodFlow(f.lowercased())
+                            }
                         }
+                        undo = before
+                        undoTick += 1
+                        let tick = undoTick
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { if undoTick == tick { undo = nil } }
                     }
                 })
                 .tint(Color(hex: 0xF43F5E))
                 .accessibilityLabel(tr("Flow today"))
-                .accessibilityValue(tr(flows[min(3, max(0, drops))]))
+                .accessibilityValue(tr(flows[step]))
                 HStack {
                     ForEach(flows, id: \.self) { f in
-                        T(f).font(.hs(10)).foregroundStyle(HS.textMuted)
-                        if f != flows.last { Spacer() }
+                        T(f).font(.hs(9)).foregroundStyle(HS.textMuted).lineLimit(1).minimumScaleFactor(0.7)
+                        if f != flows.last { Spacer(minLength: 2) }
                     }
                 }
                 let todays = pp.changes.filter { Calendar.current.isDateInToday(Date(timeIntervalSince1970: Double($0[safe: 1] ?? "") ?? 0)) }
@@ -447,8 +491,8 @@ struct FlowSliderCard: View {
         .onAppear { if let i = idx { slide = Double(i) } }
         .alert(tr("Is this a new period?"), isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) {
             if let a = asking {
-                Button(tr("Yes, a new period")) { store.setPeriodFlow(a.flow, newPeriod: true); asking = nil }
-                Button(tr("No, day \(a.daysAfter + 1) of that one")) { store.setPeriodFlow(a.flow); asking = nil }
+                Button(tr("Yes, a new period")) { store.setPeriodFlow(a.flow.lowercased(), newPeriod: true); asking = nil }
+                Button(tr("No, day \(a.daysAfter + 1) of that one")) { store.setPeriodFlow(a.flow.lowercased()); asking = nil }
             }
         } message: {
             if let a = asking { Text(tr("It's \(a.daysAfter) days after the period that started \(PeriodDaysEditor.shortDate(a.start)).")) }
@@ -838,5 +882,19 @@ struct CyclePrivacyCard: View {
             }
         }
         .padding(.vertical, 5)
+    }
+}
+
+/// Android's BirthControlCycleNote: why the Cycle tab shows no ovulation or fertile days on her method, kindly, and
+/// when to call a clinician.
+struct BirthControlCycleNote: View {
+    let note: String
+    var body: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 6) {
+                D("💊 " + tr(CycleModel.method.label)).font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                T(note).font(.hs(12)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }

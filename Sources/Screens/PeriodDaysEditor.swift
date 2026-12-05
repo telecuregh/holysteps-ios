@@ -54,7 +54,7 @@ struct PeriodDaysEditor: View {
 
     static let rose = Color(hex: 0xF43F5E)
     /// The chooser's words: "Light", "Heavy" alone mean other things elsewhere in the app's Spanish.
-    static let flowLabels = ["spotting": "Spotting", "light": "Light flow", "medium": "Medium flow", "heavy": "Heavy flow"]
+    static let flowLabels = ["spotting": "Spotting", "light": "Light flow", "medium": "Medium flow", "heavy": "Heavy flow", "very heavy": "Very heavy flow"]
 
     private static var gregorian: Calendar {
         var c = Calendar(identifier: .gregorian)

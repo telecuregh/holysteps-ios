@@ -173,16 +173,36 @@ struct FertilitySignsCard: View {
 // MARK: - Birth control
 
 enum BcMethod: String, CaseIterable, Identifiable {
-    case none = "NONE", combined = "COMBINED", minipill = "MINIPILL", drosp = "DROSP", patch = "PATCH", ring = "RING", shot = "SHOT", iud = "IUD", implant = "IMPLANT"
+    case none = "NONE", combined = "COMBINED", minipill = "MINIPILL", drosp = "DROSP", patch = "PATCH", ring = "RING", shot = "SHOT", iud = "IUD", copperIud = "COPPER_IUD", implant = "IMPLANT"
     var id: String { rawValue }
     var label: String {
         switch self {
         case .none: return "None"; case .combined: return "Combined pill"; case .minipill: return "Progestin-only pill"
         case .drosp: return "Drospirenone pill (Slynd)"; case .patch: return "Patch"; case .ring: return "Ring"
-        case .shot: return "Shot (Depo-Provera)"; case .iud: return "IUD"; case .implant: return "Implant"
+        case .shot: return "Shot (Depo-Provera)"; case .iud: return "Hormonal IUD"; case .copperIud: return "Copper IUD"; case .implant: return "Implant"
         }
     }
     var isPill: Bool { self == .combined || self == .minipill || self == .drosp }
+    var isIud: Bool { self == .iud || self == .copperIud }
+    /// A hormonal method (everything but none and the copper IUD): ovulation dates and fertility chances are hidden,
+    /// because the method stops or changes ovulation (ACOG, CDC). The stored value of the hormonal IUD stays "IUD".
+    var hormonal: Bool { self != .none && self != .copperIud }
+    /// Pill, patch and ring: the monthly bleed is a withdrawal bleed, not a period.
+    var withdrawalBleed: Bool { self == .combined || self == .drosp || self == .patch || self == .ring }
+    /// Why the Cycle tab looks different on this method (ACOG, NHS, CDC), and when to call a clinician.
+    var cycleNote: String? {
+        switch self {
+        case .none: return nil
+        case .combined, .drosp, .patch, .ring:
+            return "Your method stops ovulation, so HolySteps doesn't show ovulation or fertile days. The bleed in your break week is a withdrawal bleed, not a period. Call your clinician if you miss bleeds and may have missed doses, or have bleeding that worries you."
+        case .shot, .implant:
+            return "Your method stops ovulation, so HolySteps doesn't show ovulation or fertile days. Irregular bleeding or no bleeding at all is common on it. Call your clinician about heavy or long bleeding."
+        case .minipill, .iud:
+            return "Your method works mainly by thickening cervical mucus, and ovulation may still happen at unpredictable times, so HolySteps doesn't show ovulation or fertile days. Lighter or irregular bleeding is common. Call your clinician about heavy bleeding or pelvic pain."
+        case .copperIud:
+            return "A copper IUD doesn't stop ovulation, so your cycle predictions stay on. Dates alone never tell you a day is safe; your IUD is your birth control. Periods can be heavier at first."
+        }
+    }
 }
 
 final class BirthControl: ObservableObject {
@@ -244,7 +264,7 @@ final class BirthControl: ObservableObject {
             for i in 0..<35 { let day = CycleLogic.plus(today, i); if let c = cycleDay(day), days.contains(c) { add(day, minute) } }
         case .shot:
             if let start { for w in [84, 91, 105] { add(CycleLogic.plus(start, w), minute) } }
-        case .iud, .implant:
+        case .iud, .copperIud, .implant:
             if let start { let due = CycleLogic.plus(start, years * 365); add(CycleLogic.plus(due, -30), minute); add(due, minute) }
         }
         return out.map { (id: $0.0, day: $0.1, minute: $0.2) }
@@ -276,7 +296,7 @@ final class BirthControl: ObservableObject {
             guard let start else { return nil }
             let n = CycleLogic.days(start, today)
             return n == 84 ? "Your next shot is due in a week. Book it." : n == 91 ? "Your shot is due today" : n == 105 ? "Your shot is 2 weeks late. Get it this week." : nil
-        case .iud, .implant:
+        case .iud, .copperIud, .implant:
             guard let start else { return nil }
             let due = CycleLogic.plus(start, years * 365), n = CycleLogic.days(today, due)
             return n == 30 ? "Your \(method.label) is due to be replaced in 30 days" : n == 0 ? "Your \(method.label) is due to be replaced today" : nil
@@ -292,7 +312,7 @@ final class BirthControl: ObservableObject {
             return "Next: \(next == 22 ? "patch off" : "new patch") \(short(CycleLogic.plus(today, next - dd)))"
         case .ring: return dd < 22 ? "Ring out \(short(CycleLogic.plus(today, 22 - dd)))" : "New ring in \(short(CycleLogic.plus(today, 29 - dd)))"
         case .shot: return "Next shot due \(short(CycleLogic.plus(start, 91))) (on time up to \(short(CycleLogic.plus(start, 105))))"
-        case .iud, .implant: return "Replace by \(CycleLogic.plus(start, years * 365).formatted(date: .numeric, time: .omitted))"
+        case .iud, .copperIud, .implant: return "Replace by \(CycleLogic.plus(start, years * 365).formatted(date: .numeric, time: .omitted))"
         default: return nil
         }
     }
@@ -407,7 +427,7 @@ struct BirthControlCard: View {
                             ForEach(BcMethod.allCases) { m in
                                 Chip(label: tr(m.label), on: bc.method == m) {
                                     if bc.start == nil && m != .none { bc.start = Calendar.current.startOfDay(for: Date()) }
-                                    if m == .implant { bc.years = 5 } else if m == .iud { bc.years = 8 }
+                                    if m == .implant { bc.years = 5 } else if m == .iud { bc.years = 8 } else if m == .copperIud { bc.years = 10 }
                                     bc.method = m
                                 }
                             }
@@ -422,7 +442,7 @@ struct BirthControlCard: View {
                             Chip(label: tr("+1 day")) { shift(1) }
                         }
                         .padding(.top, 8)
-                        if bc.method == .shot || bc.method == .iud || bc.method == .implant {
+                        if bc.method == .shot || bc.method.isIud || bc.method == .implant {
                             HStack(spacing: 6) {
                                 Chip(label: tr("−1 month")) { shift(-30) }
                                 if bc.method != .shot { Chip(label: tr("−1 year")) { shift(-365) } }
@@ -436,13 +456,13 @@ struct BirthControlCard: View {
                             }
                             .padding(.top, 6)
                         }
-                        if bc.method == .iud || bc.method == .implant {
+                        if bc.method.isIud || bc.method == .implant {
                             HStack(spacing: 6) {
                                 T("Lasts").font(.hs(11)).foregroundStyle(HS.textMuted)
-                                ForEach(bc.method == .implant ? [3, 5] : [3, 5, 8, 10], id: \.self) { y in Chip(label: tr("\(y) yr"), on: bc.years == y) { bc.years = y } }
+                                ForEach(bc.method == .implant ? [3, 5] : bc.method == .copperIud ? [10, 12] : [3, 5, 8], id: \.self) { y in Chip(label: tr("\(y) yr"), on: bc.years == y) { bc.years = y } }
                             }
                             .padding(.top, 6)
-                            T(bc.method == .iud ? "Check your card: Skyla 3, Kyleena 5, Mirena & Liletta 8, Paragard (copper) 10." : "Nexplanon is FDA-approved for 5 years (since Jan 2026). Older cards may say 3.")
+                            T(bc.method == .iud ? "Check your card: Skyla 3, Kyleena 5, Mirena & Liletta 8." : bc.method == .copperIud ? "Paragard is approved for 10 years; some clinicians use it up to 12." : "Nexplanon is FDA-approved for 5 years (since Jan 2026). Older cards may say 3.")
                                 .font(.hs(10)).foregroundStyle(HS.textMuted)
                         }
                         HStack(spacing: 6) {
@@ -685,7 +705,7 @@ struct PeriodProductsCard: View {
                     InsightBubble(text: tr("These can be signs of heavy menstrual bleeding:") + " " + signs.map { tr($0) }.joined(separator: "; ")
                                   + ". " + tr("It's common and treatable — call your doctor. Dizzy, faint, short of breath, or chest pain? Get emergency care now."))
                         .padding(.top, 8)
-                } else if log.flow[AppStore.dayKey()] == "Heavy" {
+                } else if log.flow[AppStore.dayKey()] == "Heavy" || log.flow[AppStore.dayKey()] == "Very heavy" {
                     InsightBubble(text: "Heavy today. If you soak a pad or tampon every hour for several hours, or bleed over 7 days, tell your doctor.").padding(.top, 8)
                 }
                 if pp.remindersOn && !pp.using.isEmpty { NotificationsOffNote().padding(.top, 6) }
@@ -898,8 +918,8 @@ enum DoctorSummary {
             cycle.append(tr("Symptoms logged on \(syms.count) days. Most often: ") + counts.sorted { $0.value > $1.value }.prefix(8).map { "\($0.key) (\($0.value))" }.joined(separator: ", "))
         }
         // Heavy days from the Flow today slider and from Period days, each day once.
-        let heavy = Set(CycleLog.shared.flow.filter { $0.key >= since && $0.value == "Heavy" }.keys)
-            .union(store.periodDays.filter { $0.key >= since && $0.value == "heavy" }.keys).count
+        let heavy = Set(CycleLog.shared.flow.filter { $0.key >= since && ($0.value == "Heavy" || $0.value == "Very heavy") }.keys)
+            .union(store.periodDays.filter { $0.key >= since && ($0.value == "heavy" || $0.value == "very heavy") }.keys).count
         if heavy > 0 { cycle.append(tr("Heavy flow logged on \(heavy) days")) }
         out.append(("Cycle (last 6 months)", cycle))
 

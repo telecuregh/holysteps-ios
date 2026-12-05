@@ -150,7 +150,9 @@ struct WomensCycleView: View {
                     }
                     .frame(width: 150, height: 150)
                     // Perimenopause: cycles shift, so the screen leads with the life stage, not a confident phase.
-                    D(peri ? tr("🌗 Perimenopause") : "\(phase.emoji) \(tr(phase.label)) " + tr("phase")).font(.hs(20, .bold)).foregroundStyle(HS.peach).padding(.top, 10)
+                    // On a hormonal method no phase name: "On birth control", or "Bleeding days".
+                    D(peri ? tr("🌗 Perimenopause") : CycleModel.hormonal ? (phase == .menstrual ? tr("🌹 Bleeding days") : tr("💊 On birth control"))
+                      : "\(phase.emoji) \(tr(phase.label)) " + tr("phase")).font(.hs(20, .bold)).foregroundStyle(HS.peach).padding(.top, 10)
                     if peri {
                         T("Day \(day) since your last period · cycles can shift now, so dates are a rough guide")
                             .font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center).padding(.horizontal, 12)
@@ -169,6 +171,9 @@ struct WomensCycleView: View {
                         T("Day \(day) since your last period").font(.hs(14)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
                         T("It's been a while. Log your last period, or pause predictions")
                             .font(.hs(13)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center).padding(.horizontal, 12).padding(.top, 4)
+                        if day > CycleModel.longCycleDays {
+                            T(CycleModel.longCycleNote).font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center).padding(.horizontal, 12).padding(.top, 4)
+                        }
                         Button { CycleMode.userPaused = true; pauseTick += 1 } label: {
                             T("Pause predictions").font(.hs(13, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
                         }
@@ -439,15 +444,18 @@ struct WomensCycleView: View {
             if !CycleMode.pausesPredictions && !CycleLogic.isStale(lastStart: last, length: store.cycleLength) {
                 let ttc = CycleMode.ttc
                 SectionHeader(title: "Predictions")
+                // On a hormonal method: no ovulation date, no fertile window (CycleModel); the pill, patch and ring
+                // show "Next bleed".
                 HStack(spacing: 10) {
-                    predCard("🌹", "Next period", prettyDate(pred.nextPeriod), 0xF43F5E)
-                    predCard("✨", "Ovulation", prettyDate(pred.ovulation), 0xF59E0B)
+                    predCard("🌹", CycleModel.nextBleedLabel, prettyDate(pred.nextPeriod), 0xF43F5E)
+                    if CycleModel.showsOvulation { predCard("✨", "Ovulation", prettyDate(pred.ovulation), 0xF59E0B) }
                 }
                 .padding(.horizontal, 20)
                 PredictionRangeCard(starts: store.periodStarts, cycleLength: store.cycleLength, predictedNext: pred.nextPeriod,
                                     isIrregular: store.cycleRegularity == "IRREGULAR")
                     .padding(.horizontal, 20).padding(.top, 10)
                 // HolySteps never marks days as safe for avoiding pregnancy: that is a contraceptive claim. Estimate only.
+                if CycleModel.showsOvulation {
                 GlassCard(glow: ttc ? HS.body : HS.cycle) {
                     HStack(spacing: 12) {
                         D("🌿").font(.scaled(22))
@@ -455,17 +463,20 @@ struct WomensCycleView: View {
                             T("Fertile window (estimate)").font(.hs(14, .semibold)).foregroundStyle(HS.text)
                             D("\(prettyDate(pred.fertileStart)) – \(prettyDate(pred.fertileEnd))").font(.hs(13)).foregroundStyle(HS.textSecondary)
                             if ttc { T("Your most fertile days are the 2 days before ovulation and ovulation day itself.").font(.hs(11)).foregroundStyle(HS.body) }
+                            else { T("Dates alone can't tell you that any day is safe.").font(.hs(11)).foregroundStyle(HS.textMuted) }
                         }
                         Spacer(minLength: 0)
                     }
                 }
                 .padding(.horizontal, 20).padding(.top, 10)
+                }
                 D((store.cycleRegularity == "IRREGULAR" ? tr("Your cycle varies, so treat dates as rough estimates.") + " " : "")
                   + tr("Estimates get better each time you log a period. Not a method of birth control."))
                     .font(.hs(10)).foregroundStyle(HS.textSubtle).padding(.horizontal, 24).padding(.top, 6)
                 Spacer().frame(height: 8)
             }
-            FertilityDaysCard(predictedOvulation: pred.ovulation).padding(.horizontal, 20)
+            if let note = CycleModel.method.cycleNote { BirthControlCycleNote(note: note).padding(.horizontal, 20).padding(.bottom, 12) }
+            if CycleModel.showsOvulation { FertilityDaysCard(predictedOvulation: pred.ovulation).padding(.horizontal, 20) }
             CycleSignsCard().padding(.horizontal, 20).padding(.top, 12)
             NormalCard().padding(.horizontal, 20).padding(.top, 12)
             PeriodHistoryCard().padding(.horizontal, 20).padding(.top, 12)
@@ -558,19 +569,21 @@ struct WomensCycleView: View {
         return VStack(spacing: 8) {
             HStack(alignment: .bottom, spacing: 2) {
                 ForEach(1...max(1, len), id: \.self) { d in
-                    let c = Color(hex: CyclePhase.forDay(d, periodLength: store.periodLength, cycleLength: len).colorHex)
+                    let c = Color(hex: CyclePhase.forDay(d, periodLength: store.periodLength, cycleLength: len, luteal: CycleModel.luteal, hormonal: CycleModel.hormonal).colorHex)
                     RoundedRectangle(cornerRadius: 3).fill(d == today ? c : c.opacity(0.4))
                         .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(d == today ? HS.faith : .clear, lineWidth: 1))
                         .frame(height: d == today ? 34 : 22)
                 }
             }
             HStack {
-                ForEach([CyclePhase.menstrual, .follicular, .ovulation, .luteal], id: \.self) { p in
+                // On a hormonal method the legend shows bleeding days only.
+                let legend: [CyclePhase] = CycleModel.hormonal ? [.menstrual] : [.menstrual, .follicular, .ovulation, .luteal]
+                ForEach(legend, id: \.self) { p in
                     HStack(spacing: 4) {
                         Circle().fill(Color(hex: p.colorHex)).frame(width: 8, height: 8)
-                        T(p.label).font(.hs(10)).foregroundStyle(HS.textMuted)
+                        T(CycleModel.hormonal ? "Bleeding days" : p.label).font(.hs(10)).foregroundStyle(HS.textMuted)
                     }
-                    if p != .luteal { Spacer() }
+                    if p != legend.last { Spacer() }
                 }
             }
         }
@@ -638,7 +651,7 @@ struct WomensCycleView: View {
         InsightBubble(text: "Your cycle is a vital sign. Tracking it helps you understand your energy, mood and health — and gives your doctor useful information.")
             .padding(.horizontal, 20)
         Spacer().frame(height: 16)
-        if !CycleMode.pausesPredictions { ShareWithHusbandCard().padding(.horizontal, 20).padding(.bottom, 12) }
+        if !CycleMode.pausesPredictions { SharePartnerCycleCard().padding(.horizontal, 20).padding(.bottom, 12) }
         // Moving periods from another app, and Body & energy, are reached from here on the iPhone too.
         CoverCard(emoji: "📥", title: "Bring your data", subtitle: "Move your period history from Flo, Clue or Apple Health", tint: 0xF472B6) { BringDataView().environmentObject(store) }
             .padding(.horizontal, 20).padding(.bottom, 12)
@@ -677,8 +690,8 @@ struct LogPeriodSheet: View {
 struct FlowBandPicker: View {
     let selected: String?
     let onSelect: (String) -> Void
-    private let flows = CycleLog.flows           // ["Spotting", "Light", "Medium", "Heavy"]
-    private let dotSizes: [CGFloat] = [13, 17, 21, 26]
+    private let flows = CycleLog.flows           // ["Spotting", "Light", "Medium", "Heavy", "Very heavy"]
+    private let dotSizes: [CGFloat] = [13, 17, 21, 26, 30]
 
     var body: some View {
         HStack(spacing: 0) {
@@ -794,7 +807,7 @@ struct MensWellnessView: View {
         ])
         Spacer().frame(height: 14)
         ToolSection(title: "Mind and family", items: [
-            ToolItem(symbol: "heart", color: Color(hex: 0xF472B6), title: "Support her cycle", sub: "Your partner's phase and how to love her well this week",
+            ToolItem(symbol: "heart", color: Color(hex: 0xF472B6), title: "Support your partner's cycle", sub: "Your partner's phase and how to support them this week",
                      destination: AnyView(SupportHerCycleView())),
             ToolItem(symbol: "brain.head.profile", color: Color(hex: 0xA78BFA), title: "Mind tracks", sub: "Work pressure, anger, becoming a dad, purpose",
                      destination: AnyView(MindTracksView().environmentObject(store))),

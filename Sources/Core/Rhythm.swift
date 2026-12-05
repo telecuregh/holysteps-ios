@@ -12,9 +12,11 @@ enum CyclePhase: String {
     var emoji: String { switch self { case .menstrual: "🌹"; case .follicular: "🌱"; case .ovulation: "✨"; case .luteal: "🌙" } }
     var colorHex: UInt32 { switch self { case .menstrual: 0xF43F5E; case .follicular: 0x10B981; case .ovulation: 0xF59E0B; case .luteal: 0x8B5CF6 } }
 
-    /// Ovulation is anchored about 14 days before the next period (cyclePhaseFor).
-    static func forDay(_ day: Int, periodLength: Int, cycleLength: Int) -> CyclePhase {
-        let ov = max(cycleLength - 14, periodLength + 2)
+    /// Ovulation is anchored her learned luteal length (13 days by default) before the next period (CycleModel). On a
+    /// hormonal method there is no ovulation or luteal phase: bleeding days, then the rest of the pack.
+    static func forDay(_ day: Int, periodLength: Int, cycleLength: Int, luteal: Int = CycleModel.defaultLuteal, hormonal: Bool = false) -> CyclePhase {
+        if hormonal { return day <= periodLength ? .menstrual : .follicular }
+        let ov = CycleModel.ovulationDay(cycleLength: cycleLength, periodLength: periodLength, luteal: luteal)
         if day <= periodLength { return .menstrual }
         if day < ov - 1 { return .follicular }
         if day <= ov + 1 { return .ovulation }
@@ -70,7 +72,7 @@ struct Rhythm {
         } else if let last = store.periodStarts.max() {
             let d = CycleLogic.cycleDay(lastStart: last, length: cycleLength, today: date)
             cycleDay = d
-            phase = CyclePhase.forDay(d, periodLength: store.periodLength, cycleLength: cycleLength)
+            phase = CyclePhase.forDay(d, periodLength: store.periodLength, cycleLength: cycleLength, luteal: CycleModel.luteal, hormonal: CycleModel.hormonal)
         } else { cycleDay = nil; phase = nil }
     }
 
@@ -101,6 +103,9 @@ struct Rhythm {
         let left = cycleLength - day + 1
         let feelsGood = (CheckInStore.shared.today?.energy ?? 0) >= 4
         func lighter(_ text: String) -> (zone: EnergyZone, reason: String) { (feelsGood ? .steady : .low, text) }
+        if CycleModel.hormonal && phase == .follicular {
+            return (.steady, "💊 On birth control (day \(day)): no ovulation phase to plan around. Go by how you feel today.")
+        }
         switch phase {
         case .menstrual:
             return lighter("🌹 Period day \(day): go by how you feel today. Gentle movement and heat can ease cramps.")

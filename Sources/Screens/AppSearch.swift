@@ -109,7 +109,7 @@ struct AppFeature: Identifiable {
         if gender == "male" {
             list += [
                 AppFeature(title: "Men's wellness", symbol: "heart", words: "men health screening testosterone prostate", target: .view { AnyView(MensWellnessView()) }),
-                AppFeature(title: "Support her cycle", symbol: "heart.circle", words: "wife partner cycle support husband", target: .view { AnyView(SupportHerCycleView()) }),
+                AppFeature(title: "Support your partner's cycle", symbol: "heart.circle", words: "wife partner cycle support husband", target: .view { AnyView(SupportHerCycleView()) }),
             ]
             list.removeAll { $0.words.contains("period") }
         }

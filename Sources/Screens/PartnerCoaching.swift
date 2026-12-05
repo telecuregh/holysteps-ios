@@ -180,7 +180,11 @@ final class PartnerCoachingModel: ObservableObject {
         if sharePredictions, !preg.on, let last = s.periodStarts.max() {
             let p = CycleLogic.predict(lastStart: last, length: s.cycleLength, periodLength: s.periodLength)
             if p.daysLate == 0 { days = max(0, p.daysUntil) }
-            fertile = PartnerTips.fertility(offset: CycleLogic.days(p.ovulation, Date()))
+            // Fertile days are shared only while she's trying to conceive with no method, and never as "LOW".
+            if CycleModel.showsFertilityChances {
+                let f = PartnerTips.fertility(offset: CycleLogic.days(p.ovulation, Date()))
+                fertile = f == "LOW" ? "" : f
+            }
         }
         let obj: [String: Any] = ["tipText": text, "cyclePhaseLabel": label, "sharePredictions": sharePredictions,
                                   "daysToPeriod": days, "fertileLevel": fertile, "pregnancyWeek": sharePredictions ? (preg.week ?? 0) : 0]
@@ -380,7 +384,7 @@ struct PartnerCoachingView: View {
                         D(tr(t.text)).font(.hs(15)).foregroundStyle(HS.text)
                         if t.share {
                             if t.daysToPeriod >= 0 { D(t.daysToPeriod == 0 ? tr("🌹 Her period is due about today") : tr("🌹 Period in about \(t.daysToPeriod) day\(t.daysToPeriod == 1 ? "" : "s")")).font(.hs(13)).foregroundStyle(HS.textSecondary) }
-                            if !t.fertile.isEmpty { D(tr("🌿 Fertility today: \(t.fertile.lowercased().capitalized)")).font(.hs(13)).foregroundStyle(HS.textSecondary) }
+                            if !t.fertile.isEmpty && t.fertile != "LOW" { D(tr("🌿 Fertility today: \(t.fertile.lowercased().capitalized)")).font(.hs(13)).foregroundStyle(HS.textSecondary) }
                             if t.pregWeek > 0 { D(tr("🤰 Week \(t.pregWeek) of pregnancy: baby is about the size of \(PregnancyMode.week(t.pregWeek).size)")).font(.hs(13)).foregroundStyle(HS.textSecondary) }
                         }
                     }

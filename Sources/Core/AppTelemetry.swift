@@ -106,7 +106,7 @@ enum AppTelemetry {
         "Skin journal": "skin", "Skin Journal": "skin", "Bring your data": "bring_data", "Symptom severity": "symptoms",
         "Pregnancy tools": "pregnancy", "New parents": "postpartum", "Help list": "postpartum", "Night shifts": "postpartum",
         "Five minutes for you": "postpartum", "Safety plan": "postpartum", "New parent circle": "postpartum",
-        "Partner coaching": "cycle_support", "Partner Coaching": "cycle_support", "Support her cycle": "cycle_support",
+        "Partner coaching": "cycle_support", "Partner Coaching": "cycle_support", "Support her cycle": "cycle_support", "Support your partner's cycle": "cycle_support",
         "Food & water": "nutrition", "Habits": "habits",
     ]
 

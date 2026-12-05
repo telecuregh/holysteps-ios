@@ -22,7 +22,7 @@ enum Explainers {
               how: ["Start a circle and share its invite code, or join with a code.", "Post encouragement or prayer requests; only circle members can read them.", "Report anything inappropriate; reported posts are reviewed and removed."],
               privacy: "Only the posts you write are shared with the circle, under your display name, or with no name if you choose. Your cycle dates are never shown."),
         .init(id: "partner_coaching", emoji: "💞", title: "Partner Coaching",
-              what: "Lets your husband or partner get a short daily tip on how to support you, without seeing your data.",
+              what: "Lets your partner get a short daily tip on how to support you, without seeing your data.",
               why: "Many partners want to help but don't know how. This gives them the 'what to do today' without exposing anything private.",
               how: ["Tap Invite my partner and send them the code; they enter it on their phone.", "They see a daily tip (for example 'cook dinner tonight, she may need rest'), never raw symptoms, mood or dates.", "You can pause or stop sharing at any time."],
               privacy: "Only the tip is shared, never your logs. You stay in control and can revoke access instantly."),

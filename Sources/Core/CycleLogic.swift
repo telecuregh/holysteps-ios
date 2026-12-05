@@ -84,7 +84,8 @@ enum CycleLogic {
         let daysUntil: Int, daysLate: Int
     }
 
-    static func predict(lastStart: Date, length: Int, periodLength: Int, today: Date = Date()) -> Prediction {
+    /// [luteal]: her learned luteal length (CycleModel, 13 days by default), so ovulation is one answer everywhere.
+    static func predict(lastStart: Date, length: Int, periodLength: Int, today: Date = Date(), luteal: Int = CycleModel.luteal) -> Prediction {
         let late = daysLate(lastStart: lastStart, length: length, today: today)
         var start = Calendar.current.startOfDay(for: lastStart)
         var guardN = 0
@@ -94,7 +95,7 @@ enum CycleLogic {
             start = probe; guardN += 1
         }
         let next = plus(start, length)
-        let ov = max(length - 14, periodLength + 2) - 1
+        let ov = CycleModel.ovulationDay(cycleLength: length, periodLength: periodLength, luteal: luteal) - 1
         return Prediction(nextPeriod: next, fertileStart: plus(start, max(0, ov - 5)), fertileEnd: plus(start, ov + 1),
                           ovulation: plus(start, ov), daysUntil: days(today, next), daysLate: late)
     }
@@ -225,12 +226,16 @@ final class CycleLog: ObservableObject {
     }
 
     func setFlow(_ f: String) { flow[AppStore.dayKey()] = f; ActivityLog.shared.add(.tracker) }
+    /// "None": takes today's flow off (or puts back an earlier value, for Undo).
+    func restoreFlow(_ f: String?) { flow[AppStore.dayKey()] = f }
     func erase() { symptoms = [:]; flow = [:] }
 
     static let common = ["😣 Cramps", "😴 Tired", "🌊 Bloating", "🤕 Headache", "😤 Irritable", "😢 Low mood",
                          "😰 Anxious", "🍫 Cravings", "💧 Acne", "🌸 Tender breasts", "🔙 Back pain", "😵 Nausea",
                          "🌙 Poor sleep", "✨ Energetic", "😊 Happy", "💗 High libido"]
-    static let flows = ["Spotting", "Light", "Medium", "Heavy"]
+    static let flows = ["Spotting", "Light", "Medium", "Heavy", "Very heavy"]
+    /// The Flow today slider: None (takes today's mark off) to Very heavy.
+    static let sliderFlows = ["None"] + flows
 
     /// Android's MORE_SYMPTOMS: extra symptoms grouped by kind, behind a "More symptoms" expand toggle
     /// (CycleScreen.kt). With the common list above, 70+ symptoms in all.
