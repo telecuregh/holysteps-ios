@@ -592,19 +592,19 @@ final class StorePrices: ObservableObject {
             StoreItem(id: id, kind: kind, name: name, plans: plans, seats: seats, period: period, price: price, listPrice: price, percentOff: 0)
         }
         let all = ["faith", "fitness", "cycle", "wellness"]
-        let single: [String: (Double, Double)] = ["faith": (2, 20), "fitness": (4, 40), "cycle": (2, 20), "wellness": (2, 20)]
+        let single: [String: (Double, Double)] = ["faith": (6.99, 49.99), "fitness": (7.99, 59.99), "cycle": (6.99, 29.99), "wellness": (6.99, 49.99)]
         return all.flatMap { p in [s("\(p)_monthly", "plan", Plan(rawValue: p)!.name, [p], "month", single[p]!.0),
                                    s("\(p)_yearly", "plan", Plan(rawValue: p)!.name, [p], "year", single[p]!.1)] } + [
-            s("complete_monthly", "complete", "Complete", all, "month", 8), s("complete_yearly", "complete", "Complete", all, "year", 80),
-            s("complete_2yr", "complete", "Complete", all, "2years", 140),
-            s("couple_yearly", "family", "Couple", ["faith", "cycle", "wellness"], "year", 70.99, 2), s("family_yearly", "family", "Family", all, "year", 100, 6),
+            s("complete_monthly", "complete", "Complete", all, "month", 14.99), s("complete_yearly", "complete", "Complete", all, "year", 99.99),
+            // No 2-year plan on iPhone.
+            s("couple_yearly", "family", "Couple", ["faith", "cycle", "wellness"], "year", 149.99, 2), s("family_yearly", "family", "Family", all, "year", 179.99, 6),
         ]
     }()
 
     /// Setup's line under the plans that fit: Complete (all four) against just those plans, each bought on its own.
     nonisolated static func completeNote(completeText: String, complete: Double, apart: Double, count: Int) -> String {
         let diff = complete - apart
-        if diff < -0.005 { return tr("Or all four as Complete for \(completeText)/yr, less than these \(count) on their own.") }
+        if diff < -0.005 { return tr("Or all four as Complete for \(completeText)/yr, \(String(format: "$%.2f", -diff)) less than these \(count) on their own.") }
         if diff < 0.005 { return tr("Or all four as Complete for \(completeText)/yr, the same as these \(count) on their own.") }
         return tr("Or all four as Complete for \(completeText)/yr, just \(String(format: "$%.2f", diff)) more than these \(count).")
     }

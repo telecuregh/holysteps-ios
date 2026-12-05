@@ -7,12 +7,12 @@ final class StorePricesTests: XCTestCase {
 
     @MainActor func testBuiltInPricesAreTheUsualPrices() {
         let expected: [String: Double] = [
-            "faith_monthly": 2, "faith_yearly": 20,
-            "fitness_monthly": 4, "fitness_yearly": 40,
-            "cycle_monthly": 2, "cycle_yearly": 20,
-            "wellness_monthly": 2, "wellness_yearly": 20,
-            "complete_monthly": 8, "complete_yearly": 80, "complete_2yr": 140,
-            "couple_yearly": 70.99, "family_yearly": 100,
+            "faith_monthly": 6.99, "faith_yearly": 49.99,
+            "fitness_monthly": 7.99, "fitness_yearly": 59.99,
+            "cycle_monthly": 6.99, "cycle_yearly": 29.99,
+            "wellness_monthly": 6.99, "wellness_yearly": 49.99,
+            "complete_monthly": 14.99, "complete_yearly": 99.99,
+            "couple_yearly": 149.99, "family_yearly": 179.99,
         ]
         let items = StorePrices.defaults
         XCTAssertEqual(Set(items.map(\.id)), Set(expected.keys))
@@ -22,20 +22,23 @@ final class StorePricesTests: XCTestCase {
             XCTAssertEqual(i.listPrice, i.price, accuracy: 0.001, i.id)
             XCTAssertEqual(i.percentOff, 0, i.id)
         }
-        XCTAssertEqual(StorePrices.defaults.first { $0.id == "couple_yearly" }?.priceText, "$70.99")
+        XCTAssertEqual(StorePrices.defaults.first { $0.id == "couple_yearly" }?.priceText, "$149.99")
         XCTAssertEqual(StorePrices.defaults.first { $0.id == "family_yearly" }?.seats, 6)
         XCTAssertEqual(StorePrices.defaults.first { $0.id == "couple_yearly" }?.seats, 2)
     }
 
     func testSetupComparesCompleteWithThePlansThatFit() {
-        // Faith and Cycle on their own ($40 a year): Complete is $40 more.
-        XCTAssertEqual(StorePrices.completeNote(completeText: "$80.00", complete: 80, apart: 40, count: 2),
-                       tr("Or all four as Complete for $80.00/yr, just $40.00 more than these 2."))
-        // Faith, Fitness and Cycle ($80 a year): the same price, never "$0.00 more".
-        XCTAssertEqual(StorePrices.completeNote(completeText: "$80.00", complete: 80, apart: 80, count: 3),
-                       tr("Or all four as Complete for $80.00/yr, the same as these 3 on their own."))
-        // All four on their own ($100 a year): Complete costs less.
-        XCTAssertEqual(StorePrices.completeNote(completeText: "$80.00", complete: 80, apart: 100, count: 4),
-                       tr("Or all four as Complete for $80.00/yr, less than these 4 on their own."))
+        // Faith and Cycle on their own ($79.98 a year): Complete is $20.01 more.
+        XCTAssertEqual(StorePrices.completeNote(completeText: "$99.99", complete: 99.99, apart: 79.98, count: 2),
+                       tr("Or all four as Complete for $99.99/yr, just $20.01 more than these 2."))
+        // The same price: never "$0.00 more".
+        XCTAssertEqual(StorePrices.completeNote(completeText: "$99.99", complete: 99.99, apart: 99.99, count: 2),
+                       tr("Or all four as Complete for $99.99/yr, the same as these 2 on their own."))
+        // Faith, Fitness and Cycle ($139.97 a year): Complete is well under them, and says by how much.
+        XCTAssertEqual(StorePrices.completeNote(completeText: "$99.99", complete: 99.99, apart: 139.97, count: 3),
+                       tr("Or all four as Complete for $99.99/yr, $39.98 less than these 3 on their own."))
+        // All four on their own ($189.96 a year).
+        XCTAssertEqual(StorePrices.completeNote(completeText: "$99.99", complete: 99.99, apart: 189.96, count: 4),
+                       "Or all four as Complete for $99.99/yr, $89.97 less than these 4 on their own.")
     }
 }
