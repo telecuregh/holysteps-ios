@@ -79,7 +79,7 @@ enum SecureStore {
         "coachNote", "coachSleep", "coachStressors", "recoveryEmail", "signsSex", "freedom.vault", "npHelpers",
         // Period, cycle and health logs that used to sit in plain UserDefaults (sealed on first read since then).
         "periodStarts", "periodDays", "periodConfirmedStarts", "periodLegacyStarts", "cycleConditions", "cycleMood", "pregnancyTests", "pregKicks", "pregContractions", "pregAppointments",
-        "severityLog", "bcMethod", "bcStart", "ppUsing", "ppChanges", "ppFlags", "loss_since_v1", "checkupMoods", "checkupPhq2", "herCycleCode", "headaches"
+        "severityLog", "bcMethod", "bcStart", "ppUsing", "ppChanges", "ppFlags", "loss_since_v1", "checkupMoods", "checkupPhq2", "herCycleCode", "herCycleKey", "headaches"
         // npMoods and npPlan are sealed here too, but they never leave this phone (Backup.isDeviceKey).
     ]
 
