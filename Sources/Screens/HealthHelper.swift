@@ -131,7 +131,8 @@ struct HealthHelperView: View {
     @State private var checkIn = false
     @State private var confirmClear = false
 
-    private let teal = Color(hex: 0x2DD4BF)
+    /// The accent (named for its teal days): gold, the app's one accent.
+    private var teal: Color { HS.gold }
 
     var body: some View {
         let today = AppStore.dayKey()
@@ -240,7 +241,7 @@ struct HealthHelperView: View {
                                     .accessibilityLabel(tr("Undo the last dose"))
                             }
                             if n >= max(1, m.minutes.count) {
-                                T("✓ Taken").font(.hs(13, .bold)).foregroundStyle(HS.ink(0x10B981))
+                                T("✓ Taken").font(.hs(13, .bold)).foregroundStyle(HS.gold)
                             } else {
                                 Button { meds.markTaken(m.id) } label: { T("Taken").font(.hs(13, .semibold)) }.buttonStyle(.bordered)
                             }
@@ -279,8 +280,8 @@ struct HealthHelperView: View {
                     T("A one- or two-page PDF of your steps, sleep, check-ins, headaches, medicines and cycle, with room for notes. Made on this phone; you choose who gets it.")
                         .font(.hs(12)).foregroundStyle(HS.textMuted)
                     HStack(spacing: 10) {
-                        Button { pdf = HealthHelper.summaryPDF(store: store, days: 30, steps: steps, sleep: sleep) } label: { T("Last 30 days").font(.hs(14, .semibold)) }
-                            .buttonStyle(.borderedProminent).tint(teal)
+                        Button { pdf = HealthHelper.summaryPDF(store: store, days: 30, steps: steps, sleep: sleep) } label: { T("Last 30 days").font(.hs(14, .semibold)).foregroundStyle(HS.onGold) }
+                            .buttonStyle(.borderedProminent).tint(HS.goldButton)
                         Button { pdf = HealthHelper.summaryPDF(store: store, days: 90, steps: steps, sleep: sleep) } label: { T("Last 90 days").font(.hs(14, .semibold)) }
                             .buttonStyle(.bordered)
                     }

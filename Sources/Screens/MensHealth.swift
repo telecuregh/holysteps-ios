@@ -1784,7 +1784,7 @@ private struct MensMindCard: View {
                             if isLocked {
                                 T("Wellness plan").font(.hs(11, .medium)).foregroundStyle(HS.textMuted)
                             } else if !isPlayed && isFreeTag {
-                                T("Free").font(.hs(11, .semibold)).foregroundStyle(HS.ink(0x10B981))
+                                T("Free").font(.hs(11, .semibold)).foregroundStyle(HS.gold)
                             }
                         }
                     }
@@ -1890,7 +1890,7 @@ private struct MensMindPlayerView: View {
 
                         if isPlayed || marked {
                             Label("Session complete", systemImage: "checkmark.circle.fill")
-                                .font(.hs(13, .medium)).foregroundStyle(HS.ink(0x10B981))
+                                .font(.hs(13, .medium)).foregroundStyle(HS.gold)
                         }
 
                         // Script text

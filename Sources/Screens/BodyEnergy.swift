@@ -223,14 +223,15 @@ struct BodyEnergyView: View {
     @State private var day = BodyEnergy.today() ?? BodyEnergy.Day(date: AppStore.dayKey())
     @State private var saved = BodyEnergy.today() != nil
     @State private var confirmDelete = false
-    private let teal = Color(hex: 0x14B8A6)
+    /// The accent (named for its teal days): gold, the app's one accent.
+    private var teal: Color { HS.gold }
 
     var body: some View {
         ZStack {
             HSBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    T("🔋 BODY & ENERGY").font(.hs(11, .semibold)).foregroundStyle(HS.readable(0x14B8A6)).tracking(1.4)
+                    T("🔋 BODY & ENERGY").font(.hs(11, .semibold)).foregroundStyle(HS.gold).tracking(1.4)
                     T("How your body is today").font(.hs(24)).foregroundStyle(HS.text)
                     if chosen.isEmpty || editing { picker } else { tracker }
                 }
@@ -449,14 +450,14 @@ struct BodyEnergyView: View {
             HStack {
                 T(title).font(.hs(13, .semibold)).foregroundStyle(HS.text)
                 Spacer()
-                if value.wrappedValue > 0 { T(labels[value.wrappedValue - 1]).font(.hs(12)).foregroundStyle(HS.readable(0x14B8A6)) }
+                if value.wrappedValue > 0 { T(labels[value.wrappedValue - 1]).font(.hs(12)).foregroundStyle(HS.gold) }
             }
             HStack(spacing: 6) {
                 ForEach(1...5, id: \.self) { i in
                     let on = value.wrappedValue == i
                     Button { value.wrappedValue = on ? 0 : i } label: {
-                        D("\(i)").font(.hs(14, .semibold)).foregroundStyle(on ? .white : HS.text).frame(maxWidth: .infinity).padding(.vertical, 9)
-                            .background(RoundedRectangle(cornerRadius: 10).fill(on ? teal : HS.overlay(0.05)))
+                        D("\(i)").font(.hs(14, .semibold)).foregroundStyle(on ? HS.onGold : HS.text).frame(maxWidth: .infinity).padding(.vertical, 9)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(on ? HS.goldButton : HS.overlay(0.05)))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(tr(title) + ": " + tr(labels[i - 1]))
@@ -473,7 +474,8 @@ struct BodyDoseCard: View {
     @State private var taken = BodyEnergy.today()?.dose == true
     @State private var picking = false
     @State private var pick = Calendar.current.date(bySettingHour: 7, minute: 0, second: 0, of: Date()) ?? Date()
-    private let teal = Color(hex: 0x14B8A6)
+    /// The accent (named for its teal days): gold, the app's one accent.
+    private var teal: Color { HS.gold }
 
     var body: some View {
         GlassCard {
@@ -485,9 +487,9 @@ struct BodyDoseCard: View {
                     d.dose = !taken
                     BodyEnergy.save(d); taken.toggle()
                 } label: {
-                    T(taken ? "Taken today ✓" : "Mark taken").font(.hs(14, .semibold)).foregroundStyle(taken ? teal : .white)
+                    T(taken ? "Taken today ✓" : "Mark taken").font(.hs(14, .semibold)).foregroundStyle(taken ? HS.gold : HS.onGold)
                         .frame(maxWidth: .infinity).padding(.vertical, 11)
-                        .background(Capsule().fill(taken ? teal.opacity(0.12) : teal))
+                        .background(Capsule().fill(taken ? HS.goldButton.opacity(0.12) : HS.goldButton))
                 }
                 .buttonStyle(.plain)
                 D(doseMinute < 0 ? tr("No reminder set.") : tr("Reminder every day at \(timeText). It says only \"daily dose\", never the medicine."))
@@ -575,8 +577,8 @@ struct FlowChips: View {
             ForEach(items, id: \.0) { id, label in
                 let on = selected.contains(id)
                 Button { onTap(id) } label: {
-                    D(label).font(.hs(12, .medium)).foregroundStyle(on ? .white : HS.text).padding(.horizontal, 12).padding(.vertical, 7)
-                        .background(Capsule().fill(on ? Color(hex: 0x14B8A6) : HS.overlay(0.06)))
+                    D(label).font(.hs(12, .medium)).foregroundStyle(on ? HS.onGold : HS.text).padding(.horizontal, 12).padding(.vertical, 7)
+                        .background(Capsule().fill(on ? HS.goldButton : HS.overlay(0.06)))
                 }
                 .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
             }
@@ -626,8 +628,8 @@ struct BodyEnergyEntryCard: View {
                 Image(systemName: "chevron.right").foregroundStyle(HS.textMuted)
             }
             .padding(14)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Color(hex: 0x14B8A6).opacity(0.10)))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color(hex: 0x14B8A6).opacity(0.3), lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 16).fill(HS.goldButton.opacity(0.10)))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(HS.goldButton.opacity(0.3), lineWidth: 1))
         }
         .buttonStyle(.plain)
         .fullScreenCover(isPresented: $open) {

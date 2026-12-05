@@ -244,7 +244,7 @@ struct CheckupsView: View {
                                 HStack {
                                     T(title).font(.hs(14, .semibold)).foregroundStyle(HS.text); Spacer()
                                     if s.selfCheckThisMonth(id) {
-                                        T("✓ This month").font(.hs(11)).foregroundStyle(HS.ink(0x34D399))
+                                        T("✓ This month").font(.hs(11)).foregroundStyle(HS.gold)
                                         Button { s.undoSelfCheck(id) } label: { T("Undo").font(.hs(11, .semibold)).foregroundStyle(HS.gold) }.buttonStyle(.plain)
                                     }
                                     else { Button { s.markSelfCheck(id) } label: { T("Done").font(.hs(12, .semibold)).foregroundStyle(HS.gold) } }
@@ -393,7 +393,7 @@ struct MoodCheckView: View {
                         GlassCard {
                             VStack(alignment: .leading, spacing: 6) {
                                 if !full {
-                                    T("✓ Doing okay").font(.hs(15, .bold)).foregroundStyle(HS.ink(0x34D399))
+                                    T("✓ Doing okay").font(.hs(15, .bold)).foregroundStyle(HS.gold)
                                     T("Nothing here points to depression right now. Check in again next month — or any time things feel heavy.").font(.hs(12)).foregroundStyle(HS.textSecondary)
                                 } else {
                                     D("\(tr(Self.band(sc))) · \(sc) " + tr("of 27")).font(.hs(15, .bold)).foregroundStyle(sc >= 10 ? Color(hex: 0xF59E0B) : HS.text)

@@ -370,8 +370,11 @@ struct SettingsRow: View {
     var body: some View {
         let asSubtitle = value.count > 18
         HStack(spacing: 12) {
-            Image(systemName: symbol).font(.scaled(15)).foregroundStyle(HS.readable(hex))
-                .frame(width: 36, height: 36).background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: hex).opacity(0.1)))
+            // Gold is the one accent; only a danger row (red) keeps its color.
+            let danger = [0xEF4444, 0xF43F5E, 0xDC2626, 0xF87171].contains(hex)
+            let tint: Color = danger ? HS.readable(hex) : HS.gold
+            Image(systemName: symbol).font(.scaled(15)).foregroundStyle(tint)
+                .frame(width: 36, height: 36).background(RoundedRectangle(cornerRadius: 8).fill(tint.opacity(0.1)))
             VStack(alignment: .leading, spacing: 2) {
                 T(title).font(.hs(14)).foregroundStyle(HS.text)
                 if asSubtitle { D(value).font(.hs(12)).foregroundStyle(HS.textMuted) }

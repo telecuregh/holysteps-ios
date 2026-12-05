@@ -270,18 +270,18 @@ private struct GroupDetailView: View {
                             Spacer()
                             if s.id == m.uid { D(tr("\(s.prayer) days prayed · \(s.service) acts of service")).font(.hs(11)).foregroundStyle(HS.textMuted) }
                             else if s.shared { D(tr("\(s.prayer) days prayed · \(s.service) acts of service")).font(.hs(11)).foregroundStyle(HS.textMuted) }
-                            else if s.score > 0 { T("✓ active this week").font(.hs(11)).foregroundStyle(HS.readable(0x10B981)) }
+                            else if s.score > 0 { T("✓ active this week").font(.hs(11)).foregroundStyle(HS.gold) }
                         }.padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.text.opacity(0.04)))
                     }
                     let mName = group["missionName"].string
                     if !mName.isEmpty {
                         GlassCard {
                             VStack(alignment: .leading, spacing: 6) {
-                                T("🚶 Walking now").font(.hs(12, .bold)).foregroundStyle(HS.readable(0x10B981))
+                                T("🚶 Walking now").font(.hs(12, .bold)).foregroundStyle(HS.gold)
                                 D(mName).font(.hs(16, .bold)).foregroundStyle(HS.text)
                                 if !group["missionWhy"].string.isEmpty { D(group["missionWhy"].string).font(.hs(12)).foregroundStyle(HS.textSecondary) }
                                 let km = Double(m.mission.reduce(0) { $0 + $1.steps }) * BibleWalk.strideKm, goalKm = Double(max(1, group["missionKm"].int))
-                                ProgressView(value: min(1, km / goalKm)).tint(.green)
+                                ProgressView(value: min(1, km / goalKm)).tint(HS.goldButton)
                                 D(tr("\(String(format: "%.1f", km)) of \(Int(goalKm)) km together")).font(.hs(12)).foregroundStyle(HS.textMuted)
                                 AppleHealthBadge(text: "Steps from Apple Health")
                                 if isOwner { Button(tr("End this walking goal")) { Task { await m.setMission(group, name: "", km: 0, why: ""); dismiss() } }.font(.hs(12)) }

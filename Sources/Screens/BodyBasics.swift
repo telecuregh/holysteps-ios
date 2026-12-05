@@ -342,7 +342,7 @@ struct BodyBasicsView: View {
                                     }
                                     Spacer()
                                     if n >= m.minutes.count {
-                                        Button { meds.undoTaken(m.id) } label: { T("✓ Taken").font(.hs(12, .bold)).foregroundStyle(HS.ink(0x34D399)) }
+                                        Button { meds.undoTaken(m.id) } label: { T("✓ Taken").font(.hs(12, .bold)).foregroundStyle(HS.gold) }
                                     } else {
                                         // A dose marked by mistake can be taken back before all of today's are in.
                                         if n > 0 {

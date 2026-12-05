@@ -111,7 +111,7 @@ struct LeaguesView: View {
                         T("\"The righteous shall flourish like the palm tree: he shall grow like a cedar in Lebanon.\" Psalm 92:12")
                             .font(.hs(11)).foregroundStyle(HS.textMuted)
                     }
-                    if !m.result.isEmpty { D(m.result).font(.hs(14, .semibold)).foregroundStyle(HS.readable(0x10B981)) }
+                    if !m.result.isEmpty { D(m.result).font(.hs(14, .semibold)).foregroundStyle(HS.gold) }
                     HStack(spacing: 4) {
                         ForEach((1...6).reversed(), id: \.self) { t in
                             D(LeagueTiers.emoji[t] ?? "").font(.scaled(t == m.tier ? 26 : 16)).opacity(t == m.tier ? 1 : 0.45).frame(maxWidth: .infinity)

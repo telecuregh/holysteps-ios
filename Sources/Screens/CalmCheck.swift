@@ -283,7 +283,7 @@ struct CalmCheckView: View {
                     D("💓").font(.scaled(28)).frame(width: 64, height: 64).background(Circle().fill(Color(hex: 0x2DD4BF).opacity(0.18)))
                     VStack(alignment: .leading, spacing: 2) {
                         D("\(r.bpm) bpm").font(.hs(28, .bold)).foregroundStyle(HS.text)
-                        if r.rmssd > 0 { D(tr("Variability \(r.rmssd) ms")).font(.hs(13, .semibold)).foregroundStyle(HS.readable(0x2DD4BF)) }
+                        if r.rmssd > 0 { D(tr("Variability \(r.rmssd) ms")).font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(tr("Heart rate \(r.bpm) beats a minute") + (r.rmssd > 0 ? ", " + tr("variability \(r.rmssd) milliseconds") : ""))

@@ -347,7 +347,7 @@ struct PartnerCoachingView: View {
                         D(tr("\(who.isEmpty ? tr("Someone") : who) entered your code. Is this your partner? Nothing is shared until you allow it."))
                             .font(.hs(13)).foregroundStyle(HS.textSecondary)
                         HStack {
-                            Button(tr("Yes, allow")) { Task { await m.set("ACTIVE") } }.buttonStyle(.bordered).tint(.green)
+                            Button(tr("Yes, allow")) { Task { await m.set("ACTIVE") } }.buttonStyle(.bordered).tint(HS.goldButton)
                             Button(tr("Not my partner")) { Task { await m.set("REVOKED") } }.buttonStyle(.bordered).tint(.red)
                         }
                     } else if let n = m.link?["partnerName"].string, !n.isEmpty {

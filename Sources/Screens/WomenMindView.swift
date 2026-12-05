@@ -720,7 +720,7 @@ struct WomenMindView: View {
                             T(MindTalks.category(s)).font(.hs(11, .medium)).foregroundStyle(tint)
                                 .padding(.horizontal, 8).padding(.vertical, 2).background(Capsule().fill(tint.opacity(0.12)))
                             if locked { T("Cycle plan").font(.hs(11, .medium)).foregroundStyle(HS.textMuted) }
-                            else if MindTalks.isFree(s) { T("Free").font(.hs(11, .semibold)).foregroundStyle(HS.ink(0x10B981)) }
+                            else if MindTalks.isFree(s) { T("Free").font(.hs(11, .semibold)).foregroundStyle(HS.gold) }
                         }
                     }
                     Spacer(minLength: 6)
@@ -823,7 +823,7 @@ private struct WomenMindCard: View {
                             if isLocked {
                                 T("Cycle plan").font(.hs(11, .medium)).foregroundStyle(HS.textMuted)
                             } else if !isPlayed && isFreeTag {
-                                T("Free").font(.hs(11, .semibold)).foregroundStyle(HS.ink(0x10B981))
+                                T("Free").font(.hs(11, .semibold)).foregroundStyle(HS.gold)
                             }
                         }
                     }
@@ -924,7 +924,7 @@ private struct WomenMindPlayerView: View {
 
                         if isPlayed || marked {
                             Label("Session complete", systemImage: "checkmark.circle.fill")
-                                .font(.hs(13, .medium)).foregroundStyle(HS.ink(0x10B981))
+                                .font(.hs(13, .medium)).foregroundStyle(HS.gold)
                         }
 
                         VStack(alignment: .leading, spacing: 0) {

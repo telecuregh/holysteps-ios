@@ -33,7 +33,8 @@ struct FertilityDaysCard: View {
         let est = s.ovulation(predicted: predictedOvulation)
         let ov = est.0, src = est.1
         let now = Fertility.today(ov)
-        let green = Color(hex: 0x10B981)
+        // Fertile days are gold (the one accent); period days keep their rose.
+        let green = HS.goldButton
         let lhToday = s.lhPositive.contains(AppStore.dayKey())
         // Percentages and the day grid only for someone trying to conceive with no method (CycleModel); everyone else
         // sees the window and that no day is safe by dates alone.
@@ -64,12 +65,12 @@ struct FertilityDaysCard: View {
                         let isToday = Calendar.current.isDateInToday(d.date)
                         let c: Color = d.level == .peak ? green : d.level == .high ? green.opacity(0.7) : d.level == .medium ? green.opacity(0.4) : HS.overlay(0.08)
                         VStack(spacing: 1) {
-                            D(d.date.formatted(.dateTime.day())).font(.hs(11, .semibold)).foregroundStyle(.white)
-                            D("\(Int(d.chance * 100))%").font(.hs(10)).foregroundStyle(.white)
+                            D(d.date.formatted(.dateTime.day())).font(.hs(11, .semibold)).foregroundStyle(d.level == .peak || d.level == .high ? HS.onGold : HS.text)
+                            D("\(Int(d.chance * 100))%").font(.hs(10)).foregroundStyle(d.level == .peak || d.level == .high ? HS.onGold : HS.text)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 6)
                         .background(RoundedRectangle(cornerRadius: 8).fill(c.opacity(isToday ? 1 : 0.8)))
-                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isToday ? Color.white : .clear, lineWidth: 2))
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isToday ? HS.text : .clear, lineWidth: 2))
                         .accessibilityElement(children: .combine)
                     }
                 }
@@ -77,7 +78,7 @@ struct FertilityDaysCard: View {
                 }
                 if ttc {
                     T("Sex every day or every other day from 5 days before ovulation through ovulation day gives the best chance. Peak days are the 2 days before ovulation and the day itself.")
-                        .font(.hs(12)).foregroundStyle(HS.readable(0x6EE7B7)).padding(.top, 8)
+                        .font(.hs(12)).foregroundStyle(HS.gold).padding(.top, 8)
                 }
                 Button { s.toggleLH() } label: {
                     T(lhToday ? "✓ Positive ovulation test today (tap to undo)" : "🧪 Got a positive ovulation test today? Tap to log it")
@@ -130,7 +131,7 @@ struct CycleSignsCard: View {
                     HStack(spacing: 6) {
                         ForEach(0..<FertilitySigns.mucus.count, id: \.self) { i in
                             let on = s.mucusDay[today] == i
-                            signChip(FertilitySigns.mucus[i].0, on: on, tint: Color(hex: 0x10B981)) { s.setMucus(on ? nil : i) }
+                            signChip(FertilitySigns.mucus[i].0, on: on, tint: HS.goldButton) { s.setMucus(on ? nil : i) }
                         }
                     }
                 }

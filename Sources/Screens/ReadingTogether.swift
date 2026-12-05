@@ -221,7 +221,7 @@ private struct ReadingGroupView: View {
                                 if let f = r.first { GoldButton(title: "Read it") { read = (f.book, f.ch) } }
                                 let done = m.myDone(group).contains(day)
                                 Button(done ? tr("✓ Done for today") : tr("Mark this day done")) { Task { await m.toggle(group, day: day, displayName: store.name, days: plan.days) } }
-                                    .buttonStyle(.bordered).tint(done ? .green : .accentColor)
+                                    .buttonStyle(.bordered).tint(done ? HS.goldButton : .accentColor)
                             }
                         }
                         T("Readers").font(.hs(13, .bold)).foregroundStyle(HS.textMuted)

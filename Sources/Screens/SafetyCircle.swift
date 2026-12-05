@@ -278,7 +278,7 @@ struct SafetyCircleView: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
                 if s.sharing {
-                    T("📍 Sharing your walk").font(.hs(15, .bold)).foregroundStyle(HS.readable(0x10B981))
+                    T("📍 Sharing your walk").font(.hs(15, .bold)).foregroundStyle(HS.gold)
                     if s.dueAt > 0 {
                         D(tr("Check in by \(Date(timeIntervalSince1970: s.dueAt / 1000).formatted(date: .omitted, time: .shortened))")).font(.hs(13)).foregroundStyle(HS.textSecondary)
                         HStack {
