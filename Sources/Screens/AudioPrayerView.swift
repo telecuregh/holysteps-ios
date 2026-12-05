@@ -387,28 +387,22 @@ private struct AudioSessionCard: View {
     let isCompleted: Bool
     let onTap: () -> Void
 
-    private var catColor: Color {
+    /// Gold for every category (the one accent); the symbol tells them apart.
+    private var catColor: Color { HS.gold }
+    private var catSymbol: String {
         switch session.category {
-        case "Morning": return HS.gold
-        case "Evening": return Color(hex: 0x8B5CF6)
-        case "Sleep": return Color(hex: 0x3B82F6)
-        default: return HS.cycle
-        }
-    }
-    private var catEmoji: String {
-        switch session.category {
-        case "Morning": return "☀️"
-        case "Evening": return "🌙"
-        case "Sleep": return "💤"
-        default: return "🌊"
+        case "Morning": return "sunrise"
+        case "Evening": return "sunset"
+        case "Sleep": return "moon.zzz"
+        default: return "water.waves"
         }
     }
 
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 14) {
-                // Emoji badge
-                T(catEmoji).font(.scaled(28))
+                // Category badge
+                Image(systemName: catSymbol).font(.scaled(22)).foregroundStyle(HS.gold)
                     .frame(width: 50, height: 50)
                     .background(Circle().fill(catColor.opacity(0.15)))
 

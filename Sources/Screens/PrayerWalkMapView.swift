@@ -93,7 +93,7 @@ struct PrayerWalkMapView: View {
             // Route polyline
             ForEach(routeSegments.indices, id: \.self) { i in
                 MapPolyline(coordinates: routeSegments[i])
-                    .stroke(Color(hex: 0x56B892), lineWidth: 5)
+                    .stroke(HS.goldButton, lineWidth: 5)
             }
             // Prayer pins
             ForEach(pins) { pin in
