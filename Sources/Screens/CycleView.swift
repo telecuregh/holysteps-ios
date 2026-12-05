@@ -22,6 +22,8 @@ struct WomensCycleView: View {
     @State private var tab = 0
     @State private var planTab = 0
     @State private var showLog = false
+    /// "Saved. You're on day N of your cycle", after Period days is saved.
+    @State private var savedNote: String?
     @State private var confirmDelete = false
     @State private var showPrivacyMore = false
     @ObservedObject private var eng = EngagementStore.shared
@@ -74,7 +76,27 @@ struct WomensCycleView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .overlay(alignment: .topTrailing) { TabSearchButton() }
-            .sheet(isPresented: $showLog) { CycleLogPeriodSheet(starts: store.periodStarts) { d in store.logPeriodStart(d); loss.periodLogged(d) } }
+            .fullScreenCover(isPresented: $showLog) { periodEditor }
+        }
+    }
+
+    /// On her period today (a logged period still going, or a start logged the old way within her period length).
+    private var onPeriod: Bool {
+        PeriodDays.isOnPeriod(days: store.periodDays, starts: store.periodStarts, periodLength: store.periodLength)
+    }
+
+    /// Period days: mark the days she bled, then Save. When she isn't on her period, today comes marked already.
+    private var periodEditor: some View {
+        PeriodDaysEditor(days: store.periodDays, legacy: PeriodDays.legacyStarts(days: store.periodDays, starts: store.periodStarts),
+                         periodLength: store.periodLength, cycleLength: store.cycleLength,
+                         premark: !onPeriod, showPredictions: !CycleMode.pausesPredictions) { days, legacy in
+            let added = store.savePeriodDays(days, keepingLegacy: legacy)
+            for start in added { loss.periodLogged(start) }
+            if let day = Rhythm(store: store).cycleDay {
+                savedNote = tr("Saved. You're on day \(day) of your cycle")
+            } else {
+                savedNote = tr("Saved")
+            }
         }
     }
 
@@ -137,13 +159,18 @@ struct WomensCycleView: View {
                     }
                 }
                 if pregnantDue == nil {
-                    Button { showLog = true } label: {
-                        T(!hasData ? "🌹 Log my last period" : (postpartum || loss.pausing) ? "🌹 Log when your period returns" : "🌹 Log period start")
+                    Button { savedNote = nil; showLog = true } label: {
+                        T(!hasData ? "🌹 Log my last period" : (postpartum || loss.pausing) ? "🌹 Log when your period returns"
+                          : onPeriod ? "🌹 Edit period days" : "🌹 Log period")
                             .font(.hs(15, .bold)).foregroundStyle(HS.onGold)
                             .padding(.horizontal, 22).padding(.vertical, 12)
                             .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 14)))
                     }
                     .buttonStyle(.plain).padding(.top, 14)
+                    if let savedNote {
+                        D(savedNote).font(.hs(13)).foregroundStyle(HS.readable(0x56B892))
+                            .multilineTextAlignment(.center).padding(.top, 10)
+                    }
                 }
             }
             .frame(maxWidth: .infinity)

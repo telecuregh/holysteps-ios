@@ -788,7 +788,9 @@ enum DoctorSummary {
             syms.values.flatMap { $0 }.forEach { counts[tr($0), default: 0] += 1 }
             cycle.append(tr("Symptoms logged on \(syms.count) days. Most often: ") + counts.sorted { $0.value > $1.value }.prefix(8).map { "\($0.key) (\($0.value))" }.joined(separator: ", "))
         }
-        let heavy = CycleLog.shared.flow.filter { $0.key >= since && $0.value == "Heavy" }.count
+        // Heavy days from the Flow today slider and from Period days, each day once.
+        let heavy = Set(CycleLog.shared.flow.filter { $0.key >= since && $0.value == "Heavy" }.keys)
+            .union(store.periodDays.filter { $0.key >= since && $0.value == "heavy" }.keys).count
         if heavy > 0 { cycle.append(tr("Heavy flow logged on \(heavy) days")) }
         out.append(("Cycle (last 6 months)", cycle))
 

@@ -550,6 +550,7 @@ enum CycleExport {
     static func csv(_ store: AppStore) -> String {
         var rows: [(String, String, String)] = []
         for d in store.periodStarts { rows.append((AppStore.dayKey(d), "period_start", "")) }
+        for (d, f) in store.periodDays { rows.append((d, "period_day", f)) }
         for (d, f) in CycleLog.shared.flow { rows.append((d, "flow", f)) }
         for (d, s) in CycleLog.shared.symptoms { rows.append((d, "symptoms", s.sorted().joined(separator: "; "))) }
         for (d, m) in CycleMoodTests.shared.mood { rows.append((d, "mood_1to5", String(m))) }

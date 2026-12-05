@@ -51,7 +51,7 @@ enum SecureStore {
     static let managedKeys: Set<String> = [
         "freedom.streak", "freedom.startDay", "freedom.note", "checkIns", "faithChat",
         "cycleSymptoms", "cycleFlow", "signsBBT", "signsMucus", "signsLH", "pregnancyDue",
-        "coachNote", "coachSleep", "coachStressors", "recoveryEmail", "signsSex", "freedom.vault", "npHelpers"
+        "coachNote", "coachSleep", "coachStressors", "recoveryEmail", "signsSex", "freedom.vault", "npHelpers", "periodDays"
         // npMoods and npPlan are sealed here too, but they never leave this phone (Backup.isDeviceKey).
     ]
 

@@ -374,10 +374,12 @@ struct HealthProfileCareCard: View {
 
 // MARK: - Flow slider
 
-/// Android's "Flow today": drops for the level, a four-step slider, and today's product changes.
+/// Android's "Flow today": drops for the level, a four-step slider, and today's product changes. Today's flow is also
+/// a period day (spotting included, which never counts as a period day), so it shows in Period days.
 struct FlowSliderCard: View {
     let cycleDay: Int
     let periodLength: Int
+    @EnvironmentObject var store: AppStore
     @ObservedObject private var log = CycleLog.shared
     @ObservedObject private var pp = PeriodProducts.shared
     @State private var slide: Double = 1
@@ -385,7 +387,7 @@ struct FlowSliderCard: View {
 
     var body: some View {
         let flows = CycleLog.flows
-        let saved = log.flow[AppStore.dayKey()]
+        let saved = store.periodDays[PeriodDays.key(Date())]?.capitalized ?? log.flow[AppStore.dayKey()]
         let idx = saved.flatMap { flows.firstIndex(of: $0) }
         let drops = Int(slide.rounded())
         GlassCard {
@@ -401,7 +403,12 @@ struct FlowSliderCard: View {
                     }
                 }
                 Slider(value: $slide, in: 0...3, step: 1, onEditingChanged: { editing in
-                    if !editing { touched = true; log.setFlow(flows[min(3, max(0, Int(slide.rounded())))]) }
+                    if !editing {
+                        touched = true
+                        let f = flows[min(3, max(0, Int(slide.rounded())))]
+                        log.setFlow(f)
+                        store.setPeriodFlow(f)
+                    }
                 })
                 .tint(Color(hex: 0xF43F5E))
                 .accessibilityLabel(tr("Flow today"))
@@ -755,72 +762,6 @@ struct HeadacheEntryCard: View {
     }
 }
 
-// MARK: - Log period (Android's LogPeriodDialog)
-
-/// Pick the day the period started: today first, the last 45 days in a row, and "Earlier date" for a
-/// calendar up to two years back, so a period she forgot to log can be added later. No future days.
-struct CycleLogPeriodSheet: View {
-    /// The periods already logged, to say when the picked day is part of one of them.
-    var starts: [Date] = []
-    let onLog: (Date) -> Void
-    @State private var picked = Calendar.current.startOfDay(for: Date())
-    @State private var calendarOpen = false
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        let today = Calendar.current.startOfDay(for: Date())
-        let days = (0..<45).map { CycleLogic.plus(today, -$0) }
-        let inStrip = days.contains { Calendar.current.isDate($0, inSameDayAs: picked) }
-        let ago = Calendar.current.dateComponents([.day], from: picked, to: today).day ?? 0
-        HSSheet(title: "When did your period start?") {
-            VStack(alignment: .leading, spacing: 12) {
-                T("Forgot to log it? Pick the day it actually started.").font(.hs(13)).foregroundStyle(HS.textSecondary)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        if !inStrip { chip(picked, top: picked.formatted(.dateTime.weekday(.abbreviated).locale(I18n.shared.locale)), selected: true) { calendarOpen = true } }
-                        ForEach(Array(days.enumerated()), id: \.offset) { i, d in
-                            chip(d, top: i == 0 ? tr("Today") : d.formatted(.dateTime.weekday(.abbreviated).locale(I18n.shared.locale)),
-                                 selected: Calendar.current.isDate(d, inSameDayAs: picked)) { picked = d }
-                        }
-                    }
-                }
-                Button { calendarOpen.toggle() } label: {
-                    T("📅 Earlier date").font(.hs(14, .semibold)).foregroundStyle(HS.gold)
-                }.buttonStyle(.plain)
-                if calendarOpen {
-                    DatePicker("", selection: $picked, in: CycleLogic.plus(today, -730)...today, displayedComponents: .date)
-                        .datePickerStyle(.graphical).labelsHidden()
-                        .onChange(of: picked) { _, v in picked = Calendar.current.startOfDay(for: v) }
-                }
-                D(tr("Started") + " " + picked.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().year().locale(I18n.shared.locale))
-                  + (ago == 0 ? " (" + tr("today") + ")" : ago == 1 ? " (" + tr("yesterday") + ")" : " (\(ago) " + tr("days ago") + ")"))
-                    .font(.hs(13, .semibold)).foregroundStyle(HS.text)
-                if let n = CycleLogic.dayOfLoggedPeriod(picked, starts: starts) {
-                    D(tr("That's day \(n) of the period you already logged. It stays one period, and your cycle keeps counting."))
-                        .font(.hs(12)).foregroundStyle(HS.gold)
-                }
-                T("Logging each period, even late, teaches HolySteps your real cycle length.").font(.hs(12)).foregroundStyle(HS.textMuted)
-                GoldButton(title: "Log · +5") { onLog(picked); dismiss() }
-            }
-            .padding(20)
-        }
-        .presentationDetents([.medium, .large])
-    }
-
-    private func chip(_ d: Date, top: String, selected sel: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 1) {
-                D(top).font(.hs(10)).foregroundStyle(HS.textMuted)
-                D(d.formatted(.dateTime.day())).font(.hs(18, .bold)).foregroundStyle(HS.text)
-                D(d.formatted(.dateTime.month(.abbreviated).locale(I18n.shared.locale))).font(.hs(10)).foregroundStyle(HS.textMuted)
-            }
-            .frame(width: 54).padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: 12).fill(sel ? HS.goldButton.opacity(0.25) : HS.overlay(0.05)))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(sel ? HS.goldEdge : HS.goldEdge.opacity(0.22), lineWidth: sel ? 2 : 1))
-        }
-        .buttonStyle(.plain).accessibilityAddTraits(sel ? .isSelected : [])
-    }
-}
-
 // MARK: - Where your cycle data lives
 
 /// Where cycle data lives, in plain words, with the lock, export and delete. Each line matches what the app does.
@@ -851,7 +792,7 @@ struct CyclePrivacyCard: View {
         }
         .alert(tr("Delete your cycle data?"), isPresented: $confirmDelete) {
             Button(tr("Delete"), role: .destructive) {
-                store.periodStarts = []; store.cycleLength = 28; CycleLog.shared.erase()
+                store.periodStarts = []; store.periodDays = [:]; store.cycleLength = 28; CycleLog.shared.erase()
                 CycleMoodTests.shared.erase(); SeverityLog.shared.erase(); PregTools.shared.erase()
                 FertilitySigns.shared.erase(); PeriodProducts.shared.erase(); BirthControl.shared.erase(); PregnancyMode.shared.end()
                 PregnancyLoss.shared.clear()

@@ -233,7 +233,7 @@ struct ProfileView: View {
             }
             .alert(tr("Erase all data?"), isPresented: $confirmErase) {
                 Button(tr("Erase"), role: .destructive) {
-                    store.prayers = []; store.journal = []; store.periodStarts = []
+                    store.prayers = []; store.journal = []; store.periodStarts = []; store.periodDays = [:]
                     store.readDays = []; store.name = ""
                     BibleState.shared.eraseAll()
                     DevotionalState.shared.eraseAll()

@@ -169,14 +169,15 @@ enum HealthCycleImport {
         }
         let days = Array(Set(flowDays)).sorted()
         var starts: [Date] = []
+        var lengths: [Date: Int] = [:]   // each period's days as Apple Health has them
         var prev: Date?
         for day in days {
-            if let p = prev, CycleLogic.days(p, day) <= 2 { prev = day; continue }
-            starts.append(day); prev = day
+            if let p = prev, CycleLogic.days(p, day) <= 2, let s = starts.last { prev = day; lengths[s] = CycleLogic.days(s, day) + 1; continue }
+            starts.append(day); lengths[day] = 1; prev = day
         }
         var added = 0
         for st in starts where !store.periodStarts.contains(where: { abs(CycleLogic.days($0, st)) < 10 }) {
-            store.logPeriodStart(st); added += 1
+            store.logPeriodStart(st, length: lengths[st].flatMap { (2...10).contains($0) ? $0 : nil }); added += 1
         }
         var temps = 0
         let fs = FertilitySigns.shared

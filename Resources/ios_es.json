@@ -1124,5 +1124,20 @@
   "Move this email to this phone instead": "Mover este correo a este teléfono",
   "If you move it, the other backup can no longer be recovered with this email.": "Si lo mueves, la otra copia ya no se podrá recuperar con este correo.",
   "Already have a backup? Restore it": "¿Ya tienes una copia? Restáurala",
-  "That's day {0} of the period you already logged. It stays one period, and your cycle keeps counting.": "Es el día {0} del periodo que ya registraste. Sigue siendo un solo periodo y tu ciclo sigue contando."
+  "That's day {0} of the period you already logged. It stays one period, and your cycle keeps counting.": "Es el día {0} del periodo que ya registraste. Sigue siendo un solo periodo y tu ciclo sigue contando.",
+  "🌹 Log period": "🌹 Registrar periodo",
+  "🌹 Edit period days": "🌹 Editar días de periodo",
+  "Tap each day you bled. Nothing is saved until you tap Save.": "Toca cada día que sangraste. No se guarda nada hasta que toques Guardar.",
+  "Lighter days are periods you logged earlier by their first day. Tap one to mark that period day by day.": "Los días más claros son periodos que registraste antes solo por su primer día. Toca uno para marcar ese periodo día por día.",
+  "Logged earlier": "Registrado antes",
+  "Predicted": "Previsto",
+  "Light flow": "Flujo leve",
+  "Medium flow": "Flujo medio",
+  "Heavy flow": "Flujo abundante",
+  "Flow on {0}": "Flujo del {0}",
+  "Not marked. Pick a flow to mark it.": "Sin marcar. Elige un flujo para marcarlo.",
+  "Spotting isn't counted as a period day.": "El manchado no cuenta como día de periodo.",
+  "Save your changes?": "¿Guardar los cambios?",
+  "Saved. You're on day {0} of your cycle": "Guardado. Estás en el día {0} de tu ciclo",
+  "Saved": "Guardado"
 }
