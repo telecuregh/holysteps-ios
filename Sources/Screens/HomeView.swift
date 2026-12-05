@@ -97,8 +97,9 @@ struct HomeView: View {
                         // Living Home: today's tailoring variables and four steps, gathered once per drawing.
                         let live = living()
                         hero(live.today)
-                        // Most important first: a new person's first week, today's four steps, the one thing for right
-                        // now, how they feel, today's verse; then suggestions, progress and shortcuts (same order on Android).
+                        // Home follows the day (HomeOrder, same as Android): what fits this part of the day comes first,
+                        // and as the day moves on the cards move with it. A new person's first week always leads; the week
+                        // and the help footer always end it.
                         // At most three smart cards, the most useful first (Android's HomeRanking); the feelings question always shows.
                         let cards = smartCards
                         if cards.contains("firstWeek"), let day = week.step {
@@ -108,18 +109,11 @@ struct HomeView: View {
                             }
                             .padding(.horizontal, 16)
                         }
-                        dailyPlanCard(live.steps).padding(.horizontal, 16)
-                        if cards.contains("next") { nextUp.padding(.horizontal, 16) }
-                        feelingCard.padding(.horizontal, 16)
-                        verseCard(todaysVerse(live.today)).padding(.horizontal, 16)
-                        if cards.contains("reflection") { SermonReflectionCard().padding(.horizontal, 16) }
-                        if cards.contains("session") { rhythmCard.padding(.horizontal, 16) }
-                        // Freedom's optional day count (never what it's about), or its one-time invitation.
-                        FreedomHomeCards { route = .feature("Freedom") }.padding(.horizontal, 16)
-                        if cards.contains("season") { SeasonHomeCard { route = .season($0.id) }.padding(.horizontal, 16) }
-                        if cards.contains("forYou") { forYou.padding(.horizontal, 16) }
-                        rings.padding(.horizontal, 16)
-                        shortcuts.padding(.horizontal, 16)
+                        // The order is read from the minute timer's clock, so it changes when the hour's window does.
+                        let order: [HomeOrder.Section] = HomeOrder.forHour(Calendar.current.component(.hour, from: clock))
+                        ForEach(order, id: \.self) { section in
+                            homeSection(section, live: live, cards: cards)
+                        }
                         weekStrip(live.today.faith).padding(.horizontal, 16)
                         footer.padding(.horizontal, 16).padding(.bottom, 24)
                     }
@@ -194,6 +188,35 @@ struct HomeView: View {
             .onChange(of: steps.today) { week.refresh(store: store, stepsToday: steps.today) }
             .onChange(of: store.journal.count) { week.refresh(store: store, stepsToday: steps.today) }
             .onChange(of: store.periodStarts.count) { week.refresh(store: store, stepsToday: steps.today) }
+        }
+    }
+
+    // MARK: Sections (in HomeOrder's order for the hour)
+
+    @ViewBuilder
+    private func homeSection(_ section: HomeOrder.Section, live: (today: LivingHome.Today, steps: [LivingHome.Step]), cards: [String]) -> some View {
+        switch section {
+        case .verse:
+            verseCard(todaysVerse(live.today)).padding(.horizontal, 16)
+        case .steps:
+            dailyPlanCard(live.steps).padding(.horizontal, 16)
+        case .rightNow:
+            if cards.contains("next") { nextUp.padding(.horizontal, 16) }
+        case .feeling:
+            feelingCard.padding(.horizontal, 16)
+        case .suggestions:
+            Group {
+                if cards.contains("reflection") { SermonReflectionCard().padding(.horizontal, 16) }
+                if cards.contains("session") { rhythmCard.padding(.horizontal, 16) }
+                // Freedom's optional day count (never what it's about), or its one-time invitation.
+                FreedomHomeCards { route = .feature("Freedom") }.padding(.horizontal, 16)
+                if cards.contains("season") { SeasonHomeCard { route = .season($0.id) }.padding(.horizontal, 16) }
+                if cards.contains("forYou") { forYou.padding(.horizontal, 16) }
+            }
+        case .rings:
+            rings.padding(.horizontal, 16)
+        case .shortcuts:
+            shortcuts.padding(.horizontal, 16)
         }
     }
 
