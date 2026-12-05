@@ -127,9 +127,11 @@ enum HS {
         default: isLight ? Color(hex: 0xD9A6B6, alpha: Double(0x40) / 255) : Color(hex: 0x7E5A52, alpha: Double(0x47) / 255)
         }
     }
-    static var faith: Color { readable(0x9D7FEA) }
-    static var body: Color { readable(0x56B892) }
-    static var mind: Color { readable(0x64A5E8) }
+    /// Faith, Body and Mind were once a violet, a green and a blue. Gold over the navy is the app's one accent now, so
+    /// all three draw in gold (readable on every look). Cycle keeps its rose, which means period days.
+    static var faith: Color { gold }
+    static var body: Color { gold }
+    static var mind: Color { gold }
     static var cycle: Color { readable(0xE57A9E) }
     /// NeutralOverlay: white on Dark; deep ink (alpha × 1.3) on Light.
     static func overlay(_ a: Double) -> Color { isLight ? Color(hex: 0x1F1B16, alpha: min(1, a * 1.3)) : Color.white.opacity(a) }

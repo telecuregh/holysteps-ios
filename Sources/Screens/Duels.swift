@@ -539,8 +539,9 @@ struct DuelsView: View {
             }.buttonStyle(.plain)
             Spacer().frame(height: 10)
             Button { answered = []; m.leave() } label: {
-                T("Done").font(.hs(16, .bold)).foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 50).background(RoundedRectangle(cornerRadius: 14).fill(HS.faith))
+                T("Done").font(.hs(16, .bold)).foregroundStyle(HS.text)
+                    .frame(maxWidth: .infinity, minHeight: 50).background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
+                    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.gold.opacity(0.45), lineWidth: 1))
             }.buttonStyle(.plain)
         }
         .padding(12).padding(.top, 40).frame(maxWidth: .infinity)
