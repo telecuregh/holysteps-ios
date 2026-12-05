@@ -247,7 +247,7 @@ struct ProgramDetailView: View {
             return RoutineStep(name: name, seconds: s.seconds, cue: "", rest: false, move: s.move)
         }
         return GuidedRoutine(id: "prog_\(p.id)_\(day)", title: tr("Day \(day)") + " · " + tr(p.title), kind: "STRENGTH", summary: "",
-                             equipment: "None", caution: p.note ?? "", venue: "INDOOR", zones: [], externalRoute: nil,
+                             equipment: "None", caution: WorkoutSafety.pregnancyWeek != nil ? WorkoutSafety.pregnancyStopSigns : (p.note ?? ""), venue: "INDOOR", zones: [], externalRoute: nil,
                              nominalMinutes: 0, steps: steps)
     }
 

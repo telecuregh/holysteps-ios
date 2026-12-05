@@ -84,19 +84,31 @@ struct Rhythm {
             let f = Vitality.focus()
             return (f.zone, "\(f.emoji) \(f.description)")
         }
+        let goal = UserDefaults.standard.string(forKey: "cycleGoal")
+        if goal == "POSTPARTUM" {
+            return (.recover, "🍼 After birth: rest when the baby rests, short easy walks, and pelvic-floor breathing. Wait for your doctor's okay (often around six weeks) before harder exercise.")
+        }
+        // ACOG (Committee Opinion 804): about 150 minutes a week of moderate activity unless her doctor says otherwise.
+        if let w = WorkoutSafety.pregnancyWeek {
+            return (.steady, "🤰 Week \(w) of pregnancy: aim for about 150 minutes a week of moderate movement, like brisk walking, unless your doctor or midwife advises otherwise. You should still be able to talk while you move.")
+        }
         guard let phase, let day = cycleDay else {
             return (.steady, "🌸 Log your last period and this plan syncs to your cycle. Until then, a steady day.")
         }
+        // The cycle explains the day but never sets it harder: studies find at most a small, inconsistent difference in
+        // performance across the cycle (McNulty 2020; Colenso-Semple 2023). Steady by default, lighter on period days and
+        // just before one unless she checked in with good energy; her check-in and symptoms decide from there.
         let left = cycleLength - day + 1
+        let feelsGood = (CheckInStore.shared.today?.energy ?? 0) >= 4
+        func lighter(_ text: String) -> (zone: EnergyZone, reason: String) { (feelsGood ? .steady : .low, text) }
         switch phase {
         case .menstrual:
-            return day <= 2 ? (.recover, "🌹 Period day \(day): hormones are at their lowest. Gentle movement and heat can ease cramps.")
-                : (.low, "🌹 Period day \(day): energy is usually still building back, keep it gentle.")
-        case .follicular: return (.high, "🌱 Follicular phase (day \(day)): rising estrogen, and many women feel more energetic.")
-        case .ovulation: return (.high, "✨ Around ovulation (day \(day)): many women feel their strongest this week.")
+            return lighter("🌹 Period day \(day): go by how you feel today. Gentle movement and heat can ease cramps.")
+        case .follicular: return (.steady, "🌱 Follicular phase (day \(day)): some women feel more energetic now and others notice no change. Go by how you feel.")
+        case .ovulation: return (.steady, "✨ Around ovulation (day \(day)): some women feel more energetic now and others notice no change. Go by how you feel.")
         case .luteal:
-            if left <= 0 { return (.low, "🌙 Your period is due: energy often dips around now, so gentler training usually feels better.") }
-            if left <= 5 { return (.low, "🌙 Late luteal (\(left) day\(left == 1 ? "" : "s") before your period): energy often dips, gentler training usually feels better.") }
+            if left <= 0 { return lighter("🌙 Your period is due: energy often dips around now, so gentler training usually feels better.") }
+            if left <= 5 { return lighter("🌙 Late luteal (\(left) day\(left == 1 ? "" : "s") before your period): energy often dips, gentler training usually feels better.") }
             return (.steady, "🌙 Luteal phase (day \(day)): progesterone is up, and many find steady, moderate effort feels best.")
         }
     }

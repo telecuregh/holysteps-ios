@@ -370,6 +370,7 @@ struct FitnessView: View {
             PacingCard(goal: goal, target: target).padding(.horizontal, 20).padding(.top, 14)
         }
         DailyCoachCard().padding(.horizontal, 20).padding(.top, 14)
+        WeeklyActivityCard().padding(.horizontal, 20).padding(.top, 14)
         SectionHeader(title: "For the walk").padding(.top, 10)
         ComfortCard(word: ComfortWords.word(ComfortWords.forFitness(zone: Coach.plan(store: store).zone, sabbath: sabbath), daySeed: ComfortWords.epochDay))
             .padding(.horizontal, 20).padding(.bottom, 12)
@@ -535,5 +536,42 @@ struct ManualWalkSheet: View {
             .padding(24)
         }
         .presentationDetents([.medium])
+    }
+}
+
+
+/// This week's activity against the US Physical Activity Guidelines (and ACOG in pregnancy): about 150 minutes of
+/// moderate activity and muscle strengthening on 2 days; at 65+, balance on 3 days too. Workouts and walks finished in
+/// HolySteps count (Vitality.week).
+struct WeeklyActivityCard: View {
+    @ObservedObject private var log = CoachLog.shared
+    @ObservedObject private var walks = WalkStore.shared
+
+    var body: some View {
+        let w = Vitality.week()
+        GlassCard {
+            VStack(alignment: .leading, spacing: 10) {
+                T("This week").font(.hs(16, .semibold)).foregroundStyle(HS.text)
+                bar("❤️", tr("Active minutes"), w.minutes, WorkoutSafety.weeklyMinutes, HS.body)
+                bar("🏋️", tr("Strength days"), w.strengthDays, WorkoutSafety.strengthDays, HS.peach)
+                if WorkoutSafety.olderAdult { bar("🦩", tr("Balance"), w.balance, WorkoutSafety.balanceDays, HS.faith) }
+                T(WorkoutSafety.pregnancyWeek != nil
+                  ? "In pregnancy, about 150 minutes a week of moderate movement, unless your doctor or midwife advises otherwise."
+                  : "Adults: about 150 minutes of moderate activity a week, and strength work on 2 days.")
+                    .font(.hs(11)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func bar(_ emoji: String, _ label: String, _ value: Int, _ target: Int, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                D(emoji + " " + label).font(.hs(13)).foregroundStyle(HS.textSecondary)
+                Spacer()
+                D("\(value) / \(target)").font(.hs(13, .semibold)).foregroundStyle(value >= target ? color : HS.text)
+            }
+            ProgressView(value: min(1, Double(value) / Double(max(1, target)))).tint(color)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

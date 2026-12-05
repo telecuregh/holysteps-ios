@@ -86,7 +86,8 @@ enum Programs {
         let list = circuits[p.kind] ?? []
         let base = list[min(weekIdx, list.count - 1)]
         var moves: [String] = []
-        for m in (tune == .lighter ? base.map { gentler[$0] ?? $0 } : base) where !moves.contains(m) { moves.append(m) }
+        // No jumps at 65+ or in pregnancy, nothing flat on the back after week 13 of pregnancy (WorkoutSafety).
+        for m in (tune == .lighter ? base.map { gentler[$0] ?? $0 } : base).map(WorkoutSafety.programMove) where !moves.contains(m) { moves.append(m) }
         let gentle = p.kind == .postpartum
         let baseWork = gentle ? 30 + weekIdx * 5 : 30 + weekIdx * 5 + ((day - 1) % 7) / 3 * 5
         let work = tune == .lighter ? max(20, baseWork - 10) : tune == .stronger ? baseWork + 5 : baseWork

@@ -205,7 +205,40 @@ enum Coach {
         return (zone, reasons)
     }
 
+    /// Candidates with the age and pregnancy limits applied (WorkoutSafety).
     static func candidates(_ zone: EnergyZone, menstrual: Bool, postMeno: Bool = false) -> [GuidedRoutine] {
+        if let w = WorkoutSafety.pregnancyWeek {
+            let ids: [String] = switch zone {
+            case .high: ["gentle_intervals", "strength_builder"]
+            case .steady: ["gentle_intervals", "brisk_prayer_walk", "steady_strength", "strength_builder", "heart_walk"]
+            case .low: ["treadmill_walk", "easy_walk", "mobility_reset", "restorative_stretch", "gentle_yoga"]
+            case .recover: ["restorative_stretch", "easy_walk", "gentle_yoga"]
+            }
+            return ids.compactMap(routine).filter { WorkoutSafety.pregnancySafe($0, week: w) && $0.fits(zone) }
+        }
+        let base = baseCandidates(zone, menstrual: menstrual, postMeno: postMeno)
+        guard WorkoutSafety.olderAdult else { return base }
+        let balanceDay = WorkoutSafety.isBalanceDay(postMeno: postMeno)
+        // After menopause the Vitality week already plans strength and balance: add balance only on balance days.
+        let extra: [String]
+        if postMeno { extra = balanceDay ? ["balance_drills"] : [] }
+        else {
+            switch zone {
+            case .high: extra = ["strength_builder", "gentle_intervals", "bone_strength"]
+            case .steady: extra = ["bone_strength", "balance_drills", "heart_walk"]
+            case .low: extra = ["balance_drills"]
+            case .recover: extra = []
+            }
+        }
+        var seen = Set<String>()
+        let list = (base + extra.compactMap(routine)).filter { seen.insert($0.id).inserted }
+            .filter { !WorkoutSafety.highImpactRoutines.contains($0.id) && $0.fits(zone) }
+        if balanceDay, let b = list.first(where: { $0.id == "balance_drills" }) { return [b] + list.filter { $0.id != b.id } }
+        return list
+    }
+
+    /// The candidates before any age or pregnancy limit.
+    private static func baseCandidates(_ zone: EnergyZone, menstrual: Bool, postMeno: Bool) -> [GuidedRoutine] {
         if postMeno {
             // DailyCoach.kt: keep the day's planned Vitality focus whenever it fits the zone; otherwise go gentler.
             let fitting = Vitality.focus().routines.compactMap(routine).filter { $0.fits(zone) }
@@ -231,15 +264,29 @@ enum Coach {
                      yesterdayKind: String? = CoachLog.shared.yesterdayKind, seed: Int = PhasePlan.epochDay) -> Plan {
         let rhythm = Rhythm(store: store)
         let (base, rhythmReason) = rhythm.zone
-        let (zone, adjust) = adjusted(base, checkIn: checkIn, symptoms: symptoms)
+        let (adjustedZone, adjust0) = adjusted(base, checkIn: checkIn, symptoms: symptoms)
         let menstrual = !rhythm.male && rhythm.phase == .menstrual
         let postMeno = rhythm.postMeno
+        // Pregnancy: moderate is the goal (ACOG), so an energetic day stays steady. At 65+, a balance day is a steady one.
+        let pregnant = WorkoutSafety.pregnancyWeek != nil
+        let balanceDay = WorkoutSafety.isBalanceDay(postMeno: postMeno)
+        let zone: EnergyZone = (pregnant || balanceDay) && adjustedZone == .high ? .steady : adjustedZone
+        var adjust = adjust0
+        if pregnant && adjustedZone == .high { adjust.append(WorkoutSafety.pregnancyEnergyNote) }
+        if WorkoutSafety.olderAdult {
+            adjust.append(balanceDay && (zone == .steady || zone == .low) ? WorkoutSafety.balanceDayNote : WorkoutSafety.olderNote)
+        }
         let cands = candidates(zone, menstrual: menstrual, postMeno: postMeno)
         let rotated = PhasePlan.rotation(cands.map(\.id), cands.count, seed).compactMap(routine)
         let avoid = (yesterdayKind == "HIIT" || yesterdayKind == "STRENGTH") ? yesterdayKind : nil
-        let picked = rotated.first { $0.kind != avoid } ?? rotated.first
-        let gentler = zone.down != zone ? candidates(zone.down, menstrual: menstrual, postMeno: postMeno).first { $0.id != picked?.id } : nil
-        let stronger = zone.up != zone ? candidates(zone.up, menstrual: menstrual, postMeno: postMeno).first { $0.id != picked?.id } : nil
+        // A balance day at 65+ always gets the balance session (it leads the list).
+        let pickedRaw = balanceDay && cands.first?.id == "balance_drills" ? cands.first : (rotated.first { $0.kind != avoid } ?? rotated.first)
+        let gentlerRaw = zone.down != zone ? candidates(zone.down, menstrual: menstrual, postMeno: postMeno).first { $0.id != pickedRaw?.id } : nil
+        // No harder option in pregnancy: moderate effort is the goal.
+        let strongerRaw = zone.up != zone && !pregnant ? candidates(zone.up, menstrual: menstrual, postMeno: postMeno).first { $0.id != pickedRaw?.id } : nil
+        // In pregnancy every session carries ACOG's signs to stop.
+        func safe(_ r: GuidedRoutine?) -> GuidedRoutine? { pregnant ? r.map(WorkoutSafety.withStopSigns) : r }
+        let picked = safe(pickedRaw), gentler = safe(gentlerRaw), stronger = safe(strongerRaw)
         let pool = library?.devotionals[zone.key] ?? []
         let devotional = pool.isEmpty ? nil : pool[((seed % pool.count) + pool.count) % pool.count]
         var reasons = [rhythmReason] + adjust
