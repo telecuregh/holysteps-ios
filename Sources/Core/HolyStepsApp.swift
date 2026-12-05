@@ -28,6 +28,7 @@ struct HolyStepsApp: App {
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
         SelfCare.registerCategories()
         DailyCheck.register()
+        BackupSchedule.register()   // the hourly backup's background refresh (AutoBackup.swift)
         AppIntegrity.check()
         // People who already added a recovery email never see the one-time "Add your email" step.
         if Recovery.hasEmail { UserDefaults.standard.set(true, forKey: Recovery.askedKey) }
@@ -51,7 +52,9 @@ struct HolyStepsApp: App {
                 .preferredColorScheme(appearance.mode.isLight ? .light : .dark)
                 // RestoreAftercare: once signed in, finish a restore from the last run (reminders) and retry a plan claim.
                 // AppTelemetry: the cold start's hello, once the account has a token to send with it.
-                .task { await AccountStore.shared.start(); AppTelemetry.launched(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store); await RestoreAftercare.launch() }
+                // Backup runs by itself about every hour while it's on (AutoBackup.swift): at launch, and each time the app
+                // comes back or leaves the screen, when the last one is an hour old.
+                .task { await AccountStore.shared.start(); AppTelemetry.launched(); BackupRunner.shared.autoIfDue(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store); await RestoreAftercare.launch() }
                 .task { await Account.sync() }
                 .task { StoreKitManager.shared.start() }
                 .task { await updates.run() }
@@ -79,9 +82,9 @@ struct HolyStepsApp: App {
                 .fullScreenCover(isPresented: $notifications.ringing) { WakeRingView { notifications.ringing = false }.environmentObject(i18n) }
                 .onChange(of: phase) { _, p in
                     if p != .active { shareWithWidgets() }
-                    if p == .background { Backup.maybeAuto(); FeatureUse.shared.appBackground(); AppTelemetry.background(); SecurityLog.closed(); DailyCheck.schedule() }
+                    if p == .background { BackupRunner.shared.autoIfDue(); BackupSchedule.schedule(); FeatureUse.shared.appBackground(); AppTelemetry.background(); SecurityLog.closed(); DailyCheck.schedule() }
                     if p == .active {
-                        FeatureUse.shared.appForeground(); AppTelemetry.foreground(); SecurityLog.opened()
+                        FeatureUse.shared.appForeground(); AppTelemetry.foreground(); SecurityLog.opened(); BackupRunner.shared.autoIfDue()
                         // The account as it is now, then the free week starts by itself if it still can (AccountStore.autoStartTrial).
                         Task { await AccountStore.shared.refreshAccount(); await AccountStore.shared.autoStartTrial() }
                         Task {

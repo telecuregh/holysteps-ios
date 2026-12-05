@@ -248,11 +248,12 @@ enum Account {
         return err == nil ? .restored(error: nil) : .noBackupYet(code: code)
     }
 
-    /// Keeps this phone's data and makes it the account's backup (the account had none).
-    @discardableResult
-    static func adoptThisPhone(code: String) async -> Bool {
+    /// Keeps this phone's data and makes it the account's backup (the account had none): backup is on with the
+    /// account's code from here on, and runs by itself every hour. Nil when it's backed up, otherwise the problem.
+    static func adoptThisPhone(code: String) async -> String? {
         Backup.code = code
-        return await Backup.backUpNow()
+        if await Backup.backUpNow() { return nil }
+        return UserDefaults.standard.string(forKey: "lastBackupError") ?? "Backup failed. Try again."
     }
 
     private static func afterSignedIn(username: String, uid: String, d: AccountRules.Derived) async -> SignInOutcome {

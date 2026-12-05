@@ -1092,5 +1092,15 @@
   "Nothing is charged now. You can see them anytime in Profile.": "Ahora no se cobra nada. Puedes verlos cuando quieras en Perfil.",
   "Nothing is charged for the free week. If you choose a plan, you can subscribe right here with your Apple ID.": "La semana gratis no tiene ningún cargo. Si eliges un plan, puedes suscribirte aquí mismo con tu Apple ID.",
   "See plans →": "Ver planes →",
-  "To scan a QR code, allow HolySteps to use the camera in Settings. You can also type the code instead.": "Para escanear un código QR, permite que HolySteps use la cámara en Ajustes. También puedes escribir el código."
+  "To scan a QR code, allow HolySteps to use the camera in Settings. You can also type the code instead.": "Para escanear un código QR, permite que HolySteps use la cámara en Ajustes. También puedes escribir el código.",
+  "Backing up this phone…": "Haciendo una copia de seguridad de este teléfono…",
+  "Backed up ✓": "Copia de seguridad hecha ✓",
+  "You can keep using HolySteps: it finishes by itself.": "Puedes seguir usando HolySteps: termina por sí sola.",
+  "This phone is backed up to your account. HolySteps backs it up by itself every hour.": "La copia de seguridad de este teléfono está en tu cuenta. HolySteps la hace por sí sola cada hora.",
+  "HolySteps also tries again by itself every hour.": "HolySteps también vuelve a intentarlo por sí sola cada hora.",
+  "Backup is off on this phone, so it didn't start by itself.": "La copia de seguridad está desactivada en este teléfono, así que no empezó por sí sola.",
+  "While backup is on, HolySteps backs up by itself about every hour, and skips it when nothing changed.": "Mientras la copia de seguridad está activada, HolySteps la hace por sí sola más o menos cada hora, y no la repite si nada cambió.",
+  "Not backed up yet": "Aún no hay copia de seguridad",
+  "Couldn't seal the backup.": "No se pudo sellar la copia de seguridad.",
+  "The backup server didn't answer. Try again later.": "El servidor de copias de seguridad no respondió. Inténtalo más tarde."
 }

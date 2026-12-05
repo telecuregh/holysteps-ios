@@ -64,6 +64,8 @@ enum Backup {
     static func isDeviceKey(_ k: String) -> Bool {
         let exact: Set<String> = [
             "accountUid", "lastBackupAt", "lastBackupError", "legalSyncedVersion", hereKey, RestoreAftercare.rearmKey,
+            // When this phone last backed up and what it sent (AutoBackup.swift), and backup turned off here by choice.
+            hashKey, offKey,
             // Promised never to leave this phone.
             "ppChecks", "npMoods", "npPlan",
             // The account's plan state (re-read from the server for the account now on this phone) and its caches.
@@ -117,7 +119,11 @@ enum Backup {
     /// out the partner and family pairing keys (a browser has no use for them), everything in Freedom (FreedomView
     /// promises it stays on this phone; iOS has no setting to let it go) and each walk's GPS route (the browser shows
     /// walk summaries only; the "route" field is kept, empty, so the file still decodes as WalkRecord).
-    static func snapshot(forLink: Bool = false) throws -> Data {
+    static func snapshot(forLink: Bool = false) throws -> Data { try encode(snapshotBody(forLink: forLink)) }
+
+    /// What a snapshot holds before it's written out: "defaults" is still a dictionary and there's no "createdAt"
+    /// yet, so the same data always gives the same contentHash (AutoBackup.swift skips an upload when it's unchanged).
+    static func snapshotBody(forLink: Bool = false) -> [String: Any] {
         var all = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
         // SecureStore's fields are sealed with a key that never leaves this phone, so the raw bytes sitting in
         // UserDefaults would be unreadable on another device. Swap in the plaintext here instead — safe, since
@@ -126,22 +132,30 @@ enum Backup {
             if let plain = SecureStore.plainJSON(forKey: key) { all[key] = plain }
         }
         let mine = all.filter { !isDeviceKey($0.key) && !(forLink && isLinkExcludedKey($0.key)) }
-        let plist = try PropertyListSerialization.data(fromPropertyList: mine, format: .binary, options: 0)
         var files: [String: String] = [:]
         for name in backedUpFiles {
             guard var d = try? Data(contentsOf: supportDir.appendingPathComponent(name)) else { continue }
             // A family share's outbox is this phone's queue of changes still to send: the new phone starts its own.
+            // Sorted keys, so the same share always writes the same bytes.
             if name == "baby_share.json", var o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] {
                 o["outbox"] = []
-                if let clean = try? JSONSerialization.data(withJSONObject: o) { d = clean }
+                if let clean = try? JSONSerialization.data(withJSONObject: o, options: [.sortedKeys]) { d = clean }
             }
             if forLink, name == "walks.json", let clean = withoutRoutes(d) { d = clean }
             files[name] = d.base64EncodedString()
         }
-        // Extra fields are ignored by older versions of the app, so the format stays v1.
-        let body: [String: Any] = ["v": 1, "platform": "ios", "createdAt": Int64(Date().timeIntervalSince1970 * 1000), "defaults": plist.base64EncodedString(),
-                                   "files": files, "keychain": forLink ? [String: String]() : pairingItems()]
-        return try JSONSerialization.data(withJSONObject: body)
+        let keychain: [String: String] = forLink ? [:] : pairingItems()
+        return ["v": 1, "platform": "ios", "defaults": mine, "files": files, "keychain": keychain]
+    }
+
+    /// The snapshot's JSON: its settings as a binary property list, and the time it was made.
+    /// Extra fields are ignored by older versions of the app, so the format stays v1.
+    static func encode(_ body: [String: Any], createdAt: Date = Date()) throws -> Data {
+        var out = body
+        let defaults = body["defaults"] as? [String: Any] ?? [:]
+        out["defaults"] = try PropertyListSerialization.data(fromPropertyList: defaults, format: .binary, options: 0).base64EncodedString()
+        out["createdAt"] = Int64(createdAt.timeIntervalSince1970 * 1000)
+        return try JSONSerialization.data(withJSONObject: out)
     }
 
     /// Settings HolySteps Link never sends: Freedom's vault and its older keys.
@@ -159,13 +173,23 @@ enum Backup {
         var errorDescription: String? { if case .message(let m) = self { return m }; return nil }
     }
 
+    /// Its own session with time limits, so a backup or restore can never wait forever on a connection that went
+    /// quiet: 30 seconds without a byte, and 5 minutes for the whole transfer (a backup also has its own deadline).
+    private static let session: URLSession = {
+        let c = URLSessionConfiguration.default
+        c.timeoutIntervalForRequest = 30
+        c.timeoutIntervalForResource = 300
+        c.waitsForConnectivity = false
+        return URLSession(configuration: c)
+    }()
+
     private static func request(_ method: String, _ k: Keys, body: Data? = nil) async throws -> (Int, Data) {
         guard let url = URL(string: "\(api)/backup/\(k.lookup)") else { throw Failure.message("Bad address.") }
-        var r = URLRequest(url: url, timeoutInterval: 60); r.httpMethod = method
+        var r = URLRequest(url: url, timeoutInterval: 30); r.httpMethod = method
         r.setValue(k.secret, forHTTPHeaderField: "X-Backup-Auth")
         if let tok = await AccountStore.shared.serverToken() { r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization") }
         if let body { r.httpBody = body; r.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type") }
-        let (d, resp) = try await URLSession.shared.data(for: r)
+        let (d, resp) = try await session.data(for: r)
         return ((resp as? HTTPURLResponse)?.statusCode ?? 0, d)
     }
     private static func serverError(_ d: Data) -> String {
@@ -173,7 +197,7 @@ enum Backup {
     }
 
     /// The recovery code (Keychain, this device only). iOS keeps Keychain items when an app is deleted, so after a
-    /// reinstall an old code would still be here while everything else is gone: the next daily backup would then
+    /// reinstall an old code would still be here while everything else is gone: the next hourly backup would then
     /// save the fresh, empty app over the person's real backup. A code counts only once this install has used it
     /// (hereKey); one left by an earlier install is set aside and offered for restoring instead (previousInstallCode).
     static var code: String? {
@@ -190,8 +214,15 @@ enum Backup {
             let old = Keychain.get("backupCode"), rec = Recovery.state   // before the change
             Keychain.set(newValue, for: "backupCode")
             if let old, let new = newValue, old != new, rec.on, let e = rec.email { Recovery.rotateLater(email: e, old: old, new: new) }
-            if newValue != nil { UserDefaults.standard.set(true, forKey: hereKey); Keychain.set(nil, for: previousKey) }
-            else { UserDefaults.standard.removeObject(forKey: hereKey) }
+            let d = UserDefaults.standard
+            // Turning backup on (or a new code) ends an earlier "Turn off" here.
+            if newValue != nil { d.set(true, forKey: hereKey); d.removeObject(forKey: offKey); Keychain.set(nil, for: previousKey) }
+            else { d.removeObject(forKey: hereKey) }
+            if old != newValue {
+                // The last backup and what it sent were for the old code: the new one hasn't been backed up yet.
+                d.removeObject(forKey: "lastBackupAt"); d.removeObject(forKey: "lastBackupError"); d.removeObject(forKey: hashKey)
+                Task { @MainActor in BackupRunner.shared.reload() }
+            }
         }
     }
     static let hereKey = "backupCodeHere"
@@ -200,19 +231,41 @@ enum Backup {
     static var previousInstallCode: String? { code == nil ? Keychain.get(previousKey) : nil }
     static func forgetPreviousInstallCode() { Keychain.set(nil, for: previousKey) }
 
+    /// Backs up now: one backup at a time, ended within about 90 seconds by success or a clear error (BackupRunner,
+    /// AutoBackup.swift). [force] false skips the upload when nothing changed since the last one (the hourly backup).
+    /// On failure the reason is in UserDefaults "lastBackupError" (and BackupRunner.shared.error).
     @discardableResult
-    static func backUpNow() async -> Bool {
-        guard let code else { return false }
+    static func backUpNow(force: Bool = true) async -> Bool {
+        await BackupRunner.shared.run(force: force)
+    }
+
+    enum Outcome: Equatable {
+        /// Sent; the fingerprint of what was sent (fingerprint(lookup:contentHash:)).
+        case uploaded(String)
+        /// Nothing changed since the last backup with this code, so nothing was sent.
+        case unchanged(String)
+        case failed(String)
+        /// Stopped on purpose (iOS ended the app's background time): no error to show.
+        case cancelled
+    }
+
+    /// One backup with [code]: snapshot, seal and upload, unless it's the same as the last one ([stored]) and not forced.
+    /// Runs off the main thread (BackupRunner starts it detached), so key making and sealing never hold up the screen.
+    static func upload(code: String, stored: String?, force: Bool) async -> Outcome {
         let k = keys(code)
+        if Task.isCancelled { return .cancelled }
+        let body = snapshotBody()
+        let fp = fingerprint(lookup: k.lookup, contentHash: contentHash(body))
+        guard shouldUpload(stored: stored, current: fp, force: force) else { return .unchanged(fp) }
         do {
-            let plain = try (snapshot() as NSData).compressed(using: .zlib) as Data
-            guard let sealed = seal(k.key, plain, context: "holysteps-backup-ios-v1:\(k.lookup)") else { throw Failure.message("Couldn't seal the backup.") }
+            let plain = try (encode(body) as NSData).compressed(using: .zlib) as Data
+            guard let sealed = seal(k.key, plain, context: "holysteps-backup-ios-v1:\(k.lookup)") else { return .failed("Couldn't seal the backup.") }
             let (st, d) = try await request("PUT", k, body: sealed)
-            guard (200..<300).contains(st) else { throw Failure.message(serverError(d)) }
-            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "lastBackupAt"); UserDefaults.standard.removeObject(forKey: "lastBackupError")
-            return true
+            guard (200..<300).contains(st) else { return .failed(serverError(d)) }
+            return .uploaded(fp)
         } catch {
-            UserDefaults.standard.set(error.localizedDescription, forKey: "lastBackupError"); return false
+            if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled { return .cancelled }
+            return .failed(failureMessage(error))
         }
     }
 
@@ -227,23 +280,24 @@ enum Backup {
         return true
     }
 
-    /// Once a day at most, when the app leaves the screen.
-    static func maybeAuto() {
-        guard code != nil, Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: "lastBackupAt") > 86_400 else { return }
-        Task { await backUpNow() }
-    }
-
+    /// "Turn off": stops the hourly backup on this phone until the person turns it on again, and deletes the backup.
     static func turnOff() async {
+        // No automatic backup starts from here on, and one on its way ends first: none may land after the delete.
+        UserDefaults.standard.set(true, forKey: offKey)
+        await BackupRunner.shared.settle()
         // The copy of the code kept for email recovery would open nothing now: ask the server to erase it too.
         if let e = Recovery.state.email { _ = await Recovery.disable(e) }
         Recovery.forgetLocal()
         if let c = code { _ = try? await request("DELETE", keys(c)) }
-        code = nil; UserDefaults.standard.removeObject(forKey: "lastBackupAt")
+        code = nil
+        BackupSchedule.cancel()
     }
 
     /// Downloads and opens the backup for this code, then replaces this phone's HolySteps data with it.
     static func restore(_ input: String) async -> String? {
         guard let c = normalize(input) else { return "That recovery code isn't complete. It has 24 letters and numbers. Dashes and spaces are optional." }
+        // A backup on its way could otherwise land after this restore reads the server.
+        await BackupRunner.shared.settle()
         let k = keys(c)
         let oldCode = code, rec = Recovery.state   // email recovery as it was before this restore
         guard let (st, d) = try? await request("GET", k) else { return "Couldn't reach the backup server. Check your connection." }
@@ -279,6 +333,8 @@ enum Backup {
             for (a, v) in items where isPairingItem(a) { Keychain.set(v, for: a) }
         }
         code = c
+        // What the last backup sent no longer matches this phone's data.
+        UserDefaults.standard.removeObject(forKey: hashKey)
         // This phone's recovery email protected the old code: keep it protecting the code now in use.
         if let old = oldCode, old != c, rec.on, let e = rec.email, Recovery.state.email == nil || Recovery.state.email == e {
             Recovery.carryOver(email: e, old: old, new: c)
@@ -304,6 +360,8 @@ struct BackupView: View {
     @State private var emailRestore = false
     @State private var previousCode = Backup.previousInstallCode
     @State private var emailRestored = false
+    /// The backup on its way (by itself every hour, or "Back up now"), and the last one's time or problem.
+    @ObservedObject private var runner = BackupRunner.shared
 
     var body: some View {
         ZStack {
@@ -325,13 +383,12 @@ struct BackupView: View {
                                 D(Backup.grouped(c)).font(.system(.title3, design: .monospaced)).foregroundStyle(HS.text).textSelection(.enabled)
                                 T("Write it down and keep it somewhere safe. It's the only way to open your backup on a new iPhone. We can't recover it for you.")
                                     .font(.hs(12)).foregroundStyle(HS.textMuted)
-                                let last = UserDefaults.standard.double(forKey: "lastBackupAt")
-                                D(last > 0 ? tr("Last backup: \(Date(timeIntervalSince1970: last).formatted(date: .abbreviated, time: .shortened))") : tr("Not backed up yet"))
+                                D(BackupRunner.statusLine(running: runner.running, lastAt: runner.lastAt))
                                     .font(.hs(12)).foregroundStyle(HS.textSecondary)
-                                if let e = UserDefaults.standard.string(forKey: "lastBackupError") { D(e).font(.hs(12)).foregroundStyle(HS.readable(0xF43F5E)) }
+                                if let e = runner.error, !runner.running { D(tr(e)).font(.hs(12)).foregroundStyle(HS.readable(0xF43F5E)) }
                                 HStack {
-                                    GoldButton(title: busy ? "Backing up…" : "Back up now") { run { message = await Backup.backUpNow() ? tr("Backed up.") : (UserDefaults.standard.string(forKey: "lastBackupError") ?? "") } }
-                                        .disabled(busy)
+                                    GoldButton(title: runner.running ? "Backing up…" : "Back up now") { run { message = await Backup.backUpNow() ? tr("Backed up.") : "" } }
+                                        .disabled(busy || runner.running)
                                     Button(tr("Turn off"), role: .destructive) { confirmOff = true }.buttonStyle(.bordered).disabled(busy)
                                 }
                             }
@@ -355,14 +412,14 @@ struct BackupView: View {
                         }
                         GoldButton(title: "Turn on backup") {
                             let c = Backup.newCode(); Backup.code = c; code = c; previousCode = nil; recState = Recovery.state
-                            run { message = await Backup.backUpNow() ? tr("Backed up. Write your recovery code down now.") : (UserDefaults.standard.string(forKey: "lastBackupError") ?? "") }
+                            run { message = await Backup.backUpNow() ? tr("Backed up. Write your recovery code down now.") : "" }
                         }.disabled(busy)
                     }
                     Button(tr("Restore from a recovery code")) { restoring = true }.buttonStyle(.bordered).disabled(busy)
                     Button(tr("Forgot your code? Use email recovery")) { emailRestore = true }.buttonStyle(.bordered).disabled(busy)
                     if busy { ProgressView() }
                     if !message.isEmpty { D(message).font(.hs(13)).foregroundStyle(HS.textSecondary) }
-                    T("HolySteps backs up once a day when you leave the app, if backup is on.").font(.hs(11)).foregroundStyle(HS.textMuted)
+                    T("While backup is on, HolySteps backs up by itself about every hour, and skips it when nothing changed.").font(.hs(11)).foregroundStyle(HS.textMuted)
                 }.padding(20)
             }
         }

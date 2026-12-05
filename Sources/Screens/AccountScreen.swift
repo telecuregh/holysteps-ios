@@ -27,7 +27,11 @@ struct AccountScreen: View {
     @State private var siPassword = ""
     @State private var needsCode = false
     @State private var recoveryInput = ""
-    @State private var offerAdopt: String?
+    /// Signed in to an account with no backup yet: this phone's data becomes its backup by itself (adoptCard).
+    @State private var adoptCode: String?
+    @State private var adopt: AdoptState = .waiting
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var backups = BackupRunner.shared
 
     // Forgot
     @State private var fUsername = ""
@@ -50,12 +54,20 @@ struct AccountScreen: View {
     @State private var lostCodeForSignIn = false
     @State private var recoveryRefresh = 0
 
+    private enum AdoptState: Equatable {
+        /// Backup was turned off on this phone by choice: it starts only with a tap.
+        case waiting
+        case running, done
+        case failed(String)
+    }
+
     var body: some View {
         ZStack {
             HSBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     T("🔑 Account").font(.hs(24)).foregroundStyle(HS.text)
+                    if adoptCode != nil { adoptCard }
                     if Account.status.signedIn {
                         signedIn
                     } else {
@@ -81,10 +93,6 @@ struct AccountScreen: View {
                 return nil
             }, onClose: { lostCode = false })
         }
-        .alert(tr("No backup for this account yet"), isPresented: Binding(get: { offerAdopt != nil }, set: { if !$0 { offerAdopt = nil } })) {
-            Button(tr("Use this phone's data")) { let c = offerAdopt ?? ""; offerAdopt = nil; run { _ = await Account.adoptThisPhone(code: c); message = tr("This phone is now the account's backup."); isError = false } }
-            Button(tr("Not now"), role: .cancel) { offerAdopt = nil }
-        } message: { T("This account doesn't have an encrypted backup saved yet. You can make what's on this phone that backup, or set it up later from Encrypted backup in Profile.") }
         .alert(tr("Sign out?"), isPresented: $confirmSignOut) {
             Button(tr("Sign out"), role: .destructive) { Account.signOut(); message = ""; mode = .intro }
             Button(tr("Cancel"), role: .cancel) {}
@@ -254,8 +262,8 @@ struct AccountScreen: View {
             } else if let err { message = tr("Signed in, but your backup couldn't be restored: ") + tr(err); isError = true } else { message = tr("Signed in, and your backup is restored. Close and reopen HolySteps to see everything."); isError = false }
             mode = .intro; siPassword = ""; needsCode = false; recoveryInput = ""
         case .noBackupYet(let code):
-            message = tr("Signed in."); isError = false; mode = .intro; siPassword = ""; needsCode = false; recoveryInput = ""
-            offerAdopt = code
+            message = ""; isError = false; mode = .intro; siPassword = ""; needsCode = false; recoveryInput = ""
+            beginAdopt(code)
         case .needsRecoveryCode:
             needsCode = true; message = ""
         case .failed(let m):
@@ -292,7 +300,7 @@ struct AccountScreen: View {
                             else if let err { message = tr("Password reset. You're signed in.") + " " + tr(err); isError = false }
                             else { message = tr("Password reset. You're signed in, and your backup is restored. Close and reopen HolySteps to see everything."); isError = false }
                             mode = .intro; fPassword = ""; fConfirm = ""; fCode = ""
-                        case .noBackupYet(let code): message = tr("Password reset. You're signed in."); isError = false; mode = .intro; fPassword = ""; fConfirm = ""; fCode = ""; offerAdopt = code
+                        case .noBackupYet(let code): message = tr("Password reset. You're signed in."); isError = false; mode = .intro; fPassword = ""; fConfirm = ""; fCode = ""; beginAdopt(code)
                         case .needsRecoveryCode: message = tr("Something went wrong. Try again."); isError = true
                         case .failed(let m): message = tr(m); isError = true
                         }
@@ -314,6 +322,9 @@ struct AccountScreen: View {
                 T("Signed in").font(.hs(14, .bold)).foregroundStyle(HS.text)
                 D("@\(status.username ?? "")").font(.hs(16, .semibold)).foregroundStyle(HS.gold)
                 T("Your subscription and encrypted backup follow this account to any iPhone you sign in on.").font(.hs(12)).foregroundStyle(HS.textSecondary)
+                if Backup.code != nil {
+                    D(BackupRunner.statusLine(running: backups.running, lastAt: backups.lastAt)).font(.hs(12)).foregroundStyle(HS.textMuted)
+                }
                 if status.needsReseal {
                     Button(tr("Finish syncing your backup key")) { showReseal = true }.buttonStyle(.bordered)
                 }
@@ -347,6 +358,49 @@ struct AccountScreen: View {
             Button(tr("Change password")) { changingPassword = true; message = "" }.buttonStyle(.bordered)
         }
         Button(tr("Sign out"), role: .destructive) { confirmSignOut = true }.buttonStyle(.bordered)
+    }
+
+    // MARK: No backup yet
+
+    /// The account had no backup: keep this phone's data and back it up, by itself, without a tap (unless the person
+    /// turned backup off on this phone). Nothing waits on it: Continue is always there.
+    private func beginAdopt(_ code: String) {
+        adoptCode = code
+        adopt = .waiting
+        if !Backup.offByChoice { runAdopt() }
+    }
+
+    private func runAdopt() {
+        guard let code = adoptCode, adopt != .running else { return }
+        adopt = .running
+        Task {
+            if let e = await Account.adoptThisPhone(code: code) { adopt = .failed(e) } else { adopt = .done }
+        }
+    }
+
+    @ViewBuilder private var adoptCard: some View {
+        GlassCard(glow: HS.readable(0x56B892)) {
+            VStack(alignment: .leading, spacing: 8) {
+                T("Your account doesn't have a backup yet, so HolySteps will keep what's on this phone and back it up to your account.")
+                    .font(.hs(13)).foregroundStyle(HS.textSecondary)
+                switch adopt {
+                case .waiting:
+                    T("Backup is off on this phone, so it didn't start by itself.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                    GoldButton(title: "Back up this phone") { runAdopt() }
+                case .running:
+                    T("Backing up this phone…").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                    T("You can keep using HolySteps: it finishes by itself.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                case .done:
+                    T("Backed up ✓").font(.hs(15, .semibold)).foregroundStyle(HS.readable(0x56B892))
+                    T("This phone is backed up to your account. HolySteps backs it up by itself every hour.").font(.hs(12)).foregroundStyle(HS.textSecondary)
+                case .failed(let problem):
+                    D(tr(problem)).font(.hs(13)).foregroundStyle(HS.readable(0xF43F5E))
+                    GoldButton(title: "Try again") { runAdopt() }
+                    T("HolySteps also tries again by itself every hour.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                }
+                Button(tr("Continue")) { adoptCode = nil; dismiss() }.buttonStyle(.bordered)
+            }
+        }
     }
 
     // MARK: Helpers
