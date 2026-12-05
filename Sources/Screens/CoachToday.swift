@@ -169,7 +169,7 @@ struct CoachTodayView: View {
                                 .padding(.top, 6)
                             } else {
                                 Button { CoachToday.markWord(); amen = true } label: {
-                                    T(faith ? "Amen · +5 pts" : "Done · +5 pts").font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                                    T(faith ? "Amen" : "Done · +5 pts").font(.hs(14, .semibold)).foregroundStyle(HS.text)
                                         .padding(.horizontal, 16).padding(.vertical, 9)
                                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(HS.overlay(0.25), lineWidth: 1))
                                 }

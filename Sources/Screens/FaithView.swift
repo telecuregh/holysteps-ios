@@ -79,7 +79,7 @@ struct FaithView: View {
             T("Daily Devotion").font(.hs(26)).foregroundStyle(HS.text)
             ItalicAccent(text: "Grow closer to God, one day at a time", size: 17)
             Spacer().frame(height: 12)
-            FaithStatsPill(prayerDays: store.prayerStreak, bibleDay: max(0, bible.readingDay - 1), points: Points.total)
+            FaithStatsPill(prayerDays: store.prayerStreak, bibleDay: max(0, bible.readingDay - 1))
         }
         .padding(.top, 44).padding(.horizontal, 20).padding(.bottom, 14)
     }
@@ -149,7 +149,7 @@ struct FaithView: View {
                                     HStack {
                                         IconBadge(symbol: done[i] ? "checkmark.circle" : "heart", size: 32, tint: 0x9D7FEA)
                                         Spacer()
-                                        if done[i] { T("Done").font(.hs(11, .semibold)).foregroundStyle(HS.body) }
+                                        if done[i] { T("Done").font(.hs(11, .semibold)).foregroundStyle(HS.gold) }
                                     }
                                     Spacer().frame(height: 10)
                                     T(prayers[i].0).font(.hs(14, .semibold)).foregroundStyle(done[i] ? HS.peach : HS.text)
@@ -262,7 +262,7 @@ struct FaithView: View {
             ToolItem(symbol: "heart", color: HS.faith, title: "Pray about…", sub: "Sickness, a job, grief: words and verses to pray, for you or someone", destination: AnyView(PrayAboutView())),
             ToolItem(symbol: "checklist", color: HS.peach, title: "Prayer List", sub: "\(store.prayers.count - answered) praying · \(answered) answered",
                      destination: AnyView(PrayerListView())),
-            ToolItem(symbol: "figure.walk", color: HS.body, title: "Prayer Walk", sub: tr("Pray as you walk") + " · " + tr("\(PrayerWalkCount.done) done"), badge: "+40 pts",
+            ToolItem(symbol: "figure.walk", color: HS.body, title: "Prayer Walk", sub: PrayerWalkCount.done > 0 ? tr("Pray as you walk") + " · " + tr("\(PrayerWalkCount.done) done") : tr("Pray as you walk"),
                      destination: AnyView(PrayerWalkView())),
             ToolItem(symbol: "map", color: HS.faith, title: "Prayer Walk Map", sub: "A prayer for each place you pass",
                      destination: AnyView(PrayerWalkMapView()), locked: AccountStore.shared.canUse(.prayerWalkMap) ? nil : Feature.prayerWalkMap.lockLabel, lockedFeature: .prayerWalkMap),
@@ -305,7 +305,7 @@ struct FaithView: View {
                      locked: !dev.hasActivePlan && !AccountStore.shared.canUse(.devotionalPlans) ? Feature.devotionalPlans.lockLabel : nil, lockedFeature: .devotionalPlans),
             ToolItem(symbol: "figure.walk", color: HS.body, title: "Walk through the Bible", sub: BibleWalk.faithSubtitle, badge: "Free",
                      destination: AnyView(BibleWalkView())),
-            ToolItem(symbol: "brain.head.profile", color: HS.gold, title: "Verse Memory", sub: "\(VerseMemory.mastered.count) of \(VerseMemory.all.count) mastered", badge: "+30 pts",
+            ToolItem(symbol: "brain.head.profile", color: HS.gold, title: "Verse Memory", sub: VerseMemory.mastered.isEmpty ? "Learn one verse by heart" : "\(VerseMemory.mastered.count) of \(VerseMemory.all.count) mastered",
                      destination: AnyView(VerseMemoryView())),
             ToolItem(symbol: "highlighter", color: HS.body, title: "Highlights and notes", sub: "Every verse you marked, in one place",
                      destination: AnyView(HighlightsView())),
@@ -319,7 +319,7 @@ struct FaithView: View {
         ProgramsEntryCard().padding(.horizontal, 20)
         Spacer().frame(height: 16)
         ToolSection(title: "Reflect", items: [
-            ToolItem(symbol: "book.closed", color: HS.body, title: "Faith Journal", sub: "\(store.journal.count) entries", badge: "+10 pts",
+            ToolItem(symbol: "book.closed", color: HS.body, title: "Faith Journal", sub: store.journal.isEmpty ? "Write your first entry" : "\(store.journal.count) entries",
                      destination: AnyView(PrayerJournalView(section: 1))),
             ToolItem(symbol: "note.text", color: HS.peach, title: "Sermon notes", sub: "Private notes, kept on this phone",
                      destination: AnyView(SermonNotesView())),
@@ -338,7 +338,7 @@ struct FaithView: View {
         WeeklySermonCard(more: true)
         Spacer().frame(height: 16)
         ToolSection(title: "Audio", items: [
-            ToolItem(symbol: "headphones", color: HS.mind, title: "Audio Sanctuary", sub: "Guided prayer and soundscapes", badge: "+15 pts", destination: AnyView(AudioPrayerView())),
+            ToolItem(symbol: "headphones", color: HS.mind, title: "Audio Sanctuary", sub: "Guided prayer and soundscapes", destination: AnyView(AudioPrayerView())),
             ToolItem(symbol: "moon.stars", color: HS.mind, title: "Bible Sleep Stories", sub: "Stories and night prayers for sleep", destination: AnyView(SleepView())),
             ToolItem(symbol: "music.note", color: HS.peach, title: "Hymns", sub: "Classic hymns like Amazing Grace, instrumental", destination: AnyView(MusicView(tab: 1, only: true))),
             ToolItem(symbol: "music.note", color: HS.peach, title: "Gospel songs", sub: "Songs on Bible passages, and your own music", destination: AnyView(MusicView(tab: 0, only: true))),
@@ -370,34 +370,45 @@ struct FaithView: View {
     }
 }
 
-/// Prayer, Bible and Points in one thin pill, each with a small ring (Android's FaithStatsPill).
+/// Prayer and Bible in one thin pill, each with a small gold ring (Android's FaithStatsPill). Points stay with
+/// challenges, leagues and rewards, never on faith screens. With nothing yet, one welcoming next step instead of zeros.
 struct FaithStatsPill: View {
     let prayerDays: Int
     let bibleDay: Int
-    let points: Int
 
     var body: some View {
-        let items: [(String, String, Color, Double)] = [
-            ("\(prayerDays)", "Prayer", Color(hex: 0xC77D92), Double(min(prayerDays, 7)) / 7),
-            ("\(bibleDay)", "Bible", Color(hex: 0x7FA86A), Double(min(bibleDay, 365)) / 365),
-            ("\(points)", "Points", Color(hex: 0xD6AA6E), Double(points % 100) / 100),
-        ]
-        HStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.offset) { i, it in
-                if i > 0 { Rectangle().fill(HS.gold.opacity(0.35)).frame(width: 1, height: 14) }
-                HStack(spacing: 0) {
-                    ZStack {
-                        Circle().stroke(it.2.opacity(0.3), lineWidth: 2)
-                        Circle().trim(from: 0, to: it.3).stroke(it.2, style: StrokeStyle(lineWidth: 2, lineCap: .round)).rotationEffect(.degrees(-90))
-                        Circle().fill(it.2).frame(width: 4, height: 4)
-                    }
-                    .frame(width: 13, height: 13)
-                    Spacer().frame(width: 6)
-                    D(it.0).font(.hs(13, .semibold)).foregroundStyle(HS.text)
-                    Spacer().frame(width: 3)
-                    T(it.1).font(.hs(11)).foregroundStyle(HS.textMuted)
+        Group {
+            if prayerDays == 0 && bibleDay == 0 {
+                HStack(spacing: 8) {
+                    Image(systemName: "heart").font(.scaled(12, weight: .semibold)).foregroundStyle(HS.gold).accessibilityHidden(true)
+                    T("Begin today with one short prayer").font(.hs(13, .medium)).foregroundStyle(HS.text).lineLimit(1).minimumScaleFactor(0.8)
                 }
+                .padding(.horizontal, 16)
                 .frame(maxWidth: .infinity)
+            } else {
+                let items: [(String, String, Double)] = [
+                    ("\(prayerDays)", "Prayer", Double(min(prayerDays, 7)) / 7),
+                    ("\(bibleDay)", "Bible", Double(min(bibleDay, 365)) / 365),
+                ]
+                HStack(spacing: 0) {
+                    ForEach(Array(items.enumerated()), id: \.offset) { i, it in
+                        if i > 0 { Rectangle().fill(HS.gold.opacity(0.35)).frame(width: 1, height: 14) }
+                        HStack(spacing: 0) {
+                            ZStack {
+                                Circle().stroke(HS.ringTrack, lineWidth: 2)
+                                Circle().trim(from: 0, to: it.2).stroke(HS.goldRing, style: StrokeStyle(lineWidth: 2, lineCap: .round)).rotationEffect(.degrees(-90))
+                                Circle().fill(HS.gold).frame(width: 4, height: 4)
+                            }
+                            .frame(width: 13, height: 13)
+                            Spacer().frame(width: 6)
+                            D(it.0).font(.hs(13, .semibold)).foregroundStyle(HS.text)
+                            Spacer().frame(width: 3)
+                            T(it.1).font(.hs(11)).foregroundStyle(HS.textMuted)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
             }
         }
         .frame(height: 32)

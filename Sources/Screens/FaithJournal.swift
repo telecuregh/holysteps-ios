@@ -10,7 +10,8 @@ struct PrayerJournalView: View {
     @ObservedObject private var account = AccountStore.shared
     @State private var writing = false
     @State private var paywall = false
-    static let purple = Color(hex: 0x8B5CF6)
+    /// The journal's accent: gold, the app's one accent (the name is kept from its violet days).
+    static var purple: Color { HS.goldButton }
 
     /// Android's visibleJournal: the last 7 days are free; any plan opens the whole journal (nothing is deleted).
     private var visible: [JournalEntry] {
@@ -27,7 +28,11 @@ struct PrayerJournalView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 4) {
-                        T("📓 Faith Journal").font(.hs(13, .bold)).foregroundStyle(HS.faith)
+                        HStack(spacing: 6) {
+                            Image(systemName: "book.closed").font(.scaled(12, weight: .semibold)).accessibilityHidden(true)
+                            T("Faith Journal").font(.hs(13, .bold))
+                        }
+                        .foregroundStyle(HS.gold)
                         T("Your Reflections").font(.hs(24, .bold)).foregroundStyle(HS.text)
                         D("\(entries.count) " + tr(entries.count == 1 ? "entry" : "entries") + " · " + tr("scripture reflections"))
                             .font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -35,7 +40,8 @@ struct PrayerJournalView: View {
                     .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 16)
                     if entries.isEmpty && hidden == 0 {
                         VStack(spacing: 8) {
-                            T("📓").font(.scaled(56)).padding(.bottom, 8)
+                            Image(systemName: "book.closed").font(.scaled(44, weight: .light)).foregroundStyle(HS.gold).padding(.bottom, 8)
+                                .accessibilityHidden(true)
                             T("Your first entry awaits").font(.hs(18, .semibold)).foregroundStyle(HS.text)
                             T("Write about your day, what you're feeling, or what God is showing you. You will receive a personalized scripture reflection.")
                                 .font(.hs(14)).lineSpacing(6).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
@@ -67,8 +73,8 @@ struct PrayerJournalView: View {
                     Image(systemName: "plus")
                     T("New Entry").font(.hs(15, .semibold))
                 }
-                .foregroundStyle(.white).padding(.horizontal, 20).frame(height: 56)
-                .background(RoundedRectangle(cornerRadius: 16).fill(Self.purple))
+                .foregroundStyle(HS.onGold).padding(.horizontal, 20).frame(height: 56)
+                .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 16)))
             }
             .buttonStyle(.plain).padding(24)
         }
@@ -147,7 +153,7 @@ struct NewJournalEntryView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Button { prompt = JournalPrompts.all.filter { $0 != prompt }.randomElement() ?? prompt } label: {
                     HStack(spacing: 8) {
-                        T("💡").font(.scaled(14))
+                        Image(systemName: "lightbulb").font(.scaled(13)).foregroundStyle(HS.gold).accessibilityHidden(true)
                         T(prompt).font(.hs(13)).foregroundStyle(HS.faith).multilineTextAlignment(.leading)
                         Spacer(minLength: 4)
                         T("refresh").font(.hs(11)).foregroundStyle(HS.faith.opacity(0.5))
@@ -166,7 +172,7 @@ struct NewJournalEntryView: View {
                             .padding(.horizontal, 15).padding(.vertical, 18).allowsHitTesting(false)
                     }
                 }
-                .background(RoundedRectangle(cornerRadius: 16).fill(Color(hex: 0x0F0A20).opacity(HS.isLight ? 0.06 : 1)))
+                .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
                 .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(focused ? PrayerJournalView.purple.opacity(0.5) : HS.overlay(0.08), lineWidth: 1))
                 if FaithCoach.looksLikeCrisis(text) { CrisisHelpCard() }
                 T(AIConsent.healthContext ? "A personalized scripture reflection will be generated after you save."
@@ -174,11 +180,12 @@ struct NewJournalEntryView: View {
                     .font(.hs(12)).foregroundStyle(HS.textMuted)
                 Button { save() } label: {
                     HStack(spacing: 8) {
-                        if saving { ProgressView().tint(.white); T("Preparing your reflection...") }
-                        else { T("Save Entry · +10pts").font(.hs(15, .bold)) }
+                        if saving { ProgressView().tint(HS.onGold); T("Preparing your reflection...") }
+                        else { T("Save entry").font(.hs(15, .bold)) }
                     }
-                    .foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 52)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(PrayerJournalView.purple.opacity(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.4 : 1)))
+                    .foregroundStyle(HS.onGold).frame(maxWidth: .infinity, minHeight: 52)
+                    .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 14)))
+                    .opacity(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.45 : 1)
                 }
                 .buttonStyle(.plain)
                 .disabled(saving || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -243,7 +250,7 @@ struct JournalEntryDetail: View {
                             ShareLink(item: r) { T("Share ↗").font(.hs(13)).foregroundStyle(HS.peach) }
                         }
                         .padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 16).fill(LinearGradient(colors: [Color(hex: 0x2D1B69).opacity(HS.isLight ? 0.12 : 1), HS.cardFill], startPoint: .topLeading, endPoint: .bottomTrailing)))
+                        .background(RoundedRectangle(cornerRadius: 16).fill(LinearGradient(colors: [HS.goldButton.opacity(0.12), HS.cardFill], startPoint: .topLeading, endPoint: .bottomTrailing)))
                         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(PrayerJournalView.purple.opacity(0.3), lineWidth: 1))
                         .padding(.top, 24)
                     }

@@ -135,18 +135,18 @@ struct QuizCard: View {
         NavigationLink { BibleQuizView() } label: {
             GlassCard {
                 HStack(spacing: 12) {
-                    D("🧠").font(.hs(26))
+                    Image(systemName: "brain.head.profile").font(.scaled(22)).foregroundStyle(HS.gold).frame(width: 30).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         T("Daily Bible quiz").font(.hs(16, .semibold)).foregroundStyle(HS.text)
                         if let p = played {
-                            D(tr("Today: \(p) of \(BibleQuiz.perDay)") + (quiz.streak > 1 ? " · 🔥 " + tr("\(quiz.streak) days") : "") + " · " + tr("new one tomorrow"))
+                            D(tr("Today: \(p) of \(BibleQuiz.perDay)") + (quiz.streak > 1 ? " · " + tr("\(quiz.streak) days") : "") + " · " + tr("new one tomorrow"))
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
                         } else {
                             T("3 questions · 30 seconds").font(.hs(12)).foregroundStyle(HS.textMuted)
                         }
                     }
                     Spacer()
-                    T(played != nil ? "✓" : "Play →").font(.hs(13, .bold)).foregroundStyle(played != nil ? HS.body : HS.peach)
+                    T(played != nil ? "✓" : "Play →").font(.hs(13, .bold)).foregroundStyle(HS.gold)
                 }
             }
         }
@@ -163,7 +163,8 @@ struct BibleQuizView: View {
     @State private var started = Date()
     @State private var seconds = 0
 
-    private let right = Color(hex: 0x34D399)
+    /// A right answer is marked in gold (the one accent); a wrong one stays red.
+    private var right: Color { HS.goldButton }
     private let wrong = Color(hex: 0xF87171)
 
     var body: some View {
@@ -229,12 +230,13 @@ struct BibleQuizView: View {
                      : "I got \(score) out of 3 on today's HolySteps Bible quiz. Can you beat me?") + " " + tr("Same three questions for everyone today:") + " " + ShareLinks.text(.quiz)
         return GlassCard {
             VStack(spacing: 8) {
-                D(perfect ? "🏆" : (score > 0 ? "📖" : "🌱")).font(.hs(44))
+                Image(systemName: perfect ? "rosette" : (score > 0 ? "book" : "leaf")).font(.scaled(40, weight: .light)).foregroundStyle(HS.gold)
+                    .accessibilityHidden(true)
                 D(tr("\(score) of \(BibleQuiz.perDay)")).font(.hs(30, .heavy)).foregroundStyle(HS.text)
                 T(perfect ? "Perfect!" : (score > 0 ? "Well done." : "Every question is a chance to learn. Try again tomorrow."))
                     .font(.hs(14, .semibold)).foregroundStyle(HS.gold).multilineTextAlignment(.center)
                 if seconds > 0 && seconds <= 600 { D("\(seconds)s").font(.hs(12)).foregroundStyle(HS.textMuted) }
-                if quiz.streak > 1 { T("🔥 \(quiz.streak) days in a row").font(.hs(13)).foregroundStyle(HS.textMuted) }
+                if quiz.streak > 1 { T("\(quiz.streak) days in a row").font(.hs(13)).foregroundStyle(HS.textMuted) }
                 ShareLink(item: share) {
                     T(perfect ? "Share my perfect score" : "Challenge a friend").font(.hs(16, .semibold)).foregroundStyle(HS.onGold)
                         .frame(maxWidth: .infinity).padding(.vertical, 13).background(GoldSatin(shape: RoundedRectangle(cornerRadius: 14)))
@@ -256,16 +258,16 @@ struct QuizRow: View {
         NavigationLink { BibleQuizView() } label: {
             GlassCard {
                 HStack(spacing: 12) {
-                    T("🧠").font(.scaled(26))
+                    Image(systemName: "brain.head.profile").font(.scaled(22)).foregroundStyle(HS.gold).frame(width: 30).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         T("Daily Bible quiz").font(.hs(16, .bold)).foregroundStyle(HS.text)
                         D(played != nil
-                          ? tr("Today: \(played!) of \(BibleQuiz.perDay)") + (streak > 1 ? " · 🔥 " + tr("\(streak) days") : "") + " · " + tr("new one tomorrow")
-                          : tr("3 questions · 30 seconds · up to +{0} points").replacingOccurrences(of: "{0}", with: "\(BibleQuiz.perDay * 5 + 10)"))
+                          ? tr("Today: \(played!) of \(BibleQuiz.perDay)") + (streak > 1 ? " · " + tr("\(streak) days") : "") + " · " + tr("new one tomorrow")
+                          : tr("3 questions · 30 seconds"))
                             .font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.leading)
                     }
                     Spacer(minLength: 0)
-                    T(played != nil ? "✓" : "Play →").font(.hs(13, .bold)).foregroundStyle(played != nil ? HS.body : HS.peach)
+                    T(played != nil ? "✓" : "Play →").font(.hs(13, .bold)).foregroundStyle(HS.gold)
                 }
             }
         }

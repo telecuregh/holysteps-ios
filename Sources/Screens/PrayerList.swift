@@ -8,7 +8,8 @@ struct PrayerListView: View {
     @State private var tab = 0          // 0 = praying, 1 = answered timeline
     @State private var showAdd = false
     @State private var answering: PrayerItem?
-    private static let purple = Color(hex: 0x8B5CF6)
+    /// The list's accent: gold, the app's one accent (the name is kept from its violet days).
+    private static var purple: Color { HS.goldButton }
 
     private var active: [PrayerItem] { store.prayers.filter { !$0.answered } }
     private var answered: [PrayerItem] { store.prayers.filter(\.answered).sorted { ($0.answeredAt ?? $0.created) > ($1.answeredAt ?? $1.created) } }
@@ -27,7 +28,8 @@ struct PrayerListView: View {
                     }
                     if list.isEmpty {
                         VStack(spacing: 10) {
-                            T(tab == 0 ? "🕊️" : "🙌").font(.scaled(48))
+                            Image(systemName: tab == 0 ? "heart" : "checkmark.seal").font(.scaled(40, weight: .light)).foregroundStyle(HS.gold)
+                                .accessibilityHidden(true)
                             T(tab == 0 ? "Add the people and needs on your heart. Tap \"I prayed\" each time you lift them up."
                               : "When God answers, mark it here and tell your coach what happened. Over time this becomes a visual timeline of His faithfulness.")
                                 .font(.hs(14)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
@@ -39,8 +41,8 @@ struct PrayerListView: View {
                 }
             }
             Button { showAdd = true } label: {
-                T("＋").font(.scaled(26)).foregroundStyle(.white).frame(width: 56, height: 56)
-                    .background(RoundedRectangle(cornerRadius: 16).fill(Self.purple))
+                Image(systemName: "plus").font(.scaled(22, weight: .semibold)).foregroundStyle(HS.onGold).frame(width: 56, height: 56)
+                    .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 16)))
             }
             .accessibilityLabel(tr("New prayer request"))
             .padding(24)
@@ -53,22 +55,29 @@ struct PrayerListView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            T("📝 Prayer List").font(.hs(13, .bold)).foregroundStyle(HS.faith)
+            HStack(spacing: 6) {
+                Image(systemName: "checklist").font(.scaled(12, weight: .semibold)).accessibilityHidden(true)
+                T("Prayer List").font(.hs(13, .bold))
+            }
+            .foregroundStyle(HS.gold)
             Spacer().frame(height: 6)
             T("Watch God answer").font(.hs(24, .heavy)).foregroundStyle(HS.text)
-            Spacer().frame(height: 14)
-            HStack(spacing: 10) {
-                counter("\(active.count)", "Praying for", 0xA78BFA)
-                counter("\(answered.count)", "Answered 🙌", 0xFCD34D)
-                counter("\(store.prayers.reduce(0) { $0 + $1.timesPrayed })", "Times prayed", 0x86EFAC)
+            // No wall of zeros on a new list: the counters show once there is a prayer on it.
+            if !store.prayers.isEmpty {
+                Spacer().frame(height: 14)
+                HStack(spacing: 10) {
+                    counter("\(active.count)", "Praying for")
+                    counter("\(answered.count)", "Answered 🙌")
+                    counter("\(store.prayers.reduce(0) { $0 + $1.timesPrayed })", "Times prayed")
+                }
             }
         }
         .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 20)
     }
 
-    private func counter(_ value: String, _ label: String, _ hex: UInt32) -> some View {
+    private func counter(_ value: String, _ label: String) -> some View {
         VStack(spacing: 0) {
-            D(value).font(.hs(20, .bold)).foregroundStyle(HS.readable(hex))
+            D(value).font(.hs(20, .bold)).foregroundStyle(HS.text)
             T(label).font(.hs(10)).foregroundStyle(HS.textMuted)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 10)
@@ -80,7 +89,7 @@ struct PrayerListView: View {
             ForEach(0..<2, id: \.self) { i in
                 Button { tab = i } label: {
                     D(i == 0 ? tr("Praying (\(active.count))") : tr("📜 Timeline (\(answered.count))"))
-                        .font(.hs(13, .semibold)).foregroundStyle(tab == i ? .white : HS.text)
+                        .font(.hs(13, .semibold)).foregroundStyle(tab == i ? HS.onGold : HS.text)
                         .frame(maxWidth: .infinity).padding(.vertical, 10)
                         .background(RoundedRectangle(cornerRadius: 10).fill(tab == i ? Self.purple : HS.cardFill))
                 }.buttonStyle(.plain)

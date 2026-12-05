@@ -289,8 +289,7 @@ struct FreedomHomeView: View {
             .alert(D("🎉 " + tr(Freedom.milestoneLabel(celebrate.max() ?? 1)) + " " + tr("free")), isPresented: Binding(get: { !celebrate.isEmpty }, set: { if !$0 { award(active.id) } })) {
                 Button(tr("Thank you, Lord")) { award(active.id) }
             } message: {
-                let pts = celebrate.reduce(0) { $0 + Freedom.milestonePoints($1) }
-                D(tr("Look what God is doing in you. Keep going, one day at a time.") + "\n\n“" + tr(Freedom.vFreeIndeed.text) + "” — " + tr(Freedom.vFreeIndeed.reference) + (pts > 0 ? "\n\n+\(pts) " + tr("pts") : ""))
+                D(tr("Look what God is doing in you. Keep going, one day at a time.") + "\n\n“" + tr(Freedom.vFreeIndeed.text) + "” — " + tr(Freedom.vFreeIndeed.reference))
             }
             .sheet(isPresented: $editWhy) {
                 HSSheet(title: "Why I'm doing this") {
@@ -1291,10 +1290,10 @@ struct FreedomPlanView: View {
                 FreedomCard(title: "🙏 Prayer") { D(tr(entry.prayer)).font(.custom("Fraunces-Medium", size: 14)).foregroundStyle(HS.textSecondary).lineSpacing(4) }
                 FreedomCard(title: "Today's step") { D(tr(entry.step)).font(.hs(14)).foregroundStyle(HS.text) }
                 if readToday {
-                    D("✓ " + tr("Done for today") + " · +\(Freedom.planPoints) " + tr("pts earned")).font(.hs(14, .semibold)).foregroundStyle(FreedomColor.free)
+                    D("✓ " + tr("Done for today")).font(.hs(14, .semibold)).foregroundStyle(HS.gold)
                         .frame(maxWidth: .infinity).padding(.vertical, 16)
-                        .background(RoundedRectangle(cornerRadius: 16).fill(FreedomColor.free.opacity(0.12)))
-                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(FreedomColor.free.opacity(0.4)))
+                        .background(RoundedRectangle(cornerRadius: 16).fill(HS.goldButton.opacity(0.12)))
+                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(HS.gold.opacity(0.4)))
                 } else {
                     Button {
                         // One read a day, decided on the saved state, so a double tap can't earn twice.
@@ -1306,10 +1305,10 @@ struct FreedomPlanView: View {
                         }
                         if earned { Points.award(Freedom.planPoints) }
                     } label: {
-                        D(a.planDay == 0 ? tr("Start the plan · Mark day 1 read") + " (+\(Freedom.planPoints) " + tr("pts") + ")"
-                          : tr("Mark day {0} read").replacingOccurrences(of: "{0}", with: "\(index + 1)") + " (+\(Freedom.planPoints) " + tr("pts") + ")")
-                            .font(.hs(15, .bold)).foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 16)
-                            .background(Capsule().fill(FreedomColor.free))
+                        D(a.planDay == 0 ? tr("Start the plan · Mark day 1 read")
+                          : tr("Mark day {0} read").replacingOccurrences(of: "{0}", with: "\(index + 1)"))
+                            .font(.hs(15, .bold)).foregroundStyle(HS.onGold).frame(maxWidth: .infinity).padding(.vertical, 16)
+                            .background(GoldSatin(shape: Capsule()))
                     }
                     .buttonStyle(.plain)
                 }

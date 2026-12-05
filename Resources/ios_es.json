@@ -1380,5 +1380,12 @@
   "Allow heart rate variability": "Permitir la variabilidad de la frecuencia cardíaca",
   "Begin today with one short prayer": "Empieza hoy con una oración corta",
   "Your first walk starts here": "Tu primera caminata empieza aquí",
-  "{0} of 4 done today": "{0} de 4 hechos hoy"
+  "{0} of 4 done today": "{0} de 4 hechos hoy",
+  "Learn one verse by heart": "Aprende un versículo de memoria",
+  "Write your first entry": "Escribe tu primera entrada",
+  "{0} days in a row": "{0} días seguidos",
+  "Save entry": "Guardar entrada",
+  "Done for today": "Listo por hoy",
+  "Start the plan · Mark day 1 read": "Empezar el plan · Marcar el día 1 como leído",
+  "Mark day {0} read": "Marcar el día {0} como leído"
 }
