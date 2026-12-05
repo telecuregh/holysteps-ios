@@ -121,17 +121,19 @@ struct StepsWeekChart: View {
         .chartYAxis(.hidden)
         .chartXAxis {
             AxisMarks(values: days.map { Double($0.index) }) { value in
-                AxisValueLabel {
-                    if let x = value.as(Double.self) {
-                        let i = min(days.count - 1, max(0, Int(x.rounded())))
-                        D(InsightStyle.initial(days[i].date)).font(.hs(10)).foregroundStyle(i == days.count - 1 ? HS.text : HS.textMuted)
-                    }
-                }
+                AxisValueLabel { label(value.as(Double.self)) }
             }
         }
         .frame(height: 140)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tr("Steps for the last 7 days"))
+    }
+
+    /// The weekday initial under a day; today's in the text color.
+    private func label(_ x: Double?) -> Text {
+        guard let x, !days.isEmpty else { return Text(verbatim: "") }
+        let i = min(days.count - 1, max(0, Int(x.rounded())))
+        return D(InsightStyle.initial(days[i].date)).font(.hs(10)).foregroundColor(i == days.count - 1 ? HS.text : HS.textMuted)
     }
 }
 
@@ -227,17 +229,19 @@ struct SleepWeekChart: View {
         .chartYAxis(.hidden)
         .chartXAxis {
             AxisMarks(values: nights.map { Double($0.index) }) { value in
-                AxisValueLabel {
-                    if let x = value.as(Double.self) {
-                        let i = min(nights.count - 1, max(0, Int(x.rounded())))
-                        D(InsightStyle.initial(nights[i].date)).font(.hs(10)).foregroundStyle(i == lastIndex ? HS.text : HS.textMuted)
-                    }
-                }
+                AxisValueLabel { label(value.as(Double.self)) }
             }
         }
         .frame(height: 120)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tr("Sleep for the last nights"))
+    }
+
+    /// The weekday initial under a night (the morning it ended); last night's in the text color.
+    private func label(_ x: Double?) -> Text {
+        guard let x, !nights.isEmpty else { return Text(verbatim: "") }
+        let i = min(nights.count - 1, max(0, Int(x.rounded())))
+        return D(InsightStyle.initial(nights[i].date)).font(.hs(10)).foregroundColor(i == nights.count - 1 ? HS.text : HS.textMuted)
     }
 }
 
