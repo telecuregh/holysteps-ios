@@ -154,8 +154,15 @@ enum Account {
     private static let uidKey = "usernameAccountUid"
     private static let codeFpKey = "usernameAccountCodeFp"
     private static let pendingKey = "usernameAccountPending"   // Keychain: a sealed-key upload that hasn't reached the server yet
+    /// Signed in to an account made before (not one made just now on this phone). A usernameAccount… key, so a restore
+    /// keeps it and no backup carries it (Backup.isDeviceKey).
+    private static let existingKey = "usernameAccountExisting"
 
     static var username: String? { UserDefaults.standard.string(forKey: userKey) }
+
+    /// Signed in on this phone to an account that existed before, so setup's questions aren't asked again
+    /// (ExistingAccountSetup). Android's Account.signedInToExisting.
+    static var signedInToExisting: Bool { UserDefaults.standard.bool(forKey: existingKey) }
 
     static var status: Status {
         let user = username
@@ -213,6 +220,7 @@ enum Account {
         }
         AccountStore.shared.adoptIdentity(uid: localId, idToken: newIdToken, refreshToken: refresh, expiresIn: obj?["expiresIn"] as? String)
         AppTelemetry.signedIn(method: "password", signup: true)
+        UserDefaults.standard.set(false, forKey: existingKey)   // a new account: setup still asks its questions
         remember(username: username, uid: localId, code: code, wrapKey: d.wrapKey)
         await uploadPendingKey()
         await AccountStore.shared.refreshAccount()
@@ -229,6 +237,7 @@ enum Account {
         case .failed(let m): return .failed(m)
         case .success(let uid):
             AppTelemetry.signedIn(method: "password")
+            UserDefaults.standard.set(true, forKey: existingKey)
             return await afterSignedIn(username: username, uid: uid, d: d)
         }
     }
@@ -309,6 +318,7 @@ enum Account {
         case .failed(let m): return .failed(m)
         case .success(let uid):
             AppTelemetry.signedIn(method: "password")
+            UserDefaults.standard.set(true, forKey: existingKey)
             // The key saved on the server was sealed with the OLD password, so it can't be opened now: we already
             // hold the code (it just proved the account is ours), so re-seal it with the new password and restore
             // with it, the same as Android. (afterSignedIn here would always end in "needs recovery code".)
@@ -368,6 +378,7 @@ enum Account {
         UserDefaults.standard.removeObject(forKey: userKey)
         UserDefaults.standard.removeObject(forKey: uidKey)
         UserDefaults.standard.removeObject(forKey: codeFpKey)
+        UserDefaults.standard.removeObject(forKey: existingKey)
         Keychain.set(nil, for: pendingKey)
     }
 
