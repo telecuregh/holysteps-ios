@@ -8,9 +8,9 @@ final class StorePricesTests: XCTestCase {
     @MainActor func testBuiltInPricesAreTheUsualPrices() {
         let expected: [String: Double] = [
             "faith_monthly": 6.99, "faith_yearly": 49.99,
-            "fitness_monthly": 7.99, "fitness_yearly": 59.99,
-            "cycle_monthly": 6.99, "cycle_yearly": 29.99,
-            "wellness_monthly": 6.99, "wellness_yearly": 49.99,
+            "fitness_monthly": 8.99, "fitness_yearly": 59.99,
+            "cycle_monthly": 10.99, "cycle_yearly": 44.99,
+            "wellness_monthly": 10.99, "wellness_yearly": 49.99,
             "complete_monthly": 14.99, "complete_yearly": 99.99,
             "couple_yearly": 149.99, "family_yearly": 179.99,
         ]
@@ -40,5 +40,11 @@ final class StorePricesTests: XCTestCase {
         // All four on their own ($189.96 a year).
         XCTAssertEqual(StorePrices.completeNote(completeText: "$99.99", complete: 99.99, apart: 189.96, count: 4),
                        "Or all four as Complete for $99.99/yr, $89.97 less than these 4 on their own.")
+    }
+
+    /// Four single-purpose apps a year (Dec 2026 US prices), the same total as Android and the website.
+    func testSeparateAppsComparison() {
+        XCTAssertEqual(StorePrices.separateApps.count, 4)
+        XCTAssertEqual(StorePrices.separateAppsTotal, 279.96, accuracy: 0.001)
     }
 }

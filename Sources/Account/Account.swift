@@ -1,4 +1,5 @@
 import Foundation
+import StoreKit
 import Security
 import CryptoKit
 import UIKit
@@ -617,7 +618,7 @@ final class StorePrices: ObservableObject {
         }
         let all = ["faith", "fitness", "cycle", "wellness"]
         // Shown only until the server's and the App Store's prices load; the same set prices as the server.
-        let single: [String: (Double, Double)] = ["faith": (6.99, 49.99), "fitness": (7.99, 59.99), "cycle": (6.99, 29.99), "wellness": (6.99, 49.99)]
+        let single: [String: (Double, Double)] = ["faith": (6.99, 49.99), "fitness": (8.99, 59.99), "cycle": (10.99, 44.99), "wellness": (10.99, 49.99)]
         return all.flatMap { p in [s("\(p)_monthly", "plan", Plan(rawValue: p)!.name, [p], "month", single[p]!.0),
                                    s("\(p)_yearly", "plan", Plan(rawValue: p)!.name, [p], "year", single[p]!.1)] } + [
             s("complete_monthly", "complete", "Complete", all, "month", 14.99), s("complete_yearly", "complete", "Complete", all, "year", 99.99),
@@ -625,6 +626,13 @@ final class StorePrices: ObservableObject {
             s("couple_yearly", "family", "Couple", ["faith", "cycle", "wellness"], "year", 149.99, 2), s("family_yearly", "family", "Family", all, "year", 179.99, 6),
         ]
     }()
+
+    /// What four single-purpose apps cost in a year, next to Complete: the main rivals' published US yearly prices as of
+    /// Dec 5, 2026 (Hallow $69.99, Flo $59.99, Strava $79.99, Calm $69.99 = $279.96). The website names them; the app
+    /// keeps it general. Same list as Android's WebStore.SEPARATE_APPS and the table on holysteps.html.
+    nonisolated static let separateApps: [(String, Double)] = [("A prayer app", 69.99), ("A period tracker", 59.99),
+                                                              ("A fitness app", 79.99), ("A calm and sleep app", 69.99)]
+    nonisolated static var separateAppsTotal: Double { separateApps.reduce(0) { $0 + $1.1 } }
 
     /// Setup's line under the plans that fit: Complete (all four) against just those plans, each bought on its own.
     nonisolated static func completeNote(completeText: String, complete: Double, apart: Double, count: Int) -> String {
@@ -635,6 +643,13 @@ final class StorePrices: ObservableObject {
     }
 
     func item(_ id: String) -> StoreItem? { items.first { $0.id == id } }
+
+    /// The price to show for an item: the App Store's own price (in the person's currency) wins once it loads; until
+    /// then the website's list, then the built-in fallback above.
+    func shown(_ id: String) -> (text: String, value: Double)? {
+        if let p = StoreKitManager.shared.product(for: id) { return (p.displayPrice, NSDecimalNumber(decimal: p.price).doubleValue) }
+        return item(id).map { ($0.priceText, $0.price) }
+    }
 
     func refresh() async {
         guard let url = URL(string: "https://holysteps.org/api/holysteps/plans"),

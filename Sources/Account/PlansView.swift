@@ -42,6 +42,7 @@ struct PlansView: View {
                             completeCard
                             planCard(primaryPlan)
                         }
+                        compareCard
                         if showAll {
                             T("Or just the plan you use").font(.hs(15, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
                             ForEach(otherPlans) { planCard($0) }
@@ -96,6 +97,41 @@ struct PlansView: View {
         guard monthly > 0, yearly > 0 else { return nil }
         let pct = Int(((1 - yearly / (monthly * 12)) * 100).rounded(.down))
         return pct >= 5 ? pct : nil
+    }
+
+    /// Android's CompareCard: four single-purpose apps a year against Complete (US prices, December 2026).
+    private var compareCard: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 4) {
+                T("Four apps, or one that works together").font(.hs(16, .semibold)).foregroundStyle(HS.text).padding(.bottom, 4)
+                ForEach(StorePrices.separateApps, id: \.0) { app in
+                    HStack {
+                        T(app.0).font(.hs(14)).foregroundStyle(HS.textMuted)
+                        Spacer()
+                        D(String(format: "$%.2f", app.1) + tr("/yr")).font(.hs(14)).foregroundStyle(HS.textMuted)
+                    }
+                }
+                HStack {
+                    T("Together").font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                    Spacer()
+                    D(String(format: "$%.2f", StorePrices.separateAppsTotal) + tr("/yr")).font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                }
+                .padding(.top, 2)
+                if let c = prices.shown("complete_yearly") {
+                    HStack {
+                        T("HolySteps Complete").font(.hs(15, .semibold)).foregroundStyle(HS.gold)
+                        Spacer()
+                        D(c.text + tr("/yr")).font(.hs(15, .semibold)).foregroundStyle(HS.gold)
+                    }
+                    .padding(.top, 4)
+                }
+                T(ContentMode.isFaith
+                  ? "And separate apps don't talk to each other. Here one walk counts for your prayer life, your body and your goals, and your devotional, walk and rest follow your day."
+                  : "And separate apps don't talk to each other. Here one walk counts for your calm, your body and your goals, and your sessions, walk and rest follow your day.")
+                    .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+                T("Published US yearly prices of the best-known apps, December 2026.").font(.hs(12)).foregroundStyle(HS.textMuted)
+            }
+        }
     }
 
     private var completeCard: some View {

@@ -398,12 +398,12 @@ struct OnboardingView: View {
                                 T(p.tagline).font(.hs(12)).foregroundStyle(HS.textMuted)
                             }
                             Spacer()
-                            if let y = StorePrices.shared.item("\(p.rawValue)_yearly") { D(y.priceText + tr("/yr")).font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
+                            if let y = StorePrices.shared.shown("\(p.rawValue)_yearly") { D(y.text + tr("/yr")).font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
                         }
                     }
-                    if fits.count >= 2, let c = StorePrices.shared.item("complete_yearly") {
-                        let apart = fits.compactMap { StorePrices.shared.item("\($0.rawValue)_yearly")?.price }.reduce(0, +)
-                        D(StorePrices.completeNote(completeText: c.priceText, complete: c.price, apart: apart, count: fits.count))
+                    if fits.count >= 2, let c = StorePrices.shared.shown("complete_yearly") {
+                        let apart = fits.compactMap { StorePrices.shared.shown("\($0.rawValue)_yearly")?.value }.reduce(0, +)
+                        D(StorePrices.completeNote(completeText: c.text, complete: c.value, apart: apart, count: fits.count))
                             .font(.hs(12, .semibold)).foregroundStyle(HS.gold)
                     }
                     // No free-week offer here (it starts by itself when it can): just where the plans are.
