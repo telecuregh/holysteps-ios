@@ -168,7 +168,18 @@ struct OnboardingView: View {
                     .transition(.asymmetric(insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity), removal: .opacity))
             }
         }
-        .sheet(isPresented: $signingIn, onDismiss: { emailKnown = Recovery.hasEmail }) { OnboardingSheet { AccountScreen(startWithSignIn: true) } }
+        .sheet(isPresented: $signingIn, onDismiss: { emailKnown = Recovery.hasEmail; finishIfExistingAccount() }) { OnboardingSheet { AccountScreen(startWithSignIn: true) } }
+        // Signed in to an account they already had (also when the app was closed before the sign-in sheet was).
+        .onAppear { finishIfExistingAccount() }
+    }
+
+    /// An account that existed before: no new-person questions. Its restored backup already finished setup; without
+    /// one, setup finishes with its defaults and the account's name, and Home opens (ExistingAccountSetup).
+    private func finishIfExistingAccount() {
+        guard ExistingAccountSetup.skipsQuestions(legalAccepted: Legal.accepted, onboarded: Profile.onboarded,
+                                                  signedIn: Account.status.signedIn, existingAccount: Account.signedInToExisting) else { return }
+        ExistingAccountSetup.finish(store: store, typedName: name, gender: gender, personas: personas)
+        onDone()
     }
 
     private func move(_ d: Int) {
@@ -184,10 +195,8 @@ struct OnboardingView: View {
         case .persona:
             Scaffold(title: "What brings you\nhere?", subtitle: "Choose all that apply. We'll open the app at your first choice; everything else is one tap away.",
                      enabled: !personas.isEmpty, next: next) {
-                personaCard(.cycle, "🌸", "Cycle & women's health", "Periods, fertility, pregnancy, and how you feel through every phase.")
-                personaCard(.mensHealth, "💚", "Men's health", "Screenings, fitness, and mental health built for men.")
-                personaCard(.faith, "🕊️", "Faith & prayer", "Daily devotionals, scripture, sermons, and prayer.")
-                personaCard(.fitness, "👣", "Fitness & steps", "Walking goals, workouts, and faith on the move.")
+                // Only the real choices: "not answered" (.unset) is never a card (on Android it showed as an empty last one).
+                ForEach(EngagementStore.Persona.choices, id: \.self) { p in personaCard(p, p.card.emoji, p.card.title, p.card.description) }
             }
         case .gender:
             Scaffold(title: "Who are you?", subtitle: "We'll personalize your devotionals, wellness tracking, and prayer content just for you.",
@@ -422,6 +431,9 @@ struct OnboardingView: View {
         ud.set(true, forKey: "onboarded")
         let r = reminder
         Task { await Profile.scheduleDaily(r) }
+        // Signed in during setup: these answers go into the account's backup now (as on Android), so signing in on
+        // another phone brings them straight back and skips setup there. Nothing happens without backup on.
+        if Account.status.signedIn { Task { await Backup.backUpNow() } }
         onDone()
     }
 
