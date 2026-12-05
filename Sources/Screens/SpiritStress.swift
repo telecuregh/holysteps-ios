@@ -7,15 +7,16 @@ import HealthKit
 /// Wellness only, not a medical device.
 struct SpiritMood: Identifiable, Hashable {
     let id: Int
-    let face: String
+    /// The SF Symbol drawn for this feeling, from heavy rain to sunrise (no emoji in the card).
+    let symbol: String
     let title: String
     let valence: Double
     static let all = [
-        SpiritMood(id: 0, face: "🌧️", title: "Heavy", valence: -0.8),
-        SpiritMood(id: 1, face: "☁️", title: "Unsettled", valence: -0.35),
-        SpiritMood(id: 2, face: "🌤️", title: "Okay", valence: 0.05),
-        SpiritMood(id: 3, face: "☀️", title: "At peace", valence: 0.55),
-        SpiritMood(id: 4, face: "🌈", title: "Full of joy", valence: 0.9),
+        SpiritMood(id: 0, symbol: "cloud.rain", title: "Heavy", valence: -0.8),
+        SpiritMood(id: 1, symbol: "cloud", title: "Unsettled", valence: -0.35),
+        SpiritMood(id: 2, symbol: "cloud.sun", title: "Okay", valence: 0.05),
+        SpiritMood(id: 3, symbol: "sun.max", title: "At peace", valence: 0.55),
+        SpiritMood(id: 4, symbol: "sunrise", title: "Full of joy", valence: 0.9),
     ]
 }
 
@@ -128,7 +129,7 @@ struct SpiritStressCard: View {
                         T("See how your heart rate variability compares on days you pray or read the Bible and days you don't.").font(.hs(13)).foregroundStyle(HS.textSecondary)
                     } else if let saved {
                         HStack(spacing: 6) {
-                            Image(systemName: "heart.fill").font(.scaled(12)).foregroundStyle(Color.red).accessibilityHidden(true)
+                            Image(systemName: "heart.fill").font(.scaled(12)).foregroundStyle(HS.gold).accessibilityHidden(true)
                             D(tr("Saved to Apple Health: {0}").replacingOccurrences(of: "{0}", with: tr(saved.title))).font(.hs(13)).foregroundStyle(HS.gold)
                         }
                     } else {
@@ -137,7 +138,10 @@ struct SpiritStressCard: View {
                             ForEach(SpiritMood.all) { m in
                                 Button { Task { if await model.log(m) { saved = m } } } label: {
                                     VStack(spacing: 4) {
-                                        Text(m.face).font(.scaled(26))
+                                        Image(systemName: m.symbol).font(.scaled(22)).foregroundStyle(HS.gold)
+                                            .frame(width: 44, height: 44)
+                                            .background(Circle().fill(HS.overlay(0.06)))
+                                            .overlay(Circle().strokeBorder(HS.gold.opacity(0.25), lineWidth: 1))
                                         T(m.title).font(.hs(10)).foregroundStyle(HS.textMuted).lineLimit(1).minimumScaleFactor(0.7)
                                     }.frame(maxWidth: .infinity)
                                 }.buttonStyle(.plain)
@@ -149,7 +153,7 @@ struct SpiritStressCard: View {
                             T("Why: your ring or watch's heart rate variability (a common stress signal) lets HolySteps compare prayer days with other days.")
                                 .font(.hs(11)).foregroundStyle(HS.textMuted)
                             Button { Task { await model.askHRV() } } label: {
-                                T("⌚ Allow heart rate variability").font(.hs(12, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
+                                T("Allow heart rate variability").font(.hs(12, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
                             }.buttonStyle(.plain)
                         }
                     }

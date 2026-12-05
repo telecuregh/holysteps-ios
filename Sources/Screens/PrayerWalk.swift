@@ -36,7 +36,6 @@ struct PrayerWalkView: View {
     @State private var askLeave = false
     private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     private let prompts = PrayerWalkCount.prompts
-    private let green = Color(hex: 0x22C55E)
 
     private var sensor: Bool { steps.available }
     private var elapsed: TimeInterval { banked + (running ? max(0, now.timeIntervalSince(spanStart)) : 0) }
@@ -47,9 +46,14 @@ struct PrayerWalkView: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(hex: 0x1E1048), Color(hex: 0x052E16), HS.bgBottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            // The app's own page (navy on Dark, ivory on Canvas Light), with gold as the one accent.
+            HSBackground()
             VStack(spacing: 0) {
-                T("🚶 Prayer Walk").font(.hs(14, .bold)).foregroundStyle(HS.body).padding(.top, 16)
+                HStack(spacing: 6) {
+                    Image(systemName: "figure.walk").font(.scaled(13, weight: .semibold)).accessibilityHidden(true)
+                    T("Prayer Walk").font(.hs(14, .bold))
+                }
+                .foregroundStyle(HS.gold).padding(.top, 16)
                 Spacer().frame(height: 24)
                 if finished { done } else { walking }
             }
@@ -83,35 +87,48 @@ struct PrayerWalkView: View {
     @ViewBuilder private var walking: some View {
         D(String(format: "%02d:%02d", minutes, seconds % 60)).font(.scaled(64, weight: .heavy)).foregroundStyle(HS.text).monospacedDigit()
         D(sensor ? tr("\(stepsThisWalk.formatted()) steps this walk") : tr("≈ \((minutes * 100).formatted()) steps"))
-            .font(.hs(15, .semibold)).foregroundStyle(HS.body)
+            .font(.hs(15, .semibold)).foregroundStyle(HS.textMuted)
         Spacer().frame(height: 32)
         D(started ? tr(prompts[promptIndex])
           : tr("Press start, put your phone in your pocket, and walk. A new prayer focus appears every 3 minutes."))
             .font(.hs(18)).lineSpacing(6).foregroundStyle(HS.text).multilineTextAlignment(.center)
             .padding(24).frame(maxWidth: .infinity)
-            .background(RoundedRectangle(cornerRadius: 20).fill(HS.overlay(0.06)))
-            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(HS.overlay(0.12), lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 20).fill(HS.cardFill))
+            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(HS.gold.opacity(0.28), lineWidth: 1))
             .animation(.easeInOut, value: promptIndex)
         if started {
             Button { promptIndex = (promptIndex + 1) % prompts.count } label: {
-                T("Next prayer focus →").font(.hs(16)).foregroundStyle(HS.faith)
+                T("Next prayer focus →").font(.hs(16)).foregroundStyle(HS.gold)
                     .frame(maxWidth: .infinity, minHeight: 52)
-                    .overlay(Capsule().strokeBorder(HS.overlay(0.3), lineWidth: 1))
+                    .overlay(Capsule().strokeBorder(HS.gold.opacity(0.35), lineWidth: 1))
             }
             .buttonStyle(.plain).padding(.horizontal, 24).padding(.top, 12)
         }
         Spacer()
         HStack(spacing: 12) {
+            // Start and Resume are the gold action; Pause and Finish are quiet navy pills with a gold rim.
             Button { toggle() } label: {
-                T(!started ? "▶ Start" : running ? "⏸ Pause" : "▶ Resume").font(.hs(16, .bold)).foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 54)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(running ? HS.overlay(0.3) : green))
+                HStack(spacing: 8) {
+                    Image(systemName: running ? "pause.fill" : "play.fill").font(.scaled(14, weight: .bold)).accessibilityHidden(true)
+                    T(!started ? "Start" : running ? "Pause" : "Resume").font(.hs(16, .bold))
+                }
+                .foregroundStyle(running ? HS.text : HS.onGold)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background {
+                    if running {
+                        Capsule().fill(HS.cardFill).overlay(Capsule().strokeBorder(HS.gold.opacity(0.45), lineWidth: 1))
+                    } else {
+                        GoldSatin(shape: Capsule())
+                    }
+                }
             }.buttonStyle(.plain)
             if started {
                 Button { finish() } label: {
-                    T(seconds >= 60 ? "Finish" : "Walk 1 min+").font(.hs(15, .bold)).foregroundStyle(.white)
+                    T(seconds >= 60 ? "Finish" : "Walk 1 min+").font(.hs(15, .bold)).foregroundStyle(HS.text)
                         .frame(maxWidth: .infinity, minHeight: 54)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(HS.faith.opacity(seconds >= 60 ? 1 : 0.4)))
+                        .background(Capsule().fill(HS.cardFill))
+                        .overlay(Capsule().strokeBorder(HS.gold.opacity(0.45), lineWidth: 1))
+                        .opacity(seconds >= 60 ? 1 : 0.5)
                 }.buttonStyle(.plain).disabled(seconds < 60)
             }
         }
@@ -119,7 +136,7 @@ struct PrayerWalkView: View {
     }
 
     @ViewBuilder private var done: some View {
-        T("🙌").font(.scaled(64))
+        Image(systemName: "checkmark.circle").font(.scaled(56, weight: .light)).foregroundStyle(HS.gold).accessibilityHidden(true)
         Spacer().frame(height: 12)
         T("Walk complete").font(.hs(26, .bold)).foregroundStyle(HS.text)
         Spacer().frame(height: 8)
@@ -131,14 +148,14 @@ struct PrayerWalkView: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 4) {
                 T("\"The prayer of a righteous person is powerful and effective.\"").font(.hs(15)).lineSpacing(4).foregroundStyle(HS.text)
-                T("— James 5:16").font(.hs(12)).foregroundStyle(HS.faith)
+                T("— James 5:16").font(.hs(12)).foregroundStyle(HS.gold)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         Spacer()
         Button { dismiss() } label: {
-            T("Done").font(.hs(16, .bold)).foregroundStyle(.white)
-                .frame(maxWidth: .infinity, minHeight: 54).background(RoundedRectangle(cornerRadius: 14).fill(green))
+            T("Done").font(.hs(16, .bold)).foregroundStyle(HS.onGold)
+                .frame(maxWidth: .infinity, minHeight: 54).background(GoldSatin(shape: Capsule()))
         }
         .buttonStyle(.plain).padding(.bottom, 32)
     }
