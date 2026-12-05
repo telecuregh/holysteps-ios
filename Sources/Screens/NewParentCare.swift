@@ -23,6 +23,15 @@ final class NewParentCare: ObservableObject {
 
     func clear() { moods = [:]; helpers = []; plan = [:] }
 
+    /// The safety plan is for everyone (it opens from the AI chats, the journal, check-ins and community posts). Only
+    /// people in the new-parent season see the baby and midwife wording: Cycle goal "Just had a baby", any postpartum
+    /// check-in, or a new-parent daily mood. Same keys either way, so a saved plan stays put. Same rule as Android.
+    static var inNewParentSeason: Bool {
+        UserDefaults.standard.string(forKey: "cycleGoal") == "POSTPARTUM"
+            || UserDefaults.standard.data(forKey: "ppChecks") != nil
+            || !shared.moods.isEmpty
+    }
+
     func setMood(_ mood: Int) {
         // Keep about four months: enough for a trend, not a permanent record.
         let cut = BodyEnergy.plus(AppStore.dayKey(), -120)
@@ -207,6 +216,11 @@ final class NewParentCare: ObservableObject {
         ("safe", "How I'll make home safer (for example, someone else holds medicines)"),
         ("reason", "My reasons to keep going"),
     ]
+
+    /// The plan's sections; outside the new-parent season "pros" reads "My doctor, therapist or counselor".
+    static func safetySections(newParent: Bool) -> [(String, String)] {
+        newParent ? safetySections : safetySections.map { ($0.0, $0.0 == "pros" ? "My doctor, therapist or counselor" : $0.1) }
+    }
 }
 
 // MARK: - Screens and cards
@@ -538,7 +552,7 @@ struct NpSafetyPlanView: View {
     @ObservedObject private var care = NewParentCare.shared
     private var planText: String {
         var parts: [String] = []
-        for (k, t) in NewParentCare.safetySections {
+        for (k, t) in NewParentCare.safetySections(newParent: !general) {
             let v = care.plan[k] ?? ""
             parts.append(tr(t) + ":\n" + (v.isEmpty ? "—" : v))
         }
@@ -548,11 +562,14 @@ struct NpSafetyPlanView: View {
         NpPage(kicker: "🛟 YOUR SAFETY PLAN", title: "For the hardest moments", intro: "Fill this in on a calmer day, so it's ready if a hard moment comes. Kept only on this phone, never uploaded or backed up.") {
             GlassCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    T(general ? "If you might act on thoughts of suicide or of hurting yourself, call your local emergency number now, or reach someone you trust."
+                    T(general ? "If you might act on thoughts of suicide or of hurting yourself, call your local emergency number now, or reach out to a crisis line where you live."
                       : "If you might act on thoughts of suicide or of hurting yourself or your baby, call your local emergency number now, or reach out to a crisis line where you live.").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                    Link(destination: CrisisWords.directory) {
+                        T(CrisisWords.findHelpline).font(.hs(13, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
+                    }
                 }
             }
-            ForEach(Array(NewParentCare.safetySections.enumerated()), id: \.offset) { i, sec in
+            ForEach(Array(NewParentCare.safetySections(newParent: !general).enumerated()), id: \.offset) { i, sec in
                 GlassCard {
                     VStack(alignment: .leading, spacing: 6) {
                         D("\(i + 1). " + tr(sec.1)).font(.hs(14, .semibold)).foregroundStyle(HS.text)

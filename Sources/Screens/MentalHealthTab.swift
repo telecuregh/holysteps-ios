@@ -26,12 +26,19 @@ struct MentalHealthTab: View {
             }
             CoverCard(emoji: "🧠", title: "Mood check-in", subtitle: "A private 1-minute check, with crisis help if you need it", tint: 0xA78BFA) { MoodCheckView() }
                 .padding(.horizontal, 20).padding(.top, 12)
+            CoverCard(emoji: "🛟", title: "My safety plan", subtitle: "Ready for the hardest moments. Kept only on this phone.", tint: 0xF87171) {
+                NpSafetyPlanView(general: !NewParentCare.inNewParentSeason)
+            }
+            .padding(.horizontal, 20).padding(.top, 12)
 
             GlassCard {
                 VStack(alignment: .leading, spacing: 8) {
                     T("Need to talk to someone now?").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                     T(CrisisLine.guidance)
                         .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
+                    Link(destination: CrisisWords.directory) {
+                        T(CrisisWords.findHelpline).font(.hs(13, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
+                    }
                 }
             }
             .padding(.horizontal, 20).padding(.top, 12)

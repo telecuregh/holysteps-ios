@@ -100,18 +100,15 @@ final class WallModel: ObservableObject {
         let k = random("n"); UserDefaults.standard.set(k, forKey: "wallKey"); return k
     }
 
-    private static let heavy = ["suicide", "kill myself", "end my life", "self harm", "self-harm", "hurt myself", "hurting myself", "cut myself",
-                                 "want to die", "better off dead", "don't want to live", "dont want to live", "no reason to live", "end it all",
-                                 "overdose", "hurt my baby", "harm my baby", "hurt the baby", "kms",
-                                 "suicidio", "suicid", "quitarme la vida", "hacerme daño", "matarme", "me quiero morir", "quiero morir", "no quiero vivir", "lastimarme", "autolesi"]
-
     func post(type: WallType, text: String, anonymous: Bool, name: String) async -> Bool {
         guard let uid else { message = tr("Couldn't reach HolySteps. Try again in a moment."); return false }
         let t = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(600))
         guard !t.isEmpty else { return false }
         if let why = ContentFilter.problem(t) ?? (anonymous ? nil : ContentFilter.problem(name)) { message = why; return false }
         let id = Firestore.newId(), now = Firestore.nowMs
-        let flagged = type == .PRAYER_REQUEST && Self.heavy.contains { t.lowercased().contains($0) }
+        // Every post type is checked with the one shared crisis list; a flagged post reaches the moderation queue,
+        // shows the support note, and earns no points or celebration.
+        let flagged = CrisisWords.matches(t)
         let fields: [String: FSValue] = [
             "authorKey": .string(wallKey(anonymous: anonymous)), "authorName": .string(anonymous ? "" : String(name.prefix(100))),
             "anonymous": .bool(anonymous), "type": .string(type.rawValue), "text": .string(t), "createdAt": .int(now),
@@ -193,7 +190,7 @@ final class WallModel: ObservableObject {
             try await Firestore.commit([
                 .set("testimonies/\(postId)/comments/\(cid)", ["authorKey": .string(wallKey(anonymous: anonymous)),
                      "authorName": .string(anonymous ? "" : String(name.prefix(100))), "anonymous": .bool(anonymous),
-                     "text": .string(t), "createdAt": .int(Firestore.nowMs)], mustNotExist: true),
+                     "text": .string(t), "createdAt": .int(Firestore.nowMs), "flagged": .bool(CrisisWords.matches(t))], mustNotExist: true),
                 .set("commentOwners/\(cid)", ["uid": .string(uid), "postId": .string(postId)], mustNotExist: true),
                 .update("testimonies/\(postId)", ["lastCommentId": .string(cid)], increments: ["commentCount": 1]),
             ])
@@ -317,7 +314,8 @@ struct PrayerWallView: View {
         } message: { T("You won't see their posts or comments anymore. They aren't told.") }
     }
 
-    private func compose(_ t: WallType) { if account.hasAnyPlan { composing = t } }
+    /// Opens for everyone: crisis words get the private crisis card before any plan check (ComposeWallSheet).
+    private func compose(_ t: WallType) { composing = t }
 
     private func card(_ p: WallPost) -> some View {
         let isMine = wall.mine.contains(p.id), praying = wall.praying.contains(p.id)
@@ -354,7 +352,7 @@ struct PrayerWallView: View {
                     .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 10).fill(HS.body.opacity(0.1)))
                 }
-                if p.flagged && p.type == "PRAYER_REQUEST" {
+                if p.flagged {
                     T("If you're going through something heavy right now, please also talk to someone today: a friend, a pastor, or a counselor. If you're in danger, call your local emergency number, or reach out to a crisis line where you live.")
                         .font(.hs(11)).foregroundStyle(HS.text).padding(10)
                         .background(RoundedRectangle(cornerRadius: 10).fill(Color.orange.opacity(0.12)))
@@ -392,6 +390,10 @@ private struct ComposeWallSheet: View {
     @State private var text = ""
     @State private var anonymous = false
     @State private var sending = false
+    @State private var crisisHold = false
+    @State private var shareAfterCrisis = false
+    @State private var plans = false
+    @ObservedObject private var account = AccountStore.shared
 
     var body: some View {
         HSSheet(title: type == .DISCUSSION ? "Today's question" : "Share with the community") {
@@ -410,16 +412,27 @@ private struct ComposeWallSheet: View {
                 D("\(text.count)/600").font(.hs(10)).foregroundStyle(HS.textMuted).frame(maxWidth: .infinity, alignment: .trailing)
                 Toggle(isOn: $anonymous) { T("Post anonymously").font(.hs(13)).foregroundStyle(HS.textSecondary) }.tint(HS.gold)
                 GoldButton(title: "Share") {
-                    sending = true
-                    Task {
-                        if await WallModel.shared.post(type: type, text: text, anonymous: anonymous, name: store.name) { dismiss() }
-                        sending = false
-                    }
+                    // Crisis help comes first, before any plan check, for free and paid users alike.
+                    if CrisisWords.matches(text) { crisisHold = true } else { submit() }
                 }
                 .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if !account.hasAnyPlan { T("Posting, praying along and comments come with any plan.").font(.hs(12)).foregroundStyle(HS.textMuted) }
                 if let m = WallModel.shared.message { D(m).font(.hs(12)).foregroundStyle(HS.gold) }
             }
             .padding(24)
+        }
+        .sheet(isPresented: $crisisHold, onDismiss: { if shareAfterCrisis { shareAfterCrisis = false; submit() } }) {
+            CommunityCrisisSheet { shareAfterCrisis = true }
+        }
+        .sheet(isPresented: $plans) { PlansView(feature: .createGroup) }
+    }
+
+    private func submit() {
+        guard account.hasAnyPlan else { plans = true; return }
+        sending = true
+        Task {
+            if await WallModel.shared.post(type: type, text: text, anonymous: anonymous, name: store.name) { dismiss() }
+            sending = false
         }
     }
 }
@@ -450,6 +463,9 @@ private struct WallCommentsSheet: View {
     @State private var draft = ""
     @State private var anonymous = false
     @State private var loading = true
+    @State private var crisisHold = false
+    @State private var shareAfterCrisis = false
+    @State private var plans = false
 
     var body: some View {
         HSSheet(title: "Comments") {
@@ -484,25 +500,34 @@ private struct WallCommentsSheet: View {
                     .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 10).fill(HS.cardFill))
                 }
-                if account.hasAnyPlan {
-                    HStack {
-                        TextField(tr("Add a comment…"), text: $draft, axis: .vertical).font(.hs(14)).padding(10)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
-                        Button {
-                            let t = draft
-                            Task { if await wall.addComment(post.id, text: t, anonymous: anonymous, name: store.name) { draft = ""; await reload() } }
-                        } label: { Image(systemName: "arrow.up.circle.fill").font(.scaled(28)).foregroundStyle(HS.gold) }
-                        .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    }
-                    Toggle(isOn: $anonymous) { T("Comment anonymously").font(.hs(12)).foregroundStyle(HS.textSecondary) }.tint(HS.gold)
-                    if let m = wall.message { D(m).font(.hs(12)).foregroundStyle(HS.gold).onTapGesture { wall.message = nil } }
-                } else {
+                // Everyone can write: crisis words get the private crisis card first, then the plan check.
+                HStack {
+                    TextField(tr("Add a comment…"), text: $draft, axis: .vertical).font(.hs(14)).padding(10)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
+                    Button {
+                        if CrisisWords.matches(draft) { crisisHold = true } else { sendComment() }
+                    } label: { Image(systemName: "arrow.up.circle.fill").font(.scaled(28)).foregroundStyle(HS.gold) }
+                    .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                Toggle(isOn: $anonymous) { T("Comment anonymously").font(.hs(12)).foregroundStyle(HS.textSecondary) }.tint(HS.gold)
+                if !account.hasAnyPlan {
                     T("Groups, circles and posting on the prayer wall\ncome with any plan.").font(.hs(12)).foregroundStyle(HS.textMuted)
                 }
+                if let m = wall.message { D(m).font(.hs(12)).foregroundStyle(HS.gold).onTapGesture { wall.message = nil } }
             }
             .padding(24)
         }
         .task { await reload() }
+        .sheet(isPresented: $crisisHold, onDismiss: { if shareAfterCrisis { shareAfterCrisis = false; sendComment() } }) {
+            CommunityCrisisSheet { shareAfterCrisis = true }
+        }
+        .sheet(isPresented: $plans) { PlansView(feature: .createGroup) }
+    }
+
+    private func sendComment() {
+        guard account.hasAnyPlan else { plans = true; return }
+        let t = draft
+        Task { if await wall.addComment(post.id, text: t, anonymous: anonymous, name: store.name) { draft = ""; await reload() } }
     }
 
     private func reload() async {

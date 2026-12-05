@@ -128,6 +128,9 @@ struct AIConsentSheet: View {
     var onAllow: () -> Void = {}
     @AppStorage("aiFeaturesOn") private var aiOn = false
     @Environment(\.dismiss) private var dismiss
+    /// The 18+ question comes before Allow (AIAge), once.
+    @State private var adult = AIAge.confirmed
+    @State private var under = AIAge.answered && !AIAge.confirmed
 
     var body: some View {
         HSSheet(title: "Smart features") {
@@ -149,7 +152,13 @@ struct AIConsentSheet: View {
                     T("It's used only to write the reply. Nothing is sent until you tap Allow, and you can turn this off any time in Profile, under Faith and content.")
                         .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                     AILabel()
-                    GoldButton(title: "Allow") { aiOn = true; dismiss(); onAllow() }
+                    if adult {
+                        GoldButton(title: "Allow") { aiOn = true; dismiss(); onAllow() }
+                    } else if under {
+                        T(AIAge.underAge).font(.hs(14)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        AIAgeQuestion { ok in if ok { adult = true } else { under = true } }
+                    }
                     Button { dismiss() } label: {
                         T("Not now").font(.hs(14)).foregroundStyle(HS.textMuted).frame(maxWidth: .infinity).padding(.vertical, 10)
                     }
@@ -162,8 +171,9 @@ struct AIConsentSheet: View {
 }
 
 /// Shown at once, on this phone, when someone writes crisis words in an AI chat or the journal, before or beside any
-/// AI reply. No phone numbers or hotline names (HolySteps is used worldwide): the local emergency number, someone
-/// they trust, and their own safety plan.
+/// AI reply, and before anything is posted to the community. No phone numbers or hotline names (HolySteps is used
+/// worldwide): the local emergency number, someone they trust, a directory of crisis lines (findahelpline.com) and
+/// their own safety plan.
 struct CrisisHelpCard: View {
     @State private var plan = false
     var body: some View {
@@ -171,6 +181,12 @@ struct CrisisHelpCard: View {
             T("You don't have to carry this alone").font(.hs(15, .bold)).foregroundStyle(HS.ink(0xF87171))
             T("If you're thinking about ending your life or you're in danger, call your local emergency number now, or reach someone you trust and tell them what's going on.")
                 .font(.hs(13)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
+            T(CrisisWords.callLocal).font(.hs(13, .semibold)).foregroundStyle(HS.text)
+            // A directory of crisis lines by country: the app itself never names a hotline or a number.
+            Link(destination: CrisisWords.directory) {
+                T(CrisisWords.findHelpline).font(.hs(13, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
+            }
+            T(CrisisWords.findHelplineNote).font(.hs(11)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
             Button { plan = true } label: {
                 T("Open my safety plan").font(.hs(13, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
             }
@@ -181,7 +197,7 @@ struct CrisisHelpCard: View {
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color(hex: 0xF87171).opacity(0.35), lineWidth: 1))
         .sheet(isPresented: $plan) {
             NavigationStack {
-                NpSafetyPlanView(general: true)
+                NpSafetyPlanView(general: !NewParentCare.inNewParentSeason)
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("Close")) { plan = false }.tint(HS.goldButton) } }
             }
         }

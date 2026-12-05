@@ -35,20 +35,8 @@ enum FaithCoach {
     /// Always offered, like Android (the server answers on every iPhone, not only Apple Intelligence ones).
     static var available: Bool { true }
 
-    static let crisisWords = [
-        "kill myself", "killing myself", "suicide", "suicidal", "self harm", "self-harm", "hurt myself", "hurting myself",
-        "cut myself", "cutting myself", "want to die", "wanna die", "wish i was dead", "wish i were dead", "end it all",
-        "end my life", "ending my life", "take my life", "taking my life", "don't want to live", "dont want to live",
-        "do not want to live", "don't want to be alive", "dont want to be alive", "no reason to live", "better off dead",
-        "better off without me", "overdose", "suicid",
-        "matarme", "quitarme la vida", "me quiero morir", "quiero morirme", "quiero morir", "hacerme daño", "lastimarme",
-        "autolesi", "acabar con todo", "no quiero vivir",
-    ]
-
-    static func looksLikeCrisis(_ text: String) -> Bool {
-        let t = text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
-        return crisisWords.contains { t.contains($0) }
-    }
+    /// The one shared crisis list (CrisisWords, the same file as Android's).
+    nonisolated static func looksLikeCrisis(_ text: String) -> Bool { CrisisWords.matches(text) }
 
     static var crisisNote: String {
         tr("I'm really glad you told me. You don't have to carry this alone. Please call your local emergency number now, or reach out to a crisis line where you live. There are people ready to listen.")
@@ -238,6 +226,8 @@ struct FaithCoachView: View {
     @State private var askAI = false
     @State private var pending: String?
     @State private var notice: String?
+    /// The 18+ question (AIAgeSheet) for someone who turned smart features on before it existed.
+    @State private var askAge = false
 
     var body: some View {
         Group {
@@ -246,6 +236,9 @@ struct FaithCoachView: View {
         }
         .sheet(isPresented: $askAI, onDismiss: { if !aiOn { pending = nil } }) {
             AIConsentSheet { if let p = pending { pending = nil; send(p) } }
+        }
+        .sheet(isPresented: $askAge, onDismiss: { if !AIAge.confirmed { pending = nil } }) {
+            AIAgeSheet { if let p = pending { pending = nil; send(p) } }
         }
     }
 
@@ -381,6 +374,15 @@ struct FaithCoachView: View {
                 messages.append(.init(mine: false, text: FaithCoach.crisisNote, local: true)); save(); return
             }
             pending = text; askAI = true; return
+        }
+        // AI chat is for adults (AIAge); crisis words still get help on this phone at once.
+        if !AIAge.confirmed {
+            if crisis || AIAge.answered {
+                draft = ""
+                messages.append(.init(mine: true, text: text))
+                messages.append(.init(mine: false, text: crisis ? FaithCoach.crisisNote : tr(AIAge.underAge), local: true)); save(); return
+            }
+            pending = text; askAge = true; return
         }
         if !crisis && !unlimited && queriesLeft <= 0 { paywall = true; return }
         draft = ""

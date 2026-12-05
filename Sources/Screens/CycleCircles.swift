@@ -7,10 +7,8 @@ import CryptoKit
 enum CircleSafety {
     static let rules = "Circle rules: be kind, keep others' stories private, and share experiences, not medical advice. Members aren't doctors and moderators aren't online all the time, so for anything urgent call your doctor, and in a crisis call your local emergency number or reach out to a crisis line where you live. Don't post names, phone numbers, addresses or photos that could identify anyone."
     static let crisis = "If you or someone here is thinking about suicide or self-harm, or is in danger, call your local emergency number now, or reach out to a crisis line where you live."
-    private static let keywords = ["kill myself", "suicide", "self harm", "self-harm", "want to die", "end it all",
-                                   "suicid", "matarme", "quitarme la vida", "me quiero morir", "quiero morirme", "quiero morir",
-                                   "hacerme daño", "lastimarme", "autolesi", "acabar con todo", "no quiero vivir"]
-    static func needsFlag(_ text: String) -> Bool { let l = text.lowercased(); return keywords.contains { l.contains($0) } }
+    /// The one shared crisis list (CrisisWords), the same as the Testimony Wall, the chats and Android.
+    static func needsFlag(_ text: String) -> Bool { CrisisWords.matches(text) }
 }
 
 /// [authorUid] is empty on a post made without a name: such a post carries only a per-circle [pseudonym].
@@ -195,11 +193,19 @@ private struct CircleFeedView: View {
     @State private var text = ""
     @State private var anonymous = false
     @State private var reporting: CirclePost?
+    /// Crisis words in a post: the private crisis card shows first and nothing is posted unless she chooses to share.
+    @State private var crisisHold = false
+    @State private var shareAfterCrisis = false
     @ObservedObject private var blocks = BlockList.shared
     /// Who to hide when blocked: the account on a named post, or this circle's pseudonym on one without a name.
     private func blockId(_ p: CirclePost) -> String { p.authorUid.isEmpty ? "circle:\(circle.id):\(p.pseudonym)" : p.authorUid }
 
     private var isMod: Bool { circle["moderatorUid"].string == m.uid }
+
+    private func send() {
+        let t = text
+        Task { if await m.post(circle.id, text: t, name: store.name, anonymous: anonymous) { text = "" } }
+    }
     /// Mine: my account id on a named post, or this circle's pseudonym (made on this phone) on one without a name.
     private func mine(_ p: CirclePost) -> Bool {
         p.pseudonym.isEmpty ? (!p.authorUid.isEmpty && p.authorUid == m.uid) : p.pseudonym == CirclePseudonym.forCircle(circle.id)
@@ -227,7 +233,7 @@ private struct CircleFeedView: View {
                                 .onChange(of: text) { _, v in if v.count > 600 { text = String(v.prefix(600)) } }
                             Toggle(tr("Post without my name (as \"\(CirclePseudonym.forCircle(circle.id))\")"), isOn: $anonymous).font(.hs(12))
                             if CircleSafety.needsFlag(text) { T(CircleSafety.crisis).font(.hs(12)).foregroundStyle(HS.readable(0xF43F5E)) }
-                            GoldButton(title: "Post") { let t = text; Task { if await m.post(circle.id, text: t, name: store.name, anonymous: anonymous) { text = "" } } }
+                            GoldButton(title: "Post") { if CircleSafety.needsFlag(text) { crisisHold = true } else { send() } }
                         }
                     }
                     ForEach(m.posts.filter { (!$0.hidden || isMod || mine($0)) && !blocks.isBlocked(blockId($0)) }) { p in
@@ -240,7 +246,8 @@ private struct CircleFeedView: View {
                                 }
                                 D(p.hidden ? tr("(Hidden)") + " " + p.text : p.text).font(.hs(13)).foregroundStyle(p.hidden ? HS.textMuted : HS.text)
                                 if p.flagged {
-                                    T("⚠️ Flagged for moderator review").font(.hs(10)).foregroundStyle(HS.readable(0xF59E0B))
+                                    // The label is for the moderator only, so the writer isn't shamed; the help note is for everyone.
+                                    if isMod { T("⚠️ Flagged for moderator review").font(.hs(10)).foregroundStyle(HS.readable(0xF59E0B)) }
                                     T(CircleSafety.crisis).font(.hs(11)).foregroundStyle(HS.textSecondary)
                                 }
                                 HStack(spacing: 14) {
@@ -258,6 +265,9 @@ private struct CircleFeedView: View {
             }.refreshable { await m.loadPosts(circle.id) }
         }
         .task { await m.loadPosts(circle.id) }
+        .sheet(isPresented: $crisisHold, onDismiss: { if shareAfterCrisis { shareAfterCrisis = false; send() } }) {
+            CommunityCrisisSheet { shareAfterCrisis = true }
+        }
         .confirmationDialog(tr("Report this post"), isPresented: Binding(get: { reporting != nil }, set: { if !$0 { reporting = nil } }), titleVisibility: .visible) {
             ForEach([("selfharm", "Someone may be in danger"), ("harassment", "Bullying or harassment"), ("advice", "Harmful medical advice"),
                      ("sexual", "Sexual content"), ("hate", "Hate"), ("spam", "Spam"), ("other", "Something else")], id: \.0) { r in

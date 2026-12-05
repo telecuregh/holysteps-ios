@@ -15,6 +15,9 @@ struct ProfileView: View {
     @AppStorage("distanceUnit") private var distanceUnit = "mi"
     @AppStorage("aiFeaturesOn") private var aiOn = false
     @State private var askAI = false
+    /// Android's AiAgeSwitch: the 18+ answer for AI chat (AIAge), so it can be undone.
+    @AppStorage(AIAge.okKey) private var aiAgeOk = false
+    @State private var askAge = false
     @AppStorage("sabbathDay") private var sabbathDay = 0
     @ObservedObject private var steps = StepsModel.shared
     @AppStorage("faithTradition") private var faithTradition = "NON_DENOMINATIONAL"
@@ -133,6 +136,19 @@ struct ProfileView: View {
                                 .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
                                 .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.goldEdge.opacity(aiOn ? 0.55 : 0.22), lineWidth: 1))
                                 if aiOn { AIHealthConsentRow() }
+                                if aiOn {
+                                    Toggle(isOn: Binding(get: { aiAgeOk && AIAge.birthYear != nil },
+                                                         set: { on in if on { askAge = true } else { AIAge.clear(); aiAgeOk = false } })) {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            T("I'm 18 or older").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                                            T("AI chat is for adults. Your birth year stays on this phone.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                                        }
+                                    }
+                                    .tint(HS.goldButton)
+                                    .padding(.horizontal, 16).padding(.vertical, 14)
+                                    .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
+                                    .sheet(isPresented: $askAge) { AIAgeSheet() }
+                                }
                                 T("Smart features are AI, not a person, and not therapy or medical advice.").font(.hs(11)).foregroundStyle(HS.textSubtle)
                                 T("Grace and Michael, the narrators, are computer voices.").font(.hs(11)).foregroundStyle(HS.textSubtle)
                             }

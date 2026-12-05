@@ -18,17 +18,21 @@ enum AIProxy {
     static func chat(system: String, conversation: [(mine: Bool, text: String)], health: String = "") async throws -> String? {
         // Nothing goes to an AI service before the person taps Allow on the consent sheet (AIConsentSheet).
         guard AIConsent.smartFeaturesOn else { return nil }
+        // AI is for adults: the server refuses without ageConfirmed (AIAge). Until the person answers, callers use
+        // their phone-written fallback, as when smart features are off.
+        guard AIAge.confirmed, let birthYear = AIAge.birthYear else { return nil }
         let turns = conversation.suffix(10).filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         guard !turns.isEmpty else { return nil }
         let spanish = I18n.shared.spanish
         let sys = String(system.prefix(8000 - 300)) + (spanish
             ? "\n\nIMPORTANT: The user reads this app in Spanish. Always reply in natural, warm Latin American Spanish (tú form), whatever language the instructions above are written in. Quote Scripture from the Reina-Valera 1909 wording when you quote it."
             : "")
-        let msgs = turns.map { ["role": $0.mine ? "user" : "assistant", "content": String($0.text.prefix(6000))] }
-        var payload: [String: Any] = ["system": sys, "messages": msgs]
+        // Identifiers (emails, links, phone and card numbers, a full name) are stripped here too, before anything leaves.
+        let msgs = turns.map { ["role": $0.mine ? "user" : "assistant", "content": AIRedact.strip(String($0.text.prefix(6000)))] }
+        var payload: [String: Any] = ["system": AIRedact.strip(sys), "messages": msgs, "ageConfirmed": true, "birthYear": birthYear]
         let h = health.trimmingCharacters(in: .whitespacesAndNewlines)
         if AIConsent.healthContext, !h.isEmpty {
-            payload["healthContext"] = String(h.prefix(1500)); payload["healthConsent"] = true
+            payload["healthContext"] = AIRedact.strip(String(h.prefix(1500))); payload["healthConsent"] = true
         }
         let body = try JSONSerialization.data(withJSONObject: payload)
         for attempt in 0..<2 {
@@ -43,6 +47,8 @@ enum AIProxy {
             switch (resp as? HTTPURLResponse)?.statusCode ?? 0 {
             case 200: return (j?["reply"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
             case 401: continue
+            // The server's own words (for example the 18+ rule), shown as they are.
+            case 403: throw Failure.unavailable((j?["error"] as? String) ?? (j?["message"] as? String) ?? tr(AIAge.underAge))
             case 429: throw Failure.busy((j?["error"] as? String) ?? tr("You're going a little fast. Try again in a minute."))
             case 502, 503: throw Failure.unavailable((j?["error"] as? String) ?? tr("The service didn't answer. Try again in a moment."))
             default: return nil
