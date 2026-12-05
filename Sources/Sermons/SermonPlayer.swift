@@ -6,7 +6,7 @@ import MediaPlayer
 /// recorded, otherwise the iPhone's own voice, with the words shown as captions. Works with the screen off and
 /// shows on the Lock Screen. Sermons Joel recorded play his whole recording, with the script as captions.
 @MainActor
-final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
+final class SermonPlayer: NSObject, ObservableObject {
     static let shared = SermonPlayer()
 
     @Published private(set) var sermon: Sermon?
@@ -29,7 +29,6 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
     private var segments: [Sermon.Segment] = []
     private var task: Task<Void, Never>?
     private let clip = ClipPlayer()
-    private let synth = AVSpeechSynthesizer()
     private var speaking: CheckedContinuation<Void, Never>?
     private var pack: VoicePacks.Pack?
     private var paused = false
@@ -53,7 +52,6 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
 
     override private init() {
         super.init()
-        synth.delegate = self
         NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
             let began = (n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue
             Task { @MainActor in if began { self?.pause() } }
@@ -176,7 +174,6 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         playing = false
         clip.pause()
         recording?.pause()
-        if synth.isSpeaking { synth.pauseSpeaking(at: .word) }
         updateNowPlaying()
         if let s = sermon { LiveActivities.update(liveState(s)) }
     }
@@ -190,7 +187,6 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         playing = true
         clip.resume()
         recording?.play()
-        if synth.isPaused { synth.continueSpeaking() }
         updateNowPlaying()
         if let s = sermon { LiveActivities.update(liveState(s)) }
     }
@@ -231,7 +227,6 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         recording = nil
         recordingDuration = 0
         audioLoader = nil
-        synth.stopSpeaking(at: .immediate)
         finishSpeaking()
         playing = false
     }
@@ -396,14 +391,6 @@ final class SermonPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
         let c = speaking
         speaking = nil
         c?.resume()
-    }
-
-    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) {
-        Task { @MainActor in self.finishSpeaking() }
-    }
-
-    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) {
-        Task { @MainActor in self.finishSpeaking() }
     }
 
     /// Read line by line, the length is estimated from the words (about 2.5 a second) and the pauses.

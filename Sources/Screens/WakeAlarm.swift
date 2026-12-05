@@ -127,7 +127,6 @@ final class WakeSpeaker: ObservableObject {
     static let shared = WakeSpeaker()
     @Published var playing = false
     @Published var line = ""
-    private let synth = AVSpeechSynthesizer()
     private let clip = ClipPlayer()
     private var task: Task<Void, Never>?
 
@@ -155,7 +154,7 @@ final class WakeSpeaker: ObservableObject {
             playing = false
         }
     }
-    func stop() { task?.cancel(); clip.stop(); synth.stopSpeaking(at: .immediate); playing = false; line = "" }
+    func stop() { task?.cancel(); clip.stop(); playing = false; line = "" }
 }
 
 struct WakeAlarmView: View {

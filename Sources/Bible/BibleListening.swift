@@ -6,7 +6,7 @@ import MediaPlayer
 /// voice. Keeps going into the next chapter, follows a sleep timer and a speed setting, pauses for calls, and shows
 /// on the Lock Screen. (Android's narrator recordings come later; they need the voice-pack format.)
 @MainActor
-final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
+final class BibleListening: NSObject, ObservableObject {
     static let shared = BibleListening()
 
     static let sleepChoices = [0, 15, 30, 45, 60, -1]
@@ -59,21 +59,18 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
 
     var title: String { book.isEmpty ? "" : "\(bookTitle.isEmpty ? book : bookTitle) \(ch + chShift)" }
 
-    private let synth = AVSpeechSynthesizer()
     private var text: Bible.Text?
     private var verses: [String] = []
     private var sleepTimer: Timer?
     private var stopAfterChapter = false
     /// Bumped on every new start so a late delegate callback from an earlier utterance is ignored.
     private var generation = 0
-    private var current: AVSpeechUtterance?
     private let clips = ClipPlayer()
     private var pack: VoicePacks.Pack?
     private var clipPlaying = false
 
     override private init() {
         super.init()
-        synth.delegate = self
         let s = UserDefaults.standard.float(forKey: "bibleListenSpeed")
         if s > 0 { speed = s }
         NotificationCenter.default.addObserver(self, selector: #selector(interrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
@@ -97,7 +94,6 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         MusicPlayer.shared.stop()
         generation += 1
         let gen = generation
-        synth.stopSpeaking(at: .immediate)
         self.translation = translation
         self.lang = lang.isEmpty ? "en" : lang
         self.book = book
@@ -164,19 +160,6 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         try? s.setActive(true)
     }
 
-    private func voice() -> AVSpeechSynthesisVoice? {
-        let wanted: String
-        switch lang {
-        case "en": wanted = "en-US"
-        case "es": wanted = "es-US"
-        case "pt": wanted = "pt-BR"
-        case "zh": wanted = "zh-CN"
-        default: wanted = lang
-        }
-        return AVSpeechSynthesisVoice(language: wanted)
-            ?? AVSpeechSynthesisVoice.speechVoices().first { $0.language.hasPrefix(lang) }
-    }
-
     private func speak(_ v: Int) {
         verse = v
         // A verse missing from an old manuscript (a few in the ancient books) is passed over without a pause.
@@ -205,7 +188,6 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
 
     func pause() {
         guard active else { return }
-        if synth.isSpeaking { synth.pauseSpeaking(at: .word) }
         if clipPlaying { clips.pause() }
         playing = false
         updateNowPlaying()
@@ -216,7 +198,6 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         activateSession()
         if !NowPlaying.shared.owns(self) { claimControls() }
         if clipPlaying { clips.resume(); playing = true }
-        else if synth.isPaused { synth.continueSpeaking(); playing = true }
         else if verse >= 1 && verse <= verses.count { speak(verse) }
         updateNowPlaying()
     }
@@ -226,7 +207,6 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
     func nextVerse() {
         guard active else { return }
         generation += 1
-        synth.stopSpeaking(at: .immediate)
         clipPlaying = false
         clips.stop()
         advance(after: verse)
@@ -234,7 +214,6 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
 
     func stop() {
         generation += 1
-        synth.stopSpeaking(at: .immediate)
         sleepTimer?.invalidate(); sleepTimer = nil
         clipPlaying = false
         clips.stop()
@@ -248,7 +227,6 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         speed = s
         if playing && verse > 0 {      // apply from the current verse
             generation += 1
-            synth.stopSpeaking(at: .immediate)
             clipPlaying = false
             clips.stop()
             speak(verse)
@@ -292,13 +270,6 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         if ch < t.chapters(book) { let b = book, c = ch + 1; Task { await beginChapter(book: b, ch: c, from: 1, gen: gen) } }
         else if bi + 1 < t.books.count { let b = t.books[bi + 1].name; Task { await beginChapter(book: b, ch: 1, from: 1, gen: gen) } }
         else { stop() }
-    }
-
-    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in
-            guard self.active, utterance === self.current else { return }
-            self.finished(self.verse)
-        }
     }
 
     @objc private func interrupted(_ n: Notification) {

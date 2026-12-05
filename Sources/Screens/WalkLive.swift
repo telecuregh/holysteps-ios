@@ -196,7 +196,6 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
     private var cadence: Int?
     private var startDate = Date()
     private var lastCue = ""
-    private let synth = AVSpeechSynthesizer()
 
     override init() {
         super.init()
@@ -288,7 +287,7 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         let line = walkCoachLine(cursor.1, band)
         if line != lastCue && (activeSec % 20 == 0 || cursor.2 == (cursor.1?.seconds ?? -1) - 1) {
             lastCue = line
-            Task { await GraceVoice.say(line, pack: "coach_cues") }
+            Task { await GraceVoice.sayOrTone(line, pack: "coach_cues") }
         }
     }
 
@@ -329,7 +328,6 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         location.stopUpdatingLocation()
         location.allowsBackgroundLocationUpdates = false
         pedometer.stopUpdates()
-        synth.stopSpeaking(at: .immediate)
         UIApplication.shared.isIdleTimerDisabled = false
     }
 }

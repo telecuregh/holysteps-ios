@@ -232,7 +232,6 @@ final class RoutineRunner: ObservableObject {
     private var task: Task<Void, Never>?
     private var pack: VoicePacks.Pack?
     private let clip = ClipPlayer()
-    private let synth = AVSpeechSynthesizer()
 
     init(routine: GuidedRoutine) { self.routine = routine; left = routine.steps.first?.seconds ?? 0 }
 
@@ -277,13 +276,13 @@ final class RoutineRunner: ObservableObject {
 
     func jump(_ to: Int) {
         guard (0..<routine.steps.count).contains(to) else { return }
-        task?.cancel(); clip.stop(); synth.stopSpeaking(at: .immediate)
+        task?.cancel(); clip.stop()
         paused = false
         task = Task { await run(from: to) }
     }
 
     func stop() {
-        task?.cancel(); clip.stop(); synth.stopSpeaking(at: .immediate)
+        task?.cancel(); clip.stop()
         UIApplication.shared.isIdleTimerDisabled = false
         if !finished { LiveActivities.end() }
     }
@@ -305,7 +304,9 @@ final class RoutineRunner: ObservableObject {
     private func say(_ text: String) async {
         if let data = pack?.audio(for: text) { _ = await clip.play(data); return }
         if await GraceVoice.say(text, pack: "coach_cues") { return }
-        // No recording of this line: stay quiet (never the phone's voice) and give the step a moment before the timer goes on.
+        // No recording of this line: a short tone and a tap (never the phone's voice), and the caption stays on
+        // screen a moment before the timer goes on.
+        CueTone.play()
         let words = Double(text.split(separator: " ").count)
         try? await Task.sleep(nanoseconds: UInt64(min(12, words / 2.6 + 0.6) * 1_000_000_000))
     }

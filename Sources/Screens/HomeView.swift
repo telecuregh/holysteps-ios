@@ -1204,11 +1204,9 @@ struct HomeView: View {
 @MainActor
 final class VerseSpeaker {
     static let shared = VerseSpeaker()
-    private let synth = AVSpeechSynthesizer()
     private var player: AVAudioPlayer?
     func speak(_ text: String, recording: String? = nil) {
         SermonPlayer.shared.stop(); MusicPlayer.shared.stop(); BibleListening.shared.stop()
-        synth.stopSpeaking(at: .immediate)
         player?.stop(); player = nil
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
         try? AVAudioSession.sharedInstance().setActive(true)
