@@ -127,10 +127,10 @@ struct AvatarView: View {
             Circle().fill(HS.cardFill)
             if let url {
                 AsyncImage(url: url) { phase in
-                    if let img = phase.image { img.resizable().scaledToFill() } else { T(fallback).font(.system(size: size * 0.42)) }
+                    if let img = phase.image { img.resizable().scaledToFill() } else { T(fallback).font(.scaled(size * 0.42)) }
                 }
             } else {
-                T(fallback).font(.system(size: size * 0.42))
+                T(fallback).font(.scaled(size * 0.42))
             }
         }
         .frame(width: size, height: size)

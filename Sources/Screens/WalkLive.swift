@@ -146,6 +146,8 @@ final class WalkStore: ObservableObject {
         walks.insert(r, at: 0)
         walks = Array(walks.prefix(300))
         save()
+        // The third prayer walk is a good moment to ask for a rating (ReviewPrompt keeps it to once in 90 days).
+        if walks.count == 3 { Task { @MainActor in ReviewPrompt.positiveMoment() } }
     }
     func remove(_ id: String) { walks.removeAll { $0.id == id }; save() }
     func erase() { walks = []; save() }
@@ -387,7 +389,7 @@ struct WalkSetupView: View {
                     let locked = p.plus && !account.canUse(.walkPlus)
                     Button { if locked { paywall = true } else { planId = p.id } } label: {
                         HStack(spacing: 12) {
-                            T(p.emoji).font(.system(size: 18)).frame(width: 36, height: 36).background(Circle().fill(HS.overlay(0.06)))
+                            T(p.emoji).font(.scaled(18)).frame(width: 36, height: 36).background(Circle().fill(HS.overlay(0.06)))
                             VStack(alignment: .leading, spacing: 2) {
                                 T(p.isFree ? p.title : "\(p.title) · \(p.minutes) min").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                                 T(p.about).font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -433,7 +435,7 @@ struct WalkRecordingView: View {
                 WalkMapView(route: rec.route, follow: true).frame(maxHeight: .infinity).ignoresSafeArea(edges: .top)
             } else {
                 Spacer()
-                Image(systemName: "figure.walk.treadmill").font(.system(size: 80)).foregroundStyle(HS.body)
+                Image(systemName: "figure.walk.treadmill").font(.scaled(80)).foregroundStyle(HS.body)
                 Spacer()
             }
             VStack(spacing: 12) {

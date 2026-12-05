@@ -29,6 +29,8 @@ struct HolyStepsApp: App {
         SelfCare.registerCategories()
         DailyCheck.register()
         AppIntegrity.check()
+        ReviewPrompt.noteLaunch()
+        CrashReports.start()
         // People who already added a recovery email never see the one-time "Add your email" step.
         if Recovery.hasEmail { UserDefaults.standard.set(true, forKey: Recovery.askedKey) }
     }
@@ -45,6 +47,8 @@ struct HolyStepsApp: App {
                 }
                 else { OnboardingView { withAnimation { onboarded = true }; Task { await AccountStore.shared.autoStartTrial() } } }
             }
+                // Dynamic Type and Reduce Motion for the whole app (Theme.swift).
+                .modifier(AccessibilityRoot())
                 .environmentObject(store)
                 .environmentObject(i18n)
                 .environmentObject(appearance)
@@ -69,12 +73,11 @@ struct HolyStepsApp: App {
                     Button(tr("Update")) { updates.openStore(); updates.later() }
                     Button(tr("Later"), role: .cancel) { updates.later() }
                 } message: { Text(updates.notes.isEmpty ? tr("Update HolySteps to get the latest improvements.") : updates.notes) }
-                // Invite links: the join page's "Open in HolySteps" (holysteps://join?c=…), as on Android.
-                .onOpenURL { url in
-                    // HolySteps Link: the computer's code opened as a link. Nothing is sent until Send is tapped.
-                    if HSLink.isLinkURL(url) { TabRouter.shared.quick = .link(HSLink.parse(url: url)); return }
-                    guard url.host == "join" || url.path.hasPrefix("/join") else { return }
-                    TabRouter.shared.quick = .invite(InviteInbox.parse(url))
+                // Links into the app (DeepLinks): universal links on holysteps.org (/get, /s/…, /join…, /sermon/…, /link)
+                // and the holysteps:// scheme (the join page's "Open in HolySteps"), as on Android.
+                .onOpenURL { url in DeepLinks.open(url) }
+                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                    if let url = activity.webpageURL { DeepLinks.open(url) }
                 }
                 .fullScreenCover(isPresented: $notifications.ringing) { WakeRingView { notifications.ringing = false }.environmentObject(i18n) }
                 .onChange(of: phase) { _, p in

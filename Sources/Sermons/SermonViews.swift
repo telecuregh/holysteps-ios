@@ -181,6 +181,35 @@ struct SermonPlayerView: View {
         }
     }
 
+    /// The sleep timer: 15, 30, 45 or 60 minutes, or the end of this sermon; the sound fades out before it stops.
+    private var sleepTimerMenu: some View {
+        let on = player.sleepEndsAt != nil || player.sleepAtEnd
+        return Menu {
+            Button(tr("Off")) { player.setSleepTimer(0) }
+            ForEach([15, 30, 45, 60], id: \.self) { m in
+                Button(tr("{0} min").replacingOccurrences(of: "{0}", with: "\(m)")) { player.setSleepTimer(m) }
+            }
+            Button(tr(sermon.group == .sleep || sermon.group == .mind || sermon.group == .stories ? "End of story" : "End of sermon")) { player.setSleepTimer(-1) }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: on ? "moon.fill" : "moon")
+                if let end = player.sleepEndsAt {
+                    Text(end, style: .timer).monospacedDigit()
+                } else if player.sleepAtEnd {
+                    T("At the end")
+                } else {
+                    T("Sleep timer")
+                }
+            }
+            .font(.hs(11))
+            .padding(.horizontal, 8).padding(.vertical, 6)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .foregroundStyle(on ? HS.goldButton : .white.opacity(0.7))
+        .accessibilityLabel(tr("Sleep timer"))
+    }
+
     private var controls: some View {
         VStack(spacing: 10) {
             ProgressView(value: isThis ? player.progress : 0).tint(HS.goldButton)
@@ -200,6 +229,7 @@ struct SermonPlayerView: View {
             .foregroundStyle(.white)
             HStack {
                 D(sermon.minutesLabel).font(.hs(11))
+                if isThis { sleepTimerMenu }
                 Spacer()
                 if isThis && !player.reader.isEmpty { D("🎙 " + player.reader).font(.hs(11)) }
                 if isThis && player.finished { T("✓ Finished").font(.hs(11)) }

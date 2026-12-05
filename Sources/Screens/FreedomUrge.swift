@@ -136,7 +136,7 @@ struct FreedomUrgeView: View {
                     VStack(spacing: 0) {
                         HStack {
                             Button { phase == .session ? okayNow() : dismiss() } label: {
-                                Image(systemName: "xmark").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44)
+                                Image(systemName: "xmark").font(.scaled(18, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44)
                             }
                             .accessibilityLabel(tr("Close"))
                             Spacer()
@@ -269,7 +269,7 @@ struct FreedomUrgeView: View {
             VStack(spacing: 14) {
                 ProgressView(value: session.progress).tint(.white)
                 Button { session.toggle() } label: {
-                    Image(systemName: session.playing ? "pause.fill" : "play.fill").font(.system(size: 28)).foregroundStyle(FreedomColor.night)
+                    Image(systemName: session.playing ? "pause.fill" : "play.fill").font(.scaled(28)).foregroundStyle(FreedomColor.night)
                         .frame(width: 64, height: 64).background(Circle().fill(.white))
                 }
                 .accessibilityLabel(tr(session.playing ? "Pause" : "Play"))
@@ -333,7 +333,7 @@ struct FreedomUrgeView: View {
     private var donePhase: some View {
         VStack(spacing: 12) {
             Spacer()
-            D("🕊️").font(.system(size: 48))
+            D("🕊️").font(.scaled(48))
             T("Well done.").font(.hs(28, .bold)).foregroundStyle(.white)
             T("Each urge you ride out makes the next one easier to face.").font(.hs(15)).foregroundStyle(.white.opacity(0.85)).multilineTextAlignment(.center)
             FreedomVerseBlock(verse: Freedom.vRefuge, onDark: true).padding(.top, 6)
@@ -375,7 +375,7 @@ struct FreedomSlipContent: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Button(action: onClose) {
-                        Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).foregroundStyle(HS.text)
+                        Image(systemName: "xmark").font(.scaled(17, weight: .semibold)).foregroundStyle(HS.text)
                             .frame(width: 40, height: 40).background(Circle().fill(HS.cardFill))
                     }
                     .buttonStyle(.plain).accessibilityLabel(tr("Close"))

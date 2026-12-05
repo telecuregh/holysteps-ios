@@ -3,7 +3,12 @@
 <plist version="1.0">
 <dict>
 	<!-- Debug builds only (see project.yml): HolySteps.entitlements' keys, plus Freedom's Screen Time and encrypted-DNS keys.
-	     Keep the first three in step with the app target's entitlements in project.yml. -->
+	     Keep the first four in step with the app target's entitlements in project.yml. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:holysteps.org</string>
+		<string>applinks:www.holysteps.org</string>
+	</array>
 	<key>com.apple.developer.healthkit</key>
 	<true/>
 	<key>com.apple.developer.journal.allow</key>

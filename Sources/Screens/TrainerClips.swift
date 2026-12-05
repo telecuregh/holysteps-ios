@@ -510,7 +510,7 @@ struct TrainerCard: View {
                     if let photo { Image(uiImage: photo).resizable().scaledToFill() }
                     if clip.video != nil {
                         Circle().fill(.black.opacity(0.45)).frame(width: 56, height: 56)
-                            .overlay(Image(systemName: "play.fill").font(.system(size: 22)).foregroundStyle(.white))
+                            .overlay(Image(systemName: "play.fill").font(.scaled(22)).foregroundStyle(.white))
                             .accessibilityLabel(tr("Watch the trainer"))
                     }
                 }
@@ -554,7 +554,7 @@ struct TrainerVideoPlayer: View {
                 VideoPlayer(player: player).ignoresSafeArea()
             }
             Button { player?.pause(); dismiss() } label: {
-                Image(systemName: "xmark").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white)
+                Image(systemName: "xmark").font(.scaled(18, weight: .semibold)).foregroundStyle(.white)
                     .frame(width: 44, height: 44).background(Circle().fill(.black.opacity(0.5)))
             }
             .accessibilityLabel(tr("Close")).padding(12)

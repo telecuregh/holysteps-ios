@@ -153,16 +153,16 @@ struct IconBadge: View {
                 // Dark: a rich navy bead with a faint gold rim and the icon in the new gold.
                 Circle().fill(HS.circleFill)
                 Circle().strokeBorder(HS.circleEdge, lineWidth: 1)
-                Image(systemName: symbol).font(.system(size: size * 0.42, weight: .regular)).foregroundStyle(HS.gold)
+                Image(systemName: symbol).font(.scaled(size * 0.42, weight: .regular)).foregroundStyle(HS.gold)
             case .sea, .canvasDark:
                 Circle().fill(RadialGradient(colors: [Color.white.opacity(0.10), Color.black.opacity(0.30)], center: .center, startRadius: 0, endRadius: size / 2))
                 Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
-                Image(systemName: symbol).font(.system(size: size * 0.42, weight: .regular)).foregroundStyle(Color(hex: 0xE8C79E))
+                Image(systemName: symbol).font(.scaled(size * 0.42, weight: .regular)).foregroundStyle(Color(hex: 0xE8C79E))
             case .canvasLight:
                 let deep = HS.lightReadable(tint)
                 Circle().fill(RadialGradient(colors: [deep.opacity(0.85), deep], center: .center, startRadius: 0, endRadius: size / 2))
                 Circle().strokeBorder(Color.white.opacity(0.8), lineWidth: 1)
-                Image(systemName: symbol).font(.system(size: size * 0.42, weight: .regular)).foregroundStyle(.white)
+                Image(systemName: symbol).font(.scaled(size * 0.42, weight: .regular)).foregroundStyle(.white)
             }
         }
         .frame(width: size, height: size)
@@ -182,7 +182,7 @@ struct GoldPlayBadge: View {
             } else {
                 GoldSatin(shape: Circle())
             }
-            Image(systemName: symbol).font(.system(size: size * 0.4, weight: .semibold)).foregroundStyle(HS.onGold)
+            Image(systemName: symbol).font(.scaled(size * 0.4, weight: .semibold)).foregroundStyle(HS.onGold)
         }
         .frame(width: size, height: size)
     }
@@ -338,7 +338,7 @@ struct ToolTile: View {
     private var face: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
-                Image(systemName: item.symbol).font(.system(size: 17)).foregroundStyle(item.color)
+                Image(systemName: item.symbol).font(.scaled(17)).foregroundStyle(item.color)
                     .frame(width: 38, height: 38)
                     .background(RoundedRectangle(cornerRadius: 11).fill(item.color.opacity(0.15)))
                 Spacer()
@@ -409,7 +409,7 @@ struct HSBackButton: ViewModifier {
             content
             if presented {
                 Button { dismiss() } label: {
-                    Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)).foregroundStyle(HS.text)
+                    Image(systemName: "chevron.left").font(.scaled(17, weight: .semibold)).foregroundStyle(HS.text)
                         .frame(width: 40, height: 40)
                         .background(Circle().fill(HS.cardFill))
                         .overlay(Circle().strokeBorder(HS.gold.opacity(0.3), lineWidth: 1))

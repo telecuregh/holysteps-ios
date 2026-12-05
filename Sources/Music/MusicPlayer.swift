@@ -47,17 +47,6 @@ final class MusicPlayer: ObservableObject {
     private var sleepTimer: Timer?
 
     private init() {
-        let rc = MPRemoteCommandCenter.shared()
-        rc.playCommand.addTarget { [weak self] _ in Task { @MainActor in self?.resume() }; return .success }
-        rc.pauseCommand.addTarget { [weak self] _ in Task { @MainActor in self?.pause() }; return .success }
-        rc.togglePlayPauseCommand.addTarget { [weak self] _ in Task { @MainActor in if self?.active == true { self?.toggle() } }; return .success }
-        rc.nextTrackCommand.addTarget { [weak self] _ in Task { @MainActor in if self?.active == true { self?.next() } }; return .success }
-        rc.previousTrackCommand.addTarget { [weak self] _ in Task { @MainActor in if self?.active == true { self?.previous() } }; return .success }
-        rc.changePlaybackPositionCommand.addTarget { [weak self] e in
-            guard let e = e as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
-            Task { @MainActor in if self?.active == true { self?.seek(e.positionTime) } }
-            return .success
-        }
         NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
             let began = (n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue
             Task { @MainActor in if began { self?.pause() } }
@@ -84,7 +73,20 @@ final class MusicPlayer: ObservableObject {
         self.shuffle = shuffle
         order = buildOrder(items.count, first: max(0, min(start, items.count - 1)), shuffle: shuffle)
         position = 0
+        claimControls()
         load()
+    }
+
+    /// The Lock Screen, Control Center and AirPods controls come to the music (NowPlaying owns them).
+    private func claimControls() {
+        NowPlaying.shared.claim(self, .init(
+            play: { [weak self] in self?.resume() },
+            pause: { [weak self] in self?.pause() },
+            toggle: { [weak self] in if self?.active == true { self?.toggle() } },
+            next: { [weak self] in if self?.active == true { self?.next() } },
+            previous: { [weak self] in if self?.active == true { self?.previous() } },
+            seek: { [weak self] t in if self?.active == true { self?.seek(t) } },
+            skip: { [weak self] by in if let me = self, me.active { me.seek(me.elapsed + by) } }))
     }
 
     func isCurrent(_ item: MusicItem) -> Bool { current?.id == item.id }
@@ -94,6 +96,7 @@ final class MusicPlayer: ObservableObject {
     func resume() {
         guard active else { return }
         activate()
+        if !NowPlaying.shared.owns(self) { claimControls() }
         player?.play(); playing = true; nowPlaying()
     }
 
@@ -133,7 +136,7 @@ final class MusicPlayer: ObservableObject {
         release()
         queue = []; order = []; position = 0; playing = false; elapsed = 0; duration = 0
         sleepTimer?.invalidate(); sleepTimer = nil; sleepEndsAt = nil
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        NowPlaying.shared.release(self)
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
@@ -218,13 +221,7 @@ final class MusicPlayer: ObservableObject {
 
     private func nowPlaying() {
         guard let item = current else { return }
-        var info: [String: Any] = [
-            MPMediaItemPropertyTitle: tr(item.title),
-            MPMediaItemPropertyArtist: "HolySteps",
-            MPNowPlayingInfoPropertyElapsedPlaybackTime: elapsed,
-            MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0,
-        ]
-        if duration > 0 { info[MPMediaItemPropertyPlaybackDuration] = duration }
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        NowPlaying.shared.update(self, kind: .song, title: tr(item.title), artist: item.subtitle.isEmpty ? "HolySteps" : tr(item.subtitle),
+                                 duration: duration > 0 ? duration : nil, elapsed: elapsed, playing: playing)
     }
 }

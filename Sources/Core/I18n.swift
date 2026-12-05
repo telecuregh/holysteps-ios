@@ -270,7 +270,7 @@ enum Emoji {
     static func symbol(_ e: String) -> String? {
         switch e.replacingOccurrences(of: "\u{FE0F}", with: "") {
         case "🔥": return "flame"
-        case "🕊", "🙏", "🤲", "🙌": return "hands.sparkles"
+        case "🕊", "🙏", "🤲", "🙌": return "heart"
         case "👑", "🏆", "🥇", "🥈", "🥉", "🏅": return "rosette"
         case "🌿", "🌱", "🌳", "🌸", "🌼", "🌹": return "leaf"
         case "✨", "🌟", "⭐", "☀", "🌅", "🌄": return "sun.max"

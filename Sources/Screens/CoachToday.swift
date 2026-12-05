@@ -58,7 +58,7 @@ struct ZoneChip: View {
     let zone: EnergyZone
     var body: some View {
         HStack(spacing: 4) {
-            D(CoachToday.zoneEmoji(zone)).font(.system(size: 12))
+            D(CoachToday.zoneEmoji(zone)).font(.scaled(12))
             T(zone.label).font(.hs(11, .bold)).foregroundStyle(.white)
         }
         .padding(.horizontal, 10).padding(.vertical, 4)
@@ -79,7 +79,7 @@ struct CoachHero: View {
                 TrainerThumb(key: key).frame(width: 170).clipped()
                     .mask(LinearGradient(colors: [.clear, .black, .black], startPoint: .leading, endPoint: .trailing))
             } else if let r = routine {
-                Image(systemName: r.symbol).font(.system(size: 64, weight: .light)).foregroundStyle(.white.opacity(0.35)).padding(.trailing, 28)
+                Image(systemName: r.symbol).font(.scaled(64, weight: .light)).foregroundStyle(.white.opacity(0.35)).padding(.trailing, 28)
             }
             LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
         }

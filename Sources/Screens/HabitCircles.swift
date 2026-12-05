@@ -367,14 +367,14 @@ struct CirclesView: View {
                 NavigationLink { CircleDetailView(circle: c) } label: {
                     GlassCard {
                         HStack(spacing: 12) {
-                            Text(c.emoji.isEmpty ? "✨" : c.emoji).font(.system(size: 26))
+                            Text(c.emoji.isEmpty ? "✨" : c.emoji).font(.scaled(26))
                             VStack(alignment: .leading, spacing: 2) {
                                 D(c.name).font(.hs(15, .semibold)).foregroundStyle(HS.text)
                                 D(tr(c.memberUids.count == 1 ? "1 member" : "{0} members").replacingOccurrences(of: "{0}", with: "\(c.memberUids.count)"))
                                     .font(.hs(12)).foregroundStyle(HS.textMuted)
                             }
                             Spacer()
-                            Image(systemName: "chevron.right").font(.system(size: 12)).foregroundStyle(HS.textSubtle)
+                            Image(systemName: "chevron.right").font(.scaled(12)).foregroundStyle(HS.textSubtle)
                         }
                     }
                 }
@@ -410,7 +410,7 @@ struct CirclesView: View {
                         T(sub).font(.hs(12)).foregroundStyle(HS.textMuted)
                     }
                     Spacer()
-                    Image(systemName: "chevron.right").font(.system(size: 12)).foregroundStyle(HS.textSubtle)
+                    Image(systemName: "chevron.right").font(.scaled(12)).foregroundStyle(HS.textSubtle)
                 }
             }
         }
@@ -461,7 +461,7 @@ private struct NewCircleSheet: View {
                     ForEach([HabitTemplate.friendStreak] + HabitTemplate.all) { t in
                         Button { choose(t) } label: {
                             HStack(alignment: .top, spacing: 10) {
-                                Text(t.emoji).font(.system(size: 24))
+                                Text(t.emoji).font(.scaled(24))
                                 VStack(alignment: .leading, spacing: 2) {
                                     T(t.title).font(.hs(14, .semibold)).foregroundStyle(HS.text)
                                     T(t.blurb).font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -573,7 +573,7 @@ struct CircleDetailView: View {
                                 if uid == circle.ownerUid { T("Leader").font(.hs(10)).foregroundStyle(HS.gold) }
                                 Spacer()
                                 let got = cheers.filter { $0.toUid == uid }.map(\.emoji).joined()
-                                if !got.isEmpty { Text(got).font(.system(size: 13)) }
+                                if !got.isEmpty { Text(got).font(.scaled(13)) }
                                 if uid != me {
                                     Menu { ForEach(["👏", "🔥", "🙏", "💪", "❤️"], id: \.self) { e in Button(e) { Task { await model.cheer(circle, to: uid, emoji: e, name: store.name); await reload() } } } }
                                     label: { T("Cheer").font(.hs(12, .semibold)).foregroundStyle(HS.peach) }

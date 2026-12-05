@@ -175,7 +175,7 @@ struct BBTFromHealthButton: View {
             VStack(alignment: .leading, spacing: 2) {
                 Button { Task { await run() } } label: {
                     HStack(spacing: 4) {
-                        Image(systemName: "heart.fill").font(.system(size: 10)).foregroundStyle(Color.red).accessibilityHidden(true)
+                        Image(systemName: "heart.fill").font(.scaled(10)).foregroundStyle(Color.red).accessibilityHidden(true)
                         T("Bring waking temperatures from Apple Health").font(.hs(12)).foregroundStyle(HS.faith)
                     }
                     .padding(.vertical, 6)
@@ -227,7 +227,7 @@ struct NormalCard: View {
                 T("🩺 Is this normal?").font(.hs(15, .bold)).foregroundStyle(HS.text)
                 ForEach(rows, id: \.label) { r in
                     HStack(alignment: .top, spacing: 8) {
-                        D(r.ok ? "✅" : "⚠️").font(.system(size: 14))
+                        D(r.ok ? "✅" : "⚠️").font(.scaled(14))
                         VStack(alignment: .leading, spacing: 2) {
                             D("\(tr(r.label)): \(r.value)  ·  \(tr("typical")) \(tr(r.typical))").font(.hs(13, .semibold)).foregroundStyle(HS.text)
                             T(r.note).font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -392,8 +392,8 @@ struct FlowSliderCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     HStack(spacing: 2) {
-                        if drops == 0 { Image(systemName: "drop.fill").font(.system(size: 11)).foregroundStyle(Color(hex: 0xF43F5E).opacity(0.4)) }
-                        else { ForEach(0..<drops, id: \.self) { _ in Image(systemName: "drop.fill").font(.system(size: 16)).foregroundStyle(Color(hex: 0xF43F5E)) } }
+                        if drops == 0 { Image(systemName: "drop.fill").font(.scaled(11)).foregroundStyle(Color(hex: 0xF43F5E).opacity(0.4)) }
+                        else { ForEach(0..<drops, id: \.self) { _ in Image(systemName: "drop.fill").font(.scaled(16)).foregroundStyle(Color(hex: 0xF43F5E)) } }
                     }
                     VStack(alignment: .leading, spacing: 1) {
                         T(idx == nil && !touched ? "Slide to log your flow" : flows[min(3, max(0, drops))]).font(.hs(15, .semibold)).foregroundStyle(HS.text)
@@ -518,7 +518,7 @@ struct BabyWeekArt: View {
             ZStack {
                 Circle().fill(RadialGradient(colors: [Color(hex: 0xFBCFE8), Color(hex: 0xF472B6).opacity(0.55)], center: .center, startRadius: 2, endRadius: 70))
                     .frame(width: 40 + 100 * frac, height: 40 + 100 * frac)
-                D(week < 10 ? "🌱" : "👶").font(.system(size: 18 + 40 * frac))
+                D(week < 10 ? "🌱" : "👶").font(.scaled(18 + 40 * frac))
             }
             .frame(height: 150)
             .frame(maxWidth: .infinity)
@@ -653,7 +653,7 @@ struct PhaseDevotionalRow: View {
         Button { open = true } label: {
             GlassCard(glow: HS.faith) {
                 HStack(spacing: 12) {
-                    D("📖").font(.system(size: 20))
+                    D("📖").font(.scaled(20))
                     VStack(alignment: .leading, spacing: 1) {
                         T(label).font(.hs(11, .semibold)).foregroundStyle(HS.textMuted)
                         T(devotional.theme).font(.hs(14, .semibold)).foregroundStyle(HS.text)
@@ -731,7 +731,7 @@ struct HeadacheEntryCard: View {
         let todayLogged = entries.contains { $0.date == AppStore.dayKey() }
         Button { open = true } label: {
             HStack(spacing: 10) {
-                D("🧠").font(.system(size: 22))
+                D("🧠").font(.scaled(22))
                 VStack(alignment: .leading, spacing: 2) {
                     T("Headaches & migraines").font(.hs(15, .bold)).foregroundStyle(HS.text)
                     D(todayLogged ? tr("Logged today · \(month) in the last 30 days")
@@ -859,7 +859,7 @@ struct CyclePrivacyCard: View {
 
     private func line(_ emoji: String, _ title: String, _ body: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            D(emoji).font(.system(size: 16))
+            D(emoji).font(.scaled(16))
             VStack(alignment: .leading, spacing: 2) {
                 T(title).font(.hs(13, .semibold)).foregroundStyle(HS.text)
                 T(body).font(.hs(12)).foregroundStyle(HS.textMuted)

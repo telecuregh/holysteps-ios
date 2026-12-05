@@ -268,7 +268,7 @@ struct FaithCoachView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             if messages.isEmpty {
                                 VStack(spacing: 14) {
-                                    Text("🙏").font(.system(size: 48))
+                                    Text("🙏").font(.scaled(48))
                                     T("Ask me about faith, prayer,\nscripture, or spiritual growth.").font(.hs(15)).foregroundStyle(HS.textMuted)
                                         .multilineTextAlignment(.center)
                                 }
@@ -310,7 +310,7 @@ struct FaithCoachView: View {
                         .lineLimit(1...4).font(.hs(15)).padding(12)
                         .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
                     Button { send(draft) } label: {
-                        Image(systemName: "arrow.up.circle.fill").font(.system(size: 32))
+                        Image(systemName: "arrow.up.circle.fill").font(.scaled(32))
                             .foregroundStyle((!unlimited && queriesLeft <= 0) ? HS.textMuted : HS.gold)
                     }
                     .accessibilityLabel(tr("Send"))

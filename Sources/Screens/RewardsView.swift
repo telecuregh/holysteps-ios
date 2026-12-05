@@ -24,7 +24,7 @@ struct RewardsView: View {
                     .frame(maxWidth: .infinity)
                     GlassCard {
                         VStack(spacing: 8) {
-                            T("⭐").font(.system(size: 34))
+                            T("⭐").font(.scaled(34))
                             D(total.formatted()).font(.hs(44)).foregroundStyle(HS.text)
                             T("HolySteps Points").font(.hs(14)).foregroundStyle(HS.textSecondary)
                             HStack(spacing: 28) {
@@ -39,7 +39,7 @@ struct RewardsView: View {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(spacing: 12) {
-                                T(lvl.2).font(.system(size: 32))
+                                T(lvl.2).font(.scaled(32))
                                 VStack(alignment: .leading, spacing: 2) {
                                     D(tr("Level \(lvl.0)") + " · " + tr(lvl.1)).font(.hs(16, .semibold)).foregroundStyle(HS.text)
                                     D(next.map { tr("\($0.3 - total) pts to") + " \($0.2) " + tr($0.1) } ?? tr("You've reached the top level 👑"))
@@ -49,7 +49,7 @@ struct RewardsView: View {
                             ProgressView(value: next.map { Double(total - prev) / Double(max(1, $0.3 - prev)) } ?? 1).tint(HS.goldButton)
                             HStack {
                                 ForEach(Points.levels, id: \.0) { l in
-                                    T(l.2).font(.system(size: 16)).opacity(total >= l.3 ? 1 : 0.25)
+                                    T(l.2).font(.scaled(16)).opacity(total >= l.3 ? 1 : 0.25)
                                     if l.0 < Points.levels.count { Spacer(minLength: 0) }
                                 }
                             }
@@ -73,7 +73,7 @@ struct RewardsView: View {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
                         ForEach(badges, id: \.1) { b in
                             VStack(spacing: 6) {
-                                T(b.0).font(.system(size: 28)).opacity(b.2 ? 1 : 0.3)
+                                T(b.0).font(.scaled(28)).opacity(b.2 ? 1 : 0.3)
                                 T(b.1).font(.hs(11, .semibold)).foregroundStyle(b.2 ? HS.text : HS.textMuted).multilineTextAlignment(.center).lineLimit(2)
                             }
                             .frame(maxWidth: .infinity, minHeight: 92)
@@ -124,7 +124,7 @@ struct RewardsView: View {
 
     private func stat(_ emoji: String, _ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
-            T(emoji).font(.system(size: 18))
+            T(emoji).font(.scaled(18))
             D(value).font(.hs(15, .semibold)).foregroundStyle(HS.text)
             T(label).font(.hs(11)).foregroundStyle(HS.textMuted)
         }
@@ -132,7 +132,7 @@ struct RewardsView: View {
 
     private func earn(_ emoji: String, _ what: String, _ pts: Int) -> some View {
         HStack(spacing: 10) {
-            T(emoji).font(.system(size: 18))
+            T(emoji).font(.scaled(18))
             T(what).font(.hs(13)).foregroundStyle(HS.text)
             Spacer()
             D("+\(pts)").font(.hs(13, .semibold)).foregroundStyle(HS.gold)

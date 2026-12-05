@@ -171,7 +171,7 @@ struct FamilyRelayView: View {
     private var empty: some View {
         let can = account.canUse(.familyRelay)
         return VStack(spacing: 0) {
-            T("🔥").font(.system(size: 48))
+            T("🔥").font(.scaled(48))
             Spacer().frame(height: 12)
             T("No relay yet").font(.hs(16, .semibold)).foregroundStyle(HS.text)
             Spacer().frame(height: 6)
@@ -253,7 +253,7 @@ struct FamilyRelayView: View {
             ForEach(Array(r.memberUids.enumerated()), id: \.offset) { i, uid in
                 let holding = i == holder
                 HStack(spacing: 10) {
-                    T(holding ? "🕯️" : "👤").font(.system(size: 16))
+                    T(holding ? "🕯️" : "👤").font(.scaled(16))
                     D(i < r.memberNames.count && !r.memberNames[i].isEmpty ? r.memberNames[i] : tr("Member")).font(.hs(13, .semibold)).foregroundStyle(HS.text)
                     Spacer()
                     if holding { T("Holding").font(.hs(11, .bold)).foregroundStyle(HS.readable(0xFB923C)) }

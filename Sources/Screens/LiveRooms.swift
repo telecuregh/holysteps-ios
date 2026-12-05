@@ -298,7 +298,7 @@ struct LiveRoomScreen: View {
             HSBackground()
             VStack(spacing: 16) {
                 HStack {
-                    Button { dismiss() } label: { Image(systemName: "chevron.down").font(.system(size: 18)).foregroundStyle(HS.text).frame(width: 44, height: 44) }
+                    Button { dismiss() } label: { Image(systemName: "chevron.down").font(.scaled(18)).foregroundStyle(HS.text).frame(width: 44, height: 44) }
                     Spacer()
                     D(s.title).font(.hs(17, .semibold)).foregroundStyle(HS.text)
                     Spacer()
@@ -314,7 +314,7 @@ struct LiveRoomScreen: View {
                                     .overlay(Text(String(p.name.prefix(1))).font(.hs(24, .semibold)).foregroundStyle(HS.text))
                                     .overlay(Circle().strokeBorder(p.speaking ? HS.gold : .clear, lineWidth: 3))
                                 HStack(spacing: 3) {
-                                    if !p.mic { Image(systemName: "mic.slash.fill").font(.system(size: 10)).foregroundStyle(HS.textMuted) }
+                                    if !p.mic { Image(systemName: "mic.slash.fill").font(.scaled(10)).foregroundStyle(HS.textMuted) }
                                     D(p.name).font(.hs(12)).foregroundStyle(HS.text).lineLimit(1)
                                 }
                             }
@@ -322,7 +322,7 @@ struct LiveRoomScreen: View {
                     }.padding(.horizontal, 20)
                 }
                 HStack(spacing: 10) {
-                    ForEach(["🙏", "❤️", "🙌", "👏", "🔥"], id: \.self) { e in Button(e) { Task { await s.react(e) } }.font(.system(size: 26)) }
+                    ForEach(["🙏", "❤️", "🙌", "👏", "🔥"], id: \.self) { e in Button(e) { Task { await s.react(e) } }.font(.scaled(26)) }
                 }
                 HStack(spacing: 12) {
                     if s.canSpeak {

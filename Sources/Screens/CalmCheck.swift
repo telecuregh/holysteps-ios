@@ -280,7 +280,7 @@ struct CalmCheckView: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 14) {
-                    D("💓").font(.system(size: 28)).frame(width: 64, height: 64).background(Circle().fill(Color(hex: 0x2DD4BF).opacity(0.18)))
+                    D("💓").font(.scaled(28)).frame(width: 64, height: 64).background(Circle().fill(Color(hex: 0x2DD4BF).opacity(0.18)))
                     VStack(alignment: .leading, spacing: 2) {
                         D("\(r.bpm) bpm").font(.hs(28, .bold)).foregroundStyle(HS.text)
                         if r.rmssd > 0 { D(tr("Variability \(r.rmssd) ms")).font(.hs(13, .semibold)).foregroundStyle(HS.readable(0x2DD4BF)) }
@@ -357,7 +357,7 @@ private struct MeasureCard: View {
                 ZStack {
                     Circle().stroke(Color(hex: 0x2DD4BF).opacity(0.15), lineWidth: 8)
                     Circle().trim(from: 0, to: camera.progress).stroke(Color(hex: 0x2DD4BF), style: StrokeStyle(lineWidth: 8, lineCap: .round)).rotationEffect(.degrees(-90))
-                    D(camera.fingerOn ? "\(left)" : "☝️").font(.system(size: camera.fingerOn ? 40 : 44, weight: .heavy)).foregroundStyle(HS.text)
+                    D(camera.fingerOn ? "\(left)" : "☝️").font(.scaled(camera.fingerOn ? 40 : 44, weight: .heavy)).foregroundStyle(HS.text)
                 }
                 .frame(width: 150, height: 150)
                 D(tr(camera.error ?? (camera.fingerOn ? "Reading your pulse… stay still and breathe normally." : "Cover the camera and flash with your fingertip.")))

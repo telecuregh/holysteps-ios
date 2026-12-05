@@ -22,7 +22,7 @@ enum ChallengeKind: String, Codable, CaseIterable {
         case .steps: return "figure.walk"
         case .walks: return "map"
         case .scripture: return "book"
-        case .prayer: return "hands.sparkles"
+        case .prayer: return "heart"
         case .sleep: return "moon.stars"
         }
     }
@@ -135,7 +135,7 @@ struct CommitmentsView: View {
     private var emptyState: some View {
         GlassCard {
             VStack(spacing: 12) {
-                Image(systemName: "flag.checkered").font(.system(size: 32)).foregroundStyle(HS.peach)
+                Image(systemName: "flag.checkered").font(.scaled(32)).foregroundStyle(HS.peach)
                 T("No active challenges").font(.hs(16, .semibold)).foregroundStyle(HS.text)
                 T("Pick a challenge below and commit to it. Finish it to earn 100 points.")
                     .font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
@@ -178,7 +178,7 @@ struct CommitmentsView: View {
                     }
                     Spacer()
                     Button { store.remove(c.id) } label: {
-                        Image(systemName: "xmark").font(.system(size: 12)).foregroundStyle(HS.textSubtle)
+                        Image(systemName: "xmark").font(.scaled(12)).foregroundStyle(HS.textSubtle)
                     }
                     .buttonStyle(.plain)
                 }
@@ -191,7 +191,7 @@ struct CommitmentsView: View {
         Button { showAdd = true } label: {
             GlassCard {
                 HStack(spacing: 12) {
-                    Image(systemName: "plus.circle").font(.system(size: 22)).foregroundStyle(HS.peach)
+                    Image(systemName: "plus.circle").font(.scaled(22)).foregroundStyle(HS.peach)
                     T("New challenge").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                     Spacer()
                 }

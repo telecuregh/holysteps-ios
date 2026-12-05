@@ -310,7 +310,7 @@ struct WearableSummaryCard: View {
             NavigationLink { RingsWatchesView() } label: {
                 GlassCard(padding: 14) {
                     HStack(spacing: 12) {
-                        Image(systemName: "applewatch").font(.system(size: 20)).foregroundStyle(HS.gold)
+                        Image(systemName: "applewatch").font(.scaled(20)).foregroundStyle(HS.gold)
                         VStack(alignment: .leading, spacing: 2) {
                             T("Connect your ring or watch").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                             T("Oura, Apple Watch, Garmin and more, through Apple Health.").font(.hs(12)).foregroundStyle(HS.textMuted)

@@ -594,7 +594,7 @@ struct BodyEnergyEntryCard: View {
         let day = BodyEnergy.today()
         Button { open = true } label: {
             HStack(spacing: 10) {
-                D("🔋").font(.system(size: 22))
+                D("🔋").font(.scaled(22))
                 VStack(alignment: .leading, spacing: 2) {
                     T(on ? "Body & energy" : "Living with menopause, arthritis, thyroid or chronic pain?").font(.hs(15, .bold)).foregroundStyle(HS.text)
                     D(tr(!on ? "A daily check that turns flare days into rest days and shows your patterns."

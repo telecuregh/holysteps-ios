@@ -153,7 +153,7 @@ struct HomeView: View {
                     .onAppear { if case .feature(let title) = r { AppTelemetry.screen(title: title) } else { AppTelemetry.screen(Self.screenName(r)) } }
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {
-                            Button { route = nil } label: { Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)) }
+                            Button { route = nil } label: { Image(systemName: "chevron.left").font(.scaled(17, weight: .semibold)) }
                                 .accessibilityLabel(tr("Back"))
                         }
                     }
@@ -256,19 +256,19 @@ struct HomeView: View {
                     D("HolySteps").font(.hs(17)).foregroundStyle(light ? Color(hex: 0x3A3135) : Color.white.opacity(0.88))
                     Spacer()
                     chipButton(ink: ink, fill: chip, edge: chipEdge, label: "Search") { showSearch = true } content: {
-                        Image(systemName: "magnifyingglass").font(.system(size: 15))
+                        Image(systemName: "magnifyingglass").font(.scaled(15))
                     }
                     // Scan a QR code: invites, links, anything. A link shows its full address before it opens.
                     chipButton(ink: ink, fill: chip, edge: chipEdge, label: "Scan a QR code") { showScan = true } content: {
-                        Image(systemName: "qrcode.viewfinder").font(.system(size: 15))
+                        Image(systemName: "qrcode.viewfinder").font(.scaled(15))
                     }
                     let all = ThemeMode.allCases
                     let next = all[((all.firstIndex(of: appearance.mode) ?? 0) + 1) % all.count]
                     chipButton(ink: ink, fill: chip, edge: chipEdge, label: "Switch theme") { appearance.mode = next } content: {
-                        T(next.emoji).font(.system(size: 14))
+                        T(next.emoji).font(.scaled(14))
                     }
                     chipButton(ink: ink, fill: chip, edge: chipEdge, label: inbox.unseen > 0 ? "Notifications, new" : "Notifications") { showNotifications = true } content: {
-                        Image(systemName: "bell").font(.system(size: 15))
+                        Image(systemName: "bell").font(.scaled(15))
                             .overlay(alignment: .topTrailing) {
                                 if inbox.unseen > 0 {
                                     Group {
@@ -436,7 +436,7 @@ struct HomeView: View {
                         if let l = labels[k] {
                             Button { openLearned(k) } label: {
                                 VStack(spacing: 4) {
-                                    Image(systemName: l.symbol).font(.system(size: 16)).foregroundStyle(HS.gold)
+                                    Image(systemName: l.symbol).font(.scaled(16)).foregroundStyle(HS.gold)
                                         .frame(width: 40, height: 40)
                                         .background {
                                             if HS.isRich {
@@ -492,14 +492,14 @@ struct HomeView: View {
         Button { UserDefaults.standard.set(s.id, forKey: "listen.autoplay"); route = .sanctuary } label: {
             GlassCard(padding: 14) {
                 HStack(spacing: 12) {
-                    T(emoji).font(.system(size: 24))
+                    T(emoji).font(.scaled(24))
                     VStack(alignment: .leading, spacing: 2) {
                         T(label).font(.hs(12, .semibold)).foregroundStyle(HS.textMuted)
                         T(s.title).font(.hs(15, .semibold)).foregroundStyle(HS.text).lineLimit(1)
                         D(s.durationLabel).font(.hs(12)).foregroundStyle(HS.textMuted)
                     }
                     Spacer()
-                    Image(systemName: "play.circle.fill").font(.system(size: 30)).foregroundStyle(HS.gold)
+                    Image(systemName: "play.circle.fill").font(.scaled(30)).foregroundStyle(HS.gold)
                 }
             }
         }.buttonStyle(.plain)
@@ -522,7 +522,7 @@ struct HomeView: View {
                         HStack(spacing: 8) {
                             ZStack {
                                 GoldSatin(shape: Circle())
-                                Image(systemName: "play.fill").font(.system(size: 8, weight: .bold)).foregroundStyle(HS.onGold).offset(x: 0.5)
+                                Image(systemName: "play.fill").font(.scaled(8, weight: .bold)).foregroundStyle(HS.onGold).offset(x: 0.5)
                             }
                             .frame(width: 20, height: 20)
                             .accessibilityHidden(true)
@@ -553,7 +553,7 @@ struct HomeView: View {
                                 else { route = .feature("Breath prayer") }
                             } label: {
                                 HStack(spacing: 6) {
-                                    Image(systemName: c.1).font(.system(size: 14, weight: .medium)).foregroundStyle(Self.feelingTint(c.2))
+                                    Image(systemName: c.1).font(.scaled(14, weight: .medium)).foregroundStyle(Self.feelingTint(c.2))
                                         .accessibilityHidden(true)
                                     T(c.0).font(.hs(12, .semibold)).foregroundStyle(HS.isRich ? HS.pillText : HS.text).lineLimit(1)
                                 }
@@ -764,7 +764,7 @@ struct HomeView: View {
                     if let r = nightResume.resume {
                         Button { if let story = nightResume.arm() { playing = story } } label: {
                             HStack(spacing: 14) {
-                                D("🎧").font(.system(size: 18))
+                                D("🎧").font(.scaled(18))
                                 VStack(alignment: .leading, spacing: 2) {
                                     D(tr("Continue") + " " + tr(r.title)).font(.hs(15, .medium)).foregroundStyle(HS.onGold).lineLimit(1).truncationMode(.tail)
                                     T("Pick up where you fell asleep").font(.hs(12)).foregroundStyle(HS.onGold.opacity(0.7)).lineLimit(1)
@@ -782,7 +782,7 @@ struct HomeView: View {
                         let first = i == 0 && nightResume.resume == nil
                         Button { p.action() } label: {
                             HStack(spacing: 14) {
-                                D(p.emoji).font(.system(size: 18)).foregroundStyle(first ? HS.onGold : HS.textSecondary)
+                                D(p.emoji).font(.scaled(18)).foregroundStyle(first ? HS.onGold : HS.textSecondary)
                                 VStack(alignment: .leading, spacing: 2) {
                                     D(p.title).font(.hs(15, .medium)).foregroundStyle(first ? HS.onGold : HS.text).lineLimit(1)
                                     D(p.subtitle).font(.hs(12)).foregroundStyle(first ? HS.onGold.opacity(0.7) : HS.textMuted).lineLimit(1)
@@ -805,7 +805,7 @@ struct HomeView: View {
 
                 // Android: a full-width outlined button that swaps in the full Home until the night ends.
                 Button { clock = Date(); showAllNightKey = Self.nightKey(clock) } label: {
-                    HStack(spacing: 8) { T("Show everything").font(.hs(16, .semibold)); D("›").font(.system(size: 20)) }
+                    HStack(spacing: 8) { T("Show everything").font(.hs(16, .semibold)); D("›").font(.scaled(20)) }
                         .foregroundStyle(HS.text).frame(maxWidth: .infinity, minHeight: 52)
                         .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
                         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(HS.gold.opacity(0.35)))
@@ -1095,7 +1095,7 @@ struct HomeView: View {
         let cycleTitle = male ? "Men" : Vitality.isOn ? "Vitality" : "Women"
         return VStack(spacing: 14) {
             HStack(spacing: 14) {
-                tile("Faith", "Pray, read and listen", "hands.sparkles.fill", HS.peachHex, 0xC77D92) { router.open(tab: 1, faith: 0) }
+                tile("Faith", "Pray, read and listen", "heart.fill", HS.peachHex, 0xC77D92) { router.open(tab: 1, faith: 0) }
                 tile("Fitness", "Steps and walks", "figure.walk", 0x56B892, 0x7FA86A) { router.open(tab: 2) }
             }
             HStack(spacing: 14) {
@@ -1173,7 +1173,7 @@ struct HomeView: View {
         return Button { route = .recap } label: {
             GlassCard(padding: 14) {
                 HStack(spacing: 12) {
-                    Image(systemName: "calendar.badge.clock").font(.system(size: 20)).foregroundStyle(HS.gold)
+                    Image(systemName: "calendar.badge.clock").font(.scaled(20)).foregroundStyle(HS.gold)
                     VStack(alignment: .leading, spacing: 2) {
                         T("This week").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                         // The last 7 days against the 7 before (Living Home).
@@ -1189,7 +1189,7 @@ struct HomeView: View {
 
     private var footer: some View {
         HStack(spacing: 6) {
-            Image(systemName: "phone").font(.system(size: 13)).foregroundStyle(HS.textMuted)
+            Image(systemName: "phone").font(.scaled(13)).foregroundStyle(HS.textMuted)
             Button { router.open(tab: 1, faith: 4) } label: { T("Safety help").font(.hs(13)).foregroundStyle(HS.textMuted) }
             Spacer()
         }

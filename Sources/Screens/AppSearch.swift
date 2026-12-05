@@ -23,10 +23,10 @@ struct AppFeature: Identifiable {
             AppFeature(title: "Bible Quiz", symbol: "questionmark.circle", words: "quiz trivia game question", target: .view { AnyView(BibleQuizView()) }),
             AppFeature(title: "Prayer List", symbol: "checklist", words: "prayer pray request answered", target: .view { AnyView(PrayerListView()) }),
             AppFeature(title: "Faith Journal", symbol: "square.and.pencil", words: "journal write diary gratitude", target: .view { AnyView(PrayerJournalView(section: 1)) }),
-            AppFeature(title: "Prayer Log", symbol: "hands.sparkles", words: "prayer log morning evening streak", target: .tab(1, faith: 0)),
+            AppFeature(title: "Prayer Log", symbol: "heart", words: "prayer log morning evening streak", target: .tab(1, faith: 0)),
             AppFeature(title: "This week's sermon", symbol: "mic", words: "sermon preach message church week", target: .tab(1, faith: 3)),
             AppFeature(title: "True stories", symbol: "heart.text.square", words: "true story stories hope came through testimony", target: .view { AnyView(TrueStoriesView()) }),
-            AppFeature(title: "Pray about…", symbol: "hands.sparkles", words: "pray about guide sick healing grief job exams money marriage children travel", target: .view { AnyView(PrayAboutView()) }),
+            AppFeature(title: "Pray about…", symbol: "heart", words: "pray about guide sick healing grief job exams money marriage children travel", target: .view { AnyView(PrayAboutView()) }),
             AppFeature(title: "Fasting", symbol: "leaf", words: "fast fasting pray hunger", target: .view { AnyView(FastingView()) }),
             AppFeature(title: "Sermon notes", symbol: "note.text", words: "sermon notes church preacher passages takeaway", target: .view { AnyView(SermonNotesView()) }),
             AppFeature(title: "Your practice", symbol: "building.columns", words: "tradition practice rosary catholic orthodox jesus prayer protestant acts saint", target: .view { AnyView(TraditionPracticeView()) }),
@@ -124,7 +124,7 @@ struct TabSearchButton: View {
     @State private var showSearch = false
     var body: some View {
         Button { showSearch = true } label: {
-            Image(systemName: "magnifyingglass").font(.system(size: 15, weight: .semibold)).foregroundStyle(HS.text)
+            Image(systemName: "magnifyingglass").font(.scaled(15, weight: .semibold)).foregroundStyle(HS.text)
                 .frame(width: 34, height: 34)
                 .background(Circle().fill(HS.cardFill))
                 .overlay(Circle().strokeBorder(HS.textMuted.opacity(0.18), lineWidth: 1))

@@ -77,11 +77,15 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         let s = UserDefaults.standard.float(forKey: "bibleListenSpeed")
         if s > 0 { speed = s }
         NotificationCenter.default.addObserver(self, selector: #selector(interrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
-        let rc = MPRemoteCommandCenter.shared()
-        rc.playCommand.addTarget { [weak self] _ in Task { @MainActor in self?.resume() }; return .success }
-        rc.pauseCommand.addTarget { [weak self] _ in Task { @MainActor in self?.pause() }; return .success }
-        rc.togglePlayPauseCommand.addTarget { [weak self] _ in Task { @MainActor in self?.toggle() }; return .success }
-        rc.nextTrackCommand.addTarget { [weak self] _ in Task { @MainActor in self?.nextVerse() }; return .success }
+    }
+
+    /// The Lock Screen, Control Center and AirPods controls come to the Bible reader (NowPlaying owns them).
+    private func claimControls() {
+        NowPlaying.shared.claim(self, .init(
+            play: { [weak self] in self?.resume() },
+            pause: { [weak self] in self?.pause() },
+            toggle: { [weak self] in self?.toggle() },
+            next: { [weak self] in self?.nextVerse() }))
     }
 
     // MARK: Control
@@ -100,6 +104,7 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         self.ch = ch
         active = true; loading = true; playing = false; error = nil
         stopAfterChapter = false
+        claimControls()
         Task {
             do {
                 let t = try await (translation == AncientWritings.id ? AncientWritings.asText() : BibleRepository.shared.load(translation))
@@ -209,6 +214,7 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
     func resume() {
         guard active else { return }
         activateSession()
+        if !NowPlaying.shared.owns(self) { claimControls() }
         if clipPlaying { clips.resume(); playing = true }
         else if synth.isPaused { synth.continueSpeaking(); playing = true }
         else if verse >= 1 && verse <= verses.count { speak(verse) }
@@ -234,7 +240,7 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
         clips.stop()
         active = false; playing = false; loading = false
         sleepMinutes = 0; sleepEndsAt = nil
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        NowPlaying.shared.release(self)
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
@@ -307,11 +313,14 @@ final class BibleListening: NSObject, ObservableObject, AVSpeechSynthesizerDeleg
 
     private func updateNowPlaying() {
         guard active else { return }
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = [
-            MPMediaItemPropertyTitle: title,
-            MPMediaItemPropertyArtist: "HolySteps · \(translation)",
-            MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0,
-        ]
+        // Read verse by verse: the chapter's length and the time reached are estimated from the words (about 2.5 a
+        // second at normal speed), so the Lock Screen shows how far through the chapter it is.
+        let words = verses.map { Double($0.split(whereSeparator: \.isWhitespace).count) }
+        let rate = 2.5 * Double(max(0.5, speed))
+        let total = words.reduce(0, +) / rate
+        let done = words.prefix(max(0, verse - 1)).reduce(0, +) / rate
+        NowPlaying.shared.update(self, kind: .bible, title: title, artist: "HolySteps · \(translation)",
+                                 duration: total, elapsed: done, playing: playing)
     }
 }
 

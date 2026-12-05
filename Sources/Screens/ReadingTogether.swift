@@ -144,7 +144,7 @@ struct ReadingTogetherView: View {
                         NavigationLink { ReadingGroupView(m: m, group: g).environmentObject(store) } label: {
                             GlassCard {
                                 HStack {
-                                    D(p?.emoji ?? "📖").font(.system(size: 26))
+                                    D(p?.emoji ?? "📖").font(.scaled(26))
                                     VStack(alignment: .leading) {
                                         D(g["name"].string).font(.hs(15, .bold)).foregroundStyle(HS.text)
                                         D(tr("Day \(min(ReadingPlans.dayNumber(start: g["startDate"].string), p?.days ?? 1)) of \(p?.days ?? 0) · \(g["memberUids"].array.count) readers"))
@@ -202,7 +202,7 @@ private struct ReadingGroupView: View {
                     D(group["name"].string).font(.hs(24)).foregroundStyle(HS.text)
                     HStack {
                         D(group["inviteCode"].string).font(.system(.callout, design: .monospaced)).foregroundStyle(HS.text).textSelection(.enabled)
-                        ShareLink(item: group["inviteCode"].string, message: Text(tr("Read the Bible with me on HolySteps. Open Faith, then Reading together, tap \"Join with code\" and enter it."))) { Image(systemName: "square.and.arrow.up") }
+                        ShareLink(item: group["inviteCode"].string, message: Text(tr("Read the Bible with me on HolySteps. Open Faith, then Reading together, tap \"Join with code\" and enter it.") + "\n" + ShareLinks.text(.invite))) { Image(systemName: "square.and.arrow.up") }
                         ShowQRButton(code: group["inviteCode"].string, label: "QR")
                     }
                     if let plan {

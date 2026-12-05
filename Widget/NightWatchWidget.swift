@@ -42,7 +42,7 @@ struct NightWatchView: View {
                     Spacer(minLength: 0)
                     HStack(spacing: 10) {
                         Label(entry.prayed ? (spanish ? "Oraste" : "Prayed") : (spanish ? "Ora" : "Pray"),
-                              systemImage: entry.prayed ? "checkmark.circle.fill" : "hands.sparkles")
+                              systemImage: entry.prayed ? "checkmark.circle.fill" : "heart")
                         if entry.streak > 1 { Text("🔥\(entry.streak)") }
                         Spacer(minLength: 0)
                         Label("\(entry.steps.formatted())", systemImage: "figure.walk")

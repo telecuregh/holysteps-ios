@@ -336,11 +336,11 @@ struct BabyView: View {
             Menu {
                 ForEach(store.data.babies) { b in Button(b.name.isEmpty ? tr("Baby") : b.name) { store.data.current = b.id } }
                 if store.data.babies.count < 6 { Button(tr("Add a baby")) { sheet = .addBaby } }
-            } label: { Image(systemName: "person.2.circle").font(.system(size: 26)).foregroundStyle(HS.gold) }
+            } label: { Image(systemName: "person.2.circle").font(.scaled(26)).foregroundStyle(HS.gold) }
             .accessibilityLabel(tr("Switch baby"))
             Button { sharing = true } label: {
                 Image(systemName: family.share(of: baby.id) != nil ? "person.2.wave.2.fill" : "square.and.arrow.up")
-                    .font(.system(size: 22)).foregroundStyle(HS.readable(0x38BDF8)).frame(width: 44, height: 44)
+                    .font(.scaled(22)).foregroundStyle(HS.readable(0x38BDF8)).frame(width: 44, height: 44)
             }
             .accessibilityLabel(tr("Share with your partner or sitter"))
         }
@@ -402,7 +402,7 @@ struct BabyView: View {
         GlassCard { BabyFeedReminderCard(baby: baby).frame(maxWidth: .infinity, alignment: .leading) }
         NavigationLink { BabyMilestonesView(baby: baby) } label: {
             HStack(spacing: 10) {
-                D("🧩").font(.system(size: 22))
+                D("🧩").font(.scaled(22))
                 VStack(alignment: .leading, spacing: 2) {
                     T("Milestones").font(.hs(15, .bold)).foregroundStyle(HS.text)
                     T("What most babies do by this age, from CDC's Learn the Signs. Act Early.").font(.hs(12)).foregroundStyle(HS.textSecondary)
@@ -426,7 +426,7 @@ struct BabyView: View {
                                 D(e.start.formatted(.dateTime.weekday(.abbreviated).hour().minute().locale(I18n.shared.locale))).font(.hs(11)).foregroundStyle(HS.textMuted)
                             }
                             Spacer()
-                            Button { store.data.entries.removeAll { $0.id == e.id } } label: { Image(systemName: "xmark").font(.system(size: 11)).foregroundStyle(HS.textMuted).frame(width: 32, height: 32) }
+                            Button { store.data.entries.removeAll { $0.id == e.id } } label: { Image(systemName: "xmark").font(.scaled(11)).foregroundStyle(HS.textMuted).frame(width: 32, height: 32) }
                                 .accessibilityLabel(tr("Remove"))
                         }
                     }
@@ -444,7 +444,7 @@ struct BabyView: View {
         GlassCard {
             VStack(spacing: 12) {
                 T(t.kind == .br ? "Breastfeeding" : "Sleeping").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                D(BabyLog.clock(t.elapsed(now))).font(.system(size: 44, weight: .heavy).monospacedDigit()).foregroundStyle(HS.text)
+                D(BabyLog.clock(t.elapsed(now))).font(.scaled(44, weight: .heavy).monospacedDigit()).foregroundStyle(HS.text)
                 if t.kind == .br {
                     HStack(spacing: 10) {
                         ForEach([BabyLog.Side.L, .R], id: \.self) { side in
@@ -481,7 +481,7 @@ struct BabyView: View {
 
     private func quick(_ symbol: String, _ label: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 6) { Image(systemName: symbol).font(.system(size: 22)).foregroundStyle(sky); D(label).font(.hs(12, .semibold)).foregroundStyle(HS.text).multilineTextAlignment(.center).lineLimit(2) }
+            VStack(spacing: 6) { Image(systemName: symbol).font(.scaled(22)).foregroundStyle(sky); D(label).font(.hs(12, .semibold)).foregroundStyle(HS.text).multilineTextAlignment(.center).lineLimit(2) }
                 .frame(maxWidth: .infinity, minHeight: 74).background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
                 .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(sky.opacity(0.3)))
         }

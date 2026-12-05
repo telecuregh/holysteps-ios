@@ -153,7 +153,7 @@ struct WalkRowView: View {
     var body: some View {
         NavigationLink { ZStack { HSBackground(); WalkSummaryView(record: walk) } } label: {
             HStack(spacing: 12) {
-                D(walk.outdoor ? "🌳" : "🏠").font(.system(size: 22))
+                D(walk.outdoor ? "🌳" : "🏠").font(.scaled(22))
                 VStack(alignment: .leading, spacing: 2) {
                     D(walk.start.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute().locale(I18n.shared.locale)))
                         .font(.hs(13, .semibold)).foregroundStyle(HS.text)

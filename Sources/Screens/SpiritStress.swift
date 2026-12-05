@@ -128,7 +128,7 @@ struct SpiritStressCard: View {
                         T("See how your heart rate variability compares on days you pray or read the Bible and days you don't.").font(.hs(13)).foregroundStyle(HS.textSecondary)
                     } else if let saved {
                         HStack(spacing: 6) {
-                            Image(systemName: "heart.fill").font(.system(size: 12)).foregroundStyle(Color.red).accessibilityHidden(true)
+                            Image(systemName: "heart.fill").font(.scaled(12)).foregroundStyle(Color.red).accessibilityHidden(true)
                             D(tr("Saved to Apple Health: {0}").replacingOccurrences(of: "{0}", with: tr(saved.title))).font(.hs(13)).foregroundStyle(HS.gold)
                         }
                     } else {
@@ -137,7 +137,7 @@ struct SpiritStressCard: View {
                             ForEach(SpiritMood.all) { m in
                                 Button { Task { if await model.log(m) { saved = m } } } label: {
                                     VStack(spacing: 4) {
-                                        Text(m.face).font(.system(size: 26))
+                                        Text(m.face).font(.scaled(26))
                                         T(m.title).font(.hs(10)).foregroundStyle(HS.textMuted).lineLimit(1).minimumScaleFactor(0.7)
                                     }.frame(maxWidth: .infinity)
                                 }.buttonStyle(.plain)

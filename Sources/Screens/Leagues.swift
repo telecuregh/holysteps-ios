@@ -107,7 +107,7 @@ struct LeaguesView: View {
                     if !m.result.isEmpty { D(m.result).font(.hs(14, .semibold)).foregroundStyle(HS.readable(0x10B981)) }
                     HStack(spacing: 4) {
                         ForEach((1...6).reversed(), id: \.self) { t in
-                            D(LeagueTiers.emoji[t] ?? "").font(.system(size: t == m.tier ? 26 : 16)).opacity(t == m.tier ? 1 : 0.45).frame(maxWidth: .infinity)
+                            D(LeagueTiers.emoji[t] ?? "").font(.scaled(t == m.tier ? 26 : 16)).opacity(t == m.tier ? 1 : 0.45).frame(maxWidth: .infinity)
                         }
                     }
                     if m.loading { ProgressView().frame(maxWidth: .infinity) }

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 extension Color {
     init(hex: UInt32, alpha: Double = 1) {
@@ -465,11 +466,47 @@ extension Font {
         case .bold, .heavy, .black: name = "Inter-Bold"
         default: name = "Inter-Regular"
         }
-        return .custom(name, size: size)
+        // .custom(_:size:) grows and shrinks with Dynamic Type (relative to body); never below the smallest readable size.
+        return .custom(name, size: max(size, DynamicType.minimumReadable))
     }
 
     /// Italic text on Android is Playfair Display italic (HarmonySerif).
-    static func accent(_ size: CGFloat) -> Font { .custom("PlayfairDisplay-Italic", size: size) }
+    static func accent(_ size: CGFloat) -> Font { .custom("PlayfairDisplay-Italic", size: max(size, DynamicType.minimumReadable)) }
+
+    /// The system font at a size given in points, scaled with the person's Dynamic Type setting (use this instead of
+    /// .system(size:), which never scales). Text never goes below the smallest readable size.
+    static func scaled(_ size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        .system(size: DynamicType.points(size), weight: weight, design: design)
+    }
+}
+
+/// Dynamic Type for fonts given in points (Font.scaled). UIFontMetrics scales like body text does; big display sizes
+/// and icons grow less, so large accessibility sizes still fit on screen.
+enum DynamicType {
+    /// The smallest text the app draws, in points (Apple's smallest text style, Caption 2, is 11 pt).
+    static let minimumReadable: CGFloat = 11
+
+    static func points(_ size: CGFloat) -> CGFloat {
+        let scaled = UIFontMetrics(forTextStyle: .body).scaledValue(for: size)
+        let cap = size >= 28 ? size * 1.35 : size * 2.0
+        return max(minimumReadable, min(scaled, cap))
+    }
+}
+
+/// On the app's root view: redraws everything when the text size changes (Font.scaled reads it when drawn), keeps the
+/// largest accessibility sizes to a size the layouts can hold, and turns animations off with Reduce Motion.
+struct AccessibilityRoot: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .id(typeSize)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility3)
+            .transaction { t in
+                if reduceMotion { t.animation = nil; t.disablesAnimations = true }
+            }
+    }
 }
 
 /// Android's HarmonyItalicAccent: the Playfair Display italic accent line, in metallic gold (champagne on Sea).

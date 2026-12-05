@@ -261,7 +261,7 @@ struct LinkSendView: View {
         } else {
             switch session.phase {
             case .confirm:
-                Image(systemName: "laptopcomputer.and.iphone").font(.system(size: 46)).foregroundStyle(HS.gold).padding(.top, 20)
+                Image(systemName: "laptopcomputer.and.iphone").font(.scaled(46)).foregroundStyle(HS.gold).padding(.top, 20)
                 T("Send your HolySteps data to the computer that's showing this code? It goes straight to that browser, not through HolySteps' server.")
                     .font(.hs(17, .semibold)).foregroundStyle(HS.text).multilineTextAlignment(.center)
                 T("Everything in your backup goes, your cycle and health logs too, so only do this on a computer you trust. Freedom, your walk routes and partner and family pairing keys stay on this phone.")
@@ -282,13 +282,13 @@ struct LinkSendView: View {
                 T("Keep HolySteps open on this phone and the code's page open on the computer.")
                     .font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
             case .done:
-                Image(systemName: "checkmark.circle.fill").font(.system(size: 52)).foregroundStyle(HS.readable(0x56B892)).padding(.top, 30)
+                Image(systemName: "checkmark.circle.fill").font(.scaled(52)).foregroundStyle(HS.readable(0x56B892)).padding(.top, 30)
                 T("Sent to the browser").font(.hs(20, .bold)).foregroundStyle(HS.text)
                 T("Your HolySteps data is on the computer now. Nothing was kept on HolySteps' server.")
                     .font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
                 GoldButton(title: "Done") { dismiss() }.padding(.top, 8)
             case .failed(let message):
-                Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 46)).foregroundStyle(HS.readable(0xF59E0B)).padding(.top, 30)
+                Image(systemName: "exclamationmark.triangle.fill").font(.scaled(46)).foregroundStyle(HS.readable(0xF59E0B)).padding(.top, 30)
                 T("Couldn't send").font(.hs(20, .bold)).foregroundStyle(HS.text)
                 D(tr(message)).font(.hs(14)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
                 T("To try again, show a new code on the computer and scan it.")
