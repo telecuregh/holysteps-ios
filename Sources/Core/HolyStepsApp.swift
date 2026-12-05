@@ -81,8 +81,8 @@ struct HolyStepsApp: App {
                     if p == .background { Backup.maybeAuto(); FeatureUse.shared.appBackground(); AppTelemetry.background(); SecurityLog.closed(); DailyCheck.schedule() }
                     if p == .active {
                         FeatureUse.shared.appForeground(); AppTelemetry.foreground(); SecurityLog.opened()
-                        // Can the free week still start here? Asked again each time the app comes back (no offer until it answers).
-                        Task { await AccountStore.shared.refreshTrialStatus() }
+                        // The account as it is now, then the free week starts by itself if it still can (AccountStore.autoStartTrial).
+                        Task { await AccountStore.shared.refreshAccount(); await AccountStore.shared.autoStartTrial() }
                         Task {
                             await ProfileSync.run(store: store); await updates.run()
                             await DayNudges.refresh(store: store, steps: StepsModel.shared)

@@ -1,7 +1,8 @@
 import SwiftUI
 import StoreKit
 
-/// Android's WebPlansPaywall: why this is locked, Complete first, then each plan, family and couple, the free week.
+/// Android's WebPlansPaywall: why this is locked, Complete first, then each plan, family and couple. No free-week offer:
+/// the free week starts by itself when it can (AccountStore.autoStartTrial), so this shows just the plans.
 /// Every paid plan shown here is a real In-App Purchase (App Review Guideline 3.1.1): Complete, the four single plans,
 /// Couple and Family. The 2-year Complete term has no Apple product (Apple's longest auto-renewable term is one
 /// year), so it isn't offered in the iPhone app at all, and nothing here links out to pay on the website.
@@ -37,9 +38,6 @@ struct PlansView: View {
                         simpleCard("couple_yearly", "Couple", "Faith, Cycle and Wellness for two people, with partner coaching")
                         simpleCard("family_yearly", "Family", "All four plans for up to 6 people in your home, shared through Apple Family Sharing")
 
-                        // Only when the server has said the free week can still start here (AccountStore.trialOpen):
-                        // someone who had it, on this account or this phone, sees just the plans.
-                        if account.trialOpen { trialCard }
                         restoreLink
                         Group {
                             T("Complete, Faith, Fitness, Cycle, Wellness, Couple and Family are billed through your Apple ID at the price shown and renew automatically for the same length unless you turn off auto-renew at least 24 hours before the current period ends. Manage or cancel any time in Settings on your iPhone, under your name then Subscriptions.")
@@ -59,8 +57,6 @@ struct PlansView: View {
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } } }
             .task { await prices.refresh(); await iap.loadProducts() }
-            // Whether the free week can still start here, asked as the plans open (the app asks again when it comes back).
-            .task { await account.refreshTrialStatus() }
             .onChange(of: phase) { _, p in if p == .active { Task { await account.refreshAccount(); if let feature, account.canUse(feature) { dismiss() } } } }
         }
     }
@@ -115,19 +111,6 @@ struct PlansView: View {
                 T(sub).font(.hs(13)).foregroundStyle(HS.textSecondary)
                 priceLine(id)
                 buy(id)
-            }
-        }
-    }
-
-    private var trialCard: some View {
-        GlassCard {
-            VStack(alignment: .leading, spacing: 8) {
-                T("Try everything free for 7 days").font(.hs(17, .semibold)).foregroundStyle(HS.text)
-                T("All four plans. No card, nothing to cancel: after a week you're simply back on the free app, with everything you saved.").font(.hs(13)).foregroundStyle(HS.textSecondary)
-                GoldButton(title: busy == "trial" ? "Starting…" : "Start my free week") {
-                    busy = "trial"
-                    Task { note = await account.startTrial(); busy = nil }
-                }.disabled(busy != nil)
             }
         }
     }

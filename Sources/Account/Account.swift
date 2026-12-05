@@ -240,8 +240,10 @@ final class AccountStore: ObservableObject {
     @Published private(set) var status = ""
     /// The server's answer to "can the free week still start for this account on this phone?" (POST
     /// /holysteps/api/trial/status: once per account and once per phone). nil until it has answered (not asked yet,
-    /// offline, server busy): then no free-week offer shows anywhere, since it might not work.
+    /// offline, server busy): then the free week isn't started, and it's asked again next time.
     @Published private(set) var trialAvailable: Bool?
+    /// A start is on its way (launch and a return to the app can both ask at once): never two at the same time.
+    private var trialStarting = false
     private var idToken: String?
     private var idTokenExpires = Date.distantPast
     private let session = URLSession(configuration: .ephemeral)
@@ -297,16 +299,9 @@ final class AccountStore: ObservableObject {
 
     var runningPlans: Set<Plan> { doc?.running(now: now) ?? [] }
     var hasAnyPlan: Bool { (doc?.runningTier(now: now) ?? 0) > 0 || !runningPlans.isEmpty }
-    /// Whether to offer the free week at all (every "Start my free week" and "Try everything free for 7 days"):
-    /// never used on this account, no plan running, and the server has said this account on this phone can still start
-    /// it. Someone who already had it, or whose phone already had it, sees no free-week offer anywhere: just the plans.
-    var trialOpen: Bool {
-        guard configured, let doc else { return false }
-        return Self.trialOffered(trialUsedAt: doc.trialUsedAt, hasPlan: hasAnyPlan, serverAvailable: trialAvailable)
-    }
-
-    /// trialOpen's rule, kept pure for the tests.
-    nonisolated static func trialOffered(trialUsedAt: Int64, hasPlan: Bool, serverAvailable: Bool?) -> Bool {
+    /// Whether the free week starts by itself now: never used on this account, no plan running, and the server has said
+    /// this account on this phone can still start it. (Nothing in the app offers it: it just starts, or it doesn't.)
+    nonisolated static func shouldStartTrial(trialUsedAt: Int64, hasPlan: Bool, serverAvailable: Bool?) -> Bool {
         trialUsedAt == 0 && !hasPlan && serverAvailable == true
     }
 
@@ -320,7 +315,9 @@ final class AccountStore: ObservableObject {
         Date(timeIntervalSince1970: Double(trialUsedAt) / 1000 + 7 * 86400)
     }
 
-    /// The free week is on right now (it was started, and its plans haven't ended yet).
+    /// The free week is on right now (it was started, and its plans haven't ended yet). Everything that talks about the
+    /// free week (the first-week path, "Your free week ends on …") shows only while this is true; once it has ended,
+    /// nothing about it shows.
     var trialRunning: Bool {
         guard let end = trialEnds else { return false }
         return end > Date() && hasAnyPlan
@@ -352,16 +349,26 @@ final class AccountStore: ObservableObject {
         // refreshAccount() needs the id before it would ever refresh the token: get the id back from the token first.
         else if uid == nil { _ = await token(force: true) }
         await refreshAccount()
-        await refreshTrialStatus()
+        await autoStartTrial()
     }
 
-    // The free week never starts by itself: only when the person taps "Start my free week" (startTrial()). It used to
-    // start right after setup, so someone who reinstalled (a new account on the same phone) was refused with "This
-    // phone has already had a free week" while the app still offered it.
+    /// A new person's free week of everything starts by itself: nobody taps to begin it, and nothing in the app offers
+    /// it. Once the account has arrived, at every launch and every return to the app: if it was never used on this
+    /// account and no plan runs, the server is asked whether it can still start for this account on this phone (once
+    /// per account, once per phone), and it's started when it can. When it can't, nothing is said. Nothing is
+    /// remembered on the phone, so a phone an admin frees again ("Allow free week") gets it at the next launch.
+    func autoStartTrial() async {
+        guard !trialStarting, configured, let doc, doc.trialUsedAt == 0, !hasAnyPlan else { return }
+        trialStarting = true
+        defer { trialStarting = false }
+        await refreshTrialStatus()
+        guard let fresh = self.doc,
+              Self.shouldStartTrial(trialUsedAt: fresh.trialUsedAt, hasPlan: hasAnyPlan, serverAvailable: trialAvailable) else { return }
+        _ = await startTrial()
+    }
 
     /// Asks the server whether the free week can still start for this account on this phone (nothing is started).
-    /// Called when the account arrives, when the app comes back to the front, and when a screen that offers it opens.
-    /// No answer (offline, server busy) keeps the last answer, or none: no offer shows until it has answered.
+    /// No answer (offline, server busy) keeps the last answer, or none.
     func refreshTrialStatus() async {
         guard configured, let doc, doc.trialUsedAt == 0, !hasAnyPlan else { return }
         let asked = uid
@@ -530,9 +537,9 @@ final class AccountStore: ObservableObject {
         return SHA256.hash(data: Data(raw.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
-    /// Starts the free week, only ever from the person's own tap. A refusal (used on this account or this phone, a
-    /// plan already running) takes the offer away, so it isn't shown again.
-    func startTrial() async -> String? {
+    /// Starts the free week (only from autoStartTrial()). A refusal (used on this account or this phone, a plan already
+    /// running) is kept, so it isn't tried again until the server says otherwise.
+    private func startTrial() async -> String? {
         guard let r = await post("/holysteps/api/trial/start", ["device": deviceHash]) else { return tr("Couldn't reach HolySteps. Try again in a moment.") }
         if (200..<300).contains(r.status) { await refreshAccount(); return nil }
         if (400..<500).contains(r.status), r.status != 401, r.status != 429 { trialAvailable = false }

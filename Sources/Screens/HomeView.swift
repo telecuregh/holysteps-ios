@@ -10,6 +10,8 @@ struct HomeView: View {
     @EnvironmentObject var appearance: Appearance
     @ObservedObject private var steps = StepsModel.shared
     @ObservedObject private var week = FirstWeek.shared
+    /// The first-week path is the free week's: it shows only while the free week is on.
+    @ObservedObject private var account = AccountStore.shared
     @ObservedObject private var sermons = SermonWeek.shared
     @ObservedObject private var log = ActivityLog.shared
     @ObservedObject private var router = TabRouter.shared
@@ -430,7 +432,7 @@ struct HomeView: View {
         // The due listening session, or else due declarations: one card, in the session's place.
         if listenDue || DeclarationPlanner.due() != nil { out.append("session") }
         // Android's HomeRanking order: reflection, session, first week, season walk, right now, for you; three at most.
-        if week.step != nil { out.append("firstWeek") }
+        if week.step != nil && account.trialRunning { out.append("firstWeek") }
         if SeasonWalks.current(AppStore.dayKey()) != nil { out.append("season") }
         out += ["next", "forYou"]
         return Array(out.prefix(3))
