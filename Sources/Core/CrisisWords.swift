@@ -2,8 +2,8 @@ import Foundation
 import SwiftUI
 
 /// The ONE list of words and phrases that mean someone may be thinking about suicide, self-harm or harming their baby
-/// (English and Spanish), shared with Android: Resources/crisis_words.json is the same list as Android's
-/// assets/crisis_words.json (CrisisWords.kt). Every place that checks text uses [matches]: the AI chats, the journal,
+/// (English and Spanish), shared with Android: Resources/crisis_words.json is a copy of Android's
+/// assets/crisis_words.json (CrisisWords.kt); keep the two files identical. Every place that checks text uses [matches]: the AI chats, the journal,
 /// Testimony Wall posts and comments, and Cycle Circle posts. A match shows the private crisis card first, before any AI
 /// reply and before any plan check.
 ///
@@ -11,7 +11,9 @@ import SwiftUI
 /// is written without accents ("dano", "bebe"). Phrases that could also be everyday words ("kms" for kilometers,
 /// "can't go on the trip", "will running hurt my baby?") are narrow regexes in the file's "patterns".
 enum CrisisWords {
-    private struct File: Decodable { let en: [String]; let es: [String]; let patterns: [String]? }
+    /// Android's assets/crisis_words.json, copied as is: "words" (English and Spanish together) and "patterns".
+    /// An older split form ("en", "es") is read too.
+    private struct File: Decodable { let words: [String]?; let en: [String]?; let es: [String]?; let patterns: [String]? }
 
     /// Used only if the bundled file can't be read, so crisis help never silently stops.
     private static let fallback = [
@@ -24,7 +26,7 @@ enum CrisisWords {
         guard let url = Bundle.main.url(forResource: "crisis_words", withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let file = try? JSONDecoder().decode(File.self, from: data) else { return (fallback, []) }
-        let words = (file.en + file.es).map { normalize($0) }.filter { !$0.isEmpty }
+        let words = ((file.words ?? []) + (file.en ?? []) + (file.es ?? [])).map { normalize($0) }.filter { !$0.isEmpty }
         let patterns = (file.patterns ?? []).compactMap { try? NSRegularExpression(pattern: $0) }
         return (words.isEmpty ? fallback : words, patterns)
     }()
