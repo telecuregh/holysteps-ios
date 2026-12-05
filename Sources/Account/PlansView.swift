@@ -37,6 +37,8 @@ struct PlansView: View {
                         simpleCard("couple_yearly", "Couple", "Faith, Cycle and Wellness for two people, with partner coaching")
                         simpleCard("family_yearly", "Family", "All four plans for up to 6 people in your home, shared through Apple Family Sharing")
 
+                        // Only when the server has said the free week can still start here (AccountStore.trialOpen):
+                        // someone who had it, on this account or this phone, sees just the plans.
                         if account.trialOpen { trialCard }
                         restoreLink
                         Group {
@@ -57,6 +59,8 @@ struct PlansView: View {
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } } }
             .task { await prices.refresh(); await iap.loadProducts() }
+            // Whether the free week can still start here, asked as the plans open (the app asks again when it comes back).
+            .task { await account.refreshTrialStatus() }
             .onChange(of: phase) { _, p in if p == .active { Task { await account.refreshAccount(); if let feature, account.canUse(feature) { dismiss() } } } }
         }
     }

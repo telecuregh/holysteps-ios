@@ -119,8 +119,9 @@ struct FirstWeekCard: View {
 }
 
 /// Day 7 and the trial screen: what the free plan keeps, what the paid plans add, and when the free week ends.
+/// Only while this account's free week is on (the person started it): otherwise there's no free week to talk about.
 struct FreeWeekPanel: View {
-    @ObservedObject private var week = FirstWeek.shared
+    @ObservedObject private var account = AccountStore.shared
     @State private var showPlans = false
 
     static let keeps = ["The whole Bible, today's verse and your prayer log", "Steps, walks and your cycle dates",
@@ -131,10 +132,14 @@ struct FreeWeekPanel: View {
                        "Cycle insights, trends and the men's health plan"]
 
     var body: some View {
+        if account.trialRunning, let ends = account.trialEnds { panel(ends) }
+    }
+
+    private func panel(_ ends: Date) -> some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
                 T("Your free week").font(.hs(16, .semibold)).foregroundStyle(HS.text)
-                D(tr("Ends {0}").replacingOccurrences(of: "{0}", with: week.trialEnds.formatted(.dateTime.weekday(.wide).month(.wide).day().locale(I18n.shared.locale))))
+                D(tr("Ends {0}").replacingOccurrences(of: "{0}", with: ends.formatted(.dateTime.weekday(.wide).month(.wide).day().locale(I18n.shared.locale))))
                     .font(.hs(13, .semibold)).foregroundStyle(HS.gold)
                 T("The free plan keeps").font(.hs(13, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
                 ForEach(Self.keeps, id: \.self) { line($0, "checkmark") }

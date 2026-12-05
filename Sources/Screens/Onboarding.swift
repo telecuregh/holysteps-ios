@@ -101,6 +101,8 @@ enum Profile {
 
 struct OnboardingView: View {
     @EnvironmentObject var store: AppStore
+    /// Whether the free week can still be offered (the last step only mentions trying the plans when it can).
+    @ObservedObject private var account = AccountStore.shared
     let onDone: () -> Void
 
     enum Step: CaseIterable { case welcome, persona, gender, name, lifeStage, periodStart, cycleDetails, cycleGoal, faith, tradition, activity, goals, reminder, email, ready }
@@ -393,7 +395,10 @@ struct OnboardingView: View {
                           : tr("Or all four as Complete for \(c.priceText)/yr, just \(String(format: "$%.2f", c.price - apart)) more than these \(fits.count)."))
                             .font(.hs(12, .semibold)).foregroundStyle(HS.gold)
                     }
-                    T("Nothing is charged now. You can try them right after this, or anytime in Profile.").font(.hs(11)).foregroundStyle(HS.textSubtle)
+                    // "Try them" is the free week: said only when it can still start for this account on this phone.
+                    T(account.trialOpen ? "Nothing is charged now. You can try them right after this, or anytime in Profile."
+                                        : "Nothing is charged now. You can see them anytime in Profile.")
+                        .font(.hs(11)).foregroundStyle(HS.textSubtle)
                 }
             }
             .padding(.top, 6)

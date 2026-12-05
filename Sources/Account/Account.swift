@@ -225,7 +225,10 @@ struct AccountDoc: Codable, Equatable {
 final class AccountStore: ObservableObject {
     static let shared = AccountStore()
 
-    @Published private(set) var uid: String? = UserDefaults.standard.string(forKey: "accountUid")
+    @Published private(set) var uid: String? = UserDefaults.standard.string(forKey: "accountUid") {
+        // Another account on this phone: its free week has to be asked about again.
+        didSet { if uid != oldValue { trialAvailable = nil } }
+    }
     /// Seeded from the last server response (Android seeds the same way from DataStore) so a returning paying
     /// subscriber sees correct access immediately on a cold start, even fully offline — RootTabView renders
     /// before start()'s network round trip resolves, and canUse() returns false while doc is nil, so without
@@ -235,6 +238,10 @@ final class AccountStore: ObservableObject {
         didSet { AccountStore.cacheDoc(doc) }
     }
     @Published private(set) var status = ""
+    /// The server's answer to "can the free week still start for this account on this phone?" (POST
+    /// /holysteps/api/trial/status: once per account and once per phone). nil until it has answered (not asked yet,
+    /// offline, server busy): then no free-week offer shows anywhere, since it might not work.
+    @Published private(set) var trialAvailable: Bool?
     private var idToken: String?
     private var idTokenExpires = Date.distantPast
     private let session = URLSession(configuration: .ephemeral)
@@ -290,7 +297,34 @@ final class AccountStore: ObservableObject {
 
     var runningPlans: Set<Plan> { doc?.running(now: now) ?? [] }
     var hasAnyPlan: Bool { (doc?.runningTier(now: now) ?? 0) > 0 || !runningPlans.isEmpty }
-    var trialOpen: Bool { configured && doc != nil && (doc?.trialUsedAt ?? 0) == 0 && !hasAnyPlan }
+    /// Whether to offer the free week at all (every "Start my free week" and "Try everything free for 7 days"):
+    /// never used on this account, no plan running, and the server has said this account on this phone can still start
+    /// it. Someone who already had it, or whose phone already had it, sees no free-week offer anywhere: just the plans.
+    var trialOpen: Bool {
+        guard configured, let doc else { return false }
+        return Self.trialOffered(trialUsedAt: doc.trialUsedAt, hasPlan: hasAnyPlan, serverAvailable: trialAvailable)
+    }
+
+    /// trialOpen's rule, kept pure for the tests.
+    nonisolated static func trialOffered(trialUsedAt: Int64, hasPlan: Bool, serverAvailable: Bool?) -> Bool {
+        trialUsedAt == 0 && !hasPlan && serverAvailable == true
+    }
+
+    /// When this account's free week ends (or ended): the server gives all four plans for 7 days from trialUsedAt.
+    var trialEnds: Date? {
+        guard let used = doc?.trialUsedAt, used > 0 else { return nil }
+        return Self.trialEnd(trialUsedAt: used)
+    }
+
+    nonisolated static func trialEnd(trialUsedAt: Int64) -> Date {
+        Date(timeIntervalSince1970: Double(trialUsedAt) / 1000 + 7 * 86400)
+    }
+
+    /// The free week is on right now (it was started, and its plans haven't ended yet).
+    var trialRunning: Bool {
+        guard let end = trialEnds else { return false }
+        return end > Date() && hasAnyPlan
+    }
 
     var planName: String {
         guard configured else { return "Development build" }
@@ -318,21 +352,22 @@ final class AccountStore: ObservableObject {
         // refreshAccount() needs the id before it would ever refresh the token: get the id back from the token first.
         else if uid == nil { _ = await token(force: true) }
         await refreshAccount()
-        await autoStartTrial()
+        await refreshTrialStatus()
     }
 
-    /// A new person's free week of everything starts by itself (as on Android): nobody has to tap to begin it.
-    /// Tried again next launch if the server couldn't be reached; not asked again once it started or was refused.
-    private func autoStartTrial() async {
-        let key = "trialAutoDone"
-        guard trialOpen, !UserDefaults.standard.bool(forKey: key) else { return }
-        guard let r = await post("/holysteps/api/trial/start", ["device": deviceHash]) else { return }
-        if (200..<300).contains(r.status) {
-            UserDefaults.standard.set(true, forKey: key)
-            await refreshAccount()
-        } else if (400..<500).contains(r.status), r.status != 429 {
-            UserDefaults.standard.set(true, forKey: key)   // already used on this phone or account
-        }
+    // The free week never starts by itself: only when the person taps "Start my free week" (startTrial()). It used to
+    // start right after setup, so someone who reinstalled (a new account on the same phone) was refused with "This
+    // phone has already had a free week" while the app still offered it.
+
+    /// Asks the server whether the free week can still start for this account on this phone (nothing is started).
+    /// Called when the account arrives, when the app comes back to the front, and when a screen that offers it opens.
+    /// No answer (offline, server busy) keeps the last answer, or none: no offer shows until it has answered.
+    func refreshTrialStatus() async {
+        guard configured, let doc, doc.trialUsedAt == 0, !hasAnyPlan else { return }
+        let asked = uid
+        guard let r = await post("/holysteps/api/trial/status", ["device": deviceHash]),
+              (200..<300).contains(r.status), let available = r.json["available"] as? Bool, uid == asked else { return }
+        trialAvailable = available
     }
 
     /// The account id, signing in first when there isn't one yet (no connection at launch, or a reinstall).
@@ -495,10 +530,13 @@ final class AccountStore: ObservableObject {
         return SHA256.hash(data: Data(raw.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
+    /// Starts the free week, only ever from the person's own tap. A refusal (used on this account or this phone, a
+    /// plan already running) takes the offer away, so it isn't shown again.
     func startTrial() async -> String? {
         guard let r = await post("/holysteps/api/trial/start", ["device": deviceHash]) else { return tr("Couldn't reach HolySteps. Try again in a moment.") }
         if (200..<300).contains(r.status) { await refreshAccount(); return nil }
-        return (r.json["error"] as? String) ?? tr("Your free week isn't available.")
+        if (400..<500).contains(r.status), r.status != 401, r.status != 429 { trialAvailable = false }
+        return tr((r.json["error"] as? String) ?? "Your free week isn't available.")
     }
 
     // No license-key redemption on iOS: App Review Guideline 3.1.1 names license keys among the mechanisms an app
