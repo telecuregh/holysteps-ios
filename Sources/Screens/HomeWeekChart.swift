@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The week at a glance under Home's hero line (Android's HomeWeekChart, ui/screens/HomeParityCards.kt): seven slim
 /// bars for the last seven days, oldest on the left and today on the right, each one that day's steps against the step
-/// goal. A small gold dot sits above a day the person prayed or listened (Faith), or listened (Wellness). Tapping it
-/// opens the weekly recap.
+/// goal. A small gold dot sits above a day the person prayed or listened (Faith: a guided prayer, a sleep story, a sermon
+/// or the prayer log), or listened (Wellness: a guided session or a sleep story). Tapping it opens the weekly recap.
 struct HomeWeekChart: View {
     let faith: Bool
     let onOpen: () -> Void
@@ -16,10 +16,12 @@ struct HomeWeekChart: View {
     var body: some View {
         let light: Bool = appearance.mode.isLight
         let gold: Color = light ? Color(hex: 0x8A6A2E) : Color(hex: 0xE8C77A)
-        let bar: Color = light ? Color(hex: 0x3A3135, alpha: 0.28) : Color.white.opacity(0.5)
+        let bar: Color = light ? Color(hex: 0x3A3135, alpha: 0.55) : Color.white.opacity(0.5)
         let label: Color = light ? Color(hex: 0x3A3135, alpha: 0.7) : Color.white.opacity(0.75)
         let goal: Int = max(1, store.stepGoal)
-        let week: [Day] = Self.days(now: Date(), todaySteps: steps.today, stepsByDay: steps.stepsByDay, manual: steps.manual,
+        // The saved step history (kept for 120 days) with this week's Health totals over it, so past bars show at once.
+        let history: [String: Int] = LivingHome.stepHistory()
+        let week: [Day] = Self.days(now: Date(), todaySteps: steps.today, stepsByDay: history, manual: steps.manual,
                                     activity: log.days, prayed: faith ? store.prayerDays : [], faith: faith)
         let letters: [String] = Self.letters(week, locale: i18n.locale)
         let atGoal: Int = Self.daysAtGoal(week, goal: goal)
@@ -63,12 +65,13 @@ extension HomeWeekChart {
         let showedUp: Bool
     }
 
-    /// What counts as showing up: praying, listening, a sermon, the verse or the journal in Faith; listening in Wellness.
-    static let faithEvents: Set<String> = Set([ActivityLog.Event.prayerAudio, .sermon, .verse, .journal, .sleepStory].map(\.rawValue))
+    /// What counts as showing up (same as Android): a guided prayer, a sleep story or a sermon in Faith (plus the prayer
+    /// log's days); a guided session or a sleep story in Wellness.
+    static let faithEvents: Set<String> = Set([ActivityLog.Event.prayerAudio, .sleepStory, .sermon].map(\.rawValue))
     static let wellnessEvents: Set<String> = Set([ActivityLog.Event.prayerAudio, .sleepStory].map(\.rawValue))
 
     /// The last seven days, oldest first and today last. Today's steps come from `todaySteps` (the live count); the other
-    /// days from Apple Health's per-day totals, or the walks logged by hand when Health has nothing for that day.
+    /// days from the step history (Apple Health's per-day totals), or the walks logged by hand when it has nothing.
     static func days(now: Date, todaySteps: Int, stepsByDay: [String: Int], manual: [String: Int],
                      activity: [String: [String]], prayed: Set<String>, faith: Bool, calendar: Calendar = .current) -> [Day] {
         let events: Set<String> = faith ? faithEvents : wellnessEvents

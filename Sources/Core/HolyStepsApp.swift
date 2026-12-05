@@ -36,13 +36,14 @@ struct HolyStepsApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version } }
+                // Setup and the Terms come first: the free week only starts once both are done (AccountStore.autoStartTrial).
+                if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version; Task { await AccountStore.shared.autoStartTrial() } } }
                 else if onboarded {
                     if emailAsked { RootTabView() }
                     // Used HolySteps before it asked for an email: add one once (confirming it can wait).
                     else { AddEmailGate { withAnimation { emailAsked = true } } }
                 }
-                else { OnboardingView { withAnimation { onboarded = true } } }
+                else { OnboardingView { withAnimation { onboarded = true }; Task { await AccountStore.shared.autoStartTrial() } } }
             }
                 .environmentObject(store)
                 .environmentObject(i18n)

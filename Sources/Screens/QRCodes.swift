@@ -84,22 +84,39 @@ struct QRInviteSheet: View {
 
 /// "Scan QR code" for any place that takes an invite code (Android: ScanQrButton). Hands back the code inside a
 /// HolySteps join link, or the scanned text as it was.
+///
+/// A computer's Link code opens the Link screen from right here, once the camera sheet has gone: this button is often on
+/// a screen that is itself a full-screen cover (Home → Circles), where the tab bar's own cover can't be shown.
 struct ScanQRButton: View {
     var label = "Scan QR code"
     let onCode: (String) -> Void
+    @EnvironmentObject private var store: AppStore
     @State private var show = false
+    /// A Link code read by the camera, opened once the camera sheet has gone.
+    @State private var pendingLink: LinkBox?
+    @State private var linkShown: LinkBox?
     var body: some View {
         Button { show = true } label: {
             Label(tr(label), systemImage: "qrcode.viewfinder").font(.hs(14, .semibold))
         }
         .foregroundStyle(HS.readable(0xA78BFA))
-        .sheet(isPresented: $show) {
-            QRScanSheet { text in
+        .sheet(isPresented: $show, onDismiss: { linkShown = pendingLink; pendingLink = nil }) {
+            QRScanSheet(onFound: { text in
                 show = false
                 onCode(InviteCode.clean(text))
-            }
+            }, onLink: { pendingLink = LinkBox(pairing: $0) })
+        }
+        .fullScreenCover(item: $linkShown) { box in
+            QuickRouteScreen(route: .link(box.pairing))
+                .environmentObject(store).environmentObject(I18n.shared).environmentObject(Appearance.shared)
         }
     }
+}
+
+/// A Link code the camera read, waiting to open the Link screen (an Identifiable box for fullScreenCover(item:)).
+struct LinkBox: Identifiable {
+    let id = UUID()
+    let pairing: HSLink.Pairing?
 }
 
 struct QRScanSheet: View {
@@ -109,6 +126,9 @@ struct QRScanSheet: View {
     /// the Link screen instead of being handed back as an invite or join code, or opened in Safari (it holds the key).
     var linkCodes = true
     let onFound: (String) -> Void
+    /// Where a computer's Link code goes: the screen that showed this sheet opens Link once the sheet has gone. Without
+    /// it, the tab bar's own cover opens it (only works when nothing else is presented).
+    var onLink: ((HSLink.Pairing?) -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var access = AVCaptureDevice.authorizationStatus(for: .video)
     var body: some View {
@@ -149,13 +169,9 @@ struct QRScanSheet: View {
     private func found(_ text: String) {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if linkCodes, let url = URL(string: t), HSLink.isLinkURL(url) {
-            dismiss()
-            // Opened once this sheet has gone, so the Link screen isn't presented over a closing sheet.
             let pairing = HSLink.parse(url: url)
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 600_000_000)
-                TabRouter.shared.quick = .link(pairing)
-            }
+            dismiss()
+            if let onLink { onLink(pairing) } else { TabRouter.shared.quick = .link(pairing) }
             return
         }
         onFound(text)

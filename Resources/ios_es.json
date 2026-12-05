@@ -1089,5 +1089,8 @@
   "Use a different email": "Usar otro correo",
   "I'll verify later": "Lo verificaré después",
   "This week: {0} of 7 days at your step goal": "Esta semana: {0} de 7 días en tu meta de pasos",
-  "Nothing is charged now. You can see them anytime in Profile.": "Ahora no se cobra nada. Puedes verlos cuando quieras en Perfil."
+  "Nothing is charged now. You can see them anytime in Profile.": "Ahora no se cobra nada. Puedes verlos cuando quieras en Perfil.",
+  "Nothing is charged for the free week. If you choose a plan, you can subscribe right here with your Apple ID.": "La semana gratis no tiene ningún cargo. Si eliges un plan, puedes suscribirte aquí mismo con tu Apple ID.",
+  "See plans →": "Ver planes →",
+  "To scan a QR code, allow HolySteps to use the camera in Settings. You can also type the code instead.": "Para escanear un código QR, permite que HolySteps use la cámara en Ajustes. También puedes escribir el código."
 }

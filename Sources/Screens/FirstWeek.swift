@@ -30,7 +30,12 @@ final class FirstWeek: ObservableObject {
     var startDate: Date { AppStore.date(fromKey: start) ?? Date() }
     /// 1 on the first day, 7 on the last day of the free week.
     var dayNumber: Int { (Calendar.current.dateComponents([.day], from: startDate, to: Calendar.current.startOfDay(for: Date())).day ?? 0) + 1 }
-    var trialEnds: Date { Calendar.current.date(byAdding: .day, value: 7, to: startDate) ?? Date() }
+
+    /// The day the path starts: the free week's own first day once it has started (Android counts from trialUsedAt),
+    /// otherwise the day HolySteps was first opened.
+    static func startKey(installed: String, trialUsedAt: Int64) -> String {
+        trialUsedAt > 0 ? AppStore.dayKey(Date(timeIntervalSince1970: Double(trialUsedAt) / 1000)) : installed
+    }
     var active: Bool { !dismissed && dayNumber <= 7 && done.count < 7 }
     /// The step to offer today: the earliest one not done yet, up to today's day.
     var step: Int? { active ? (1...min(7, max(1, dayNumber))).first { !done.contains($0) } : nil }
@@ -40,6 +45,9 @@ final class FirstWeek: ObservableObject {
     /// Marks every step whose action has been done since the path started.
     @MainActor func refresh(store: AppStore, stepsToday: Int) {
         guard !dismissed else { return }
+        // Day 1 is the free week's first day, not the day the app was installed.
+        let aligned = Self.startKey(installed: start, trialUsedAt: AccountStore.shared.doc?.trialUsedAt ?? 0)
+        if aligned != start { start = aligned }
         let log = ActivityLog.shared
         var now = done
         if log.didSince(.verse, start) && (log.didSince(.walk, start) || stepsToday >= 1000) { now.insert(1) }

@@ -110,7 +110,7 @@ struct HomeView: View {
                             .padding(.horizontal, 16)
                         }
                         // The order is read from the minute timer's clock, so it changes when the hour's window does.
-                        let order: [HomeOrder.Section] = HomeOrder.forHour(Calendar.current.component(.hour, from: clock))
+                        let order: [HomeOrder.Section] = HomeOrder.forHour(homeHour)
                         ForEach(order, id: \.self) { section in
                             homeSection(section, live: live, cards: cards)
                         }
@@ -185,6 +185,7 @@ struct HomeView: View {
             .onChange(of: learning.events.count) { learned = learning.analyze(store: store) }
             .onChange(of: checkIns.all.count) { learned = learning.analyze(store: store) }
             .onChange(of: log.days) { week.refresh(store: store, stepsToday: steps.today) }
+            .onChange(of: account.doc?.trialUsedAt) { week.refresh(store: store, stepsToday: steps.today) }
             .onChange(of: steps.today) { week.refresh(store: store, stepsToday: steps.today) }
             .onChange(of: store.journal.count) { week.refresh(store: store, stepsToday: steps.today) }
             .onChange(of: store.periodStarts.count) { week.refresh(store: store, stepsToday: steps.today) }
@@ -192,6 +193,13 @@ struct HomeView: View {
     }
 
     // MARK: Sections (in HomeOrder's order for the hour)
+
+    /// The hour Home is ordered for. UI tests run at any hour on the CI's clock: "-hs_dayHome YES" orders it as 9 AM
+    /// (Android's forced hour), so their buttons are where the tests look for them.
+    private var homeHour: Int {
+        if UserDefaults.standard.bool(forKey: "hs_dayHome") { return 9 }
+        return Calendar.current.component(.hour, from: clock)
+    }
 
     @ViewBuilder
     private func homeSection(_ section: HomeOrder.Section, live: (today: LivingHome.Today, steps: [LivingHome.Step]), cards: [String]) -> some View {
@@ -1493,6 +1501,10 @@ struct BeatLine: Shape {
 private struct QRScanFlow: ViewModifier {
     @Binding var show: Bool
     @Binding var scanned: String?
+    @EnvironmentObject private var store: AppStore
+    /// A computer's Link code: Link opens from Home itself once the camera sheet has gone.
+    @State private var pendingLink: LinkBox?
+    @State private var linkShown: LinkBox?
     private var link: URL? { scanned.flatMap { URL(string: $0) }.flatMap { ["https", "http"].contains($0.scheme?.lowercased() ?? "") ? $0 : nil } }
     private var ours: Bool { link?.host?.lowercased().hasSuffix("holysteps.org") == true }
     private var title: String { link == nil ? tr("QR code") : ours ? tr("HolySteps link") : tr("Open this link?") }
@@ -1500,7 +1512,14 @@ private struct QRScanFlow: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: $show) { QRScanSheet { text in show = false; scanned = text.trimmingCharacters(in: .whitespacesAndNewlines) } }
+            .sheet(isPresented: $show, onDismiss: { linkShown = pendingLink; pendingLink = nil }) {
+                QRScanSheet(onFound: { text in show = false; scanned = text.trimmingCharacters(in: .whitespacesAndNewlines) },
+                            onLink: { pendingLink = LinkBox(pairing: $0) })
+            }
+            .fullScreenCover(item: $linkShown) { box in
+                QuickRouteScreen(route: .link(box.pairing))
+                    .environmentObject(store).environmentObject(I18n.shared).environmentObject(Appearance.shared)
+            }
             .alert(title, isPresented: Binding(get: { scanned != nil }, set: { if !$0 { scanned = nil } })) {
                 if let u = link { Button(tr("Open")) { UIApplication.shared.open(u); scanned = nil } }
                 else { Button(tr("Copy")) { UIPasteboard.general.string = scanned; scanned = nil } }

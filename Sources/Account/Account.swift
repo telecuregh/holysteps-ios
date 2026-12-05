@@ -357,14 +357,26 @@ final class AccountStore: ObservableObject {
     /// account and no plan runs, the server is asked whether it can still start for this account on this phone (once
     /// per account, once per phone), and it's started when it can. When it can't, nothing is said. Nothing is
     /// remembered on the phone, so a phone an admin frees again ("Allow free week") gets it at the next launch.
+    ///
+    /// Never before setup is finished and the Terms are accepted (the app's root starts the account under those screens).
+    /// Once the server has said no, it isn't asked again until the next launch or another account.
     func autoStartTrial() async {
-        guard !trialStarting, configured, let doc, doc.trialUsedAt == 0, !hasAnyPlan else { return }
+        guard Self.setUpAndAccepted, !trialStarting, configured, trialAvailable != false,
+              let doc, doc.trialUsedAt == 0, !hasAnyPlan else { return }
         trialStarting = true
         defer { trialStarting = false }
         await refreshTrialStatus()
         guard let fresh = self.doc,
               Self.shouldStartTrial(trialUsedAt: fresh.trialUsedAt, hasPlan: hasAnyPlan, serverAvailable: trialAvailable) else { return }
         _ = await startTrial()
+    }
+
+    /// Setup is done (HolyStepsApp's "onboarded", which defaults to a saved name for people from before setup existed)
+    /// and the current Terms and Privacy Policy are accepted.
+    static var setUpAndAccepted: Bool {
+        let d = UserDefaults.standard
+        let setUp: Bool = d.object(forKey: "onboarded") != nil ? d.bool(forKey: "onboarded") : d.object(forKey: "name") != nil
+        return setUp && Legal.accepted
     }
 
     /// Asks the server whether the free week can still start for this account on this phone (nothing is started).
@@ -541,7 +553,8 @@ final class AccountStore: ObservableObject {
     /// running) is kept, so it isn't tried again until the server says otherwise.
     private func startTrial() async -> String? {
         guard let r = await post("/holysteps/api/trial/start", ["device": deviceHash]) else { return tr("Couldn't reach HolySteps. Try again in a moment.") }
-        if (200..<300).contains(r.status) { await refreshAccount(); return nil }
+        // Started: never asked to start again (a refresh that still shows the old account can't send a second start).
+        if (200..<300).contains(r.status) { trialAvailable = false; await refreshAccount(); return nil }
         if (400..<500).contains(r.status), r.status != 401, r.status != 429 { trialAvailable = false }
         return tr((r.json["error"] as? String) ?? "Your free week isn't available.")
     }

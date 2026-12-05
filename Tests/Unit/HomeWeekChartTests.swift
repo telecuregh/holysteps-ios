@@ -30,20 +30,22 @@ final class HomeWeekChartTests: XCTestCase {
     @MainActor func testGoldDotFollowsTheMode() {
         let now: Date = day(2026, 12, 4)
         let activity: [String: [String]] = [
-            "2026-12-01": ["verse"],
+            "2026-11-29": ["prayerAudio"],
+            "2026-12-01": ["sermon"],
             "2026-12-02": ["sleepStory"],
-            "2026-12-03": ["walk"],
+            "2026-12-03": ["walk", "verse", "journal"],
         ]
         let prayed: Set<String> = ["2026-11-30"]
+        // Faith: a guided prayer, a sermon, a sleep story or the prayer log (a verse, the journal or a walk don't count).
         let faith = HomeWeekChart.days(now: now, todaySteps: 0, stepsByDay: [:], manual: [:],
                                        activity: activity, prayed: prayed, faith: true)
         let faithDots: [Bool] = faith.map(\.showedUp)
-        XCTAssertEqual(faithDots, [false, false, true, true, true, false, false])
-        // Wellness: listening only (a verse or the prayer log doesn't count).
+        XCTAssertEqual(faithDots, [false, true, true, true, true, false, false])
+        // Wellness: listening only (a guided session or a sleep story).
         let wellness = HomeWeekChart.days(now: now, todaySteps: 0, stepsByDay: [:], manual: [:],
                                           activity: activity, prayed: [], faith: false)
         let wellnessDots: [Bool] = wellness.map(\.showedUp)
-        XCTAssertEqual(wellnessDots, [false, false, false, false, true, false, false])
+        XCTAssertEqual(wellnessDots, [false, true, false, false, true, false, false])
     }
 
     @MainActor func testBarHeightsAndDaysAtGoal() {
