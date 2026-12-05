@@ -1117,5 +1117,11 @@
   "While backup is on, HolySteps backs up by itself about every hour, and skips it when nothing changed.": "Mientras la copia de seguridad está activada, HolySteps la hace por sí sola más o menos cada hora, y no la repite si nada cambió.",
   "Not backed up yet": "Aún no hay copia de seguridad",
   "Couldn't seal the backup.": "No se pudo sellar la copia de seguridad.",
-  "The backup server didn't answer. Try again later.": "El servidor de copias de seguridad no respondió. Inténtalo más tarde."
+  "The backup server didn't answer. Try again later.": "El servidor de copias de seguridad no respondió. Inténtalo más tarde.",
+  "This email already has a HolySteps backup.": "Este correo ya tiene una copia de seguridad de HolySteps.",
+  "Restore it to bring your data back to this phone.": "Restáurala para traer tus datos de vuelta a este teléfono.",
+  "Restore my backup": "Restaurar mi copia",
+  "Move this email to this phone instead": "Mover este correo a este teléfono",
+  "If you move it, the other backup can no longer be recovered with this email.": "Si lo mueves, la otra copia ya no se podrá recuperar con este correo.",
+  "Already have a backup? Restore it": "¿Ya tienes una copia? Restáurala"
 }

@@ -10,8 +10,9 @@ import CryptoKit
 /// zero-knowledge.
 ///
 ///   PUT  /recovery/enroll  { email, code: recovery code }  → emails a 6-digit code (15 minutes, 5 tries)
-///   POST /recovery/verify  { email, code: 6 digits, move? }  → 409 { error, code: "email_in_use", canMove } when the
-///                                                              email is confirmed for another account; move: true moves it here
+///   POST /recovery/verify  { email, code: 6 digits, move? }  → 409 { error, code: "email_in_use", canMove, recoveryCode? }
+///                                                              when the email already protects another backup (its code
+///                                                              comes back to the proven owner); move: true moves it here
 ///   POST /recovery/disable { email, code: recovery code }  → { ok }
 ///   POST /recovery/request { email }                        → always { ok } (no hint whether the email is enrolled)
 ///   POST /recovery/redeem  { email, code: 6 digits }        → { recoveryCode }
@@ -50,12 +51,15 @@ enum Recovery {
     /// Whether this phone has an email saved (confirmed or not), without touching the recovery code.
     static var hasEmail: Bool { storedEmail != nil }
 
-    static var state: State {
+    static var state: State { state(code: Backup.code) }
+
+    /// The enrollment as it stands for [code], this phone's recovery code (read only when it matters).
+    static func state(code: @autoclosure () -> String?) -> State {
         let d = UserDefaults.standard
         let email = storedEmail
         let fp = d.string(forKey: fpKey)
         // Enrollments from before the fingerprint was kept count as current.
-        let stale = email != nil && fp != nil && Backup.code.map(fingerprint) != fp
+        let stale = email != nil && fp != nil && code().map(fingerprint) != fp
         // Enrollments from before "sent" was kept had their code sent.
         let sent = d.object(forKey: sentKey) == nil ? true : d.bool(forKey: sentKey)
         return State(email: email, verified: d.bool(forKey: verifiedKey), stale: stale, sent: sent)
@@ -146,19 +150,22 @@ enum Recovery {
     enum VerifyResult: Equatable {
         case ok
         case failed(String)
-        /// The code was right, but the email is confirmed for a different HolySteps account. [canMove]: the server lets
-        /// this account take it over (verify again with move: true).
-        case emailInUse(message: String, canMove: Bool)
+        /// The code was right, but the email already protects another backup (most often this person's own, from
+        /// before a reinstall). [canMove]: the server lets this phone take the email over (verify again with move: true).
+        /// [recoveryCode]: that backup's recovery code, which the server sends back to the email's proven owner so it
+        /// can be restored here (normalized; nil from an older server, which only sends it by email: redeem).
+        case emailInUse(message: String, canMove: Bool, recoveryCode: String?)
     }
 
-    static let emailInUseDefault = "This email is already the recovery email for another HolySteps account."
-    static let moveWarning = "If you move it, the other account will no longer be able to recover with this email."
+    static let emailInUseDefault = "This email already has a HolySteps backup."
+    static let moveWarning = "If you move it, the other backup can no longer be recovered with this email."
 
     /// What the server's answer to /recovery/verify means.
     static func verifyResult(status st: Int, body o: [String: Any]) -> VerifyResult {
         if (200..<300).contains(st) { return .ok }
         if st == 409, o["code"] as? String == "email_in_use" {
-            return .emailInUse(message: (o["error"] as? String) ?? emailInUseDefault, canMove: o["canMove"] as? Bool ?? false)
+            return .emailInUse(message: (o["error"] as? String) ?? emailInUseDefault, canMove: o["canMove"] as? Bool ?? false,
+                               recoveryCode: (o["recoveryCode"] as? String).flatMap(Backup.normalize))
         }
         if st == 404 { return .failed("That code has expired. Send a new one.") }   // "Start email recovery first": no enrollment on the server
         return .failed(err(o, st))
@@ -228,6 +235,8 @@ enum Recovery {
         return (nil, err(o, st))
     }
 
-    /// After a restore with a code that came back through [email]: this phone is enrolled with that same code.
-    static func markRestored(email: String, code: String) { setLocal(cleanEmail(email), verified: true, code: code) }
+    /// After a restore with a code that came back through [email] (redeem, or verify's email_in_use answer): the email
+    /// already protects that backup on the server, so here it counts as set up for that code ("Email recovery is on")
+    /// and nothing asks to confirm it again. Also marks the email as given (the one-time "Add your email" step).
+    static func markRestored(email: String, code: String) { setLocal(cleanEmail(email), verified: true, code: Backup.normalize(code) ?? code) }
 }

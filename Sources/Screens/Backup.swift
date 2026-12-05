@@ -293,25 +293,60 @@ enum Backup {
         BackupSchedule.cancel()
     }
 
+    /// A backup downloaded and opened with its recovery code, not yet put on this phone (apply does that).
+    struct Fetched {
+        /// The recovery code, normalized.
+        let code: String
+        let keys: Keys
+        /// The snapshot as it was sealed, and its settings read back from it.
+        let body: [String: Any]
+        let defaults: [String: Any]
+        /// When the backup was made (every iPhone backup carries it).
+        var createdAt: Date? { (body["createdAt"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue / 1000) } }
+    }
+
+    enum Fetch {
+        case found(Fetched)
+        case failed(String)
+    }
+
     /// Downloads and opens the backup for this code, then replaces this phone's HolySteps data with it.
     static func restore(_ input: String) async -> String? {
-        guard let c = normalize(input) else { return "That recovery code isn't complete. It has 24 letters and numbers. Dashes and spaces are optional." }
+        switch await fetch(input) {
+        case .failed(let m): return m
+        case .found(let f): await apply(f); return nil
+        }
+    }
+
+    /// Downloads and opens the backup for this code without changing anything on this phone, so the person can see
+    /// when it was made before restoring it (Android's RestoreDialog, "Found a backup from …").
+    static func fetch(_ input: String) async -> Fetch {
+        guard let c = normalize(input) else { return .failed("That recovery code isn't complete. It has 24 letters and numbers. Dashes and spaces are optional.") }
         // A backup on its way could otherwise land after this restore reads the server.
         await BackupRunner.shared.settle()
         let k = keys(c)
-        let oldCode = code, rec = Recovery.state   // email recovery as it was before this restore
-        guard let (st, d) = try? await request("GET", k) else { return "Couldn't reach the backup server. Check your connection." }
-        if st == 404 { return "No backup found for that recovery code. Check it and try again." }
-        guard (200..<300).contains(st) else { return serverError(d) }
+        guard let (st, d) = try? await request("GET", k) else { return .failed("Couldn't reach the backup server. Check your connection.") }
+        if st == 404 { return .failed("No backup found for that recovery code. Check it and try again.") }
+        guard (200..<300).contains(st) else { return .failed(serverError(d)) }
         if open(k.key, d, context: "holysteps-backup-v1:\(k.lookup)") != nil {
-            return "That backup was made on an Android phone. It can be restored on Android; on iPhone, start fresh and turn backup on here."
+            return .failed("That backup was made on an Android phone. It can be restored on Android; on iPhone, start fresh and turn backup on here.")
         }
         guard let z = open(k.key, d, context: "holysteps-backup-ios-v1:\(k.lookup)"),
               let plain = try? (z as NSData).decompressed(using: .zlib) as Data,
               let j = try? JSONSerialization.jsonObject(with: plain) as? [String: Any],
               let b64 = j["defaults"] as? String, let pd = Data(base64Encoded: b64),
-              let dict = try? PropertyListSerialization.propertyList(from: pd, format: nil) as? [String: Any] else { return "That backup couldn't be opened with this code." }
-        if (j["v"] as? Int ?? 1) > 1 { return "That backup was made by a newer HolySteps. Update the app and try again." }
+              let dict = try? PropertyListSerialization.propertyList(from: pd, format: nil) as? [String: Any] else { return .failed("That backup couldn't be opened with this code.") }
+        if (j["v"] as? Int ?? 1) > 1 { return .failed("That backup was made by a newer HolySteps. Update the app and try again.") }
+        return .found(Fetched(code: c, keys: k, body: j, defaults: dict))
+    }
+
+    /// Replaces this phone's HolySteps data with a fetched backup, then asks for a fresh start (RestoreAftercare).
+    static func apply(_ f: Fetched) async {
+        let c = f.code, k = f.keys, j = f.body, dict = f.defaults
+        // A backup started while the person looked at what was found must not land after the data changes.
+        await BackupRunner.shared.settle()
+        let oldCode = code, rec = Recovery.state   // email recovery as it was before this restore
+        let legalAccepted = Legal.accepted
         let ud = UserDefaults.standard
         for (key, _) in ud.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:] where !isDeviceKey(key) { ud.removeObject(forKey: key) }
         for (key, v) in dict where !isDeviceKey(key) { ud.set(v, forKey: key) }
@@ -339,10 +374,14 @@ enum Backup {
         if let old = oldCode, old != c, rec.on, let e = rec.email, Recovery.state.email == nil || Recovery.state.email == e {
             Recovery.carryOver(email: e, old: old, new: c)
         }
+        // A restore never lands back in first-run: the backup's "onboarded" skips setup, the one-time "Add your email"
+        // step counts as done (the reminder in Account and Backup still offers a recovery email), and the Terms
+        // accepted on this phone stay accepted even when the backup holds an older acceptance.
+        ud.set(true, forKey: Recovery.askedKey)
+        if legalAccepted { Legal.accept() }
         // Bring the person's plan back to the account now on this phone, re-arm reminders, refresh widgets, and ask
         // for a fresh start so every screen reads the restored data.
         await RestoreAftercare.didRestore(lookup: k.lookup, auth: k.secret)
-        return nil
     }
 }
 
