@@ -398,8 +398,7 @@ struct OnboardingView: View {
                     }
                     if fits.count >= 2, let c = StorePrices.shared.item("complete_yearly") {
                         let apart = fits.compactMap { StorePrices.shared.item("\($0.rawValue)_yearly")?.price }.reduce(0, +)
-                        D(apart > c.price ? tr("Or all four as Complete for \(c.priceText)/yr, less than these \(fits.count) on their own.")
-                          : tr("Or all four as Complete for \(c.priceText)/yr, just \(String(format: "$%.2f", c.price - apart)) more than these \(fits.count)."))
+                        D(StorePrices.completeNote(completeText: c.priceText, complete: c.price, apart: apart, count: fits.count))
                             .font(.hs(12, .semibold)).foregroundStyle(HS.gold)
                     }
                     // No free-week offer here (it starts by itself when it can): just where the plans are.

@@ -585,19 +585,29 @@ final class StorePrices: ObservableObject {
     static let shared = StorePrices()
     @Published private(set) var items: [StoreItem] = StorePrices.defaults
 
+    /// The usual prices (USD), the same as the admin console's, shown until the website's list answers. Churches have
+    /// no price in the iPhone app (Guideline 3.1.3(c): contact only), so they aren't here.
     static let defaults: [StoreItem] = {
         func s(_ id: String, _ kind: String, _ name: String, _ plans: [String], _ period: String, _ price: Double, _ seats: Int = 1) -> StoreItem {
             StoreItem(id: id, kind: kind, name: name, plans: plans, seats: seats, period: period, price: price, listPrice: price, percentOff: 0)
         }
         let all = ["faith", "fitness", "cycle", "wellness"]
-        let single: [String: (Double, Double)] = ["faith": (10, 60), "fitness": (10, 60), "cycle": (10, 30), "wellness": (10, 35)]
+        let single: [String: (Double, Double)] = ["faith": (2, 20), "fitness": (4, 40), "cycle": (2, 20), "wellness": (2, 20)]
         return all.flatMap { p in [s("\(p)_monthly", "plan", Plan(rawValue: p)!.name, [p], "month", single[p]!.0),
                                    s("\(p)_yearly", "plan", Plan(rawValue: p)!.name, [p], "year", single[p]!.1)] } + [
-            s("complete_monthly", "complete", "Complete", all, "month", 15), s("complete_yearly", "complete", "Complete", all, "year", 100),
-            s("complete_2yr", "complete", "Complete", all, "2years", 180),
-            s("couple_yearly", "family", "Couple", ["faith", "cycle", "wellness"], "year", 89.99, 2), s("family_yearly", "family", "Family", all, "year", 140, 6),
+            s("complete_monthly", "complete", "Complete", all, "month", 8), s("complete_yearly", "complete", "Complete", all, "year", 80),
+            s("complete_2yr", "complete", "Complete", all, "2years", 140),
+            s("couple_yearly", "family", "Couple", ["faith", "cycle", "wellness"], "year", 70.99, 2), s("family_yearly", "family", "Family", all, "year", 100, 6),
         ]
     }()
+
+    /// Setup's line under the plans that fit: Complete (all four) against just those plans, each bought on its own.
+    nonisolated static func completeNote(completeText: String, complete: Double, apart: Double, count: Int) -> String {
+        let diff = complete - apart
+        if diff < -0.005 { return tr("Or all four as Complete for \(completeText)/yr, less than these \(count) on their own.") }
+        if diff < 0.005 { return tr("Or all four as Complete for \(completeText)/yr, the same as these \(count) on their own.") }
+        return tr("Or all four as Complete for \(completeText)/yr, just \(String(format: "$%.2f", diff)) more than these \(count).")
+    }
 
     func item(_ id: String) -> StoreItem? { items.first { $0.id == id } }
 
