@@ -50,6 +50,8 @@ enum Recovery {
 
     /// Whether this phone has an email saved (confirmed or not), without touching the recovery code.
     static var hasEmail: Bool { storedEmail != nil }
+    /// Set while email recovery is being turned on, so the backup made just before it already leaves cycle records out.
+    static let cycleOutPendingKey = "recoveryCycleOutPending"
 
     static var state: State { state(code: Backup.code) }
 
@@ -74,6 +76,7 @@ enum Recovery {
         } else {
             storedEmail = nil
             d.removeObject(forKey: verifiedKey); d.removeObject(forKey: fpKey); d.removeObject(forKey: sentKey)
+            d.removeObject(forKey: cycleOutPendingKey)
         }
     }
 
@@ -137,6 +140,15 @@ enum Recovery {
         let email = cleanEmail(emailInput)
         guard validEmail(email) else { return "Enter a valid email address." }
         guard let code = Backup.code else { return "Turn on backup first, so there's a code to protect." }
+        // Before the server gets a copy of the code: upload a backup with the cycle records taken out (Backup.cycleLeftOut),
+        // so nothing the server could open holds them. If that fails, nothing is sent.
+        if !Backup.cycleLeftOut {
+            UserDefaults.standard.set(true, forKey: cycleOutPendingKey)
+            guard await Backup.backUpNow(force: true) else {
+                UserDefaults.standard.removeObject(forKey: cycleOutPendingKey)
+                return "Couldn't update your backup first. Check your connection and try again."
+            }
+        }
         let (st, o) = await call("PUT", "/recovery/enroll", ["email": email, "code": code])
         if (200..<300).contains(st) { setLocal(email, verified: false, code: code); return nil }
         if st == 503 {

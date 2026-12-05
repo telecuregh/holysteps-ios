@@ -89,6 +89,32 @@ enum Backup {
         return exact.contains(k) || prefixes.contains { k.hasPrefix($0) }
     }
 
+    /// Cycle, pregnancy and pregnancy-loss records (Android's CYCLE_MAIN_KEYS and CYCLE_FILES). They go in the main
+    /// backup only while it opens with the recovery code alone; while email recovery is on (the server keeps a sealed
+    /// copy of the code) they go in a separate section sealed with CycleBackupKey, which HolySteps never gets.
+    static let cycleKeys: Set<String> = [
+        "periodStarts", "periodDays", "periodConfirmedStarts", "periodLegacyStarts", "cycleLength", "periodLength", "cycleRegularity",
+        "cycleGoal", "cycleConditions", "cycleSymptoms", "cycleFlow", "cycleMood", "cyclePredictionsPaused",
+        "signsBBT", "signsMucus", "signsLH", "signsSex", "pregnancyDue", "pregnancyTests", "pregKicks", "pregKickCount", "pregKickStart",
+        "pregContractions", "pregContractionStart", "pregAppointments", "pregFirstBirth", "severityLog", "headaches",
+        "bcMethod", "bcStart", "bcActive", "bcMinute", "bcTaken", "bcYears", "ppUsing", "ppChanges", "ppFlags", "ppHours", "ppRemindersOn",
+        "loss_since_v1", "herCycleCode", "herCycleKey", "herCycleMyKey",
+    ]
+    static func isCycleKey(_ k: String) -> Bool { cycleKeys.contains(k) || k.hasPrefix("loss") }
+    /// True while email recovery is on: the server could open the main backup, so cycle records stay out of it.
+    static var cycleLeftOut: Bool { Recovery.hasEmail || UserDefaults.standard.bool(forKey: Recovery.cycleOutPendingKey) }
+
+    /// The Cycle tab's "where your data lives" line, matching exactly what the backup does. Title and body.
+    static func cyclePrivacyLine(backupOn: Bool, escrow: Bool) -> (String, String) {
+        let what = "Your period dates, flow, symptoms, signs, headaches and pregnancy details are kept on this phone."
+        if escrow && backupOn {
+            return ("On this phone and in a separately locked backup", what + " Because HolySteps keeps a sealed copy of your recovery code, your backup puts them in a separate part locked with a second key. That key is made on this phone and kept only here and in your iCloud Keychain. HolySteps never gets it, so HolySteps can't open them, even with your recovery code. On a new iPhone they come back only if that key comes over with your iCloud Keychain.")
+        }
+        if escrow { return ("On this phone only", what + " HolySteps doesn't upload them. Because HolySteps keeps a sealed copy of your recovery code, they'd go in a separate part of your backup locked with a key that stays on this phone and in your iCloud Keychain.") }
+        if backupOn { return ("On this phone and in your encrypted backup", what + " Your HolySteps backup includes them, locked on this phone with your recovery code before it's uploaded, so HolySteps can't read them.") }
+        return ("On this phone only", what + " HolySteps doesn't upload them.")
+    }
+
     /// Files in Application Support that hold what the person logged. Skin journal photos and sleep recordings stay
     /// out (they never leave the phone); Bible, voice, sermon audio and trainer downloads come back by downloading.
     static let backedUpFiles = ["baby.json", "baby_share.json", "sermon-notes.json", "walks.json"]
@@ -131,7 +157,20 @@ enum Backup {
         for key in SecureStore.managedKeys {
             if let plain = SecureStore.plainJSON(forKey: key) { all[key] = plain }
         }
-        let mine = all.filter { !isDeviceKey($0.key) && !(forLink && isLinkExcludedKey($0.key)) }
+        var mine = all.filter { !isDeviceKey($0.key) && !(forLink && isLinkExcludedKey($0.key)) }
+        // Email recovery on: cycle records leave the main backup and go in their own sealed section (or nowhere).
+        var cycleExtra: [String: Any] = [:]
+        if !forLink && cycleLeftOut {
+            let cycle = mine.filter { isCycleKey($0.key) }
+            mine = mine.filter { !isCycleKey($0.key) }
+            cycleExtra["cycleLeftOut"] = true
+            if !cycle.isEmpty, let key = CycleBackupKey.forSealing(),
+               let plist = try? PropertyListSerialization.data(fromPropertyList: cycle, format: .binary, options: 0),
+               let sealed = CycleBackupKey.seal(key, plist) {
+                cycleExtra["cycleSealed"] = sealed
+                cycleExtra["cycleTag"] = CycleBackupKey.tag(key, plist)
+            }
+        }
         var files: [String: String] = [:]
         for name in backedUpFiles {
             guard var d = try? Data(contentsOf: supportDir.appendingPathComponent(name)) else { continue }
@@ -145,13 +184,16 @@ enum Backup {
             files[name] = d.base64EncodedString()
         }
         let keychain: [String: String] = forLink ? [:] : pairingItems()
-        return ["v": 1, "platform": "ios", "defaults": mine, "files": files, "keychain": keychain]
+        var out: [String: Any] = ["v": 1, "platform": "ios", "defaults": mine, "files": files, "keychain": keychain]
+        for (k, v) in cycleExtra { out[k] = v }
+        return out
     }
 
     /// The snapshot's JSON: its settings as a binary property list, and the time it was made.
     /// Extra fields are ignored by older versions of the app, so the format stays v1.
     static func encode(_ body: [String: Any], createdAt: Date = Date()) throws -> Data {
         var out = body
+        out.removeValue(forKey: "cycleTag")   // only for "nothing changed"; never uploaded
         let defaults = body["defaults"] as? [String: Any] ?? [:]
         out["defaults"] = try PropertyListSerialization.data(fromPropertyList: defaults, format: .binary, options: 0).base64EncodedString()
         out["createdAt"] = Int64(createdAt.timeIntervalSince1970 * 1000)
@@ -356,8 +398,19 @@ enum Backup {
         let oldCode = code, rec = Recovery.state   // email recovery as it was before this restore
         let legalAccepted = Legal.accepted
         let ud = UserDefaults.standard
-        for (key, _) in ud.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:] where !isDeviceKey(key) { ud.removeObject(forKey: key) }
-        for (key, v) in dict where !isDeviceKey(key) { ud.set(v, forKey: key) }
+        // The separately sealed cycle section opens with the key on this phone or in iCloud Keychain. A backup without
+        // the cycle records (or whose section can't be opened here) keeps the ones already on this phone.
+        var restored = dict
+        var keepCycle = false
+        if (j["cycleLeftOut"] as? Bool) == true {
+            if let s = j["cycleSealed"] as? String, let key = CycleBackupKey.find(), let plain = CycleBackupKey.open(key, s),
+               let cycle = try? PropertyListSerialization.propertyList(from: plain, format: nil) as? [String: Any] {
+                for (k, v) in cycle where isCycleKey(k) { restored[k] = v }
+            } else { keepCycle = true }
+        }
+        func keep(_ key: String) -> Bool { isDeviceKey(key) || (keepCycle && isCycleKey(key)) }
+        for (key, _) in ud.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:] where !keep(key) { ud.removeObject(forKey: key) }
+        for (key, v) in restored where !keep(key) { ud.set(v, forKey: key) }
         // Re-seal SecureStore's fields with THIS device's own key, so they're protected here too instead of
         // sitting as the plaintext this snapshot carried them as (see snapshot() above).
         for key in SecureStore.managedKeys { SecureStore.resealAfterRestore(key) }

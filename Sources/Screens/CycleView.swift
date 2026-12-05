@@ -1209,8 +1209,8 @@ struct CyclePrivacySheet: View {
         HSSheet(title: "Your data, your phone") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    privRow(icon: "lock.fill", title: "Stored only on this device",
-                            body: "Period dates, flow, symptoms and loss records never leave your phone. HolySteps doesn't upload them to any server.")
+                    let where_ = Backup.cyclePrivacyLine(backupOn: Backup.code != nil, escrow: Backup.cycleLeftOut)
+                    privRow(icon: "lock.fill", title: where_.0, body: where_.1)
                     privRow(icon: "hand.raised.fill", title: "Never sold, never used for ads",
                             body: "Your cycle data is not monetized. It never reaches advertisers, data brokers, or analytics platforms.")
                     privRow(icon: "person.2.slash", title: "Shared only when you choose",

@@ -55,6 +55,7 @@ extension Backup {
     static func contentHash(_ body: [String: Any]) -> String {
         var b = body
         b.removeValue(forKey: "createdAt")
+        b.removeValue(forKey: "cycleSealed")   // sealed with a fresh nonce each time; "cycleTag" stands for its content
         var c = CanonicalHash()
         c.add(b)
         return hex(c.hash.finalize())
