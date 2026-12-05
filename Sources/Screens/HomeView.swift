@@ -212,7 +212,7 @@ struct HomeView: View {
             let v = todaysVerse(live.today)
             verseCard(v).padding(.horizontal, 16)
                 .task(id: v.ref + "|" + BibleState.shared.translationId) {
-                    verseInTranslation = await VerseInTranslation.find(ref: v.ref, translationId: BibleState.shared.translationId).map { (v.ref, $0, BibleState.shared.translationId) }
+                    verseInTranslation = await VerseInTranslation.find(ref: v.ref, translationId: BibleState.shared.translationId).map { (ref: v.ref, text: $0, id: BibleState.shared.translationId) }
                 }
         case .steps:
             dailyPlanCard(live.steps).padding(.horizontal, 16)
