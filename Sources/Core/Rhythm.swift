@@ -10,7 +10,9 @@ enum CyclePhase: String {
         switch self { case .menstrual: "Menstrual"; case .follicular: "Follicular"; case .ovulation: "Ovulation"; case .luteal: "Luteal" }
     }
     var emoji: String { switch self { case .menstrual: "🌹"; case .follicular: "🌱"; case .ovulation: "✨"; case .luteal: "🌙" } }
-    var colorHex: UInt32 { switch self { case .menstrual: 0xF43F5E; case .follicular: 0x10B981; case .ovulation: 0xF59E0B; case .luteal: 0x8B5CF6 } }
+    /// Period days keep their rose; the rest of the cycle is quiet (muted blue, then slate) with the fertile days in
+    /// gold, the one accent. Same colors as the cycle ring in the insights.
+    var colorHex: UInt32 { switch self { case .menstrual: 0xF43F5E; case .follicular: 0x5B7BB0; case .ovulation: 0xE2BE76; case .luteal: 0x8A93A8 } }
 
     /// Ovulation is anchored her learned luteal length (13 days by default) before the next period (CycleModel). On a
     /// hormonal method there is no ovulation or luteal phase: bleeding days, then the rest of the pack.

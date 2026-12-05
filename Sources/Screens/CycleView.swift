@@ -571,7 +571,7 @@ struct WomensCycleView: View {
                 ForEach(1...max(1, len), id: \.self) { d in
                     let c = Color(hex: CyclePhase.forDay(d, periodLength: store.periodLength, cycleLength: len, luteal: CycleModel.luteal, hormonal: CycleModel.hormonal).colorHex)
                     RoundedRectangle(cornerRadius: 3).fill(d == today ? c : c.opacity(0.4))
-                        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(d == today ? HS.faith : .clear, lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(d == today ? HS.text : .clear, lineWidth: 1))
                         .frame(height: d == today ? 34 : 22)
                 }
             }
@@ -750,11 +750,10 @@ struct MensWellnessView: View {
     @State private var focus: Set<String> = []
     @State private var paywall = false
 
-    private static let colors: [MensPhase: UInt32] = [.peak: 0x10B981, .build: 0xF59E0B, .rest: 0x8B5CF6, .reset: 0xF43F5E]
-
     var body: some View {
         let phase = MensPhase.today()
-        let color = HS.readable(Self.colors[phase] ?? 0x10B981)
+        // Gold for every phase: the one accent (the phase's name and day tell them apart).
+        let color = HS.gold
         NavigationStack {
             ZStack {
                 HSBackground()
@@ -927,8 +926,8 @@ struct MensWellnessView: View {
                 HStack(spacing: 4) {
                     ForEach(0..<7, id: \.self) { i in
                         let d = Calendar.current.date(byAdding: .day, value: i, to: startOfWeek) ?? Date()
-                        let p = MensPhase.today(d), on = Calendar.current.isDateInToday(d)
-                        let c = HS.readable(Self.colors[p] ?? 0x10B981)
+                        let on = Calendar.current.isDateInToday(d)
+                        let c = HS.goldButton
                         VStack(spacing: 4) {
                             D(String(d.formatted(.dateTime.weekday(.narrow).locale(I18n.shared.locale)))).font(.hs(10, on ? .bold : .regular)).foregroundStyle(on ? HS.text : HS.textMuted)
                             Capsule().fill(on ? c : c.opacity(0.3)).frame(height: 6)
@@ -1085,12 +1084,17 @@ struct MensWellnessView: View {
         }
         .padding(.horizontal, 20).padding(.top, 12)
         SectionHeader(title: "Your numbers").padding(.top, 8)
-        HStack(spacing: 12) {
-            stat("👟", "Steps", steps.today.formatted(), color)
-            stat("⚡", "Walk streak", "\(walkStreak)d", color)
-            stat("🏆", "Points", Points.total.formatted(), color)
+        if steps.today == 0 && walkStreak == 0 && Points.total == 0 {
+            // No wall of zeros on a first open: the next step instead.
+            InsightBubble(text: "Your first walk starts here")
+        } else {
+            HStack(spacing: 12) {
+                stat("👟", "Steps", steps.today.formatted(), color)
+                stat("⚡", "Walk streak", "\(walkStreak)d", color)
+                stat("🏆", "Points", Points.total.formatted(), color)
+            }
+            .padding(.horizontal, 20)
         }
-        .padding(.horizontal, 20)
         if steps.available && steps.asked {
             AppleHealthBadge(text: "Steps from Apple Health").frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.top, 6)
         }
