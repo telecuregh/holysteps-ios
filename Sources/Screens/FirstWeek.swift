@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The first-week path: one small step a day for the seven days of the free week. A day is done when its action is
+/// The first-week path: one small step a day for the first seven days. A day is done when its action is
 /// done; a missed day never resets anything, the card just offers that day again. Kept on this phone.
 final class FirstWeek: ObservableObject {
     static let shared = FirstWeek()
@@ -28,10 +28,10 @@ final class FirstWeek: ObservableObject {
     }
 
     var startDate: Date { AppStore.date(fromKey: start) ?? Date() }
-    /// 1 on the first day, 7 on the last day of the free week.
+    /// 1 on the first day, 7 on the last day of the first week.
     var dayNumber: Int { (Calendar.current.dateComponents([.day], from: startDate, to: Calendar.current.startOfDay(for: Date())).day ?? 0) + 1 }
 
-    /// The day the path starts: the free week's own first day once it has started (Android counts from trialUsedAt),
+    /// The day the path starts: the plan start the server recorded (trialUsedAt, as Android counts it) when there is one,
     /// otherwise the day HolySteps was first opened.
     static func startKey(installed: String, trialUsedAt: Int64) -> String {
         trialUsedAt > 0 ? AppStore.dayKey(Date(timeIntervalSince1970: Double(trialUsedAt) / 1000)) : installed
@@ -45,7 +45,7 @@ final class FirstWeek: ObservableObject {
     /// Marks every step whose action has been done since the path started.
     @MainActor func refresh(store: AppStore, stepsToday: Int) {
         guard !dismissed else { return }
-        // Day 1 is the free week's first day, not the day the app was installed.
+        // Day 1 follows the server-recorded start when there is one, not the day the app was installed.
         let aligned = Self.startKey(installed: start, trialUsedAt: AccountStore.shared.doc?.trialUsedAt ?? 0)
         if aligned != start { start = aligned }
         let log = ActivityLog.shared
@@ -126,8 +126,7 @@ struct FirstWeekCard: View {
     }
 }
 
-/// Day 7 and the trial screen: what the free plan keeps, what the paid plans add, and when the free week ends.
-/// Only while this account's free week is on (the person started it): otherwise there's no free week to talk about.
+/// Day 7 of the first week: what the free plan keeps and what the paid plans add. No trial is offered or mentioned.
 struct FreeWeekPanel: View {
     @ObservedObject private var account = AccountStore.shared
     @State private var showPlans = false
@@ -140,20 +139,18 @@ struct FreeWeekPanel: View {
                        "Cycle insights, trends and the men's health plan"]
 
     var body: some View {
-        if account.trialRunning, let ends = account.trialEnds { panel(ends) }
+        if !account.hasAnyPlan { panel }
     }
 
-    private func panel(_ ends: Date) -> some View {
+    private var panel: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
-                T("Your free week").font(.hs(16, .semibold)).foregroundStyle(HS.text)
-                D(tr("Ends {0}").replacingOccurrences(of: "{0}", with: ends.formatted(.dateTime.weekday(.wide).month(.wide).day().locale(I18n.shared.locale))))
-                    .font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                T("Your first week").font(.hs(16, .semibold)).foregroundStyle(HS.text)
                 T("The free plan keeps").font(.hs(13, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
                 ForEach(Self.keeps, id: \.self) { line($0, "checkmark") }
                 T("The paid plans add").font(.hs(13, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
                 ForEach(Self.adds, id: \.self) { line($0, "plus") }
-                T("Nothing is charged for the free week. If you choose a plan, you can subscribe right here with your Apple ID.")
+                T("The free plan stays free. If you choose a plan, you can subscribe right here with your Apple ID.")
                     .font(.hs(12)).foregroundStyle(HS.textMuted).padding(.top, 4)
                 Button { showPlans = true } label: {
                     T("See plans →").font(.hs(13, .semibold)).foregroundStyle(HS.gold)

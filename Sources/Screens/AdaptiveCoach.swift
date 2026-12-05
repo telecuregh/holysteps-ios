@@ -7,12 +7,15 @@ enum AIProxy {
     private static let url = URL(string: "https://holysteps.org/holysteps/api/ai/chat")!
 
     /// One reply for `system` and `user`, or nil when it can't be reached.
-    static func chat(system: String, user: String) async throws -> String? {
-        try await chat(system: system, conversation: [(mine: true, text: user)])
+    static func chat(system: String, user: String, health: String = "") async throws -> String? {
+        try await chat(system: system, conversation: [(mine: true, text: user)], health: health)
     }
 
     /// One reply to a conversation (mine = the person's turns), the last 10 turns at most, as Android's AiProxy.chat.
-    static func chat(system: String, conversation: [(mine: Bool, text: String)]) async throws -> String? {
+    /// [health]: health details (cycle phase, life stage, check-ins, sleep, stressors, journal tone). Sent only in its
+    /// own `healthContext` field with `healthConsent: true`, and only when the person turned on "Use my health info in
+    /// coaching" (AIConsent); the server drops it otherwise. Never put health details in [system] or the conversation.
+    static func chat(system: String, conversation: [(mine: Bool, text: String)], health: String = "") async throws -> String? {
         let turns = conversation.suffix(10).filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         guard !turns.isEmpty else { return nil }
         let spanish = I18n.shared.spanish
@@ -20,7 +23,12 @@ enum AIProxy {
             ? "\n\nIMPORTANT: The user reads this app in Spanish. Always reply in natural, warm Latin American Spanish (tú form), whatever language the instructions above are written in. Quote Scripture from the Reina-Valera 1909 wording when you quote it."
             : "")
         let msgs = turns.map { ["role": $0.mine ? "user" : "assistant", "content": String($0.text.prefix(6000))] }
-        let body = try JSONSerialization.data(withJSONObject: ["system": sys, "messages": msgs] as [String: Any])
+        var payload: [String: Any] = ["system": sys, "messages": msgs]
+        let h = health.trimmingCharacters(in: .whitespacesAndNewlines)
+        if AIConsent.healthContext, !h.isEmpty {
+            payload["healthContext"] = String(h.prefix(1500)); payload["healthConsent"] = true
+        }
+        let body = try JSONSerialization.data(withJSONObject: payload)
         for attempt in 0..<2 {
             guard let tok = await AccountStore.shared.token(force: attempt == 1) else { return nil }
             var req = URLRequest(url: url, timeoutInterval: 60)
@@ -122,23 +130,26 @@ final class AdaptiveCoachModel: ObservableObject {
         let check = CheckInStore.shared.today
         let goal = UserDefaults.standard.integer(forKey: "stepGoal").nonZero ?? 8000
         var s = "Today's real signals for this user:\n"
-        if health { s += "- Body rhythm: \(rhythm.zone.reason)\n" }
+        var h = ""   // health details: only in the healthContext field (AIProxy), never in the message itself
+        if health { h += "- Body rhythm: \(rhythm.zone.reason)\n" }
         s += "- Steps so far: \(StepsModel.shared.today) of a \(goal) daily goal\n"
-        s += "- Today's coach plan: \(health ? plan.zone.label : "")\(plan.routine.map { (health ? " — " : "") + "workout \"\($0.title)\" (\($0.nominalMinutes) min)" } ?? "")\(plan.devotional.map { ", scripture \($0.reference)" } ?? "")\n"
+        if health { h += "- Today's energy plan: \(plan.zone.label)\n" }
+        s += "- Today's coach plan: \(plan.routine.map { "workout \"\($0.title)\" (\($0.nominalMinutes) min)" } ?? "no workout picked")\(plan.devotional.map { ", scripture \($0.reference)" } ?? "")\n"
         if health {
             if let c = check {
-                s += "- Today's check-in (1-5): mood \(c.mood), energy \(c.energy), mental clarity \(c.clarity), spiritual peace \(c.peace)\(c.sleep.isEmpty ? "" : ", sleep \(c.sleep)")\n"
-            } else { s += "- No check-in yet today\n" }
+                h += "- Today's check-in (1-5): mood \(c.mood), energy \(c.energy), mental clarity \(c.clarity), spiritual peace \(c.peace)\(c.sleep.isEmpty ? "" : ", sleep \(c.sleep)")\n"
+            } else { h += "- No check-in yet today\n" }
         }
         if deep {
-            if !sleepToday.isEmpty { s += "- Sleep quality logged today: \(sleepToday)\n" }
+            if !sleepToday.isEmpty { h += "- Sleep quality logged today: \(sleepToday)\n" }
             let recent = stressors.suffix(3).map(\.text)
-            if !recent.isEmpty { s += "- Stressors the user has personally named to their coach recently: \(recent.joined(separator: "; "))\n" }
+            if !recent.isEmpty { h += "- Stressors the user has personally named to their coach recently: \(recent.joined(separator: "; "))\n" }
             if let j = store.journal.max(by: { $0.created < $1.created })?.text, !j.isEmpty {
-                s += "- Their most recent journal entry, for emotional tone ONLY, never quote it: \(j.prefix(1200))\n"
+                // The server keeps at most 1,500 characters of health details, so the entry is cut to fit.
+                h += "- Their most recent journal entry, for emotional tone ONLY, never quote it: \(j.prefix(max(0, 1450 - h.count)))\n"
             }
         }
-        s += "Write today's coaching plan grounded in at least one concrete signal above."
+        s += "Write today's coaching plan grounded in at least one concrete signal above\(h.isEmpty ? "" : " or in the health details attached")."
         let depth = deep
             ? "- You have this user's personal context (named stressors, sleep, journal tone) when given — weave in the MOST relevant one specifically. Don't list every signal; pick what matters most today."
             : health ? "- Keep it to body rhythm and today's plan — don't invent personal context you weren't given."
@@ -162,7 +173,7 @@ final class AdaptiveCoachModel: ObservableObject {
         guard AIConsent.smartFeaturesOn else { note = fallback; return }
         loading = true
         defer { loading = false }
-        if let reply = try? await AIProxy.chat(system: system, user: s) {
+        if let reply = try? await AIProxy.chat(system: system, user: s, health: h) {
             note = reply; noteDate = today
             SecureStore.set(reply, forKey: "coachNote"); UserDefaults.standard.set(today, forKey: "coachNoteDate")
         } else {

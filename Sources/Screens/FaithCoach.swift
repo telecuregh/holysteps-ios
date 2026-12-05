@@ -66,17 +66,12 @@ enum FaithCoach {
         // Freedom is private: its onboarding goal never reaches the AI.
         let goals = Profile.goals.filter { $0 != Profile.freedomGoal }
         let goalsLine = goals.isEmpty ? "" : "Their goals: \(goals.joined(separator: "; "))."
-        // Life stage (perimenopause, menopause) is health context: only with the separate opt-in (AIConsent).
-        let stageNote: String = switch Profile.lifeStage {
-        case "POSTMENOPAUSE": " She is post-menopausal: never refer to periods, cycle phases, ovulation or fertility unless she brings them up; strength, bone and heart health, sleep, and this season of life are relevant."
-        case "PERIMENOPAUSE": " She is in perimenopause: her cycles may be irregular and she may have hot flashes, poor sleep or mood changes."
-        default: ""
-        }
-        let season = AIConsent.healthContext ? stageNote : ""
+        // Life stage (perimenopause, menopause) is health context: it goes only in AIProxy's healthContext field
+        // (FaithCoach.health), never in this prompt.
         let who: String
         switch store.gender {
         case "female":
-            who = "The user is a woman seeking faith-based guidance on her spiritual walk, women's health, and Christian living." + season
+            who = "The user is a woman seeking faith-based guidance on her spiritual walk, women's health, and Christian living."
         case "male": who = "The user is a man seeking faith-based guidance on his spiritual walk, men's health, purpose, and Christian living."
         default: who = "The user is seeking faith-based guidance on their spiritual walk and Christian living."
         }
@@ -110,16 +105,27 @@ enum FaithCoach {
         let week = steps.week.map(\.steps)
         var lines = ["Today: \(steps.today) steps of a \(store.stepGoal)-step goal."]
         if !week.isEmpty { lines.append("Last 7 days: about \(week.reduce(0, +) / max(1, week.count)) steps a day on average.") }
-        // Body rhythm (cycle phase and day), sleep and stressors are health context: only with the opt-in (AIConsent).
-        let health = AIConsent.healthContext
-        if health { lines.append("Body rhythm today: \(Rhythm(store: store).zone.reason)") }
-        if health && AccountStore.shared.canUse(.adaptiveCoach) {
+        return "What you know about them right now (from the app; use it, don't recite it):\n- " + lines.joined(separator: "\n- ")
+    }
+
+    /// Health details (life stage, body rhythm from the cycle, sleep, named stressors) for AIProxy's separate
+    /// healthContext field: empty unless the person turned on "Use my health info in coaching" (AIConsent).
+    static func health(store: AppStore) -> String {
+        guard AIConsent.healthContext else { return "" }
+        var lines: [String] = []
+        switch Profile.lifeStage {
+        case "POSTMENOPAUSE": lines.append("She is post-menopausal: never refer to periods, cycle phases, ovulation or fertility unless she brings them up; strength, bone and heart health, sleep, and this season of life are relevant.")
+        case "PERIMENOPAUSE": lines.append("She is in perimenopause: her cycles may be irregular and she may have hot flashes, poor sleep or mood changes.")
+        default: break
+        }
+        lines.append("Body rhythm today: \(Rhythm(store: store).zone.reason)")
+        if AccountStore.shared.canUse(.adaptiveCoach) {
             let coach = AdaptiveCoachModel.shared
             if !coach.sleepToday.isEmpty { lines.append("Sleep last night (their own rating): \(coach.sleepToday).") }
             let named = coach.stressors.suffix(3).map { String($0.text.prefix(80)) }
             if !named.isEmpty { lines.append("What they've said is weighing on them: \(named.joined(separator: "; ")).") }
         }
-        return "What you know about them right now (from the app; use it, don't recite it):\n- " + lines.joined(separator: "\n- ")
+        return "- " + lines.joined(separator: "\n- ")
     }
 
     static func system(store: AppStore, question: String) -> String {
@@ -349,7 +355,7 @@ struct FaithCoachView: View {
             let system = FaithCoach.system(store: store, question: text)
             let convo: [(mine: Bool, text: String)] = history.suffix(9).map { (mine: $0.mine, text: $0.text) } + [(mine: true, text: text)]
             do {
-                if let reply = try await AIProxy.chat(system: system, conversation: convo) {
+                if let reply = try await AIProxy.chat(system: system, conversation: convo, health: FaithCoach.health(store: store)) {
                     messages.append(.init(mine: false, text: reply))
                     if !crisis && !unlimited { FreeAiQuota.consume(); queriesLeft = FreeAiQuota.queriesLeft }
                 } else {

@@ -127,6 +127,7 @@ final class StoreKitManager: ObservableObject {
         // ObservableObject state, Store.swift), which otherwise shadows StoreKit's type of the same name.
         do { try await StoreKit.AppStore.sync() } catch { return tr("Couldn't reach the App Store. Check your connection and try again.") }
         var any = false
+        var refused: String?
         for await result in Transaction.currentEntitlements {
             // Includes transactions shared with this Apple ID through Family Sharing (ownershipType .familyShared),
             // which grant the plan exactly like ones bought here.
@@ -134,8 +135,11 @@ final class StoreKitManager: ObservableObject {
                   Self.grantsAccess(t) else { continue }
             any = true
             // jwsRepresentation lives on the VerificationResult wrapper, not on the unwrapped Transaction.
-            _ = await verifyWithServer(result.jwsRepresentation)
+            // restore: true lets the server move a purchase here when the account that had it no longer exists.
+            let outcome = await verifyWithServer(result.jwsRepresentation, restore: true)
+            if case .failed(let why) = outcome { refused = why }
         }
+        if let refused { return refused }
         return any ? nil : tr("No HolySteps purchases were found for this Apple ID.")
     }
 
@@ -187,7 +191,7 @@ final class StoreKitManager: ObservableObject {
         await transaction.finish()
     }
 
-    private func verifyWithServer(_ signedTransaction: String) async -> PurchaseOutcome {
+    private func verifyWithServer(_ signedTransaction: String, restore: Bool = false) async -> PurchaseOutcome {
         guard let tok = await AccountStore.shared.token(),
               let url = URL(string: AccountStore.site + "/holysteps/api/apple/verify") else {
             return .failed(tr("You're offline. Your purchase is saved with Apple and will apply automatically once you're connected."))
@@ -197,12 +201,14 @@ final class StoreKitManager: ObservableObject {
         req.timeoutInterval = 20
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
-        req.httpBody = try? JSONSerialization.data(withJSONObject: [
+        var body: [String: Any] = [
             "signedTransaction": signedTransaction,
             // An older build's linked token when there is one (lets its purchases bind); new purchases carry the
             // uid-based token, which the server recognizes for this account by itself.
             "appAccountToken": (legacyAccountToken ?? appAccountToken).uuidString.lowercased(),
-        ])
+        ]
+        if restore { body["restore"] = true }
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         guard let (data, resp) = try? await URLSession.shared.data(for: req) else {
             return .failed(tr("You're offline. Your purchase is saved with Apple and will apply automatically once you're connected."))
         }
@@ -212,6 +218,15 @@ final class StoreKitManager: ObservableObject {
             return .granted
         }
         let j = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+        let why = j["code"] as? String ?? ""
+        // 409: the purchase is bound to another HolySteps account (or its token isn't this account's).
+        if code == 409 && (why == "owned_by_other_account" || why == "token_mismatch") {
+            return .failed(tr("This purchase belongs to another HolySteps account. Sign in to that account, or release it there first, then tap Restore purchases here."))
+        }
+        // 403: a TestFlight or Xcode (sandbox) purchase, which doesn't unlock plans.
+        if code == 403 && why == "sandbox_not_allowed" {
+            return .failed((j["error"] as? String) ?? tr("Test purchases (TestFlight or Xcode) don't unlock plans here."))
+        }
         return .failed((j["error"] as? String) ?? tr("Couldn't verify that purchase. Try again."))
     }
 }
