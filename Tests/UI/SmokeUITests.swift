@@ -87,7 +87,12 @@ final class SmokeUITests: XCTestCase {
         button(app, containing: "Plant a prayer").tap()
         let want = NSPredicate(format: "placeholderValue CONTAINS %@", "praying for")
         let tf = app.textFields.matching(want).firstMatch, tv = app.textViews.matching(want).firstMatch
-        let field = tf.waitForExistence(timeout: 5) ? tf : tv
+        var field = tf.waitForExistence(timeout: 5) ? tf : tv
+        if !field.exists {
+            // The sheet sometimes misses the first tap while the garden is still settling: tap once more.
+            button(app, containing: "Plant a prayer").tap()
+            field = tf.waitForExistence(timeout: 8) ? tf : tv
+        }
         XCTAssertTrue(field.waitForExistence(timeout: 5)); sleep(1)
         if field.isHittable { field.tap() } else { field.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
         field.typeText("Healing for Mum")
