@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// Android's BibleStudies: 60 studies read by Grace, bundled as bible_studies.json (the same
-/// file Android ships). Each plays in the Sanctuary player from Grace's pack "j_<id>". Baptism and The Plan of
-/// Salvation are free; the rest come with the Faith plan.
+/// Android's BibleStudies: 61 studies read by Grace, bundled as bible_studies.json (the same file Android ships).
+/// Contested subjects are in three parts ("What Scripture says", "How Christians understand it", "Questions for
+/// you") spoken inside each script, so the schema is unchanged. Each plays in the Sanctuary player from Grace's pack
+/// "j_<id>". Who Is Jesus? and Prayer, shared by every tradition, are free; the rest come with the Faith plan.
 enum BibleStudies {
     struct Study: Identifiable { let id, title, subtitle, group: String; let minutes: Int; let script: String }
-    static let free: Set<String> = ["study_baptism", "study_plan_of_salvation"]
+    static let free: Set<String> = ["study_who_is_jesus", "study_prayer"]
     static let groups = ["Knowing God", "Salvation and new life", "Growing as a believer", "Heart and character",
                          "Hard seasons", "Relationships", "Life and purpose", "The church and the future", "Great Bible people"]
     static let all: [Study] = {
@@ -41,7 +42,7 @@ struct BibleStudiesView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         T("📖 Bible studies").font(.hs(26)).foregroundStyle(HS.text).padding(.top, 8)
-                        D(tr("\(BibleStudies.all.count) studies, read by Grace. King James Version. A question after each passage, then takeaways and a prayer."))
+                        D(tr("\(BibleStudies.all.count) studies, read by Grace. King James Version.") + " " + tr("Questions to think about and a prayer in every study."))
                             .font(.hs(13)).foregroundStyle(HS.textMuted)
                         GlassCard(warm: true) {
                             VStack(alignment: .leading, spacing: 8) {
