@@ -1,0 +1,20 @@
+name: Set subscription prices
+on:
+  workflow_dispatch:
+    inputs:
+      prices:
+        description: 'productId suffix = US price, comma separated (e.g. fitness.monthly=7.99)'
+        required: true
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip3 install --quiet cryptography
+      - env:
+          ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
+          PRICES:        ${{ github.event.inputs.prices }}
+        run: python3 .github/scripts/set_sub_prices.py
