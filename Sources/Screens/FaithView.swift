@@ -236,8 +236,7 @@ struct FaithView: View {
             [ToolItem(symbol: "building.columns", color: HS.peach, title: tr(t.2),
                       sub: "Today's prayers from your tradition", badge: t.1, destination: AnyView(TraditionPracticeView()))]
         } ?? []) + [
-            ToolItem(symbol: "heart", color: HS.faith, title: "Pray about…", sub: "Sickness, a job, grief: words and verses to pray, for you or someone", badge: "New",
-                     destination: AnyView(PrayAboutView())),
+            ToolItem(symbol: "heart", color: HS.faith, title: "Pray about…", sub: "Sickness, a job, grief: words and verses to pray, for you or someone", destination: AnyView(PrayAboutView())),
             ToolItem(symbol: "checklist", color: HS.peach, title: "Prayer List", sub: "\(store.prayers.count - answered) praying · \(answered) answered",
                      destination: AnyView(PrayerListView())),
             ToolItem(symbol: "figure.walk", color: HS.body, title: "Prayer Walk", sub: tr("Pray as you walk") + " · " + tr("\(PrayerWalkCount.done) done"), badge: "+40 pts",
@@ -269,15 +268,14 @@ struct FaithView: View {
             ToolItem(symbol: "book", color: HS.mind, title: "Read together", sub: "A Bible plan with friends: see who has read today", badge: "Free",
                      destination: AnyView(ReadingTogetherView())),
             ToolItem(symbol: "flame", color: HS.cycle, title: "Family Faith Relay", sub: "Pass the baton daily", destination: AnyView(FamilyRelayView()), locked: AccountStore.shared.canUse(.familyRelay) ? nil : Feature.familyRelay.lockLabel, lockedFeature: .familyRelay),
-            ToolItem(symbol: "person.2", color: HS.body, title: "Kids Profiles", sub: "A safe space for each child", badge: "New", destination: AnyView(KidsProfilesView())),
+            ToolItem(symbol: "person.2", color: HS.body, title: "Kids Profiles", sub: "A safe space for each child", destination: AnyView(KidsProfilesView())),
         ])
     }
 
     @ViewBuilder private var bibleTab: some View {
         let dev = DevotionalState.shared
         ToolSection(title: "Read", items: [
-            ToolItem(symbol: "book", color: HS.peach, title: "Read the Bible", sub: "37 translations in 30 languages · works offline", badge: "New",
-                     destination: AnyView(BibleReaderView())),
+            ToolItem(symbol: "book", color: HS.peach, title: "Read the Bible", sub: tr("{0} translations in {1} languages · works offline").replacingOccurrences(of: "{0}", with: "\(Bible.known.count)").replacingOccurrences(of: "{1}", with: "\(Set(Bible.known.map(\.language)).count)"), destination: AnyView(BibleReaderView())),
             ToolItem(symbol: "book", color: HS.faith, title: "Devotional Plans",
                      sub: !dev.hasActivePlan ? "21 and 30-day plans" : dev.readToday ? "Day \(max(1, dev.day - 1)) · done today" : "Day \(dev.day) · continue",
                      badge: dev.readToday ? "✓" : nil, destination: AnyView(DevotionalView()),
@@ -288,13 +286,11 @@ struct FaithView: View {
                      destination: AnyView(VerseMemoryView())),
             ToolItem(symbol: "highlighter", color: HS.body, title: "Highlights and notes", sub: "Every verse you marked, in one place",
                      destination: AnyView(HighlightsView())),
-            ToolItem(symbol: "graduationcap", color: HS.peach, title: "Bible studies", sub: "61 studies read by Grace, with questions and a prayer", badge: "New",
-                     destination: AnyView(BibleStudiesView())),
+            ToolItem(symbol: "graduationcap", color: HS.peach, title: "Bible studies", sub: "61 studies read by Grace, with questions and a prayer", destination: AnyView(BibleStudiesView())),
             ToolItem(symbol: "book", color: HS.peach, title: "Bible stories for hard days", sub: "Grace reads Scripture stories about anxiety, grief, burnout and more",
                      destination: AnyView(BibleHardDaysView())),
             // Kept apart from the 66 books, each with a note on who reads it as scripture.
-            ToolItem(symbol: "books.vertical", color: HS.faith, title: "Other ancient writings", sub: "1 Enoch and the Apocrypha, kept apart from the Bible", badge: "New",
-                     destination: AnyView(AncientWritingsView())),
+            ToolItem(symbol: "books.vertical", color: HS.faith, title: "Other ancient writings", sub: "1 Enoch and the Apocrypha, kept apart from the Bible", destination: AnyView(AncientWritingsView())),
         ])
         Spacer().frame(height: 12)
         ProgramsEntryCard().padding(.horizontal, 20)
@@ -345,10 +341,8 @@ struct FaithView: View {
         ])
         Spacer().frame(height: 10)
         ToolSection(title: "Calm", items: [
-            ToolItem(symbol: "hand.tap", color: HS.mind, title: "Breath prayer", sub: "Your phone breathes with you, eyes closed", badge: "New",
-                     destination: AnyView(BreathPrayerView())),
-            ToolItem(symbol: "headphones", color: HS.faith, title: "Spatial Sanctuary", sub: "Rain, creek and chapel bell all around you", badge: "New",
-                     destination: AnyView(SpatialSanctuaryView())),
+            ToolItem(symbol: "hand.tap", color: HS.mind, title: "Breath prayer", sub: "Your phone breathes with you, eyes closed", destination: AnyView(BreathPrayerView())),
+            ToolItem(symbol: "headphones", color: HS.faith, title: "Spatial Sanctuary", sub: "Rain, creek and chapel bell all around you", destination: AnyView(SpatialSanctuaryView())),
         ])
     }
 }
