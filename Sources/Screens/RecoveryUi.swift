@@ -8,7 +8,8 @@ enum RecoveryText {
     static let keychainDefault = "Without an email, your recovery code is saved in your iCloud Keychain (end-to-end encrypted by Apple), and only that code can open your backup. HolySteps never has a copy."
     /// Under every field where a recovery code is typed (Backup.normalize reads it with or without dashes, any case).
     static let codeHelp = "No need to type the dashes. Just enter the letters and numbers."
-    static let sealedCopy = "Adding a recovery email means HolySteps keeps a sealed copy of your recovery code. We can use it only to help you restore."
+    /// Honest about escrow (the same wording as privacy.html): while email recovery is on, the server can open the backup.
+    static let sealedCopy = "Adding a recovery email means HolySteps keeps a sealed copy of your recovery code, so while email recovery is on, HolySteps can open your backup. We use it only to help you restore, and restoring with your email takes 24 hours, with an email you can use to stop it. Turn email recovery off any time to go back to code-only."
 }
 
 /// The code was right, but the email already protects another backup (server 409 email_in_use), most often this

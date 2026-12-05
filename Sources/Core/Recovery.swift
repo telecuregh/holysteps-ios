@@ -231,6 +231,15 @@ enum Recovery {
             guard let n = Backup.normalize(rc) else { return (nil, "That recovery code isn't one this iPhone can read.") }
             return (n, nil)
         }
+        // The server's 24-hour safety wait (409 { pending, releaseAt }): a fresh email code works after releaseAt.
+        if st == 409, (o["pending"] as? Bool) == true || o["releaseAt"] != nil {
+            var msg = tr("For your safety, restoring with your email takes 24 hours. We've emailed you; if this wasn't you, use the link to stop it.")
+            if let ms = (o["releaseAt"] as? NSNumber)?.doubleValue, ms > 0 {
+                let when = Date(timeIntervalSince1970: ms / 1000).formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(I18n.shared.locale))
+                msg += " " + tr("You can finish after {0}, with a new code from the email.").replacingOccurrences(of: "{0}", with: when)
+            }
+            return (nil, msg)
+        }
         if st == 404 { return (nil, "That email and code don't match. Codes work once, for 15 minutes — send a new one if it's older.") }
         return (nil, err(o, st))
     }
