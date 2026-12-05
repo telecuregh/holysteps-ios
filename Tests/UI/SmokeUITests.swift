@@ -58,7 +58,7 @@ final class SmokeUITests: XCTestCase {
         button(app, containing: "Continue").tap()                        // cycle details: keep the defaults
         button(app, containing: "Track my period").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "Growing").tap(); button(app, containing: "Continue").tap()
-        button(app, containing: "Protestant").tap(); button(app, containing: "Continue").tap()
+        button(app, containing: "Scripture-first").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "Lightly active").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "prayer life").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "No reminders").tap(); button(app, containing: "Continue").tap()
@@ -408,8 +408,9 @@ final class SmokeUITests: XCTestCase {
         tab(app, "Women").tap(); sleep(1)
         shot(app, "53-cycle-empty")
         button(app, containing: "Log my last period").tap()
-        let save = button(app, containing: "Log · +5")   // the "When did your period start?" sheet's button
+        let save = button(app, containing: "Save")   // Period days: today comes marked, Save logs it
         XCTAssertTrue(save.waitForExistence(timeout: 5))
+        shot(app, "53b-period-days")
         save.tap(); sleep(1)
         shot(app, "54-cycle-today")
         XCTAssertTrue(app.staticTexts["Day 1"].waitForExistence(timeout: 5))

@@ -74,7 +74,7 @@ struct UpdateRequiredView: View {
         ZStack {
             HSBackground()
             VStack(spacing: 16) {
-                Image(systemName: "arrow.down.circle.fill").font(.system(size: 54)).foregroundStyle(HS.gold)
+                Image(systemName: "arrow.down.circle.fill").font(.scaled(54)).foregroundStyle(HS.gold)
                 T("Please update HolySteps").font(.hs(22, .semibold)).foregroundStyle(HS.text)
                 T("This version is too old to keep working. The update is free and keeps everything you saved.")
                     .font(.hs(14)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)

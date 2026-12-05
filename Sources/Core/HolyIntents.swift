@@ -13,6 +13,8 @@ enum QuickRoute: Identifiable, Hashable {
     case invite(InviteInbox.Invite?)
     /// A HolySteps Link code opened from its link (holysteps://link#… or https://holysteps.org/link#…); nil when incomplete.
     case link(HSLink.Pairing?)
+    /// A sermon opened from its link (holysteps.org/sermon/<id> or /s/sermon/<id>), by its library id.
+    case sermon(String)
     var id: String { "\(self)" }
 }
 
@@ -83,7 +85,7 @@ struct HolyShortcuts: AppShortcutsProvider {
         AppShortcut(intent: FaithCoachIntent(), phrases: ["Open Faith Chat in \(.applicationName)", "Talk to my faith coach in \(.applicationName)"],
                     shortTitle: "Faith Chat", systemImageName: "bubble.left.and.text.bubble.right")
         AppShortcut(intent: PrayIntent(), phrases: ["Pray with \(.applicationName)", "Open my prayers in \(.applicationName)"],
-                    shortTitle: "Pray", systemImageName: "hands.sparkles")
+                    shortTitle: "Pray", systemImageName: "heart")
     }
 }
 
@@ -101,6 +103,10 @@ struct QuickRouteScreen: View {
             case .sanctuary: SpatialSanctuaryView()
             case .invite(let i): JoinInviteView(invite: i)
             case .link(let p): CycleLockGate { LinkFromURLView(pairing: p) }   // it sends cycle data: the Cycle lock applies
+            case .sermon(let id):
+                Group {
+                    if let s = SermonLibrary.sermon(id) { SermonPlayerView(sermon: s).toolbar(.hidden, for: .navigationBar) }
+                }
             case .routine(let id):
                 Group {
                     if let r = Coach.routines.first(where: { $0.id == id }) {
@@ -121,7 +127,7 @@ struct QuickRouteScreen: View {
                 }
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button { dismiss() } label: { Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)) }
+                        Button { dismiss() } label: { Image(systemName: "chevron.left").font(.scaled(17, weight: .semibold)) }
                             .accessibilityLabel(tr("Back"))
                     }
                 }
@@ -138,6 +144,7 @@ struct QuickRouteScreen: View {
             case .routine: AppTelemetry.screen("workout")
             case .invite: AppTelemetry.screen("community")
             case .link: AppTelemetry.screen("link_computer")
+            case .sermon: AppTelemetry.screen("sermon")
             }
         }
     }

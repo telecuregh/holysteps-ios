@@ -331,7 +331,7 @@ struct DuelsView: View {
                 .padding(.top, 24)
                 Spacer().frame(height: 20)
                 if waited >= 20 {
-                    ShareLink(item: tr("Duel me on Bible verses in HolySteps! Open the Faith tab, tap Scripture Duels, then Find a Duel at the same time as me.")) {
+                    ShareLink(item: tr("Duel me on Bible verses in HolySteps! Open the Faith tab, tap Scripture Duels, then Find a Duel at the same time as me.") + " " + ShareLinks.text(.duel)) {
                         T("Invite a friend to duel").font(.hs(15, .heavy)).foregroundStyle(Self.ink)
                             .frame(maxWidth: .infinity, minHeight: 52).background(RoundedRectangle(cornerRadius: 14).fill(Self.amber))
                     }
@@ -473,7 +473,7 @@ struct DuelsView: View {
         let who = opp.isEmpty ? tr("Your opponent") : opp
         let iLeft = d?["endedBy"].string == m.uid
         return VStack(spacing: 0) {
-            T("🕊️").font(.system(size: 56))
+            T("🕊️").font(.scaled(56))
             Spacer().frame(height: 14)
             T("Duel ended").font(.hs(22, .heavy)).foregroundStyle(HS.text)
             Spacer().frame(height: 8)
@@ -498,7 +498,7 @@ struct DuelsView: View {
         let tied = w.isEmpty, won = !tied && w == m.uid
         let delta = m.ratingDelta ?? 0
         return VStack(spacing: 0) {
-            T(tied ? "🤝" : won ? "🏆" : "💪").font(.system(size: 64))
+            T(tied ? "🤝" : won ? "🏆" : "💪").font(.scaled(64))
             Spacer().frame(height: 16)
             T(tied ? "Tied match" : won ? "Victory!" : "Good fight").font(.hs(22, .heavy)).foregroundStyle(HS.text)
             Spacer().frame(height: 8)
@@ -538,14 +538,14 @@ struct DuelsView: View {
         let on = m.modeId == k.rawValue
         return Button { m.modeId = k.rawValue } label: {
             HStack(spacing: 12) {
-                Image(systemName: k.symbol).font(.system(size: 22)).foregroundStyle(on ? HS.gold : HS.textSecondary).frame(width: 28)
+                Image(systemName: k.symbol).font(.scaled(22)).foregroundStyle(on ? HS.gold : HS.textSecondary).frame(width: 28)
                 VStack(alignment: .leading, spacing: 2) {
                     T(k.title).font(.hs(15, .bold)).foregroundStyle(HS.text)
                     T(k.blurb).font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
                     T(k.howItGoes).font(.hs(11)).foregroundStyle(HS.textMuted)
                 }
                 Spacer(minLength: 0)
-                if on { Image(systemName: "checkmark.circle").font(.system(size: 20)).foregroundStyle(HS.gold) }
+                if on { Image(systemName: "checkmark.circle").font(.scaled(20)).foregroundStyle(HS.gold) }
             }
             .multilineTextAlignment(.leading)
             .padding(.horizontal, 14).padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading)
@@ -637,6 +637,7 @@ enum DuelAlertsLocal {
         let c = UNMutableNotificationContent()
         c.title = tr("Someone wants a Scripture duel")
         c.body = tr("They're waiting now. Tap to play.")
+        c.sound = .default
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "duelAlert", content: c, trigger: nil))
     }
 }

@@ -11,10 +11,10 @@ enum Profile {
         ("ROOTED", "🌳", "Rooted", "Faith is central to my daily life"),
     ]
     static let traditions: [(String, String, String, String)] = [
-        ("CATHOLIC", "✝️", "Catholic", "Daily Rosary mystery, saints, and the Hail Mary / Glory Be."),
-        ("PROTESTANT", "📖", "Protestant", "Scripture-first prayer with the ACTS model, Adoration, Confession, Thanksgiving, Supplication."),
-        ("ORTHODOX", "☦️", "Orthodox", "The Jesus Prayer, the Trisagion, and the saints of the Church."),
-        ("NON_DENOMINATIONAL", "🙏", "Non-denominational", "A simple, broadly Christian daily walk with God."),
+        ("CATHOLIC", "📿", "Rosary and saints", "Daily Rosary mystery, saints, and the Hail Mary / Glory Be."),
+        ("PROTESTANT", "📖", "Scripture-first", "Scripture-first prayer with the ACTS model, Adoration, Confession, Thanksgiving, Supplication."),
+        ("ORTHODOX", "🕯️", "Jesus Prayer and saints", "The Jesus Prayer, the Trisagion, and the saints of the Church."),
+        ("NON_DENOMINATIONAL", "🙏", "Simply Christian", "A simple, broadly Christian daily walk with God."),
     ]
     static let cycleGoals: [(String, String, String)] = [
         ("TRACK", "📅", "Track my period"), ("SYMPTOMS", "🌊", "Manage symptoms & mood"), ("CONCEIVE", "👶", "Trying to conceive"),
@@ -88,10 +88,11 @@ enum Profile {
         let c = UNUserNotificationCenter.current()
         c.removePendingNotificationRequests(withIdentifiers: ["daily"])
         guard let r = reminders.first(where: { $0.0 == key }), r.3 >= 0 else { return }
-        guard (try? await c.requestAuthorization(options: [.alert, .sound])) == true else { return }
+        guard await Notify.authorized() else { return }
         let content = UNMutableNotificationContent()
-        content.title = tr("Time with God")
-        content.body = tr("Your verse and today's prayer are ready.")
+        // Wellness mode: the same reminder without faith words.
+        content.title = ContentMode.isFaith ? tr("Time with God") : tr("Your moment for you")
+        content.body = ContentMode.isFaith ? tr("Your verse and today's prayer are ready.") : tr("Today's check-in and your plan are ready.")
         content.userInfo = ["route": "tab:1"]
         content.sound = .default
         let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: r.3, minute: r.4), repeats: true)
@@ -146,7 +147,7 @@ struct OnboardingView: View {
             VStack(spacing: 0) {
                 if step != .welcome {
                     HStack(spacing: 10) {
-                        Button { move(-1) } label: { Image(systemName: "chevron.left").font(.system(size: 18)).foregroundStyle(HS.textMuted).frame(width: 40, height: 40) }
+                        Button { move(-1) } label: { Image(systemName: "chevron.left").font(.scaled(18)).foregroundStyle(HS.textMuted).frame(width: 40, height: 40) }
                             .accessibilityLabel(tr("Back"))
                         GeometryReader { g in
                             let i = Double(flow.firstIndex(of: step) ?? 0), n = Double(max(1, flow.count - 1))
@@ -168,7 +169,18 @@ struct OnboardingView: View {
                     .transition(.asymmetric(insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity), removal: .opacity))
             }
         }
-        .sheet(isPresented: $signingIn, onDismiss: { emailKnown = Recovery.hasEmail }) { OnboardingSheet { AccountScreen(startWithSignIn: true) } }
+        .sheet(isPresented: $signingIn, onDismiss: { emailKnown = Recovery.hasEmail; finishIfExistingAccount() }) { OnboardingSheet { AccountScreen(startWithSignIn: true) } }
+        // Signed in to an account they already had (also when the app was closed before the sign-in sheet was).
+        .onAppear { finishIfExistingAccount() }
+    }
+
+    /// An account that existed before: no new-person questions. Its restored backup already finished setup; without
+    /// one, setup finishes with its defaults and the account's name, and Home opens (ExistingAccountSetup).
+    private func finishIfExistingAccount() {
+        guard ExistingAccountSetup.skipsQuestions(legalAccepted: Legal.accepted, onboarded: Profile.onboarded,
+                                                  signedIn: Account.status.signedIn, existingAccount: Account.signedInToExisting) else { return }
+        ExistingAccountSetup.finish(store: store, typedName: name, gender: gender, personas: personas)
+        onDone()
     }
 
     private func move(_ d: Int) {
@@ -184,10 +196,8 @@ struct OnboardingView: View {
         case .persona:
             Scaffold(title: "What brings you\nhere?", subtitle: "Choose all that apply. We'll open the app at your first choice; everything else is one tap away.",
                      enabled: !personas.isEmpty, next: next) {
-                personaCard(.cycle, "🌸", "Cycle & women's health", "Periods, fertility, pregnancy, and how you feel through every phase.")
-                personaCard(.mensHealth, "💚", "Men's health", "Screenings, fitness, and mental health built for men.")
-                personaCard(.faith, "🕊️", "Faith & prayer", "Daily devotionals, scripture, sermons, and prayer.")
-                personaCard(.fitness, "👣", "Fitness & steps", "Walking goals, workouts, and faith on the move.")
+                // Only the real choices: "not answered" (.unset) is never a card (on Android it showed as an empty last one).
+                ForEach(EngagementStore.Persona.choices, id: \.self) { p in personaCard(p, p.card.emoji, p.card.title, p.card.description) }
             }
         case .gender:
             Scaffold(title: "Who are you?", subtitle: "We'll personalize your devotionals, wellness tracking, and prayer content just for you.",
@@ -390,8 +400,7 @@ struct OnboardingView: View {
                     }
                     if fits.count >= 2, let c = StorePrices.shared.item("complete_yearly") {
                         let apart = fits.compactMap { StorePrices.shared.item("\($0.rawValue)_yearly")?.price }.reduce(0, +)
-                        D(apart > c.price ? tr("Or all four as Complete for \(c.priceText)/yr, less than these \(fits.count) on their own.")
-                          : tr("Or all four as Complete for \(c.priceText)/yr, just \(String(format: "$%.2f", c.price - apart)) more than these \(fits.count)."))
+                        D(StorePrices.completeNote(completeText: c.priceText, complete: c.price, apart: apart, count: fits.count))
                             .font(.hs(12, .semibold)).foregroundStyle(HS.gold)
                     }
                     // No free-week offer here (it starts by itself when it can): just where the plans are.
@@ -409,7 +418,7 @@ struct OnboardingView: View {
         store.gender = gender ?? ""
         store.cycleLength = cycleLen
         store.periodLength = periodLen
-        if !postMenopause, let lp = lastPeriod, isFemale { store.periodStarts = [lp] }
+        if !postMenopause, let lp = lastPeriod, isFemale { store.eraseCycleData(); store.setLegacyStart(lp) }
         ud.set(stepGoal, forKey: "stepGoal")
         ud.set(isFemale ? (lifeStage ?? "CYCLING") : "CYCLING", forKey: "lifeStage")
         ud.set(faithStage ?? "GROWING", forKey: "faithStage")
@@ -423,6 +432,9 @@ struct OnboardingView: View {
         ud.set(true, forKey: "onboarded")
         let r = reminder
         Task { await Profile.scheduleDaily(r) }
+        // Signed in during setup: these answers go into the account's backup now (as on Android), so signing in on
+        // another phone brings them straight back and skips setup there. Nothing happens without backup on.
+        if Account.status.signedIn { Task { await Backup.backUpNow() } }
         onDone()
     }
 
@@ -443,7 +455,7 @@ struct OnboardingView: View {
         return Button { gender = key } label: {
             GlassCard {
                 HStack(spacing: 16) {
-                    D(emoji).font(.system(size: 28)).frame(width: 60, height: 60)
+                    D(emoji).font(.scaled(28)).frame(width: 60, height: 60)
                         .background(RoundedRectangle(cornerRadius: 16).fill(Color(hex: hex).opacity(0.18)))
                         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(sel ? HS.gold : Color(hex: hex).opacity(0.35), lineWidth: 1))
                     VStack(alignment: .leading, spacing: 4) {
@@ -451,7 +463,7 @@ struct OnboardingView: View {
                         T(desc).font(.hs(13)).foregroundStyle(HS.textMuted)
                     }
                     Spacer(minLength: 0)
-                    if sel { Image(systemName: "checkmark").font(.system(size: 18, weight: .bold)).foregroundStyle(HS.gold) }
+                    if sel { Image(systemName: "checkmark").font(.scaled(18, weight: .bold)).foregroundStyle(HS.gold) }
                 }
             }
             .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(sel ? HS.gold : .clear, lineWidth: 1.5))
@@ -463,13 +475,13 @@ struct OnboardingView: View {
     private func option(_ emoji: String, _ title: String, _ desc: String, _ sel: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 14) {
-                D(emoji).font(.system(size: 24))
+                D(emoji).font(.scaled(24))
                 VStack(alignment: .leading, spacing: 2) {
                     T(title).font(.hs(15, .semibold)).foregroundStyle(HS.text)
                     if !desc.isEmpty { T(desc).font(.hs(12)).foregroundStyle(HS.textMuted) }
                 }
                 Spacer(minLength: 0)
-                if sel { Image(systemName: "checkmark").font(.system(size: 16, weight: .bold)).foregroundStyle(HS.gold) }
+                if sel { Image(systemName: "checkmark").font(.scaled(16, weight: .bold)).foregroundStyle(HS.gold) }
             }
             .padding(.horizontal, 16).padding(.vertical, 14)
             .background(RoundedRectangle(cornerRadius: 16).fill(sel ? HS.goldButton.opacity(0.22) : HS.cardFill))
@@ -513,7 +525,7 @@ struct OnboardingView: View {
 
     private func round(_ symbol: String, _ enabled: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 15, weight: .bold)).foregroundStyle(enabled ? HS.text : HS.textSubtle)
+            Image(systemName: symbol).font(.scaled(15, weight: .bold)).foregroundStyle(enabled ? HS.text : HS.textSubtle)
                 .frame(width: 36, height: 36).background(Circle().fill(enabled ? HS.goldButton.opacity(0.24) : HS.overlay(0.04)))
         }
         .buttonStyle(.plain).disabled(!enabled)
@@ -521,7 +533,7 @@ struct OnboardingView: View {
 
     private func planRow(_ emoji: String, _ title: String, _ desc: String) -> some View {
         HStack(spacing: 14) {
-            D(emoji).font(.system(size: 22))
+            D(emoji).font(.scaled(22))
             VStack(alignment: .leading, spacing: 1) {
                 D(tr(title)).font(.hs(14, .semibold)).foregroundStyle(HS.text)
                 D(tr(desc)).font(.hs(12)).foregroundStyle(HS.textMuted)

@@ -174,7 +174,7 @@ struct MenstrualMigraineCard: View {
         let startKeys = store.periodStarts.map { AppStore.dayKey($0) }.sorted()
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                D("🧠").font(.system(size: 18))
+                D("🧠").font(.scaled(18))
                 VStack(alignment: .leading, spacing: 1) {
                     T("Headaches & your cycle").font(.hs(15, .bold)).foregroundStyle(HS.text)
                     D(tr(s.headacheDays == 1 ? "1 headache day logged" : "\(s.headacheDays) headache days logged")).font(.hs(11)).foregroundStyle(HS.textMuted)
@@ -276,7 +276,7 @@ struct HeadacheQuickSheet: View {
                 HStack(spacing: 4) {
                     ForEach(Array(["😞", "🙁", "😐", "🙂", "😄"].enumerated()), id: \.offset) { i, e in
                         Button { initial.mood = i + 1 } label: {
-                            D(e).font(.system(size: 18)).frame(maxWidth: .infinity).padding(.vertical, 8)
+                            D(e).font(.scaled(18)).frame(maxWidth: .infinity).padding(.vertical, 8)
                                 .background(RoundedRectangle(cornerRadius: 8).fill((initial.mood ?? 3) == i + 1 ? migraineViolet.opacity(0.25) : HS.overlay(0.05)))
                         }
                         .buttonStyle(.plain).accessibilityLabel(tr("Mood \(i + 1) of 5"))

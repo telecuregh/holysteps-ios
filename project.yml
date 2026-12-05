@@ -32,9 +32,10 @@ targets:
       path: Info.plist
       properties:
         UIBackgroundModes: [audio, location, fetch]
-        # A once-a-day opportunistic check for the morning stretch nudge (#544's DailyCheck); iOS runs it on
-        # its own schedule, not guaranteed, when it judges the battery and usage pattern allow it.
-        BGTaskSchedulerPermittedIdentifiers: [com.holysteps.app.daily-check]
+        # A once-a-day opportunistic check for the morning stretch nudge (#544's DailyCheck), and the hourly encrypted
+        # backup's refresh (BackupSchedule, AutoBackup.swift); iOS runs them on its own schedule, not guaranteed, when it
+        # judges the battery and usage pattern allow it.
+        BGTaskSchedulerPermittedIdentifiers: [com.holysteps.app.daily-check, com.holysteps.app.backup]
         # Freedom's Screen Time blocking (FreedomShield.swift). Driven by the HS_SCREEN_TIME_ENABLED build setting below:
         # on for Debug builds on a device, off for Release until Apple approves the Family Controls distribution
         # entitlement. Once it's approved: set HS_SCREEN_TIME_ENABLED to YES in base, and move the two extra keys in
@@ -50,12 +51,19 @@ targets:
         # Without this, canOpenURL always answers false regardless of whether the scheme is actually
         # registered — AppIntegrity.swift's jailbreak check needs a real answer for "cydia".
         LSApplicationQueriesSchemes: [cydia]
+        # iOS 26+: the wake-up alarm is a real system alarm (AlarmKit), so it rings through the silent switch.
+        NSAlarmKitUsageDescription: HolySteps rings your wake-up alarm at the time you choose, even when your phone is on silent.
     entitlements:
       path: HolySteps.entitlements
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.journal.allow: [suggestions]
+        # Time Sensitive (wake-up alarm and Safety SOS through Focus): add
+        # com.apple.developer.usernotifications.time-sensitive: true here once the App ID has the capability turned on.
         com.apple.security.application-groups: [group.com.holysteps.app]
+        # Universal links (Sources/Core/DeepLinks.swift): /get, /s/*, /join*, /sermon/*, /link on holysteps.org open the app.
+        # The server must serve /.well-known/apple-app-site-association listing 4N2U2W77LM.com.holysteps.app.
+        com.apple.developer.associated-domains: ["applinks:holysteps.org", "applinks:www.holysteps.org"]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.holysteps.app

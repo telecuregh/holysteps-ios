@@ -346,7 +346,7 @@ struct SafetyCircleView: View {
         if !s.inviteCode.isEmpty {
             HStack {
                 D(s.inviteCode).font(.system(.title3, design: .monospaced)).foregroundStyle(HS.text).textSelection(.enabled)
-                ShareLink(item: s.inviteCode, message: Text(tr("Join my HolySteps safety circle: open Profile, then Safety circle, tap Join with code and enter it."))) { Image(systemName: "square.and.arrow.up") }
+                ShareLink(item: s.inviteCode, message: Text(tr("Join my HolySteps safety circle: open Profile, then Safety circle, tap Join with code and enter it.") + "\n" + ShareLinks.text(.invite))) { Image(systemName: "square.and.arrow.up") }
             }
             ShowQRButton(code: s.inviteCode, kind: "safety", label: "Show QR code to scan")
             T("The code works once and expires soon.").font(.hs(11)).foregroundStyle(HS.textMuted)

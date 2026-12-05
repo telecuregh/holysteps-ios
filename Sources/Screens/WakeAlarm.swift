@@ -1,6 +1,9 @@
 import SwiftUI
 import UserNotifications
 import AVFoundation
+#if canImport(AlarmKit)
+import AlarmKit
+#endif
 
 /// Android's wake-up alarm (data/WakeAlarm.kt, WakeAlarmScreen.kt): at the chosen time, on the chosen days, the
 /// alarm rings, and when it's opened the narrator prays, reads a verse or gives a pep talk (a new script each
@@ -36,22 +39,73 @@ enum WakeAlarm {
     static var style: Style { Style(rawValue: UserDefaults.standard.string(forKey: "wakeStyle") ?? "") ?? .PRAYER }
     static var snooze: Int { (UserDefaults.standard.object(forKey: "wakeSnooze") as? Int) ?? 9 }
 
+    /// The bundled alarm sound (26 seconds: notification sounds are cut at 30).
+    static let soundName = "wake_chime.wav"
+
     static func schedule() async -> Bool {
         let c = UNUserNotificationCenter.current()
-        c.removePendingNotificationRequests(withIdentifiers: (1...7).map { "wake\($0)" } + ["wakeSnooze"])
+        let pending = await c.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("wakeF.") }
+        c.removePendingNotificationRequests(withIdentifiers: (1...7).map { "wake\($0)" } + ["wakeSnooze"] + pending)
+        let usesAlarmKit = await scheduleSystemAlarm()
         guard on else { return true }
-        guard (try? await c.requestAuthorization(options: [.alert, .sound])) == true else { return false }
+        guard await Notify.authorized() else { return false }
         for d in days {
             let n = UNMutableNotificationContent()
             n.title = tr("Good morning")
             n.body = tr("Tap to start your morning with the narrator.")
-            n.sound = .default
+            n.sound = usesAlarmKit ? nil : UNNotificationSound(named: UNNotificationSoundName(soundName))
             n.interruptionLevel = .timeSensitive
             n.userInfo = ["wake": true]
             let t = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: minutes / 60, minute: minutes % 60, weekday: d), repeats: true)
             try? await c.add(UNNotificationRequest(identifier: "wake\(d)", content: n, trigger: t))
         }
+        // Without a system alarm (before iOS 26, or alarms not allowed), the silent switch mutes a notification: two
+        // follow-ups a minute apart for the next two alarm mornings, taken away as soon as the wake-up screen opens.
+        if !usesAlarmKit {
+            for e in followUps(days: days, minutes: minutes) {
+                let n = UNMutableNotificationContent()
+                n.title = tr("Good morning")
+                n.body = tr("Time to get up. Tap to start your morning with the narrator.")
+                n.sound = UNNotificationSound(named: UNNotificationSoundName(soundName))
+                n.interruptionLevel = .timeSensitive
+                n.userInfo = ["wake": true]
+                try? await c.add(UNNotificationRequest(identifier: e.id, content: n,
+                                                       trigger: UNCalendarNotificationTrigger(dateMatching: Notify.components(e.day, minute: e.minute), repeats: false)))
+            }
+        }
+        NotificationBudget.trimSoon()
         return true
+    }
+
+    /// The follow-ups for the next two mornings with an alarm still ahead: (identifier, day, minute). Pure, for tests.
+    static func followUps(days: Set<Int>, minutes: Int, now: Date = Date()) -> [(id: String, day: Date, minute: Int)] {
+        var out: [(id: String, day: Date, minute: Int)] = []
+        for off in 0..<7 where out.count < 4 {
+            let day = CycleLogic.plus(now, off)
+            guard days.contains(Calendar.current.component(.weekday, from: day)),
+                  let at = Notify.date(day, minute: minutes), at > now else { continue }
+            for k in 1...2 { out.append(("wakeF.\(AppStore.dayKey(day)).\(k)", day, minutes + k)) }
+        }
+        return out
+    }
+
+    /// The wake-up screen opened: today's follow-ups and the alarm's notifications are cleared.
+    static func ringOpened() {
+        let c = UNUserNotificationCenter.current()
+        let today = AppStore.dayKey()
+        c.removePendingNotificationRequests(withIdentifiers: (1...2).map { "wakeF.\(today).\($0)" })
+        c.getDeliveredNotifications { list in
+            c.removeDeliveredNotifications(withIdentifiers: list.map(\.request.identifier).filter { $0.hasPrefix("wake") })
+        }
+    }
+
+    /// iOS 26 and later: a real system alarm (AlarmKit), which rings through the silent switch and Focus. Returns
+    /// whether it's in place; false before iOS 26 or when alarms aren't allowed.
+    private static func scheduleSystemAlarm() async -> Bool {
+        #if canImport(AlarmKit)
+        if #available(iOS 26.0, *) { return await WakeSystemAlarm.schedule(on: on, minutes: minutes, days: days) }
+        #endif
+        return false
     }
 
     static func snoozeNow() {
@@ -125,6 +179,7 @@ struct WakeAlarmView: View {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 12) {
                             Toggle(isOn: $on) { T("Alarm on").font(.hs(15, .semibold)) }.tint(HS.goldButton)
+                            if on { NotificationsOffNote() }
                             DatePicker(tr("Time"), selection: $time, displayedComponents: .hourAndMinute).font(.hs(15))
                             HStack(spacing: 6) {
                                 ForEach([2, 3, 4, 5, 6, 7, 1], id: \.self) { d in
@@ -143,7 +198,7 @@ struct WakeAlarmView: View {
                     ForEach(WakeAlarm.Style.allCases, id: \.self) { s in
                         Button { style = s } label: {
                             HStack(spacing: 12) {
-                                D(s.emoji).font(.system(size: 22))
+                                D(s.emoji).font(.scaled(22))
                                 VStack(alignment: .leading, spacing: 2) { T(s.label).font(.hs(15, .semibold)).foregroundStyle(HS.text); T(s.blurb).font(.hs(12)).foregroundStyle(HS.textMuted) }
                                 Spacer()
                                 if style == s { Image(systemName: "checkmark").foregroundStyle(dawn) }
@@ -194,11 +249,12 @@ struct WakeRingView: View {
             HSBackground()
             VStack(spacing: 18) {
                 Spacer()
-                D(Date().formatted(date: .omitted, time: .shortened)).font(.system(size: 64, weight: .light)).foregroundStyle(HS.text)
+                D(Date().formatted(date: .omitted, time: .shortened)).font(.scaled(64, weight: .light)).foregroundStyle(HS.text)
                 T("Good morning").font(.hs(24)).foregroundStyle(HS.text)
                 D(speaker.line).font(.hs(19)).foregroundStyle(HS.italic).multilineTextAlignment(.center).padding(.horizontal, 28).frame(minHeight: 120)
                 Spacer()
                 GoldButton(title: "I'm up") { speaker.stop(); onClose() }.padding(.horizontal, 28)
+                    .onAppear { WakeAlarm.ringOpened() }
                 Button { speaker.stop(); WakeAlarm.snoozeNow(); onClose() } label: { D(tr("Snooze \(WakeAlarm.snooze) min")).font(.hs(15)).foregroundStyle(HS.textSecondary) }
                     .padding(.bottom, 30)
             }
@@ -221,6 +277,8 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, Obse
         if response.actionIdentifier == HealthHelper.takenAction, let id = info["medId"] as? String {
             await MainActor.run { Medicines.shared.markTaken(id) }; return
         }
+        if response.actionIdentifier == BirthControl.takenAction { await MainActor.run { BirthControl.shared.markTaken() }; return }
+        if response.actionIdentifier == BodyDose.takenAction { await MainActor.run { BodyDose.markTaken() }; return }
         // A tapped reminder opens its screen (Android's open_route).
         if response.actionIdentifier == UNNotificationDefaultActionIdentifier, let route = info["route"] as? String {
             await MainActor.run { TabRouter.shared.open(route: route) }
@@ -231,3 +289,42 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, Obse
         return [.banner, .sound, .list]
     }
 }
+
+#if canImport(AlarmKit)
+/// The wake-up as a system alarm on iOS 26 and later. Tapping the notification that comes with it opens the narrator.
+@available(iOS 26.0, *)
+enum WakeSystemAlarm {
+    struct Meta: AlarmMetadata {}
+    private static let idsKey = "wakeSystemAlarmIds"
+
+    static func schedule(on: Bool, minutes: Int, days: Set<Int>) async -> Bool {
+        let m = AlarmManager.shared
+        for s in UserDefaults.standard.stringArray(forKey: idsKey) ?? [] {
+            if let id = UUID(uuidString: s) { try? m.cancel(id: id) }
+        }
+        UserDefaults.standard.removeObject(forKey: idsKey)
+        guard on, !days.isEmpty else { return false }
+        let state: AlarmManager.AuthorizationState
+        switch m.authorizationState {
+        case .notDetermined: state = (try? await m.requestAuthorization()) ?? .denied
+        default: state = m.authorizationState
+        }
+        guard state == .authorized else { return false }
+        let weekdays: [Locale.Weekday] = days.sorted().compactMap {
+            switch $0 { case 1: .sunday; case 2: .monday; case 3: .tuesday; case 4: .wednesday; case 5: .thursday; case 6: .friday; case 7: .saturday; default: nil }
+        }
+        let stop = AlarmButton(text: LocalizedStringResource(stringLiteral: tr("Stop")), textColor: .white, systemImageName: "stop.circle")
+        let alert = AlarmPresentation.Alert(title: LocalizedStringResource(stringLiteral: tr("Good morning")), stopButton: stop,
+                                            secondaryButton: nil, secondaryButtonBehavior: nil)
+        let attributes = AlarmAttributes<Meta>(presentation: AlarmPresentation(alert: alert), metadata: Meta(), tintColor: Color(hex: 0xD4AF37))
+        let relative = Alarm.Schedule.Relative(time: Alarm.Schedule.Relative.Time(hour: minutes / 60, minute: minutes % 60),
+                                               repeats: .weekly(weekdays))
+        let id = UUID()
+        let config = AlarmManager.AlarmConfiguration<Meta>.alarm(schedule: .relative(relative), attributes: attributes,
+                                                                  stopIntent: nil, secondaryIntent: nil, sound: .default)
+        guard (try? await m.schedule(id: id, configuration: config)) != nil else { return false }
+        UserDefaults.standard.set([id.uuidString], forKey: idsKey)
+        return true
+    }
+}
+#endif

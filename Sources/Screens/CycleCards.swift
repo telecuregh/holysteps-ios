@@ -11,7 +11,12 @@ private func pretty(_ d: Date) -> String { d.formatted(.dateTime.month(.abbrevia
 /// Android's CycleGoal.pausesPredictions: pregnant, postpartum, or the pregnancy-loss pause.
 enum CycleMode {
     static var goal: String { UserDefaults.standard.string(forKey: "cycleGoal") ?? "WELLNESS" }
-    static var pausesPredictions: Bool { goal == "PREGNANT" || goal == "POSTPARTUM" || PregnancyLoss.shared.pausing }
+    static var pausesPredictions: Bool { goal == "PREGNANT" || goal == "POSTPARTUM" || PregnancyLoss.shared.pausing || userPaused }
+    /// "Pause predictions" from the long-gap note: on until she logs a new period.
+    static var userPaused: Bool {
+        get { UserDefaults.standard.bool(forKey: "cyclePredictionsPaused") }
+        set { UserDefaults.standard.set(newValue, forKey: "cyclePredictionsPaused") }
+    }
     static var perimenopause: Bool { Profile.lifeStage == "PERIMENOPAUSE" }
     static var ttc: Bool { goal == "CONCEIVE" }
 }
@@ -175,7 +180,7 @@ struct BBTFromHealthButton: View {
             VStack(alignment: .leading, spacing: 2) {
                 Button { Task { await run() } } label: {
                     HStack(spacing: 4) {
-                        Image(systemName: "heart.fill").font(.system(size: 10)).foregroundStyle(Color.red).accessibilityHidden(true)
+                        Image(systemName: "heart.fill").font(.scaled(10)).foregroundStyle(Color.red).accessibilityHidden(true)
                         T("Bring waking temperatures from Apple Health").font(.hs(12)).foregroundStyle(HS.faith)
                     }
                     .padding(.vertical, 6)
@@ -227,7 +232,7 @@ struct NormalCard: View {
                 T("🩺 Is this normal?").font(.hs(15, .bold)).foregroundStyle(HS.text)
                 ForEach(rows, id: \.label) { r in
                     HStack(alignment: .top, spacing: 8) {
-                        D(r.ok ? "✅" : "⚠️").font(.system(size: 14))
+                        D(r.ok ? "✅" : "⚠️").font(.scaled(14))
                         VStack(alignment: .leading, spacing: 2) {
                             D("\(tr(r.label)): \(r.value)  ·  \(tr("typical")) \(tr(r.typical))").font(.hs(13, .semibold)).foregroundStyle(HS.text)
                             T(r.note).font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -374,26 +379,30 @@ struct HealthProfileCareCard: View {
 
 // MARK: - Flow slider
 
-/// Android's "Flow today": drops for the level, a four-step slider, and today's product changes.
+/// Android's "Flow today": drops for the level, a four-step slider, and today's product changes. Today's flow is also
+/// a period day (spotting included, which never counts as a period day), so it shows in Period days.
 struct FlowSliderCard: View {
     let cycleDay: Int
     let periodLength: Int
+    @EnvironmentObject var store: AppStore
     @ObservedObject private var log = CycleLog.shared
     @ObservedObject private var pp = PeriodProducts.shared
     @State private var slide: Double = 1
     @State private var touched = false
+    /// Real flow today would join a period that started a few days ago: "Is this a new period?" first.
+    @State private var asking: (flow: String, daysAfter: Int, start: Date)?
 
     var body: some View {
         let flows = CycleLog.flows
-        let saved = log.flow[AppStore.dayKey()]
+        let saved = store.periodDays[PeriodDays.key(Date())]?.capitalized ?? log.flow[AppStore.dayKey()]
         let idx = saved.flatMap { flows.firstIndex(of: $0) }
         let drops = Int(slide.rounded())
         GlassCard {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     HStack(spacing: 2) {
-                        if drops == 0 { Image(systemName: "drop.fill").font(.system(size: 11)).foregroundStyle(Color(hex: 0xF43F5E).opacity(0.4)) }
-                        else { ForEach(0..<drops, id: \.self) { _ in Image(systemName: "drop.fill").font(.system(size: 16)).foregroundStyle(Color(hex: 0xF43F5E)) } }
+                        if drops == 0 { Image(systemName: "drop.fill").font(.scaled(11)).foregroundStyle(Color(hex: 0xF43F5E).opacity(0.4)) }
+                        else { ForEach(0..<drops, id: \.self) { _ in Image(systemName: "drop.fill").font(.scaled(16)).foregroundStyle(Color(hex: 0xF43F5E)) } }
                     }
                     VStack(alignment: .leading, spacing: 1) {
                         T(idx == nil && !touched ? "Slide to log your flow" : flows[min(3, max(0, drops))]).font(.hs(15, .semibold)).foregroundStyle(HS.text)
@@ -401,7 +410,16 @@ struct FlowSliderCard: View {
                     }
                 }
                 Slider(value: $slide, in: 0...3, step: 1, onEditingChanged: { editing in
-                    if !editing { touched = true; log.setFlow(flows[min(3, max(0, Int(slide.rounded())))]) }
+                    if !editing {
+                        touched = true
+                        let f = flows[min(3, max(0, Int(slide.rounded())))]
+                        log.setFlow(f)
+                        if PeriodDays.isBleeding(f.lowercased()), let q = store.newPeriodQuestion() {
+                            asking = (f, q.daysAfter, q.start)
+                        } else {
+                            store.setPeriodFlow(f)
+                        }
+                    }
                 })
                 .tint(Color(hex: 0xF43F5E))
                 .accessibilityLabel(tr("Flow today"))
@@ -427,6 +445,14 @@ struct FlowSliderCard: View {
             }
         }
         .onAppear { if let i = idx { slide = Double(i) } }
+        .alert(tr("Is this a new period?"), isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) {
+            if let a = asking {
+                Button(tr("Yes, a new period")) { store.setPeriodFlow(a.flow, newPeriod: true); asking = nil }
+                Button(tr("No, day \(a.daysAfter + 1) of that one")) { store.setPeriodFlow(a.flow); asking = nil }
+            }
+        } message: {
+            if let a = asking { Text(tr("It's \(a.daysAfter) days after the period that started \(PeriodDaysEditor.shortDate(a.start)).")) }
+        }
     }
 }
 
@@ -518,7 +544,7 @@ struct BabyWeekArt: View {
             ZStack {
                 Circle().fill(RadialGradient(colors: [Color(hex: 0xFBCFE8), Color(hex: 0xF472B6).opacity(0.55)], center: .center, startRadius: 2, endRadius: 70))
                     .frame(width: 40 + 100 * frac, height: 40 + 100 * frac)
-                D(week < 10 ? "🌱" : "👶").font(.system(size: 18 + 40 * frac))
+                D(week < 10 ? "🌱" : "👶").font(.scaled(18 + 40 * frac))
             }
             .frame(height: 150)
             .frame(maxWidth: .infinity)
@@ -653,7 +679,7 @@ struct PhaseDevotionalRow: View {
         Button { open = true } label: {
             GlassCard(glow: HS.faith) {
                 HStack(spacing: 12) {
-                    D("📖").font(.system(size: 20))
+                    D("📖").font(.scaled(20))
                     VStack(alignment: .leading, spacing: 1) {
                         T(label).font(.hs(11, .semibold)).foregroundStyle(HS.textMuted)
                         T(devotional.theme).font(.hs(14, .semibold)).foregroundStyle(HS.text)
@@ -731,7 +757,7 @@ struct HeadacheEntryCard: View {
         let todayLogged = entries.contains { $0.date == AppStore.dayKey() }
         Button { open = true } label: {
             HStack(spacing: 10) {
-                D("🧠").font(.system(size: 22))
+                D("🧠").font(.scaled(22))
                 VStack(alignment: .leading, spacing: 2) {
                     T("Headaches & migraines").font(.hs(15, .bold)).foregroundStyle(HS.text)
                     D(todayLogged ? tr("Logged today · \(month) in the last 30 days")
@@ -752,66 +778,6 @@ struct HeadacheEntryCard: View {
         .fullScreenCover(isPresented: $open) {
             NavigationStack { HeadacheView().environmentObject(store).toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { open = false } } } }
         }
-    }
-}
-
-// MARK: - Log period (Android's LogPeriodDialog)
-
-/// Pick the day the period started: today first, the last 45 days in a row, and "Earlier date" for a
-/// calendar up to two years back, so a period she forgot to log can be added later. No future days.
-struct CycleLogPeriodSheet: View {
-    let onLog: (Date) -> Void
-    @State private var picked = Calendar.current.startOfDay(for: Date())
-    @State private var calendarOpen = false
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        let today = Calendar.current.startOfDay(for: Date())
-        let days = (0..<45).map { CycleLogic.plus(today, -$0) }
-        let inStrip = days.contains { Calendar.current.isDate($0, inSameDayAs: picked) }
-        let ago = Calendar.current.dateComponents([.day], from: picked, to: today).day ?? 0
-        HSSheet(title: "When did your period start?") {
-            VStack(alignment: .leading, spacing: 12) {
-                T("Forgot to log it? Pick the day it actually started.").font(.hs(13)).foregroundStyle(HS.textSecondary)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        if !inStrip { chip(picked, top: picked.formatted(.dateTime.weekday(.abbreviated).locale(I18n.shared.locale)), selected: true) { calendarOpen = true } }
-                        ForEach(Array(days.enumerated()), id: \.offset) { i, d in
-                            chip(d, top: i == 0 ? tr("Today") : d.formatted(.dateTime.weekday(.abbreviated).locale(I18n.shared.locale)),
-                                 selected: Calendar.current.isDate(d, inSameDayAs: picked)) { picked = d }
-                        }
-                    }
-                }
-                Button { calendarOpen.toggle() } label: {
-                    T("📅 Earlier date").font(.hs(14, .semibold)).foregroundStyle(HS.gold)
-                }.buttonStyle(.plain)
-                if calendarOpen {
-                    DatePicker("", selection: $picked, in: CycleLogic.plus(today, -730)...today, displayedComponents: .date)
-                        .datePickerStyle(.graphical).labelsHidden()
-                        .onChange(of: picked) { _, v in picked = Calendar.current.startOfDay(for: v) }
-                }
-                D(tr("Started") + " " + picked.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().year().locale(I18n.shared.locale))
-                  + (ago == 0 ? " (" + tr("today") + ")" : ago == 1 ? " (" + tr("yesterday") + ")" : " (\(ago) " + tr("days ago") + ")"))
-                    .font(.hs(13, .semibold)).foregroundStyle(HS.text)
-                T("Logging each period, even late, teaches HolySteps your real cycle length.").font(.hs(12)).foregroundStyle(HS.textMuted)
-                GoldButton(title: "Log · +5") { onLog(picked); dismiss() }
-            }
-            .padding(20)
-        }
-        .presentationDetents([.medium, .large])
-    }
-
-    private func chip(_ d: Date, top: String, selected sel: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 1) {
-                D(top).font(.hs(10)).foregroundStyle(HS.textMuted)
-                D(d.formatted(.dateTime.day())).font(.hs(18, .bold)).foregroundStyle(HS.text)
-                D(d.formatted(.dateTime.month(.abbreviated).locale(I18n.shared.locale))).font(.hs(10)).foregroundStyle(HS.textMuted)
-            }
-            .frame(width: 54).padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: 12).fill(sel ? HS.goldButton.opacity(0.25) : HS.overlay(0.05)))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(sel ? HS.goldEdge : HS.goldEdge.opacity(0.22), lineWidth: sel ? 2 : 1))
-        }
-        .buttonStyle(.plain).accessibilityAddTraits(sel ? .isSelected : [])
     }
 }
 
@@ -846,7 +812,7 @@ struct CyclePrivacyCard: View {
         }
         .alert(tr("Delete your cycle data?"), isPresented: $confirmDelete) {
             Button(tr("Delete"), role: .destructive) {
-                store.periodStarts = []; store.cycleLength = 28; CycleLog.shared.erase()
+                store.eraseCycleData(); store.cycleLength = 28; CycleLog.shared.erase()
                 CycleMoodTests.shared.erase(); SeverityLog.shared.erase(); PregTools.shared.erase()
                 FertilitySigns.shared.erase(); PeriodProducts.shared.erase(); BirthControl.shared.erase(); PregnancyMode.shared.end()
                 PregnancyLoss.shared.clear()
@@ -865,7 +831,7 @@ struct CyclePrivacyCard: View {
 
     private func line(_ emoji: String, _ title: String, _ body: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            D(emoji).font(.system(size: 16))
+            D(emoji).font(.scaled(16))
             VStack(alignment: .leading, spacing: 2) {
                 T(title).font(.hs(13, .semibold)).foregroundStyle(HS.text)
                 T(body).font(.hs(12)).foregroundStyle(HS.textMuted)

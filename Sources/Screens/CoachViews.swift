@@ -76,7 +76,7 @@ struct DailyCoachCard: View {
     private func row(emoji: String, title: String, sub: String, action: String?, tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
             HStack(spacing: 10) {
-                D(emoji).font(.system(size: 18))
+                D(emoji).font(.scaled(18))
                 VStack(alignment: .leading, spacing: 1) {
                     T(title).font(.hs(14, .semibold)).foregroundStyle(HS.text).lineLimit(1)
                     T(sub).font(.hs(11)).foregroundStyle(HS.textMuted).lineLimit(1)
@@ -159,7 +159,7 @@ struct CheckInSheet: View {
                 ForEach(1...5, id: \.self) { i in
                     let on = value.wrappedValue == i
                     Button { value.wrappedValue = i } label: {
-                        Text(faces[i - 1]).font(.system(size: 22))
+                        Text(faces[i - 1]).font(.scaled(22))
                             .frame(maxWidth: .infinity).padding(.vertical, 8)
                             .background(RoundedRectangle(cornerRadius: 12).fill(on ? HS.goldButton.opacity(0.25) : HS.overlay(0.04)))
                             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(on ? HS.goldEdge : .clear, lineWidth: 1))
@@ -327,7 +327,7 @@ struct RoutinePlayerView: View {
             LinearGradient(colors: HS.deepPage, startPoint: .top, endPoint: .bottom).ignoresSafeArea()
             VStack(spacing: 14) {
                 HStack {
-                    Button { runner.stop(); dismiss() } label: { Image(systemName: "xmark").font(.system(size: 18)).foregroundStyle(.white).frame(width: 44, height: 44) }
+                    Button { runner.stop(); dismiss() } label: { Image(systemName: "xmark").font(.scaled(18)).foregroundStyle(.white).frame(width: 44, height: 44) }
                         .accessibilityLabel(tr("Close"))
                     Spacer()
                     T(r.title).font(.hs(15, .semibold)).foregroundStyle(.white.opacity(0.8))
@@ -339,7 +339,7 @@ struct RoutinePlayerView: View {
                 }
                 Spacer()
                 if runner.finished {
-                    Image(systemName: "checkmark.circle.fill").font(.system(size: 64)).foregroundStyle(HS.ink(0x56B892))
+                    Image(systemName: "checkmark.circle.fill").font(.scaled(64)).foregroundStyle(HS.ink(0x56B892))
                     T("Workout complete. Well done.").font(.hs(22, .semibold)).foregroundStyle(.white)
                     GoldButton(title: onFinish == nil ? "Done" : "Save my day") { onFinish?(); dismiss() }.frame(width: 200)
                 } else if r.steps.indices.contains(runner.index) {
@@ -392,7 +392,7 @@ struct RoutinePlayerView: View {
 
     private func control(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 24)).foregroundStyle(.white)
+            Image(systemName: symbol).font(.scaled(24)).foregroundStyle(.white)
                 .frame(width: 64, height: 64).background(Circle().fill(Color.white.opacity(0.1)))
         }
         .accessibilityLabel(tr(label))

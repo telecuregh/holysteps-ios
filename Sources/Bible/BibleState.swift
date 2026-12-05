@@ -107,9 +107,22 @@ final class BibleState: ObservableObject {
 
     func completeBibleReading(store: AppStore?) {
         guard !bibleReadToday else { return }
+        // What "Mark read" changed, so it can be taken back today (undoBibleReading).
+        d.set(readingDate, forKey: "bibleReadingDatePrev")
+        d.set(store.map { !$0.readDays.contains(AppStore.dayKey()) } ?? false, forKey: "bibleReadingAddedReadDay")
         readingDate = AppStore.dayKey()
         readingDay += 1
         store?.readDays.insert(AppStore.dayKey())
+    }
+
+    /// Takes back today's "Mark read": the plan returns to today's day, unread. The reading streak keeps today only if
+    /// something else (a chapter read) counted it.
+    func undoBibleReading(store: AppStore?) {
+        guard bibleReadToday else { return }
+        readingDay = max(1, readingDay - 1)
+        readingDate = d.string(forKey: "bibleReadingDatePrev") ?? ""
+        if d.bool(forKey: "bibleReadingAddedReadDay") { store?.readDays.remove(AppStore.dayKey()) }
+        d.removeObject(forKey: "bibleReadingAddedReadDay")
     }
 
     var planDay: Int? {

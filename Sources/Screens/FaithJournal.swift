@@ -35,7 +35,7 @@ struct PrayerJournalView: View {
                     .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 16)
                     if entries.isEmpty && hidden == 0 {
                         VStack(spacing: 8) {
-                            T("📓").font(.system(size: 56)).padding(.bottom, 8)
+                            T("📓").font(.scaled(56)).padding(.bottom, 8)
                             T("Your first entry awaits").font(.hs(18, .semibold)).foregroundStyle(HS.text)
                             T("Write about your day, what you're feeling, or what God is showing you. You will receive a personalized scripture reflection.")
                                 .font(.hs(14)).lineSpacing(6).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
@@ -147,7 +147,7 @@ struct NewJournalEntryView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Button { prompt = JournalPrompts.all.filter { $0 != prompt }.randomElement() ?? prompt } label: {
                     HStack(spacing: 8) {
-                        T("💡").font(.system(size: 14))
+                        T("💡").font(.scaled(14))
                         T(prompt).font(.hs(13)).foregroundStyle(HS.faith).multilineTextAlignment(.leading)
                         Spacer(minLength: 4)
                         T("refresh").font(.hs(11)).foregroundStyle(HS.faith.opacity(0.5))

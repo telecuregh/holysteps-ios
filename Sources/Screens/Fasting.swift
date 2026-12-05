@@ -60,9 +60,9 @@ final class FastStore: ObservableObject {
 
     private func schedule(_ start: Date, _ hours: Int) {
         let c = UNUserNotificationCenter.current()
-        c.requestAuthorization(options: [.alert, .sound]) { ok, _ in
-            guard ok else { return }
+        Notify.whenAuthorized {
             let n = UNMutableNotificationContent()
+            n.sound = .default
             n.title = tr("Your fast is complete")
             n.body = tr("You reached your goal. Break your fast gently and give thanks.")
             n.userInfo = ["route": "feature:Fasting"]

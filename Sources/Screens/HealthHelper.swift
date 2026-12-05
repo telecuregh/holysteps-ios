@@ -224,6 +224,7 @@ struct HealthHelperView: View {
 
                 card {
                     T("💊 Medicine and vitamin reminders").font(.hs(16, .bold)).foregroundStyle(HS.text)
+                    NotificationsOffNote()
                     T("Names stay on this phone and off the lock screen. Tap Taken in the reminder or here.").font(.hs(12)).foregroundStyle(HS.textMuted)
                     ForEach(meds.meds) { m in
                         HStack {
@@ -232,7 +233,13 @@ struct HealthHelperView: View {
                                 D(m.minutes.map(timeText).joined(separator: " · ")).font(.hs(12)).foregroundStyle(HS.textMuted)
                             }
                             Spacer()
-                            if meds.takenCount(m.id) >= max(1, m.minutes.count) {
+                            let n = meds.takenCount(m.id)
+                            if n > 0 {
+                                // Tap to take back the last dose marked by mistake.
+                                Button { meds.undoTaken(m.id) } label: { Image(systemName: "arrow.uturn.backward").font(.system(size: 13)).foregroundStyle(HS.textMuted) }
+                                    .accessibilityLabel(tr("Undo the last dose"))
+                            }
+                            if n >= max(1, m.minutes.count) {
                                 T("✓ Taken").font(.hs(13, .bold)).foregroundStyle(HS.ink(0x10B981))
                             } else {
                                 Button { meds.markTaken(m.id) } label: { T("Taken").font(.hs(13, .semibold)) }.buttonStyle(.bordered)

@@ -30,11 +30,11 @@ enum Bible {
         Translation(id: "ASV", name: "American Standard Version"),
         Translation(id: "BBE", name: "Bible in Basic English"),
         Translation(id: "YLT", name: "Young's Literal Translation"),
-        Translation(id: "DRC", name: "Douay-Rheims (Catholic)", catholic: true),
+        Translation(id: "DRC", name: "Douay-Rheims (73 books)", catholic: true),
         Translation(id: "WBT", name: "Webster's Bible"),
         Translation(id: "RVES", name: "Reina-Valera 1909", lang: "es", language: "Español"),
         Translation(id: "JNDFR", name: "Bible J.N. Darby (1885)", lang: "fr", language: "Français"),
-        Translation(id: "CRAMP", name: "Bible Crampon 1923 (Catholique)", lang: "fr", language: "Français", catholic: true),
+        Translation(id: "CRAMP", name: "Bible Crampon 1923 (73 livres)", lang: "fr", language: "Français", catholic: true),
         Translation(id: "BLIVRE", name: "Bíblia Livre", lang: "pt", language: "Português", attribution: "Bíblia Livre, CC BY 3.0 (bibliaportugues.com)"),
         Translation(id: "ELBDE", name: "Elberfelder Bibel 1905", lang: "de", language: "Deutsch"),
         Translation(id: "LUTDE", name: "Luther-Bibel 1545 (heutige Schreibung)", lang: "de", language: "Deutsch"),
@@ -65,7 +65,7 @@ enum Bible {
         Translation(id: "VNPUK", name: "Біблія Відкрита (НЗ і Псалми)", lang: "uk", language: "Українська", attribution: "Biblica® Open New Ukrainian Translation, CC BY-SA 4.0 (Biblica, Inc.)"),
     ]
 
-    /// The 66 books in Protestant canon order. Cross-references and places use these indexes.
+    /// The 66 books in the usual canon order. Cross-references and places use these indexes.
     static let canon: [(name: String, chapters: Int)] = [
         ("Genesis", 50), ("Exodus", 40), ("Leviticus", 27), ("Numbers", 36), ("Deuteronomy", 34),
         ("Joshua", 24), ("Judges", 21), ("Ruth", 4), ("1 Samuel", 31), ("2 Samuel", 24),
@@ -405,7 +405,7 @@ actor BibleRepository {
             guard let id = t["id"] as? String, let file = t["file"] as? String, BibleRepository.validFile(file) else { return nil }
             let k = Bible.known.first { $0.id == id }
             func str(_ key: String, _ fallback: String) -> String { ((t[key] as? String).flatMap { $0.isEmpty ? nil : $0 }) ?? fallback }
-            return Bible.Translation(id: id, name: str("name", k?.name ?? id), file: file, bytes: t["bytes"] as? Int ?? 0,
+            return Bible.Translation(id: id, name: k?.name ?? str("name", id), file: file, bytes: t["bytes"] as? Int ?? 0,
                                      sha256: t["sha256"] as? String ?? "", lang: str("lang", k?.lang ?? "en"),
                                      language: str("language", k?.language ?? "English"),
                                      attribution: (t["attribution"] as? String) ?? k?.attribution ?? "",

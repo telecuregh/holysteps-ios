@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Android's BibleStudies: 60 studies read by Grace (Church of Christ teaching), bundled as bible_studies.json (the same
+/// Android's BibleStudies: 60 studies read by Grace, bundled as bible_studies.json (the same
 /// file Android ships). Each plays in the Sanctuary player from Grace's pack "j_<id>". Baptism and The Plan of
 /// Salvation are free; the rest come with the Faith plan.
 enum BibleStudies {
@@ -41,7 +41,7 @@ struct BibleStudiesView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         T("📖 Bible studies").font(.hs(26)).foregroundStyle(HS.text).padding(.top, 8)
-                        D(tr("\(BibleStudies.all.count) studies, read by Grace. King James Version, Church of Christ teaching. A question after each passage, then takeaways and a prayer."))
+                        D(tr("\(BibleStudies.all.count) studies, read by Grace. King James Version. A question after each passage, then takeaways and a prayer."))
                             .font(.hs(13)).foregroundStyle(HS.textMuted)
                         GlassCard(warm: true) {
                             VStack(alignment: .leading, spacing: 8) {

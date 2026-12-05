@@ -47,7 +47,8 @@ enum BedtimeReminder {
         }
         let content = UNMutableNotificationContent()
         content.title = tr("Time to wind down")
-        content.body = tr("A Bible sleep story is ready when you are.")
+        content.body = ContentMode.isFaith ? tr("A Bible sleep story is ready when you are.") : tr("A calm sleep story is ready when you are.")
+        content.sound = .default
         content.userInfo = ["route": "feature:Sleep stories"]
         let t = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: minutes / 60, minute: minutes % 60), repeats: true)
         try? await c.add(UNNotificationRequest(identifier: id, content: content, trigger: t))
@@ -95,6 +96,8 @@ struct SleepView: View {
                             }
                             Toggle(isOn: $reminderOn) { T("Bedtime reminder").font(.hs(15, .semibold)).foregroundStyle(HS.text) }
                                 .tint(HS.goldButton)
+                            // Turning it on with notifications off can't work: say so instead of only flipping it back.
+                            NotificationsOffNote()
                             if reminderOn {
                                 DatePicker(tr("Remind me at"), selection: $bedtime, displayedComponents: .hourAndMinute)
                                     .font(.hs(14)).foregroundStyle(HS.textSecondary)
@@ -107,7 +110,7 @@ struct SleepView: View {
                     NavigationLink { WakeAlarmView() } label: {
                         GlassCard(padding: 14) {
                             HStack(spacing: 12) {
-                                Image(systemName: "alarm").font(.system(size: 20)).foregroundStyle(HS.gold)
+                                Image(systemName: "alarm").font(.scaled(20)).foregroundStyle(HS.gold)
                                 VStack(alignment: .leading, spacing: 2) {
                                     T("Wake-up alarm").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                                     D(WakeAlarm.on ? WakeAlarm.timeLabel : tr("Off")).font(.hs(12)).foregroundStyle(HS.textMuted)

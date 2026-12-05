@@ -13,7 +13,7 @@ struct PrivacyPromiseBar: View {
     var body: some View {
         Button { onMore?() } label: {
             HStack(spacing: 10) {
-                D("🔒").font(.system(size: 18))
+                D("🔒").font(.scaled(18))
                 VStack(alignment: .leading, spacing: 2) {
                     T("Your cycle data is kept on this phone").font(.hs(13, .bold)).foregroundStyle(HS.text)
                     T("Never sold, never used for ads. Nothing is shared unless you choose to. Export or delete it anytime.")
@@ -159,7 +159,7 @@ struct PregnancyLossCard: View {
         if loss.isActive {
             GlassCard(warm: true) {
                 VStack(alignment: .leading, spacing: 0) {
-                    D("🕊️").font(.system(size: 26))
+                    D("🕊️").font(.scaled(26))
                     T(PregnancyLoss.opening).font(.hs(15, .semibold)).foregroundStyle(HS.text).padding(.top, 4)
                     T(PregnancyLoss.notYourFault).font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 8)
                     if !loss.paused { T(PregnancyLoss.returned).font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 8) }
@@ -221,7 +221,7 @@ struct CycleFactsCard: View {
                     let isOpen = open == f.id
                     Button { withAnimation { open = isOpen ? nil : f.id } } label: {
                         HStack(spacing: 10) {
-                            D(f.emoji).font(.system(size: 16))
+                            D(f.emoji).font(.scaled(16))
                             T(f.question).font(.hs(14, .semibold)).foregroundStyle(HS.text).multilineTextAlignment(.leading)
                             Spacer(minLength: 0)
                             D(isOpen ? "‹" : "›").font(.hs(16)).foregroundStyle(HS.textMuted)

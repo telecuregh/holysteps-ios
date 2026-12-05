@@ -110,7 +110,7 @@ struct ReaderSettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     T("In the beginning was the Word, and the Word was with God, and the Word was God.")
-                        .font(.system(size: CGFloat(p.textSize), design: p.font == .serif ? .serif : .default))
+                        .font(.scaled(CGFloat(p.textSize), design: p.font == .serif ? .serif : .default))
                         .lineSpacing(p.lineGap)
                         .foregroundStyle(p.highContrast ? .white : HS.text)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -494,7 +494,7 @@ struct VerseImageView: View {
                     art.scaleEffect(0.62).frame(width: 1080 / 2 * 0.62, height: 1350 / 2 * 0.62)
                         .clipShape(RoundedRectangle(cornerRadius: 16))
                     if let image {
-                        ShareLink(item: image, preview: SharePreview(card.ref, image: image)) {
+                        ShareLink(item: image, message: Text(card.ref + " · " + tr("Shared from HolySteps") + ": " + ShareLinks.text(.verse)), preview: SharePreview(card.ref, image: image)) {
                             T("Share image").font(.hs(16, .semibold)).foregroundStyle(HS.onGold)
                                 .frame(maxWidth: .infinity).padding(.vertical, 14).background(GoldSatin(shape: Capsule()))
                         }

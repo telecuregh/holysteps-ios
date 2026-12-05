@@ -1,8 +1,9 @@
 import SwiftUI
 import StoreKit
 
-/// Android's WebPlansPaywall: why this is locked, Complete first, then each plan, family and couple. No free-week offer:
-/// the free week starts by itself when it can (AccountStore.autoStartTrial), so this shows just the plans.
+/// Android's WebPlansPaywall: why this is locked, then two plans first (the one that fits what was tapped, and
+/// Complete), and "See all plans" for the rest, Couple and Family. No trial is offered or promised here: it shows just
+/// the plans, with "Save NN%" on yearly prices worked out from the real monthly and yearly prices.
 /// Every paid plan shown here is a real In-App Purchase (App Review Guideline 3.1.1): Complete, the four single plans,
 /// Couple and Family. The 2-year Complete term has no Apple product (Apple's longest auto-renewable term is one
 /// year), so it isn't offered in the iPhone app at all, and nothing here links out to pay on the website.
@@ -15,6 +16,7 @@ struct PlansView: View {
     @State private var yearly = true
     @State private var busy: String?
     @State private var note: String?
+    @State private var showAll = false
     @ObservedObject private var iap = StoreKitManager.shared
 
     var body: some View {
@@ -32,11 +34,25 @@ struct PlansView: View {
                             D(tr("Yearly")).tag(true)
                         }.pickerStyle(.segmented)
 
-                        completeCard
-                        T("Or just the plan you use").font(.hs(15, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
-                        ForEach(orderedPlans) { planCard($0) }
-                        simpleCard("couple_yearly", "Couple", "Faith, Cycle and Wellness for two people, with partner coaching")
-                        simpleCard("family_yearly", "Family", "All four plans for up to 6 people in your home, shared through Apple Family Sharing")
+                        // The two primary plans first: the plan that fits what was tapped (Faith otherwise) and Complete.
+                        if feature?.suggestedPlan != nil {
+                            planCard(primaryPlan)
+                            completeCard
+                        } else {
+                            completeCard
+                            planCard(primaryPlan)
+                        }
+                        if showAll {
+                            T("Or just the plan you use").font(.hs(15, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
+                            ForEach(otherPlans) { planCard($0) }
+                            simpleCard("couple_yearly", "Couple", "Faith, Cycle and Wellness for two people, with partner coaching")
+                            simpleCard("family_yearly", "Family", "All four plans for up to 6 people in your home, shared through Apple Family Sharing")
+                        } else {
+                            Button { showAll = true } label: {
+                                T("See all plans").font(.hs(15, .semibold)).foregroundStyle(HS.gold)
+                                    .frame(maxWidth: .infinity, minHeight: 44)
+                            }
+                        }
 
                         restoreLink
                         Group {
@@ -44,7 +60,7 @@ struct PlansView: View {
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
                             T("Couple and Family can be shared with the people in your Apple Family Sharing group.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
-                            T("Free forever: steps and walks, the daily devotional, reading the prayer wall, hymns and worship songs, Scripture duels, Freedom support, period tracking, a safety circle with SOS. Groups and circles come with any plan; your church with Complete.")
+                            T("Free forever: the whole Bible to read and listen to, this week's sermon, steps and walks, the daily devotional, reading the prayer wall, worship songs, Scripture duels, Freedom support, period tracking, a safety circle with SOS. Groups and circles come with any plan; your church with Complete.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
                             HStack(spacing: 20) {
                                 Link(tr("Terms of Use"), destination: URL(string: AccountStore.site + "/terms")!)
@@ -63,9 +79,24 @@ struct PlansView: View {
 
     private var headline: String { feature?.lockMessage ?? "Choose what you need" }
 
-    private var orderedPlans: [Plan] {
-        guard let s = feature?.suggestedPlan else { return Plan.allCases }
-        return [s] + Plan.allCases.filter { $0 != s }
+    /// The single plan shown first: the one that fits what was tapped, or Faith.
+    private var primaryPlan: Plan { feature?.suggestedPlan ?? .faith }
+    private var otherPlans: [Plan] { Plan.allCases.filter { $0 != primaryPlan } }
+
+    /// "Save 40%": how much less the yearly price is than twelve monthly payments, from the App Store's own prices
+    /// (or the server's until they load). nil when there's no monthly price to compare or the saving is tiny.
+    private func savePercent(_ base: String) -> Int? {
+        let monthly: Double?, yearly: Double?
+        if let m = iap.product(for: base + "_monthly"), let y = iap.product(for: base + "_yearly") {
+            monthly = NSDecimalNumber(decimal: m.price).doubleValue
+            yearly = NSDecimalNumber(decimal: y.price).doubleValue
+        } else {
+            monthly = prices.item(base + "_monthly")?.price
+            yearly = prices.item(base + "_yearly")?.price
+        }
+        guard let monthly, let yearly, monthly > 0, yearly > 0 else { return nil }
+        let pct = Int(((1 - yearly / (monthly * 12)) * 100).rounded(.down))
+        return pct >= 5 ? pct : nil
     }
 
     private var completeCard: some View {
@@ -117,7 +148,7 @@ struct PlansView: View {
 
     private func bullet(_ s: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(HS.gold).padding(.top, 3).accessibilityHidden(true)
+            Image(systemName: "checkmark").font(.scaled(11, weight: .bold)).foregroundStyle(HS.gold).padding(.top, 3).accessibilityHidden(true)
             T(s).font(.hs(13)).foregroundStyle(HS.text)
         }
     }
@@ -127,13 +158,25 @@ struct PlansView: View {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 D(product.displayPrice).font(.hs(24, .semibold)).foregroundStyle(HS.text)
                 D(id.hasSuffix("_yearly") ? tr("/year") : tr("/month")).font(.hs(13)).foregroundStyle(HS.textSecondary)
+                saveBadge(id)
             }
         } else if let i = prices.item(id) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 D(i.priceText).font(.hs(24, .semibold)).foregroundStyle(HS.text)
                 D(i.per).font(.hs(13)).foregroundStyle(HS.textSecondary)
                 if i.listPrice > i.price { D(String(format: "$%.2f", i.listPrice)).font(.hs(13)).strikethrough().foregroundStyle(HS.textMuted) }
+                saveBadge(id)
             }
+        }
+    }
+
+    /// "Save NN%" next to a yearly price.
+    @ViewBuilder private func saveBadge(_ id: String) -> some View {
+        if id.hasSuffix("_yearly"), let pct = savePercent(String(id.dropLast("_yearly".count))) {
+            D(tr("Save {0}%").replacingOccurrences(of: "{0}", with: "\(pct)"))
+                .font(.hs(12, .semibold)).foregroundStyle(HS.onGold)
+                .padding(.horizontal, 8).padding(.vertical, 3).background(GoldSatin(shape: Capsule()))
+                .padding(.leading, 6)
         }
     }
 
@@ -221,7 +264,7 @@ struct AccountView: View {
                         GlassCard {
                             VStack(alignment: .leading, spacing: 6) {
                                 T("Account ID").font(.hs(13)).foregroundStyle(HS.textSecondary)
-                                D(uid).font(.system(size: 13, design: .monospaced)).foregroundStyle(HS.text).textSelection(.enabled)
+                                D(uid).font(.scaled(13, design: .monospaced)).foregroundStyle(HS.text).textSelection(.enabled)
                                 T("Share this only with HolySteps support if they ask for it.").font(.hs(12)).foregroundStyle(HS.textMuted)
                             }
                         }
@@ -295,12 +338,12 @@ struct PremiumLockCard: View {
                             .fill(HS.goldEdge.opacity(0.14))
                             .frame(width: 52, height: 52)
                         Image(systemName: "crown.fill")
-                            .font(.system(size: 24))
+                            .font(.scaled(24))
                             .foregroundStyle(HS.goldText)
                     }
                     Spacer()
                     Text("PREMIUM")
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .font(.scaled(10, weight: .bold, design: .rounded))
                         .foregroundStyle(HS.goldText)
                         .padding(.horizontal, 9).padding(.vertical, 4)
                         .background(Capsule().fill(HS.goldEdge.opacity(0.14)))
@@ -321,7 +364,7 @@ struct PremiumLockCard: View {
 
                 Button(action: onUnlock) {
                     HStack(spacing: 6) {
-                        Image(systemName: "crown.fill").font(.system(size: 12))
+                        Image(systemName: "crown.fill").font(.scaled(12))
                         T("Unlock now").font(.hs(15, .semibold))
                     }
                     .foregroundStyle(HS.ink(0x180F08))
@@ -341,7 +384,7 @@ struct PremiumLockCard: View {
     private func perk(_ text: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 13))
+                .font(.scaled(13))
                 .foregroundStyle(HS.goldText)
             T(text).font(.hs(13)).foregroundStyle(Color.white.opacity(0.75))
         }

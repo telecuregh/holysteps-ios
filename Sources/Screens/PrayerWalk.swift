@@ -81,7 +81,7 @@ struct PrayerWalkView: View {
     }
 
     @ViewBuilder private var walking: some View {
-        D(String(format: "%02d:%02d", minutes, seconds % 60)).font(.system(size: 64, weight: .heavy)).foregroundStyle(HS.text).monospacedDigit()
+        D(String(format: "%02d:%02d", minutes, seconds % 60)).font(.scaled(64, weight: .heavy)).foregroundStyle(HS.text).monospacedDigit()
         D(sensor ? tr("\(stepsThisWalk.formatted()) steps this walk") : tr("≈ \((minutes * 100).formatted()) steps"))
             .font(.hs(15, .semibold)).foregroundStyle(HS.body)
         Spacer().frame(height: 32)
@@ -119,7 +119,7 @@ struct PrayerWalkView: View {
     }
 
     @ViewBuilder private var done: some View {
-        T("🙌").font(.system(size: 64))
+        T("🙌").font(.scaled(64))
         Spacer().frame(height: 12)
         T("Walk complete").font(.hs(26, .bold)).foregroundStyle(HS.text)
         Spacer().frame(height: 8)

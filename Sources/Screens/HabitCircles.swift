@@ -340,6 +340,15 @@ final class CirclesModel: ObservableObject {
         } catch { message = error.wallText; return false }
     }
 
+    /// Takes back today's check-in: deletes the same document checkIn wrote, so the circle sees it gone too.
+    func undoCheckIn(_ c: HabitCircle) async -> Bool {
+        guard let uid else { return false }
+        do {
+            try await Firestore.commit([.delete("habitCircles/\(c.id)/checkins/\(AppStore.dayKey())_\(uid)")])
+            return true
+        } catch { message = error.wallText; return false }
+    }
+
     func cheer(_ c: HabitCircle, to: String, emoji: String, name: String) async {
         guard let uid, to != uid else { return }
         let today = AppStore.dayKey()
@@ -367,14 +376,14 @@ struct CirclesView: View {
                 NavigationLink { CircleDetailView(circle: c) } label: {
                     GlassCard {
                         HStack(spacing: 12) {
-                            Text(c.emoji.isEmpty ? "✨" : c.emoji).font(.system(size: 26))
+                            Text(c.emoji.isEmpty ? "✨" : c.emoji).font(.scaled(26))
                             VStack(alignment: .leading, spacing: 2) {
                                 D(c.name).font(.hs(15, .semibold)).foregroundStyle(HS.text)
                                 D(tr(c.memberUids.count == 1 ? "1 member" : "{0} members").replacingOccurrences(of: "{0}", with: "\(c.memberUids.count)"))
                                     .font(.hs(12)).foregroundStyle(HS.textMuted)
                             }
                             Spacer()
-                            Image(systemName: "chevron.right").font(.system(size: 12)).foregroundStyle(HS.textSubtle)
+                            Image(systemName: "chevron.right").font(.scaled(12)).foregroundStyle(HS.textSubtle)
                         }
                     }
                 }
@@ -410,7 +419,7 @@ struct CirclesView: View {
                         T(sub).font(.hs(12)).foregroundStyle(HS.textMuted)
                     }
                     Spacer()
-                    Image(systemName: "chevron.right").font(.system(size: 12)).foregroundStyle(HS.textSubtle)
+                    Image(systemName: "chevron.right").font(.scaled(12)).foregroundStyle(HS.textSubtle)
                 }
             }
         }
@@ -461,7 +470,7 @@ private struct NewCircleSheet: View {
                     ForEach([HabitTemplate.friendStreak] + HabitTemplate.all) { t in
                         Button { choose(t) } label: {
                             HStack(alignment: .top, spacing: 10) {
-                                Text(t.emoji).font(.system(size: 24))
+                                Text(t.emoji).font(.scaled(24))
                                 VStack(alignment: .leading, spacing: 2) {
                                     T(t.title).font(.hs(14, .semibold)).foregroundStyle(HS.text)
                                     T(t.blurb).font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -521,7 +530,14 @@ struct CircleDetailView: View {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 10) {
                             if checkins.contains(where: { $0.uid == me && $0.date == today }) {
-                                T("You checked in today ✓").font(.hs(15, .semibold)).foregroundStyle(HS.body)
+                                HStack {
+                                    T("You checked in today ✓").font(.hs(15, .semibold)).foregroundStyle(HS.body)
+                                    Spacer()
+                                    Button { Task { if await model.undoCheckIn(circle) { await reload() } } } label: {
+                                        T("Undo").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
                             } else {
                                 let proof = circle.proofType
                                 let met = CircleMath.proofMet(proof)
@@ -573,7 +589,7 @@ struct CircleDetailView: View {
                                 if uid == circle.ownerUid { T("Leader").font(.hs(10)).foregroundStyle(HS.gold) }
                                 Spacer()
                                 let got = cheers.filter { $0.toUid == uid }.map(\.emoji).joined()
-                                if !got.isEmpty { Text(got).font(.system(size: 13)) }
+                                if !got.isEmpty { Text(got).font(.scaled(13)) }
                                 if uid != me {
                                     Menu { ForEach(["👏", "🔥", "🙏", "💪", "❤️"], id: \.self) { e in Button(e) { Task { await model.cheer(circle, to: uid, emoji: e, name: store.name); await reload() } } } }
                                     label: { T("Cheer").font(.hs(12, .semibold)).foregroundStyle(HS.peach) }

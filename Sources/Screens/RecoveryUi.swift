@@ -11,31 +11,152 @@ enum RecoveryText {
     static let sealedCopy = "Adding a recovery email means HolySteps keeps a sealed copy of your recovery code. We can use it only to help you restore."
 }
 
-/// The code was right, but the email is confirmed for a different HolySteps account (server 409 email_in_use):
-/// move it to this account, or use another email.
+/// The code was right, but the email already protects another backup (server 409 email_in_use), most often this
+/// person's own from before a reinstall: restore it, move the email to this phone, or use another email.
 struct RecoveryEmailInUse: Equatable {
-    let message: String
     let canMove: Bool
+    /// That backup's recovery code (newer servers send it back to the email's proven owner); nil: get it by email.
+    let recoveryCode: String?
 }
 
 struct RecoveryEmailInUseCard: View {
     let inUse: RecoveryEmailInUse
     let busy: Bool
+    var onRestore: () -> Void
     var onMove: () -> Void
     var onDifferent: () -> Void
     var body: some View {
         GlassCard(glow: HS.readable(0xF59E0B)) {
             VStack(alignment: .leading, spacing: 8) {
-                D(tr(inUse.message)).font(.hs(13, .semibold)).foregroundStyle(HS.text)
+                T(Recovery.emailInUseDefault).font(.hs(14, .bold)).foregroundStyle(HS.text)
+                T("Restore it to bring your data back to this phone.").font(.hs(13)).foregroundStyle(HS.textSecondary)
+                GoldButton(title: "Restore my backup") { onRestore() }.disabled(busy)
                 if inUse.canMove {
-                    // The server's own message already says what moving means; older wording may not.
-                    if !inUse.message.contains("no longer") {
-                        T(Recovery.moveWarning).font(.hs(12)).foregroundStyle(HS.textSecondary)
-                    }
-                    GoldButton(title: busy ? "Moving…" : "Move this email to this account") { onMove() }.disabled(busy)
+                    Button(tr(busy ? "Moving…" : "Move this email to this phone instead")) { onMove() }
+                        .font(.hs(13)).buttonStyle(.bordered).controlSize(.small).disabled(busy).padding(.top, 6)
+                    T(Recovery.moveWarning).font(.hs(11)).foregroundStyle(HS.textMuted)
                 }
-                Button(tr("Use a different email")) { onDifferent() }.buttonStyle(.bordered).disabled(busy)
+                Button(tr("Use a different email")) { onDifferent() }
+                    .font(.hs(13)).buttonStyle(.bordered).controlSize(.small).disabled(busy)
             }
+        }
+    }
+}
+
+/// Which backup restore is open, for `.sheet(item:)` (BackupRestoreSheet).
+struct BackupRestoreRequest: Identifiable {
+    let id = UUID()
+    var code: String? = nil
+    var email: String? = nil
+}
+
+/// Android's RestoreDialog: find the backup for a recovery code, show when it was made, and restore it. The restore
+/// then asks for HolySteps to be opened again, as every restore does (RestoreAftercare). [presetCode]: the code is
+/// already known (the recovery email proved it owns this backup), so the backup is looked up straight away.
+/// [presetEmail] without a code: starts at "get your recovery code by email", with the code sent to that email already.
+/// The email that proved it owns the restored backup stays its recovery email here (Recovery.markRestored).
+struct BackupRestoreSheet: View {
+    var presetCode: String? = nil
+    var presetEmail: String? = nil
+    var onClose: () -> Void
+
+    private enum Stage { case code, email }
+    @State private var stage = Stage.code
+    @State private var input = ""
+    @State private var found: Backup.Fetched?
+    /// The email that proved it owns a backup (verify's email_in_use answer, or redeem), and that backup's code.
+    @State private var recoveredBy: (email: String, code: String)?
+    @State private var busy = false
+    @State private var error = ""
+    @State private var started = false
+
+    var body: some View {
+        ZStack {
+            if stage == .email {
+                RecoveryRestoreSheet(actionTitle: "Continue", startEmail: presetEmail, autoSend: presetEmail != nil && presetCode == nil,
+                                     onRecovered: { rc, email in
+                    // Single use: from here on the code itself finds the backup, even if this first try fails.
+                    stage = .code; input = Backup.grouped(rc); recoveredBy = (Recovery.cleanEmail(email), rc)
+                    await find(rc)
+                    return nil
+                }, onClose: { if stage == .email { cancelEmail() } })
+            } else {
+                ZStack {
+                    HSBackground()
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 14) {
+                            T("Restore from a backup").font(.hs(20, .bold)).foregroundStyle(HS.text)
+                            if let f = found { foundStage(f) } else { codeStage }
+                            if busy { ProgressView() }
+                            if !error.isEmpty { D(error).font(.hs(12)).foregroundStyle(HS.readable(0xF43F5E)) }
+                        }.padding(20)
+                    }
+                }
+            }
+        }
+        .interactiveDismissDisabled(busy)
+        .onAppear {
+            guard !started else { return }
+            started = true
+            if let c = presetCode.flatMap(Backup.normalize) {
+                input = Backup.grouped(c)
+                if let e = presetEmail { recoveredBy = (Recovery.cleanEmail(e), c) }
+                Task { await find(c) }
+            } else if let e = presetEmail, Recovery.validEmail(e) {
+                stage = .email
+            } else if let p = Backup.previousInstallCode {
+                // iOS keeps Keychain items after an app is deleted: the code from before a reinstall.
+                input = Backup.grouped(p)
+            }
+        }
+    }
+
+    @ViewBuilder private var codeStage: some View {
+        T("Enter the 24-character recovery code you saved when you turned on backup.").font(.hs(13)).foregroundStyle(HS.textSecondary)
+        TextField("XXXX-XXXX-XXXX-XXXX-XXXX-XXXX", text: $input)
+            .textInputAutocapitalization(.characters).autocorrectionDisabled()
+            .font(.system(.body, design: .monospaced))
+            .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.cardFill))
+            .onChange(of: input) { _, _ in error = "" }
+        T(RecoveryText.codeHelp).font(.hs(11)).foregroundStyle(HS.textMuted)
+        GoldButton(title: busy ? "Checking…" : "Find my backup") { let i = input; Task { await find(i) } }.disabled(busy)
+        Button(tr("Forgot your code? Use email recovery")) { error = ""; stage = .email }.buttonStyle(.bordered).disabled(busy)
+        Button(tr("Cancel")) { onClose() }.buttonStyle(.bordered).disabled(busy)
+    }
+
+    @ViewBuilder private func foundStage(_ f: Backup.Fetched) -> some View {
+        if let at = f.createdAt {
+            D(tr("Found a backup from \(at.formatted(.dateTime.year().month(.wide).day().hour().minute().locale(I18n.shared.locale))).")).font(.hs(14)).foregroundStyle(HS.text)
+        }
+        T("Restoring replaces what's on this phone now with what's in the backup.").font(.hs(13)).foregroundStyle(HS.textSecondary)
+        GoldButton(title: busy ? "Restoring…" : "Restore") { restore(f) }.disabled(busy)
+        Button(tr("Cancel")) { onClose() }.buttonStyle(.bordered).disabled(busy)
+    }
+
+    private func cancelEmail() {
+        // Opened only to get the code by email: closing that closes the restore too.
+        if presetCode == nil, presetEmail != nil { onClose() } else { stage = .code }
+    }
+
+    private func find(_ code: String) async {
+        busy = true; error = ""
+        switch await Backup.fetch(code) {
+        case .found(let f): found = f
+        case .failed(let m): error = tr(m)
+        }
+        busy = false
+    }
+
+    private func restore(_ f: Backup.Fetched) {
+        busy = true; error = ""
+        Task {
+            await Backup.apply(f)
+            // The email that proved it owns this backup stays its recovery email here ("Email recovery is on"). A code
+            // typed in by hand proves nothing about an email.
+            if let r = recoveredBy, Backup.normalize(r.code) == f.code { Recovery.markRestored(email: r.email, code: f.code) }
+            AppTelemetry.signedIn(method: "restore")   // back into the account from a recovery code or recovery email
+            busy = false
+            onClose()
         }
     }
 }
@@ -59,6 +180,7 @@ struct RecoveryEmailSheet: View {
     @State private var info = ""
     @State private var started = false
     @State private var inUse: RecoveryEmailInUse?
+    @State private var restore: BackupRestoreRequest?
 
     var body: some View {
         ZStack {
@@ -83,6 +205,7 @@ struct RecoveryEmailSheet: View {
             if resumeCode && Recovery.validEmail(email) { stage = .code }
             else if autoSend && Recovery.validEmail(email) { send() }
         }
+        .sheet(item: $restore) { r in BackupRestoreSheet(presetCode: r.code, presetEmail: r.email) { restore = nil } }
     }
 
     @ViewBuilder private var emailStage: some View {
@@ -108,7 +231,9 @@ struct RecoveryEmailSheet: View {
             .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.cardFill))
             .onChange(of: pin) { _, v in let c = Recovery.cleanPin(v); if c != v { pin = c }; error = "" }
         if let inUse {
-            RecoveryEmailInUseCard(inUse: inUse, busy: busy, onMove: { confirm(move: true) }, onDifferent: differentEmail)
+            RecoveryEmailInUseCard(inUse: inUse, busy: busy,
+                                   onRestore: { restore = BackupRestoreRequest(code: inUse.recoveryCode, email: Recovery.cleanEmail(email)) },
+                                   onMove: { confirm(move: true) }, onDifferent: differentEmail)
         } else {
             GoldButton(title: busy ? "Checking…" : "Confirm") { confirm() }.disabled(busy)
             HStack {
@@ -152,8 +277,8 @@ struct RecoveryEmailSheet: View {
             switch await Recovery.verify(e, p, move: move) {
             case .ok: inUse = nil; stage = .done
             case .failed(let m): error = tr(m)
-            case .emailInUse(let m, let canMove):
-                if move { error = tr(m) } else { inUse = RecoveryEmailInUse(message: m, canMove: canMove) }
+            case .emailInUse(let m, let canMove, let code):
+                if move { error = tr(m) } else { inUse = RecoveryEmailInUse(canMove: canMove, recoveryCode: code) }
             }
             busy = false
         }
@@ -164,6 +289,9 @@ struct RecoveryEmailSheet: View {
 /// code. [onRecovered] uses it (restore, or fill in a form) and returns an error, or nil to close.
 struct RecoveryRestoreSheet: View {
     var actionTitle = "Restore"
+    var startEmail: String? = nil
+    /// Send the one-time code to [startEmail] as soon as the sheet opens.
+    var autoSend = false
     var onRecovered: (_ code: String, _ email: String) async -> String?
     var onClose: () -> Void
 
@@ -173,6 +301,7 @@ struct RecoveryRestoreSheet: View {
     @State private var busy = false
     @State private var error = ""
     @State private var info = ""
+    @State private var started = false
 
     var body: some View {
         ZStack {
@@ -209,6 +338,12 @@ struct RecoveryRestoreSheet: View {
             }
         }
         .interactiveDismissDisabled(busy)
+        .onAppear {
+            guard !started else { return }
+            started = true
+            if let e = startEmail { email = Recovery.cleanEmail(e) }
+            if autoSend && Recovery.validEmail(email) { request() }
+        }
     }
 
     private func request() {
@@ -294,6 +429,9 @@ struct RecoveryEmailRequest: Identifiable {
 ///
 /// Continue keeps the email on this phone (sealed), makes sure there's a recovery code and an encrypted backup (the
 /// same as "Turn on backup"), then enrolls the email for recovery and asks for the code. Skip does only the backup.
+/// Someone who already has a backup (a reinstall, a new phone) restores it from here instead: "Already have a backup?
+/// Restore it", or "Restore my backup" when the email they confirm already protects one. A restore ends on Home after
+/// HolySteps is opened again: the backup carries the finished setup, and the email step counts as done (Backup.apply).
 struct RecoveryEmailStep: View {
     var title = "Recovery email (optional)"
     var subtitle = "Add an email only if you want HolySteps to help you restore when you lose both your phone and your recovery code."
@@ -314,6 +452,9 @@ struct RecoveryEmailStep: View {
     @State private var cooldown = 0
     @State private var doneNote = ""
     @State private var inUse: RecoveryEmailInUse?
+    /// An earlier install's recovery code is waiting on this iPhone (Backup.ensureOn): offer to restore with it.
+    @State private var waitingCode: String?
+    @State private var restore: BackupRestoreRequest?
     @FocusState private var focused: Bool
 
     private var valid: Bool { Recovery.validEmail(email) }
@@ -335,6 +476,7 @@ struct RecoveryEmailStep: View {
             }
             buttons.padding(.horizontal, 28).padding(.bottom, 24).padding(.top, 8)
         }
+        .sheet(item: $restore) { r in BackupRestoreSheet(presetCode: r.code, presetEmail: r.email) { restore = nil } }
     }
 
     private func header(_ t: String, _ sub: String) -> some View {
@@ -353,6 +495,9 @@ struct RecoveryEmailStep: View {
 
     @ViewBuilder private var emailStage: some View {
         header(title, tr(subtitle))
+        // A reinstall or a new phone: bring the backup back instead of starting over.
+        Button { restore = BackupRestoreRequest() } label: { T("Already have a backup? Restore it").font(.hs(14)).foregroundStyle(HS.gold) }
+            .disabled(busy).padding(.bottom, 4)
         fieldStyle(
             TextField(tr("Email"), text: $email)
                 .keyboardType(.emailAddress).textContentType(.emailAddress)
@@ -405,7 +550,9 @@ struct RecoveryEmailStep: View {
                 }
             case .code:
                 if let inUse {
-                    RecoveryEmailInUseCard(inUse: inUse, busy: busy, onMove: { verify(move: true) }, onDifferent: differentEmail)
+                    RecoveryEmailInUseCard(inUse: inUse, busy: busy,
+                                           onRestore: { restore = BackupRestoreRequest(code: inUse.recoveryCode, email: Recovery.cleanEmail(email)) },
+                                           onMove: { verify(move: true) }, onDifferent: differentEmail)
                 } else {
                     GoldButton(title: busy ? "Checking…" : "Verify") { verify() }.disabled(busy || pin.count != 6).opacity(pin.count == 6 ? 1 : 0.45)
                     HStack {
@@ -418,7 +565,12 @@ struct RecoveryEmailStep: View {
                 // Always a way forward: confirming can wait.
                 Button(tr("I'll verify later")) { onDone() }.buttonStyle(.bordered).disabled(busy)
             case .done:
-                GoldButton(title: "Continue") { onDone() }
+                if let c = waitingCode {
+                    GoldButton(title: "Restore my backup") { restore = BackupRestoreRequest(code: c) }
+                    Button(tr("Continue")) { onDone() }.buttonStyle(.bordered)
+                } else {
+                    GoldButton(title: "Continue") { onDone() }
+                }
             }
         }
     }
@@ -436,6 +588,7 @@ struct RecoveryEmailStep: View {
             guard await Backup.ensureOn() else {
                 // An earlier install's recovery code is waiting to restore with; a new one would replace it.
                 doneNote = tr("Your email is saved on this iPhone. Restore your backup in Profile > Backup & restore, then confirm the email there.")
+                waitingCode = Backup.previousInstallCode
                 stage = .done
                 return
             }
@@ -481,8 +634,8 @@ struct RecoveryEmailStep: View {
             switch await Recovery.verify(e, p, move: move) {
             case .ok: inUse = nil; doneNote = ""; stage = .done
             case .failed(let m): error = tr(m)
-            case .emailInUse(let m, let canMove):
-                if move { error = tr(m) } else { inUse = RecoveryEmailInUse(message: m, canMove: canMove) }
+            case .emailInUse(let m, let canMove, let code):
+                if move { error = tr(m) } else { inUse = RecoveryEmailInUse(canMove: canMove, recoveryCode: code) }
             }
         }
     }

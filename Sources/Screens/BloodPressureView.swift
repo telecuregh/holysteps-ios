@@ -107,11 +107,12 @@ final class BloodPressureStore: ObservableObject {
             c.removePendingNotificationRequests(withIdentifiers: reqs.map(\.identifier).filter { $0.hasPrefix("bp.") })
             DispatchQueue.main.async {
                 guard self.remindOn else { return }
+                Notify.whenAuthorized {
                 let cal = Calendar.current, now = Date(), today = self.sittings.filter { cal.isDateInToday($0.at) }
-                for off in 0..<7 {
+                for off in 0..<2 {
                     for (am, m) in [(true, self.morning), (false, self.evening)] {
                         guard let day = cal.date(byAdding: .day, value: off, to: cal.startOfDay(for: now)),
-                              let at = cal.date(byAdding: .minute, value: m, to: day), at > now,
+                              let at = Notify.date(day, minute: m), at > now,
                               !(off == 0 && today.contains { $0.morning == am }) else { continue }
                         let n = UNMutableNotificationContent()
                         n.title = tr(am ? "Morning blood pressure" : "Evening blood pressure")
@@ -120,6 +121,8 @@ final class BloodPressureStore: ObservableObject {
                         c.add(UNNotificationRequest(identifier: "bp.\(am ? "am" : "pm").\(AppStore.dayKey(at))", content: n,
                             trigger: UNCalendarNotificationTrigger(dateMatching: cal.dateComponents([.year, .month, .day, .hour, .minute], from: at), repeats: false)))
                     }
+                }
+                NotificationBudget.trimSoon()
                 }
             }
         }
@@ -208,7 +211,7 @@ struct BloodPressureView: View {
                 }
                 Spacer()
                 D("\(x.sys)/\(x.dia)" + (x.pulse.map { "  ♥\($0)" } ?? "")).font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                Button { bp.remove(x) } label: { Image(systemName: "xmark").font(.system(size: 12)).foregroundStyle(HS.textSubtle) }.buttonStyle(.plain)
+                Button { bp.remove(x) } label: { Image(systemName: "xmark").font(.scaled(12)).foregroundStyle(HS.textSubtle) }.buttonStyle(.plain)
             }
         }
     }
@@ -259,6 +262,7 @@ struct BloodPressureView: View {
                 T("Remind me to measure").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                 T("Morning and evening. Skipped when you've already measured.").font(.hs(12)).foregroundStyle(HS.textMuted)
             }}.tint(HS.goldButton)
+            if bp.remindOn { NotificationsOffNote() }
             if bp.remindOn {
                 DatePicker(tr("Morning"), selection: minuteBinding(\.morning), displayedComponents: .hourAndMinute)
                 DatePicker(tr("Evening"), selection: minuteBinding(\.evening), displayedComponents: .hourAndMinute)

@@ -27,7 +27,7 @@ struct PrayerListView: View {
                     }
                     if list.isEmpty {
                         VStack(spacing: 10) {
-                            T(tab == 0 ? "🕊️" : "🙌").font(.system(size: 48))
+                            T(tab == 0 ? "🕊️" : "🙌").font(.scaled(48))
                             T(tab == 0 ? "Add the people and needs on your heart. Tap \"I prayed\" each time you lift them up."
                               : "When God answers, mark it here and tell your coach what happened. Over time this becomes a visual timeline of His faithfulness.")
                                 .font(.hs(14)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
@@ -39,7 +39,7 @@ struct PrayerListView: View {
                 }
             }
             Button { showAdd = true } label: {
-                T("＋").font(.system(size: 26)).foregroundStyle(.white).frame(width: 56, height: 56)
+                T("＋").font(.scaled(26)).foregroundStyle(.white).frame(width: 56, height: 56)
                     .background(RoundedRectangle(cornerRadius: 16).fill(Self.purple))
             }
             .accessibilityLabel(tr("New prayer request"))
@@ -107,9 +107,15 @@ struct PrayerListView: View {
             HStack(spacing: 8) {
                 if !r.answered {
                     action("🙏 I prayed", Self.purple) { pray(r) }
+                    if r.canUndoPrayed() {
+                        Button { undoPray(r) } label: { actionLabel("↶", HS.overlay(0.3), wide: false) }
+                            .buttonStyle(.plain).accessibilityLabel(tr("Undo I prayed"))
+                    }
                     action("🙌 Answered", HS.goldButton) { answering = r }
                 } else {
                     ShareLink(item: shareText(r)) { actionLabel("📤 Share", HS.goldButton, wide: true) }
+                    Button { unanswer(r) } label: { actionLabel("↶", HS.overlay(0.3), wide: false) }
+                        .buttonStyle(.plain).accessibilityLabel(tr("Not answered yet"))
                 }
                 Button { store.prayers.removeAll { $0.id == r.id } } label: { actionLabel("✕", HS.overlay(0.3), wide: false) }
                     .buttonStyle(.plain).accessibilityLabel(tr("Delete"))
@@ -134,7 +140,7 @@ struct PrayerListView: View {
     private func shareText(_ r: PrayerItem) -> String {
         var s = tr("🙌 Prayer answered: \(r.text)")
         if !r.testimony.isEmpty { s += "\n\n\"\(r.testimony)\"" }
-        return s + "\n\n" + tr("— shared from HolySteps")
+        return s + "\n\n" + tr("— shared from HolySteps") + "\n" + ShareLinks.text(.testimony)
     }
 
     /// Android's awardCapped: a few points the first few times a day, so the list can't be farmed.
@@ -156,11 +162,13 @@ struct PrayerListView: View {
 
     private func pray(_ r: PrayerItem) {
         guard let i = store.prayers.firstIndex(where: { $0.id == r.id }) else { return }
-        let today = AppStore.dayKey()
-        store.prayers[i].timesPrayed += 1
-        if store.prayers[i].lastPrayedDay != today { store.prayers[i].daysPrayed += 1 }
-        store.prayers[i].lastPrayedDay = today
+        store.prayers[i].prayed()
         Self.awardCapped("prayer_tap", max: 5, 2)
+    }
+
+    private func undoPray(_ r: PrayerItem) {
+        guard let i = store.prayers.firstIndex(where: { $0.id == r.id }) else { return }
+        store.prayers[i].undoPrayed()
     }
 
     /// Only a request that is still open can be answered, so this can never pay out twice for one.
@@ -169,7 +177,21 @@ struct PrayerListView: View {
         store.prayers[i].answered = true
         store.prayers[i].answeredAt = Date()
         store.prayers[i].testimony = String(testimony.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
-        Points.award(25)
+        // Once per prayer, even if it is marked answered again after being taken back.
+        var paid = Set(UserDefaults.standard.stringArray(forKey: "prayerAnsweredPaid") ?? [])
+        if paid.insert(r.id.uuidString).inserted {
+            UserDefaults.standard.set(Array(paid), forKey: "prayerAnsweredPaid")
+            Points.award(25)
+            ReviewPrompt.positiveMoment()
+        }
+    }
+
+    /// Takes back "Answered" (marked by mistake): the prayer is open again.
+    private func unanswer(_ r: PrayerItem) {
+        guard let i = store.prayers.firstIndex(where: { $0.id == r.id && $0.answered }) else { return }
+        store.prayers[i].answered = false
+        store.prayers[i].answeredAt = nil
+        store.prayers[i].testimony = ""
     }
 }
 

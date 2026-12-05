@@ -68,11 +68,11 @@ struct JoinInviteView: View {
         ZStack {
             HSBackground()
             VStack(spacing: 12) {
-                Text(what.1).font(.system(size: 52))
+                Text(what.1).font(.scaled(52))
                 if let invite {
                     D(tr("You're invited to {0}").replacingOccurrences(of: "{0}", with: tr(what.0)))
                         .font(.hs(20, .bold)).foregroundStyle(HS.text).multilineTextAlignment(.center)
-                    Text(invite.code).font(.system(size: 15, design: .monospaced)).foregroundStyle(HS.textSecondary)
+                    Text(invite.code).font(.scaled(15, design: .monospaced)).foregroundStyle(HS.textSecondary)
                         .padding(.horizontal, 14).padding(.vertical, 8).background(RoundedRectangle(cornerRadius: 10).fill(HS.overlay(0.08)))
                     if notOnIPhone {
                         T("This kind of invite isn't on iPhone yet. Open it on an Android phone with HolySteps.")

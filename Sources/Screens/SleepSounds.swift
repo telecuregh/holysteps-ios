@@ -789,14 +789,14 @@ struct SleepSoundsCard: View {
                 ForEach(clips, id: \.self) { c in
                     HStack(spacing: 10) {
                         Button { clipPlayer.toggle(c) } label: {
-                            D(clipPlayer.playing == c ? "⏹" : "▶").font(.system(size: 14)).foregroundStyle(HS.text)
+                            D(clipPlayer.playing == c ? "⏹" : "▶").font(.scaled(14)).foregroundStyle(HS.text)
                                 .frame(width: 34, height: 34).background(RoundedRectangle(cornerRadius: 10).fill(nightTint.opacity(0.22)))
                         }.buttonStyle(.plain)
                         D(tr(c.kind == .COUGH ? "Cough" : c.kind == .SNORE ? "Snore" : c.kind == .WHEEZE ? "Wheeze" : "Sound") + " · " + time(c.atMs))
                             .font(.hs(13)).foregroundStyle(HS.textSecondary)
                         Spacer()
                         Button { if clipPlayer.playing == c { clipPlayer.stop() }; listener.deleteClip(c) } label: {
-                            Text("🗑").font(.system(size: 13)).padding(6)
+                            Text("🗑").font(.scaled(13)).padding(6)
                         }.buttonStyle(.plain).accessibilityLabel(Text(tr("Delete")))
                     }
                 }
@@ -820,7 +820,7 @@ struct SleepSoundsCard: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, e in
                 let kl = Self.kindLabel(e.kind)
                 HStack(spacing: 6) {
-                    Text(kl.0).font(.system(size: 13)).frame(width: 24, alignment: .leading)
+                    Text(kl.0).font(.scaled(13)).frame(width: 24, alignment: .leading)
                     D(tr(kl.1) + " · " + time(e.atMs)).font(.hs(13)).foregroundStyle(HS.textSecondary)
                     Spacer()
                     D(Self.duration(e.durationMs) + " · " + tr(Self.loudness(e.peakOverFloorDb))).font(.hs(12)).foregroundStyle(HS.textMuted)

@@ -24,7 +24,7 @@ struct ProgramsEntryCard: View {
         NavigationLink { if let active { ProgramDetailView(program: active) } else { ProgramsView() } } label: {
             GlassCard(padding: 14) {
                 HStack(spacing: 12) {
-                    T(active?.emoji ?? "🏋️").font(.system(size: 28))
+                    T(active?.emoji ?? "🏋️").font(.scaled(28))
                     VStack(alignment: .leading, spacing: 2) {
                         T(active?.title ?? (ContentMode.isFaith ? "Faith + fitness programs" : "Fitness programs")).font(.hs(15, .bold)).foregroundStyle(HS.text)
                         if let p = active {

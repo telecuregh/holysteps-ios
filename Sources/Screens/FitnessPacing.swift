@@ -225,7 +225,7 @@ struct PacingInviteCard: View {
     var body: some View {
         Button(action: onTurnOn) {
             HStack(spacing: 12) {
-                D("🔋").font(.system(size: 22))
+                D("🔋").font(.scaled(22))
                 VStack(alignment: .leading, spacing: 2) {
                     T("Pacing mode").font(.hs(14, .bold)).foregroundStyle(HS.text)
                     T("Living with chronic pain or fatigue? Get a step goal that learns your safe level and adjusts each morning. Rest days keep your streak.")
@@ -257,7 +257,7 @@ struct PacingCard: View {
         let accent: UInt32 = status == .ok ? paceOrange : status == .near ? paceAmber : paceRed
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                D("🔋").font(.system(size: 18))
+                D("🔋").font(.scaled(18))
                 T("Pacing").font(.hs(15, .bold)).foregroundStyle(HS.text)
                 Spacer()
                 Toggle("", isOn: Binding(get: { true }, set: { if !$0 { pacing.on = false } }))
@@ -343,7 +343,7 @@ struct HeaderSearchButton: View {
     @State private var show = false
     var body: some View {
         Button { show = true } label: {
-            Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .medium))
+            Image(systemName: "magnifyingglass").font(.scaled(17, weight: .medium))
                 .foregroundStyle(HS.isLight ? Color(hex: 0x3A3135) : .white)
                 .frame(width: 38, height: 38)
                 .background(Circle().fill(HS.chipFill))

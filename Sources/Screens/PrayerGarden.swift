@@ -100,7 +100,6 @@ struct PrayerGardenView: View {
     @State private var answering: PrayerItem?
     @State private var confirmNewBed = false
     @State private var note: String?
-    @State private var pulse = false
 
     var body: some View {
         let plants = PrayerGarden.plants(store.prayers, bed: bed)
@@ -128,7 +127,7 @@ struct PrayerGardenView: View {
                     HStack(spacing: 8) {
                         gardenButton("Plant a prayer", primary: !plants.isEmpty) { showAdd = true }
                         if !plants.isEmpty, let img = shareImage(scene, t) {
-                            ShareLink(item: img, preview: SharePreview(tr("My prayer garden"), image: img)) {
+                            ShareLink(item: img, message: Text(tr("My prayer garden on HolySteps") + " " + ShareLinks.text(.garden)), preview: SharePreview(tr("My prayer garden"), image: img)) {
                                 T("Share my garden").font(.hs(13, .semibold)).foregroundStyle(HS.text).frame(maxWidth: .infinity).padding(.vertical, 11)
                                     .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
                                     .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.gold.opacity(0.35), lineWidth: 1))
@@ -203,6 +202,7 @@ struct PrayerGardenView: View {
                 }
                 selectedId = p.id
                 note = "It bloomed. Praise God!"
+                ReviewPrompt.positiveMoment()
             }
         }
         .alert(tr("Start a new bed?"), isPresented: $confirmNewBed) {
@@ -211,7 +211,6 @@ struct PrayerGardenView: View {
         } message: {
             T("This bed is kept as a keepsake with every answered prayer in it. Prayers you're still praying for move to the new bed and keep their growth.")
         }
-        .onAppear { withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { pulse = true } }
     }
 
     /// How fast God answered: the averages, then each answered prayer with a bar for how long it took.
@@ -303,7 +302,7 @@ struct PrayerGardenView: View {
             PrayerPlant(growth: Double(p.daysPrayed), bloom: p.answered ? 1 : 0, flower: PrayerGarden.flowerColor(p), seed: index)
                 .frame(width: width, height: height)
                 .shadow(color: sel ? HS.gold.opacity(0.9) : .clear, radius: 6)
-                .scaleEffect(sel ? 1.12 : (st == .bloom && pulse ? 1.04 : 1), anchor: .bottom)
+                .scaleEffect(sel ? 1.12 : 1, anchor: .bottom)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -339,7 +338,12 @@ struct PrayerGardenView: View {
                 D(growth).font(.hs(13)).foregroundStyle(HS.textMuted)
                 VStack(spacing: 8) {
                     if !p.answered {
-                        gardenButton("I prayed", primary: true) { pray(p) }
+                        // Once a day, as on Android: after today's prayer the button takes it back instead.
+                        if p.lastPrayedDay == AppStore.dayKey() {
+                            gardenButton("Undo today's prayer", primary: false) { undoPray(p) }
+                        } else {
+                            gardenButton("I prayed", primary: true) { pray(p) }
+                        }
                         gardenButton("Prayer answered", primary: false) { answering = p }
                     } else {
                         ShareLink(item: testimonyText(p)) {
@@ -358,13 +362,16 @@ struct PrayerGardenView: View {
     private func pray(_ p: PrayerItem) {
         guard let i = store.prayers.firstIndex(where: { $0.id == p.id }) else { return }
         let before = PrayerGarden.stage(store.prayers[i])
-        withAnimation(.spring(response: 0.8, dampingFraction: 0.7)) {
-            store.prayers[i].daysPrayed += 1
-            store.prayers[i].timesPrayed += 1
-            store.prayers[i].lastPrayedDay = AppStore.dayKey()
-        }
+        guard store.prayers[i].lastPrayedDay != AppStore.dayKey() else { return }
+        store.prayers[i].prayed()
         let after = PrayerGarden.stage(store.prayers[i])
         note = after != before ? "It grew into a \(after.label.lowercased())!" : "It grew a little more."
+    }
+
+    private func undoPray(_ p: PrayerItem) {
+        guard let i = store.prayers.firstIndex(where: { $0.id == p.id }) else { return }
+        while store.prayers[i].canUndoPrayed() { store.prayers[i].undoPrayed() }
+        note = nil
     }
 
     private func newBed() {
@@ -380,7 +387,7 @@ struct PrayerGardenView: View {
         if let d = PrayerGarden.daysToAnswer(p) { s += "\n" + tr("Answered in \(PrayerGarden.dayText(d)).") }
         if !p.testimony.isEmpty { s += "\n\n" + p.testimony }
         s += "\n\n" + tr(p.daysPrayed == 1 ? "Prayed for 1 time. — from my prayer garden on HolySteps" : "Prayed for \(p.daysPrayed) times. — from my prayer garden on HolySteps")
-        return s
+        return s + "\n" + ShareLinks.text(.testimony)
     }
 
     /// The garden picture with a caption band, for the share sheet.
@@ -388,9 +395,9 @@ struct PrayerGardenView: View {
         let card = VStack(alignment: .leading, spacing: 0) {
             Image(scene).resizable().scaledToFill().frame(width: 720, height: 894).clipped()
             VStack(alignment: .leading, spacing: 8) {
-                Text(tr("My prayer garden")).font(.system(size: 40, weight: .bold, design: .serif)).foregroundStyle(.white)
+                Text(tr("My prayer garden")).font(.scaled(40, weight: .bold, design: .serif)).foregroundStyle(.white)
                 Text(tr("Bed \(bed + 1)") + " · " + tr("\(t.plants) prayers") + " · " + tr("\(t.answered) answered") + " · HolySteps")
-                    .font(.system(size: 26)).foregroundStyle(Color(hex: 0xF4C46A))
+                    .font(.scaled(26)).foregroundStyle(Color(hex: 0xF4C46A))
             }
             .padding(.horizontal, 43).frame(width: 720, height: 143, alignment: .leading)
         }

@@ -99,7 +99,19 @@ final class FaithGroupsModel: ObservableObject {
     static func logService() {
         let w = LeagueTiers.weekStart()
         let n = UserDefaults.standard.string(forKey: "serviceWeek") == w ? UserDefaults.standard.integer(forKey: "serviceActs") : 0
+        guard !servedToday else { return }   // one act of service a day
         UserDefaults.standard.set(w, forKey: "serviceWeek"); UserDefaults.standard.set(n + 1, forKey: "serviceActs")
+        UserDefaults.standard.set(AppStore.dayKey(), forKey: "serviceLastDay")
+    }
+    /// Whether today's act of service is already logged (one a day; it can be taken back today).
+    static var servedToday: Bool { UserDefaults.standard.string(forKey: "serviceLastDay") == AppStore.dayKey() }
+    /// Takes back today's act of service. The group's copy follows on the next open (it is written from these numbers).
+    static func undoService() {
+        guard servedToday else { return }
+        let w = LeagueTiers.weekStart()
+        let n = UserDefaults.standard.string(forKey: "serviceWeek") == w ? UserDefaults.standard.integer(forKey: "serviceActs") : 0
+        UserDefaults.standard.set(w, forKey: "serviceWeek"); UserDefaults.standard.set(max(0, n - 1), forKey: "serviceActs")
+        UserDefaults.standard.removeObject(forKey: "serviceLastDay")
     }
 
     func open(_ g: FSDoc, name: String) async {
@@ -162,7 +174,7 @@ struct FaithGroupsView: View {
                         NavigationLink { GroupDetailView(m: m, group: g).environmentObject(store) } label: {
                             GlassCard {
                                 HStack {
-                                    D(GroupKind(rawValue: g["type"].string)?.emoji ?? "👥").font(.system(size: 26))
+                                    D(GroupKind(rawValue: g["type"].string)?.emoji ?? "👥").font(.scaled(26))
                                     VStack(alignment: .leading) {
                                         D(g["name"].string).font(.hs(15, .bold)).foregroundStyle(HS.text)
                                         D(tr("\(g["memberUids"].array.count) members")).font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -224,7 +236,7 @@ private struct GroupDetailView: View {
                     D(group["name"].string).font(.hs(24)).foregroundStyle(HS.text)
                     HStack {
                         D(group["inviteCode"].string).font(.system(.callout, design: .monospaced)).foregroundStyle(HS.text).textSelection(.enabled)
-                        ShareLink(item: group["inviteCode"].string, message: Text(tr("Join my HolySteps group. Open Faith, then Groups, tap \"Join with code\" and enter it."))) { Image(systemName: "square.and.arrow.up") }
+                        ShareLink(item: group["inviteCode"].string, message: Text(tr("Join my HolySteps group. Open Faith, then Groups, tap \"Join with code\" and enter it.") + "\n" + ShareLinks.text(.invite))) { Image(systemName: "square.and.arrow.up") }
                         ShowQRButton(code: group["inviteCode"].string, label: "QR")
                     }
                     GlassCard {
@@ -236,7 +248,12 @@ private struct GroupDetailView: View {
                                 stat(group["memberUids"].array.count, "members")
                             }
                             T("Pray, read, or log an act of service and it adds to the group's week.").font(.hs(11)).foregroundStyle(HS.textMuted)
-                            Button(tr("+ I did an act of service")) { FaithGroupsModel.logService(); Task { await m.open(group, name: store.name) } }.buttonStyle(.bordered)
+                            if FaithGroupsModel.servedToday {
+                                // The group's numbers are rewritten from this phone's, so taking it back here fixes them there too.
+                                Button(tr("Undo today's act of service")) { FaithGroupsModel.undoService(); Task { await m.open(group, name: store.name) } }.buttonStyle(.bordered)
+                            } else {
+                                Button(tr("+ I did an act of service")) { FaithGroupsModel.logService(); Task { await m.open(group, name: store.name) } }.buttonStyle(.bordered)
+                            }
                         }
                     }
                     Toggle(tr("Show my numbers to my groups"), isOn: Binding(get: { m.shareMine }, set: { m.shareMine = $0; Task { await m.open(group, name: store.name) } }))

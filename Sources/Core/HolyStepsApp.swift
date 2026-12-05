@@ -26,7 +26,10 @@ struct HolyStepsApp: App {
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
         SelfCare.registerCategories()
         DailyCheck.register()
+        BackupSchedule.register()   // the hourly backup's background refresh (AutoBackup.swift)
         AppIntegrity.check()
+        ReviewPrompt.noteLaunch()
+        CrashReports.start()
         // People who already added a recovery email never see the one-time "Add your email" step.
         if Recovery.hasEmail { UserDefaults.standard.set(true, forKey: Recovery.askedKey) }
     }
@@ -40,22 +43,27 @@ struct HolyStepsApp: App {
                 else if onboarded { RootTabView() }
                 else { OnboardingView { withAnimation { onboarded = true }; Task { await AccountStore.shared.autoStartTrial() } } }
             }
+                // Dynamic Type and Reduce Motion for the whole app (Theme.swift).
+                .modifier(AccessibilityRoot())
                 .environmentObject(store)
                 .environmentObject(i18n)
                 .environmentObject(appearance)
                 .preferredColorScheme(appearance.mode.isLight ? .light : .dark)
                 // RestoreAftercare: once signed in, finish a restore from the last run (reminders) and retry a plan claim.
                 // AppTelemetry: the cold start's hello, once the account has a token to send with it.
-                .task { await AccountStore.shared.start(); AppTelemetry.launched(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store); await RestoreAftercare.launch() }
+                // Backup runs by itself about every hour while it's on (AutoBackup.swift): at launch, and each time the app
+                // comes back or leaves the screen, when the last one is an hour old.
+                .task { await AccountStore.shared.start(); AppTelemetry.launched(); BackupRunner.shared.autoIfDue(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store); await RestoreAftercare.launch() }
                 .task { await Account.sync() }
                 .task { StoreKitManager.shared.start() }
                 .task { await updates.run() }
                 .task { SecurityLog.opened(); await VoicePace.sync(); await PlanOverrides.sync(); FeatureUse.shared.appForeground() }
                 // Day/night nudges (#544): recomputed fresh at launch, same as every later foreground.
                 .task {
-                    await DayNudges.refresh(store: store, steps: StepsModel.shared)
                     await MorningStretch.check()
-                    await RecapReminder.refresh(store: store, steps: StepsModel.shared)
+                    // Every reminder re-armed from its setting (the rolling ones get today's and tomorrow's), day nudges
+                    // and the weekly recap included, then trimmed to what iOS keeps (NotificationBudget).
+                    await NotificationBudget.rebuild(store: store)
                     DailyCheck.schedule()
                 }
                 // A version too old to keep working asks to update before anything else; a newer one is just offered.
@@ -64,26 +72,24 @@ struct HolyStepsApp: App {
                     Button(tr("Update")) { updates.openStore(); updates.later() }
                     Button(tr("Later"), role: .cancel) { updates.later() }
                 } message: { Text(updates.notes.isEmpty ? tr("Update HolySteps to get the latest improvements.") : updates.notes) }
-                // Invite links: the join page's "Open in HolySteps" (holysteps://join?c=…), as on Android.
-                .onOpenURL { url in
-                    // HolySteps Link: the computer's code opened as a link. Nothing is sent until Send is tapped.
-                    if HSLink.isLinkURL(url) { TabRouter.shared.quick = .link(HSLink.parse(url: url)); return }
-                    guard url.host == "join" || url.path.hasPrefix("/join") else { return }
-                    TabRouter.shared.quick = .invite(InviteInbox.parse(url))
+                // Links into the app (DeepLinks): universal links on holysteps.org (/get, /s/…, /join…, /sermon/…, /link)
+                // and the holysteps:// scheme (the join page's "Open in HolySteps"), as on Android.
+                .onOpenURL { url in DeepLinks.open(url) }
+                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                    if let url = activity.webpageURL { DeepLinks.open(url) }
                 }
                 .fullScreenCover(isPresented: $notifications.ringing) { WakeRingView { notifications.ringing = false }.environmentObject(i18n) }
                 .onChange(of: phase) { _, p in
                     if p != .active { shareWithWidgets() }
-                    if p == .background { Backup.maybeAuto(); FeatureUse.shared.appBackground(); AppTelemetry.background(); SecurityLog.closed(); DailyCheck.schedule() }
+                    if p == .background { BackupRunner.shared.autoIfDue(); BackupSchedule.schedule(); FeatureUse.shared.appBackground(); AppTelemetry.background(); SecurityLog.closed(); DailyCheck.schedule() }
                     if p == .active {
-                        FeatureUse.shared.appForeground(); AppTelemetry.foreground(); SecurityLog.opened()
+                        FeatureUse.shared.appForeground(); AppTelemetry.foreground(); SecurityLog.opened(); BackupRunner.shared.autoIfDue()
                         // The account as it is now, then the free week starts by itself if it still can (AccountStore.autoStartTrial).
                         Task { await AccountStore.shared.refreshAccount(); await AccountStore.shared.autoStartTrial() }
                         Task {
                             await ProfileSync.run(store: store); await updates.run()
-                            await DayNudges.refresh(store: store, steps: StepsModel.shared)
                             await MorningStretch.check()
-                            await RecapReminder.refresh(store: store, steps: StepsModel.shared)
+                            await NotificationBudget.rebuild(store: store)
                         }
                     }
                 }

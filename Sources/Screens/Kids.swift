@@ -106,7 +106,7 @@ struct KidsProfilesView: View {
                     ForEach(s.kids) { k in
                         GlassCard {
                             HStack {
-                                D(k.emoji).font(.system(size: 30))
+                                D(k.emoji).font(.scaled(30))
                                 VStack(alignment: .leading) {
                                     D(k.name).font(.hs(16, .bold)).foregroundStyle(HS.text)
                                     D(tr("Age \(k.age) · tap to open their space")).font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -162,7 +162,7 @@ struct KidsModeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack {
-                        D(kid.emoji).font(.system(size: 40))
+                        D(kid.emoji).font(.scaled(40))
                         D(tr("Hi, \(kid.name)!")).font(.hs(26, .bold)).foregroundStyle(.white)
                         Spacer()
                         Button(tr("Grown-ups 🔒")) { askPin = true }.font(.hs(12)).foregroundStyle(.white.opacity(0.7))
@@ -204,7 +204,7 @@ struct KidsModeView: View {
             .background(RoundedRectangle(cornerRadius: 16).fill(.white.opacity(0.1)))
     }
     private func row(_ title: String, _ sub: String, _ emoji: String) -> some View {
-        HStack { D(emoji).font(.system(size: 24)); VStack(alignment: .leading) { T(title).font(.hs(15, .semibold)).foregroundStyle(.white); D(sub).font(.hs(12)).foregroundStyle(.white.opacity(0.7)) }; Spacer() }
+        HStack { D(emoji).font(.scaled(24)); VStack(alignment: .leading) { T(title).font(.hs(15, .semibold)).foregroundStyle(.white); D(sub).font(.hs(12)).foregroundStyle(.white.opacity(0.7)) }; Spacer() }
             .padding(12).background(RoundedRectangle(cornerRadius: 14).fill(.white.opacity(0.08)))
     }
 }

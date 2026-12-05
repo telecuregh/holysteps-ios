@@ -149,7 +149,7 @@ struct DuelShareView: View {
 
     private var shareLine: String {
         tr(info.tied ? "We tied a Scripture Duel" : "I won a Scripture Duel") + (info.tied ? " 🤝 " : " 🏆 ")
-            + tr("Think you know the Bible better?") + " " + tr("Challenge me on HolySteps") + ": " + AppLinks.store
+            + tr("Think you know the Bible better?") + " " + tr("Challenge me on HolySteps") + ": " + ShareLinks.text(.duel)
     }
 
     var body: some View {

@@ -167,7 +167,7 @@ struct RootTabView: View {
     @ViewBuilder
     private func icon(_ symbol: String, size: CGFloat) -> some View {
         if symbol == "cross" { CrossShape().stroke(style: StrokeStyle(lineWidth: 1.9, lineCap: .round)).frame(width: size + 2, height: size + 2) }
-        else { Image(systemName: symbol).font(.system(size: size, weight: .regular)) }
+        else { Image(systemName: symbol).font(.scaled(size, weight: .regular)) }
     }
 }
 
@@ -253,17 +253,17 @@ struct NowPlayingBar: View {
         }()
         if let item {
             HStack(spacing: 10) {
-                Image(systemName: item.symbol).font(.system(size: 17)).foregroundStyle(HS.textSecondary)
+                Image(systemName: item.symbol).font(.scaled(17)).foregroundStyle(HS.textSecondary)
                 VStack(alignment: .leading, spacing: 1) {
                     T("Now playing").font(.hs(10)).foregroundStyle(HS.textMuted)
                     D(item.label).font(.hs(13)).foregroundStyle(HS.text).lineLimit(1)
                 }
                 Spacer()
                 if item.open != nil {
-                    Image(systemName: "chevron.up").font(.system(size: 13, weight: .semibold)).foregroundStyle(HS.textMuted)
+                    Image(systemName: "chevron.up").font(.scaled(13, weight: .semibold)).foregroundStyle(HS.textMuted)
                 }
                 Button(action: item.stop) {
-                    Image(systemName: "stop.circle.fill").font(.system(size: 24)).foregroundStyle(HS.peach).frame(width: 44, height: 44)
+                    Image(systemName: "stop.circle.fill").font(.scaled(24)).foregroundStyle(HS.peach).frame(width: 44, height: 44)
                 }
                 .accessibilityLabel(tr("Stop audio"))
             }

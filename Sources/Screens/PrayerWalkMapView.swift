@@ -113,7 +113,7 @@ struct PrayerWalkMapView: View {
                     .frame(width: 36, height: 36)
                     .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
                 Image(systemName: p.icon)
-                    .font(.system(size: 15))
+                    .font(.scaled(15))
                     .foregroundStyle(.white)
             }
             Triangle()
@@ -129,7 +129,7 @@ struct PrayerWalkMapView: View {
             HStack(spacing: 10) {
                 ZStack {
                     Circle().fill(Color(hex: HS.legacy(p.color)).opacity(0.18)).frame(width: 36, height: 36)
-                    Image(systemName: p.icon).font(.system(size: 15)).foregroundStyle(Color(hex: HS.legacy(p.color)))
+                    Image(systemName: p.icon).font(.scaled(15)).foregroundStyle(Color(hex: HS.legacy(p.color)))
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     T("Prayer for").font(.hs(10)).foregroundStyle(HS.textMuted)
@@ -137,7 +137,7 @@ struct PrayerWalkMapView: View {
                 }
                 Spacer()
                 Button { dismissCard() } label: {
-                    Image(systemName: "xmark.circle.fill").font(.system(size: 20)).foregroundStyle(HS.textMuted)
+                    Image(systemName: "xmark.circle.fill").font(.scaled(20)).foregroundStyle(HS.textMuted)
                 }
             }
             T(tr(p.prayer)).font(.hs(14)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
@@ -164,7 +164,7 @@ struct PrayerWalkMapView: View {
     private var noWalkBanner: some View {
         VStack(spacing: 10) {
             HStack(spacing: 12) {
-                Image(systemName: "figure.walk").font(.system(size: 24)).foregroundStyle(HS.goldButton)
+                Image(systemName: "figure.walk").font(.scaled(24)).foregroundStyle(HS.goldButton)
                 VStack(alignment: .leading, spacing: 2) {
                     T("Start a Walk to begin").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                     T("Prayers will appear as you move through your neighborhood").font(.hs(12)).foregroundStyle(HS.textMuted)

@@ -292,7 +292,7 @@ struct PrayerWallView: View {
                 }.padding(30)
             } else if list.isEmpty {
                 VStack(spacing: 8) {
-                    Text("🕊️").font(.system(size: 44))
+                    Text("🕊️").font(.scaled(44))
                     T("No posts yet").font(.hs(16, .semibold)).foregroundStyle(HS.text)
                     T("Be the first to share a testimony or a prayer request.").font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
                 }.padding(30)
@@ -357,7 +357,7 @@ struct PrayerWallView: View {
                 HStack(spacing: 10) {
                     Button { if account.hasAnyPlan { Task { await wall.togglePraying(p) } } else { paywall = true } } label: {
                         HStack(spacing: 6) {
-                            Image(systemName: praying ? "hands.sparkles.fill" : "hands.sparkles").font(.system(size: 13))
+                            Image(systemName: praying ? "heart.fill" : "heart").font(.scaled(13))
                             T(praying ? "Praying" : "Pray").font(.hs(13, .semibold))
                             if p.prayingCount > 0 { D("\(p.prayingCount)").font(.hs(12)) }
                         }
@@ -461,7 +461,7 @@ private struct WallCommentsSheet: View {
                             Spacer()
                             if mineIds.contains(c.id) || wall.mine.contains(post.id) {
                                 Button { Task { await wall.deleteComment(post.id, c.id, mineComment: mineIds.contains(c.id)); await reload() } } label: {
-                                    Image(systemName: "trash").font(.system(size: 12)).foregroundStyle(HS.textMuted)
+                                    Image(systemName: "trash").font(.scaled(12)).foregroundStyle(HS.textMuted)
                                 }
                             }
                         }
@@ -477,7 +477,7 @@ private struct WallCommentsSheet: View {
                         Button {
                             let t = draft
                             Task { if await wall.addComment(post.id, text: t, anonymous: anonymous, name: store.name) { draft = ""; await reload() } }
-                        } label: { Image(systemName: "arrow.up.circle.fill").font(.system(size: 28)).foregroundStyle(HS.gold) }
+                        } label: { Image(systemName: "arrow.up.circle.fill").font(.scaled(28)).foregroundStyle(HS.gold) }
                         .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                     Toggle(isOn: $anonymous) { T("Comment anonymously").font(.hs(12)).foregroundStyle(HS.textSecondary) }.tint(HS.gold)

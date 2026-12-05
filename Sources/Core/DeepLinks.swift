@@ -1,0 +1,101 @@
+import Foundation
+import CryptoKit
+
+/// Universal links (applinks:holysteps.org, see project.yml) and the holysteps:// scheme, routed to the screen they
+/// name. A link only ever opens a screen: joining still waits for the person's own tap (JoinInviteView).
+///  - /get                     the smart install link every share uses: just opens the app
+///  - /s/<type>/<id>           a shared item: sermon, verse, duel, quiz, garden, recap, or an invite code
+///  - /join?c=CODE, /join/CODE an invite (InviteInbox)
+///  - /sermon/<id>             a sermon's own page: opens its player
+///  - /link#…                  HolySteps Link (HSLink)
+enum DeepLinks {
+    static let hosts: Set<String> = ["holysteps.org", "www.holysteps.org"]
+
+    /// Whether a link is one of ours (the https site or the app's own scheme).
+    static func isOurs(_ url: URL) -> Bool {
+        let scheme = url.scheme?.lowercased()
+        if scheme == "holysteps" { return true }
+        return scheme == "https" && hosts.contains(url.host?.lowercased() ?? "")
+    }
+
+    /// Opens what the link names. Returns false when the link isn't ours (the system then does nothing more).
+    @MainActor @discardableResult
+    static func open(_ url: URL) -> Bool {
+        guard isOurs(url) else { return false }
+        // HolySteps Link: the computer's code opened as a link. Nothing is sent until Send is tapped.
+        if HSLink.isLinkURL(url) { TabRouter.shared.quick = .link(HSLink.parse(url: url)); return true }
+        if let r = route(url) { TabRouter.shared.quick = r }
+        return true
+    }
+
+    /// The screen a link names, or nil when it only opens the app (/get, the home page, an unknown path).
+    static func route(_ url: URL) -> QuickRoute? {
+        // holysteps://join?c=… keeps its host as the first path part; https links use the path.
+        var parts = url.path.split(separator: "/").map(String.init)
+        if url.scheme?.lowercased() == "holysteps", let h = url.host, !h.isEmpty { parts.insert(h, at: 0) }
+        guard let first = parts.first?.lowercased() else { return nil }
+        switch first {
+        case "join":
+            if parts.count >= 2 { return .invite(InviteInbox.validate(code: parts[1], kind: query(url, "t"))) }
+            return .invite(InviteInbox.validate(code: query(url, "c") ?? "", kind: query(url, "t")))
+        case "sermon":
+            guard parts.count >= 2, let s = SermonLibrary.sermon(clean(parts[1])) else { return nil }
+            return .sermon(s.id)
+        case "s":
+            guard parts.count >= 2 else { return nil }
+            let id = parts.count >= 3 ? clean(parts[2]) : ""
+            switch parts[1].lowercased() {
+            case "sermon":
+                guard let s = SermonLibrary.sermon(id) else { return nil }
+                return .sermon(s.id)
+            case "join", "invite", "circle", "church", "relay", "group":
+                return .invite(InviteInbox.validate(code: id, kind: query(url, "t")))
+            case "verse", "devotional": return .feature("Read the Bible")
+            case "duel": return .feature("Scripture duels")
+            case "quiz": return .feature("Bible Quiz")
+            case "garden", "testimony": return .feature("Prayer garden")
+            case "recap", "year": return .feature("Your week")
+            default: return nil
+            }
+        default:
+            return nil   // /get and anything else: the app opens where it was
+        }
+    }
+
+    private static func query(_ url: URL, _ name: String) -> String? {
+        URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+            .first { $0.name.lowercased() == name }?.value?.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Ids in links are letters, digits, "_" and "-" only (anything else is dropped).
+    private static func clean(_ s: String) -> String {
+        String(s.prefix(80).filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_" || $0 == "-") })
+    }
+}
+
+/// The one link every share carries: https://holysteps.org/get, which sends each phone to its own store (the App
+/// Store on iPhone, Google Play on Android) and opens the app when it's installed. Tagged with the kind of share and
+/// the sharer's referral code so share-driven installs can be counted:
+///   https://holysteps.org/get?utm_source=share&utm_content=<type>&r=<refcode>
+enum ShareLinks {
+    /// The share kinds (utm_content), the same names Android uses.
+    enum Kind: String { case verse, duel, quiz, garden, testimony, recap, devotional, prayer, invite, sermon, app }
+
+    static func get(_ kind: Kind) -> URL {
+        var c = URLComponents(string: "https://holysteps.org/get")!
+        var items = [URLQueryItem(name: "utm_source", value: "share"), URLQueryItem(name: "utm_content", value: kind.rawValue)]
+        if let r = refCode { items.append(URLQueryItem(name: "r", value: r)) }
+        c.queryItems = items
+        return c.url!
+    }
+
+    static func text(_ kind: Kind) -> String { get(kind).absoluteString }
+
+    /// The sharer's referral code: the first 10 hex characters of SHA-256("holysteps-ref:" + account id). It names
+    /// no one: the server matches it by hashing its own account ids the same way. nil before the account exists.
+    static var refCode: String? {
+        guard let uid = UserDefaults.standard.string(forKey: "accountUid"), !uid.isEmpty else { return nil }
+        let digest = SHA256.hash(data: Data(("holysteps-ref:" + uid).utf8))
+        return String(digest.map { String(format: "%02x", $0) }.joined().prefix(10))
+    }
+}

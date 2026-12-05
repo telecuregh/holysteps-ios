@@ -59,7 +59,6 @@ enum ListenPlanner {
     static func set(_ s: Slot, on: Bool, minute: Int) {
         d.set(on, forKey: "listen.on.\(s.rawValue)")
         d.set(min(max(minute, s.range.lowerBound), s.range.upperBound), forKey: "listen.min.\(s.rawValue)")
-        if on { UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in } }
         schedule()
     }
 
@@ -159,13 +158,15 @@ enum ListenPlanner {
         let center = UNUserNotificationCenter.current()
         center.getPendingNotificationRequests { reqs in
             center.removePendingNotificationRequests(withIdentifiers: reqs.map(\.identifier).filter { $0.hasPrefix("listen.") })
-            DispatchQueue.main.async {
+            guard Slot.allCases.contains(where: { isOn($0) }) else { return }
+            Notify.whenAuthorized {
                 let cal = Calendar.current, now = Date()
                 for s in Slot.allCases where isOn(s) {
                     let m = reminderMinute(s)
-                    for offset in 0..<7 {
+                    // Today and tomorrow; every start, return to the app and background refresh rolls them on.
+                    for offset in 0..<2 {
                         guard let day = cal.date(byAdding: .day, value: offset, to: cal.startOfDay(for: now)),
-                              let at = cal.date(byAdding: .minute, value: m, to: day), at > now,
+                              let at = Notify.date(day, minute: m), at > now,
                               let session = pick(s, on: at) else { continue }
                         if offset == 0, (d.stringArray(forKey: "listen.times.\(s.rawValue)") ?? []).contains(where: { $0.hasPrefix(AppStore.dayKey(now) + "|") }) { continue }
                         let content = UNMutableNotificationContent()
@@ -178,6 +179,7 @@ enum ListenPlanner {
                                                          trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: false)))
                     }
                 }
+                NotificationBudget.trimSoon()
             }
         }
     }
@@ -237,13 +239,13 @@ struct AudioPrayerView: View {
                 section("Breathe")
                 NavigationLink { BreathPrayerView() } label: {
                     HStack(spacing: 12) {
-                        T("🌬️").font(.system(size: 22))
+                        T("🌬️").font(.scaled(22))
                         VStack(alignment: .leading, spacing: 2) {
                             T("Breathe now").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                             D(tr(BreathAdvisor.forNow().pattern.name) + " · \(BreathAdvisor.forNow().minutes) min").font(.hs(12)).foregroundStyle(HS.textMuted)
                         }
                         Spacer()
-                        Image(systemName: "play.circle.fill").font(.system(size: 28)).foregroundStyle(HS.gold)
+                        Image(systemName: "play.circle.fill").font(.scaled(28)).foregroundStyle(HS.gold)
                     }
                     .padding(14).background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
                 }.buttonStyle(.plain).padding(.horizontal, 20)
@@ -252,10 +254,11 @@ struct AudioPrayerView: View {
                 T("Turn on the ones you want. Your session arrives by itself at that time, and moves toward when you usually listen.")
                     .font(.hs(12)).foregroundStyle(HS.textMuted).padding(.horizontal, 20).padding(.bottom, 8)
                 VStack(spacing: 8) {
+                    NotificationsOffNote()
                     ForEach(ListenPlanner.Slot.allCases, id: \.self) { s in
                         let p = plans[s] ?? (false, s.defaultMinute)
                         HStack(spacing: 12) {
-                            T(s.emoji).font(.system(size: 22))
+                            T(s.emoji).font(.scaled(22))
                             VStack(alignment: .leading, spacing: 2) {
                                 T(s.label).font(.hs(15, .semibold)).foregroundStyle(HS.text)
                                 if p.on {
@@ -309,7 +312,7 @@ struct AudioPrayerView: View {
                 ForEach(slots, id: \.self) { s in
                     let p = declarationPlans[s] ?? (false, s.defaultMinute)
                     HStack(spacing: 12) {
-                        T(s.emoji).font(.system(size: 22))
+                        T(s.emoji).font(.scaled(22))
                         VStack(alignment: .leading, spacing: 2) {
                             T(s.label).font(.hs(15, .semibold)).foregroundStyle(HS.text)
                             if p.on {
@@ -318,7 +321,7 @@ struct AudioPrayerView: View {
                         }
                         Spacer()
                         Button { if let today = DeclarationPlanner.pick(s) { open(today) } } label: {
-                            Image(systemName: "play.circle.fill").font(.system(size: 28)).foregroundStyle(HS.gold)
+                            Image(systemName: "play.circle.fill").font(.scaled(28)).foregroundStyle(HS.gold)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(tr("Play") + " " + tr(s.label))
@@ -405,7 +408,7 @@ private struct AudioSessionCard: View {
         Button(action: onTap) {
             HStack(spacing: 14) {
                 // Emoji badge
-                T(catEmoji).font(.system(size: 28))
+                T(catEmoji).font(.scaled(28))
                     .frame(width: 50, height: 50)
                     .background(Circle().fill(catColor.opacity(0.15)))
 
@@ -415,7 +418,7 @@ private struct AudioSessionCard: View {
                         Spacer()
                         if isCompleted {
                             Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(HS.goldButton).font(.system(size: 16))
+                                .foregroundStyle(HS.goldButton).font(.scaled(16))
                         }
                     }
                     HStack(spacing: 6) {
@@ -441,6 +444,7 @@ struct AudioPlayerView: View {
     let onClose: () -> Void
 
     @State private var isPlaying = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var elapsed = 0
     @State private var finished = false
     @StateObject private var tts = GraceSessionReader()
@@ -461,7 +465,7 @@ struct AudioPlayerView: View {
                         onClose()
                     }) {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 28))
+                            .font(.scaled(28))
                             .foregroundStyle(HS.textMuted)
                     }
                 }
@@ -469,18 +473,18 @@ struct AudioPlayerView: View {
 
                 Spacer()
 
-                // Pulse circle
+                // Play circle: a little larger while playing (one calm change, never a loop; none with Reduce Motion)
                 ZStack {
                     Circle().fill(HS.goldButton.opacity(0.15))
                         .frame(width: isPlaying ? 160 : 140, height: isPlaying ? 160 : 140)
-                        .animation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true), value: isPlaying)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: isPlaying)
                     Circle().fill(HS.goldButton.opacity(0.3))
                         .frame(width: isPlaying ? 130 : 120, height: isPlaying ? 130 : 120)
-                        .animation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true).delay(0.3), value: isPlaying)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: isPlaying)
                     Circle().fill(HS.goldFill)
                         .frame(width: 100, height: 100)
                     Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 32)).foregroundStyle(HS.onGold)
+                        .font(.scaled(32)).foregroundStyle(HS.onGold)
                 }
                 .onTapGesture { togglePlay() }
                 .padding(.bottom, 32)

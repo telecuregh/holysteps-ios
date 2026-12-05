@@ -120,7 +120,7 @@ struct ChurchTab: View {
                                 D(tr("{0} members").replacingOccurrences(of: "{0}", with: "\(c.memberUids.count)")).font(.hs(12)).foregroundStyle(HS.textMuted)
                             }
                             Spacer()
-                            Image(systemName: "chevron.right").font(.system(size: 12)).foregroundStyle(HS.textSubtle)
+                            Image(systemName: "chevron.right").font(.scaled(12)).foregroundStyle(HS.textSubtle)
                         }
                     }
                 }.buttonStyle(.plain).padding(.horizontal, 20)
@@ -257,7 +257,7 @@ struct ChurchSermonView: View {
                     HStack(spacing: 14) {
                         ForEach(["🙏", "❤️", "🙌", "🔥"], id: \.self) { e in
                             Button { reacted = e; Task { await model.react(church, sermon, emoji: e) } } label: {
-                                Text(e).font(.system(size: 26)).padding(6).background(Circle().fill(reacted == e ? HS.gold.opacity(0.25) : .clear))
+                                Text(e).font(.scaled(26)).padding(6).background(Circle().fill(reacted == e ? HS.gold.opacity(0.25) : .clear))
                             }
                         }
                     }
@@ -271,7 +271,7 @@ struct ChurchSermonView: View {
                     HStack {
                         TextField(tr("Add a comment…"), text: $draft, axis: .vertical).padding(10).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
                         Button { let t = draft; Task { if await model.comment(church, sermon, text: t, name: store.name) { draft = ""; comments = await model.comments(church, sermon) } } } label: {
-                            Image(systemName: "arrow.up.circle.fill").font(.system(size: 28)).foregroundStyle(HS.gold)
+                            Image(systemName: "arrow.up.circle.fill").font(.scaled(28)).foregroundStyle(HS.gold)
                         }.disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
                     if leader {

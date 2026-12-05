@@ -95,7 +95,7 @@ struct FirstWeekCard: View {
                 HStack {
                     T("YOUR FIRST WEEK").font(.hs(11, .semibold)).tracking(1.4).foregroundStyle(HS.peach)
                     Spacer()
-                    Button { confirmHide = true } label: { Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(HS.textMuted).frame(width: 30, height: 30) }
+                    Button { confirmHide = true } label: { Image(systemName: "xmark").font(.scaled(12, weight: .semibold)).foregroundStyle(HS.textMuted).frame(width: 30, height: 30) }
                         .accessibilityLabel(tr("Hide your first week"))
                 }
                 HStack(spacing: 6) {
@@ -162,7 +162,7 @@ struct FreeWeekPanel: View {
 
     private func line(_ s: String, _ symbol: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            Image(systemName: symbol).font(.system(size: 11, weight: .bold)).foregroundStyle(HS.body).frame(width: 14).padding(.top, 3)
+            Image(systemName: symbol).font(.scaled(11, weight: .bold)).foregroundStyle(HS.body).frame(width: 14).padding(.top, 3)
             T(s).font(.hs(13)).foregroundStyle(HS.text)
         }
     }

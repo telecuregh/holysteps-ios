@@ -94,7 +94,7 @@ struct HealthProfileSheet: View {
                             HealthProfile.conditions = selected
                         } label: {
                             HStack(alignment: .top, spacing: 12) {
-                                D(c.emoji).font(.system(size: 20)).frame(width: 26)
+                                D(c.emoji).font(.scaled(20)).frame(width: 26)
                                 VStack(alignment: .leading, spacing: 2) {
                                     T(c.label).font(.hs(14, .semibold)).foregroundStyle(HS.text)
                                     T(c.description).font(.hs(12)).foregroundStyle(HS.textMuted)

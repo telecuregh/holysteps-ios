@@ -17,7 +17,7 @@ struct AppleHealthBadge: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: "heart.fill")
-                .font(.system(size: 10, weight: .semibold))
+                .font(.scaled(10, weight: .semibold))
                 .foregroundStyle(Color.red)
             T(text).font(.hs(11, .medium)).foregroundStyle(HS.textMuted)
         }
@@ -123,7 +123,7 @@ struct AppleHealthIntroSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(spacing: 10) {
-                        Image(systemName: "heart.fill").font(.system(size: 28)).foregroundStyle(Color.red).accessibilityHidden(true)
+                        Image(systemName: "heart.fill").font(.scaled(28)).foregroundStyle(Color.red).accessibilityHidden(true)
                         T("Apple Health").font(.hs(26, .semibold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
                     }
                     .padding(.top, 24)
@@ -150,7 +150,7 @@ struct AppleHealthIntroSheet: View {
 
     private func line(_ symbol: String, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(HS.gold).frame(width: 18).padding(.top, 2).accessibilityHidden(true)
+            Image(systemName: symbol).font(.scaled(13)).foregroundStyle(HS.gold).frame(width: 18).padding(.top, 2).accessibilityHidden(true)
             T(text).font(.hs(13)).foregroundStyle(HS.textSecondary)
         }
     }
@@ -169,7 +169,7 @@ struct AppleHealthView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 10) {
-                        Image(systemName: "heart.fill").font(.system(size: 24)).foregroundStyle(Color.red).accessibilityHidden(true)
+                        Image(systemName: "heart.fill").font(.scaled(24)).foregroundStyle(Color.red).accessibilityHidden(true)
                         T("Apple Health").font(.hs(26)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
                     }
                     T("HolySteps works with Apple Health, the Health app on your iPhone. You choose each kind of data it may use.")
@@ -236,7 +236,7 @@ struct AppleHealthView: View {
 
     private func row(_ k: AppleHealthInfo.Kind) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: k.symbol).font(.system(size: 14)).foregroundStyle(HS.gold).frame(width: 22).padding(.top, 2).accessibilityHidden(true)
+            Image(systemName: k.symbol).font(.scaled(14)).foregroundStyle(HS.gold).frame(width: 22).padding(.top, 2).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 T(k.name).font(.hs(14, .semibold)).foregroundStyle(HS.text)
                 T(k.use).font(.hs(12)).foregroundStyle(HS.textSecondary)
@@ -247,7 +247,7 @@ struct AppleHealthView: View {
 
     private func bullet(_ s: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(HS.gold).padding(.top, 3).accessibilityHidden(true)
+            Image(systemName: "checkmark").font(.scaled(11, weight: .bold)).foregroundStyle(HS.gold).padding(.top, 3).accessibilityHidden(true)
             T(s).font(.hs(13)).foregroundStyle(HS.textSecondary)
         }
     }

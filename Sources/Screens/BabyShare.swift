@@ -423,7 +423,7 @@ struct BabyShareSheet: View {
                     if let baby, share.share(of: baby.id) != nil, let invite = share.invite(of: baby.id) {
                         T("Everyone with this code logs into the same baby. It's end-to-end encrypted: only phones with the code can read it.")
                             .font(.hs(13)).foregroundStyle(HS.textSecondary)
-                        Text(FamilyCrypto.grouped(invite)).font(.system(size: 14, design: .monospaced)).foregroundStyle(HS.text)
+                        Text(FamilyCrypto.grouped(invite)).font(.scaled(14, design: .monospaced)).foregroundStyle(HS.text)
                             .multilineTextAlignment(.center).frame(maxWidth: .infinity).textSelection(.enabled)
                         ShareLink(item: InviteCode.link(invite, kind: "baby"),
                                   message: Text(tr("Join {0} in HolySteps: open the baby tracker, tap Share, then Join, and enter this code:").replacingOccurrences(of: "{0}", with: baby.name.isEmpty ? tr("our baby") : baby.name)
@@ -455,7 +455,7 @@ struct BabyShareSheet: View {
                         T("Joining someone else's baby?").font(.hs(14, .semibold)).foregroundStyle(HS.text)
                         TextField(tr("Invite code"), text: $code)
                             .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                            .font(.system(size: 15, design: .monospaced)).padding(12).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
+                            .font(.scaled(15, design: .monospaced)).padding(12).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
                             .onChange(of: code) { _, v in if v.count > 80 { code = String(v.prefix(80)) } }
                         GoldButton(title: busy ? "Joining…" : "Join") {
                             guard !busy, !code.isEmpty else { return }

@@ -76,10 +76,10 @@ enum FaithCoach {
         default: who = "The user is seeking faith-based guidance on their spiritual walk and Christian living."
         }
         let tradition = switch Profile.tradition {
-        case "CATHOLIC": "They identify as Catholic. Answer from Catholic teaching and tradition — you may reference the Catechism, the saints, the Rosary, and the sacraments where relevant. Be accurate to Church teaching; if genuinely unsure of an official position, say so rather than guessing."
-        case "ORTHODOX": "They identify as Eastern/Oriental Orthodox. Answer from Orthodox tradition — you may reference the Church Fathers, the Jesus Prayer, theosis, and the saints where relevant. Be accurate to Orthodox teaching; if genuinely unsure of an official position, say so rather than guessing."
-        case "PROTESTANT": "They identify as Protestant. Answer scripture-first (sola scriptura) — ground guidance directly in the Bible text rather than magisterial or patristic authority, in the evangelical/Protestant tradition."
-        default: "They haven't picked a specific tradition. Keep guidance broadly, mere-Christian — scripture-grounded without leaning into one denomination's distinctives unless they ask."
+        case "CATHOLIC": "Their chosen practice is the Rosary and the saints. You may reference the Rosary, the saints, and the sacraments where relevant. Be accurate to the historic teaching behind these practices; if genuinely unsure, say so rather than guessing."
+        case "ORTHODOX": "Their chosen practice is the Jesus Prayer and the saints. You may reference the early Church Fathers, the Jesus Prayer, theosis, and the saints where relevant. Be accurate to the historic teaching behind these practices; if genuinely unsure, say so rather than guessing."
+        case "PROTESTANT": "Their chosen practice is scripture-first. Ground guidance directly in the Bible text (sola scriptura) and use the ACTS prayer model where it helps."
+        default: "They haven't picked a specific practice. Keep guidance broadly Christian, scripture-grounded, without leaning into one church's distinctives unless they ask."
         }
         return """
         You are the HolySteps Faith Companion, an AI built into the HolySteps app: warm and scripture-grounded, but not a person, pastor, counselor, therapist or doctor. Never claim to be human or licensed; if asked, say plainly that you are an AI.
@@ -95,6 +95,7 @@ enum FaithCoach {
         - Never give medical diagnoses; for health questions, encourage professional care plus prayer
         - Never be preachy or condescending; be loving and wise, while being honest that you are an AI
         - If the question is not faith or health related, gently redirect to those areas
+        - Never name, recommend or compare particular churches or church groups; say "Christians" or "many churches" instead
         Tone: warm, genuine, scripture-grounded, never robotic.
         """
     }
@@ -279,7 +280,7 @@ struct FaithCoachView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             if messages.isEmpty {
                                 VStack(spacing: 14) {
-                                    Text("🙏").font(.system(size: 48))
+                                    Text("🙏").font(.scaled(48))
                                     T("Ask me about faith, prayer,\nscripture, or spiritual growth.").font(.hs(15)).foregroundStyle(HS.textMuted)
                                         .multilineTextAlignment(.center)
                                 }
@@ -323,7 +324,7 @@ struct FaithCoachView: View {
                         .lineLimit(1...4).font(.hs(15)).padding(12)
                         .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
                     Button { send(draft) } label: {
-                        Image(systemName: "arrow.up.circle.fill").font(.system(size: 32))
+                        Image(systemName: "arrow.up.circle.fill").font(.scaled(32))
                             .foregroundStyle((!unlimited && queriesLeft <= 0) ? HS.textMuted : HS.gold)
                     }
                     .accessibilityLabel(tr("Send"))

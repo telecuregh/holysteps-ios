@@ -96,7 +96,8 @@ struct BringDataView: View {
         for p in found {
             guard let d = AppStore.date(fromKey: p.start) else { continue }
             if store.periodStarts.contains(where: { abs(CycleLogic.days($0, d)) < 10 }) { continue }
-            store.logPeriodStart(d); added += 1
+            // The file's own period length marks her real days; otherwise her usual length.
+            store.logPeriodStart(d, length: (2...10).contains(p.days) ? p.days : nil); added += 1
         }
         let lens = found.map(\.days).filter { (2...10).contains($0) }
         if lens.count >= 3 { store.periodLength = Int((Double(lens.reduce(0, +)) / Double(lens.count)).rounded()) }

@@ -24,7 +24,7 @@ enum ChallengeKind: String, Codable, CaseIterable {
         case .steps: return "figure.walk"
         case .walks: return "map"
         case .scripture: return "book"
-        case .prayer: return "hands.sparkles"
+        case .prayer: return "heart"
         case .sleep: return "moon.stars"
         }
     }
@@ -119,6 +119,14 @@ final class CommitmentStore: ObservableObject {
         }
         save()
     }
+    /// Takes back today's check-in (tapped by mistake); a commitment it finished is open again.
+    func undoCheckIn(_ id: String) {
+        guard let i = commitments.firstIndex(where: { $0.id == id }), commitments[i].daysHit.contains(AppStore.dayKey()) else { return }
+        let wasComplete = commitments[i].isComplete
+        commitments[i].daysHit.remove(AppStore.dayKey())
+        if wasComplete && !commitments[i].isComplete { commitments[i].active = true }
+        save()
+    }
     func remove(_ id: String) { commitments.removeAll { $0.id == id }; save() }
 }
 
@@ -158,7 +166,7 @@ struct CommitmentsView: View {
     private var emptyState: some View {
         GlassCard {
             VStack(spacing: 12) {
-                Image(systemName: "flag.checkered").font(.system(size: 32)).foregroundStyle(HS.peach)
+                Image(systemName: "flag.checkered").font(.scaled(32)).foregroundStyle(HS.peach)
                 T("No active challenges").font(.hs(16, .semibold)).foregroundStyle(HS.text)
                 T("Pick a challenge below and commit to it. Finish it to earn 100 points.")
                     .font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
@@ -198,19 +206,19 @@ struct CommitmentsView: View {
                     }
                 }
                 HStack {
-                    if !c.isComplete && c.active {
-                        if doneToday {
-                            HStack(spacing: 6) {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(HS.body)
-                                T("Done today").font(.hs(13)).foregroundStyle(HS.body)
-                            }
-                        } else {
-                            GoldButton(title: "Check in today") { store.checkIn(c.id) }
+                    if doneToday {
+                        HStack(spacing: 6) {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(HS.body)
+                            T("Done today").font(.hs(13)).foregroundStyle(HS.body)
+                            Button { store.undoCheckIn(c.id) } label: { T("Undo").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
+                                .buttonStyle(.plain).padding(.leading, 6)
                         }
+                    } else if !c.isComplete && c.active {
+                        GoldButton(title: "Check in today") { store.checkIn(c.id) }
                     }
                     Spacer()
                     Button { store.remove(c.id) } label: {
-                        Image(systemName: "xmark").font(.system(size: 12)).foregroundStyle(HS.textSubtle)
+                        Image(systemName: "xmark").font(.scaled(12)).foregroundStyle(HS.textSubtle)
                     }
                     .buttonStyle(.plain)
                 }
@@ -223,7 +231,7 @@ struct CommitmentsView: View {
         Button { showAdd = true } label: {
             GlassCard {
                 HStack(spacing: 12) {
-                    Image(systemName: "plus.circle").font(.system(size: 22)).foregroundStyle(HS.peach)
+                    Image(systemName: "plus.circle").font(.scaled(22)).foregroundStyle(HS.peach)
                     T("New challenge").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                     Spacer()
                 }

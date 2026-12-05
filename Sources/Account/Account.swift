@@ -48,26 +48,28 @@ enum Keychain {
 enum Plan: String, CaseIterable, Identifiable {
     case faith, fitness, cycle, wellness
     var id: String { rawValue }
-    var name: String { ["faith": "Faith", "fitness": "Fitness", "cycle": "Women", "wellness": "Men"][rawValue]! }
+    /// The plan names the store, the website and Android use.
+    var name: String { ["faith": "Faith", "fitness": "Fitness", "cycle": "Cycle", "wellness": "Wellness"][rawValue]! }
     var emoji: String { ["faith": "🕊️", "fitness": "👣", "cycle": "🌸", "wellness": "💚"][rawValue]! }
     var tagline: String {
         switch self {
         case .faith: "Pray, rest and grow in the Word"
         case .fitness: "Move with purpose"
-        case .cycle: "For women — know your body and your season"
-        case .wellness: "For men — strength and health for every stage"
+        case .cycle: "For women: know your body and your season"
+        case .wellness: "For men: strength and health for every stage"
         }
     }
     var features: [String] {
         switch self {
-        case .faith: ["Prayer walk map: a short prayer for each place you pass", "Bible sleep stories, night prayers and kids' bedtime stories",
+        case .faith: ["Every recorded sermon: the whole Through the Bible series and sermons for what you're facing (this week's sermon stays free for everyone)",
+                      "Prayer walk map: a short prayer for each place you pass", "Bible sleep stories, night prayers and kids' bedtime stories",
                       "The full Audio Sanctuary: every prayer journey and soundscape",
                       "Every devotional plan, with each day's full reflection and challenge", "Verse images to share",
                       "Every Bible journey for your walks", "Every Scripture memory verse",
                       "Every hymn and worship song, and all your own music", "Family Faith Relay"]
+        // Only what the Fitness plan itself unlocks (Feature.plans): adaptiveCoach, formCoach, walkPlus, walkAiCheck, realStakes, wearableInsights.
         case .fitness: ["Adaptive Coach that learns your week", "Camera Form Coach for your reps", "Guided walk plans, with month and year statistics",
-                        "Walk check: a coaching note on every walk", "Commitment challenges with streaks and points", "Sleep and heart insights from your ring or watch",
-                        "Calm check, sleep sounds and breathing insights: what calms you most and how your nights compare", "A safety circle of up to 10 people"]
+                        "Walk check: a coaching note on every walk", "Commitment challenges with streaks and points", "Sleep and heart insights from your ring or watch"]
         case .cycle: ["The full Women's Mental Health audio library: anxiety, PMS/PMDD, postpartum, grief, burnout, self-worth", "Every cycle phase insight", "Skin journal patterns through your cycle", "Cycle report to share with your doctor", "Partner coaching",
                       "Life and Health Trends with 90-day charts", "Weekly whole-person report: what really helps you",
                       "The baby tracker: feeds, sleep, diapers, growth charts, milestones and white noise",
@@ -510,18 +512,40 @@ final class AccountStore: ObservableObject {
         scheduleEndingNotice()
     }
 
-    /// "If a plan is going to end, we tell you three days before": one local reminder, three days before the latest end.
-    private func scheduleEndingNotice() {
+    /// The soonest end among the running plans: the first one she'd lose.
+    var soonestEnd: Date? {
+        guard let doc else { return nil }
+        let ends = Plan.allCases.map { doc.endsAt($0) }.filter { $0 > now }
+        return ends.min().map { Date(timeIntervalSince1970: Double($0) / 1000) }
+    }
+
+    /// Two plan notices for the soonest end, at 10 AM: three days before ("Your plan ends in 3 days") and on the day
+    /// ("Your plan has ended"). The words are the same for every plan.
+    func scheduleEndingNotice() {
         let c = UNUserNotificationCenter.current()
-        c.removePendingNotificationRequests(withIdentifiers: ["planEnding"])
-        guard let end = latestEnd else { return }
-        let when = end.addingTimeInterval(-3 * 86400)
-        guard when > Date() else { return }
-        let n = UNMutableNotificationContent()
-        n.title = tr("Your plan ends in 3 days")
-        n.body = tr("It ends on") + " " + end.formatted(date: .long, time: .omitted) + ". " + tr("Manage it any time in the app, under Plan and account.")
-        let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: when)
-        c.add(UNNotificationRequest(identifier: "planEnding", content: n, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
+        c.removePendingNotificationRequests(withIdentifiers: ["planEnding", "planEnded"])
+        guard let end = soonestEnd else { return }
+        let cal = Calendar.current
+        let endDay = cal.startOfDay(for: end)
+        let notes: [(String, Date, String, String)] = [
+            ("planEnding", CycleLogic.plus(endDay, -3), "Your plan ends in 3 days",
+             tr("It ends on") + " " + end.formatted(date: .long, time: .omitted) + ". " + tr("Manage it any time in the app, under Plan and account.")),
+            ("planEnded", endDay, "Your plan has ended", tr("You can choose a plan any time in the app, under Plan and account.")),
+        ]
+        let due = notes.filter { (Notify.date($0.1, minute: 600) ?? .distantPast) > Date() }
+        guard !due.isEmpty else { return }
+        Notify.whenAuthorized {
+            for (id, day, title, body) in due {
+                let n = UNMutableNotificationContent()
+                n.title = tr(title)
+                n.body = body
+                n.sound = .default
+                n.userInfo = ["route": "tab:4"]
+                c.add(UNNotificationRequest(identifier: id, content: n,
+                                            trigger: UNCalendarNotificationTrigger(dateMatching: Notify.components(day, minute: 600), repeats: false)))
+            }
+            NotificationBudget.trimSoon()
+        }
     }
 
     // MARK: HolySteps' own server (holysteps.org/holysteps/api)
@@ -585,19 +609,30 @@ final class StorePrices: ObservableObject {
     static let shared = StorePrices()
     @Published private(set) var items: [StoreItem] = StorePrices.defaults
 
+    /// The usual prices (USD), the same as the admin console's, shown until the website's list answers. Churches have
+    /// no price in the iPhone app (Guideline 3.1.3(c): contact only), so they aren't here.
     static let defaults: [StoreItem] = {
         func s(_ id: String, _ kind: String, _ name: String, _ plans: [String], _ period: String, _ price: Double, _ seats: Int = 1) -> StoreItem {
             StoreItem(id: id, kind: kind, name: name, plans: plans, seats: seats, period: period, price: price, listPrice: price, percentOff: 0)
         }
         let all = ["faith", "fitness", "cycle", "wellness"]
-        let single: [String: (Double, Double)] = ["faith": (10, 60), "fitness": (10, 60), "cycle": (10, 30), "wellness": (10, 35)]
+        // Shown only until the server's and the App Store's prices load; the same set prices as the server.
+        let single: [String: (Double, Double)] = ["faith": (6.99, 49.99), "fitness": (7.99, 59.99), "cycle": (6.99, 29.99), "wellness": (6.99, 49.99)]
         return all.flatMap { p in [s("\(p)_monthly", "plan", Plan(rawValue: p)!.name, [p], "month", single[p]!.0),
                                    s("\(p)_yearly", "plan", Plan(rawValue: p)!.name, [p], "year", single[p]!.1)] } + [
-            s("complete_monthly", "complete", "Complete", all, "month", 15), s("complete_yearly", "complete", "Complete", all, "year", 100),
-            s("complete_2yr", "complete", "Complete", all, "2years", 180),
-            s("couple_yearly", "family", "Couple", ["faith", "cycle", "wellness"], "year", 89.99, 2), s("family_yearly", "family", "Family", all, "year", 140, 6),
+            s("complete_monthly", "complete", "Complete", all, "month", 14.99), s("complete_yearly", "complete", "Complete", all, "year", 99.99),
+            // No 2-year plan on iPhone.
+            s("couple_yearly", "family", "Couple", ["faith", "cycle", "wellness"], "year", 149.99, 2), s("family_yearly", "family", "Family", all, "year", 179.99, 6),
         ]
     }()
+
+    /// Setup's line under the plans that fit: Complete (all four) against just those plans, each bought on its own.
+    nonisolated static func completeNote(completeText: String, complete: Double, apart: Double, count: Int) -> String {
+        let diff = complete - apart
+        if diff < -0.005 { return tr("Or all four as Complete for \(completeText)/yr, \(String(format: "$%.2f", -diff)) less than these \(count) on their own.") }
+        if diff < 0.005 { return tr("Or all four as Complete for \(completeText)/yr, the same as these \(count) on their own.") }
+        return tr("Or all four as Complete for \(completeText)/yr, just \(String(format: "$%.2f", diff)) more than these \(count).")
+    }
 
     func item(_ id: String) -> StoreItem? { items.first { $0.id == id } }
 

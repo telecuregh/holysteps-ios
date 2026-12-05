@@ -25,6 +25,10 @@ final class MindTrackProgress: ObservableObject {
     private init() {
         if let d = UserDefaults.standard.dictionary(forKey: "mindTrackDays") as? [String: [Int]] { done = d.mapValues(Set.init) }
     }
+    func unmark(_ id: String, _ day: Int) {
+        done[id, default: []].remove(day)
+        UserDefaults.standard.set(done.mapValues { Array($0).sorted() }, forKey: "mindTrackDays")
+    }
     func mark(_ id: String, _ day: Int) {
         done[id, default: []].insert(day)
         UserDefaults.standard.set(done.mapValues { Array($0).sorted() }, forKey: "mindTrackDays")
@@ -109,7 +113,7 @@ struct MindTrackView: View {
                                     T("Open journal").font(.hs(13)).foregroundStyle(HS.text).frame(maxWidth: .infinity, minHeight: 40)
                                         .background(RoundedRectangle(cornerRadius: 12).strokeBorder(HS.gold.opacity(0.35)))
                                 }
-                                Button { if !isDone { progress.mark(track.id, day); if day < 7 { open = day + 1 } } } label: {
+                                Button { if isDone { progress.unmark(track.id, day) } else { progress.mark(track.id, day); if day < 7 { open = day + 1 } } } label: {
                                     T(isDone ? "Done ✓" : "Mark done").font(.hs(13, .semibold)).foregroundStyle(isDone ? HS.onGold : HS.text)
                                         .frame(maxWidth: .infinity, minHeight: 40)
                                         .background(RoundedRectangle(cornerRadius: 12).fill(isDone ? HS.goldFill : AnyShapeStyle(HS.cardFill)))

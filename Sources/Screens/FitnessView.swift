@@ -13,12 +13,35 @@ final class StepsModel: ObservableObject {
 
     func logWalk(minutes: Int) {
         let k = AppStore.dayKey()
-        manual[k, default: 0] += min(120, max(0, minutes)) * 100
+        let added = min(120, max(0, minutes)) * 100
+        manual[k, default: 0] += added
         UserDefaults.standard.set(manual, forKey: "manualSteps")
+        UserDefaults.standard.set([k, String(added)], forKey: "manualLastWalk")
         ActivityLog.shared.add(.walk)
-        today += min(120, max(0, minutes)) * 100
+        today += added
         stepsByDay[k] = today
         if !week.isEmpty { week[week.count - 1].steps = today }
+        objectWillChange.send()
+    }
+
+    /// The steps of the last walk added by hand today, while it can still be taken back.
+    var lastManualWalk: Int? {
+        guard let a = UserDefaults.standard.stringArray(forKey: "manualLastWalk"), a.count == 2, a[0] == AppStore.dayKey(),
+              let n = Int(a[1]), n > 0 else { return nil }
+        return n
+    }
+
+    /// Takes back the last walk added by hand today.
+    func undoLastWalk() {
+        guard let n = lastManualWalk else { return }
+        let k = AppStore.dayKey()
+        manual[k] = max(0, (manual[k] ?? 0) - n)
+        UserDefaults.standard.set(manual, forKey: "manualSteps")
+        UserDefaults.standard.removeObject(forKey: "manualLastWalk")
+        today = max(0, today - n)
+        stepsByDay[k] = today
+        if !week.isEmpty { week[week.count - 1].steps = today }
+        objectWillChange.send()
     }
     private let health = HKHealthStore()
     private let stepType = HKQuantityType(.stepCount)
@@ -206,7 +229,7 @@ struct FitnessView: View {
                 .ignoresSafeArea(edges: .top)
             }
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: $showManual) { ManualWalkSheet { model.logWalk(minutes: $0) } }
+            .sheet(isPresented: $showManual) { ManualWalkSheet(lastAdded: model.lastManualWalk, onUndo: { model.undoLastWalk() }) { model.logWalk(minutes: $0) } }
             .sheet(isPresented: $showGoal) { StepGoalSheet() }
             .navigationDestination(isPresented: $music) { MusicView(tab: 0, only: true) }
             .navigationDestination(isPresented: $walkSetup) { WalkSetupView() }
@@ -374,7 +397,7 @@ struct FitnessView: View {
     private func statCard(_ symbol: String, _ value: String, _ unit: String, _ hex: UInt32) -> some View {
         GlassCard(padding: 12) {
             VStack(spacing: 4) {
-                Image(systemName: symbol).font(.system(size: 17)).foregroundStyle(HS.readable(hex))
+                Image(systemName: symbol).font(.scaled(17)).foregroundStyle(HS.readable(hex))
                 D(value).font(.hs(17, .semibold)).foregroundStyle(HS.readable(hex)).lineLimit(1).minimumScaleFactor(0.7)
                 T(unit).font(.hs(11)).foregroundStyle(HS.textMuted)
             }
@@ -460,7 +483,7 @@ struct FitnessView: View {
                     let isToday = i == week.count - 1
                     let hit = d.steps >= goal
                     VStack(spacing: 4) {
-                        if hit { Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(HS.body) }
+                        if hit { Image(systemName: "checkmark").font(.scaled(9, weight: .bold)).foregroundStyle(HS.body) }
                         UnevenRoundedRectangle(topLeadingRadius: 8, topTrailingRadius: 8)
                             .fill(hit ? HS.body : (isToday ? HS.peachTone : HS.body.opacity(0.35)))
                             .frame(width: 26, height: max(4, min(80, Double(d.steps) / maxV * 80)))
@@ -486,6 +509,9 @@ struct FitnessView: View {
 
 /// Android's ManualWalkDialog: minutes walked, counted as 100 steps a minute.
 struct ManualWalkSheet: View {
+    /// The steps of the last walk added by hand today, which can be taken back here.
+    var lastAdded: Int? = nil
+    var onUndo: () -> Void = {}
     let onLog: (Int) -> Void
     @State private var minutes = 20
     @Environment(\.dismiss) private var dismiss
@@ -499,6 +525,12 @@ struct ManualWalkSheet: View {
                 Slider(value: Binding(get: { Double(minutes) }, set: { minutes = Int($0) }), in: 5...120, step: 1).tint(HS.goldButton)
                 GoldButton(title: "Add walk") { onLog(minutes); dismiss() }
                 Button { dismiss() } label: { T("Cancel").font(.hs(14)).foregroundStyle(HS.textMuted) }
+                if let n = lastAdded {
+                    Button { onUndo(); dismiss() } label: {
+                        D(tr("Remove the last walk you added (\(n.formatted()) steps)")).font(.hs(13)).foregroundStyle(HS.gold)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             .padding(24)
         }

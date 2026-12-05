@@ -123,7 +123,17 @@ final class CheckupStore: ObservableObject {
         guard let t = selfChecks[id] else { return false }
         return Calendar.current.isDate(Date(timeIntervalSince1970: t), equalTo: Date(), toGranularity: .month)
     }
-    func markSelfCheck(_ id: String) { selfChecks[id] = Date().timeIntervalSince1970 }
+    func markSelfCheck(_ id: String) {
+        selfChecksBefore[id] = selfChecks[id] ?? 0
+        selfChecks[id] = Date().timeIntervalSince1970
+    }
+    /// Takes back this month's "Done" (the last one before it comes back, if it was marked this session).
+    func undoSelfCheck(_ id: String) {
+        let before = selfChecksBefore[id] ?? 0
+        selfChecks[id] = before > 0 ? before : nil
+        selfChecksBefore[id] = nil
+    }
+    private var selfChecksBefore: [String: Double] = [:]
     /// `full` true: a PHQ-9 total (0-27). false: a negative PHQ-2 (0-2), saved in its own history.
     func saveMood(_ s: Int, full: Bool) {
         let entry = [Date().timeIntervalSince1970, Double(s)]
@@ -164,6 +174,8 @@ struct CheckupsView: View {
     let women: Bool
     @ObservedObject private var s = CheckupStore.shared
     @State private var year = ""
+    /// Redraws the monthly reminder switch (kept in UserDefaults).
+    @State private var monthlyTick = 0
 
     var body: some View {
         ZStack {
@@ -200,6 +212,11 @@ struct CheckupsView: View {
                         T("Add the year you were born to see what's due.").font(.hs(13)).foregroundStyle(HS.textMuted)
                     }
                     SectionHeader(title: "Monthly self-checks")
+                    Toggle(isOn: Binding(get: { MonthlyCheck.on }, set: { MonthlyCheck.on = $0; monthlyTick += 1 })) {
+                        T("Remind me each month").font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                    }
+                    .tint(HS.gold).id(monthlyTick)
+                    if MonthlyCheck.on { NotificationsOffNote() }
                     let checks: [(String, String, String)] = women
                         ? [("breast", "🎗️ Know your breasts", "Get to know how your breasts normally look and feel, so you notice a change. See a doctor for a new lump, skin dimpling or puckering, nipple changes or discharge, redness, or swelling in the breast or armpit."),
                            ("skin", "🔆 Skin check", "Head to toe, with a mirror for your back. ABCDE: Asymmetry, uneven Border, more than one Color, Diameter bigger than a pencil eraser, Evolving (changing). See a doctor for a spot that changes, bleeds or won't heal.")]
@@ -210,7 +227,10 @@ struct CheckupsView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
                                     T(title).font(.hs(14, .semibold)).foregroundStyle(HS.text); Spacer()
-                                    if s.selfCheckThisMonth(id) { T("✓ This month").font(.hs(11)).foregroundStyle(HS.ink(0x34D399)) }
+                                    if s.selfCheckThisMonth(id) {
+                                        T("✓ This month").font(.hs(11)).foregroundStyle(HS.ink(0x34D399))
+                                        Button { s.undoSelfCheck(id) } label: { T("Undo").font(.hs(11, .semibold)).foregroundStyle(HS.gold) }.buttonStyle(.plain)
+                                    }
                                     else { Button { s.markSelfCheck(id) } label: { T("Done").font(.hs(12, .semibold)).foregroundStyle(HS.gold) } }
                                 }
                                 T(body).font(.hs(12)).foregroundStyle(HS.textSecondary)

@@ -280,7 +280,7 @@ struct PartnerCoachingView: View {
     private var empty: some View {
         GlassCard {
             VStack(spacing: 10) {
-                D("💞").font(.system(size: 44))
+                D("💞").font(.scaled(44))
                 T(store.gender == "male" ? "Connect with your partner" : "Invite your partner in").font(.hs(16, .semibold)).foregroundStyle(HS.text)
                 T("She shares a daily tip on how to support her — never her raw symptoms, mood, or dates. She can pause or revoke it anytime.")
                     .font(.hs(13)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
@@ -331,7 +331,7 @@ struct PartnerCoachingView: View {
                     if m.status == "PENDING" {
                         if let inv = inviteText {
                             D(inv).font(.system(.body, design: .monospaced)).foregroundStyle(HS.text).textSelection(.enabled)
-                            ShareLink(item: inv, message: Text(tr("Here's my HolySteps partner code. Open HolySteps, go to Partner coaching, tap \"I have a code\" and enter it."))) {
+                            ShareLink(item: inv, message: Text(tr("Here's my HolySteps partner code. Open HolySteps, go to Partner coaching, tap \"I have a code\" and enter it.") + "\n" + ShareLinks.text(.invite))) {
                                 Label(tr("Share code"), systemImage: "square.and.arrow.up")
                             }
                             ShowQRButton(code: inv, label: "Show QR code to scan")

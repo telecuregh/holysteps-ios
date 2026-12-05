@@ -116,7 +116,7 @@ struct PostpartumView: View {
                         ForEach(Postpartum.Role.allCases, id: \.self) { r in
                             let on = r == role
                             Button { roleRaw = r.rawValue; justSaved = nil } label: {
-                                VStack(spacing: 2) { D(r.emoji).font(.system(size: 20)); T(r.tab).font(.hs(11, .semibold)).foregroundStyle(on ? HS.text : HS.textSecondary).multilineTextAlignment(.center) }
+                                VStack(spacing: 2) { D(r.emoji).font(.scaled(20)); T(r.tab).font(.hs(11, .semibold)).foregroundStyle(on ? HS.text : HS.textSecondary).multilineTextAlignment(.center) }
                                     .frame(maxWidth: .infinity).padding(.vertical, 10).padding(.horizontal, 6)
                                     .background(RoundedRectangle(cornerRadius: 12).fill(on ? rose.opacity(0.18) : HS.cardFill))
                                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(on ? rose : .clear))
@@ -334,7 +334,7 @@ struct NewParentsEntryCard: View {
     var body: some View {
         Button { open = true } label: {
             HStack(spacing: 10) {
-                D("👶").font(.system(size: 22))
+                D("👶").font(.scaled(22))
                 VStack(alignment: .leading, spacing: 2) {
                     T(title).font(.hs(15, .bold)).foregroundStyle(HS.text)
                     T(subtitle).font(.hs(12)).foregroundStyle(HS.textSecondary)

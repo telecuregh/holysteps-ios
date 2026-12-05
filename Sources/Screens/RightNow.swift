@@ -71,13 +71,13 @@ struct RightNowCard: View {
                     .padding(.top, 8).padding(.bottom, 10)
                     Button { onOpen(pick.route) } label: {
                         HStack(spacing: 12) {
-                            T(pick.emoji).font(.system(size: 22)).foregroundStyle(HS.textSecondary)
+                            T(pick.emoji).font(.scaled(22)).foregroundStyle(HS.textSecondary)
                             VStack(alignment: .leading, spacing: 2) {
                                 T(pick.title).font(.hs(15, .semibold)).foregroundStyle(HS.text).lineLimit(1)
                                 T(pick.subtitle).font(.hs(12)).foregroundStyle(HS.textMuted).lineLimit(2)
                             }
                             Spacer(minLength: 4)
-                            Image(systemName: "chevron.right").font(.system(size: 15)).foregroundStyle(HS.textMuted)
+                            Image(systemName: "chevron.right").font(.scaled(15)).foregroundStyle(HS.textMuted)
                         }
                         .padding(.vertical, 6)
                         .contentShape(Rectangle())

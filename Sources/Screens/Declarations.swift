@@ -112,7 +112,6 @@ enum DeclarationPlanner {
     static func set(_ s: Slot, on: Bool, minute: Int) {
         d.set(on, forKey: "declare.on.\(s.rawValue)")
         d.set(clamp(s, minute), forKey: "declare.min.\(s.rawValue)")
-        if on { UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in } }
         schedule()
     }
 
@@ -172,15 +171,16 @@ enum DeclarationPlanner {
         let center = UNUserNotificationCenter.current()
         center.getPendingNotificationRequests { reqs in
             center.removePendingNotificationRequests(withIdentifiers: reqs.map(\.identifier).filter { $0.hasPrefix("declare.") })
-            DispatchQueue.main.async {
+            guard Slot.allCases.contains(where: { isOn($0) }) else { return }
+            Notify.whenAuthorized {
                 let mode = ContentMode.current.rawValue
                 let paid = MainActor.assumeIsolated { AccountStore.shared.canUse(.sanctuaryFull) }
                 let cal = Calendar.current, now = Date()
                 for s in Slot.allCases where isOn(s) {
                     let m = reminderMinute(s)
-                    for offset in 0..<7 {
+                    for offset in 0..<2 {
                         guard let day = cal.date(byAdding: .day, value: offset, to: cal.startOfDay(for: now)),
-                              let at = cal.date(byAdding: .minute, value: m, to: day), at > now,
+                              let at = Notify.date(day, minute: m), at > now,
                               let session = pick(s, on: at, mode: mode, paid: paid) else { continue }
                         if offset == 0, heardToday(s, on: now) { continue }
                         let content = UNMutableNotificationContent()
@@ -193,6 +193,7 @@ enum DeclarationPlanner {
                                                          trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: false)))
                     }
                 }
+                NotificationBudget.trimSoon()
             }
         }
     }

@@ -134,7 +134,10 @@ final class Medicines: ObservableObject {
         let c = UNUserNotificationCenter.current()
         c.getPendingNotificationRequests { reqs in
             c.removePendingNotificationRequests(withIdentifiers: reqs.map(\.identifier).filter { $0.hasPrefix("med-") })
-            for m in self.meds {
+            let meds = self.meds
+            guard !meds.isEmpty else { return }
+            Notify.whenAuthorized {
+            for m in meds {
                 for mins in m.minutes {
                     let n = UNMutableNotificationContent()
                     n.title = tr("HolySteps reminder")
@@ -146,8 +149,9 @@ final class Medicines: ObservableObject {
                     c.add(UNNotificationRequest(identifier: "med-\(m.id)-\(mins)", content: n, trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true)))
                 }
             }
+            NotificationBudget.trimSoon()
+            }
         }
-        if !meds.isEmpty { c.requestAuthorization(options: [.alert, .sound]) { _, _ in } }
     }
 }
 
@@ -169,14 +173,15 @@ enum HealthCycleImport {
         }
         let days = Array(Set(flowDays)).sorted()
         var starts: [Date] = []
+        var lengths: [Date: Int] = [:]   // each period's days as Apple Health has them
         var prev: Date?
         for day in days {
-            if let p = prev, CycleLogic.days(p, day) <= 2 { prev = day; continue }
-            starts.append(day); prev = day
+            if let p = prev, CycleLogic.days(p, day) <= 2, let s = starts.last { prev = day; lengths[s] = CycleLogic.days(s, day) + 1; continue }
+            starts.append(day); lengths[day] = 1; prev = day
         }
         var added = 0
         for st in starts where !store.periodStarts.contains(where: { abs(CycleLogic.days($0, st)) < 10 }) {
-            store.logPeriodStart(st); added += 1
+            store.logPeriodStart(st, length: lengths[st].flatMap { (2...10).contains($0) ? $0 : nil }); added += 1
         }
         var temps = 0
         let fs = FertilitySigns.shared
@@ -216,7 +221,7 @@ struct HealthImportButton: View {
                 }
             } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: "heart.fill").font(.system(size: 12)).foregroundStyle(Color.red).accessibilityHidden(true)
+                    Image(systemName: "heart.fill").font(.scaled(12)).foregroundStyle(Color.red).accessibilityHidden(true)
                     T(busy ? "Reading Apple Health…" : "Bring periods and temperature from Apple Health").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
                 }
             }
@@ -319,6 +324,7 @@ struct BodyBasicsView: View {
                                 Spacer()
                                 Button { editing = Medicines.Med(name: "", minutes: [9 * 60]) } label: { Image(systemName: "plus.circle").foregroundStyle(HS.gold) }
                             }
+                            NotificationsOffNote()
                             if meds.meds.isEmpty { T("Add a medicine or vitamin to get a private reminder at the times you take it.").font(.hs(12)).foregroundStyle(HS.textMuted) }
                             ForEach(meds.meds) { m in
                                 let n = meds.takenCount(m.id)
@@ -331,6 +337,11 @@ struct BodyBasicsView: View {
                                     if n >= m.minutes.count {
                                         Button { meds.undoTaken(m.id) } label: { T("✓ Taken").font(.hs(12, .bold)).foregroundStyle(HS.ink(0x34D399)) }
                                     } else {
+                                        // A dose marked by mistake can be taken back before all of today's are in.
+                                        if n > 0 {
+                                            Button { meds.undoTaken(m.id) } label: { Image(systemName: "arrow.uturn.backward").font(.system(size: 13)).foregroundStyle(HS.textMuted) }
+                                                .accessibilityLabel(tr("Undo the last dose"))
+                                        }
                                         Button { meds.markTaken(m.id) } label: { D(tr("Taken") + (m.minutes.count > 1 ? " \(n + 1)/\(m.minutes.count)" : "")).font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
                                     }
                                     Button { editing = m } label: { Image(systemName: "pencil").foregroundStyle(HS.textMuted) }

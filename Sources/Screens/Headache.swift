@@ -237,7 +237,7 @@ struct HeadacheCheckInRow: View {
         let today = Headache.entries.first { $0.date == AppStore.dayKey() }
         Button { editing = today ?? Headache.Entry(date: AppStore.dayKey()) } label: {
             HStack(spacing: 10) {
-                D("🧠").font(.system(size: 18))
+                D("🧠").font(.scaled(18))
                 D(today.map { "\(tr($0.migraine ? "Migraine" : "Headache")) \(tr("today")) · \($0.pain)/10 · \(tr("tap to edit"))" }
                     ?? tr("Headache or migraine today? Log it"))
                     .font(.hs(14)).foregroundStyle(HS.text).frame(maxWidth: .infinity, alignment: .leading)
@@ -266,7 +266,7 @@ struct CoverCard<Dest: View>: View {
     var body: some View {
         Button { open = true } label: {
             HStack(spacing: 10) {
-                D(emoji).font(.system(size: 22))
+                D(emoji).font(.scaled(22))
                 VStack(alignment: .leading, spacing: 2) {
                     T(title).font(.hs(15, .bold)).foregroundStyle(HS.text)
                     T(subtitle).font(.hs(12)).foregroundStyle(HS.textSecondary)

@@ -255,7 +255,7 @@ struct BibleWalkView: View {
             let current = (!done && b.open > 0) || (!done && b.startAt == p.unlocked && p.unlocked < BibleWalk.total)
             Button { if b.open > 0 { reading = b.startAt + b.open } } label: {
                 HStack(spacing: 10) {
-                    T(done ? "✅" : current ? "📖" : "▫️").font(.system(size: 14))
+                    T(done ? "✅" : current ? "📖" : "▫️").font(.scaled(14))
                     D(tr(b.name)).font(.hs(14)).foregroundStyle(b.open > 0 ? HS.text : HS.textMuted)
                     Spacer()
                     D("\(b.open) / \(b.chapters)").font(.hs(12)).foregroundStyle(HS.textSubtle)

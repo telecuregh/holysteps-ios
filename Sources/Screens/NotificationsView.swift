@@ -89,7 +89,7 @@ struct NotificationsView: View {
                         }
                         if inbox.items.isEmpty && inbox.upcoming.isEmpty {
                             VStack(spacing: 10) {
-                                Image(systemName: "bell").font(.system(size: 34)).foregroundStyle(HS.gold)
+                                Image(systemName: "bell").font(.scaled(34)).foregroundStyle(HS.gold)
                                 T("You're all caught up").font(.hs(17, .semibold)).foregroundStyle(HS.text)
                                 T("Reminders HolySteps sends you will show here.").font(.hs(13)).foregroundStyle(HS.textMuted)
                             }
@@ -133,7 +133,7 @@ struct NotificationsView: View {
 
     private func row(_ title: String, _ body: String, _ date: Date?, new: Bool, upcoming: Bool = false) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: upcoming ? "clock" : "bell.fill").font(.system(size: 14)).foregroundStyle(HS.gold)
+            Image(systemName: upcoming ? "clock" : "bell.fill").font(.scaled(14)).foregroundStyle(HS.gold)
                 .frame(width: 30, height: 30).background(Circle().fill(HS.overlay(0.07)))
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {

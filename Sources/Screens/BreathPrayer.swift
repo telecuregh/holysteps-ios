@@ -153,7 +153,6 @@ enum BreathAdvisor {
     static var minute: Int { d.object(forKey: "breath.min") as? Int ?? 15 * 60 }
     static func set(on: Bool, minute: Int) {
         d.set(on, forKey: "breath.on"); d.set(min(max(minute, 300), 1380), forKey: "breath.min")
-        if on { UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in } }
         schedule()
     }
 
@@ -162,8 +161,8 @@ enum BreathAdvisor {
         let center = UNUserNotificationCenter.current()
         center.getPendingNotificationRequests { reqs in
             center.removePendingNotificationRequests(withIdentifiers: reqs.map(\.identifier).filter { $0.hasPrefix("breath.") })
-            DispatchQueue.main.async {
-                guard isOn else { return }
+            guard isOn else { return }
+            Notify.whenAuthorized {
                 let chosen = minute, cal = Calendar.current, now = Date()
                 let cutoff = AppStore.dayKey(now.addingTimeInterval(-30 * 86_400))
                 var firsts: [String: Int] = [:]
@@ -173,9 +172,9 @@ enum BreathAdvisor {
                 }
                 let at = firsts.count >= 4 ? min(max(firsts.values.sorted()[firsts.count / 2] - 5, chosen - 90), chosen + 90) : chosen
                 let breathedToday = (d.stringArray(forKey: "breath.times") ?? []).contains { $0.hasPrefix(AppStore.dayKey(now) + "|") }
-                for offset in 0..<7 {
+                for offset in 0..<2 {
                     guard let day = cal.date(byAdding: .day, value: offset, to: cal.startOfDay(for: now)),
-                          let when = cal.date(byAdding: .minute, value: at, to: day), when > now, !(offset == 0 && breathedToday) else { continue }
+                          let when = Notify.date(day, minute: at), when > now, !(offset == 0 && breathedToday) else { continue }
                     let a = forNow(when)
                     let content = UNMutableNotificationContent()
                     content.title = tr("Time for a breath break")
@@ -203,6 +202,8 @@ struct BreathPrayerView: View {
     @State private var done = false
     @State private var introDone = false
     @State private var voice: Task<Void, Never>?
+    /// With Reduce Motion the circle stays still; the words and haptics still pace the breath.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -248,7 +249,7 @@ struct BreathPrayerView: View {
             }
             GoldButton(title: "Begin") { begin() }
             HStack(spacing: 12) {
-                T("🌬️").font(.system(size: 22))
+                T("🌬️").font(.scaled(22))
                 VStack(alignment: .leading, spacing: 2) {
                     T("Daily breath break").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                     if breakOn {
@@ -261,6 +262,7 @@ struct BreathPrayerView: View {
                 Toggle("", isOn: Binding(get: { breakOn }, set: { breakOn = $0; BreathAdvisor.set(on: $0, minute: breakMinute) })).labelsHidden()
             }
             .padding(14).background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
+            if breakOn { NotificationsOffNote() }
         }
         .onAppear { BreathAdvisor.schedule() }
     }
@@ -283,7 +285,7 @@ struct BreathPrayerView: View {
             VStack(spacing: 22) {
                 ZStack {
                     Circle().fill(RadialGradient(colors: [HS.gold.opacity(0.55), HS.faith.opacity(0.12)], center: .center, startRadius: 0, endRadius: 150))
-                        .frame(width: 280, height: 280).scaleEffect(scale)
+                        .frame(width: 280, height: 280).scaleEffect(reduceMotion ? 0.8 : scale)
                     VStack(spacing: 6) {
                         T(label).font(.hs(22, .semibold)).foregroundStyle(HS.text)
                         T(label == "Breathe out" || label == "Rest" ? line.out : line.inn).font(.accent(20)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)

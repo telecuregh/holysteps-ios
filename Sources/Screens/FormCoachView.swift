@@ -18,6 +18,8 @@ struct FormCoachView: View {
     @State private var showCamera = false
     @StateObject private var tracker = PoseTracker()
     @State private var done = false
+    /// The reps of the set just saved, so "Undo last set" can take it back (nil once undone or none saved yet).
+    @State private var lastSetReps: Int?
     @ObservedObject private var account = AccountStore.shared
     @Environment(\.dismiss) private var dismiss
 
@@ -60,7 +62,7 @@ struct FormCoachView: View {
         VStack(spacing: 4) {
             HStack {
                 Button { dismiss() } label: {
-                    Image(systemName: "xmark").font(.system(size: 17)).foregroundStyle(HS.text)
+                    Image(systemName: "xmark").font(.scaled(17)).foregroundStyle(HS.text)
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
@@ -95,7 +97,7 @@ struct FormCoachView: View {
                     .padding(.horizontal, 20)
                     .overlay {
                         VStack(spacing: 10) {
-                            Image(systemName: "camera.fill").font(.system(size: 32)).foregroundStyle(HS.textMuted)
+                            Image(systemName: "camera.fill").font(.scaled(32)).foregroundStyle(HS.textMuted)
                             if !cameraGranted {
                                 T("Allow camera access in Settings to see your form")
                                     .font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
@@ -135,16 +137,26 @@ struct FormCoachView: View {
         VStack(spacing: 16) {
             GlassCard {
                 HStack(spacing: 8) {
-                    Image(systemName: "lightbulb").font(.system(size: 14)).foregroundStyle(HS.gold)
+                    Image(systemName: "lightbulb").font(.scaled(14)).foregroundStyle(HS.gold)
                     T(tracker.cue ?? tips[tipIndex % tips.count]).font(.hs(13)).foregroundStyle(tracker.cue == nil ? HS.textSecondary : HS.gold)
                 }
             }
             .padding(.horizontal, 20).padding(.top, 20)
 
             HStack(spacing: 12) {
+                Button { removeRep() } label: {
+                    Image(systemName: "minus").font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(repCount > 0 ? HS.text : HS.textMuted)
+                        .frame(width: 52).padding(.vertical, 14)
+                        .background(Capsule().fill(HS.overlay(0.08)))
+                        .overlay(Capsule().strokeBorder(HS.overlay(0.14), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .disabled(repCount == 0)
+                .accessibilityLabel(tr("Take back a rep"))
                 Button { manualRep() } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: "plus").font(.system(size: 17, weight: .semibold))
+                        Image(systemName: "plus").font(.scaled(17, weight: .semibold))
                         T("Rep").font(.hs(15, .semibold))
                     }
                     .foregroundStyle(HS.onGold)
@@ -157,7 +169,7 @@ struct FormCoachView: View {
                     if running { stopTimer() } else { startTimer() }
                 } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: running ? "pause.fill" : "play.fill").font(.system(size: 15))
+                        Image(systemName: running ? "pause.fill" : "play.fill").font(.scaled(15))
                         T(running ? "Pause" : "Auto count").font(.hs(14))
                     }
                     .foregroundStyle(HS.text)
@@ -171,9 +183,15 @@ struct FormCoachView: View {
 
             Button { finishSet() } label: {
                 T(currentSet >= sets ? "Finish workout" : "Done with set \(currentSet)")
-                    .font(.hs(14)).foregroundStyle(HS.peach)
+                    .font(.hs(14)).foregroundStyle(repCount > 0 ? HS.peach : HS.textMuted)
             }
             .buttonStyle(.plain)
+            // A set with no reps isn't saved.
+            .disabled(repCount == 0)
+            if lastSetReps != nil {
+                Button { undoLastSet() } label: { T("Undo last set").font(.hs(13)).foregroundStyle(HS.gold) }
+                    .buttonStyle(.plain)
+            }
         }
     }
 
@@ -182,7 +200,7 @@ struct FormCoachView: View {
     private var doneView: some View {
         VStack(spacing: 20) {
             Spacer()
-            Image(systemName: "checkmark.seal.fill").font(.system(size: 56)).foregroundStyle(HS.body)
+            Image(systemName: "checkmark.seal.fill").font(.scaled(56)).foregroundStyle(HS.body)
             T("Workout complete!").font(.hs(26, .bold)).foregroundStyle(HS.text)
             T("\(sets) sets of \(reps) reps")
                 .font(.hs(16)).foregroundStyle(HS.textMuted)
@@ -219,7 +237,23 @@ struct FormCoachView: View {
         if repCount >= reps { stopTimer() }
     }
 
+    private func removeRep() {
+        if repCount > 0 { repCount -= 1 }
+    }
+
+    /// Takes the set just saved back off the totals and returns to it with its reps.
+    private func undoLastSet() {
+        guard let last = lastSetReps, currentSet > 1 else { return }
+        let d = UserDefaults.standard
+        d.set(max(0, d.integer(forKey: "formCoachSets") - 1), forKey: "formCoachSets")
+        d.set(max(0, d.integer(forKey: "formCoachReps") - last), forKey: "formCoachReps")
+        currentSet -= 1
+        repCount = last
+        lastSetReps = nil
+    }
+
     private func finishSet() {
+        guard repCount > 0 else { return }
         stopTimer()
         ActivityLog.shared.add(.workoutSet)
         let d = UserDefaults.standard
@@ -228,6 +262,7 @@ struct FormCoachView: View {
         if currentSet >= sets {
             done = true
         } else {
+            lastSetReps = repCount
             currentSet += 1
             repCount = 0
         }
@@ -291,7 +326,7 @@ struct FormCoachPickerView: View {
                 if !account.canUse(.formCoach) {
                     GlassCard(warm: true) {
                         VStack(spacing: 12) {
-                            Text("📷").font(.system(size: 48))
+                            Text("📷").font(.scaled(48))
                             T("Your phone's camera counts reps and checks your depth on squats and push-ups — entirely on your device.")
                                 .font(.hs(14)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
                             GoldButton(title: "Get the Fitness plan") { paywall = true }
@@ -304,7 +339,7 @@ struct FormCoachPickerView: View {
                             FormCoachView(routineName: ex.id, sets: 3, reps: 10)
                         } label: {
                             HStack(spacing: 16) {
-                                Text(ex.emoji).font(.system(size: 32))
+                                Text(ex.emoji).font(.scaled(32))
                                 VStack(alignment: .leading, spacing: 4) {
                                     T(ex.id).font(.hs(17, .bold)).foregroundStyle(HS.text)
                                     T(ex.instructions).font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.leading)
@@ -320,7 +355,7 @@ struct FormCoachPickerView: View {
                     }
                 }
                 HStack(alignment: .top, spacing: 8) {
-                    Text("🔒").font(.system(size: 14))
+                    Text("🔒").font(.scaled(14))
                     T("On-device only — every frame is analyzed on your phone and discarded immediately. Nothing is recorded, saved, or uploaded.")
                         .font(.hs(11)).foregroundStyle(HS.textMuted)
                 }
