@@ -5,7 +5,8 @@ import UserNotifications
 /// times of day) and wind down for bed (once a night). Off until turned on. The water reminder's "I drank one" adds a
 /// glass to today's Food & water. Medicine reminders are their own thing, in Health helper.
 enum SelfCare {
-    static let waterGoal = 8
+    /// By sex and pregnancy (DrinkLimits.waterGoal): 13 glasses for men, 9 for women, 10 in pregnancy.
+    static var waterGoal: Int { DrinkLimits.waterGoal() }
     static let drankAction = "DRANK"
     static let waterCategory = "WATER"
 

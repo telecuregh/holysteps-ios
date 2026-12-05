@@ -150,9 +150,12 @@ struct QuickLogCard: View {
                     }
                     .buttonStyle(.plain)
                 }
-                stepper("Water", f[0], f[0] == 1 ? "glass (8 oz)" : "glasses (8 oz)") { body_.add(water: $0) }
+                stepper("Water", f[0], tr("of {0} glasses (8 oz)").replacingOccurrences(of: "{0}", with: "\(DrinkLimits.waterGoal(male: true, pregnant: false))")) { body_.add(water: $0) }
                 stepper("Protein", f[1], f[1] == 1 ? "palm-size serving" : "palm-size servings") { body_.add(protein: $0) }
                 stepper("Drinks (alcohol)", h[0], "today") { body_.setHabit(0, h[0] + $0) }
+                if let w = DrinkLimits.warning(perDay: DrinkLimits.lastWeek(body_.habits), male: true) {
+                    T(w).font(.hs(11)).foregroundStyle(Color(hex: 0xF59E0B)).fixedSize(horizontal: false, vertical: true)
+                }
                 HStack(spacing: 8) {
                     chip("Late caffeine", h.count > 1 && h[1] == 1) { body_.setHabit(1, h[1] == 1 ? 0 : 1) }
                     chip("Late screens", h.count > 2 && h[2] == 1) { body_.setHabit(2, h[2] == 1 ? 0 : 1) }

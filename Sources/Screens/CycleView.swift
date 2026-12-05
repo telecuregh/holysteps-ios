@@ -820,7 +820,7 @@ struct MensWellnessView: View {
                         // ── HEALTH SCREENINGS ──────────────────────────────
                         MensTabSectionHeader(emoji: "🩺", title: "Health Screenings", subtitle: "Most men skip these. Your age-based checklist.")
                             .padding(.top, 24)
-                        CoverCard(emoji: "🏴", title: "Testicular self-exam", subtitle: "Monthly reminder. Most common cancer in men 15–35. 2 minutes.", tint: 0x10B981) { MensScreeningDetailView(item: "testicular") }
+                        CoverCard(emoji: "🏴", title: "Know your body: testicles", subtitle: "Optional awareness, not a screening test. Know what's normal for you.", tint: 0x10B981) { MensScreeningDetailView(item: "testicular") }
                             .padding(.horizontal, 20).padding(.top, 8)
                         CoverCard(emoji: "🔬", title: "PSA + Prostate", subtitle: "Start at 40 (Black men) or 50. Log your last test and when to recheck.", tint: 0x10B981) { MensScreeningDetailView(item: "psa") }
                             .padding(.horizontal, 20).padding(.top, 8)

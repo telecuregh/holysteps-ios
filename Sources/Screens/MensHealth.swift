@@ -88,10 +88,12 @@ struct MensScreeningDetailView: View {
     private var info: Info {
         switch item {
         case "testicular":
-            return Info(emoji: "🏴", title: "Testicular self-exam",
-                        body: "Testicular cancer is the most common cancer in men aged 15–35. When caught early it has a 99% survival rate.",
-                        whenText: "Once a month, ideally after a warm shower when tissue is relaxed.",
-                        howText: "Roll each testicle gently between your thumb and fingers. Feel for any hard lumps, swelling, or changes in size or shape. See a doctor promptly if you find anything unusual.",
+            // USPSTF recommends against routine screening of men without symptoms (including self-exams as a screening
+            // test), so this is awareness: know what's normal for you and act on a change.
+            return Info(emoji: "🏴", title: "Know your body: testicles",
+                        body: "Optional, not a screening test. Testicular cancer is most common at ages 15–35, and caught early it's almost always curable. Knowing how your testicles normally feel helps you notice a change.",
+                        whenText: "Whenever you like, for example after a warm shower when the skin is relaxed. A monthly reminder is optional.",
+                        howText: "Roll each testicle gently between your thumb and fingers to learn what's normal for you. See a doctor soon for a lump (often painless), swelling, heaviness or a dull ache.",
                         reminderKey: "men_remind_testicular")
         case "psa":
             return Info(emoji: "🔬", title: "PSA + Prostate screening",

@@ -236,8 +236,8 @@ struct CheckupsView: View {
                     let checks: [(String, String, String)] = women
                         ? [("breast", "🎗️ Know your breasts", "Get to know how your breasts normally look and feel, so you notice a change. See a doctor for a new lump, skin dimpling or puckering, nipple changes or discharge, redness, or swelling in the breast or armpit."),
                            ("skin", "🔆 Skin check", "Head to toe, with a mirror for your back. ABCDE: Asymmetry, uneven Border, more than one Color, Diameter bigger than a pencil eraser, Evolving (changing). See a doctor for a spot that changes, bleeds or won't heal.")]
-                        : [("testes", "🥚 Testicular check", "After a warm shower, roll each testicle gently between thumb and fingers. Most common at ages 15–35. See a doctor for a lump (often painless), swelling, heaviness or a dull ache. Caught early, it's almost always curable."),
-                           ("skin", "🔆 Skin check", "Head to toe, with a mirror or your wife's help for your back. ABCDE: Asymmetry, uneven Border, more than one Color, Diameter bigger than a pencil eraser, Evolving (changing). Men are more likely than women to die of melanoma — get any changing spot looked at.")]
+                        : [("testes", "🥚 Know your body: testicles", "Optional, not a screening test. Get to know how your testicles normally feel, so you notice a change. See a doctor soon for a lump (often painless), swelling, heaviness or a dull ache. Testicular cancer is most common at ages 15–35, and caught early it's almost always curable."),
+                           ("skin", "🔆 Skin check", "Head to toe, with a mirror or a partner's help for your back. ABCDE: Asymmetry, uneven Border, more than one Color, Diameter bigger than a pencil eraser, Evolving (changing). Men are more likely than women to die of melanoma — get any changing spot looked at.")]
                     ForEach(checks, id: \.0) { id, title, body in
                         GlassCard {
                             VStack(alignment: .leading, spacing: 6) {

@@ -261,7 +261,7 @@ struct BodyBasicsView: View {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 10) {
                             T("💧 Food & water today").font(.hs(15, .bold)).foregroundStyle(HS.text)
-                            stepper(tr("Water"), t[0], tr("of 8 glasses (8 oz)")) { b.add(water: $0) }
+                            stepper(tr("Water"), t[0], tr("of {0} glasses (8 oz)").replacingOccurrences(of: "{0}", with: "\(DrinkLimits.waterGoal())")) { b.add(water: $0) }
                             stepper(tr("Protein"), t[1], tr("servings (palm-sized)")) { b.add(protein: $0) }
                             T("Most adults do well with water through the day, a palm of protein at each meal, and half the plate vegetables and fruit (MyPlate).").font(.hs(11)).foregroundStyle(HS.textMuted)
                         }
@@ -308,6 +308,13 @@ struct BodyBasicsView: View {
                             T("🍷 Habits today").font(.hs(15, .bold)).foregroundStyle(HS.text)
                             let h = b.habitsToday
                             stepper(tr("Alcoholic drinks"), h[0], "") { b.setHabit(0, h[0] + $0) }
+                            // NIAAA low-risk limits by sex: women 3 a day and 7 a week, men 4 and 14.
+                            if let w = DrinkLimits.warning(perDay: DrinkLimits.lastWeek(b.habits), male: DrinkLimits.male, pregnant: PregnancyMode.shared.on) {
+                                T(w).font(.hs(11)).foregroundStyle(Color(hex: 0xF59E0B)).fixedSize(horizontal: false, vertical: true)
+                            } else {
+                                D(tr("Low-risk limit: up to {0} drinks a day and {1} a week.").replacingOccurrences(of: "{0}", with: "\(DrinkLimits.daily(male: DrinkLimits.male))").replacingOccurrences(of: "{1}", with: "\(DrinkLimits.weekly(male: DrinkLimits.male))"))
+                                    .font(.hs(10)).foregroundStyle(HS.textSubtle)
+                            }
                             ForEach([(1, "Caffeine after 2 PM"), (2, "Screens in the last hour before bed"), (3, "Smoked or vaped")], id: \.0) { i, l in
                                 Toggle(isOn: Binding(get: { h[i] == 1 }, set: { b.setHabit(i, $0 ? 1 : 0) })) { T(l).font(.hs(12)).foregroundStyle(HS.textSecondary) }.tint(HS.gold)
                             }
