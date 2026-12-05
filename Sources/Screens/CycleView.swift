@@ -477,7 +477,7 @@ struct WomensCycleView: View {
             }
             if let note = CycleModel.method.cycleNote { BirthControlCycleNote(note: note).padding(.horizontal, 20).padding(.bottom, 12) }
             if CycleModel.showsOvulation { FertilityDaysCard(predictedOvulation: pred.ovulation).padding(.horizontal, 20) }
-            CycleSignsCard().padding(.horizontal, 20).padding(.top, 12)
+            if CycleModel.showsOvulation { CycleSignsCard().padding(.horizontal, 20).padding(.top, 12) }
             NormalCard().padding(.horizontal, 20).padding(.top, 12)
             PeriodHistoryCard().padding(.horizontal, 20).padding(.top, 12)
             Spacer().frame(height: 12)
