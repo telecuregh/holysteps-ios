@@ -143,6 +143,16 @@ struct PredictionRange {
             why = "Your last \(lens.count) cycles varied by \(spread) days."
         }
 
+        // Cycles over 90 days (for example with PCOS) are kept, not dropped: the window widens (up to 60 days) and the
+        // doctor note shows. Irregular cycles get up to 30 days each way.
+        if let longest = CycleModel.longestCycle(starts), longest > CycleModel.longCycleDays {
+            let w = min(60, max(early, late, (longest - Int(avg.rounded())) / 2))
+            return PredictionRange(earliest: days(-w), latest: days(w), confidence: .low, why: tr(why) + " " + tr(CycleModel.longCycleNote))
+        }
+        if isIrregular || perimenopause {
+            let w = min(30, max(early, late))
+            return PredictionRange(earliest: days(-w), latest: days(w), confidence: .low, why: why)
+        }
         return PredictionRange(earliest: days(-early), latest: days(late), confidence: confidence, why: why)
     }
 }
