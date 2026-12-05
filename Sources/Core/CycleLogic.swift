@@ -11,13 +11,16 @@ enum CycleLogic {
     }
     static func plus(_ d: Date, _ n: Int) -> Date { Calendar.current.date(byAdding: .day, value: n, to: Calendar.current.startOfDay(for: d)) ?? d }
 
-    /// A late period keeps counting (day 31 of 28); far past due, the days roll on with the usual length.
+    /// A late period keeps counting (day 31 of 28), and so does a long gap: the day is never rolled over into a made-up
+    /// cycle. Far past due (isStale) the screens say "Day N since your last period" and stop predicting.
     static func cycleDay(lastStart: Date, length: Int, today: Date = Date()) -> Int {
-        guard length > 0 else { return 1 }
-        let diff = days(lastStart, today)
-        if diff < 0 { return 1 }
-        if diff < length + lateMaxDays { return diff + 1 }
-        return diff % length + 1
+        max(1, days(lastStart, today) + 1)
+    }
+
+    /// More than the cycle length plus 60 days since the last start: predictions, the fertile window and the late notice
+    /// are hidden, and she's asked to log her last period or pause predictions.
+    static func isStale(lastStart: Date, length: Int, today: Date = Date()) -> Bool {
+        days(lastStart, today) > max(1, length) + lateMaxDays
     }
 
     static func daysLate(lastStart: Date, length: Int, today: Date = Date()) -> Int {
@@ -62,8 +65,18 @@ enum CycleLogic {
         let median = lens.sorted()[lens.count / 2]
         var typical = lens.filter { abs($0 - median) <= 9 }
         if typical.isEmpty { typical = lens }
-        let last = typical.suffix(6)
-        return min(90, max(15, Int((Double(last.reduce(0, +)) / Double(last.count)).rounded())))
+        return min(90, max(15, weightedAverage(Array(typical.suffix(6)))))
+    }
+
+    /// The most recent cycle counts 3 times, the one before it twice, every other once (oldest first in [lens]).
+    static func weightedAverage(_ lens: [Int]) -> Int {
+        guard !lens.isEmpty else { return 28 }
+        var sum = 0.0, weights = 0.0
+        for (i, l) in lens.reversed().enumerated() {
+            let w: Double = i == 0 ? 3 : i == 1 ? 2 : 1
+            sum += w * Double(l); weights += w
+        }
+        return Int((sum / weights).rounded())
     }
 
     struct Prediction {

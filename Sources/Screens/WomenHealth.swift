@@ -506,6 +506,8 @@ final class PeriodProducts: ObservableObject {
         return out
     }
     func erase() { using = []; hours = [:]; changes = []; flags = [:]; WomenReminders.cancel(Self.all.map { "pp-\($0.id)" }) }
+    /// Her period is over (or nothing is logged): change and empty reminders stop until the next change is logged.
+    func periodEnded() { WomenReminders.cancel(Self.all.map { "pp-\($0.id)" }) }
 }
 
 

@@ -52,13 +52,16 @@ final class AppStore: ObservableObject {
     @Published var journal: [JournalEntry] { didSet { save(journal, "journal") } }
     /// Period starts, worked out from periodDays (and starts logged the old way, start only). Every cycle screen,
     /// prediction, widget and export reads these; savePeriodDays keeps them in step.
-    @Published var periodStarts: [Date] { didSet { save(periodStarts, "periodStarts") } }
+    @Published private(set) var periodStarts: [Date] { didSet { save(periodStarts, "periodStarts") } }
     /// Each day she bled, by "yyyy-MM-dd": "spotting", "light", "medium" or "heavy" (PeriodDays.swift). Health data, so
     /// it is sealed on this phone (SecureStore) and travels only inside the encrypted backup.
-    @Published var periodDays: [String: String] { didSet { SecureStore.set(periodDays.isEmpty ? nil : periodDays, forKey: "periodDays") } }
+    @Published private(set) var periodDays: [String: String] { didSet { SecureStore.set(periodDays.isEmpty ? nil : periodDays, forKey: "periodDays") } }
     /// Starts she confirmed as a new period ("Is this a new period?" → Yes), by day key. Never folded into the period
     /// before them, however soon they came. Kept, backed up, exported and deleted with the rest of her cycle data.
-    @Published var confirmedStarts: Set<String> { didSet { UserDefaults.standard.set(confirmedStarts.sorted(), forKey: "periodConfirmedStarts") } }
+    @Published private(set) var confirmedStarts: Set<String> { didSet { UserDefaults.standard.set(confirmedStarts.sorted(), forKey: "periodConfirmedStarts") } }
+    /// Starts logged the old way, start only (setup's last period, or before days were kept), by day key. Shown
+    /// lighter in Period days until she edits one; no bleeding days are made up for them.
+    @Published private(set) var legacyStarts: [Date] { didSet { UserDefaults.standard.set(legacyStarts.map { PeriodDays.key($0) }, forKey: "periodLegacyStarts") } }
     @Published var readDays: Set<String> { didSet { UserDefaults.standard.set(Array(readDays), forKey: "readDays") } }
     /// Faith → Today's prayer log (Morning, Gratitude, Intercession, Evening), and the days anything was prayed.
     @Published var prayerLog: [String: [Bool]] { didSet { UserDefaults.standard.set(prayerLog.filter { $0.key >= AppStore.dayKey(Date().addingTimeInterval(-40 * 86400)) }, forKey: "prayerLog") } }
@@ -101,17 +104,21 @@ final class AppStore: ObservableObject {
         gender = d.string(forKey: "gender") ?? ""
         prayers = AppStore.load("prayers") ?? []
         journal = AppStore.load("journal") ?? []
-        let loggedDays = SecureStore.get([String: String].self, forKey: "periodDays") ?? [:]
-        periodDays = loggedDays
-        confirmedStarts = Set(d.stringArray(forKey: "periodConfirmedStarts") ?? [])
-        // Days of one period logged as separate starts (before the fix) count as one period again. Once period days
-        // exist the saved starts were already worked out from them (confirmed new periods included): used as they are.
-        let saved: [Date] = AppStore.load("periodStarts") ?? []
-        periodStarts = loggedDays.isEmpty ? CycleLogic.mergeStarts(saved) : saved.map { Calendar.current.startOfDay(for: $0) }.sorted()
+        // The cycle, read back safely (unknown or future days dropped) and worked out again in one step.
+        let loaded = CycleState.load(days: SecureStore.get([String: String].self, forKey: "periodDays") ?? [:],
+                                     confirmed: d.stringArray(forKey: "periodConfirmedStarts") ?? [],
+                                     legacy: d.stringArray(forKey: "periodLegacyStarts"),
+                                     savedStarts: AppStore.load("periodStarts") ?? [],
+                                     cycleLength: d.integer(forKey: "cycleLength") > 0 ? d.integer(forKey: "cycleLength") : 28,
+                                     periodLength: d.integer(forKey: "periodLength") > 0 ? d.integer(forKey: "periodLength") : 5)
+        periodDays = loaded.days
+        confirmedStarts = loaded.confirmed
+        legacyStarts = loaded.legacy
+        periodStarts = loaded.starts
         readDays = Set(d.stringArray(forKey: "readDays") ?? [])
         prayerLog = d.dictionary(forKey: "prayerLog") as? [String: [Bool]] ?? [:]
-        cycleLength = d.integer(forKey: "cycleLength") > 0 ? d.integer(forKey: "cycleLength") : 28
-        periodLength = d.integer(forKey: "periodLength") > 0 ? d.integer(forKey: "periodLength") : 5
+        cycleLength = loaded.cycleLength
+        periodLength = loaded.periodLength
         cycleRegularity = d.string(forKey: "cycleRegularity") ?? "REGULAR"
     }
 
@@ -150,79 +157,98 @@ final class AppStore: ObservableObject {
         return count
     }
 
-    /// Saves the period days (the Period days editor's Save, the flow slider, imports) and works out from them the
-    /// period starts (the last 24), the cycle length and her usual period length. [keepingLegacy] is the list of starts
-    /// logged the old way (start only) to keep; nil keeps the ones already here. An old-way start a new bleeding day
-    /// falls near becomes that period's days, so the period keeps its first day. Returns the starts of periods that are
-    /// new (none of the old starts within 10 days); only those count as a period logged.
-    @discardableResult
-    func savePeriodDays(_ days: [String: String], keepingLegacy: [Date]? = nil, confirmed: Set<String>? = nil) -> [Date] {
-        let oldStarts = periodStarts
-        let legacy = keepingLegacy ?? PeriodDays.legacyStarts(days: periodDays, starts: periodStarts, confirmed: confirmedStarts)
-        let cleaned = PeriodDays.cleaned(days)
-        // A confirmation stays only on a day still logged as real bleeding.
-        let conf = (confirmed ?? confirmedStarts).filter { PeriodDays.isBleeding(cleaned[$0]) }
-        let merged = PeriodDays.absorbLegacy(cleaned, legacy: legacy, periodLength: periodLength, confirmed: conf)
-        let starts = Array(PeriodDays.starts(merged.days, legacyStarts: merged.legacy, confirmed: conf).suffix(24))
-        let added = starts.filter { s in
-            conf.contains(PeriodDays.key(s)) ? !oldStarts.contains { CycleLogic.days($0, s) == 0 }
-                : !oldStarts.contains { abs(CycleLogic.days($0, s)) < CycleLogic.samePeriodDays }
-        }
-        confirmedStarts = conf
-        periodDays = merged.days
-        periodStarts = starts
-        cycleLength = CycleLogic.predictedLength(starts, fallback: cycleLength)
-        periodLength = PeriodDays.learnedPeriodLength(PeriodDays.periods(merged.days, confirmed: conf), fallback: periodLength)
+    // MARK: Periods (one source of truth: CycleState in PeriodDays.swift)
+
+    /// The cycle data as one value: what she logged, and what is worked out from it.
+    var cycle: CycleState {
+        CycleState(days: periodDays, confirmed: confirmedStarts, legacy: legacyStarts, starts: periodStarts,
+                   cycleLength: cycleLength, periodLength: periodLength)
+    }
+
+    /// Writes a worked-out cycle back in one step. Period-product reminders stop once she isn't on her period.
+    private func commit(_ c: CycleState) {
+        if periodDays != c.days { periodDays = c.days }
+        if confirmedStarts != c.confirmed { confirmedStarts = c.confirmed }
+        if legacyStarts != c.legacy { legacyStarts = c.legacy }
+        if periodStarts != c.starts { periodStarts = c.starts }
+        if cycleLength != c.cycleLength { cycleLength = c.cycleLength }
+        if periodLength != c.periodLength { periodLength = c.periodLength }
+        if !c.isOnPeriod() { PeriodProducts.shared.periodEnded() }
+    }
+
+    private func recordAdded(_ added: [Date]) {
         if !added.isEmpty { Task { @MainActor in for _ in added { EngagementStore.shared.recordPeriodLog() } } }
         ActivityLog.shared.add(.tracker)
+    }
+
+    /// The cycle as it was before the last Period days Save, for its Undo.
+    @Published private(set) var beforeLastSave: CycleState? = nil
+
+    /// Saves the period days (the Period days editor's Save, imports) with the legacy starts and confirmations given
+    /// (nil keeps the ones here), and works out everything else in one step. Returns the starts of periods that are new.
+    @discardableResult
+    func savePeriodDays(_ days: [String: String], keepingLegacy: [Date]? = nil, confirmed: Set<String>? = nil) -> [Date] {
+        var c = cycle
+        let added = c.apply(days: days, legacy: keepingLegacy, confirmed: confirmed)
+        commit(c)
+        recordAdded(added)
         return added
     }
+
+    /// The editor's Save: like savePeriodDays, and remembers the state before it for Undo.
+    @discardableResult
+    func savePeriodDaysFromEditor(_ days: [String: String], legacy: [Date], confirmed: Set<String>) -> [Date] {
+        beforeLastSave = cycle
+        return savePeriodDays(days, keepingLegacy: legacy, confirmed: confirmed)
+    }
+
+    /// Undo right after Save: exactly the saved state before it.
+    func undoLastSave() {
+        guard let b = beforeLastSave else { return }
+        beforeLastSave = nil
+        commit(b)
+    }
+    func forgetUndo() { beforeLastSave = nil }
 
     /// One day's flow (nil clears it): the Flow today slider. Spotting is kept but never counts as a period day.
     /// [newPeriod]: she answered "Yes, a new period" to the question, so the day starts one of its own.
     func setPeriodFlow(_ flow: String?, on date: Date = Date(), newPeriod: Bool = false) {
-        var days = periodDays
-        let k = PeriodDays.key(date)
-        days[k] = flow?.lowercased()
-        var conf = confirmedStarts
-        if newPeriod && PeriodDays.isBleeding(days[k]) { conf.insert(k) }
-        savePeriodDays(days, confirmed: conf)
+        var c = cycle
+        recordAdded(c.setFlow(flow, on: date, newPeriod: newPeriod))
+        commit(c)
     }
 
     /// "Is this a new period?": asked before real flow on [date] would fold into a period that started 2–9 days before.
-    func newPeriodQuestion(on date: Date = Date()) -> (daysAfter: Int, start: Date)? {
-        PeriodDays.newPeriodQuestion(date, days: periodDays, starts: periodStarts, confirmed: confirmedStarts)
-    }
+    func newPeriodQuestion(on date: Date = Date()) -> (daysAfter: Int, start: Date)? { cycle.newPeriodQuestion(on: date) }
 
-    /// A period that started on [date] (Apple Health, a Flo or Clue file, other callers): marks its days the way the
-    /// Period days editor does, [length] days or her usual period length, never after today. A day of a period already
-    /// logged (day 2, 3…) is only marked itself and stays part of that period; an earlier day moves its start back.
+    /// A period that started on [date] (Apple Health, a Flo or Clue file): marks its days the way the Period days editor
+    /// does, [length] days or her usual period length, never after today. A day of a period already logged only marks itself.
     func logPeriodStart(_ date: Date, length: Int? = nil) {
-        let day = Calendar.current.startOfDay(for: date)
-        var days = periodDays
-        let inLogged = CycleLogic.mergeStarts(periodStarts).contains { (0..<CycleLogic.samePeriodDays).contains(CycleLogic.days($0, day)) }
-        if inLogged {
-            if !PeriodDays.isBleeding(days[PeriodDays.key(day)]) { days[PeriodDays.key(day)] = PeriodDays.defaultFlow }
-        } else {
-            for (i, d) in PeriodDays.prefill(start: day, periodLength: length ?? periodLength).enumerated() {
-                let k = PeriodDays.key(d)
-                if days[k] == nil || (i == 0 && !PeriodDays.isBleeding(days[k])) { days[k] = PeriodDays.defaultFlow }
-            }
-        }
-        savePeriodDays(days)
+        var c = cycle
+        recordAdded(c.logPeriodStart(date, length: length))
+        commit(c)
     }
 
     /// Removes the period that started on [date]: its start and every day logged from its first to its last day.
     func removePeriodStart(_ date: Date) {
-        let day = Calendar.current.startOfDay(for: date)
-        var days = periodDays
-        if let p = PeriodDays.periods(days, confirmed: confirmedStarts).first(where: { CycleLogic.days($0.start, day) == 0 }) {
-            for k in days.keys {
-                if let d = PeriodDays.date(k), d >= p.start, d <= p.lastDay { days[k] = nil }
-            }
-        }
-        let legacy = PeriodDays.legacyStarts(days: periodDays, starts: periodStarts, confirmed: confirmedStarts).filter { CycleLogic.days($0, day) != 0 }
-        savePeriodDays(days, keepingLegacy: legacy, confirmed: confirmedStarts.subtracting([PeriodDays.key(day)]))
+        var c = cycle
+        c.removePeriod(date)
+        commit(c)
+    }
+
+    /// Setup's "When did your last period start?": a start logged without its days.
+    func setLegacyStart(_ date: Date) {
+        var c = cycle
+        c.setLegacyStart(date)
+        commit(c)
+    }
+
+    /// Delete my cycle data (period days, confirmations, starts). The lengths she entered stay as settings.
+    func eraseCycleData() {
+        var c = cycle
+        c.eraseAll()
+        commit(c)
+        beforeLastSave = nil
     }
 
     // MARK: Cycle estimate (average of logged starts; a rough estimate only)

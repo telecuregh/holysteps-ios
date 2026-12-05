@@ -24,6 +24,11 @@ struct WomensCycleView: View {
     @State private var showLog = false
     /// "Saved. You're on day N of your cycle", after Period days is saved.
     @State private var savedNote: String?
+    /// While set, "Undo" next to the saved note puts back exactly what was saved before.
+    @State private var undoUntil: Date?
+    /// Redraws after "Pause predictions" (kept in UserDefaults).
+    @State private var pauseTick = 0
+    private var isStaleNow: Bool { store.periodStarts.last.map { CycleLogic.isStale(lastStart: $0, length: store.cycleLength) } ?? false }
     @State private var confirmDelete = false
     @State private var showPrivacyMore = false
     @ObservedObject private var eng = EngagementStore.shared
@@ -88,16 +93,20 @@ struct WomensCycleView: View {
     /// Period days: mark the days she bled, then Save. When she isn't on her period, today comes marked already.
     private var periodEditor: some View {
         PeriodDaysEditor(days: store.periodDays,
-                         legacy: PeriodDays.legacyStarts(days: store.periodDays, starts: store.periodStarts, confirmed: store.confirmedStarts),
+                         legacy: store.legacyStarts,
                          confirmed: store.confirmedStarts, periodLength: store.periodLength, cycleLength: store.cycleLength,
                          premark: !onPeriod, showPredictions: !CycleMode.pausesPredictions) { days, legacy, confirmed in
-            let added = store.savePeriodDays(days, keepingLegacy: legacy, confirmed: confirmed)
+            let added = store.savePeriodDaysFromEditor(days, legacy: legacy, confirmed: confirmed)
+            if !added.isEmpty { CycleMode.userPaused = false }   // a new period ends the pause
             for start in added { loss.periodLogged(start) }
             if let day = Rhythm(store: store).cycleDay {
                 savedNote = tr("Saved. You're on day \(day) of your cycle")
             } else {
                 savedNote = tr("Saved")
             }
+            // Undo stays for 10 seconds, then the save is final.
+            undoUntil = Date().addingTimeInterval(10)
+            Task { try? await Task.sleep(nanoseconds: 10_000_000_000); if let u = undoUntil, u <= Date() { undoUntil = nil; store.forgetUndo() } }
         }
     }
 
@@ -110,6 +119,7 @@ struct WomensCycleView: View {
         let hasData = !store.periodStarts.isEmpty
         let peri = CycleMode.perimenopause
         let postpartum = goal == "POSTPARTUM"
+        let _ = pauseTick
         Spacer().frame(height: 12)
         PrivacyPromiseBar { tab = 4 }.padding(.horizontal, 20)
         Spacer().frame(height: 10)
@@ -127,6 +137,7 @@ struct WomensCycleView: View {
                     PregnancyRingHero(due: due)
                 } else if let day = r.cycleDay, let phase = r.phase, let last = store.periodStarts.max() {
                     let pred = CycleLogic.predict(lastStart: last, length: store.cycleLength, periodLength: store.periodLength)
+                    let stale = CycleLogic.isStale(lastStart: last, length: store.cycleLength)
                     ZStack {
                         Circle().stroke(HS.overlay(0.10), lineWidth: 6.3)
                         Circle().trim(from: 0, to: max(0.001, min(1, Double(day) / Double(max(1, store.cycleLength)))))
@@ -150,6 +161,18 @@ struct WomensCycleView: View {
                     } else if loss.pausing {
                         T("Predictions are paused while you heal. Log your period when it returns.")
                             .font(.hs(13)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center).padding(.horizontal, 12)
+                    } else if CycleMode.userPaused {
+                        T("Day \(day) since your last period. Predictions are paused until you log your next period.")
+                            .font(.hs(13)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center).padding(.horizontal, 12)
+                    } else if stale {
+                        // A long gap: no made-up cycle, no due date, no "late".
+                        T("Day \(day) since your last period").font(.hs(14)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
+                        T("It's been a while. Log your last period, or pause predictions")
+                            .font(.hs(13)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center).padding(.horizontal, 12).padding(.top, 4)
+                        Button { CycleMode.userPaused = true; pauseTick += 1 } label: {
+                            T("Pause predictions").font(.hs(13, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
+                        }
+                        .buttonStyle(.plain)
                     } else if !peri {
                         // An irregular cycle's due date is a rough guess, so it isn't called "late".
                         T(pred.daysLate > 0 && store.cycleRegularity == "IRREGULAR" ? "Day \(day) since your last period. Log it when it starts"
@@ -160,8 +183,8 @@ struct WomensCycleView: View {
                     }
                 }
                 if pregnantDue == nil {
-                    Button { savedNote = nil; showLog = true } label: {
-                        T(!hasData ? "🌹 Log my last period" : (postpartum || loss.pausing) ? "🌹 Log when your period returns"
+                    Button { savedNote = nil; undoUntil = nil; store.forgetUndo(); showLog = true } label: {
+                        T(!hasData || isStaleNow ? "🌹 Log my last period" : (postpartum || loss.pausing || CycleMode.userPaused) ? "🌹 Log when your period returns"
                           : onPeriod ? "🌹 Edit period days" : "🌹 Log period")
                             .font(.hs(15, .bold)).foregroundStyle(HS.onGold)
                             .padding(.horizontal, 22).padding(.vertical, 12)
@@ -169,8 +192,16 @@ struct WomensCycleView: View {
                     }
                     .buttonStyle(.plain).padding(.top, 14)
                     if let savedNote {
-                        D(savedNote).font(.hs(13)).foregroundStyle(HS.readable(0x56B892))
-                            .multilineTextAlignment(.center).padding(.top, 10)
+                        HStack(spacing: 12) {
+                            D(savedNote).font(.hs(13)).foregroundStyle(HS.readable(0x56B892)).multilineTextAlignment(.center)
+                            if undoUntil != nil && store.beforeLastSave != nil {
+                                Button { store.undoLastSave(); undoUntil = nil; self.savedNote = tr("Your last change was undone.") } label: {
+                                    T("Undo").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.top, 10)
                     }
                 }
             }
@@ -405,7 +436,7 @@ struct WomensCycleView: View {
         Spacer().frame(height: 16)
         if let last = store.periodStarts.max() {
             let pred = CycleLogic.predict(lastStart: last, length: store.cycleLength, periodLength: store.periodLength)
-            if !CycleMode.pausesPredictions {
+            if !CycleMode.pausesPredictions && !CycleLogic.isStale(lastStart: last, length: store.cycleLength) {
                 let ttc = CycleMode.ttc
                 SectionHeader(title: "Predictions")
                 HStack(spacing: 10) {

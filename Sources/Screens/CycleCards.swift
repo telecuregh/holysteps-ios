@@ -11,7 +11,12 @@ private func pretty(_ d: Date) -> String { d.formatted(.dateTime.month(.abbrevia
 /// Android's CycleGoal.pausesPredictions: pregnant, postpartum, or the pregnancy-loss pause.
 enum CycleMode {
     static var goal: String { UserDefaults.standard.string(forKey: "cycleGoal") ?? "WELLNESS" }
-    static var pausesPredictions: Bool { goal == "PREGNANT" || goal == "POSTPARTUM" || PregnancyLoss.shared.pausing }
+    static var pausesPredictions: Bool { goal == "PREGNANT" || goal == "POSTPARTUM" || PregnancyLoss.shared.pausing || userPaused }
+    /// "Pause predictions" from the long-gap note: on until she logs a new period.
+    static var userPaused: Bool {
+        get { UserDefaults.standard.bool(forKey: "cyclePredictionsPaused") }
+        set { UserDefaults.standard.set(newValue, forKey: "cyclePredictionsPaused") }
+    }
     static var perimenopause: Bool { Profile.lifeStage == "PERIMENOPAUSE" }
     static var ttc: Bool { goal == "CONCEIVE" }
 }
@@ -806,7 +811,7 @@ struct CyclePrivacyCard: View {
         }
         .alert(tr("Delete your cycle data?"), isPresented: $confirmDelete) {
             Button(tr("Delete"), role: .destructive) {
-                store.periodStarts = []; store.periodDays = [:]; store.confirmedStarts = []; store.cycleLength = 28; CycleLog.shared.erase()
+                store.eraseCycleData(); store.cycleLength = 28; CycleLog.shared.erase()
                 CycleMoodTests.shared.erase(); SeverityLog.shared.erase(); PregTools.shared.erase()
                 FertilitySigns.shared.erase(); PeriodProducts.shared.erase(); BirthControl.shared.erase(); PregnancyMode.shared.end()
                 PregnancyLoss.shared.clear()

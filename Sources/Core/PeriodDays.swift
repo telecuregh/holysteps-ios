@@ -65,7 +65,7 @@ enum PeriodDays {
     /// Only real days and known flows, nothing after today.
     static func cleaned(_ days: [String: String], today: Date = Date()) -> [String: String] {
         let last = key(today)
-        return days.filter { flows.contains($0.value) && $0.key <= last && date($0.key) != nil }
+        return days.filter { flows.contains($0.value) && $0.key <= last && date($0.key).map(key) == $0.key }
     }
 
     // MARK: Periods
@@ -197,6 +197,10 @@ enum PeriodDays {
         var today: Date
         /// Starts she confirmed as a new period (day keys).
         var confirmed: Set<String>
+        /// What the last tap that marked a day changed, so tapping that day off again returns exactly to before it
+        /// (the days it filled in and the old-way period it turned into days come back off too).
+        struct Snapshot: Equatable { let key: String; let days: [String: String]; let legacy: [Date]; let confirmed: Set<String> }
+        private(set) var lastMark: Snapshot?
 
         init(days: [String: String], legacy: [Date], periodLength: Int, today: Date = Date(), confirmed: Set<String> = []) {
             self.confirmed = confirmed
@@ -244,8 +248,14 @@ enum PeriodDays {
             let d = Calendar.current.startOfDay(for: date)
             guard d <= today, PeriodDays.flows.contains(flow) else { return }
             let k = PeriodDays.key(d)
+            if days[k] != nil, let m = lastMark, m.key == k {
+                days = m.days; legacy = m.legacy; confirmed = m.confirmed; lastMark = nil
+                return
+            }
+            let before = Snapshot(key: k, days: days, legacy: legacy, confirmed: confirmed)
             if let s = legacyShown[k] { convert(s) }
-            if days[k] != nil { days[k] = nil; confirmed.remove(k); return }
+            if days[k] != nil { days[k] = nil; confirmed.remove(k); lastMark = nil; return }
+            lastMark = before
             days[k] = flow
             guard PeriodDays.isBleeding(flow) else { return }
             if newPeriod { confirmed.insert(k) }
@@ -277,5 +287,141 @@ enum PeriodDays {
 
         /// The period starts these days and old-way starts give.
         var starts: [Date] { PeriodDays.starts(days, legacyStarts: legacy, confirmed: confirmed) }
+    }
+}
+
+// MARK: - One source of truth
+
+/// Everything about her periods, worked out in one step from three things she logged: the days she bled (`days`),
+/// the starts she confirmed as a new period (`confirmed`) and the starts logged the old way, start only (`legacy`).
+/// `starts`, `cycleLength` and `periodLength` are never set on their own: `apply` derives them, so a mistake and its
+/// correction always land on the same state, saving twice changes nothing, and nothing in the future is kept.
+struct CycleState: Equatable {
+    var days: [String: String] = [:]
+    var confirmed: Set<String> = []
+    var legacy: [Date] = []
+    private(set) var starts: [Date] = []
+    private(set) var cycleLength = 28
+    private(set) var periodLength = 5
+
+    init(days: [String: String] = [:], confirmed: Set<String> = [], legacy: [Date] = [], starts: [Date] = [],
+         cycleLength: Int = 28, periodLength: Int = 5) {
+        self.days = days; self.confirmed = confirmed; self.legacy = legacy; self.starts = starts
+        self.cycleLength = min(90, max(15, cycleLength)); self.periodLength = min(10, max(2, periodLength))
+    }
+
+    /// What was saved, read back safely: unknown days and flows, future days and dates, and confirmations without a
+    /// bleeding day are dropped, and the starts are worked out again. [savedStarts] are the starts saved before the
+    /// legacy list existed: with no [legacy] saved, the ones no logged day explains become it.
+    static func load(days: [String: String], confirmed: [String], legacy: [String]?, savedStarts: [Date],
+                     cycleLength: Int, periodLength: Int, today: Date = Date()) -> CycleState {
+        let t = Calendar.current.startOfDay(for: today)
+        let clean = PeriodDays.cleaned(days, today: t)
+        let conf = Set(confirmed).filter { PeriodDays.isBleeding(clean[$0]) }
+        let legacyDates = legacy.map { $0.compactMap(PeriodDays.date) }
+            ?? PeriodDays.legacyStarts(days: clean, starts: savedStarts.filter { $0 <= today }, confirmed: conf)
+        var s = CycleState(days: clean, confirmed: conf, legacy: [], starts: [], cycleLength: cycleLength, periodLength: periodLength)
+        s.legacy = legacyDates
+        s.derive(today: t, keepCycleLength: true)
+        return s
+    }
+
+    /// The one step. Saves [days] (and the legacy starts and confirmations given, or the ones already here), turns an
+    /// old-way start that new bleeding falls near into its days, and works out the starts (the last 24), the cycle
+    /// length (only when the starts changed) and her period length. Returns the starts of periods that are new.
+    @discardableResult
+    mutating func apply(days newDays: [String: String], legacy newLegacy: [Date]? = nil, confirmed newConfirmed: Set<String>? = nil,
+                        today: Date = Date()) -> [Date] {
+        let t = Calendar.current.startOfDay(for: today)
+        let old = starts
+        let clean = PeriodDays.cleaned(newDays, today: t)
+        let conf = (newConfirmed ?? confirmed).filter { PeriodDays.isBleeding(clean[$0]) }
+        let r = PeriodDays.absorbLegacy(clean, legacy: (newLegacy ?? legacy).filter { $0 <= t }, periodLength: periodLength, today: t, confirmed: conf)
+        days = r.days
+        confirmed = conf
+        legacy = r.legacy
+        derive(today: t, keepCycleLength: false)
+        return starts.filter { s in
+            conf.contains(PeriodDays.key(s)) ? !old.contains { CycleLogic.days($0, s) == 0 }
+                : !old.contains { abs(CycleLogic.days($0, s)) < CycleLogic.samePeriodDays }
+        }
+    }
+
+    private mutating func derive(today t: Date, keepCycleLength: Bool) {
+        // Old-way starts that are explained by logged days, give way to a confirmed start, or repeat each other go.
+        let bleeding = PeriodDays.bleedingDays(days)
+        legacy = PeriodDays.merge(legacy.map { Calendar.current.startOfDay(for: $0) }.filter { $0 <= t }, confirmed: [])
+            .filter { s in !bleeding.contains { abs(CycleLogic.days(s, $0)) < CycleLogic.samePeriodDays } && !PeriodDays.beforeConfirmed(s, confirmed) }
+        let next = Array(PeriodDays.starts(days, legacyStarts: legacy, confirmed: confirmed).filter { $0 <= t }.suffix(24))
+        if next != starts {
+            if !keepCycleLength { cycleLength = CycleLogic.predictedLength(next, fallback: cycleLength) }
+            starts = next
+        }
+        cycleLength = min(90, max(15, cycleLength))
+        periodLength = min(10, max(2, PeriodDays.learnedPeriodLength(PeriodDays.periods(days, confirmed: confirmed), fallback: periodLength, today: t)))
+    }
+
+    /// The Flow today slider: one day's flow (nil clears it). [newPeriod]: she said yes to "Is this a new period?".
+    @discardableResult
+    mutating func setFlow(_ flow: String?, on date: Date, newPeriod: Bool = false, today: Date = Date()) -> [Date] {
+        guard Calendar.current.startOfDay(for: date) <= Calendar.current.startOfDay(for: today) else { return [] }
+        var d = days, c = confirmed
+        let k = PeriodDays.key(date)
+        d[k] = flow?.lowercased()
+        if newPeriod && PeriodDays.isBleeding(d[k]) { c.insert(k) } else if d[k] == nil { c.remove(k) }
+        return apply(days: d, confirmed: c, today: today)
+    }
+
+    /// A period that started on [date] (Apple Health, a Flo or Clue file): its days marked, [length] or her usual
+    /// period length, never after today. A day of a period already logged only marks itself.
+    @discardableResult
+    mutating func logPeriodStart(_ date: Date, length: Int? = nil, today: Date = Date()) -> [Date] {
+        let day = Calendar.current.startOfDay(for: date)
+        guard day <= Calendar.current.startOfDay(for: today) else { return [] }
+        var d = days
+        if starts.contains(where: { (0..<CycleLogic.samePeriodDays).contains(CycleLogic.days($0, day)) }) {
+            if !PeriodDays.isBleeding(d[PeriodDays.key(day)]) { d[PeriodDays.key(day)] = PeriodDays.defaultFlow }
+        } else {
+            for (i, x) in PeriodDays.prefill(start: day, periodLength: length ?? periodLength, today: today).enumerated() {
+                let k = PeriodDays.key(x)
+                if d[k] == nil || (i == 0 && !PeriodDays.isBleeding(d[k])) { d[k] = PeriodDays.defaultFlow }
+            }
+        }
+        return apply(days: d, today: today)
+    }
+
+    /// Removes the period that started on [start]: every day logged from its first to its last, its confirmation, or the
+    /// old-way start.
+    mutating func removePeriod(_ start: Date, today: Date = Date()) {
+        let s = Calendar.current.startOfDay(for: start)
+        var d = days
+        if let p = PeriodDays.periods(days, confirmed: confirmed).first(where: { CycleLogic.days($0.start, s) == 0 }) {
+            for k in d.keys { if let x = PeriodDays.date(k), x >= p.start, x <= p.lastDay { d[k] = nil } }
+        }
+        apply(days: d, legacy: legacy.filter { CycleLogic.days($0, s) != 0 }, confirmed: confirmed.subtracting([PeriodDays.key(s)]), today: today)
+    }
+
+    /// A start logged the old way (setup's "When did your last period start?").
+    mutating func setLegacyStart(_ date: Date, today: Date = Date()) {
+        apply(days: days, legacy: legacy + [Calendar.current.startOfDay(for: date)], today: today)
+    }
+
+    /// Delete my cycle data. The cycle and period lengths she entered stay as settings.
+    mutating func eraseAll() {
+        days = [:]; confirmed = []; legacy = []; starts = []
+    }
+
+    /// The next period's prediction, or nil with nothing logged.
+    func prediction(today: Date = Date()) -> CycleLogic.Prediction? {
+        guard let last = starts.last, !CycleLogic.isStale(lastStart: last, length: cycleLength, today: today) else { return nil }
+        return CycleLogic.predict(lastStart: last, length: cycleLength, periodLength: periodLength, today: today)
+    }
+
+    func newPeriodQuestion(on date: Date) -> (daysAfter: Int, start: Date)? {
+        PeriodDays.newPeriodQuestion(date, days: days, starts: starts, confirmed: confirmed)
+    }
+
+    func isOnPeriod(today: Date = Date()) -> Bool {
+        PeriodDays.isOnPeriod(days: days, starts: starts, periodLength: periodLength, today: today, confirmed: confirmed)
     }
 }

@@ -416,7 +416,7 @@ struct OnboardingView: View {
         store.gender = gender ?? ""
         store.cycleLength = cycleLen
         store.periodLength = periodLen
-        if !postMenopause, let lp = lastPeriod, isFemale { store.periodStarts = [lp] }
+        if !postMenopause, let lp = lastPeriod, isFemale { store.eraseCycleData(); store.setLegacyStart(lp) }
         ud.set(stepGoal, forKey: "stepGoal")
         ud.set(isFemale ? (lifeStage ?? "CYCLING") : "CYCLING", forKey: "lifeStage")
         ud.set(faithStage ?? "GROWING", forKey: "faithStage")
