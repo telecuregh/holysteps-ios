@@ -102,7 +102,7 @@ struct Rhythm {
         // just before one unless she checked in with good energy; her check-in and symptoms decide from there.
         let left = cycleLength - day + 1
         let feelsGood = (CheckInStore.shared.today?.energy ?? 0) >= 4
-        func lighter(_ text: String) -> (zone: EnergyZone, reason: String) { (feelsGood ? .steady : .low, text) }
+        func lighter(_ text: String) -> (zone: EnergyZone, reason: String) { (feelsGood ? EnergyZone.steady : EnergyZone.low, text) }
         if CycleModel.hormonal && phase == .follicular {
             return (.steady, "💊 On birth control (day \(day)): no ovulation phase to plan around. Go by how you feel today.")
         }
