@@ -1139,5 +1139,12 @@
   "Spotting isn't counted as a period day.": "El manchado no cuenta como día de periodo.",
   "Save your changes?": "¿Guardar los cambios?",
   "Saved. You're on day {0} of your cycle": "Guardado. Estás en el día {0} de tu ciclo",
-  "Saved": "Guardado"
+  "Saved": "Guardado",
+  "Is this a new period?": "¿Es un periodo nuevo?",
+  "It was logged earlier by its first day. It's removed when you tap Save.": "Se registró antes solo por su primer día. Se quita cuando toques Guardar.",
+  "It's {0} days after the period that started {1}.": "Es {0} días después del periodo que empezó el {1}.",
+  "No, day {0} of that one": "No, es el día {0} de ese",
+  "Remove this period": "Quitar este periodo",
+  "Remove this period?": "¿Quitar este periodo?",
+  "Yes, a new period": "Sí, un periodo nuevo"
 }

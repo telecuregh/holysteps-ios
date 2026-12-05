@@ -203,4 +203,60 @@ final class PeriodDaysTests: XCTestCase {
         XCTAssertTrue(SecureStore.managedKeys.contains("periodDays"))
         XCTAssertFalse(Backup.isDeviceKey("periodDays"))
     }
+
+    // MARK: Confirmed new periods ("stuck on Day 7")
+
+    func testAConfirmedStartIsNeverFolded() {
+        var days: [String: String] = [:]
+        mark(&days, "2026-11-01", 3)
+        mark(&days, "2026-11-07", 4)   // 6 days after: folds unless she confirmed it
+        XCTAssertEqual(PeriodDays.starts(days, legacyStarts: []), [d("2026-11-01")])
+        let confirmed: Set<String> = ["2026-11-07"]
+        XCTAssertEqual(PeriodDays.periods(days, confirmed: confirmed).count, 2)
+        XCTAssertEqual(PeriodDays.starts(days, legacyStarts: [], confirmed: confirmed), [d("2026-11-01"), d("2026-11-07")])
+        XCTAssertEqual(CycleLogic.cycleDay(lastStart: PeriodDays.starts(days, legacyStarts: [], confirmed: confirmed).last!, length: 28, today: d("2026-11-09")), 3)
+    }
+
+    func testAGuessedStartBeforeAConfirmedOneIsDropped() {
+        var days: [String: String] = [:]
+        mark(&days, "2026-11-08", 3)
+        // Onboarding guessed Nov 1; her real period started Nov 8 and she said it's a new one.
+        XCTAssertEqual(PeriodDays.starts(days, legacyStarts: [d("2026-11-01")], confirmed: ["2026-11-08"]), [d("2026-11-08")])
+        XCTAssertTrue(PeriodDays.legacyStarts(days: days, starts: [d("2026-11-01"), d("2026-11-08")], confirmed: ["2026-11-08"]).isEmpty)
+        let r = PeriodDays.absorbLegacy(days, legacy: [d("2026-11-01")], periodLength: 5, today: d("2026-12-05"), confirmed: ["2026-11-08"])
+        XCTAssertTrue(r.legacy.isEmpty)
+        XCTAssertEqual(r.days.count, 3)   // no days made up for the guess
+    }
+
+    func testTheNewPeriodQuestion() {
+        var days: [String: String] = [:]
+        mark(&days, "2026-11-01", 3)
+        let starts = [d("2026-11-01")]
+        XCTAssertNil(PeriodDays.newPeriodQuestion(d("2026-11-04"), days: days, starts: starts))   // next to a bleeding day
+        let q = PeriodDays.newPeriodQuestion(d("2026-11-08"), days: days, starts: starts)
+        XCTAssertEqual(q?.daysAfter, 7)
+        XCTAssertEqual(q?.start, d("2026-11-01"))
+        XCTAssertNil(PeriodDays.newPeriodQuestion(d("2026-11-12"), days: days, starts: starts))   // 11 days: plainly new
+        XCTAssertNil(PeriodDays.newPeriodQuestion(d("2026-11-08"), days: days, starts: starts, confirmed: ["2026-11-08"]))
+        // An old-way start (onboarding guess) asks too.
+        XCTAssertEqual(PeriodDays.newPeriodQuestion(d("2026-12-07"), days: [:], starts: [d("2026-12-01")])?.daysAfter, 6)
+    }
+
+    func testYesANewPeriodInTheEditor() {
+        var draft = PeriodDays.Draft(days: [:], legacy: [d("2026-11-25")], periodLength: 5, today: d("2026-12-05"))
+        XCTAssertNotNil(draft.newPeriodQuestion(d("2026-12-03")))
+        draft.tap(d("2026-12-03"), flow: "medium", newPeriod: true)
+        XCTAssertTrue(draft.confirmed.contains("2026-12-03"))
+        XCTAssertEqual(draft.starts, [d("2026-12-03")])   // the guess 8 days before gives way
+        XCTAssertNotNil(draft.days["2026-12-05"])          // her usual days marked, never past today
+        // Tapping the day off takes the confirmation back too.
+        draft.tap(d("2026-12-03"), flow: "medium")
+        XCTAssertFalse(draft.confirmed.contains("2026-12-03"))
+    }
+
+    func testRemovingAPeriodLoggedEarlier() {
+        var draft = PeriodDays.Draft(days: [:], legacy: [d("2026-10-01"), d("2026-11-01")], periodLength: 5, today: d("2026-12-05"))
+        draft.removeLegacy(d("2026-10-01"))
+        XCTAssertEqual(draft.starts, [d("2026-11-01")])
+    }
 }

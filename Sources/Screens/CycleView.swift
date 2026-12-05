@@ -82,15 +82,16 @@ struct WomensCycleView: View {
 
     /// On her period today (a logged period still going, or a start logged the old way within her period length).
     private var onPeriod: Bool {
-        PeriodDays.isOnPeriod(days: store.periodDays, starts: store.periodStarts, periodLength: store.periodLength)
+        PeriodDays.isOnPeriod(days: store.periodDays, starts: store.periodStarts, periodLength: store.periodLength, confirmed: store.confirmedStarts)
     }
 
     /// Period days: mark the days she bled, then Save. When she isn't on her period, today comes marked already.
     private var periodEditor: some View {
-        PeriodDaysEditor(days: store.periodDays, legacy: PeriodDays.legacyStarts(days: store.periodDays, starts: store.periodStarts),
-                         periodLength: store.periodLength, cycleLength: store.cycleLength,
-                         premark: !onPeriod, showPredictions: !CycleMode.pausesPredictions) { days, legacy in
-            let added = store.savePeriodDays(days, keepingLegacy: legacy)
+        PeriodDaysEditor(days: store.periodDays,
+                         legacy: PeriodDays.legacyStarts(days: store.periodDays, starts: store.periodStarts, confirmed: store.confirmedStarts),
+                         confirmed: store.confirmedStarts, periodLength: store.periodLength, cycleLength: store.cycleLength,
+                         premark: !onPeriod, showPredictions: !CycleMode.pausesPredictions) { days, legacy, confirmed in
+            let added = store.savePeriodDays(days, keepingLegacy: legacy, confirmed: confirmed)
             for start in added { loss.periodLogged(start) }
             if let day = Rhythm(store: store).cycleDay {
                 savedNote = tr("Saved. You're on day \(day) of your cycle")

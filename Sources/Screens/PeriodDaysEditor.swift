@@ -11,7 +11,7 @@ struct PeriodDaysEditor: View {
     let cycleLength: Int
     /// Off while predictions are paused (pregnancy, after a birth or a loss).
     let showPredictions: Bool
-    let onSave: (_ days: [String: String], _ legacy: [Date]) -> Void
+    let onSave: (_ days: [String: String], _ legacy: [Date], _ confirmed: Set<String>) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var draft: PeriodDays.Draft
@@ -19,16 +19,33 @@ struct PeriodDaysEditor: View {
     @State private var original: PeriodDays.Draft
     @State private var selected: Date
     @State private var askSave = false
+    /// "Is this a new period?" for this day, before it is marked.
+    @State private var asking: Asking?
+    /// A period logged earlier by its first day, long-pressed for "Remove this period".
+    @State private var removing: Date?
+
+    struct Asking: Identifiable {
+        let day: Date
+        let daysAfter: Int
+        let start: Date
+        var id: Date { day }
+    }
 
     /// [premark]: today is marked when the editor opens (she isn't on her period yet), so logging today is one tap: Save.
-    init(days: [String: String], legacy: [Date], periodLength: Int, cycleLength: Int, premark: Bool, showPredictions: Bool,
-         onSave: @escaping (_ days: [String: String], _ legacy: [Date]) -> Void) {
+    init(days: [String: String], legacy: [Date], confirmed: Set<String> = [], periodLength: Int, cycleLength: Int, premark: Bool,
+         showPredictions: Bool, onSave: @escaping (_ days: [String: String], _ legacy: [Date], _ confirmed: Set<String>) -> Void) {
         let today = Calendar.current.startOfDay(for: Date())
-        var d = PeriodDays.Draft(days: days, legacy: legacy, periodLength: periodLength, today: today)
+        var d = PeriodDays.Draft(days: days, legacy: legacy, periodLength: periodLength, today: today, confirmed: confirmed)
         let k = PeriodDays.key(today)
-        if premark, d.days[k] == nil, d.legacyShown[k] == nil { d.tap(today, flow: PeriodDays.defaultFlow) }
+        var ask: Asking?
+        if premark, d.days[k] == nil, d.legacyShown[k] == nil {
+            // Today would quietly join a period that started a few days ago: ask first instead of marking it.
+            if let q = d.newPeriodQuestion(today) { ask = Asking(day: today, daysAfter: q.daysAfter, start: q.start) }
+            else { d.tap(today, flow: PeriodDays.defaultFlow) }
+        }
         _draft = State(initialValue: d)
         _original = State(initialValue: d)
+        _asking = State(initialValue: ask)
         _selected = State(initialValue: today)
         self.cycleLength = cycleLength
         self.showPredictions = showPredictions
@@ -65,18 +82,40 @@ struct PeriodDaysEditor: View {
             .navigationTitle(D(tr("Period days")))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(HS.solidSurface, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
         }
         .presentationBackground(HS.solidSurface)
         .alert(tr("Save your changes?"), isPresented: $askSave) {
             Button(tr("Save")) { save() }
             Button(tr("Discard"), role: .destructive) { dismiss() }
         }
+        .alert(tr("Is this a new period?"), isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), presenting: asking) { a in
+            Button(tr("Yes, a new period")) { draft.tap(a.day, flow: PeriodDays.defaultFlow, newPeriod: true); asking = nil }
+            Button(tr("No, day \(a.daysAfter + 1) of that one")) { draft.tap(a.day, flow: PeriodDays.defaultFlow); asking = nil }
+            Button(tr("Cancel"), role: .cancel) { asking = nil }
+        } message: { a in
+            Text(tr("It's \(a.daysAfter) days after the period that started \(Self.shortDate(a.start))."))
+        }
+        .alert(tr("Remove this period?"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing) { start in
+            Button(tr("Remove"), role: .destructive) { draft.removeLegacy(start); removing = nil }
+            Button(tr("Cancel"), role: .cancel) { removing = nil }
+        } message: { _ in
+            Text(tr("It was logged earlier by its first day. It's removed when you tap Save."))
+        }
     }
+
+    static func shortDate(_ d: Date) -> String { d.formatted(.dateTime.month(.abbreviated).day().locale(I18n.shared.locale)) }
 
     // MARK: Actions
 
     private func tapped(_ d: Date) {
+        guard d <= today else { return }
         selected = d
+        let k = PeriodDays.key(d)
+        if draft.days[k] == nil, draft.legacyShown[k] == nil, let q = draft.newPeriodQuestion(d) {
+            asking = Asking(day: d, daysAfter: q.daysAfter, start: q.start)
+            return
+        }
         draft.tap(d, flow: PeriodDays.defaultFlow)
     }
 
@@ -85,7 +124,7 @@ struct PeriodDaysEditor: View {
     }
 
     private func save() {
-        onSave(draft.days, draft.legacy)
+        onSave(draft.days, draft.legacy, draft.confirmed)
         dismiss()
     }
 
@@ -207,8 +246,7 @@ struct PeriodDaysEditor: View {
         else if earlier { says.append(tr("Logged earlier")) }
         else if predicted { says.append(tr("Predicted")) }
         if isToday { says.append(tr("Today")) }
-        return Button { tapped(d) } label: {
-            ZStack {
+        return ZStack {
                 if bleeding {
                     Circle().fill(Self.rose).frame(width: 34, height: 34)
                 } else if earlier {
@@ -230,11 +268,14 @@ struct PeriodDaysEditor: View {
             }
             .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(future)
-        .accessibilityLabel(says.joined(separator: ", "))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+            .onTapGesture { if !future { tapped(d) } }
+            // A period logged earlier by its first day: long-press to remove it (asks first).
+            .onLongPressGesture(minimumDuration: 0.5) { if earlier, let s = draft.legacyShown[k] { removing = s } }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(says.joined(separator: ", "))
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { if !future { tapped(d) } }
+            .accessibilityAction(named: Text(tr("Remove this period"))) { if earlier, let s = draft.legacyShown[k] { removing = s } }
     }
 
     // MARK: Flow and Save

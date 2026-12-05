@@ -384,6 +384,8 @@ struct FlowSliderCard: View {
     @ObservedObject private var pp = PeriodProducts.shared
     @State private var slide: Double = 1
     @State private var touched = false
+    /// Real flow today would join a period that started a few days ago: "Is this a new period?" first.
+    @State private var asking: (flow: String, daysAfter: Int, start: Date)?
 
     var body: some View {
         let flows = CycleLog.flows
@@ -407,7 +409,11 @@ struct FlowSliderCard: View {
                         touched = true
                         let f = flows[min(3, max(0, Int(slide.rounded())))]
                         log.setFlow(f)
-                        store.setPeriodFlow(f)
+                        if PeriodDays.isBleeding(f.lowercased()), let q = store.newPeriodQuestion() {
+                            asking = (f, q.daysAfter, q.start)
+                        } else {
+                            store.setPeriodFlow(f)
+                        }
                     }
                 })
                 .tint(Color(hex: 0xF43F5E))
@@ -434,6 +440,14 @@ struct FlowSliderCard: View {
             }
         }
         .onAppear { if let i = idx { slide = Double(i) } }
+        .alert(tr("Is this a new period?"), isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) {
+            if let a = asking {
+                Button(tr("Yes, a new period")) { store.setPeriodFlow(a.flow, newPeriod: true); asking = nil }
+                Button(tr("No, day \(a.daysAfter + 1) of that one")) { store.setPeriodFlow(a.flow); asking = nil }
+            }
+        } message: {
+            if let a = asking { Text(tr("It's \(a.daysAfter) days after the period that started \(PeriodDaysEditor.shortDate(a.start)).")) }
+        }
     }
 }
 
@@ -792,7 +806,7 @@ struct CyclePrivacyCard: View {
         }
         .alert(tr("Delete your cycle data?"), isPresented: $confirmDelete) {
             Button(tr("Delete"), role: .destructive) {
-                store.periodStarts = []; store.periodDays = [:]; store.cycleLength = 28; CycleLog.shared.erase()
+                store.periodStarts = []; store.periodDays = [:]; store.confirmedStarts = []; store.cycleLength = 28; CycleLog.shared.erase()
                 CycleMoodTests.shared.erase(); SeverityLog.shared.erase(); PregTools.shared.erase()
                 FertilitySigns.shared.erase(); PeriodProducts.shared.erase(); BirthControl.shared.erase(); PregnancyMode.shared.end()
                 PregnancyLoss.shared.clear()
