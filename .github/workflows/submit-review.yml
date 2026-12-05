@@ -14,6 +14,10 @@ on:
         description: 'If a version is already waiting for review, take it out and submit this build instead (yes/no)'
         required: false
         default: 'no'
+      no_submit:
+        description: 'Prepare only (attach build, What's New, review notes) without submitting (yes/no)'
+        required: false
+        default: 'no'
 
 jobs:
   submit:
@@ -33,4 +37,5 @@ jobs:
           APP_BUNDLE_ID: com.holysteps.app
           BUILD_NUMBER:  ${{ github.event.inputs.build_number }}
           REPLACE:       ${{ github.event.inputs.replace || 'no' }}
+          NO_SUBMIT:     ${{ github.event.inputs.no_submit || 'no' }}
         run: python3 .github/scripts/submit_review.py

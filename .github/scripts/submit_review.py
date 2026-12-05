@@ -214,6 +214,41 @@ def main():
             raise
         print("  Build relationship PATCH got 409 (likely already attached); continuing")
 
+    # 4b. What's New and App Review notes from .github/review/ (if present)
+    here = os.path.dirname(os.path.abspath(__file__))
+    def read_text(name):
+        f = os.path.join(here, "..", "review", name)
+        return open(f, encoding="utf-8").read().strip() if os.path.exists(f) else ""
+    whats_new = read_text("whats_new.txt")
+    if whats_new:
+        locs = api("GET", f"/appStoreVersions/{ver_id}/appStoreVersionLocalizations?limit=50", token)
+        for loc in locs.get("data", []):
+            if loc["attributes"].get("locale", "").startswith("en"):
+                try:
+                    api("PATCH", f"/appStoreVersionLocalizations/{loc['id']}", token, {
+                        "data": {"type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": {"whatsNew": whats_new[:4000]}}})
+                    print(f"  What's New set ({loc['attributes'].get('locale')})")
+                except urllib.error.HTTPError as e:
+                    print(f"  Could not set What's New for {loc['attributes'].get('locale')}: {e}")
+    notes = read_text("notes.txt")
+    if notes:
+        try:
+            det = api("GET", f"/appStoreVersions/{ver_id}/appStoreReviewDetail", token).get("data")
+            if det:
+                api("PATCH", f"/appStoreReviewDetails/{det['id']}", token, {
+                    "data": {"type": "appStoreReviewDetails", "id": det["id"], "attributes": {"notes": notes[:4000]}}})
+            else:
+                api("POST", "/appStoreReviewDetails", token, {
+                    "data": {"type": "appStoreReviewDetails", "attributes": {"notes": notes[:4000]},
+                             "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": ver_id}}}}})
+            print("  App Review notes set")
+        except urllib.error.HTTPError as e:
+            print(f"  Could not set App Review notes: {e}")
+
+    if os.environ.get("NO_SUBMIT", "").strip().lower() in ("yes", "true", "1"):
+        print(f"NO_SUBMIT: version {ver_string} is ready with build {build_num}. Finish in App Store Connect (attach in-app purchases, then Add for Review).")
+        return
+
     # 5. Submit for review via the reviewSubmissions API
     #    (POST /appStoreVersionSubmissions is retired: Apple now only allows DELETE on it)
     print("Submitting for App Store review…")

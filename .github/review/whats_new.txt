@@ -1,0 +1,8 @@
+New in this version:
+• Invite and sermon links now open right in the app
+• One audio player for sermons, Bible and music, with a sermon sleep timer
+• Text follows your iPhone's text size, and screens are calmer with no looping animations
+• Period logging day by day, with Save and Undo
+• A clearer plans screen and clear choices about AI and your data
+• Report and block on every community post and person
+• Bug fixes and better stability

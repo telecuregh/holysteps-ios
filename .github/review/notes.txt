@@ -1,0 +1,17 @@
+SIGN-IN: Not required. The app works without an account (an anonymous account is created on first launch). Use the demo account in the Sign-In Information section if you want to see an account with history.
+
+PURCHASES: Every paid plan is an auto-renewable In-App Purchase (Profile > Plan and account > See plans, or tap any locked feature). Restore Purchases is on the plans screen. The app has no external purchase links, license codes or web checkout. If the user already has Complete, Couple or Family, single plans show "Included in your plan" so overlapping subscriptions can't be bought. New accounts get 7 days of full access automatically, with no payment and no auto-conversion; Subscribe stays available during that week.
+
+APPLE HEALTH: Read only for the features the user turns on (steps, workouts, sleep, heart rate, HRV, blood oxygen, temperature, and, on tap, period and basal temperature history). The only thing written is a State of Mind entry the user logs in Spirit & stress. Health data is never used for ads, never sold and never stored in iCloud.
+
+AI: Faith Chat, journal reflections and the coach note use an AI service (Google Gemini and Groq) through our server. AI is off by default. Nothing is sent until the user agrees on a consent screen that says what is sent and names the providers. Health details need a second, separate opt-in. Every AI chat is labeled "AI, not a person. Not therapy or medical advice." Crisis words show local-emergency guidance on the device.
+
+SCREEN TIME / DNS: This build does not use the Screen Time (FamilyControls/ManagedSettings) or NetworkExtension DNS APIs; that code is disabled at build time.
+
+STAKES: The iPhone app has no money stakes, wagers or payments of any kind for commitments. Commitments are free personal streaks.
+
+COMMUNITY (user content): Prayer Wall, Cycle Circles, groups, church space and voice rooms in private circles. Every post, comment, name and room title passes a content filter (offensive words, links, phone numbers). Report and Block are on every post and person. Our team reviews reports in our moderation console and removes content and blocks users within 24 hours. Users accept Terms with a zero-tolerance policy. Contact: support@holysteps.org.
+
+BACKGROUND MODES: audio (sermons, sleep audio); location (user-started walk or safety-circle sharing, When In Use only, indicator shown); background fetch (daily reminder, encrypted backup).
+
+HEALTH CONTENT: Wellness information only, not medical advice. PHQ-9 and EPDS are labeled as screenings, fertility tracking says it is not birth control.
