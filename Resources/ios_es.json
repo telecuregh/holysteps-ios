@@ -1123,5 +1123,6 @@
   "Restore my backup": "Restaurar mi copia",
   "Move this email to this phone instead": "Mover este correo a este teléfono",
   "If you move it, the other backup can no longer be recovered with this email.": "Si lo mueves, la otra copia ya no se podrá recuperar con este correo.",
-  "Already have a backup? Restore it": "¿Ya tienes una copia? Restáurala"
+  "Already have a backup? Restore it": "¿Ya tienes una copia? Restáurala",
+  "That's day {0} of the period you already logged. It stays one period, and your cycle keeps counting.": "Es el día {0} del periodo que ya registraste. Sigue siendo un solo periodo y tu ciclo sigue contando."
 }

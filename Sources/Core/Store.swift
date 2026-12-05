@@ -93,7 +93,8 @@ final class AppStore: ObservableObject {
         gender = d.string(forKey: "gender") ?? ""
         prayers = AppStore.load("prayers") ?? []
         journal = AppStore.load("journal") ?? []
-        periodStarts = AppStore.load("periodStarts") ?? []
+        // Days of one period logged as separate starts (before the fix) count as one period again.
+        periodStarts = CycleLogic.mergeStarts(AppStore.load("periodStarts") ?? [])
         readDays = Set(d.stringArray(forKey: "readDays") ?? [])
         prayerLog = d.dictionary(forKey: "prayerLog") as? [String: [Bool]] ?? [:]
         cycleLength = d.integer(forKey: "cycleLength") > 0 ? d.integer(forKey: "cycleLength") : 28
@@ -136,13 +137,14 @@ final class AppStore: ObservableObject {
         return count
     }
 
-    /// Android's logPeriodStart: keep the last 24 starts and learn the cycle length from them.
+    /// Android's logPeriodStart: keep the last 24 starts and learn the cycle length from them. A day of a period
+    /// already logged (day 2, 3…) stays part of it, and an earlier day moves its start back.
     func logPeriodStart(_ date: Date) {
         let day = Calendar.current.startOfDay(for: date)
-        var starts = periodStarts.map { Calendar.current.startOfDay(for: $0) }
-        let isNew = !starts.contains(day)
-        if isNew { starts.append(day) }
-        starts = Array(Set(starts)).sorted().suffix(24)
+        let had = CycleLogic.mergeStarts(periodStarts)
+        let merged = CycleLogic.mergeStarts(had + [day])
+        let isNew = merged.count > had.count
+        let starts = Array(merged.suffix(24))
         if isNew { Task { @MainActor in EngagementStore.shared.recordPeriodLog() } }
         periodStarts = starts
         cycleLength = CycleLogic.predictedLength(starts, fallback: cycleLength)

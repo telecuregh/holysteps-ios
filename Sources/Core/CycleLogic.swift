@@ -25,6 +25,29 @@ enum CycleLogic {
         return (1...lateMaxDays).contains(late) ? late : 0
     }
 
+    /// Bleeding logged this soon after a period started is that period's day 2, 3 and so on, never a new period (as
+    /// Flo, Clue and Apple Health keep a period's days together). Without this, logging "period start" again on day 2
+    /// started the cycle over at Day 1 and taught the app a one-day cycle. Android: CycleSigns.SAME_PERIOD_DAYS.
+    static let samePeriodDays = 10
+
+    /// Period starts with any start less than [samePeriodDays] after the one before it folded into that period (its
+    /// earliest day stays the start). Sorted, no repeats. Android: CycleSigns.mergeStarts.
+    static func mergeStarts(_ starts: [Date]) -> [Date] {
+        var out: [Date] = []
+        for s in Set(starts.map { Calendar.current.startOfDay(for: $0) }).sorted() {
+            if let prev = out.last, days(prev, s) < samePeriodDays { continue }
+            out.append(s)
+        }
+        return out
+    }
+
+    /// The day of the period already logged that [day] falls on (2…samePeriodDays), or nil when it would be a new one.
+    static func dayOfLoggedPeriod(_ day: Date, starts: [Date]) -> Int? {
+        guard let start = mergeStarts(starts).last(where: { days($0, day) >= 0 }) else { return nil }
+        let d = days(start, day)
+        return (1..<samePeriodDays).contains(d) ? d + 1 : nil
+    }
+
     static func cycleLengths(_ starts: [Date]) -> [Int] {
         let s = starts.sorted()
         return zip(s, s.dropFirst()).map { days($0, $1) }.filter { (15...90).contains($0) }

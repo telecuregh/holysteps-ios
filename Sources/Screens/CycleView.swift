@@ -74,7 +74,7 @@ struct WomensCycleView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .overlay(alignment: .topTrailing) { TabSearchButton() }
-            .sheet(isPresented: $showLog) { CycleLogPeriodSheet { d in store.logPeriodStart(d); loss.periodLogged(d) } }
+            .sheet(isPresented: $showLog) { CycleLogPeriodSheet(starts: store.periodStarts) { d in store.logPeriodStart(d); loss.periodLogged(d) } }
         }
     }
 

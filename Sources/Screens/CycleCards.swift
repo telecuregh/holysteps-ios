@@ -760,6 +760,8 @@ struct HeadacheEntryCard: View {
 /// Pick the day the period started: today first, the last 45 days in a row, and "Earlier date" for a
 /// calendar up to two years back, so a period she forgot to log can be added later. No future days.
 struct CycleLogPeriodSheet: View {
+    /// The periods already logged, to say when the picked day is part of one of them.
+    var starts: [Date] = []
     let onLog: (Date) -> Void
     @State private var picked = Calendar.current.startOfDay(for: Date())
     @State private var calendarOpen = false
@@ -792,6 +794,10 @@ struct CycleLogPeriodSheet: View {
                 D(tr("Started") + " " + picked.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().year().locale(I18n.shared.locale))
                   + (ago == 0 ? " (" + tr("today") + ")" : ago == 1 ? " (" + tr("yesterday") + ")" : " (\(ago) " + tr("days ago") + ")"))
                     .font(.hs(13, .semibold)).foregroundStyle(HS.text)
+                if let n = CycleLogic.dayOfLoggedPeriod(picked, starts: starts) {
+                    D(tr("That's day \(n) of the period you already logged. It stays one period, and your cycle keeps counting."))
+                        .font(.hs(12)).foregroundStyle(HS.gold)
+                }
                 T("Logging each period, even late, teaches HolySteps your real cycle length.").font(.hs(12)).foregroundStyle(HS.textMuted)
                 GoldButton(title: "Log · +5") { onLog(picked); dismiss() }
             }
