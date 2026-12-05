@@ -69,7 +69,8 @@ extension EnergyZone {
         case .high: "High-energy day, go bold in body and in faith."
         }
     }
-    var colorHex: UInt32 { switch self { case .recover: 0xEC4899; case .low: 0x8B5CF6; case .steady: 0x3B82F6; case .high: 0x10B981 } }
+    /// Every zone draws in gold, the app's one accent (the zone's name and emoji tell them apart).
+    var colorHex: UInt32 { HS.goldEdgeHex }
     var down: EnergyZone { EnergyZone(rawValue: rawValue - 1) ?? self }
     var up: EnergyZone { EnergyZone(rawValue: rawValue + 1) ?? self }
 }

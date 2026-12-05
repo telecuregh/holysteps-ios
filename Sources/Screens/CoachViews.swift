@@ -40,7 +40,7 @@ struct DailyCoachCard: View {
                                 D("›").font(.hs(18)).foregroundStyle(HS.faith)
                             }
                             .padding(.horizontal, 12).padding(.vertical, 10)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(Color(hex: 0x8B5CF6).opacity(0.15)))
+                            .background(RoundedRectangle(cornerRadius: 12).fill(HS.goldButton.opacity(0.12)))
                         }
                         .buttonStyle(.plain).padding(.bottom, 10)
                     }
@@ -76,7 +76,7 @@ struct DailyCoachCard: View {
     private func row(emoji: String, title: String, sub: String, action: String?, tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
             HStack(spacing: 10) {
-                D(emoji).font(.scaled(18))
+                D(emoji).font(.scaled(17)).foregroundStyle(HS.gold).frame(width: 24)
                 VStack(alignment: .leading, spacing: 1) {
                     T(title).font(.hs(14, .semibold)).foregroundStyle(HS.text).lineLimit(1)
                     T(sub).font(.hs(11)).foregroundStyle(HS.textMuted).lineLimit(1)

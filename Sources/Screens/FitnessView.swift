@@ -245,12 +245,13 @@ struct FitnessView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 HStack(spacing: 8) {
-                    IconBadge(symbol: "figure.run", size: 30, tint: 0x56B892)
-                    T("Fitness").font(.hs(13, .semibold)).tracking(0.6).foregroundStyle(HS.readable(0x3E6A4C, dark: 0x56B892))
+                    IconBadge(symbol: "figure.run", size: 30)
+                    T("Fitness").font(.hs(13, .semibold)).tracking(0.6).foregroundStyle(HS.peach)
                 }
                 Spacer()
                 HStack(spacing: 4) {
-                    T("\(streak)-day goal streak").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
+                    // No "0-day goal streak": the streak shows once there is one.
+                    if streak > 0 { T("\(streak)-day goal streak").font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
                     // Same search button as Home: opens the app-wide feature search.
                     HeaderSearchButton()
                 }
@@ -285,13 +286,13 @@ struct FitnessView: View {
         GlassCard {
             VStack(spacing: 0) {
                 if let cb = streakInfo.pending {
-                    T(StreakComeback.text(cb)).font(.hs(12)).foregroundStyle(HS.readable(0x3E6A4C, dark: 0x56B892))
+                    T(StreakComeback.text(cb)).font(.hs(12)).foregroundStyle(HS.gold)
                         .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.bottom, 10)
                 }
                 ZStack {
-                    Circle().stroke(HS.overlay(0.10), lineWidth: 6.3)
+                    Circle().stroke(HS.ringTrack, lineWidth: 6.3)
                     Circle().trim(from: 0, to: max(0.001, progress))
-                        .stroke(HS.isLight ? HS.body : HS.peachTone, style: StrokeStyle(lineWidth: 6.3, lineCap: .round))
+                        .stroke(HS.goldRing, style: StrokeStyle(lineWidth: 6.3, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     VStack(spacing: 2) {
                         D(model.today.formatted()).font(.hs(40)).foregroundStyle(HS.text).lineLimit(1).minimumScaleFactor(0.5)
@@ -311,21 +312,38 @@ struct FitnessView: View {
                   : sabbath ? "Walk only if it refreshes you. Your streak is resting too."
                   : (progress >= 0.75 ? "So close — \((ringGoal - model.today).formatted()) more steps to your goal"
                      : "\((ringGoal - model.today).formatted()) steps to your goal · +20 pts when you hit it"))
-                    .font(.hs(13, .semibold)).foregroundStyle(progress >= 1 ? HS.body : HS.gold)
+                    .font(.hs(13, .semibold)).foregroundStyle(HS.gold)
                     .multilineTextAlignment(.center).padding(.top, 6)
             }
             .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, 20)
-        HStack(spacing: 12) {
-            statCard("flame", "\(kcal)", "kcal", HS.peachHex)
-            statCard("mappin", String(format: "%.2f", unit == "km" ? km : km / 1.609344), unit == "km" ? "km" : "mi", 0x64A5E8)
-            statCard("timer", minutesText(model.today), "walking", 0x56B892)
+        if model.today > 0 {
+            HStack(spacing: 12) {
+                statCard("flame", "\(kcal)", "kcal")
+                statCard("mappin", String(format: "%.2f", unit == "km" ? km : km / 1.609344), unit == "km" ? "km" : "mi")
+                statCard("timer", minutesText(model.today), "walking")
+            }
+            .padding(.horizontal, 20).padding(.top, 14)
+            T("Calories are the total your body used while walking, including what it burns at rest.")
+                .font(.hs(11)).foregroundStyle(HS.textSubtle).multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.top, 8)
+        } else {
+            // No steps yet today: a welcoming next step instead of 0 kcal, 0.00 mi and 0 min.
+            NavigationLink { WalkSetupView() } label: {
+                GlassCard(padding: 14) {
+                    HStack(spacing: 12) {
+                        IconBadge(symbol: "shoeprints.fill", size: 36)
+                        VStack(alignment: .leading, spacing: 2) {
+                            T("Your first walk starts here").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                            T("Start a walk below, or log one you took without your phone.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+            .buttonStyle(.plain).padding(.horizontal, 20).padding(.top, 14)
         }
-        .padding(.horizontal, 20).padding(.top, 14)
-        T("Calories are the total your body used while walking, including what it burns at rest.")
-            .font(.hs(11)).foregroundStyle(HS.textSubtle).multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.top, 8)
         if !WalkBody.current.isSet {
             Button { walkSetup = true } label: {
                 T("Calories and distance are for an average adult. Add your weight and height under Start a Walk to get your own.")
@@ -339,7 +357,7 @@ struct FitnessView: View {
             Button { Task { await model.request() } } label: {
                 GlassCard {
                     HStack(spacing: 12) {
-                        IconBadge(symbol: "figure.walk", size: 36, tint: HS.peachHex)
+                        IconBadge(symbol: "figure.walk", size: 36)
                         VStack(alignment: .leading, spacing: 2) {
                             T("Count your steps").font(.hs(13, .semibold)).foregroundStyle(HS.text)
                             T("Allow HolySteps to read your steps from Apple Health. Until then, use \"Log a Walk\" under Train.")
@@ -354,7 +372,7 @@ struct FitnessView: View {
         NavigationLink { WalkSetupView() } label: {
             GlassCard {
                 HStack(spacing: 12) {
-                    IconBadge(symbol: "figure.walk", size: 40, tint: 0x56B892)
+                    IconBadge(symbol: "figure.walk", size: 40)
                     VStack(alignment: .leading, spacing: 3) {
                         T("Start a Walk").font(.hs(17, .semibold)).foregroundStyle(HS.text)
                         T("Live map, pace coaching, warm-up and cool-down. Outdoor or indoor. Earn up to +40 pts.")
@@ -371,15 +389,18 @@ struct FitnessView: View {
         }
         DailyCoachCard().padding(.horizontal, 20).padding(.top, 14)
         WeeklyActivityCard().padding(.horizontal, 20).padding(.top, 14)
+        // Insights from Apple Health on this phone, each only with enough days to say something true.
+        StepsWeekInsightCard().padding(.horizontal, 20).padding(.top, 14)
+        SleepInsightCard().padding(.horizontal, 20).padding(.top, 14)
         SectionHeader(title: "For the walk").padding(.top, 10)
         ComfortCard(word: ComfortWords.word(ComfortWords.forFitness(zone: Coach.plan(store: store).zone, sabbath: sabbath), daySeed: ComfortWords.epochDay))
             .padding(.horizontal, 20).padding(.bottom, 12)
         Button { music = true } label: {
             GlassCard {
                 HStack(spacing: 12) {
-                    IconBadge(symbol: "headphones", size: 36, tint: HS.peachHex)
+                    IconBadge(symbol: "headphones", size: 36)
                     VStack(alignment: .leading, spacing: 2) {
-                        T("🎶 Worship for your walk").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                        T("Worship for your walk").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                         T("Gospel songs to walk with").font(.hs(12)).foregroundStyle(HS.textMuted)
                     }
                     Spacer()
@@ -395,11 +416,12 @@ struct FitnessView: View {
         return m >= 60 ? "\(m / 60)h \(m % 60)m" : "\(m) min"
     }
 
-    private func statCard(_ symbol: String, _ value: String, _ unit: String, _ hex: UInt32) -> some View {
+    /// A small stat tile: the icon in gold, the number in the text color (gold is the one accent; numbers are never colored).
+    private func statCard(_ symbol: String, _ value: String, _ unit: String) -> some View {
         GlassCard(padding: 12) {
             VStack(spacing: 4) {
-                Image(systemName: symbol).font(.scaled(17)).foregroundStyle(HS.readable(hex))
-                D(value).font(.hs(17, .semibold)).foregroundStyle(HS.readable(hex)).lineLimit(1).minimumScaleFactor(0.7)
+                Image(systemName: symbol).font(.scaled(17)).foregroundStyle(HS.gold)
+                D(value).font(.hs(17, .semibold)).foregroundStyle(HS.text).lineLimit(1).minimumScaleFactor(0.7)
                 T(unit).font(.hs(11)).foregroundStyle(HS.textMuted)
             }
             .frame(maxWidth: .infinity)
@@ -432,7 +454,7 @@ struct FitnessView: View {
                 Button { tab = 0 } label: {
                     GlassCard {
                         T("Pacing is on. Your budget, morning check and off switch are on Today ›").font(.hs(13, .semibold))
-                            .foregroundStyle(HS.readable(0x3E6A4C, dark: 0x56B892)).frame(maxWidth: .infinity, alignment: .leading)
+                            .foregroundStyle(HS.gold).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
                 .buttonStyle(.plain).padding(.horizontal, 20).padding(.top, 12)
@@ -471,31 +493,22 @@ struct FitnessView: View {
         if model.available && model.asked {
             AppleHealthBadge(text: "Steps from Apple Health and walks you logged").frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.bottom, 6)
         }
-        HStack(spacing: 12) {
-            statCard("shoeprints.fill", total.formatted(), "steps", 0x56B892)
-            statCard("target", "\(goalDays)/7", "goal days", 0x9D7FEA)
-            statCard("chart.line.uptrend.xyaxis", (week.isEmpty ? 0 : total / 7).formatted(), "daily avg", 0x64A5E8)
-        }
-        .padding(.horizontal, 20)
-        GlassCard {
-            let maxV = Double(max(week.map(\.steps).max() ?? 0, goal))
-            HStack(alignment: .bottom) {
-                ForEach(Array(week.enumerated()), id: \.offset) { i, d in
-                    let isToday = i == week.count - 1
-                    let hit = d.steps >= goal
-                    VStack(spacing: 4) {
-                        if hit { Image(systemName: "checkmark").font(.scaled(9, weight: .bold)).foregroundStyle(HS.body) }
-                        UnevenRoundedRectangle(topLeadingRadius: 8, topTrailingRadius: 8)
-                            .fill(hit ? HS.body : (isToday ? HS.peachTone : HS.body.opacity(0.35)))
-                            .frame(width: 26, height: max(4, min(80, Double(d.steps) / maxV * 80)))
-                        D(isToday ? tr("Today") : d.day).font(.hs(10)).foregroundStyle(isToday ? HS.text : HS.textMuted)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
+        // The week as the same chart as Home's "Your last 7 days"; with too few days, just the next step.
+        if total > 0 {
+            HStack(spacing: 12) {
+                statCard("shoeprints.fill", total.formatted(), "steps")
+                statCard("target", "\(goalDays)/7", "goal days")
+                statCard("chart.line.uptrend.xyaxis", (week.isEmpty ? 0 : total / 7).formatted(), "daily avg")
             }
-            .frame(height: 110, alignment: .bottom)
+            .padding(.horizontal, 20)
         }
-        .padding(.horizontal, 20).padding(.top, 14)
+        let days: [InsightPoint] = StepsWeekData.days()
+        if StepsWeekData.enough(days) {
+            GlassCard {
+                StepsWeekChart(days: days, goal: goal)
+            }
+            .padding(.horizontal, 20).padding(.top, 14)
+        }
         InsightBubble(text: insight(goalDays)).padding(.top, 18)
     }
 
@@ -552,9 +565,9 @@ struct WeeklyActivityCard: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
                 T("This week").font(.hs(16, .semibold)).foregroundStyle(HS.text)
-                bar("❤️", tr("Active minutes"), w.minutes, WorkoutSafety.weeklyMinutes, HS.body)
-                bar("🏋️", tr("Strength days"), w.strengthDays, WorkoutSafety.strengthDays, HS.peach)
-                if WorkoutSafety.olderAdult { bar("🦩", tr("Balance"), w.balance, WorkoutSafety.balanceDays, HS.faith) }
+                bar("heart", tr("Active minutes"), w.minutes, WorkoutSafety.weeklyMinutes)
+                bar("dumbbell", tr("Strength days"), w.strengthDays, WorkoutSafety.strengthDays)
+                if WorkoutSafety.olderAdult { bar("figure.stand", tr("Balance"), w.balance, WorkoutSafety.balanceDays) }
                 T(WorkoutSafety.pregnancyWeek != nil
                   ? "In pregnancy, about 150 minutes a week of moderate movement, unless your doctor or midwife advises otherwise."
                   : "Adults: about 150 minutes of moderate activity a week, and strength work on 2 days.")
@@ -563,14 +576,16 @@ struct WeeklyActivityCard: View {
         }
     }
 
-    private func bar(_ emoji: String, _ label: String, _ value: Int, _ target: Int, _ color: Color) -> some View {
+    /// One target: a gold SF Symbol, the label, the count and a gold bar.
+    private func bar(_ symbol: String, _ label: String, _ value: Int, _ target: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                D(emoji + " " + label).font(.hs(13)).foregroundStyle(HS.textSecondary)
+            HStack(spacing: 6) {
+                Image(systemName: symbol).font(.scaled(12)).foregroundStyle(HS.gold).frame(width: 16).accessibilityHidden(true)
+                D(label).font(.hs(13)).foregroundStyle(HS.textSecondary)
                 Spacer()
-                D("\(value) / \(target)").font(.hs(13, .semibold)).foregroundStyle(value >= target ? color : HS.text)
+                D("\(value) / \(target)").font(.hs(13, .semibold)).foregroundStyle(value >= target ? HS.gold : HS.text)
             }
-            ProgressView(value: min(1, Double(value) / Double(max(1, target)))).tint(color)
+            ProgressView(value: min(1, Double(value) / Double(max(1, target)))).tint(HS.goldButton)
         }
         .accessibilityElement(children: .combine)
     }

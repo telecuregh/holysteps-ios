@@ -65,19 +65,20 @@ struct ZoneChip: View {
             T(zone.label).font(.hs(11, .bold)).foregroundStyle(.white)
         }
         .padding(.horizontal, 10).padding(.vertical, 4)
-        .background(Capsule().fill(HS.isLight ? Color(hex: zone.colorHex).opacity(0.9) : Color.white.opacity(0.14)))
+        .background(Capsule().fill(HS.isLight ? Color(hex: 0x8A6330).opacity(0.92) : Color.white.opacity(0.14)))
     }
 }
 
 /// The coach card's picture: the trainer (Coach Kojo for men, Coach Amara for everyone else) doing today's first
-/// move, over the zone's color, with a scrim so the words on it stay readable.
+/// move, over deep bronze and navy, with a scrim so the words on it stay readable.
 struct CoachHero: View {
     let routine: GuidedRoutine?
     let zone: EnergyZone
     var body: some View {
         let first = routine?.steps.first { !$0.rest && $0.seconds >= 30 && !$0.name.lowercased().contains("march") } ?? routine?.steps.first
         ZStack(alignment: .trailing) {
-            LinearGradient(colors: [Color(hex: zone.colorHex).opacity(0.85), Color(hex: 0x1F1147)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            // Deep bronze into the navy page: gold is the one accent, whatever the zone.
+            LinearGradient(colors: [Color(hex: 0x5A4726), Color(hex: 0x11151F)], startPoint: .topLeading, endPoint: .bottomTrailing)
             if let key = first?.trainerKey {
                 TrainerThumb(key: key).frame(width: 170).clipped()
                     .mask(LinearGradient(colors: [.clear, .black, .black], startPoint: .leading, endPoint: .trailing))
@@ -158,7 +159,7 @@ struct CoachTodayView: View {
                             T(d.reflection).font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 6)
                             D(faith ? "🙏 " + tr(d.prayer) : "🌱 " + tr("Try this:") + " " + tr(d.prayer)).font(.hs(13)).foregroundStyle(HS.text)
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(Color(hex: 0x8B5CF6).opacity(0.12))).padding(.top, 6)
+                                .background(RoundedRectangle(cornerRadius: 12).fill(HS.goldButton.opacity(0.12))).padding(.top, 6)
                             if amen {
                                 HStack {
                                     T(faith ? "✅ Amen — received today" : "✅ Done for today").font(.hs(13, .bold)).foregroundStyle(HS.readable(0x3E6A4C, dark: 0x56B892))
@@ -182,14 +183,13 @@ struct CoachTodayView: View {
                         label("🎧 Listen")
                         Button { listen = s } label: {
                             ZStack(alignment: .bottomLeading) {
-                                LinearGradient(colors: [Color(hex: 0x1F1147), zoneColor.opacity(0.7)], startPoint: .bottomLeading, endPoint: .topTrailing)
+                                LinearGradient(colors: [Color(hex: 0x11151F), Color(hex: 0x5A4726)], startPoint: .bottomLeading, endPoint: .topTrailing)
                                 VStack(alignment: .leading, spacing: 2) {
                                     T(j.title).font(.hs(16, .bold)).foregroundStyle(.white)
                                     D(j.sub).font(.hs(12)).foregroundStyle(.white.opacity(0.85)).lineLimit(2)
                                 }
                                 .padding(14)
-                                Image(systemName: "play.fill").foregroundStyle(Color(hex: 0x1F1147))
-                                    .frame(width: 44, height: 44).background(Circle().fill(.white.opacity(0.9)))
+                                GoldPlayBadge(size: 44)
                                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing).padding(.trailing, 14)
                             }
                             .frame(height: 120).clipShape(RoundedRectangle(cornerRadius: 16))
@@ -263,9 +263,9 @@ struct CoachTodayView: View {
                 Button {
                     if r.externalRoute != nil { walk = true } else { playing = r }
                 } label: {
-                    T(done ? "Do it again" : r.externalRoute != nil ? "Start walk" : "Start guided workout").font(.hs(15, .bold)).foregroundStyle(.white)
+                    T(done ? "Do it again" : r.externalRoute != nil ? "Start walk" : "Start guided workout").font(.hs(15, .bold)).foregroundStyle(HS.onGold)
                         .frame(maxWidth: .infinity).frame(height: 50)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(zoneColor))
+                        .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 14)))
                 }
                 .buttonStyle(.plain).padding(.top, 6)
                 let swaps = swapOptions(plan, current: r)
