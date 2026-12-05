@@ -35,6 +35,7 @@ final class ChurchModel: ObservableObject {
 
     func join(code: String, name: String) async {
         guard let uid else { return }
+        if let why = ContentFilter.problem(name) { message = why; return }
         guard let inv = await InviteCode.resolve(code), inv.type == "church" else { message = tr("That code wasn't found. Check it and try again."); return }
         do {
             try await Firestore.commit([.update("churches/\(inv.target)", ["joinCode": .string(InviteCode.clean(code))], unions: ["memberUids": [.string(uid)]])])
@@ -85,6 +86,7 @@ final class ChurchModel: ObservableObject {
 
     func comment(_ c: Church, _ s: ChurchSermon, text: String, name: String) async -> Bool {
         guard let uid else { return false }
+        if let why = ContentFilter.problem(text) ?? ContentFilter.problem(name) { message = why; return false }
         do {
             try await Firestore.commit([.set("churches/\(c.id)/sermons/\(s.id)/comments/\(Firestore.newId())", [
                 "uid": .string(uid), "name": .string(String((name.isEmpty ? tr("A friend") : name).prefix(60))),
@@ -245,6 +247,8 @@ struct ChurchSermonView: View {
     @State private var comments: [ChurchComment] = []
     @State private var draft = ""
     @State private var reacted = ""
+    @State private var note: String?
+    @ObservedObject private var blocks = BlockList.shared
 
     var body: some View {
         ZStack {
@@ -262,18 +266,29 @@ struct ChurchSermonView: View {
                         }
                     }
                     SectionHeader(title: "Comments").padding(.horizontal, -20)
-                    ForEach(comments) { c in
+                    ForEach(comments.filter { !blocks.isBlocked($0.uid) }) { c in
                         VStack(alignment: .leading, spacing: 2) {
-                            D(c.name).font(.hs(12, .semibold)).foregroundStyle(HS.text)
+                            HStack {
+                                D(c.name).font(.hs(12, .semibold)).foregroundStyle(HS.text)
+                                Spacer()
+                                if c.uid != model.uid {
+                                    Menu {
+                                        ReportBlockButtons(kind: "churchComment", refPath: "churches/\(church.id)/sermons/\(sermon.id)/comments/\(c.id)",
+                                                           authorUid: c.uid, authorName: c.name, excerpt: c.text, onReported: { note = $0 })
+                                    } label: { Image(systemName: "ellipsis").font(.scaled(12)).foregroundStyle(HS.textMuted).frame(width: 28, height: 28) }
+                                    .accessibilityLabel(tr("More"))
+                                }
+                            }
                             D(c.text).font(.hs(14)).foregroundStyle(HS.text)
                         }.padding(10).frame(maxWidth: .infinity, alignment: .leading).background(RoundedRectangle(cornerRadius: 10).fill(HS.cardFill))
                     }
                     HStack {
                         TextField(tr("Add a comment…"), text: $draft, axis: .vertical).padding(10).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
-                        Button { let t = draft; Task { if await model.comment(church, sermon, text: t, name: store.name) { draft = ""; comments = await model.comments(church, sermon) } } } label: {
+                        Button { let t = draft; Task { if await model.comment(church, sermon, text: t, name: store.name) { draft = ""; note = nil; comments = await model.comments(church, sermon) } else { note = model.message } } } label: {
                             Image(systemName: "arrow.up.circle.fill").font(.scaled(28)).foregroundStyle(HS.gold)
                         }.disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
+                    if let note { D(note).font(.hs(12)).foregroundStyle(HS.gold) }
                     if leader {
                         Button(role: .destructive) { Task { await model.deleteSermon(church, sermon); dismiss() } } label: { T("Delete sermon").font(.hs(13)).foregroundStyle(.red.opacity(0.8)) }
                     }

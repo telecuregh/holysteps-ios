@@ -246,6 +246,7 @@ final class CirclesModel: ObservableObject {
         if t.id == "friend_streak", let waiting = circles.first(where: { $0.isFriendStreak && $0.ownerUid == uid && $0.memberUids.count < 2 }) {
             return waiting
         }
+        if let why = ContentFilter.problem(name) ?? ContentFilter.problem(habit) ?? ContentFilter.problem(displayName) { message = why; return nil }
         guard !creating else { return nil }
         creating = true
         defer { creating = false }
@@ -269,6 +270,7 @@ final class CirclesModel: ObservableObject {
 
     func join(code: String, displayName: String) async -> Bool {
         guard let uid else { return false }
+        if let why = ContentFilter.problem(displayName) { message = why; return false }
         guard let inv = await InviteCode.resolve(code), inv.type == "habitCircle" else { message = tr("That code wasn't found. Check it and try again."); return false }
         let already = (try? await Firestore.get("habitCircles/\(inv.target)"))?.fields["memberUids"]?.array.map(\.string).contains(uid) ?? false
         do {
@@ -330,6 +332,7 @@ final class CirclesModel: ObservableObject {
 
     func checkIn(_ c: HabitCircle, name: String, note: String) async -> Bool {
         guard let uid else { return false }
+        if let why = ContentFilter.problem(note) ?? ContentFilter.problem(name) { message = why; return false }
         let today = AppStore.dayKey()
         let verified = CircleMath.proofMet(c.proofType) == true
         do {
@@ -509,6 +512,7 @@ struct CircleDetailView: View {
     @State private var note = ""
     @State private var confirmLeave = false
     @State private var checkInSheet = false
+    @ObservedObject private var blocks = BlockList.shared
 
     private var today: String { AppStore.dayKey() }
     private var me: String { model.uid ?? "" }
@@ -578,8 +582,9 @@ struct CircleDetailView: View {
                     }
                     // Both of you are doing the same habit (one template = one proof type for the whole circle), so
                     // what's different per member is only whether — and that they really did — today's one thing.
+                    if let m = model.message { D(m).font(.hs(12)).foregroundStyle(HS.gold).onTapGesture { model.message = nil } }
                     SectionHeader(title: "Today").padding(.horizontal, -20)
-                    ForEach(circle.memberUids, id: \.self) { uid in
+                    ForEach(circle.memberUids.filter { !blocks.isBlocked($0) }, id: \.self) { uid in
                         let done = checkins.first { $0.uid == uid && $0.date == today }
                         let display = names[uid].flatMap { $0.isEmpty ? nil : $0 } ?? tr("A friend")
                         VStack(alignment: .leading, spacing: 2) {
@@ -593,6 +598,12 @@ struct CircleDetailView: View {
                                 if uid != me {
                                     Menu { ForEach(["👏", "🔥", "🙏", "💪", "❤️"], id: \.self) { e in Button(e) { Task { await model.cheer(circle, to: uid, emoji: e, name: store.name); await reload() } } } }
                                     label: { T("Cheer").font(.hs(12, .semibold)).foregroundStyle(HS.peach) }
+                                    Menu {
+                                        ReportBlockButtons(kind: "habitNote", refPath: reportPath(uid, done),
+                                                           authorUid: uid, authorName: display, excerpt: [display, done?.note ?? ""].filter { !$0.isEmpty }.joined(separator: ": "),
+                                                           onReported: { model.message = $0 })
+                                    } label: { Image(systemName: "ellipsis").font(.scaled(12)).foregroundStyle(HS.textMuted).frame(width: 28, height: 28) }
+                                    .accessibilityLabel(tr("More"))
                                 }
                             }
                             // Say what they actually did, not just a checkmark — "Sarah prayed today ✓", not "✓".
@@ -627,6 +638,12 @@ struct CircleDetailView: View {
             Button(tr("Leave"), role: .destructive) { Task { await model.leave(circle); dismiss() } }
         }
         .sheet(isPresented: $checkInSheet, onDismiss: { Task { await reload() } }) { CheckInSheet() }
+    }
+
+    /// What a report about a member points at: today's check-in (with its note) when there is one, else their member entry.
+    private func reportPath(_ uid: String, _ done: HabitCheckin?) -> String {
+        if let done { return "habitCircles/\(circle.id)/checkins/\(done.date)_\(uid)" }
+        return "habitCircles/\(circle.id)/members/\(uid)"
     }
 
     private func stat(_ v: String, _ label: String) -> some View {

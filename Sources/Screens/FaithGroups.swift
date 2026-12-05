@@ -49,6 +49,7 @@ final class FaithGroupsModel: ObservableObject {
     func create(name: String, kind: GroupKind) async {
         guard let uid = await AccountStore.shared.ensureUid() else { message = AccountStore.shared.notConnectedMessage; return }
         let n = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60)); guard !n.isEmpty else { return }
+        if let why = ContentFilter.problem(n) { message = why; return }
         let id = Firestore.newId(), code = InviteCode.make("FAITH")
         do {
             try await Firestore.commit([.set("faithLeagues/\(id)", [
@@ -114,8 +115,10 @@ final class FaithGroupsModel: ObservableObject {
         UserDefaults.standard.removeObject(forKey: "serviceLastDay")
     }
 
-    func open(_ g: FSDoc, name: String) async {
+    func open(_ g: FSDoc, name rawName: String) async {
         guard let uid else { return }
+        // Names that wouldn't pass the content filter aren't shown to the group.
+        let name = ContentFilter.isClean(rawName) ? rawName : ""
         let now = LeagueTiers.weekStart()
         let rows = (try? await Firestore.query("weeklyStats", parent: "faithLeagues/\(g.id)", limit: 120)) ?? []
         if g["weekStart"].string != now {
@@ -142,6 +145,7 @@ final class FaithGroupsModel: ObservableObject {
 
     func setMission(_ g: FSDoc, name: String, km: Int, why: String) async {
         let n = String(name.prefix(60)), w = String(why.prefix(200))
+        if let problem = ContentFilter.problem(n) ?? ContentFilter.problem(w) { message = problem; return }
         let fields: [String: FSValue] = n.isEmpty ? ["missionName": .string(""), "missionKm": .int(0), "missionWhy": .string(""), "missionStart": .string("")]
             : ["missionName": .string(n), "missionKm": .int(Int64(max(1, min(km, 100_000)))), "missionWhy": .string(w), "missionStart": .string(AppStore.dayKey())]
         do { try await Firestore.commit([.update("faithLeagues/\(g.id)", fields)]) } catch { message = tr("Couldn't save the goal.") }

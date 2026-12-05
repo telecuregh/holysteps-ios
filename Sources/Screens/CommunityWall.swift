@@ -109,6 +109,7 @@ final class WallModel: ObservableObject {
         guard let uid else { message = tr("Couldn't reach HolySteps. Try again in a moment."); return false }
         let t = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(600))
         guard !t.isEmpty else { return false }
+        if let why = ContentFilter.problem(t) ?? (anonymous ? nil : ContentFilter.problem(name)) { message = why; return false }
         let id = Firestore.newId(), now = Firestore.nowMs
         let flagged = type == .PRAYER_REQUEST && Self.heavy.contains { t.lowercased().contains($0) }
         let fields: [String: FSValue] = [
@@ -147,6 +148,7 @@ final class WallModel: ObservableObject {
     }
 
     func markAnswered(_ p: WallPost, note: String) async {
+        if let why = ContentFilter.problem(note) { message = why; return }
         do { try await Firestore.commit([.update("testimonies/\(p.id)", ["answered": .bool(true), "answeredNote": .string(String(note.prefix(300)))])]) }
         catch { message = error.wallText }
         await load()
@@ -157,6 +159,8 @@ final class WallModel: ObservableObject {
         let mineReport = FSWrite.set("testimonies/\(p.id)/reports/\(uid)", ["createdAt": .int(Firestore.nowMs)])
         do { try await Firestore.commit([mineReport, .update("testimonies/\(p.id)", [:], increments: ["reportCount": 1])]) }
         catch { try? await Firestore.commit([mineReport]) }   // newer accounts: the report still reaches the team
+        // And into the moderation queue the admin console reviews (contentReports), like every other report.
+        _ = await ContentReports.send(kind: "testimony", refPath: "testimonies/\(p.id)", authorUid: "", excerpt: p.text)
         message = tr("Thanks. The HolySteps team will look at it.")
         await load()
     }
@@ -183,6 +187,7 @@ final class WallModel: ObservableObject {
         guard let uid else { return false }
         let t = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(300))
         guard !t.isEmpty else { return false }
+        if let why = ContentFilter.problem(t) ?? (anonymous ? nil : ContentFilter.problem(name)) { message = why; return false }
         let cid = Firestore.newId()
         do {
             try await Firestore.commit([
@@ -464,6 +469,15 @@ private struct WallCommentsSheet: View {
                                     Image(systemName: "trash").font(.scaled(12)).foregroundStyle(HS.textMuted)
                                 }
                             }
+                            if !mineIds.contains(c.id) {
+                                Menu {
+                                    // The comment's author isn't on the comment (only its wall key), so the team finds it by its path.
+                                    ReportBlockButtons(kind: "testimonyComment", refPath: "testimonies/\(post.id)/comments/\(c.id)", authorUid: "",
+                                                       authorName: c.who, excerpt: c.text, onReported: { wall.message = $0 }, canBlock: false)
+                                    Button(tr("Block this person"), role: .destructive) { wall.hidden.insert(c.authorKey) }
+                                } label: { Image(systemName: "ellipsis").font(.scaled(12)).foregroundStyle(HS.textMuted).frame(width: 28, height: 28) }
+                                .accessibilityLabel(tr("More"))
+                            }
                         }
                         D(c.text).font(.hs(14)).foregroundStyle(HS.text)
                     }
@@ -481,6 +495,7 @@ private struct WallCommentsSheet: View {
                         .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                     Toggle(isOn: $anonymous) { T("Comment anonymously").font(.hs(12)).foregroundStyle(HS.textSecondary) }.tint(HS.gold)
+                    if let m = wall.message { D(m).font(.hs(12)).foregroundStyle(HS.gold).onTapGesture { wall.message = nil } }
                 } else {
                     T("Groups, circles and posting on the prayer wall\ncome with any plan.").font(.hs(12)).foregroundStyle(HS.textMuted)
                 }

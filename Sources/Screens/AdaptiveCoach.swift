@@ -16,6 +16,8 @@ enum AIProxy {
     /// own `healthContext` field with `healthConsent: true`, and only when the person turned on "Use my health info in
     /// coaching" (AIConsent); the server drops it otherwise. Never put health details in [system] or the conversation.
     static func chat(system: String, conversation: [(mine: Bool, text: String)], health: String = "") async throws -> String? {
+        // Nothing goes to an AI service before the person taps Allow on the consent sheet (AIConsentSheet).
+        guard AIConsent.smartFeaturesOn else { return nil }
         let turns = conversation.suffix(10).filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         guard !turns.isEmpty else { return nil }
         let spanish = I18n.shared.spanish
@@ -201,6 +203,8 @@ struct AdaptiveCoachView: View {
     @State private var stressor = ""
     @State private var paywall = false
     @AppStorage(AIConsent.key) private var healthOn = false
+    @AppStorage("aiFeaturesOn") private var aiOn = false
+    @State private var askAI = false
 
     var body: some View {
         let deep = account.canUse(.adaptiveCoach)
@@ -229,7 +233,17 @@ struct AdaptiveCoachView: View {
                             D(coach.note.isEmpty ? tr("Tap below to tell your coach what's on your mind, or just check back after your first log today.") : coach.note)
                                 .font(.hs(13)).foregroundStyle(coach.loading ? HS.textMuted : HS.textSecondary)
                         }
-                        if deep && !healthOn {
+                        // Nothing is sent to the AI until the person allows it on the consent sheet; until then the
+                        // plain on-phone note above is shown.
+                        if !aiOn {
+                            Button { askAI = true } label: {
+                                T("Get an AI-written plan for today →").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
+                                    .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(RoundedRectangle(cornerRadius: 12).fill(HS.goldButton.opacity(0.16)))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        if deep && aiOn && !healthOn {
                             AIHealthConsentRow()
                         }
                         if !deep {
@@ -287,5 +301,8 @@ struct AdaptiveCoachView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await coach.refresh(store: store) }
         .sheet(isPresented: $paywall) { PlansView(feature: .adaptiveCoach) }
+        .sheet(isPresented: $askAI) {
+            AIConsentSheet { Task { await coach.refresh(store: store, force: true) } }
+        }
     }
 }

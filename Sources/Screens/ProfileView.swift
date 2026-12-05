@@ -13,7 +13,8 @@ struct ProfileView: View {
     @State private var sheet: Sheet?
     @AppStorage("faithStage") private var faithStage = "GROWING"
     @AppStorage("distanceUnit") private var distanceUnit = "mi"
-    @AppStorage("aiFeaturesOn") private var aiOn = true
+    @AppStorage("aiFeaturesOn") private var aiOn = false
+    @State private var askAI = false
     @AppStorage("sabbathDay") private var sabbathDay = 0
     @ObservedObject private var steps = StepsModel.shared
     @AppStorage("faithTradition") private var faithTradition = "NON_DENOMINATIONAL"
@@ -118,10 +119,11 @@ struct ProfileView: View {
                         group("Faith and content") {
                             // Android's AiFeaturesSwitch: one switch for everything an AI writes.
                             VStack(alignment: .leading, spacing: 6) {
-                                Toggle(isOn: $aiOn) {
+                                // Turning it on goes through the consent sheet, which names what is sent and to whom.
+                                Toggle(isOn: Binding(get: { aiOn }, set: { on in if on { askAI = true } else { aiOn = false } })) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         T("Use smart features").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                                        T(aiOn ? "On: Faith Chat, journal reflections and the Adaptive Coach's notes are written by an AI service."
+                                        T(aiOn ? "On: Faith Chat, journal reflections and the Adaptive Coach's notes are written by an AI service (Google Gemini and Groq)."
                                               : "Off: none of these run, and nothing you write is sent to the service.")
                                             .font(.hs(12)).foregroundStyle(HS.textMuted)
                                     }
@@ -134,6 +136,7 @@ struct ProfileView: View {
                                 T("Smart features are AI, not a person, and not therapy or medical advice.").font(.hs(11)).foregroundStyle(HS.textSubtle)
                                 T("Grace and Michael, the narrators, are computer voices.").font(.hs(11)).foregroundStyle(HS.textSubtle)
                             }
+                            .sheet(isPresented: $askAI) { AIConsentSheet() }
                             let now = Bible.known.first { $0.id == bible.translationId }
                             item("book", "Bible language", now.map { "\($0.language) · \($0.id)" } ?? "English", 0x0EA5E9) { sheet = .bibleLanguage }
                             let stage = Profile.faithStages.first { $0.0 == faithStage } ?? Profile.faithStages[2]
@@ -172,6 +175,7 @@ struct ProfileView: View {
                             link("person.2", "Accountability partner", tr("Someone to look out for you, and you for them"), 0x8B5CF6) { AccountabilityPartnerView() }
                             link("person.3", "Family Relay", tr("Shared streak"), 0x56B892) { FamilyRelayView() }
                             link("figure.and.child.holdinghands", "Kids profiles", "", 0x60A5FA) { KidsProfilesView() }
+                            link("hand.raised", "Blocked people", tr("See and unblock people you've blocked"), 0xF43F5E) { BlockedPeopleView() }
                         }
                         group("Devices") {
                             link("heart.fill", "Apple Health", tr("What HolySteps reads and writes"), 0xFF3B30) { AppleHealthView() }
@@ -433,10 +437,14 @@ struct NameSheet: View {
             VStack(spacing: 18) {
                 TextField(tr("Your first name"), text: $name).textFieldStyle(.roundedBorder).textContentType(.givenName)
                 GoldButton(title: "Save") { store.name = name.trimmingCharacters(in: .whitespaces); dismiss() }
+                    .disabled(!ContentFilter.isClean(name))
+                if !ContentFilter.isClean(name) {
+                    T(ContentFilter.message).font(.hs(12)).foregroundStyle(HS.gold).multilineTextAlignment(.center)
+                }
             }
             .padding(24)
         }
-        .presentationDetents([.height(220)])
+        .presentationDetents([.height(270)])
         .onAppear { name = store.name }
     }
 }

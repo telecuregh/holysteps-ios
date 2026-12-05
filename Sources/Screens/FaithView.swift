@@ -209,7 +209,8 @@ struct FaithView: View {
         .padding(.horizontal, 20)
     }
 
-    private var aiOn: Bool { UserDefaults.standard.object(forKey: "aiFeaturesOn") as? Bool ?? true }
+    /// Faith Chat shows while smart features are on or not yet decided (it asks for consent on the first message).
+    private var aiOn: Bool { AIConsent.offered }
 
     /// "Share as image" on today's Scripture. Logged the same way HomeView's verse card does: the Habit Circles/Family
     /// Relay "read today's word" proof and the points-for-Scripture engagement both key off ActivityLog.
@@ -303,7 +304,7 @@ struct FaithView: View {
                      destination: AnyView(PrayerJournalView(section: 1))),
             ToolItem(symbol: "note.text", color: HS.peach, title: "Sermon notes", sub: "Private notes, kept on this phone",
                      destination: AnyView(SermonNotesView())),
-        ] + (UserDefaults.standard.object(forKey: "aiFeaturesOn") as? Bool ?? true ? [faithChatItem] : []))
+        ] + (AIConsent.offered ? [faithChatItem] : []))
     }
 
     /// Android's Reflect › Faith Chat: the free questions left, or "Ask anything" with a plan.

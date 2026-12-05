@@ -58,6 +58,7 @@ final class ReadingTogetherModel: ObservableObject {
         guard let uid = await AccountStore.shared.ensureUid() else { message = AccountStore.shared.notConnectedMessage; return }
         let id = Firestore.newId(), code = InviteCode.make("READ"), now = Firestore.nowMs
         let n = String((name.trimmingCharacters(in: .whitespaces).isEmpty ? plan.title : name).prefix(240))
+        if let why = ContentFilter.problem(n) ?? ContentFilter.problem(displayName) { message = why; return }
         do {
             try await Firestore.commit([.set("readingGroups/\(id)", ["name": .string(n), "planId": .string(plan.id), "startDate": .string(AppStore.dayKey()),
                 "memberUids": .array([.string(uid)]), "inviteCode": .string(code), "ownerUid": .string(uid), "createdAt": .int(now)], mustNotExist: true)])
@@ -70,6 +71,7 @@ final class ReadingTogetherModel: ObservableObject {
 
     func join(_ code: String, displayName: String) async {
         guard let uid = await AccountStore.shared.ensureUid() else { message = AccountStore.shared.notConnectedMessage; return }
+        if let why = ContentFilter.problem(displayName) { message = why; return }
         guard let inv = await InviteCode.resolve(code), inv.type == "readingGroup" else { message = tr("That code wasn't found. Check it and try again."); return }
         do {
             try await Firestore.commit([.update("readingGroups/\(inv.target)", ["joinCode": .string(InviteCode.clean(code))], unions: ["memberUids": [.string(uid)]])])
@@ -100,13 +102,17 @@ final class ReadingTogetherModel: ObservableObject {
         await open(g, day: day)
     }
 
-    func note(_ g: FSDoc, day: Int, text: String, displayName: String) async {
-        guard let uid else { return }
-        let t = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(2000)); guard !t.isEmpty else { return }
+    @discardableResult
+    func note(_ g: FSDoc, day: Int, text: String, displayName: String) async -> Bool {
+        guard let uid else { return false }
+        let t = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(2000)); guard !t.isEmpty else { return false }
+        if let why = ContentFilter.problem(t) ?? ContentFilter.problem(displayName) { message = why; return false }
+        var ok = true
         do { try await Firestore.commit([.set("readingGroups/\(g.id)/notes/\(Firestore.newId())", ["uid": .string(uid), "name": .string(String(displayName.prefix(160))),
-            "day": .int(Int64(day)), "text": .string(t), "createdAt": .int(Firestore.nowMs)], mustNotExist: true)]) }
-        catch { message = tr("Couldn't post your reflection.") }
+            "day": .int(Int64(day)), "text": .string(t), "createdAt": .int(Firestore.nowMs)], mustNotExist: true)]); message = "" }
+        catch { message = tr("Couldn't post your reflection."); ok = false }
         await open(g, day: day)
+        return ok
     }
 
     func deleteNote(_ g: FSDoc, _ n: FSDoc, day: Int) async {
@@ -192,6 +198,7 @@ private struct ReadingGroupView: View {
     @State private var day = 1
     @State private var text = ""
     @State private var read: (String, Int)?
+    @ObservedObject private var blocks = BlockList.shared
 
     var body: some View {
         let plan = ReadingPlans.byId(group["planId"].string)
@@ -218,18 +225,27 @@ private struct ReadingGroupView: View {
                             }
                         }
                         T("Readers").font(.hs(13, .bold)).foregroundStyle(HS.textMuted)
-                        ForEach(m.members) { mem in
+                        ForEach(m.members.filter { !blocks.isBlocked($0.id) }) { mem in
                             let n = mem["done"].array.count
                             HStack { D(mem.id == m.uid ? tr("You") : mem["displayName"].string).font(.hs(14)).foregroundStyle(HS.text); Spacer()
                                 D(tr("\(n) of \(plan.days) days")).font(.hs(12)).foregroundStyle(HS.textMuted) }
                         }
                         T("Reflections on this day").font(.hs(13, .bold)).foregroundStyle(HS.textMuted)
                         TextField(tr("What stood out to you?"), text: $text, axis: .vertical).lineLimit(2...5).textFieldStyle(.roundedBorder)
-                        Button(tr("Share")) { let t = text; text = ""; Task { await m.note(group, day: day, text: t, displayName: store.name) } }.buttonStyle(.bordered)
-                        ForEach(m.notes) { n in
+                        Button(tr("Share")) { let t = text; Task { if await m.note(group, day: day, text: t, displayName: store.name) { text = "" } } }.buttonStyle(.bordered)
+                        if !m.message.isEmpty { D(m.message).font(.hs(12)).foregroundStyle(HS.gold) }
+                        ForEach(m.notes.filter { !blocks.isBlocked($0["uid"].string) }) { n in
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack { D(n["name"].string).font(.hs(12, .bold)).foregroundStyle(HS.textSecondary); Spacer()
-                                    if n["uid"].string == m.uid || group["ownerUid"].string == m.uid { Button(tr("Delete")) { Task { await m.deleteNote(group, n, day: day) } }.font(.hs(11)) } }
+                                    if n["uid"].string == m.uid || group["ownerUid"].string == m.uid { Button(tr("Delete")) { Task { await m.deleteNote(group, n, day: day) } }.font(.hs(11)) }
+                                    if n["uid"].string != m.uid {
+                                        Menu {
+                                            ReportBlockButtons(kind: "readingNote", refPath: "readingGroups/\(group.id)/notes/\(n.id)", authorUid: n["uid"].string,
+                                                               authorName: n["name"].string, excerpt: n["text"].string, onReported: { m.message = $0 })
+                                        } label: { Image(systemName: "ellipsis").font(.scaled(12)).foregroundStyle(HS.textMuted).frame(width: 28, height: 28) }
+                                        .accessibilityLabel(tr("More"))
+                                    }
+                                }
                                 D(n["text"].string).font(.hs(13)).foregroundStyle(HS.text)
                             }.padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.text.opacity(0.04)))
                         }

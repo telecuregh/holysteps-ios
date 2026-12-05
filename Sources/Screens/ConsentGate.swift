@@ -41,7 +41,8 @@ struct ConsentGateView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(["Your health, cycle, journal and Freedom information stays on your phone unless you choose to share it.",
                              "To protect your account, HolySteps records your device, app version, sign-ins and the city and country your connection comes from, plus a 90-day list of the screens you open (never health areas). You can turn that list off in Profile.",
-                             "Nothing you write, log, pray or listen to is ever collected. Nothing is sold or used for ads.",
+                             "Account activity never includes anything you write, log, pray or listen to. Nothing is sold or used for ads.",
+                             "Community spaces have zero tolerance for objectionable content or abusive people. You can report or block anyone, and the HolySteps team reviews reports within 24 hours.",
                              "You can delete your account and its data from Profile at any time.",
                              "HolySteps is a wellness companion with optional faith content, not medical care or a crisis service."], id: \.self) { line in
                         HStack(alignment: .top, spacing: 10) {

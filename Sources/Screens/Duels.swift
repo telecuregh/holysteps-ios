@@ -46,8 +46,13 @@ final class DuelModel: ObservableObject {
     /// How many rounds this duel has (3 on duels started by older apps).
     var totalRounds: Int { let n = Int(duel?["rounds"].int ?? 0); return n == 0 ? 3 : max(1, min(7, n)) }
 
-    func search(name: String) {
+    /// Who this person is paired with (for Report and Block on the "Opponent found" screen).
+    var opponentUid: String { pairedUid }
+
+    func search(name rawName: String) {
         guard let uid, phase == .idle || phase == .done else { return }
+        // A name that wouldn't pass the content filter isn't shown to strangers: the opponent sees "Opponent" instead.
+        let name = ContentFilter.isClean(rawName) ? rawName : ""
         reset(); searchMode = DuelMode.of(modeId); phase = .searching; searchStarted = Date()
         DuelAnnounce.searching()   // tells the people who turned on duel alerts (Android phones; iPhones can't get them yet)
         loop = Task {
@@ -74,7 +79,7 @@ final class DuelModel: ObservableObject {
                 if pairedUid.isEmpty {
                     // Only people looking for the same kind of duel (older apps: Fill the Gap).
                     let free = q.filter { ($0["duelId"].string.isEmpty || $0["duelId"].string.hasPrefix("~")) && Self.kind($0) == searchMode.rawValue
-                        && (skipUntil[$0["uid"].string] ?? 0) <= now }
+                        && (skipUntil[$0["uid"].string] ?? 0) <= now && !BlockList.shared.isBlocked($0["uid"].string) }
                     let pick = free.filter { $0["pairedUid"].string == uid }.min { $0["uid"].string < $1["uid"].string }
                         ?? free.filter { $0["pairedUid"].string.isEmpty && uid < $0["uid"].string }
                             .min { abs(Int($0["rating"].int) - rating) < abs(Int($1["rating"].int) - rating) }
@@ -84,7 +89,8 @@ final class DuelModel: ObservableObject {
                 if mutual && pairedSince == 0 { pairedSince = now }
                 if !mutual { ready = false }
                 phase = mutual ? .paired : .searching
-                opponent = mutual ? partner?["displayName"].string ?? "" : ""
+                let shownName = partner?["displayName"].string ?? ""
+                opponent = mutual && ContentFilter.isClean(shownName) ? shownName : ""
                 opponentRating = mutual ? Int(partner?["rating"].int ?? 0) : 0
                 opponentReady = mutual && partner?["ready"].bool == true
                 iAmReady = mutual && ready
@@ -385,6 +391,12 @@ struct DuelsView: View {
             Button { m.skip() } label: { outlined("Find someone else", color: HS.text, edge: HS.overlay(0.35)) }.buttonStyle(.plain)
             Spacer().frame(height: 10)
             Button { m.cancel() } label: { outlined("Cancel", color: warning, edge: warning.opacity(0.6), bold: true) }.buttonStyle(.plain)
+            Spacer().frame(height: 10)
+            Menu {
+                ReportBlockButtons(kind: "displayName", refPath: "duelQueue/\(m.opponentUid)", authorUid: m.opponentUid, authorName: who,
+                                   excerpt: m.opponent, onReported: { m.notice = $0 }, canBlock: false)
+                Button(tr("Block this person"), role: .destructive) { BlockList.shared.block(m.opponentUid, name: who); m.skip() }
+            } label: { T("Report or block").font(.hs(13)).foregroundStyle(HS.textMuted).frame(minHeight: 44) }
         }
     }
 

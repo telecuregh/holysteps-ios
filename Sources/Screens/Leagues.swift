@@ -75,7 +75,7 @@ final class LeagueModel: ObservableObject {
         let since = AppStore.date(fromKey: week).map { CycleLogic.days($0, Date()) } ?? 0
         let capped = min(steps, 15_000 * min(since + 2, 8))
         try? await Firestore.commit([.set("leagues/\(leagueId)/members/\(uid)", [
-            "displayName": .string(String(name.prefix(100))), "steps": .int(Int64(capped)), "workouts": .int(Int64(active)), "joinedAt": .int(Firestore.nowMs)])])
+            "displayName": .string(ContentFilter.isClean(name) ? String(name.prefix(100)) : ""), "steps": .int(Int64(capped)), "workouts": .int(Int64(active)), "joinedAt": .int(Firestore.nowMs)])])
     }
 
     func refresh() async {
@@ -90,6 +90,13 @@ final class LeagueModel: ObservableObject {
 struct LeaguesView: View {
     @EnvironmentObject var store: AppStore
     @StateObject private var m = LeagueModel()
+    @ObservedObject private var blocks = BlockList.shared
+    @State private var note = ""
+
+    /// Others' names show only when they pass the content filter and the person isn't blocked.
+    private func shown(_ s: LeagueStanding) -> String {
+        s.name.isEmpty || blocks.isBlocked(s.id) || !ContentFilter.isClean(s.name) ? tr("A walker") : s.name
+    }
 
     var body: some View {
         ZStack {
@@ -121,7 +128,7 @@ struct LeaguesView: View {
                         let zone: UInt32 = i < LeagueTiers.promote ? 0x10B981 : (m.standings.count > LeagueTiers.demote && i >= m.standings.count - LeagueTiers.demote ? 0xF43F5E : 0xA8A29E)
                         HStack {
                             D("\(i + 1)").font(.hs(14, .bold)).foregroundStyle(HS.readable(zone)).frame(width: 26)
-                            D(me ? tr("You") : (s.name.isEmpty ? tr("A walker") : s.name)).font(.hs(14, me ? .bold : .regular)).foregroundStyle(HS.text)
+                            D(me ? tr("You") : shown(s)).font(.hs(14, me ? .bold : .regular)).foregroundStyle(HS.text)
                             Spacer()
                             VStack(alignment: .trailing) {
                                 D(s.steps.formatted() + " " + tr("steps")).font(.hs(13)).foregroundStyle(HS.textSecondary)
@@ -129,7 +136,15 @@ struct LeaguesView: View {
                             }
                         }
                         .padding(12).background(RoundedRectangle(cornerRadius: 12).fill(me ? HS.goldEdge.opacity(0.15) : HS.text.opacity(0.04)))
+                        // Long-press a walker to report their name or block them (their name is hidden on this phone).
+                        .contextMenu {
+                            if !me {
+                                ReportBlockButtons(kind: "displayName", refPath: "leagues/\(m.leagueId)/members/\(s.id)", authorUid: s.id,
+                                                   authorName: shown(s), excerpt: s.name, onReported: { note = $0 })
+                            }
+                        }
                     }
+                    if !note.isEmpty { D(note).font(.hs(12)).foregroundStyle(HS.gold) }
                     T("Top \(LeagueTiers.promote) move up, bottom \(LeagueTiers.demote) move down when the week resets Monday.").font(.hs(12)).foregroundStyle(HS.textMuted)
                     T("Steps come from Apple Health. Each day counts up to 15,000 steps here.").font(.hs(11)).foregroundStyle(HS.textMuted)
                 }.padding(20)

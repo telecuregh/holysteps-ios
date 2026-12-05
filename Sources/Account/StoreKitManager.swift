@@ -37,6 +37,9 @@ final class StoreKitManager: ObservableObject {
 
     @Published private(set) var products: [String: Product] = [:]   // keyed by the Apple product id
     @Published private(set) var loadFailed = false
+    /// The plan items (e.g. "complete_yearly") this Apple ID holds right now, bought or shared through Family Sharing.
+    /// PlansView uses it so nobody pays twice for the same content (Guideline 3.1.2).
+    @Published private(set) var ownedItems: Set<String> = []
 
     private var startedUpdatesListener = false
 
@@ -89,6 +92,18 @@ final class StoreKitManager: ObservableObject {
         }
         products = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
         loadFailed = false
+        await refreshOwned()
+    }
+
+    /// Reads which HolySteps subscriptions this Apple ID holds now (no password prompt, nothing sent anywhere).
+    func refreshOwned() async {
+        var owned: Set<String> = []
+        for await result in Transaction.currentEntitlements {
+            guard case .verified(let t) = result, Self.grantsAccess(t), t.revocationDate == nil,
+                  (t.expirationDate ?? .distantFuture) > Date() else { continue }
+            for (item, pid) in Self.productIdsByItem where pid == t.productID { owned.insert(item) }
+        }
+        ownedItems = owned
     }
 
     func product(for itemId: String) -> Product? {
@@ -109,7 +124,10 @@ final class StoreKitManager: ObservableObject {
         do {
             let result = try await product.purchase(options: [.appAccountToken(appAccountToken)])
             switch result {
-            case .success(let verification): return await apply(verification)
+            case .success(let verification):
+                let outcome = await apply(verification)
+                await refreshOwned()
+                return outcome
             case .userCancelled: return .cancelled
             case .pending: return .pending
             @unknown default: return .failed(tr("Something went wrong with that purchase. Try again."))
@@ -139,6 +157,7 @@ final class StoreKitManager: ObservableObject {
             let outcome = await verifyWithServer(result.jwsRepresentation, restore: true)
             if case .failed(let why) = outcome { refused = why }
         }
+        await refreshOwned()
         if let refused { return refused }
         return any ? nil : tr("No HolySteps purchases were found for this Apple ID.")
     }
@@ -189,6 +208,7 @@ final class StoreKitManager: ObservableObject {
             _ = await verifyWithServer(update.jwsRepresentation)
         }
         await transaction.finish()
+        await refreshOwned()
     }
 
     private func verifyWithServer(_ signedTransaction: String, restore: Bool = false) async -> PurchaseOutcome {

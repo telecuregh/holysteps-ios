@@ -788,7 +788,7 @@ struct CyclePrivacyCard: View {
     @EnvironmentObject var store: AppStore
     @State private var confirmDelete = false
     @State private var status: String?
-    @AppStorage("aiFeaturesOn") private var aiOn = true
+    @AppStorage("aiFeaturesOn") private var aiOn = false
     @AppStorage(AIConsent.key) private var healthOn = false
 
     var body: some View {

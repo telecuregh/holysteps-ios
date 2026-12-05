@@ -244,7 +244,9 @@ final class PartnerModel: ObservableObject {
     /// What the partner sees: the chosen name, and only the items switched on, from the struggle they chose
     /// (Android's partnerShareFields). Never the struggle itself, the why, or anything else in Freedom.
     static func shareContent(_ fs: FreedomState, _ l: PartnerLink) -> PartnerShareContent {
-        let name = l.myName.trimmingCharacters(in: .whitespaces)
+        // A name that wouldn't pass the content filter is shared as "Your partner".
+        let typed = l.myName.trimmingCharacters(in: .whitespaces)
+        let name = ContentFilter.isClean(typed) ? typed : ""
         var out = PartnerShareContent(displayName: String((name.isEmpty ? "Your partner" : name).prefix(PartnerText.nameMax)))
         let sid = l.sharesFreedom ? ((l.struggleId?.isEmpty == false ? l.struggleId : nil) ?? fs.active?.id ?? "") : ""
         guard !sid.isEmpty, let st = fs.struggles.first(where: { $0.id == sid }) else { return out }

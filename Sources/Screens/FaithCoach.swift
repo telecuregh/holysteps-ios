@@ -233,10 +233,26 @@ struct FaithCoachView: View {
     }
 
     private var unlimited: Bool { account.canUse(.aiUnlimited) }
-    @AppStorage("aiFeaturesOn") private var aiOn = true
+    @AppStorage("aiFeaturesOn") private var aiOn = false
+    /// The AI consent sheet (AIConsentSheet), before the first message is sent; [pending] is sent once allowed.
+    @State private var askAI = false
+    @State private var pending: String?
+    @State private var notice: String?
 
     var body: some View {
-        if aiOn { chat } else { turnedOff }
+        Group {
+            // Until smart features are allowed, the chat is shown and asks on the first send; turned off in Profile, it says so.
+            if aiOn || AIConsent.undecided { chat } else { turnedOff }
+        }
+        .sheet(isPresented: $askAI, onDismiss: { if !aiOn { pending = nil } }) {
+            AIConsentSheet { if let p = pending { pending = nil; send(p) } }
+        }
+    }
+
+    /// The reply and the question before it, for a report about an AI answer.
+    private func question(before m: FaithCoachMessage) -> String {
+        guard let i = messages.firstIndex(of: m) else { return "" }
+        return messages[..<i].last(where: { $0.mine })?.text ?? ""
     }
 
     /// Android's AiTurnedOff.
@@ -247,7 +263,7 @@ struct FaithCoachView: View {
                 T("Chat is turned off").font(.hs(22, .bold)).foregroundStyle(HS.text)
                 T("Smart features are off in Profile, so nothing you write is sent to the service.")
                     .font(.hs(14)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
-                GoldButton(title: "Turn smart features on") { aiOn = true }.padding(.horizontal, 40)
+                GoldButton(title: "Turn smart features on") { askAI = true }.padding(.horizontal, 40)
             }
             .padding(24)
         }
@@ -271,6 +287,7 @@ struct FaithCoachView: View {
                     AILabel().padding(.top, 2)
                     T("Answers are generated and can be wrong. Weigh them against Scripture and wise people you trust.")
                         .font(.hs(11)).foregroundStyle(HS.textMuted)
+                    if let notice { D(notice).font(.hs(12)).foregroundStyle(HS.gold).onTapGesture { self.notice = nil } }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20).padding(.top, 58).padding(.bottom, 12)
@@ -302,6 +319,19 @@ struct FaithCoachView: View {
                                             HStack(spacing: 16) {
                                                 Button { UIPasteboard.general.string = m.text } label: { T("📋 Copy").font(.hs(13)).foregroundStyle(HS.textMuted) }
                                                 ShareLink(item: m.text) { T("↗ Share").font(.hs(13)).foregroundStyle(HS.textMuted) }
+                                                // Report an AI answer: the reply and the question go to the HolySteps team.
+                                                Menu {
+                                                    ForEach(ContentReports.reasons, id: \.id) { r in
+                                                        Button(tr(r.label)) {
+                                                            let q = question(before: m)
+                                                            let excerpt = (q.isEmpty ? "" : "Asked: \(q.prefix(600))\n\n") + "Reply: " + m.text
+                                                            Task {
+                                                                let ok = await ContentReports.send(kind: "ai", refPath: "", authorUid: "", excerpt: excerpt, reason: r.id)
+                                                                notice = tr(ok ? ContentReports.thanks : ContentReports.failed)
+                                                            }
+                                                        }
+                                                    }
+                                                } label: { T("⚑ Report").font(.hs(13)).foregroundStyle(HS.textMuted) }
                                             }
                                             .buttonStyle(.plain)
                                         }
@@ -343,6 +373,15 @@ struct FaithCoachView: View {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !thinking else { return }
         let crisis = FaithCoach.looksLikeCrisis(text)
+        // Nothing goes to the AI before the person allows it. Crisis words still get help on this phone at once.
+        if !AIConsent.smartFeaturesOn {
+            if crisis {
+                draft = ""
+                messages.append(.init(mine: true, text: text))
+                messages.append(.init(mine: false, text: FaithCoach.crisisNote, local: true)); save(); return
+            }
+            pending = text; askAI = true; return
+        }
         if !crisis && !unlimited && queriesLeft <= 0 { paywall = true; return }
         draft = ""
         let history = messages.filter { !$0.local }

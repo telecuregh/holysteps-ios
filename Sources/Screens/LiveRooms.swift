@@ -93,12 +93,13 @@ final class LiveRoomSession: ObservableObject {
     @Published private(set) var handUp = false
     @Published var notice: String?
     private var room: Room?
-    private var circleId = "", rid = ""
+    private(set) var circleId = "", rid = ""
     private var poll: Timer?
 
     func join(_ r: LiveRoomInfo) async { await start(LiveAPI.body("join", circle: r.circleId, rid: r.id), circle: r.circleId) }
 
     func create(circle: HabitCircle, title: String, openMic: Bool) async {
+        if let why = ContentFilter.problem(title) { notice = why; return }
         var b = LiveAPI.body("create", circle: circle.id)
         b["title"] = String(title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80)); b["kind"] = "talk"; b["openMic"] = openMic
         await start(b, circle: circle.id)
@@ -159,6 +160,20 @@ final class LiveRoomSession: ObservableObject {
         try? await room.localParticipant.publish(data: d, options: DataPublishOptions(topic: "hs", reliable: false))
     }
 
+    /// The server's live-room report (liveRoomReports, reviewed in the admin console): about the room, or one person in it.
+    func report(circle: String, rid: String, uid: String, reason: String) async {
+        var b = LiveAPI.body("report", circle: circle, rid: rid)
+        b["uid"] = uid; b["reason"] = reason; b["note"] = ""
+        let o = await LiveAPI.call(b)
+        if case .ok = o { notice = tr(ContentReports.thanks) } else { notice = LiveAPI.message(o) }
+    }
+
+    /// The reasons the server's live-room reports take.
+    static let reportReasons: [(id: String, label: String)] = [
+        ("harassment", "Bullying or harassment"), ("hate", "Hateful or offensive"), ("sexual", "Sexual content"),
+        ("violence", "Violence or threats"), ("self_harm", "Self-harm or suicide"), ("spam", "Spam or a scam"), ("other", "Something else"),
+    ]
+
     func end() async {
         _ = await LiveAPI.call(LiveAPI.body("end", circle: circleId, rid: rid))
         await leave()
@@ -200,6 +215,7 @@ struct LiveRoomsView: View {
     @ObservedObject private var circles = CirclesModel.shared
     @State private var hosting = false
     @State private var showRoom = false
+    @ObservedObject private var blocks = BlockList.shared
 
     var body: some View {
         VStack(spacing: 10) {
@@ -212,7 +228,7 @@ struct LiveRoomsView: View {
                 }.buttonStyle(.plain).padding(.horizontal, 20)
             }
             if list.loading { ProgressView().tint(HS.gold).padding(20) }
-            ForEach(list.rooms) { r in
+            ForEach(list.rooms.filter { !blocks.isBlocked($0.hostUid) }) { r in
                 GlassCard(glow: r.live ? Color(hex: 0xF43F5E) : nil) {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
@@ -225,6 +241,17 @@ struct LiveRoomsView: View {
                             }
                             Spacer()
                             if r.live && r.participantCount > 0 { D(tr("{0} listening").replacingOccurrences(of: "{0}", with: "\(r.participantCount)")).font(.hs(11)).foregroundStyle(HS.textMuted) }
+                            if r.hostUid != AccountStore.shared.uid {
+                                Menu {
+                                    Menu(tr("Report this room")) {
+                                        ForEach(LiveRoomSession.reportReasons, id: \.id) { why in
+                                            Button(tr(why.label)) { Task { await session.report(circle: r.circleId, rid: r.id, uid: r.hostUid, reason: why.id) } }
+                                        }
+                                    }
+                                    Button(tr("Block the host"), role: .destructive) { blocks.block(r.hostUid, name: r.hostName) }
+                                } label: { Image(systemName: "ellipsis").foregroundStyle(HS.textMuted).frame(width: 28, height: 28) }
+                                .accessibilityLabel(tr("More"))
+                            }
                         }
                         D(r.title).font(.hs(16, .semibold)).foregroundStyle(HS.text)
                         D(r.circleName + " · " + r.hostName).font(.hs(12)).foregroundStyle(HS.textSecondary)
@@ -291,6 +318,7 @@ private struct HostRoomSheet: View {
 
 struct LiveRoomScreen: View {
     @ObservedObject private var s = LiveRoomSession.shared
+    @ObservedObject private var blocks = BlockList.shared
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -302,13 +330,20 @@ struct LiveRoomScreen: View {
                     Spacer()
                     D(s.title).font(.hs(17, .semibold)).foregroundStyle(HS.text)
                     Spacer()
-                    Color.clear.frame(width: 44, height: 44)
+                    Menu {
+                        Menu(tr("Report this room")) {
+                            ForEach(LiveRoomSession.reportReasons, id: \.id) { why in
+                                Button(tr(why.label)) { Task { await s.report(circle: s.circleId, rid: s.rid, uid: "", reason: why.id) } }
+                            }
+                        }
+                    } label: { Image(systemName: "ellipsis").font(.scaled(18)).foregroundStyle(HS.text).frame(width: 44, height: 44) }
+                    .accessibilityLabel(tr("More"))
                 }
                 .padding(.top, 50)
                 if let n = s.notice { D(n).font(.hs(12)).foregroundStyle(HS.gold).onTapGesture { s.notice = nil } }
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 90))], spacing: 16) {
-                        ForEach(s.people) { p in
+                        ForEach(s.people.filter { !blocks.isBlocked($0.id) }) { p in
                             VStack(spacing: 6) {
                                 Circle().fill(HS.goldButton.opacity(0.35)).frame(width: 64, height: 64)
                                     .overlay(Text(String(p.name.prefix(1))).font(.hs(24, .semibold)).foregroundStyle(HS.text))
@@ -316,6 +351,17 @@ struct LiveRoomScreen: View {
                                 HStack(spacing: 3) {
                                     if !p.mic { Image(systemName: "mic.slash.fill").font(.scaled(10)).foregroundStyle(HS.textMuted) }
                                     D(p.name).font(.hs(12)).foregroundStyle(HS.text).lineLimit(1)
+                                }
+                            }
+                            // Long-press someone to report what they said, or block them (hidden here and in room lists).
+                            .contextMenu {
+                                if p.id != "me" {
+                                    Menu(tr("Report")) {
+                                        ForEach(LiveRoomSession.reportReasons, id: \.id) { why in
+                                            Button(tr(why.label)) { Task { await s.report(circle: s.circleId, rid: s.rid, uid: p.id, reason: why.id) } }
+                                        }
+                                    }
+                                    Button(tr("Block this person"), role: .destructive) { blocks.block(p.id, name: p.name) }
                                 }
                             }
                         }

@@ -50,6 +50,7 @@ final class RelayModel: ObservableObject {
 
     func create(name: String, me: String) async {
         guard let uid else { return }
+        if let why = ContentFilter.problem(name) ?? ContentFilter.problem(me) { message = why; return }
         let id = Firestore.newId(), code = InviteCode.make("RELAY")
         do {
             try await Firestore.commit([.set("familyRelays/\(id)", [
@@ -64,6 +65,7 @@ final class RelayModel: ObservableObject {
 
     func join(code: String, me: String) async {
         guard let uid else { return }
+        if let why = ContentFilter.problem(me) { message = why; return }
         guard let inv = await InviteCode.resolve(code), inv.type == "familyRelay" else { message = tr("That code wasn't found. Check it and try again."); return }
         do {
             try await Firestore.commit([.update("familyRelays/\(inv.target)", ["joinCode": .string(InviteCode.clean(code))],

@@ -53,6 +53,8 @@ targets:
         LSApplicationQueriesSchemes: [cydia]
         # iOS 26+: the wake-up alarm is a real system alarm (AlarmKit), so it rings through the silent switch.
         NSAlarmKitUsageDescription: HolySteps rings your wake-up alarm at the time you choose, even when your phone is on silent.
+        # HolySteps Link (Sources/Link) and live rooms' WebRTC may reach devices on the local network.
+        NSLocalNetworkUsageDescription: HolySteps connects to devices on your network only when you use HolySteps Link with your computer or join a live voice room.
     entitlements:
       path: HolySteps.entitlements
       properties:
@@ -81,7 +83,7 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
-        INFOPLIST_KEY_NSHealthShareUsageDescription: "HolySteps reads from Apple Health only what the feature you turn on needs: steps and sleep for your daily progress, walks and weekly recap; heart rate, resting heart rate, heart rate variability, blood oxygen and workouts from your ring or watch on Rings & watches; heart rate variability and State of Mind to compare prayer days with stress; body and sleeping wrist temperature on the Temperature screen; and, when you tap to bring them in, your period history and basal body temperature for the Cycle tab. It is kept on your iPhone unless you choose to share a step total with a group, and it is never used for advertising or sold."
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "HolySteps reads from Apple Health only what the feature you turn on needs: steps and sleep for your daily progress, walks and weekly recap; heart rate, resting heart rate, heart rate variability, blood oxygen and workouts from your ring or watch on Rings & watches; heart rate variability and State of Mind to compare prayer days with stress; body and sleeping wrist temperature on the Temperature screen; and, when you tap to bring them in, your period history and basal body temperature for the Cycle tab. It stays on your iPhone unless you share a step total with a group or turn on AI coaching, which sends your step count to our AI providers (Google Gemini and Groq) to write your coaching note. It is never used for advertising or sold."
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: "With your OK, HolySteps saves the mood you log after prayer in Spirit & Stress to Apple Health as State of Mind. It writes nothing else to Apple Health."
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: HolySteps draws your walk on the map and measures how far you went. Your routes stay on your phone unless you share a walk with your safety circle or send an SOS.
@@ -115,6 +117,9 @@ targets:
       - path: Resources/fonts/Inter-SemiBold.ttf
         buildPhase: resources
       - path: Resources/fonts/Inter-Medium.ttf
+        buildPhase: resources
+      # The widget's own privacy manifest: it reads the App Group's UserDefaults (SharedState, reason 1C8F.1).
+      - path: WidgetPrivacy/PrivacyInfo.xcprivacy
         buildPhase: resources
     info:
       path: Widget/Info.plist

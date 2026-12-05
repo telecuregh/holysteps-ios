@@ -55,7 +55,10 @@ struct PlansView: View {
                         }
 
                         restoreLink
+                        manageLink
                         Group {
+                            T("Auto-renews until canceled. Cancel anytime in Settings at least 24 hours before renewal.")
+                                .font(.hs(12, .semibold)).foregroundStyle(HS.textSecondary)
                             T("Complete, Faith, Fitness, Cycle, Wellness, Couple and Family are billed through your Apple ID at the price shown and renew automatically for the same length unless you turn off auto-renew at least 24 hours before the current period ends. Manage or cancel any time in Settings on your iPhone, under your name then Subscriptions.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
                             T("Couple and Family can be shared with the people in your Apple Family Sharing group.")
@@ -63,8 +66,8 @@ struct PlansView: View {
                             T("Free forever: the whole Bible to read and listen to, this week's sermon, steps and walks, the daily devotional, reading the prayer wall, worship songs, Scripture duels, Freedom support, period tracking, a safety circle with SOS. Groups and circles come with any plan; your church with Complete.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
                             HStack(spacing: 20) {
-                                Link(tr("Terms of Use"), destination: URL(string: AccountStore.site + "/terms")!)
-                                Link(tr("Privacy Policy"), destination: URL(string: AccountStore.site + "/privacy")!)
+                                Link(tr("Terms of Use"), destination: URL(string: "https://holysteps.org/terms")!)
+                                Link(tr("Privacy Policy"), destination: URL(string: "https://holysteps.org/privacy")!)
                             }.font(.hs(12, .semibold)).foregroundStyle(HS.gold)
                         }
                     }
@@ -72,7 +75,7 @@ struct PlansView: View {
                 }
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } } }
-            .task { await prices.refresh(); await iap.loadProducts() }
+            .task { await prices.refresh(); await iap.loadProducts(); await iap.refreshOwned() }
             .onChange(of: phase) { _, p in if p == .active { Task { await account.refreshAccount(); if let feature, account.canUse(feature) { dismiss() } } } }
         }
     }
@@ -83,18 +86,14 @@ struct PlansView: View {
     private var primaryPlan: Plan { feature?.suggestedPlan ?? .faith }
     private var otherPlans: [Plan] { Plan.allCases.filter { $0 != primaryPlan } }
 
-    /// "Save 40%": how much less the yearly price is than twelve monthly payments, from the App Store's own prices
-    /// (or the server's until they load). nil when there's no monthly price to compare or the saving is tiny.
+    /// "Save 40%": how much less the yearly price is than twelve monthly payments, from the App Store's own prices.
+    /// nil when there's no monthly price to compare or the saving is tiny.
     private func savePercent(_ base: String) -> Int? {
-        let monthly: Double?, yearly: Double?
-        if let m = iap.product(for: base + "_monthly"), let y = iap.product(for: base + "_yearly") {
-            monthly = NSDecimalNumber(decimal: m.price).doubleValue
-            yearly = NSDecimalNumber(decimal: y.price).doubleValue
-        } else {
-            monthly = prices.item(base + "_monthly")?.price
-            yearly = prices.item(base + "_yearly")?.price
-        }
-        guard let monthly, let yearly, monthly > 0, yearly > 0 else { return nil }
+        // Only the App Store's own prices (in the person's currency) are compared; nothing is shown until they load.
+        guard let m = iap.product(for: base + "_monthly"), let y = iap.product(for: base + "_yearly") else { return nil }
+        let monthly = NSDecimalNumber(decimal: m.price).doubleValue
+        let yearly = NSDecimalNumber(decimal: y.price).doubleValue
+        guard monthly > 0, yearly > 0 else { return nil }
         let pct = Int(((1 - yearly / (monthly * 12)) * 100).rounded(.down))
         return pct >= 5 ? pct : nil
     }
@@ -111,25 +110,66 @@ struct PlansView: View {
                 T("All four plans, working together").font(.hs(13)).foregroundStyle(HS.textSecondary)
                 ForEach(Plan.everyPlanPerks, id: \.self) { bullet($0) }
                 priceLine(id)
-                buy(id)
+                if ownsAny(["complete_monthly", "complete_yearly", "family_yearly"]) {
+                    T("Active").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                } else {
+                    buy(id)
+                    // Upgrading from a single plan: Complete is a separate subscription, so the old one must be canceled.
+                    if !paidSingles.isEmpty {
+                        let names = paidSingles.map(\.name).joined(separator: tr(" and "))
+                        D(tr("Cancel your {0} plan in Settings → Subscriptions after upgrading.").replacingOccurrences(of: "{0}", with: names))
+                            .font(.hs(12)).foregroundStyle(HS.textSecondary)
+                    }
+                }
             }
+        }
+    }
+
+    // MARK: Overlapping subscriptions (Guideline 3.1.2)
+
+    /// The App Store subscriptions this Apple ID holds now.
+    private func ownsAny(_ items: [String]) -> Bool { !iap.ownedItems.isDisjoint(with: items) }
+
+    /// Single plans already covered by a paid bundle this person has: Complete and Family cover all four, Couple covers
+    /// Faith, Cycle and Wellness. A bundle bought elsewhere (website, Android) shows as all four plans running outside the
+    /// free week. The free week itself never hides a buy button.
+    private func coveredByBundle(_ p: Plan) -> Bool {
+        if ownsAny(["complete_monthly", "complete_yearly", "family_yearly"]) { return true }
+        if ownsAny(["couple_yearly"]) && p != .fitness { return true }
+        return !account.trialRunning && account.runningPlans.isSuperset(of: Plan.allCases)
+    }
+
+    /// The single plans this person pays for now (not the free week, not a bundle).
+    private var paidSingles: [Plan] {
+        if account.trialRunning || Plan.allCases.contains(where: coveredByBundle) { return [] }
+        return Plan.allCases.filter { account.runningPlans.contains($0) }
+    }
+
+    private var manageLink: some View {
+        Button {
+            Task { await iap.showManageSubscriptions() }
+        } label: {
+            T("Manage subscriptions").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(maxWidth: .infinity).padding(.vertical, 6)
         }
     }
 
     private func planCard(_ p: Plan) -> some View {
         let id = "\(p.rawValue)_\(yearly ? "yearly" : "monthly")"
-        let running = account.runningPlans.contains(p)
+        // The free week never hides Subscribe (a reviewer on a fresh install sees every buy button); only a paid plan does.
+        let running = account.runningPlans.contains(p) && !account.trialRunning
+        let included = coveredByBundle(p)
         return GlassCard {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     D(p.emoji + " " + tr(p.name)).font(.hs(18, .semibold)).foregroundStyle(HS.text)
                     Spacer()
-                    if running { T("Active").font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
+                    if included { T("Included in your plan").font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
+                    else if running { T("Active").font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
                 }
                 T(p.tagline).font(.hs(13)).foregroundStyle(HS.textSecondary)
                 ForEach(p.features.prefix(feature?.suggestedPlan == p ? 99 : 4), id: \.self) { bullet($0) }
                 priceLine(id)
-                if !running { buy(id) }
+                if !running && !included { buy(id) }
             }
         }
     }
@@ -141,7 +181,7 @@ struct PlansView: View {
                 T(title).font(.hs(18, .semibold)).foregroundStyle(HS.text)
                 T(sub).font(.hs(13)).foregroundStyle(HS.textSecondary)
                 priceLine(id)
-                buy(id)
+                if ownsAny([id]) { T("Active").font(.hs(13, .semibold)).foregroundStyle(HS.gold) } else { buy(id) }
             }
         }
     }
@@ -160,13 +200,9 @@ struct PlansView: View {
                 D(id.hasSuffix("_yearly") ? tr("/year") : tr("/month")).font(.hs(13)).foregroundStyle(HS.textSecondary)
                 saveBadge(id)
             }
-        } else if let i = prices.item(id) {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                D(i.priceText).font(.hs(24, .semibold)).foregroundStyle(HS.text)
-                D(i.per).font(.hs(13)).foregroundStyle(HS.textSecondary)
-                if i.listPrice > i.price { D(String(format: "$%.2f", i.listPrice)).font(.hs(13)).strikethrough().foregroundStyle(HS.textMuted) }
-                saveBadge(id)
-            }
+        } else if !iap.loadFailed {
+            // Only the App Store's price is ever shown here.
+            T("Loading the App Store price…").font(.hs(13)).foregroundStyle(HS.textMuted)
         }
     }
 
@@ -187,6 +223,11 @@ struct PlansView: View {
                 .font(.hs(12)).foregroundStyle(HS.textMuted)
         } else {
             GoldButton(title: buyTitle(id)) { purchase(id) }.disabled(busy != nil)
+            if let product = iap.product(for: id) {
+                D(product.displayPrice + (id.hasSuffix("_yearly") ? tr(" per year") : tr(" per month")) + ". "
+                  + tr("Auto-renews until canceled. Cancel anytime in Settings at least 24 hours before renewal."))
+                    .font(.hs(11)).foregroundStyle(HS.textMuted)
+            }
         }
     }
 
@@ -357,9 +398,9 @@ struct PremiumLockCard: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 VStack(alignment: .leading, spacing: 6) {
-                    perk("Unlimited access, no interruptions")
-                    perk("Synced across all your devices")
-                    perk("New features added every month")
+                    perk("Everything in the plan that includes this")
+                    perk("No ads, ever")
+                    perk("Cancel anytime in Settings")
                 }
 
                 Button(action: onUnlock) {

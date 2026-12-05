@@ -57,6 +57,7 @@ final class CycleCirclesModel: ObservableObject {
         guard let uid = await AccountStore.shared.ensureUid() else { message = AccountStore.shared.notConnectedMessage; return false }
         let n = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120))
         guard !n.isEmpty else { return false }
+        if let why = ContentFilter.problem(n) ?? ContentFilter.problem(displayName) { message = why; return false }
         let id = Firestore.newId(), code = InviteCode.make("CIRCLE")
         do {
             try await Firestore.commit([.set("cycleCircles/\(id)", [
@@ -69,6 +70,7 @@ final class CycleCirclesModel: ObservableObject {
 
     func join(code: String, displayName: String) async {
         guard let uid = await AccountStore.shared.ensureUid() else { message = AccountStore.shared.notConnectedMessage; return }
+        if let why = ContentFilter.problem(displayName) { message = why; return }
         guard let inv = await InviteCode.resolve(code), inv.type == "cycleCircle" else { message = tr("That code wasn't found. Check it and try again."); return }
         do {
             try await Firestore.commit([.update("cycleCircles/\(inv.target)", ["joinCode": .string(InviteCode.clean(code))],
@@ -88,6 +90,7 @@ final class CycleCirclesModel: ObservableObject {
         guard let uid else { return false }
         let t = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(600))
         guard !t.isEmpty else { return false }
+        if let why = ContentFilter.problem(t) ?? (anonymous ? nil : ContentFilter.problem(name)) { message = why; return false }
         let postId = Firestore.newId()
         // Without a name: no account id on the post, only this circle's pseudonym. Who wrote it is kept apart, in a
         // document only the author can read (postOwners), so the author can still delete it.
@@ -192,6 +195,9 @@ private struct CircleFeedView: View {
     @State private var text = ""
     @State private var anonymous = false
     @State private var reporting: CirclePost?
+    @ObservedObject private var blocks = BlockList.shared
+    /// Who to hide when blocked: the account on a named post, or this circle's pseudonym on one without a name.
+    private func blockId(_ p: CirclePost) -> String { p.authorUid.isEmpty ? "circle:\(circle.id):\(p.pseudonym)" : p.authorUid }
 
     private var isMod: Bool { circle["moderatorUid"].string == m.uid }
     /// Mine: my account id on a named post, or this circle's pseudonym (made on this phone) on one without a name.
@@ -224,7 +230,7 @@ private struct CircleFeedView: View {
                             GoldButton(title: "Post") { let t = text; Task { if await m.post(circle.id, text: t, name: store.name, anonymous: anonymous) { text = "" } } }
                         }
                     }
-                    ForEach(m.posts.filter { !$0.hidden || isMod || mine($0) }) { p in
+                    ForEach(m.posts.filter { (!$0.hidden || isMod || mine($0)) && !blocks.isBlocked(blockId($0)) }) { p in
                         GlassCard {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
@@ -239,6 +245,7 @@ private struct CircleFeedView: View {
                                 }
                                 HStack(spacing: 14) {
                                     if !mine(p) { Button(tr("Report")) { reporting = p } }
+                                    if !mine(p) { Button(tr("Block")) { blocks.block(blockId(p), name: p.shownName) } }
                                     if isMod { Button(tr(p.hidden ? "Unhide" : "Hide")) { Task { await m.moderate(circle.id, p, hide: !p.hidden) } } }
                                     if isMod || mine(p) { Button(tr("Delete"), role: .destructive) { Task { await m.delete(circle.id, p) } } }
                                 }.font(.hs(11)).foregroundStyle(HS.textMuted)

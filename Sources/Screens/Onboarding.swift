@@ -207,7 +207,7 @@ struct OnboardingView: View {
             }
         case .name:
             Scaffold(title: "What's your name?", subtitle: "We'll use it to greet you each day, \(gender == "male" ? "brother" : "sister").",
-                     button: name.trimmingCharacters(in: .whitespaces).isEmpty ? "Skip" : "Continue", next: next) {
+                     button: name.trimmingCharacters(in: .whitespaces).isEmpty ? "Skip" : "Continue", enabled: ContentFilter.isClean(name), next: next) {
                 TextField(tr("Your first name"), text: $name)
                     .font(.hs(18)).multilineTextAlignment(.center)
                     .textInputAutocapitalization(.words).autocorrectionDisabled()
@@ -215,6 +215,9 @@ struct OnboardingView: View {
                     .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
                     .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.overlay(0.12), lineWidth: 1))
                     .onChange(of: name) { _, v in if v.count > 30 { name = String(v.prefix(30)) } }
+                if !ContentFilter.isClean(name) {
+                    T(ContentFilter.message).font(.hs(12)).foregroundStyle(HS.gold).multilineTextAlignment(.center)
+                }
             }
         case .lifeStage:
             Scaffold(title: "Which season\nare you in?", subtitle: "Your plan changes with it, and you can update it anytime in Profile.",

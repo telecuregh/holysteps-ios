@@ -9,7 +9,21 @@ enum AIConsent {
     static let key = "aiHealthContext"
     /// Shown on every AI chat surface: the person must always know they are talking to an AI.
     static let label = "AI, not a person. Not therapy or medical advice."
-    static var smartFeaturesOn: Bool { UserDefaults.standard.object(forKey: "aiFeaturesOn") as? Bool ?? true }
+    /// Off until the person taps Allow on the AI consent sheet (AIConsentSheet) or turns it on in Profile: nothing is sent
+    /// to an AI service before that (App Review 5.1.2(i)).
+    static var smartFeaturesOn: Bool { UserDefaults.standard.object(forKey: "aiFeaturesOn") as? Bool ?? false }
+    /// true until the person makes a choice in Profile (turned smart features on or off there, or tapped Allow). While
+    /// nothing is decided, AI surfaces stay visible and ask with the consent sheet on first use.
+    static var undecided: Bool { UserDefaults.standard.object(forKey: "aiFeaturesOn") == nil }
+    /// AI surfaces (Faith Chat entry points) show while smart features are on or nobody has turned them off yet.
+    static var offered: Bool { smartFeaturesOn || undecided }
+    /// Exactly what goes to the AI providers, shown on the consent sheet.
+    static let providers = "Google (Gemini) and Groq"
+    static let baseItems = [
+        "Faith Chat: the message you type and the last few messages of that chat, plus your first name, faith walk stage, goals, faith practice, and today's steps",
+        "Adaptive Coach: your step count so far today, your daily step goal and today's workout",
+        "Health details (cycle phase, mood, sleep, stressors, journal tone) only if you also turn on \"Use my health info in coaching\"; journal reflections need that too",
+    ]
     /// true only when smart features are on and the person agreed to share health context.
     static var healthContext: Bool { smartFeaturesOn && UserDefaults.standard.bool(forKey: key) }
     static let sentItems = [
@@ -61,7 +75,7 @@ struct AIHealthConsentRow: View {
 /// The separate consent screen: lists exactly what is sent, where, and how to stop it.
 struct AIHealthConsentView: View {
     @AppStorage(AIConsent.key) private var on = false
-    @AppStorage("aiFeaturesOn") private var aiOn = true
+    @AppStorage("aiFeaturesOn") private var aiOn = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -81,10 +95,14 @@ struct AIHealthConsentView: View {
                     }
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-                    T("It goes to HolySteps' server, which passes it to an outside AI provider to write the reply. It is not used for ads and not sold. Your period dates, symptom logs and pregnancy details are never sent.")
+                    T("It goes to HolySteps' server, which passes it to Google (Gemini) and Groq, used only to write the reply. Your period dates, symptom logs and pregnancy details are never sent.")
                         .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                     T("When it's off, the AI still works with what you type into it, your steps and today's workout, and nothing about your health is added.")
                         .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
+                    if !aiOn {
+                        T("Turning this on also turns on smart features, which send your messages, step count, step goal and today's workout to Google (Gemini) and Groq to write replies.")
+                            .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
+                    }
                     AILabel()
                     if on {
                         GoldButton(title: "Turn it off") { on = false; dismiss() }
@@ -96,6 +114,46 @@ struct AIHealthConsentView: View {
                         .buttonStyle(.plain)
                     }
                     T("You can change this any time in Profile, under Faith and content.").font(.hs(11)).foregroundStyle(HS.textSubtle)
+                }
+                .padding(20)
+            }
+        }
+    }
+}
+
+/// The one-time AI consent sheet, shown before the first AI request on any surface (Faith Chat, the Adaptive Coach,
+/// journal reflections) and when smart features are turned on in Profile. It names what is sent and to whom. Allow sets
+/// aiFeaturesOn = true; Not now (or Close) leaves it off and the surface keeps its plain, on-phone fallback.
+struct AIConsentSheet: View {
+    var onAllow: () -> Void = {}
+    @AppStorage("aiFeaturesOn") private var aiOn = false
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        HSSheet(title: "Smart features") {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    T("Use AI to write replies?").font(.hs(22, .semibold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
+                    T("Faith Chat, the Adaptive Coach's daily note and journal reflections are written by an AI service. To write a reply, HolySteps sends these to its server, which passes them to Google (Gemini) and Groq:")
+                        .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(AIConsent.baseItems, id: \.self) { item in
+                            HStack(alignment: .top, spacing: 8) {
+                                T("•").font(.hs(13)).foregroundStyle(HS.gold)
+                                T(item).font(.hs(13)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                    .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
+                    T("It's used only to write the reply. Nothing is sent until you tap Allow, and you can turn this off any time in Profile, under Faith and content.")
+                        .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
+                    AILabel()
+                    GoldButton(title: "Allow") { aiOn = true; dismiss(); onAllow() }
+                    Button { dismiss() } label: {
+                        T("Not now").font(.hs(14)).foregroundStyle(HS.textMuted).frame(maxWidth: .infinity).padding(.vertical, 10)
+                    }
+                    .buttonStyle(.plain)
                 }
                 .padding(20)
             }

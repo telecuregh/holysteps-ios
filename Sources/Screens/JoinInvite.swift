@@ -75,7 +75,7 @@ struct JoinInviteView: View {
                     Text(invite.code).font(.scaled(15, design: .monospaced)).foregroundStyle(HS.textSecondary)
                         .padding(.horizontal, 14).padding(.vertical, 8).background(RoundedRectangle(cornerRadius: 10).fill(HS.overlay(0.08)))
                     if notOnIPhone {
-                        T("This kind of invite isn't on iPhone yet. Open it on an Android phone with HolySteps.")
+                        T("This invite can't be opened in this version of HolySteps.")
                             .font(.hs(14)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
                         Button { dismiss() } label: { T("Close").font(.hs(15)).foregroundStyle(HS.peach) }.frame(minHeight: 48)
                     } else {
