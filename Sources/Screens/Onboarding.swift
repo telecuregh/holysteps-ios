@@ -11,10 +11,10 @@ enum Profile {
         ("ROOTED", "🌳", "Rooted", "Faith is central to my daily life"),
     ]
     static let traditions: [(String, String, String, String)] = [
-        ("CATHOLIC", "✝️", "Catholic", "Daily Rosary mystery, saints, and the Hail Mary / Glory Be."),
-        ("PROTESTANT", "📖", "Protestant", "Scripture-first prayer with the ACTS model, Adoration, Confession, Thanksgiving, Supplication."),
-        ("ORTHODOX", "☦️", "Orthodox", "The Jesus Prayer, the Trisagion, and the saints of the Church."),
-        ("NON_DENOMINATIONAL", "🙏", "Non-denominational", "A simple, broadly Christian daily walk with God."),
+        ("CATHOLIC", "📿", "Rosary and saints", "Daily Rosary mystery, saints, and the Hail Mary / Glory Be."),
+        ("PROTESTANT", "📖", "Scripture-first", "Scripture-first prayer with the ACTS model, Adoration, Confession, Thanksgiving, Supplication."),
+        ("ORTHODOX", "🕯️", "Jesus Prayer and saints", "The Jesus Prayer, the Trisagion, and the saints of the Church."),
+        ("NON_DENOMINATIONAL", "🙏", "Simply Christian", "A simple, broadly Christian daily walk with God."),
     ]
     static let cycleGoals: [(String, String, String)] = [
         ("TRACK", "📅", "Track my period"), ("SYMPTOMS", "🌊", "Manage symptoms & mood"), ("CONCEIVE", "👶", "Trying to conceive"),

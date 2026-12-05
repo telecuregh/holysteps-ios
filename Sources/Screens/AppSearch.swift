@@ -29,7 +29,7 @@ struct AppFeature: Identifiable {
             AppFeature(title: "Pray about…", symbol: "hands.sparkles", words: "pray about guide sick healing grief job exams money marriage children travel", target: .view { AnyView(PrayAboutView()) }),
             AppFeature(title: "Fasting", symbol: "leaf", words: "fast fasting pray hunger", target: .view { AnyView(FastingView()) }),
             AppFeature(title: "Sermon notes", symbol: "note.text", words: "sermon notes church preacher passages takeaway", target: .view { AnyView(SermonNotesView()) }),
-            AppFeature(title: "Your practice", symbol: "building.columns", words: "tradition practice rosary catholic orthodox jesus prayer protestant acts saint", target: .view { AnyView(TraditionPracticeView()) }),
+            AppFeature(title: "Your practice", symbol: "building.columns", words: "tradition practice rosary jesus prayer scripture first acts saint", target: .view { AnyView(TraditionPracticeView()) }),
             AppFeature(title: "Faith Chat", symbol: "bubble.left.and.text.bubble.right", words: "faith chat ask anything ai question bible prayer coach companion", target: .view { AnyView(FaithCoachView()) }),
             AppFeature(title: "Adaptive Coach", symbol: "brain.head.profile", words: "adaptive coach plan sleep stress today ai personal trainer", target: .view { AnyView(AdaptiveCoachView()) }),
             AppFeature(title: "Form Coach", symbol: "camera", words: "form coach camera reps squats push-ups lunges curls sit-ups posture", target: .view { AnyView(FormCoachPickerView()) }),

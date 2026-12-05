@@ -12,23 +12,23 @@ enum AncientWritings {
     struct Book: Identifiable { let name: String; let chapters: [[String]]; let first: Int; var id: String { name } }
     struct Note { let about: String; let accepted: String }
 
-    static let intro = "These books aren't among the 66 books of most Protestant Bibles. Some churches read them as scripture, and many Christians value them as ancient writings. Each one says who accepts it."
+    static let intro = "These books aren't among the 66 books found in many Bibles. Some churches read them as scripture, and many Christians value them as ancient writings. Each one says which Bibles include it."
     static let notes: [String: Note] = [
-        "1 Enoch": Note(about: "Visions given to Enoch, Noah's great-grandfather: the Watchers, the flood and the coming judgment. Jude 1:14–15 quotes it.", accepted: "Scripture in the Ethiopian Orthodox Church. Other churches see it as a respected ancient writing, not scripture."),
-        "1 Esdras": Note(about: "The return from exile retold, with the story of the three guards and the strength of truth.", accepted: "Scripture in the Eastern Orthodox Church."),
-        "2 Esdras": Note(about: "Ezra's visions and his honest questions to God about suffering and justice.", accepted: "Scripture in some Orthodox churches; printed as an appendix in Catholic Bibles."),
-        "Tobit": Note(about: "A faithful family in exile, a journey with the angel Raphael, healing and a wedding.", accepted: "Scripture in Catholic and Orthodox Bibles."),
-        "Judith": Note(about: "A widow's courage and faith save her people from an invading army.", accepted: "Scripture in Catholic and Orthodox Bibles."),
-        "Additions to Esther": Note(about: "Prayers of Mordecai and Esther and letters added to the Greek book of Esther.", accepted: "Scripture in Catholic and Orthodox Bibles (as part of Esther)."),
-        "Wisdom of Solomon": Note(about: "On wisdom, righteousness and the hope of the righteous after death.", accepted: "Scripture in Catholic and Orthodox Bibles."),
-        "Sirach": Note(about: "Practical wisdom for daily life, like Proverbs: friendship, speech, work and honoring God.", accepted: "Scripture in Catholic and Orthodox Bibles. Also called Ecclesiasticus."),
-        "Baruch": Note(about: "A prayer of confession from exile, a poem on wisdom, and the Letter of Jeremiah (chapter 6).", accepted: "Scripture in Catholic and Orthodox Bibles."),
-        "Prayer of Azariah": Note(about: "The prayer and song of the three young men in the fiery furnace.", accepted: "Scripture in Catholic and Orthodox Bibles (in Daniel 3)."),
-        "Susanna": Note(about: "A faithful woman falsely accused, and young Daniel who proves her innocent.", accepted: "Scripture in Catholic and Orthodox Bibles (Daniel 13)."),
-        "Bel and the Dragon": Note(about: "Daniel exposes the false gods of Babylon.", accepted: "Scripture in Catholic and Orthodox Bibles (Daniel 14)."),
-        "Prayer of Manasseh": Note(about: "A wicked king's humble prayer of repentance (see 2 Chronicles 33).", accepted: "Scripture in the Eastern Orthodox Church."),
-        "1 Maccabees": Note(about: "The Jewish revolt against Antiochus and the rededication of the temple remembered at Hanukkah.", accepted: "Scripture in Catholic and Orthodox Bibles."),
-        "2 Maccabees": Note(about: "The same years told with a focus on faithfulness, martyrdom and prayer for the dead.", accepted: "Scripture in Catholic and Orthodox Bibles."),
+        "1 Enoch": Note(about: "Visions given to Enoch, Noah's great-grandfather: the Watchers, the flood and the coming judgment. Jude 1:14–15 quotes it.", accepted: "Scripture in the 81-book Bible of the church in Ethiopia. Other churches see it as a respected ancient writing, not scripture."),
+        "1 Esdras": Note(about: "The return from exile retold, with the story of the three guards and the strength of truth.", accepted: "Scripture in some Bibles of 76 books or more."),
+        "2 Esdras": Note(about: "Ezra's visions and his honest questions to God about suffering and justice.", accepted: "Scripture in some Bibles of 76 books or more; printed as an appendix in some 73-book Bibles."),
+        "Tobit": Note(about: "A faithful family in exile, a journey with the angel Raphael, healing and a wedding.", accepted: "Scripture in Bibles of 73 books or more."),
+        "Judith": Note(about: "A widow's courage and faith save her people from an invading army.", accepted: "Scripture in Bibles of 73 books or more."),
+        "Additions to Esther": Note(about: "Prayers of Mordecai and Esther and letters added to the Greek book of Esther.", accepted: "Scripture in Bibles of 73 books or more (as part of Esther)."),
+        "Wisdom of Solomon": Note(about: "On wisdom, righteousness and the hope of the righteous after death.", accepted: "Scripture in Bibles of 73 books or more."),
+        "Sirach": Note(about: "Practical wisdom for daily life, like Proverbs: friendship, speech, work and honoring God.", accepted: "Scripture in Bibles of 73 books or more. Also called Ecclesiasticus."),
+        "Baruch": Note(about: "A prayer of confession from exile, a poem on wisdom, and the Letter of Jeremiah (chapter 6).", accepted: "Scripture in Bibles of 73 books or more."),
+        "Prayer of Azariah": Note(about: "The prayer and song of the three young men in the fiery furnace.", accepted: "Scripture in Bibles of 73 books or more (in Daniel 3)."),
+        "Susanna": Note(about: "A faithful woman falsely accused, and young Daniel who proves her innocent.", accepted: "Scripture in Bibles of 73 books or more (Daniel 13)."),
+        "Bel and the Dragon": Note(about: "Daniel exposes the false gods of Babylon.", accepted: "Scripture in Bibles of 73 books or more (Daniel 14)."),
+        "Prayer of Manasseh": Note(about: "A wicked king's humble prayer of repentance (see 2 Chronicles 33).", accepted: "Scripture in some Bibles of 76 books or more."),
+        "1 Maccabees": Note(about: "The Jewish revolt against Antiochus and the rededication of the temple remembered at Hanukkah.", accepted: "Scripture in Bibles of 73 books or more."),
+        "2 Maccabees": Note(about: "The same years told with a focus on faithfulness, martyrdom and prayer for the dead.", accepted: "Scripture in Bibles of 73 books or more."),
     ]
 
     private static var dir: URL {

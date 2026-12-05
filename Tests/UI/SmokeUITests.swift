@@ -58,7 +58,7 @@ final class SmokeUITests: XCTestCase {
         button(app, containing: "Continue").tap()                        // cycle details: keep the defaults
         button(app, containing: "Track my period").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "Growing").tap(); button(app, containing: "Continue").tap()
-        button(app, containing: "Protestant").tap(); button(app, containing: "Continue").tap()
+        button(app, containing: "Scripture-first").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "Lightly active").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "prayer life").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "No reminders").tap(); button(app, containing: "Continue").tap()

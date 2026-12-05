@@ -232,7 +232,7 @@ struct FaithView: View {
         Spacer().frame(height: 16)
         let tradition = Profile.traditions.first { $0.0 == Profile.tradition && $0.0 != "NON_DENOMINATIONAL" }
         ToolSection(title: "Ways to pray", items: (tradition.map { t in
-            [ToolItem(symbol: "building.columns", color: HS.peach, title: tr("{0} practice").replacingOccurrences(of: "{0}", with: tr(t.2)),
+            [ToolItem(symbol: "building.columns", color: HS.peach, title: tr(t.2),
                       sub: "Today's prayers from your tradition", badge: t.1, destination: AnyView(TraditionPracticeView()))]
         } ?? []) + [
             ToolItem(symbol: "hands.sparkles", color: HS.faith, title: "Pray about…", sub: "Sickness, a job, grief: words and verses to pray, for you or someone", badge: "New",

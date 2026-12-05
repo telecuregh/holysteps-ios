@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// Android's TraditionPracticeScreen and TraditionPracticeCard (FaithScreen.kt, AppState.kt): today's prayers from
-/// the person's tradition. Catholic: the day's Rosary mysteries, the Hail Mary and a saint. Orthodox: the Jesus
-/// Prayer with a count, the Trisagion and a saint. Protestant: the ACTS prayer. The saint rotates by day of the year;
+/// the person's tradition (labels name the practice, never a church). Rosary and saints: the day's Rosary mysteries,
+/// the Hail Mary and a saint. Jesus Prayer and saints: the Jesus Prayer with a count, the Trisagion and a saint.
+/// Scripture-first: the ACTS prayer. The saint rotates by day of the year;
 /// it is a "Saint Spotlight", not a feast-day claim.
 enum TraditionPractice {
     struct Saint { let name, title, fact: String }
@@ -21,9 +22,9 @@ enum TraditionPractice {
         Saint(name: "St. Ignatius of Loyola", title: "Founder of the Jesuits", fact: "Wrote the Spiritual Exercises, still used today to discern God's will in daily life."),
         Saint(name: "St. Padre Pio", title: "Capuchin Friar", fact: "Known for his devotion to the Eucharist and for spending hours each day hearing confessions."),
         Saint(name: "St. Monica", title: "Mother of St. Augustine", fact: "Prayed for her son's conversion for nearly two decades before seeing it answered."),
-        Saint(name: "St. John Paul II", title: "Pope for 27 Years", fact: "Traveled further than any pope before him, carrying the Gospel across the globe."),
+        Saint(name: "St. John Paul II", title: "Shepherd of Millions", fact: "Traveled further than any church leader before him, carrying the Gospel across the globe."),
         Saint(name: "St. Maximilian Kolbe", title: "Martyr of Charity", fact: "A Polish friar who offered his own life in a Nazi camp so a stranger with a family could live."),
-        Saint(name: "St. Catherine of Siena", title: "Doctor of the Church", fact: "A mystic who fearlessly counseled popes and kings to pursue peace and reform."),
+        Saint(name: "St. Catherine of Siena", title: "Doctor of the Church", fact: "A mystic who fearlessly counseled church leaders and kings to pursue peace and reform."),
         Saint(name: "St. Benedict of Nursia", title: "Father of Western Monasticism", fact: "His Rule of balanced prayer and work still shapes monastic life 1,500 years later."),
         Saint(name: "St. Bernadette Soubirous", title: "Visionary of Lourdes", fact: "A poor, sickly teenager whose reported visions of Mary made Lourdes a place of healing pilgrimage."),
         Saint(name: "St. Faustina Kowalska", title: "Apostle of Divine Mercy", fact: "Spread devotion to the boundless mercy of God through her diary and the Divine Mercy image."),
@@ -32,7 +33,7 @@ enum TraditionPractice {
 
     static let orthodoxSaints = [
         Saint(name: "St. John Chrysostom", title: "The Golden-Mouthed", fact: "An Archbishop of Constantinople so famed for his preaching that the Church's main Divine Liturgy bears his name."),
-        Saint(name: "St. Basil the Great", title: "Bishop of Caesarea", fact: "Wrote a Divine Liturgy still served today and shaped the monastic rules of the Eastern Church."),
+        Saint(name: "St. Basil the Great", title: "Bishop of Caesarea", fact: "Wrote a Divine Liturgy still served today and shaped monastic life for centuries."),
         Saint(name: "St. Gregory the Theologian", title: "Archbishop of Constantinople", fact: "Defended the doctrine of the Trinity with such clarity that the Church calls him simply \"the Theologian.\""),
         Saint(name: "St. Nicholas of Myra", title: "Wonderworker", fact: "A bishop so famed for quiet generosity that his legend became the basis for Santa Claus."),
         Saint(name: "St. Mary of Egypt", title: "Penitent of the Desert", fact: "Left a life of excess to spend decades alone in the desert in radical repentance and prayer."),
@@ -79,7 +80,7 @@ struct TraditionPracticeView: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
                     D("\(info.1) \(tr("FAITH"))").font(.hs(12, .bold)).foregroundStyle(HS.peach)
-                    D(tr("Your {0} practice").replacingOccurrences(of: "{0}", with: tr(info.2))).font(.hs(26, .heavy)).foregroundStyle(HS.text)
+                    D(tr("Your practice: {0}").replacingOccurrences(of: "{0}", with: tr(info.2))).font(.hs(26, .heavy)).foregroundStyle(HS.text)
                         .accessibilityAddTraits(.isHeader)
                     T(tradition == "NON_DENOMINATIONAL" ? "Pick a tradition in Profile to get its daily prayers here." : "Today's prayers from your tradition.")
                         .font(.hs(13)).foregroundStyle(HS.textMuted)
