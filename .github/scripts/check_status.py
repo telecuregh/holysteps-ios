@@ -75,5 +75,19 @@ def main():
         for it in items.get("data", []):
             print(f"    item id={it['id']}  raw={json.dumps(it)[:500]}")
 
+    print("\n== subscriptions ==")
+    groups = api("GET", f"/apps/{app_id}/subscriptionGroups?limit=50", token)
+    for g in groups.get("data", []):
+        print(f"  group {g['attributes'].get('referenceName')}")
+        subs2 = api("GET", f"/subscriptionGroups/{g['id']}/subscriptions?limit=50", token)
+        for x in subs2.get("data", []):
+            a = x["attributes"]
+            locs = api("GET", f"/subscriptions/{x['id']}/subscriptionLocalizations?limit=50", token).get("data", [])
+            try:
+                shot = api("GET", f"/subscriptions/{x['id']}/appStoreReviewScreenshot", token).get("data")
+            except Exception:
+                shot = None
+            print(f"    {a.get('productId')}  state={a.get('state')}  period={a.get('subscriptionPeriod')}  locales={[l['attributes'].get('locale')+':'+str(l['attributes'].get('state')) for l in locs]}  reviewShot={'yes' if shot else 'no'}  note={'yes' if a.get('reviewNote') else 'no'}")
+
 if __name__ == "__main__":
     main()
