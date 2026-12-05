@@ -66,12 +66,12 @@ struct WomensCycleView: View {
                         }
                         .padding(.top, 40).padding(.horizontal, 20).padding(.bottom, 12)
                         CycleModeChips()
-                        SubTabs(tabs: ["Today", "Plan", "Insights", "Mental Health", "More"], selected: $tab)
+                        // Four tabs (Android's CycleScreen): Mental Health opens from More, on its own screen.
+                        SubTabs(tabs: ["Today", "Plan", "Insights", "More"], selected: $tab)
                         switch tab {
                         case 0: today(rhythm)
                         case 1: plan(rhythm)
                         case 2: insights(rhythm)
-                        case 3: MentalHealthTab(men: false)
                         default: more
                         }
                         Spacer().frame(height: 100)
@@ -121,7 +121,7 @@ struct WomensCycleView: View {
         let postpartum = goal == "POSTPARTUM"
         let _ = pauseTick
         Spacer().frame(height: 12)
-        PrivacyPromiseBar { tab = 4 }.padding(.horizontal, 20)
+        PrivacyPromiseBar { tab = 3 }.padding(.horizontal, 20)
         Spacer().frame(height: 10)
         if loss.isActive {
             PregnancyLossCard().padding(.horizontal, 20).padding(.bottom, 12)
@@ -597,6 +597,10 @@ struct WomensCycleView: View {
     @ViewBuilder private var more: some View {
         Spacer().frame(height: 16)
         // ── More, in three clear groups like Android (CycleScreen.kt): your cycle, your body, and support ──
+        CoverCard(emoji: "🧠", title: "Mental health", subtitle: "Grace-read sessions, a mood check, anxiety and alcohol checks, and your safety plan", tint: 0xA78BFA) {
+            ZStack { HSBackground(); ScrollView { MentalHealthTab(men: false).padding(.bottom, 40) } }
+        }
+        .padding(.horizontal, 20).padding(.bottom, 14)
         ToolSection(title: "Your cycle", items: (showSkin ? [
             ToolItem(symbol: "face.smiling", color: Color(hex: 0xF9A8D4), title: "Skin Journal", sub: "A private photo a day, matched to your cycle",
                      destination: AnyView(SkinJournalView().environmentObject(store))),

@@ -81,7 +81,7 @@ final class SmokeUITests: XCTestCase {
         let app = launch(["-hs_lang", "en"])
         XCTAssertTrue(tab(app, "Faith").waitForExistence(timeout: 20))
         tab(app, "Faith").tap()
-        tab(app, "Pray").tap(); sleep(1)
+        tab(app, "Pray & Listen").tap(); sleep(1)
         button(app, containing: "Your prayer garden").tap(); sleep(1)
         shot(app, "60-garden-empty")
         button(app, containing: "Plant a prayer").tap()
@@ -95,7 +95,7 @@ final class SmokeUITests: XCTestCase {
         shot(app, "61-garden-planted")
         XCTAssertTrue(app.staticTexts["A new seed is planted in your garden."].waitForExistence(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap(); sleep(1)
-        tab(app, "Mind").tap(); app.swipeUp()
+        tab(app, "Pray & Listen").tap(); app.swipeUp()
         button(app, containing: "Calm Check").tap(); sleep(1)
         shot(app, "62-calm-check")
         app.navigationBars.buttons.firstMatch.tap(); sleep(1)
@@ -211,7 +211,7 @@ final class SmokeUITests: XCTestCase {
         sleep(1)
         shot(app, "19-devotional")
         app.navigationBars.buttons.firstMatch.tap()
-        tab(app, "Listen").tap()
+        tab(app, "Pray & Listen").tap()
         shot(app, "25-faith-listen")
         app.swipeUp()   // SleepView section now above Audio; scroll to reach Gospel songs
         button(app, containing: "Gospel songs").tap()
@@ -223,7 +223,7 @@ final class SmokeUITests: XCTestCase {
         sleep(3)
         shot(app, "24-music-playing")
         app.navigationBars.buttons.firstMatch.tap()
-        tab(app, "Mind").tap()
+        tab(app, "Pray & Listen").tap()
         shot(app, "26-faith-mind")
         // The old topic-by-topic sermon picker ("Sermons for what you're facing") was removed when sermons
         // became weekly-only; Mind keeps its own support tools instead, e.g. True stories.
@@ -283,9 +283,9 @@ final class SmokeUITests: XCTestCase {
     func testAdShots() {
         let plan: [(String, [String])] = [
             ("A01-home", []), ("A02-bethlehem", ["Walk to Bethlehem"]), ("A03-faith-today", ["Faith"]),
-            ("A04-faith-pray", ["Faith", "Pray"]), ("A05-prayer-walk", ["Faith", "Pray", "Prayer Walk"]),
+            ("A04-faith-pray", ["Faith", "Pray & Listen"]), ("A05-prayer-walk", ["Faith", "Pray & Listen", "Prayer Walk"]),
             ("A06-bible", ["Faith", "Bible", "Read the Bible"]), ("A07-walk-bible", ["Faith", "Bible", "Walk through the Bible"]),
-            ("A08-bible-studies", ["Faith", "Bible", "Bible studies"]), ("A09-listen", ["Faith", "Listen"]),
+            ("A08-bible-studies", ["Faith", "Bible", "Bible studies"]), ("A09-listen", ["Faith", "Pray & Listen"]),
             ("A10-together", ["Faith", "Together"]), ("A11-duels", ["Faith", "Together", "Scripture Duels"]),
             ("A12-duels-mix", ["Faith", "Together", "Scripture Duels", "Surprise Mix"]),
             ("A13-workouts", ["Fitness", "Train", "Workouts"]), ("A14-prayer-walk-map", ["Fitness", "Train", "Prayer Walk Map"]),

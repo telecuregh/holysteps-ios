@@ -18,15 +18,33 @@ struct FaithView: View {
                             ScreenPhoto(name: "screen_faith").id("top")
                             header
                             Spacer().frame(height: 4)
-                            // The same six sections, in the same order, as Android's Faith tab (FaithScreen.kt).
-                            SubTabs(tabs: ["Today", "Pray", "Bible", "Listen", "Mind", "Together"], selected: $router.faithTab)
+                            // Four tabs, as Android's Faith tab (FaithScreen.kt): Today, Bible, Pray & Listen, Together.
+                            // router.faithTab keeps its six section numbers (links and search open a section); Pray,
+                            // Listen and Mind share the third tab, the section asked for first.
+                            SubTabs(tabs: ["Today", "Bible", "Pray & Listen", "Together"],
+                                    selected: Binding(get: { Self.shownTab(router.faithTab) }, set: { router.faithTab = [0, 2, 1, 5][min(3, max(0, $0))] }))
                             Spacer().frame(height: 16)
                             switch router.faithTab {
                             case 0: today
-                            case 1: pray
                             case 2: bibleTab
-                            case 3: listen
-                            case 4: mind
+                            case 1:
+                                pray
+                                Spacer().frame(height: 16)
+                                listen
+                                Spacer().frame(height: 16)
+                                mind
+                            case 3:
+                                listen
+                                Spacer().frame(height: 16)
+                                pray
+                                Spacer().frame(height: 16)
+                                mind
+                            case 4:
+                                mind
+                                Spacer().frame(height: 16)
+                                pray
+                                Spacer().frame(height: 16)
+                                listen
                             default: together
                             }
                             Spacer().frame(height: 100)
@@ -42,6 +60,11 @@ struct FaithView: View {
                 if let c = image { VerseImageView(card: c) }
             }
         }
+    }
+
+    /// The shown tab for a section number: Today 0, Bible 1, Pray & Listen 2 (Pray, Listen, Mind), Together 3.
+    static func shownTab(_ section: Int) -> Int {
+        switch section { case 0: 0; case 2: 1; case 1, 3, 4: 2; default: 3 }
     }
 
     // MARK: Header
