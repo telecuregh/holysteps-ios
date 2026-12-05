@@ -117,7 +117,20 @@ final class CheckupStore: ObservableObject {
     }
     func toggle(_ f: String) { if flags.contains(f) { flags.remove(f) } else { flags.insert(f) } }
     func doneDate(_ id: String) -> Date? { done[id].map { Date(timeIntervalSince1970: $0) } }
-    func markDone(_ id: String) { done[id] = Date().timeIntervalSince1970 }
+    /// Done on [date] (picked by the person, never in the future); the next due date is counted from it. The date it
+    /// replaces is kept for Undo.
+    func markDone(_ id: String, on date: Date = Date()) {
+        doneBefore[id] = done[id] ?? 0
+        done[id] = min(date, Date()).timeIntervalSince1970
+    }
+    /// Takes back the last "Done" for [id], back to the date before it (or not done).
+    func undoDone(_ id: String) {
+        guard let before = doneBefore[id] else { done[id] = nil; return }
+        done[id] = before > 0 ? before : nil
+        doneBefore[id] = nil
+    }
+    func canUndo(_ id: String) -> Bool { doneBefore[id] != nil }
+    private var doneBefore: [String: Double] = [:]
     func clear(_ id: String) { done[id] = nil }
     func selfCheckThisMonth(_ id: String) -> Bool {
         guard let t = selfChecks[id] else { return false }
@@ -176,6 +189,9 @@ struct CheckupsView: View {
     @State private var year = ""
     /// Redraws the monthly reminder switch (kept in UserDefaults).
     @State private var monthlyTick = 0
+    /// The checkup or vaccine being marked done, with the date it was done (a date picker, today by default).
+    @State private var dating: CheckupRules.Rule?
+    @State private var doneOn = Date()
 
     var body: some View {
         ZStack {
@@ -268,6 +284,19 @@ struct CheckupsView: View {
             }
         }
         .onAppear { if s.birthYear > 0 { year = String(s.birthYear) } }
+        .sheet(item: $dating) { r in
+            HSSheet(title: "When was it done?") {
+                VStack(alignment: .leading, spacing: 14) {
+                    D("\(r.emoji) \(tr(r.title))").font(.hs(16, .semibold)).foregroundStyle(HS.text)
+                    DatePicker(tr("Date done"), selection: $doneOn, in: ...Date(), displayedComponents: .date)
+                        .datePickerStyle(.graphical).tint(HS.goldButton)
+                    T("The next due date is counted from this day.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                    GoldButton(title: "Save") { s.markDone(r.id, on: doneOn); dating = nil }
+                }
+                .padding(20)
+            }
+            .presentationDetents([.large])
+        }
     }
 
     private func ruleRow(_ r: CheckupRules.Rule, _ p: CheckupRules.Profile) -> some View {
@@ -286,10 +315,11 @@ struct CheckupsView: View {
                     if let dd = s.doneDate(r.id) {
                         D(tr("Done \(dd.formatted(date: .numeric, time: .omitted))") + (next.map { " · " + tr("next \($0.formatted(date: .numeric, time: .omitted))") } ?? "")).font(.hs(11)).foregroundStyle(HS.textMuted)
                         Spacer()
-                        Button { s.clear(r.id) } label: { T("Undo").font(.hs(11)).foregroundStyle(HS.gold) }
+                        Button { doneOn = dd; dating = r } label: { T("Change date").font(.hs(11)).foregroundStyle(HS.gold).frame(minHeight: 32) }
+                        Button { s.canUndo(r.id) ? s.undoDone(r.id) : s.clear(r.id) } label: { T("Undo").font(.hs(11)).foregroundStyle(HS.gold).frame(minHeight: 32) }
                     } else {
                         Spacer()
-                        Button { s.markDone(r.id) } label: { T("Mark done today").font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
+                        Button { doneOn = Date(); dating = r } label: { T("Mark done").font(.hs(12, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 32) }
                     }
                 }
                 D(r.source).font(.hs(10)).foregroundStyle(HS.textSubtle)
