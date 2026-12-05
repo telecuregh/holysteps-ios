@@ -1,0 +1,107 @@
+import SwiftUI
+
+/// The week at a glance under Home's hero line (Android's HomeWeekChart, ui/screens/HomeParityCards.kt): seven slim
+/// bars for the last seven days, oldest on the left and today on the right, each one that day's steps against the step
+/// goal. A small gold dot sits above a day the person prayed or listened (Faith), or listened (Wellness). Tapping it
+/// opens the weekly recap.
+struct HomeWeekChart: View {
+    let faith: Bool
+    let onOpen: () -> Void
+    @EnvironmentObject var store: AppStore
+    @ObservedObject private var steps = StepsModel.shared
+    @ObservedObject private var log = ActivityLog.shared
+    @ObservedObject private var i18n = I18n.shared
+    @ObservedObject private var appearance = Appearance.shared
+
+    var body: some View {
+        let light: Bool = appearance.mode.isLight
+        let gold: Color = light ? Color(hex: 0x8A6A2E) : Color(hex: 0xE8C77A)
+        let bar: Color = light ? Color(hex: 0x3A3135, alpha: 0.28) : Color.white.opacity(0.5)
+        let label: Color = light ? Color(hex: 0x3A3135, alpha: 0.7) : Color.white.opacity(0.75)
+        let goal: Int = max(1, store.stepGoal)
+        let week: [Day] = Self.days(now: Date(), todaySteps: steps.today, stepsByDay: steps.stepsByDay, manual: steps.manual,
+                                    activity: log.days, prayed: faith ? store.prayerDays : [], faith: faith)
+        let letters: [String] = Self.letters(week, locale: i18n.locale)
+        let atGoal: Int = Self.daysAtGoal(week, goal: goal)
+        let summary: String = tr("This week: {0} of 7 days at your step goal").replacingOccurrences(of: "{0}", with: "\(atGoal)")
+        return Button(action: onOpen) {
+            HStack(alignment: .bottom, spacing: 9) {
+                ForEach(0..<week.count, id: \.self) { i in
+                    let isToday: Bool = i == week.count - 1
+                    column(week[i], letter: letters[i], goal: goal, isToday: isToday, gold: gold, bar: bar, label: label)
+                }
+            }
+            .padding(.top, 6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        // One element for VoiceOver (a button merges its label): the week in words, and where a tap goes.
+        .accessibilityLabel(summary)
+        .accessibilityHint(tr("Open your week"))
+    }
+
+    private func column(_ d: Day, letter: String, goal: Int, isToday: Bool, gold: Color, bar: Color, label: Color) -> some View {
+        let height: CGFloat = Self.barHeight(steps: d.steps, goal: goal)
+        let shape = UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: 4)
+        return VStack(spacing: 3) {
+            Circle().fill(d.showedUp ? gold : Color.clear).frame(width: 4, height: 4)
+            shape.fill(isToday ? gold : bar).frame(width: 11, height: height)
+            D(letter).font(.hs(9, isToday ? .bold : .regular)).foregroundStyle(isToday ? gold : label)
+                .lineLimit(1).fixedSize()
+        }
+        .frame(minWidth: 11)
+    }
+}
+
+extension HomeWeekChart {
+    /// One day of the chart.
+    struct Day: Equatable {
+        let key: String
+        let date: Date
+        let steps: Int
+        /// Prayed or listened (Faith), or listened (Wellness).
+        let showedUp: Bool
+    }
+
+    /// What counts as showing up: praying, listening, a sermon, the verse or the journal in Faith; listening in Wellness.
+    static let faithEvents: Set<String> = Set([ActivityLog.Event.prayerAudio, .sermon, .verse, .journal, .sleepStory].map(\.rawValue))
+    static let wellnessEvents: Set<String> = Set([ActivityLog.Event.prayerAudio, .sleepStory].map(\.rawValue))
+
+    /// The last seven days, oldest first and today last. Today's steps come from `todaySteps` (the live count); the other
+    /// days from Apple Health's per-day totals, or the walks logged by hand when Health has nothing for that day.
+    static func days(now: Date, todaySteps: Int, stepsByDay: [String: Int], manual: [String: Int],
+                     activity: [String: [String]], prayed: Set<String>, faith: Bool, calendar: Calendar = .current) -> [Day] {
+        let events: Set<String> = faith ? faithEvents : wellnessEvents
+        var out: [Day] = []
+        for offset in stride(from: 6, through: 0, by: -1) {
+            let date: Date = calendar.date(byAdding: .day, value: -offset, to: now) ?? now
+            let key: String = AppStore.dayKey(date)
+            let n: Int = offset == 0 ? todaySteps : (stepsByDay[key] ?? manual[key] ?? 0)
+            let did: Bool = (activity[key] ?? []).contains { events.contains($0) }
+            let showedUp: Bool = did || (faith && prayed.contains(key))
+            out.append(Day(key: key, date: date, steps: max(0, n), showedUp: showedUp))
+        }
+        return out
+    }
+
+    /// A bar's height: 3 points for nothing, up to 28 at the step goal (anything past the goal stays at 28).
+    static func barHeight(steps: Int, goal: Int) -> CGFloat {
+        let frac: Double = min(1, max(0, Double(steps) / Double(max(1, goal))))
+        return CGFloat(3 + 25 * frac)
+    }
+
+    static func daysAtGoal(_ days: [Day], goal: Int) -> Int {
+        days.filter { $0.steps >= max(1, goal) }.count
+    }
+
+    /// The narrow weekday letter for each day, in the app's language (S M T W T F S; D L M X J V S in Spanish).
+    static func letters(_ days: [Day], locale: Locale, calendar: Calendar = .current) -> [String] {
+        var named = Calendar(identifier: .gregorian)
+        named.locale = locale
+        let symbols: [String] = named.veryShortWeekdaySymbols
+        return days.map { d in
+            let weekday: Int = calendar.component(.weekday, from: d.date)
+            return symbols.indices.contains(weekday - 1) ? symbols[weekday - 1] : ""
+        }
+    }
+}

@@ -262,7 +262,8 @@ struct HomeView: View {
                     D(tr(LivingHome.heroLine(today)))
                         .font(.hs(18)).lineLimit(1).minimumScaleFactor(0.8)
                         .foregroundStyle(light ? Color(hex: 0x3A3135) : Color.white.opacity(0.92))
-                    HarmonyMark().padding(.top, 6)
+                    // The week at a glance (steps against the goal, days they prayed or listened), in place of the old tagline.
+                    HomeWeekChart(faith: today.faith) { route = .recap }
                 }
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 20).padding(.bottom, 10)
