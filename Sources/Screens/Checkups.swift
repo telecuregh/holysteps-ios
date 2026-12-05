@@ -109,7 +109,17 @@ final class CheckupStore: ObservableObject {
         guard let t = selfChecks[id] else { return false }
         return Calendar.current.isDate(Date(timeIntervalSince1970: t), equalTo: Date(), toGranularity: .month)
     }
-    func markSelfCheck(_ id: String) { selfChecks[id] = Date().timeIntervalSince1970 }
+    func markSelfCheck(_ id: String) {
+        selfChecksBefore[id] = selfChecks[id] ?? 0
+        selfChecks[id] = Date().timeIntervalSince1970
+    }
+    /// Takes back this month's "Done" (the last one before it comes back, if it was marked this session).
+    func undoSelfCheck(_ id: String) {
+        let before = selfChecksBefore[id] ?? 0
+        selfChecks[id] = before > 0 ? before : nil
+        selfChecksBefore[id] = nil
+    }
+    private var selfChecksBefore: [String: Double] = [:]
     func saveMood(_ s: Int) {
         moods = Array((moods + [[Date().timeIntervalSince1970, Double(s)]]).suffix(52))
         Task { @MainActor in EngagementStore.shared.recordMoodCheck() }
@@ -194,7 +204,10 @@ struct CheckupsView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
                                     T(title).font(.hs(14, .semibold)).foregroundStyle(HS.text); Spacer()
-                                    if s.selfCheckThisMonth(id) { T("✓ This month").font(.hs(11)).foregroundStyle(HS.ink(0x34D399)) }
+                                    if s.selfCheckThisMonth(id) {
+                                        T("✓ This month").font(.hs(11)).foregroundStyle(HS.ink(0x34D399))
+                                        Button { s.undoSelfCheck(id) } label: { T("Undo").font(.hs(11, .semibold)).foregroundStyle(HS.gold) }.buttonStyle(.plain)
+                                    }
                                     else { Button { s.markSelfCheck(id) } label: { T("Done").font(.hs(12, .semibold)).foregroundStyle(HS.gold) } }
                                 }
                                 T(body).font(.hs(12)).foregroundStyle(HS.textSecondary)

@@ -27,6 +27,9 @@ enum CoachToday {
 
     private static let wordKey = "coachWordDate"
     static var wordDoneToday: Bool { UserDefaults.standard.string(forKey: wordKey) == AppStore.dayKey() }
+    /// Takes back today's Amen/Done.
+    static func unmarkWord() { if wordDoneToday { UserDefaults.standard.removeObject(forKey: wordKey) } }
+
     static func markWord() {
         guard !wordDoneToday else { return }
         UserDefaults.standard.set(AppStore.dayKey(), forKey: wordKey)
@@ -157,7 +160,13 @@ struct CoachTodayView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading).padding(12)
                                 .background(RoundedRectangle(cornerRadius: 12).fill(Color(hex: 0x8B5CF6).opacity(0.12))).padding(.top, 6)
                             if amen {
-                                T(faith ? "✅ Amen — received today" : "✅ Done for today").font(.hs(13, .bold)).foregroundStyle(HS.readable(0x3E6A4C, dark: 0x56B892)).padding(.top, 6)
+                                HStack {
+                                    T(faith ? "✅ Amen — received today" : "✅ Done for today").font(.hs(13, .bold)).foregroundStyle(HS.readable(0x3E6A4C, dark: 0x56B892))
+                                    Spacer()
+                                    Button { CoachToday.unmarkWord(); amen = false } label: { T("Undo").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
+                                        .buttonStyle(.plain)
+                                }
+                                .padding(.top, 6)
                             } else {
                                 Button { CoachToday.markWord(); amen = true } label: {
                                     T(faith ? "Amen · +5 pts" : "Done · +5 pts").font(.hs(14, .semibold)).foregroundStyle(HS.text)

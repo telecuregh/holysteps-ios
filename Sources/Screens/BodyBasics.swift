@@ -332,6 +332,11 @@ struct BodyBasicsView: View {
                                     if n >= m.minutes.count {
                                         Button { meds.undoTaken(m.id) } label: { T("✓ Taken").font(.hs(12, .bold)).foregroundStyle(HS.ink(0x34D399)) }
                                     } else {
+                                        // A dose marked by mistake can be taken back before all of today's are in.
+                                        if n > 0 {
+                                            Button { meds.undoTaken(m.id) } label: { Image(systemName: "arrow.uturn.backward").font(.system(size: 13)).foregroundStyle(HS.textMuted) }
+                                                .accessibilityLabel(tr("Undo the last dose"))
+                                        }
                                         Button { meds.markTaken(m.id) } label: { D(tr("Taken") + (m.minutes.count > 1 ? " \(n + 1)/\(m.minutes.count)" : "")).font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
                                     }
                                     Button { editing = m } label: { Image(systemName: "pencil").foregroundStyle(HS.textMuted) }

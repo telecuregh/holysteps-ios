@@ -121,6 +121,8 @@ struct FreedomUrgeView: View {
     @State private var triggers: Set<UrgeTrigger> = []
     @State private var tick = 0
     @State private var inside = false
+    /// Freedom as it was before Save, so the urge just saved can be taken back.
+    @State private var beforeSave: FreedomState?
 
     private var locked: Bool { _ = tick; return lock.isLocked(freedom.state) }
     private var active: FreedomStruggle? { locked ? nil : freedom.state.active }
@@ -316,6 +318,7 @@ struct FreedomUrgeView: View {
                 Button {
                     if let a = active {
                         let log = UrgeLog(atMs: Freedom.nowMs, struggleId: a.id, intensity: intensity, triggers: triggers, outcome: reachedOut ? .REACHED_OUT : .RODE_IT_OUT)
+                        beforeSave = freedom.state
                         freedom.update { $0 = $0.withUrge(log) }
                     }
                     phase = .done
@@ -338,6 +341,12 @@ struct FreedomUrgeView: View {
             T("Each urge you ride out makes the next one easier to face.").font(.hs(15)).foregroundStyle(.white.opacity(0.85)).multilineTextAlignment(.center)
             FreedomVerseBlock(verse: Freedom.vRefuge, onDark: true).padding(.top, 6)
             Spacer()
+            if let before = beforeSave {
+                Button { freedom.update { $0 = before }; beforeSave = nil; phase = .log } label: {
+                    T("Undo save").font(.hs(14)).foregroundStyle(.white.opacity(0.8))
+                }
+                .buttonStyle(.plain)
+            }
             Button { dismiss() } label: {
                 T("Done").font(.hs(16, .bold)).foregroundStyle(FreedomColor.night).frame(maxWidth: .infinity).padding(.vertical, 16).background(Capsule().fill(.white))
             }
@@ -369,6 +378,8 @@ struct FreedomSlipContent: View {
     @State private var triggers: Set<UrgeTrigger> = []
     @State private var change = ""
     @State private var done = false
+    /// Freedom as it was before "Start again", so a slip logged by mistake can be taken back right after.
+    @State private var beforeSlip: FreedomState?
 
     var body: some View {
         ScrollView {
@@ -438,6 +449,7 @@ struct FreedomSlipContent: View {
         let today = AppStore.dayKey()
         let tip = change
         let trig = triggers
+        beforeSlip = freedom.state
         let first = freedom.updateReturning { s -> Bool in
             guard let st = s.struggles.first(where: { $0.id == a.id }) else { return false }
             let was = s.checkIn(for: st.id, on: today) == nil
@@ -474,6 +486,12 @@ struct FreedomSlipContent: View {
             }
             FreedomCard { FreedomVerseBlock(verse: Freedom.slipVerses[3]) }
             GoldButton(title: "Back to Freedom") { onClose() }
+            if let before = beforeSlip {
+                Button { freedom.update { $0 = before }; beforeSlip = nil; done = false } label: {
+                    T("Undo: I didn't slip").font(.hs(14)).foregroundStyle(HS.gold).frame(maxWidth: .infinity).padding(.vertical, 8)
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 }

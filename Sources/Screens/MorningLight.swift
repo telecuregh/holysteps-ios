@@ -28,6 +28,12 @@ enum MorningLight {
     }
 
     static var days: Set<String> { Set(UserDefaults.standard.stringArray(forKey: "morningLightDays") ?? []) }
+    /// Takes today back off (marked by mistake).
+    static func unnote() {
+        let d = days.filter { $0 != AppStore.dayKey() }
+        UserDefaults.standard.set(Array(d.sorted().suffix(120)), forKey: "morningLightDays")
+    }
+
     static func note() {
         var d = days; d.insert(AppStore.dayKey())
         UserDefaults.standard.set(Array(d.sorted().suffix(120)), forKey: "morningLightDays")
@@ -161,6 +167,8 @@ struct MorningLightView: View {
                         if done {
                             D(tr("✓ Morning light done today") + (streak > 1 ? " · " + tr("{0} mornings in a row").replacingOccurrences(of: "{0}", with: "\(streak)") : ""))
                                 .font(.hs(14, .semibold)).foregroundStyle(HS.ink(0xFCD34D))
+                            Button { MorningLight.unnote(); days = MorningLight.days } label: { T("Undo").font(.hs(13)).foregroundStyle(HS.textMuted) }
+                                .buttonStyle(.plain).frame(minHeight: 44)
                         } else if timerLeft > 0 {
                             D(tr("Stay out:") + " \(timerLeft / 60):\(String(format: "%02d", timerLeft % 60))").font(.hs(18, .bold)).foregroundStyle(HS.text)
                             Button { timerLeft = -1 } label: { T("Walking counts too. Stop anytime").font(.hs(12)).foregroundStyle(HS.textMuted) }

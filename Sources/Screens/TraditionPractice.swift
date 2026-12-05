@@ -124,6 +124,14 @@ struct TraditionPracticeView: View {
                         Text("\(taps)").font(.hs(22, .semibold)).foregroundStyle(HS.gold)
                     }
                     Spacer()
+                    if taps > 0 {
+                        Button { taps -= 1 } label: {
+                            Image(systemName: "minus").font(.system(size: 14, weight: .semibold)).foregroundStyle(HS.text)
+                                .frame(width: 40, height: 40).background(Circle().fill(HS.overlay(0.08)))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(tr("Take one back"))
+                    }
                     Button { taps += 1 } label: {
                         T("Pray it again").font(.hs(13, .semibold)).foregroundStyle(HS.onGold)
                             .padding(.horizontal, 16).padding(.vertical, 10).background(GoldSatin(shape: Capsule()))

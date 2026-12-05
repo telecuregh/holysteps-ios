@@ -16,6 +16,9 @@ struct PrayerItem: Codable, Identifiable, Equatable {
     var bed = 0
     /// Every "I prayed" tap (Android's timesPrayed); daysPrayed counts the different days.
     var timesPrayed = 0
+    /// For "I prayed" undo: the taps on lastPrayedDay, and the day prayed before it.
+    var tapsOnLastDay = 0
+    var dayBeforeLast = ""
 
     init(text: String, forWhom: String = "", bed: Int = 0) { self.text = text; self.forWhom = forWhom; self.bed = bed }
 
@@ -32,6 +35,35 @@ struct PrayerItem: Codable, Identifiable, Equatable {
         testimony = try c.decodeIfPresent(String.self, forKey: .testimony) ?? ""
         timesPrayed = try c.decodeIfPresent(Int.self, forKey: .timesPrayed) ?? 0
         bed = try c.decodeIfPresent(Int.self, forKey: .bed) ?? 0
+        tapsOnLastDay = try c.decodeIfPresent(Int.self, forKey: .tapsOnLastDay) ?? 0
+        dayBeforeLast = try c.decodeIfPresent(String.self, forKey: .dayBeforeLast) ?? ""
+    }
+
+    /// One "I prayed": counts the tap, and the day the first time that day.
+    mutating func prayed(today: String = AppStore.dayKey()) {
+        timesPrayed += 1
+        if lastPrayedDay != today {
+            dayBeforeLast = lastPrayedDay
+            lastPrayedDay = today
+            daysPrayed += 1
+            tapsOnLastDay = 0
+        }
+        tapsOnLastDay += 1
+    }
+
+    /// Whether today's last "I prayed" can be taken back.
+    func canUndoPrayed(today: String = AppStore.dayKey()) -> Bool { lastPrayedDay == today && tapsOnLastDay > 0 }
+
+    /// Takes back today's last "I prayed"; the day stops counting when no tap is left on it.
+    mutating func undoPrayed(today: String = AppStore.dayKey()) {
+        guard canUndoPrayed(today: today) else { return }
+        timesPrayed = max(0, timesPrayed - 1)
+        tapsOnLastDay -= 1
+        if tapsOnLastDay == 0 {
+            daysPrayed = max(0, daysPrayed - 1)
+            lastPrayedDay = dayBeforeLast
+            dayBeforeLast = ""
+        }
     }
 }
 

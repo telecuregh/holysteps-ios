@@ -340,6 +340,15 @@ final class CirclesModel: ObservableObject {
         } catch { message = error.wallText; return false }
     }
 
+    /// Takes back today's check-in: deletes the same document checkIn wrote, so the circle sees it gone too.
+    func undoCheckIn(_ c: HabitCircle) async -> Bool {
+        guard let uid else { return false }
+        do {
+            try await Firestore.commit([.delete("habitCircles/\(c.id)/checkins/\(AppStore.dayKey())_\(uid)")])
+            return true
+        } catch { message = error.wallText; return false }
+    }
+
     func cheer(_ c: HabitCircle, to: String, emoji: String, name: String) async {
         guard let uid, to != uid else { return }
         let today = AppStore.dayKey()
@@ -521,7 +530,14 @@ struct CircleDetailView: View {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 10) {
                             if checkins.contains(where: { $0.uid == me && $0.date == today }) {
-                                T("You checked in today ✓").font(.hs(15, .semibold)).foregroundStyle(HS.body)
+                                HStack {
+                                    T("You checked in today ✓").font(.hs(15, .semibold)).foregroundStyle(HS.body)
+                                    Spacer()
+                                    Button { Task { if await model.undoCheckIn(circle) { await reload() } } } label: {
+                                        T("Undo").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
                             } else {
                                 let proof = circle.proofType
                                 let met = CircleMath.proofMet(proof)

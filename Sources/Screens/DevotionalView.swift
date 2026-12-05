@@ -55,10 +55,19 @@ final class DevotionalState: ObservableObject {
     func completeDay(store: AppStore) {
         let today = AppStore.dayKey()
         guard lastDate != today else { return }
+        d.set(lastDate, forKey: "devotionalDatePrev")
         lastDate = today
         day += 1
         LivingHome.mark("devotional")   // Home's plan and "What your days show" read the devotional by date
         Points.award(20) // matches Android's completeDevotionalDay (prefs.award(20))
+    }
+
+    /// Takes back today's "Complete day": the day opens again, unread.
+    func undoDay() {
+        guard readToday else { return }
+        day = max(1, day - 1)
+        lastDate = d.string(forKey: "devotionalDatePrev") ?? ""
+        LivingHome.unmark("devotional")
     }
 
     /// Choosing the plan you're already reading keeps your place instead of starting it over.
@@ -106,6 +115,8 @@ struct DevotionalView: View {
     @State private var choosing = false
     @State private var showPaywall = false
     @State private var openedAt = Date()
+    /// Undone by hand this visit: reading on doesn't complete it again by itself.
+    @State private var undone = false
 
     var body: some View {
         ZStack {
@@ -153,6 +164,9 @@ struct DevotionalView: View {
                                 HStack(spacing: 8) {
                                     Image(systemName: "checkmark")
                                     T("Day \(n) done · the next one opens tomorrow").font(.hs(13, .semibold))
+                                    Spacer(minLength: 8)
+                                    Button { undone = true; state.undoDay() } label: { T("Undo").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
+                                        .buttonStyle(.plain)
                                 }
                                 .foregroundStyle(HS.body)
                                 .frame(maxWidth: .infinity).padding(16)
@@ -201,7 +215,7 @@ struct DevotionalView: View {
 
     /// Cancelled if the person leaves before the half minute is up.
     private func autoComplete() async {
-        guard !state.readToday else { return }
+        guard !state.readToday, !undone else { return }
         let left = 30 - Date().timeIntervalSince(openedAt)
         if left > 0 { try? await Task.sleep(nanoseconds: UInt64(left * 1_000_000_000)) }
         if !Task.isCancelled { state.completeDay(store: store) }

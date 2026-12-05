@@ -290,6 +290,10 @@ final class PregTools: ObservableObject {
 
     func startKicks() { kickStart = Date().timeIntervalSince1970; kickCount = 0 }
     func cancelKicks() { kickStart = 0; kickCount = 0 }
+    /// Takes back the last movement tapped in this count (a tap by mistake).
+    func removeKick() { if kickCount > 0 { kickCount -= 1 } }
+    /// Removes a saved count (newest-first index into the list shown).
+    func removeKickSession(at i: Int) { if kicks.indices.contains(i) { kicks.remove(at: i) } }
     func addKick() {
         kickCount += 1
         if kickCount >= 10 {
@@ -312,6 +316,10 @@ final class PregTools: ObservableObject {
         contractionStart = 0
     }
     func clearContractions() { contractions = [] }
+    /// Removes the last contraction logged (an "ended" tapped by mistake).
+    func undoLastContraction() { if !contractions.isEmpty { contractions.removeLast() } }
+    /// Stops timing the contraction in progress without saving it.
+    func cancelContraction() { contractionStart = 0 }
 
     /// First birth: about 5 minutes apart, about a minute long, for an hour (5-1-1). After a previous birth, hospitals say
     /// to come in at about 5 to 7 minutes apart. Measured start to start.
@@ -368,6 +376,7 @@ struct PregnancyToolsView: View {
                     D("\(p.kickCount) / 10 · \(mmss(now - p.kickStart))").font(.hs(26, .bold)).foregroundStyle(HS.text)
                     HStack(spacing: 8) {
                         Pill(label: tr("＋ Movement"), on: true) { p.addKick() }
+                        if p.kickCount > 0 { Pill(label: tr("− Movement")) { p.removeKick() } }
                         Pill(label: tr("Cancel")) { p.cancelKicks() }
                     }
                     if now - p.kickStart > 2 * 3600 {
@@ -375,8 +384,13 @@ struct PregnancyToolsView: View {
                             .font(.hs(13, .semibold)).foregroundStyle(HS.text)
                     }
                 }
-                ForEach(Array(p.kicks.suffix(5).reversed().enumerated()), id: \.offset) { _, k in
-                    D(tr("\(k.first ?? "") · 10 movements in \(k.last ?? "") min")).font(.hs(12)).foregroundStyle(HS.textSecondary)
+                ForEach(Array(p.kicks.suffix(5).reversed().enumerated()), id: \.offset) { i, k in
+                    HStack {
+                        D(tr("\(k.first ?? "") · 10 movements in \(k.last ?? "") min")).font(.hs(12)).foregroundStyle(HS.textSecondary)
+                        Spacer()
+                        Button { p.removeKickSession(at: p.kicks.count - 1 - i) } label: { T("Remove").font(.hs(11)).foregroundStyle(HS.textMuted) }
+                            .buttonStyle(.plain)
+                    }
                 }
                 if p.slowerThanUsual {
                     T("That was slower than your usual. If baby's movement seems less than normal, call your provider. Don't wait until the next day.")
@@ -403,6 +417,7 @@ struct PregnancyToolsView: View {
                 } else {
                     D(tr("Lasting \(mmss(now - p.contractionStart))")).font(.hs(24, .bold)).foregroundStyle(HS.text)
                     GoldButton(title: tr("Contraction ended")) { p.endContraction() }
+                    Button { p.cancelContraction() } label: { T("Cancel this one").font(.hs(12)).foregroundStyle(HS.gold) }.buttonStyle(.plain)
                 }
                 let all = p.contractions
                 ForEach(Array(all.suffix(6).enumerated().reversed()), id: \.offset) { pair in
@@ -417,7 +432,12 @@ struct PregnancyToolsView: View {
                       : "Your contractions have been regular, about 7 minutes apart or closer, for an hour. After a previous birth labor can move fast: call your provider or head to the hospital now.")
                         .font(.hs(13, .semibold)).foregroundStyle(HS.text)
                 }
-                if !all.isEmpty { Button { p.clearContractions() } label: { T("Clear").font(.hs(11)).foregroundStyle(HS.gold) } }
+                if !all.isEmpty {
+                    HStack(spacing: 16) {
+                        Button { p.undoLastContraction() } label: { T("Undo last").font(.hs(11)).foregroundStyle(HS.gold) }
+                        Button { p.clearContractions() } label: { T("Clear").font(.hs(11)).foregroundStyle(HS.gold) }
+                    }
+                }
                 T("Call right away, whatever the timer says, if your water breaks, you have bleeding, the baby moves less, you have constant severe pain, or you are before 37 weeks and having regular contractions. If you've given birth before, live far from the hospital, or had a C-section, your provider may want you in sooner. Follow their numbers. In an emergency, call your local emergency number.")
                     .font(.hs(10)).foregroundStyle(HS.textMuted)
             }

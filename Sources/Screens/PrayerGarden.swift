@@ -339,7 +339,12 @@ struct PrayerGardenView: View {
                 D(growth).font(.hs(13)).foregroundStyle(HS.textMuted)
                 VStack(spacing: 8) {
                     if !p.answered {
-                        gardenButton("I prayed", primary: true) { pray(p) }
+                        // Once a day, as on Android: after today's prayer the button takes it back instead.
+                        if p.lastPrayedDay == AppStore.dayKey() {
+                            gardenButton("Undo today's prayer", primary: false) { undoPray(p) }
+                        } else {
+                            gardenButton("I prayed", primary: true) { pray(p) }
+                        }
                         gardenButton("Prayer answered", primary: false) { answering = p }
                     } else {
                         ShareLink(item: testimonyText(p)) {
@@ -358,13 +363,16 @@ struct PrayerGardenView: View {
     private func pray(_ p: PrayerItem) {
         guard let i = store.prayers.firstIndex(where: { $0.id == p.id }) else { return }
         let before = PrayerGarden.stage(store.prayers[i])
-        withAnimation(.spring(response: 0.8, dampingFraction: 0.7)) {
-            store.prayers[i].daysPrayed += 1
-            store.prayers[i].timesPrayed += 1
-            store.prayers[i].lastPrayedDay = AppStore.dayKey()
-        }
+        guard store.prayers[i].lastPrayedDay != AppStore.dayKey() else { return }
+        store.prayers[i].prayed()
         let after = PrayerGarden.stage(store.prayers[i])
         note = after != before ? "It grew into a \(after.label.lowercased())!" : "It grew a little more."
+    }
+
+    private func undoPray(_ p: PrayerItem) {
+        guard let i = store.prayers.firstIndex(where: { $0.id == p.id }) else { return }
+        while store.prayers[i].canUndoPrayed() { store.prayers[i].undoPrayed() }
+        note = nil
     }
 
     private func newBed() {

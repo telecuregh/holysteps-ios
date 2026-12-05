@@ -177,9 +177,9 @@ struct MensVitalsLogView: View {
                     }
                     if !entries.isEmpty {
                         T("HISTORY").font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).tracking(0.8).padding(.top, 8)
-                        ForEach(entries.reversed(), id: \.date) { e in
+                        ForEach(Array(Array(entries.enumerated()).reversed()), id: \.offset) { i, e in
                             VStack(alignment: .leading, spacing: 4) {
-                                T(e.date).font(.hs(11)).foregroundStyle(HS.textMuted)
+                                HStack { T(e.date).font(.hs(11)).foregroundStyle(HS.textMuted); Spacer(); Button { remove(i) } label: { T("Delete").font(.hs(11)).foregroundStyle(HS.textMuted) }.buttonStyle(.plain) }
                                 if !e.bp.isEmpty { T("BP: \(e.bp)").font(.hs(13)).foregroundStyle(HS.text) }
                                 if !e.cholesterol.isEmpty { T("Cholesterol: \(e.cholesterol)").font(.hs(13)).foregroundStyle(HS.text) }
                                 if !e.a1c.isEmpty { T("A1c: \(e.a1c)").font(.hs(13)).foregroundStyle(HS.text) }
@@ -200,6 +200,11 @@ struct MensVitalsLogView: View {
         entries.append(e)
         if let d = try? JSONEncoder().encode(entries) { UserDefaults.standard.set(d, forKey: vitalsKey) }
         bp = ""; chol = ""; a1c = ""; next = ""
+    }
+    private func remove(_ i: Int) {
+        guard entries.indices.contains(i) else { return }
+        entries.remove(at: i)
+        if let d = try? JSONEncoder().encode(entries) { UserDefaults.standard.set(d, forKey: vitalsKey) }
     }
 }
 
@@ -308,9 +313,9 @@ struct MensAngerJournalView: View {
                     }
                     if !entries.isEmpty {
                         T("RECENT").font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).tracking(0.8).padding(.top, 8)
-                        ForEach(entries.suffix(5).reversed(), id: \.date) { e in
+                        ForEach(Array(Array(entries.enumerated()).suffix(5).reversed()), id: \.offset) { i, e in
                             VStack(alignment: .leading, spacing: 3) {
-                                HStack { T(e.date).font(.hs(11)).foregroundStyle(HS.textMuted); Spacer(); T("\(e.intensity)/10").font(.hs(12, .bold)).foregroundStyle(HS.faith) }
+                                HStack { T(e.date).font(.hs(11)).foregroundStyle(HS.textMuted); Spacer(); T("\(e.intensity)/10").font(.hs(12, .bold)).foregroundStyle(HS.faith); Button { remove(i) } label: { T("Delete").font(.hs(11)).foregroundStyle(HS.textMuted) }.buttonStyle(.plain) }
                                 T(e.trigger).font(.hs(13)).foregroundStyle(HS.text)
                                 if !e.reflection.isEmpty { T(e.reflection).font(.hs(12)).foregroundStyle(HS.textMuted) }
                             }
@@ -328,6 +333,11 @@ struct MensAngerJournalView: View {
         entries.append(e)
         if let d = try? JSONEncoder().encode(entries) { UserDefaults.standard.set(d, forKey: angerKey) }
         trigger = ""; reflection = ""; intensity = 3
+    }
+    private func remove(_ i: Int) {
+        guard entries.indices.contains(i) else { return }
+        entries.remove(at: i)
+        if let d = try? JSONEncoder().encode(entries) { UserDefaults.standard.set(d, forKey: angerKey) }
     }
 }
 
@@ -411,6 +421,14 @@ struct MensIntegrityJournalView: View {
                     .padding(16).background(RoundedRectangle(cornerRadius: 14).fill(HS.faith.opacity(0.08)))
                     HSField("Today's note (private)", text: $note)
                     HSField("Prayer / scripture (optional)", text: $prayer)
+                    if entries.last?.date == AppStore.dayKey() {
+                        // One entry a day; today's can be taken back (a victory or a reset tapped by mistake).
+                        HStack {
+                            T((entries.last?.streak ?? 0) > 0 ? "Victory logged today." : "Streak reset today.").font(.hs(13)).foregroundStyle(HS.textMuted)
+                            Spacer()
+                            Button { undoToday() } label: { T("Undo").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }.buttonStyle(.plain)
+                        }
+                    } else {
                     HStack(spacing: 10) {
                         Button { logDay(victory: true) } label: {
                             T("✓ Victory today").font(.hs(14, .semibold)).foregroundStyle(HS.onGold)
@@ -423,6 +441,7 @@ struct MensIntegrityJournalView: View {
                                 .background(Capsule().fill(HS.overlay(0.08)))
                         }
                     }
+                    }
                     T("All entries are private. This journal never leaves your device and is never shared with AI, partners, or circles.")
                         .font(.hs(11)).foregroundStyle(HS.textSubtle)
                 }
@@ -430,7 +449,13 @@ struct MensIntegrityJournalView: View {
             }
         }
     }
+    private func undoToday() {
+        guard entries.last?.date == AppStore.dayKey() else { return }
+        entries.removeLast()
+        if let d = try? JSONEncoder().encode(entries) { UserDefaults.standard.set(d, forKey: integrityKey) }
+    }
     private func logDay(victory: Bool) {
+        guard entries.last?.date != AppStore.dayKey() else { return }
         let newStreak = victory ? streak + 1 : 0
         let e = IntegrityEntry(date: AppStore.dayKey(), streak: newStreak, note: note, prayer: prayer)
         entries.append(e)
@@ -487,6 +512,7 @@ struct MensMarriageCheckInView: View {
                                     HStack { T(a).font(.hs(13)).foregroundStyle(HS.text); Spacer(); T("\(last.areas[a] ?? 0)/5").font(.hs(13, .bold)).foregroundStyle(HS.faith) }
                                 }
                                 if !last.note.isEmpty { T(last.note).font(.hs(12)).foregroundStyle(HS.textMuted) }
+                                Button { removeLast() } label: { T("Delete").font(.hs(11)).foregroundStyle(HS.textMuted) }.buttonStyle(.plain)
                             }
                             .padding(12).background(RoundedRectangle(cornerRadius: 12).fill(HS.overlay(0.04)))
                         }
@@ -501,6 +527,11 @@ struct MensMarriageCheckInView: View {
         history.append(c)
         if let d = try? JSONEncoder().encode(history) { UserDefaults.standard.set(d, forKey: marriageKey) }
         ratings = [:]; note = ""
+    }
+    private func removeLast() {
+        guard !history.isEmpty else { return }
+        history.removeLast()
+        if let d = try? JSONEncoder().encode(history) { UserDefaults.standard.set(d, forKey: marriageKey) }
     }
 }
 
@@ -704,6 +735,13 @@ struct MensSleepApneaView: View {
                         T("Log tonight").font(.hs(15, .semibold)).foregroundStyle(HS.onGold)
                             .frame(maxWidth: .infinity).padding(.vertical, 14).background(GoldSatin(shape: Capsule()))
                     }
+                    if logs.last?.date == AppStore.dayKey() {
+                        HStack {
+                            T("Logged tonight.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                            Spacer()
+                            Button { removeToday() } label: { T("Remove").font(.hs(12, .semibold)).foregroundStyle(HS.gold) }.buttonStyle(.plain)
+                        }
+                    }
                     T("Not a diagnosis. If you have high risk or symptoms, ask your doctor about a sleep study.").font(.hs(11)).foregroundStyle(HS.textSubtle)
                 }
                 .padding(20)
@@ -712,7 +750,14 @@ struct MensSleepApneaView: View {
     }
     private func saveLog() {
         let l = SleepLog(date: AppStore.dayKey(), snoring: snoring, gasping: gasping, fatigue: fatigue)
+        // One log a night: logging again replaces tonight's.
+        if logs.last?.date == l.date { logs.removeLast() }
         logs.append(l)
+        if let d = try? JSONEncoder().encode(logs) { UserDefaults.standard.set(d, forKey: sleepApneaKey) }
+    }
+    private func removeToday() {
+        guard logs.last?.date == AppStore.dayKey() else { return }
+        logs.removeLast()
         if let d = try? JSONEncoder().encode(logs) { UserDefaults.standard.set(d, forKey: sleepApneaKey) }
     }
 }
@@ -747,6 +792,13 @@ struct MensBackPainView: View {
                         T("Log").font(.hs(15, .semibold)).foregroundStyle(HS.onGold)
                             .frame(maxWidth: .infinity).padding(.vertical, 14).background(GoldSatin(shape: Capsule()))
                     }
+                    if let last = history.last, last.date == AppStore.dayKey() {
+                        HStack {
+                            D(tr("Logged today: pain \(last.pain)/10")).font(.hs(12)).foregroundStyle(HS.textMuted)
+                            Spacer()
+                            Button { removeLast() } label: { T("Remove").font(.hs(12, .semibold)).foregroundStyle(HS.gold) }.buttonStyle(.plain)
+                        }
+                    }
                     T("TODAY'S STRETCHES").font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).tracking(0.8).padding(.top, 8)
                     ForEach(stretches, id: \.self) { s in
                         HStack(spacing: 8) { D("•").font(.hs(14, .bold)).foregroundStyle(HS.faith); T(s).font(.hs(13)).foregroundStyle(HS.text) }
@@ -762,6 +814,11 @@ struct MensBackPainView: View {
         history.append(e)
         if let d = try? JSONEncoder().encode(history) { UserDefaults.standard.set(d, forKey: backKey) }
         pain = 0; trigger = ""
+    }
+    private func removeLast() {
+        guard history.last?.date == AppStore.dayKey() else { return }
+        history.removeLast()
+        if let d = try? JSONEncoder().encode(history) { UserDefaults.standard.set(d, forKey: backKey) }
     }
 }
 
@@ -886,7 +943,7 @@ struct MensFastingView: View {
                     }
                     if !history.isEmpty {
                         T("HISTORY").font(.hs(11, .semibold)).foregroundStyle(HS.textMuted).tracking(0.8).padding(.top, 8)
-                        ForEach(history.suffix(5).reversed(), id: \.date) { e in
+                        ForEach(Array(Array(history.enumerated()).suffix(5).reversed()), id: \.offset) { i, e in
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     T(e.type).font(.hs(13, .semibold)).foregroundStyle(HS.text)
@@ -894,6 +951,7 @@ struct MensFastingView: View {
                                 }
                                 Spacer()
                                 T(e.completed ? "✓" : "·").font(.hs(16, .bold)).foregroundStyle(e.completed ? HS.faith : HS.textMuted)
+                                Button { remove(i) } label: { T("Delete").font(.hs(11)).foregroundStyle(HS.textMuted) }.buttonStyle(.plain)
                             }
                             .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.overlay(0.04)))
                         }
@@ -908,6 +966,11 @@ struct MensFastingView: View {
         history.append(e)
         if let d = try? JSONEncoder().encode(history) { UserDefaults.standard.set(d, forKey: fastingKey) }
         intention = ""
+    }
+    private func remove(_ i: Int) {
+        guard history.indices.contains(i) else { return }
+        history.remove(at: i)
+        if let d = try? JSONEncoder().encode(history) { UserDefaults.standard.set(d, forKey: fastingKey) }
     }
 }
 

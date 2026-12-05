@@ -96,6 +96,14 @@ final class CommitmentStore: ObservableObject {
         save()
         ActivityLog.shared.add(.commitmentCheckIn)
     }
+    /// Takes back today's check-in (tapped by mistake); a commitment it finished is open again.
+    func undoCheckIn(_ id: String) {
+        guard let i = commitments.firstIndex(where: { $0.id == id }), commitments[i].daysHit.contains(AppStore.dayKey()) else { return }
+        let wasComplete = commitments[i].isComplete
+        commitments[i].daysHit.remove(AppStore.dayKey())
+        if wasComplete && !commitments[i].isComplete { commitments[i].active = true }
+        save()
+    }
     func remove(_ id: String) { commitments.removeAll { $0.id == id }; save() }
 }
 
@@ -166,15 +174,15 @@ struct CommitmentsView: View {
                 }
                 HSProgressBar(progress: pct)
                 HStack {
-                    if !c.isComplete && c.active {
-                        if doneToday {
-                            HStack(spacing: 6) {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(HS.body)
-                                T("Done today").font(.hs(13)).foregroundStyle(HS.body)
-                            }
-                        } else {
-                            GoldButton(title: "Check in today") { store.checkIn(c.id) }
+                    if doneToday {
+                        HStack(spacing: 6) {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(HS.body)
+                            T("Done today").font(.hs(13)).foregroundStyle(HS.body)
+                            Button { store.undoCheckIn(c.id) } label: { T("Undo").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
+                                .buttonStyle(.plain).padding(.leading, 6)
                         }
+                    } else if !c.isComplete && c.active {
+                        GoldButton(title: "Check in today") { store.checkIn(c.id) }
                     }
                     Spacer()
                     Button { store.remove(c.id) } label: {

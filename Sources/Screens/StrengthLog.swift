@@ -118,7 +118,12 @@ struct StrengthLogView: View {
                                     .keyboardType(.decimalPad).textFieldStyle(.roundedBorder)
                             }
                         }
-                        Button { if let last = sets.last { sets.append(last) } } label: { T("+ Add a set").font(.hs(14, .semibold)).foregroundStyle(HS.faith) }
+                        HStack(spacing: 20) {
+                            Button { if let last = sets.last { sets.append(last) } } label: { T("+ Add a set").font(.hs(14, .semibold)).foregroundStyle(HS.faith) }
+                            if sets.count > 1 {
+                                Button { sets.removeLast() } label: { T("− Remove a set").font(.hs(14, .semibold)).foregroundStyle(HS.textMuted) }
+                            }
+                        }
                         Button {
                             let saved = store.add(name, parsed)
                             justBest = Strength.isBest(store.lifts, saved) ? tr("New best on") + " \(name)!" : nil

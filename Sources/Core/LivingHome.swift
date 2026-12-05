@@ -504,6 +504,14 @@ enum LivingHome {
         d.set(all, forKey: dayLogKey)
     }
 
+    /// Takes a day back off (a devotional marked done by mistake).
+    static func unmark(_ kind: String, on date: Date = Date()) {
+        let d = UserDefaults.standard
+        var all = d.dictionary(forKey: dayLogKey) as? [String: [String]] ?? [:]
+        all[kind] = (all[kind] ?? []).filter { $0 != AppStore.dayKey(date) }
+        d.set(all, forKey: dayLogKey)
+    }
+
     static func days(_ kind: String) -> Set<String> {
         Set((UserDefaults.standard.dictionary(forKey: dayLogKey) as? [String: [String]] ?? [:])[kind] ?? [])
     }

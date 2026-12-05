@@ -124,6 +124,8 @@ struct FamilyRelayView: View {
     @State private var creating = false
     @State private var joining = false
     @State private var confirmLeave = false
+    /// Passing the baton goes to the whole family (and its log can't be taken back), so it asks first.
+    @State private var confirmPass = false
     @State private var paywall = false
     /// Filled in when this screen was opened from an invite link (JoinInviteView).
     @State private var code = InviteInbox.take("RELAY")
@@ -238,11 +240,17 @@ struct FamilyRelayView: View {
                             D((done ? "✅  " : "⬜  ") + tr(item)).font(.hs(13)).foregroundStyle(done ? HS.text : HS.textMuted).padding(.vertical, 3)
                         }
                         Spacer().frame(height: 12)
-                        Button { Task { await model.pass(r, me: store.name) } } label: {
+                        Button { confirmPass = true } label: {
                             T("Pass the Baton").font(.hs(15, .bold)).foregroundStyle(.white)
                                 .frame(maxWidth: .infinity, minHeight: 48)
                                 .background(RoundedRectangle(cornerRadius: 12).fill(ready ? Self.orange : Color(hex: 0x2D2140)))
                         }.buttonStyle(.plain)
+                        .alert(tr("Pass the baton?"), isPresented: $confirmPass) {
+                            Button(tr("Pass it on")) { Task { await model.pass(r, me: store.name) } }
+                            Button(tr("Cancel"), role: .cancel) {}
+                        } message: {
+                            Text(tr("The next person in your family gets it, and everyone sees it in the relay. This can't be undone."))
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }

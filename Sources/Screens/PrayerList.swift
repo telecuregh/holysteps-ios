@@ -107,9 +107,15 @@ struct PrayerListView: View {
             HStack(spacing: 8) {
                 if !r.answered {
                     action("🙏 I prayed", Self.purple) { pray(r) }
+                    if r.canUndoPrayed() {
+                        Button { undoPray(r) } label: { actionLabel("↶", HS.overlay(0.3), wide: false) }
+                            .buttonStyle(.plain).accessibilityLabel(tr("Undo I prayed"))
+                    }
                     action("🙌 Answered", HS.goldButton) { answering = r }
                 } else {
                     ShareLink(item: shareText(r)) { actionLabel("📤 Share", HS.goldButton, wide: true) }
+                    Button { unanswer(r) } label: { actionLabel("↶", HS.overlay(0.3), wide: false) }
+                        .buttonStyle(.plain).accessibilityLabel(tr("Not answered yet"))
                 }
                 Button { store.prayers.removeAll { $0.id == r.id } } label: { actionLabel("✕", HS.overlay(0.3), wide: false) }
                     .buttonStyle(.plain).accessibilityLabel(tr("Delete"))
@@ -156,11 +162,13 @@ struct PrayerListView: View {
 
     private func pray(_ r: PrayerItem) {
         guard let i = store.prayers.firstIndex(where: { $0.id == r.id }) else { return }
-        let today = AppStore.dayKey()
-        store.prayers[i].timesPrayed += 1
-        if store.prayers[i].lastPrayedDay != today { store.prayers[i].daysPrayed += 1 }
-        store.prayers[i].lastPrayedDay = today
+        store.prayers[i].prayed()
         Self.awardCapped("prayer_tap", max: 5, 2)
+    }
+
+    private func undoPray(_ r: PrayerItem) {
+        guard let i = store.prayers.firstIndex(where: { $0.id == r.id }) else { return }
+        store.prayers[i].undoPrayed()
     }
 
     /// Only a request that is still open can be answered, so this can never pay out twice for one.
@@ -169,7 +177,20 @@ struct PrayerListView: View {
         store.prayers[i].answered = true
         store.prayers[i].answeredAt = Date()
         store.prayers[i].testimony = String(testimony.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
-        Points.award(25)
+        // Once per prayer, even if it is marked answered again after being taken back.
+        var paid = Set(UserDefaults.standard.stringArray(forKey: "prayerAnsweredPaid") ?? [])
+        if paid.insert(r.id.uuidString).inserted {
+            UserDefaults.standard.set(Array(paid), forKey: "prayerAnsweredPaid")
+            Points.award(25)
+        }
+    }
+
+    /// Takes back "Answered" (marked by mistake): the prayer is open again.
+    private func unanswer(_ r: PrayerItem) {
+        guard let i = store.prayers.firstIndex(where: { $0.id == r.id && $0.answered }) else { return }
+        store.prayers[i].answered = false
+        store.prayers[i].answeredAt = nil
+        store.prayers[i].testimony = ""
     }
 }
 

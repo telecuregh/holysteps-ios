@@ -163,7 +163,7 @@ struct FaithView: View {
                     }
                     .buttonStyle(.plain)
                     Spacer()
-                    Button { bible.completeBibleReading(store: store) } label: {
+                    Button { if read { bible.undoBibleReading(store: store) } else { bible.completeBibleReading(store: store) } } label: {
                         Image(systemName: read ? "checkmark" : "book")
                             .font(.system(size: 17, weight: read ? .bold : .regular))
                             .foregroundStyle(read ? HS.onGold : HS.peach)
@@ -172,6 +172,7 @@ struct FaithView: View {
                             .overlay(Circle().strokeBorder(read ? .clear : HS.gold.opacity(0.35), lineWidth: 1))
                     }
                     .accessibilityLabel(tr(read ? "Completed" : "Mark read"))
+                    .accessibilityHint(tr(read ? "Tap to mark it unread" : ""))
                 }
                 Spacer().frame(height: 12)
                 HSProgressBar(progress: Double(day) / 365)

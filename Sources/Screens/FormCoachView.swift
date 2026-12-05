@@ -18,6 +18,8 @@ struct FormCoachView: View {
     @State private var showCamera = false
     @StateObject private var tracker = PoseTracker()
     @State private var done = false
+    /// The reps of the set just saved, so "Undo last set" can take it back (nil once undone or none saved yet).
+    @State private var lastSetReps: Int?
     @ObservedObject private var account = AccountStore.shared
     @Environment(\.dismiss) private var dismiss
 
@@ -140,6 +142,16 @@ struct FormCoachView: View {
             .padding(.horizontal, 20).padding(.top, 20)
 
             HStack(spacing: 12) {
+                Button { removeRep() } label: {
+                    Image(systemName: "minus").font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(repCount > 0 ? HS.text : HS.textMuted)
+                        .frame(width: 52).padding(.vertical, 14)
+                        .background(Capsule().fill(HS.overlay(0.08)))
+                        .overlay(Capsule().strokeBorder(HS.overlay(0.14), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .disabled(repCount == 0)
+                .accessibilityLabel(tr("Take back a rep"))
                 Button { manualRep() } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "plus").font(.system(size: 17, weight: .semibold))
@@ -169,9 +181,15 @@ struct FormCoachView: View {
 
             Button { finishSet() } label: {
                 T(currentSet >= sets ? "Finish workout" : "Done with set \(currentSet)")
-                    .font(.hs(14)).foregroundStyle(HS.peach)
+                    .font(.hs(14)).foregroundStyle(repCount > 0 ? HS.peach : HS.textMuted)
             }
             .buttonStyle(.plain)
+            // A set with no reps isn't saved.
+            .disabled(repCount == 0)
+            if lastSetReps != nil {
+                Button { undoLastSet() } label: { T("Undo last set").font(.hs(13)).foregroundStyle(HS.gold) }
+                    .buttonStyle(.plain)
+            }
         }
     }
 
@@ -217,7 +235,23 @@ struct FormCoachView: View {
         if repCount >= reps { stopTimer() }
     }
 
+    private func removeRep() {
+        if repCount > 0 { repCount -= 1 }
+    }
+
+    /// Takes the set just saved back off the totals and returns to it with its reps.
+    private func undoLastSet() {
+        guard let last = lastSetReps, currentSet > 1 else { return }
+        let d = UserDefaults.standard
+        d.set(max(0, d.integer(forKey: "formCoachSets") - 1), forKey: "formCoachSets")
+        d.set(max(0, d.integer(forKey: "formCoachReps") - last), forKey: "formCoachReps")
+        currentSet -= 1
+        repCount = last
+        lastSetReps = nil
+    }
+
     private func finishSet() {
+        guard repCount > 0 else { return }
         stopTimer()
         ActivityLog.shared.add(.workoutSet)
         let d = UserDefaults.standard
@@ -226,6 +260,7 @@ struct FormCoachView: View {
         if currentSet >= sets {
             done = true
         } else {
+            lastSetReps = repCount
             currentSet += 1
             repCount = 0
         }
