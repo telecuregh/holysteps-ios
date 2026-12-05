@@ -15,7 +15,7 @@ on:
         required: false
         default: 'no'
       no_submit:
-        description: 'Prepare only (attach build, What's New, review notes) without submitting (yes/no)'
+        description: "Prepare only (attach build, What's New, review notes) without submitting (yes/no)"
         required: false
         default: 'no'
 
