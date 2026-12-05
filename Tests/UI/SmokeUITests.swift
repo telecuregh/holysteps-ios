@@ -194,6 +194,19 @@ final class SmokeUITests: XCTestCase {
         shot(app, "09-listening")
     }
 
+    /// Taps the button whose label contains `label`, swiping up (at most 6 times) until it is hittable.
+    private func tapScrolling(_ app: XCUIApplication, _ label: String) {
+        // BEGINSWITH, not CONTAINS: "Gospel songs to walk with" on the Fitness tab's worship card must not match.
+        let find = { () -> XCUIElement in
+            let all = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label))
+            return all.allElementsBoundByIndex.first { $0.isHittable } ?? all.firstMatch
+        }
+        var b = find()
+        var tries = 0
+        while !(b.exists && b.isHittable) && tries < 6 { app.swipeUp(); sleep(1); b = find(); tries += 1 }
+        b.tap()
+    }
+
     func testFaithTabs() {
         let app = launch(["-hs_lang", "en"])
         XCTAssertTrue(tab(app, "Faith").waitForExistence(timeout: 20))
@@ -213,8 +226,8 @@ final class SmokeUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         tab(app, "Pray & Listen").tap()
         shot(app, "25-faith-listen")
-        app.swipeUp()   // SleepView section now above Audio; scroll to reach Gospel songs
-        button(app, containing: "Gospel songs").tap()
+        // The Pray & Listen tab is long: scroll until Gospel songs is on screen and tappable.
+        tapScrolling(app, "Gospel songs")
         let song = button(app, containing: "Midnight Praise")
         let found = song.waitForExistence(timeout: 10)
         dump(app, found)
@@ -227,7 +240,7 @@ final class SmokeUITests: XCTestCase {
         shot(app, "26-faith-mind")
         // The old topic-by-topic sermon picker ("Sermons for what you're facing") was removed when sermons
         // became weekly-only; Mind keeps its own support tools instead, e.g. True stories.
-        button(app, containing: "True stories").tap()
+        tapScrolling(app, "True stories")
         let storiesShown = app.staticTexts["Someone came through this"].waitForExistence(timeout: 5)
         dump(app, storiesShown)
         shot(app, "21-true-stories")
