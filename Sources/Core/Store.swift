@@ -206,6 +206,8 @@ final class AppStore: ObservableObject {
         if cycleLength != c.cycleLength { cycleLength = c.cycleLength }
         if periodLength != c.periodLength { periodLength = c.periodLength }
         if !c.isOnPeriod() { PeriodProducts.shared.periodEnded() }
+        // Period due / late notices follow the new dates (none with nothing logged).
+        Task { @MainActor in CycleNotice.schedule(store: self) }
     }
 
     private func recordAdded(_ added: [Date]) {

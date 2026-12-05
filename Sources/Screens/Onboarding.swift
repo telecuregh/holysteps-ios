@@ -88,10 +88,11 @@ enum Profile {
         let c = UNUserNotificationCenter.current()
         c.removePendingNotificationRequests(withIdentifiers: ["daily"])
         guard let r = reminders.first(where: { $0.0 == key }), r.3 >= 0 else { return }
-        guard (try? await c.requestAuthorization(options: [.alert, .sound])) == true else { return }
+        guard await Notify.authorized() else { return }
         let content = UNMutableNotificationContent()
-        content.title = tr("Time with God")
-        content.body = tr("Your verse and today's prayer are ready.")
+        // Wellness mode: the same reminder without faith words.
+        content.title = ContentMode.isFaith ? tr("Time with God") : tr("Your moment for you")
+        content.body = ContentMode.isFaith ? tr("Your verse and today's prayer are ready.") : tr("Today's check-in and your plan are ready.")
         content.userInfo = ["route": "tab:1"]
         content.sound = .default
         let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: r.3, minute: r.4), repeats: true)

@@ -506,7 +506,8 @@ enum SermonReminder {
         let cal = Calendar.current
         var date = cal.startOfDay(for: Date())
         var made = 0
-        for _ in 0..<70 where made < 8 {
+        // Only the next one: every start, return to the app and background refresh schedules the one after.
+        for _ in 0..<70 where made < 1 {
             let epoch = SermonWeekLogic.today(date)
             if SermonWeekLogic.isSermonDay(epoch, week.day),
                let fire = cal.date(bySettingHour: SermonWeek.remindHour, minute: 0, second: 0, of: date), fire > Date(),

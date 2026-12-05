@@ -637,6 +637,7 @@ enum DuelAlertsLocal {
         let c = UNMutableNotificationContent()
         c.title = tr("Someone wants a Scripture duel")
         c.body = tr("They're waiting now. Tap to play.")
+        c.sound = .default
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "duelAlert", content: c, trigger: nil))
     }
 }

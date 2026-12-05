@@ -224,6 +224,7 @@ struct HealthHelperView: View {
 
                 card {
                     T("💊 Medicine and vitamin reminders").font(.hs(16, .bold)).foregroundStyle(HS.text)
+                    NotificationsOffNote()
                     T("Names stay on this phone and off the lock screen. Tap Taken in the reminder or here.").font(.hs(12)).foregroundStyle(HS.textMuted)
                     ForEach(meds.meds) { m in
                         HStack {

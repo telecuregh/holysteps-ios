@@ -479,6 +479,7 @@ struct BodyDoseCard: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 8) {
                 T("💊 Daily dose").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                NotificationsOffNote()
                 Button {
                     var d = BodyEnergy.today() ?? BodyEnergy.Day(date: AppStore.dayKey())
                     d.dose = !taken
@@ -530,17 +531,37 @@ struct BodyDoseCard: View {
         return d.formatted(date: .omitted, time: .shortened)
     }
 
-    private func schedule() {
+    private func schedule() { BodyDose.schedule() }
+}
+
+/// The daily dose reminder (says only "Daily dose"), with a Taken button that marks today's dose without opening the app.
+enum BodyDose {
+    static let category = "DOSE"
+    static let takenAction = "DOSE_TAKEN"
+    static var minute: Int { UserDefaults.standard.object(forKey: "bodyDoseMinute") as? Int ?? -1 }
+
+    static func schedule() {
         let c = UNUserNotificationCenter.current()
         c.removePendingNotificationRequests(withIdentifiers: ["body-dose"])
-        guard doseMinute >= 0 else { return }
-        c.requestAuthorization(options: [.alert, .sound]) { _, _ in }
-        let n = UNMutableNotificationContent()
-        n.title = "HolySteps"
-        n.body = tr("Daily dose")
-        n.sound = .default
-        var dc = DateComponents(); dc.hour = doseMinute / 60; dc.minute = doseMinute % 60
-        c.add(UNNotificationRequest(identifier: "body-dose", content: n, trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true)))
+        let m = minute
+        guard m >= 0 else { return }
+        Notify.whenAuthorized {
+            let n = UNMutableNotificationContent()
+            n.title = "HolySteps"
+            n.body = tr("Daily dose")
+            n.sound = .default
+            n.categoryIdentifier = BodyDose.category
+            var dc = DateComponents(); dc.hour = m / 60; dc.minute = m % 60
+            c.add(UNNotificationRequest(identifier: "body-dose", content: n, trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true)))
+            NotificationBudget.trimSoon()
+        }
+    }
+
+    /// "Taken" on the reminder: today's dose is marked.
+    static func markTaken() {
+        var d = BodyEnergy.today() ?? BodyEnergy.Day(date: AppStore.dayKey())
+        d.dose = true
+        BodyEnergy.save(d)
     }
 }
 

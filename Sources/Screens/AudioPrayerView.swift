@@ -59,7 +59,6 @@ enum ListenPlanner {
     static func set(_ s: Slot, on: Bool, minute: Int) {
         d.set(on, forKey: "listen.on.\(s.rawValue)")
         d.set(min(max(minute, s.range.lowerBound), s.range.upperBound), forKey: "listen.min.\(s.rawValue)")
-        if on { UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in } }
         schedule()
     }
 
@@ -159,13 +158,15 @@ enum ListenPlanner {
         let center = UNUserNotificationCenter.current()
         center.getPendingNotificationRequests { reqs in
             center.removePendingNotificationRequests(withIdentifiers: reqs.map(\.identifier).filter { $0.hasPrefix("listen.") })
-            DispatchQueue.main.async {
+            guard Slot.allCases.contains(where: { isOn($0) }) else { return }
+            Notify.whenAuthorized {
                 let cal = Calendar.current, now = Date()
                 for s in Slot.allCases where isOn(s) {
                     let m = reminderMinute(s)
-                    for offset in 0..<7 {
+                    // Today and tomorrow; every start, return to the app and background refresh rolls them on.
+                    for offset in 0..<2 {
                         guard let day = cal.date(byAdding: .day, value: offset, to: cal.startOfDay(for: now)),
-                              let at = cal.date(byAdding: .minute, value: m, to: day), at > now,
+                              let at = Notify.date(day, minute: m), at > now,
                               let session = pick(s, on: at) else { continue }
                         if offset == 0, (d.stringArray(forKey: "listen.times.\(s.rawValue)") ?? []).contains(where: { $0.hasPrefix(AppStore.dayKey(now) + "|") }) { continue }
                         let content = UNMutableNotificationContent()
@@ -178,6 +179,7 @@ enum ListenPlanner {
                                                          trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: false)))
                     }
                 }
+                NotificationBudget.trimSoon()
             }
         }
     }
@@ -252,6 +254,7 @@ struct AudioPrayerView: View {
                 T("Turn on the ones you want. Your session arrives by itself at that time, and moves toward when you usually listen.")
                     .font(.hs(12)).foregroundStyle(HS.textMuted).padding(.horizontal, 20).padding(.bottom, 8)
                 VStack(spacing: 8) {
+                    NotificationsOffNote()
                     ForEach(ListenPlanner.Slot.allCases, id: \.self) { s in
                         let p = plans[s] ?? (false, s.defaultMinute)
                         HStack(spacing: 12) {

@@ -67,7 +67,8 @@ enum SelfCare {
                 n.userInfo = ["route": "feature:My reminders"]
             case .bed:
                 n.title = tr("🌙 Time to wind down")
-                n.body = tr("Put the phone away, pray, and rest. \"He giveth his beloved sleep.\" Psalm 127:2")
+                n.body = ContentMode.isFaith ? tr("Put the phone away, pray, and rest. \"He giveth his beloved sleep.\" Psalm 127:2")
+                    : tr("Put the phone away, breathe slowly, and rest.")
                 n.userInfo = ["route": "feature:My reminders"]
             }
             n.sound = .default
@@ -81,6 +82,13 @@ enum SelfCare {
         let drank = UNNotificationAction(identifier: drankAction, title: tr("I drank one"), options: [])
         var set: Set<UNNotificationCategory> = [UNNotificationCategory(identifier: waterCategory, actions: [drank], intentIdentifiers: [])]
         HealthHelper.registerCategory(into: &set)
+        // "Taken" on birth control and daily dose reminders; period products hide their text when previews are hidden.
+        set.insert(UNNotificationCategory(identifier: BirthControl.category, actions: [UNNotificationAction(identifier: BirthControl.takenAction, title: tr("Taken"), options: [])],
+                                          intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: tr("HolySteps reminder"), options: []))
+        set.insert(UNNotificationCategory(identifier: BodyDose.category, actions: [UNNotificationAction(identifier: BodyDose.takenAction, title: tr("Taken"), options: [])],
+                                          intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: tr("HolySteps reminder"), options: []))
+        set.insert(UNNotificationCategory(identifier: PeriodProducts.category, actions: [], intentIdentifiers: [],
+                                          hiddenPreviewsBodyPlaceholder: tr("HolySteps reminder"), options: []))
         UNUserNotificationCenter.current().setNotificationCategories(set)
     }
 
@@ -90,6 +98,7 @@ enum SelfCare {
 struct MyRemindersView: View {
     @State private var settings: [SelfCare.Kind: SelfCare.Setting] = Dictionary(uniqueKeysWithValues: SelfCare.Kind.allCases.map { ($0, SelfCare.setting($0)) })
     @State private var blocked = false
+    @ObservedObject private var learning = Learning.shared
 
     private func update(_ k: SelfCare.Kind, _ s: SelfCare.Setting) { settings[k] = s; SelfCare.save(k, s) }
 
@@ -105,9 +114,17 @@ struct MyRemindersView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     T("My reminders").font(.hs(26, .semibold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
                     T("Gentle nudges for the things that matter most. Each one is off until you turn it on.").font(.hs(13)).foregroundStyle(HS.textMuted)
-                    if blocked {
-                        T("Notifications are off for HolySteps. Turn them on in Settings → HolySteps → Notifications.")
-                            .font(.hs(12)).foregroundStyle(HS.gold).padding(.top, 6)
+                    NotificationsOffNote().padding(.top, 6)
+                }
+                if !learning.settings.reminders.isEmpty {
+                    GlassCard {
+                        Toggle(isOn: Binding(get: { learning.remindersPaused }, set: { learning.setRemindersPaused($0) })) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                T("Pause reminders for my routines").font(.hs(15, .bold)).foregroundStyle(HS.text)
+                                T("The reminders HolySteps learned from your days. Your routines stay; only the reminders stop.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                            }
+                        }
+                        .tint(HS.goldButton)
                     }
                 }
                 ForEach(SelfCare.Kind.allCases) { k in

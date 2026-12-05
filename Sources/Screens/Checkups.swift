@@ -158,6 +158,8 @@ struct CheckupsView: View {
     let women: Bool
     @ObservedObject private var s = CheckupStore.shared
     @State private var year = ""
+    /// Redraws the monthly reminder switch (kept in UserDefaults).
+    @State private var monthlyTick = 0
 
     var body: some View {
         ZStack {
@@ -194,6 +196,11 @@ struct CheckupsView: View {
                         T("Add the year you were born to see what's due.").font(.hs(13)).foregroundStyle(HS.textMuted)
                     }
                     SectionHeader(title: "Monthly self-checks")
+                    Toggle(isOn: Binding(get: { MonthlyCheck.on }, set: { MonthlyCheck.on = $0; monthlyTick += 1 })) {
+                        T("Remind me each month").font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                    }
+                    .tint(HS.gold).id(monthlyTick)
+                    if MonthlyCheck.on { NotificationsOffNote() }
                     let checks: [(String, String, String)] = women
                         ? [("breast", "🎗️ Know your breasts", "Get to know how your breasts normally look and feel, so you notice a change. See a doctor for a new lump, skin dimpling or puckering, nipple changes or discharge, redness, or swelling in the breast or armpit."),
                            ("skin", "🔆 Skin check", "Head to toe, with a mirror for your back. ABCDE: Asymmetry, uneven Border, more than one Color, Diameter bigger than a pencil eraser, Evolving (changing). See a doctor for a spot that changes, bleeds or won't heal.")]

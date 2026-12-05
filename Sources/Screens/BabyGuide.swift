@@ -57,15 +57,24 @@ enum BabyFeedReminder {
               let last = entries.filter({ $0.babyId == baby.id && ($0.kind == .br || $0.kind == .bo) }).map(\.start).max() else { return }
         let at = last.addingTimeInterval(Double(minutes) * 60)
         guard at > Date() else { return }
-        c.requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        let mins = minutes
+        Notify.whenAuthorized {
         let n = UNMutableNotificationContent()
         n.title = tr("Time for a feed? 🍼")
         let name = baby.name.isEmpty ? tr("your baby") : baby.name
-        n.body = tr("It's been \(BabyLog.minutes(Double(minutes) * 60)) since \(name)'s last feed started.")
+        n.body = tr("It's been \(BabyLog.minutes(Double(mins) * 60)) since \(name)'s last feed started.")
         n.sound = .default
         n.userInfo = ["route": "feature:Baby log"]
         let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: at)
         c.add(UNNotificationRequest(identifier: "baby-feed", content: n, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
+        NotificationBudget.trimSoon()
+        }
+    }
+
+    /// After a restore or at a start: from the current baby's last feed.
+    @MainActor static func rearm() {
+        let s = BabyStore.shared
+        reschedule(s.data.entries, baby: s.baby)
     }
 }
 

@@ -31,18 +31,9 @@ enum RestoreAftercare {
     /// earlier notifications first). Reminders tied to a moment (a fast, a feed, a period product) start again the
     /// next time that's logged; DayNudges, MorningStretch, RecapReminder and the plan ending notice run at every start.
     @MainActor private static func rearm() async {
-        await Profile.scheduleDaily(Profile.reminderTime)
-        if BedtimeReminder.on { _ = await BedtimeReminder.set(on: true, minutes: BedtimeReminder.minutes) }
-        _ = await WakeAlarm.schedule()
-        for k in SelfCare.Kind.allCases { SelfCare.schedule(k, SelfCare.setting(k)) }
-        ListenPlanner.schedule()
-        DeclarationPlanner.schedule()
-        BreathAdvisor.schedule()
-        SermonReminder.schedule()
-        BloodPressureStore.shared.schedule()
-        Medicines.shared.reschedule()
-        BirthControl.shared.reschedule()
-        FreedomReminder.schedule(FreedomStore.shared.state)
+        // Every reminder from the restored settings, including the daily dose, routine reminders, period products and
+        // the baby's next feed (Reminders.rearmAll), then trimmed to what iOS keeps.
+        await NotificationBudget.rebuild(store: nil)
         await DuelAlertsLocal.check()
         WidgetCenter.shared.reloadAllTimelines()
     }

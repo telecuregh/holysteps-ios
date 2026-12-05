@@ -127,7 +127,13 @@ final class Learning: ObservableObject {
         var declined: Set<String> = []
         var reminders: Set<String> = []
         var lastOfferDate = ""
+        /// What each routine reminder needs to be scheduled again (after a restore, or each day): by routine id.
+        var remind: [String: RhythmRemind]? = nil
+        /// "Pause routine reminders" (until turned back on).
+        var paused: Bool? = nil
     }
+
+    struct RhythmRemind: Codable, Equatable { let key: String; let minute: Int; let pattern: RhythmsLogic.Pattern; let title: String }
 
     @Published private(set) var events: [RhythmsLogic.Event] = [] { didSet { homeCache = nil } }
     @Published private(set) var settings = Settings() { didSet { homeCache = nil } }
@@ -267,39 +273,91 @@ final class Learning: ObservableObject {
 
     func decline(_ id: String) { settings.declined.insert(id); settings.lastOfferDate = AppStore.dayKey(); saveSettings(); objectWillChange.send() }
     func hide(_ id: String) { settings.hidden.insert(id); saveSettings(); cancel(id) }
-    func setOn(_ on: Bool) { settings.on = on; saveSettings() }
+    func setOn(_ on: Bool) { settings.on = on; saveSettings(); scheduleRhythms() }   // learning off: no routine reminders
+    var remindersPaused: Bool { settings.paused ?? false }
+    func setRemindersPaused(_ p: Bool) { settings.paused = p; saveSettings(); scheduleRhythms(); objectWillChange.send() }
     func eraseAll() {
         events = []; defaults.removeObject(forKey: "learnEvents")
         let ids = settings.reminders
         ids.forEach { cancel($0) }
         settings = Settings(); saveSettings()
+        scheduleRhythms()
     }
 
-    /// The person said yes: a gentle local notification at that time on the days it applies.
+    /// The person said yes: a gentle reminder a little before that time on the days it applies (scheduleRhythms).
     func remind(_ r: RhythmsLogic.Routine, title: String) {
-        settings.reminders.insert(r.id); settings.lastOfferDate = AppStore.dayKey(); saveSettings()
-        let c = UNUserNotificationCenter.current()
-        c.requestAuthorization(options: [.alert, .sound]) { ok, _ in
-            guard ok else { return }
-            let weekdays: [Int] = switch r.pattern { case .everyDay: [0]; case .weekdays: [2, 3, 4, 5, 6]; case .weekends: [1, 7] }
-            for wd in weekdays {
-                let content = UNMutableNotificationContent()
-                content.title = tr(title)
-                content.body = tr("You usually do this about now.")
-                // Tapping it opens that screen, as on Android.
-                content.userInfo = ["route": r.key == "move:walk" ? "walk" : "feature:" + r.key.replacingOccurrences(of: "open:", with: "")]
-                var dc = DateComponents(); dc.hour = r.minute / 60; dc.minute = r.minute % 60
-                if wd > 0 { dc.weekday = wd }
-                c.add(UNNotificationRequest(identifier: "rhythm.\(r.id).\(wd)", content: content,
-                                            trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true)))
-            }
-        }
+        settings.reminders.insert(r.id); settings.lastOfferDate = AppStore.dayKey()
+        var all = settings.remind ?? [:]
+        all[r.id] = RhythmRemind(key: r.key, minute: r.minute, pattern: r.pattern, title: title)
+        settings.remind = all
+        saveSettings()
+        scheduleRhythms()
         objectWillChange.send()
     }
 
     private func cancel(_ id: String) {
-        settings.reminders.remove(id); saveSettings()
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: (0...7).map { "rhythm.\(id).\($0)" })
+        settings.reminders.remove(id)
+        settings.remind?[id] = nil
+        saveSettings()
+        scheduleRhythms()
+    }
+
+    /// Android's smart rhythm reminders: 10 minutes before the usual time (lead), at most 3 a day (cap), none on a day
+    /// it's already been done (skip), none while paused or with learning off. Today's and tomorrow's, rolled on at every
+    /// start, return to the app and background refresh. Pure, for tests: (identifier, day, minute, reminder).
+    static let leadMinutes = 10, dailyCap = 3
+    static func plannedRhythms(_ remind: [String: RhythmRemind], doneToday: (String) -> Bool, now: Date = Date()) -> [(id: String, day: Date, minute: Int, r: RhythmRemind)] {
+        var out: [(id: String, day: Date, minute: Int, r: RhythmRemind)] = []
+        for off in 0..<2 {
+            let day = CycleLogic.plus(now, off)
+            let wd = Calendar.current.component(.weekday, from: day)
+            let todays = remind.filter { _, r in
+                switch r.pattern { case .everyDay: true; case .weekdays: (2...6).contains(wd); case .weekends: wd == 1 || wd == 7 }
+            }
+            .filter { _, r in off > 0 || !doneToday(r.key) }
+            .map { (id: $0.key, r: $0.value, minute: max(0, $0.value.minute - leadMinutes)) }
+            .filter { Notify.date(day, minute: $0.minute).map { $0 > now } ?? false }
+            .sorted { $0.minute < $1.minute }
+                .prefix(dailyCap)
+            for t in todays { out.append(("rhythm.\(t.id).\(AppStore.dayKey(day))", day, t.minute, t.r)) }
+        }
+        return out
+    }
+
+    func scheduleRhythms() {
+        // Reminders said yes to before their details were kept: found again from the routines they came from.
+        if settings.remind == nil, !settings.reminders.isEmpty {
+            var m: [String: RhythmRemind] = [:]
+            for r in RhythmsLogic.routines(events) where settings.reminders.contains(r.id) {
+                let name = r.key == "move:walk" ? "Walk" : r.key.replacingOccurrences(of: "open:", with: "")
+                m[r.id] = RhythmRemind(key: r.key, minute: r.minute, pattern: r.pattern, title: name)
+            }
+            settings.remind = m
+            saveSettings()
+        }
+        let c = UNUserNotificationCenter.current()
+        let s = settings
+        let today = AppStore.dayKey()
+        let doneKeys = Set(events.filter { AppStore.dayKey(Date(timeIntervalSince1970: Double($0.ms) / 1000)) == today }.map(\.key))
+        c.getPendingNotificationRequests { reqs in
+            c.removePendingNotificationRequests(withIdentifiers: reqs.map(\.identifier).filter { $0.hasPrefix("rhythm.") })
+            guard s.on, !(s.paused ?? false), let remind = s.remind, !remind.isEmpty else { return }
+            let planned = Learning.plannedRhythms(remind, doneToday: { doneKeys.contains($0) })
+            guard !planned.isEmpty else { return }
+            Notify.whenAuthorized {
+                for p in planned {
+                    let content = UNMutableNotificationContent()
+                    content.title = tr(p.r.title)
+                    content.body = tr("You usually do this about now.")
+                    content.sound = .default
+                    // Tapping it opens that screen, as on Android.
+                    content.userInfo = ["route": p.r.key == "move:walk" ? "walk" : "feature:" + p.r.key.replacingOccurrences(of: "open:", with: "")]
+                    c.add(UNNotificationRequest(identifier: p.id, content: content,
+                                                trigger: UNCalendarNotificationTrigger(dateMatching: Notify.components(p.day, minute: p.minute), repeats: false)))
+                }
+                NotificationBudget.trimSoon()
+            }
+        }
     }
 }
 

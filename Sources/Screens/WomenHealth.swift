@@ -13,13 +13,12 @@ import UIKit
 
 enum WomenReminders {
     /// The lock screen only ever says "HolySteps reminder": what someone uses or takes is their business.
-    static func schedule(id: String, at date: Date, repeatsDaily: Bool = false) {
+    static func schedule(id: String, at date: Date, repeatsDaily: Bool = false, body: String = "Tap to see your Women tab.") {
         let c = UNUserNotificationCenter.current()
-        c.requestAuthorization(options: [.alert, .sound]) { ok, _ in
-            guard ok else { return }
+        Notify.whenAuthorized {
             let n = UNMutableNotificationContent()
             n.title = tr("HolySteps reminder")
-            n.body = tr("Tap to see your Women tab.")
+            n.body = tr(body)
             n.sound = .default
             n.threadIdentifier = "cycle"
             n.userInfo = ["route": "cycle"]
@@ -28,6 +27,7 @@ enum WomenReminders {
                 : Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
             let trig = UNCalendarNotificationTrigger(dateMatching: comps, repeats: repeatsDaily)
             c.add(UNNotificationRequest(identifier: id, content: n, trigger: trig))
+            NotificationBudget.trimSoon()
         }
     }
     static func cancel(_ ids: [String]) { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids) }
@@ -206,8 +206,48 @@ final class BirthControl: ObservableObject {
     }
 
     var takenToday: Bool { takenDay == AppStore.dayKey() }
-    func markTaken() { takenDay = AppStore.dayKey() }
-    func undoTaken() { takenDay = AppStore.dayKey(Date().addingTimeInterval(-86400)) }
+    func markTaken() {
+        takenDay = AppStore.dayKey()
+        // Today's reminder and its 2-hour follow-up aren't needed any more.
+        let ids = ["bc.\(takenDay)", "bc.f.\(takenDay)"]
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ids)
+    }
+    func undoTaken() { takenDay = AppStore.dayKey(Date().addingTimeInterval(-86400)); reschedule() }
+
+    /// The "Taken" button on a birth control reminder (what she uses never shows on the lock screen).
+    static let category = "BC"
+    static let takenAction = "BC_TAKEN"
+
+    /// The reminders to come, one per event as on Android: a pill each day for the next week (with a follow-up 2 hours
+    /// later until it's marked taken), patch days 1, 8, 15 and 22, ring days 1 and 22, the shot at 12, 13 and 15 weeks,
+    /// and an IUD or implant 30 days before and on its replacement date. Pure, for tests: (identifier, day, minute).
+    static func events(method: BcMethod, start: Date?, minute: Int, years: Int, takenToday: Bool, now: Date = Date()) -> [(id: String, day: Date, minute: Int)] {
+        let today = Calendar.current.startOfDay(for: now)
+        var out: [(String, Date, Int)] = []
+        func add(_ day: Date, _ m: Int, _ followUp: Bool = false) {
+            guard let at = Notify.date(day, minute: m), at > now else { return }
+            out.append(((followUp ? "bc.f." : "bc.") + AppStore.dayKey(day), day, m))
+        }
+        func cycleDay(_ day: Date) -> Int? { start.map { ((CycleLogic.days($0, day) % 28) + 28) % 28 + 1 } }
+        switch method {
+        case .none: break
+        case .combined, .minipill, .drosp:
+            for i in 0..<7 {
+                let day = CycleLogic.plus(today, i)
+                if i == 0 && takenToday { continue }
+                add(day, minute); add(day, minute + 120, true)
+            }
+        case .patch, .ring:
+            let days: Set<Int> = method == .patch ? [1, 8, 15, 22] : [1, 22]
+            for i in 0..<35 { let day = CycleLogic.plus(today, i); if let c = cycleDay(day), days.contains(c) { add(day, minute) } }
+        case .shot:
+            if let start { for w in [84, 91, 105] { add(CycleLogic.plus(start, w), minute) } }
+        case .iud, .implant:
+            if let start { let due = CycleLogic.plus(start, years * 365); add(CycleLogic.plus(due, -30), minute); add(due, minute) }
+        }
+        return out.map { (id: $0.0, day: $0.1, minute: $0.2) }
+    }
 
     /// 1-based day in a 28-day pack or patch/ring cycle.
     func cycleDay(_ day: Date = Date()) -> Int? {
@@ -294,11 +334,26 @@ final class BirthControl: ObservableObject {
     }
 
     func reschedule() {
-        WomenReminders.cancel(["bc-daily"])
-        guard method != .none else { return }
-        let cal = Calendar.current
-        let at = cal.date(byAdding: .minute, value: minute, to: cal.startOfDay(for: Date())) ?? Date()
-        WomenReminders.schedule(id: "bc-daily", at: at, repeatsDaily: true)
+        let c = UNUserNotificationCenter.current()
+        let events = Self.events(method: method, start: start, minute: minute, years: years, takenToday: takenToday)
+        c.getPendingNotificationRequests { reqs in
+            c.removePendingNotificationRequests(withIdentifiers: reqs.map(\.identifier).filter { $0.hasPrefix("bc.") || $0 == "bc-daily" })
+            guard !events.isEmpty else { return }
+            Notify.whenAuthorized {
+                for e in events {
+                    let n = UNMutableNotificationContent()
+                    n.title = tr("HolySteps reminder")
+                    n.body = tr("Tap to see your Women tab.")
+                    n.sound = .default
+                    n.threadIdentifier = "cycle"
+                    n.categoryIdentifier = BirthControl.category
+                    n.userInfo = ["route": "cycle"]
+                    c.add(UNNotificationRequest(identifier: e.id, content: n,
+                                                trigger: UNCalendarNotificationTrigger(dateMatching: Notify.components(e.day, minute: e.minute), repeats: false)))
+                }
+                NotificationBudget.trimSoon()
+            }
+        }
     }
     func erase() { method = .none; start = nil; takenDay = "" }
 }
@@ -337,6 +392,7 @@ struct BirthControlCard: View {
                     Button { editing.toggle() } label: { T(editing ? "Done" : (bc.method == .none ? "Set up" : "Edit")).font(.hs(12)).foregroundStyle(HS.gold) }
                         .buttonStyle(.plain)
                 }
+                if bc.method != .none { NotificationsOffNote().padding(.top, 6) }
                 if bc.method == .none && !editing {
                     T("Reminders for the pill, patch, ring, shot, IUD, or implant — private, free, on your phone only.").font(.hs(11)).foregroundStyle(HS.textMuted)
                 }
@@ -435,8 +491,9 @@ final class PeriodProducts: ObservableObject {
     static func defaultHours(_ p: String) -> Int { ["tampon": 4, "pad": 4, "cup": 8, "disc": 8][p] ?? 6 }
 
     private let d = UserDefaults.standard
-    @Published var using: Set<String> { didSet { d.set(Array(using), forKey: "ppUsing") } }
-    @Published var hours: [String: Int] { didSet { d.set(hours, forKey: "ppHours") } }
+    @Published var using: Set<String> { didSet { d.set(Array(using), forKey: "ppUsing"); if ready { rearm() } } }
+    @Published var hours: [String: Int] { didSet { d.set(hours, forKey: "ppHours"); if ready { rearm() } } }
+    private var ready = false
     /// [product, epoch seconds, fill], last two days
     @Published private(set) var changes: [[String]] { didSet { d.set(changes, forKey: "ppChanges") } }
     /// day -> flags ("clots", "double", "night")
@@ -448,11 +505,55 @@ final class PeriodProducts: ObservableObject {
         let cut = Date().timeIntervalSince1970 - 48 * 3600
         changes = (d.array(forKey: "ppChanges") as? [[String]] ?? []).filter { (Double($0[safe: 1] ?? "") ?? 0) >= cut }
         flags = d.dictionary(forKey: "ppFlags") as? [String: [String]] ?? [:]
+        ready = true
+    }
+
+    /// The change/empty reminder for each product in use, counted from its last change (and, for a tampon worn for less
+    /// than 8 hours, a second one at 8 hours: the FDA maximum). Products no longer in use lose theirs. Run after every
+    /// change, undo, setting change and at each start.
+    static let category = "PP"
+    struct Due: Equatable { let id: String; let at: Date; let text: String }
+    static func dues(using: Set<String>, last: (String) -> Date?, hours: (String) -> Int, now: Date = Date()) -> [Due] {
+        var out: [Due] = []
+        for p in all.map(\.id) where using.contains(p) {
+            guard let l = last(p) else { continue }
+            let at = l.addingTimeInterval(Double(hours(p)) * 3600)
+            let name = (all.first { $0.id == p }?.label ?? p).lowercased()
+            if at > now { out.append(Due(id: "pp-\(p)", at: at, text: collects(p) ? "Time to empty your \(name)." : "Time to change your \(name).")) }
+            if p == "tampon" && hours(p) < 8 {
+                let max = l.addingTimeInterval(8 * 3600)
+                if max > now { out.append(Due(id: "pp-\(p)-max", at: max, text: "8 hours, the FDA maximum: change your tampon now.")) }
+            }
+        }
+        return out
+    }
+
+    func rearm(onPeriod: Bool = true) {
+        let ids = Self.all.flatMap { ["pp-\($0.id)", "pp-\($0.id)-max"] }
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
+        guard remindersOn, onPeriod else { return }
+        let due = Self.dues(using: using, last: { self.last($0) }, hours: { self.hoursFor($0) })
+        guard !due.isEmpty else { return }
+        Notify.whenAuthorized {
+            let c = UNUserNotificationCenter.current()
+            for x in due {
+                let n = UNMutableNotificationContent()
+                n.title = tr("HolySteps reminder")
+                n.body = tr(x.text)
+                n.sound = .default
+                n.threadIdentifier = "cycle"
+                n.categoryIdentifier = PeriodProducts.category   // with previews hidden the lock screen shows only "HolySteps reminder"
+                n.userInfo = ["route": "cycle"]
+                c.add(UNNotificationRequest(identifier: x.id, content: n,
+                                            trigger: UNTimeIntervalNotificationTrigger(timeInterval: max(60, x.at.timeIntervalSinceNow), repeats: false)))
+            }
+            NotificationBudget.trimSoon()
+        }
     }
 
     func hoursFor(_ p: String) -> Int { min(Self.maxHours(p), hours[p] ?? Self.defaultHours(p)) }
     func toggle(_ p: String) {
-        if using.contains(p) { using.remove(p); WomenReminders.cancel(["pp-\(p)"]) } else {
+        if using.contains(p) { using.remove(p) } else {
             using.insert(p)
             // A tampon can't be worn with a cup or disc.
             if p == "tampon" { using.subtract(["cup", "disc"]) }
@@ -463,22 +564,22 @@ final class PeriodProducts: ObservableObject {
     @Published var remindersOn: Bool = UserDefaults.standard.object(forKey: "ppRemindersOn") as? Bool ?? true {
         didSet {
             d.set(remindersOn, forKey: "ppRemindersOn")
-            if !remindersOn { WomenReminders.cancel(Self.all.map { "pp-\($0.id)" }) }
+            rearm()
         }
     }
     func logChange(_ p: String, fill: String = "") {
         let now = Date()
         changes.append([p, String(now.timeIntervalSince1970), fill])
         if (0...4).contains(Calendar.current.component(.hour, from: now)) { setFlag("night", true) }
-        WomenReminders.cancel(["pp-\(p)"])
-        if remindersOn { WomenReminders.schedule(id: "pp-\(p)", at: now.addingTimeInterval(Double(hoursFor(p)) * 3600)) }
+        rearm()
     }
     func todayCount(_ p: String) -> Int {
         changes.filter { $0.first == p && Calendar.current.isDateInToday(Date(timeIntervalSince1970: Double($0[safe: 1] ?? "") ?? 0)) }.count
     }
     /// When the next change or empty is due, from the last one logged.
     func nextDue(_ p: String) -> Date? { last(p).map { $0.addingTimeInterval(Double(hoursFor(p)) * 3600) } }
-    func undoLast() { if !changes.isEmpty { changes.removeLast() } }
+    /// Takes back the last change logged; the reminders count from the change before it again.
+    func undoLast() { if !changes.isEmpty { changes.removeLast(); rearm() } }
     func flag(_ k: String) -> Bool { flags[AppStore.dayKey()]?.contains(k) ?? false }
     func setFlag(_ k: String, _ on: Bool) {
         var f = Set(flags[AppStore.dayKey()] ?? [])
@@ -505,9 +606,9 @@ final class PeriodProducts: ObservableObject {
         if periodDay > 7 { out.append("Bleeding longer than 7 days") }
         return out
     }
-    func erase() { using = []; hours = [:]; changes = []; flags = [:]; WomenReminders.cancel(Self.all.map { "pp-\($0.id)" }) }
+    func erase() { using = []; hours = [:]; changes = []; flags = [:]; periodEnded() }
     /// Her period is over (or nothing is logged): change and empty reminders stop until the next change is logged.
-    func periodEnded() { WomenReminders.cancel(Self.all.map { "pp-\($0.id)" }) }
+    func periodEnded() { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: Self.all.flatMap { ["pp-\($0.id)", "pp-\($0.id)-max"] }) }
 }
 
 
@@ -582,6 +683,7 @@ struct PeriodProductsCard: View {
                 } else if log.flow[AppStore.dayKey()] == "Heavy" {
                     InsightBubble(text: "Heavy today. If you soak a pad or tampon every hour for several hours, or bleed over 7 days, tell your doctor.").padding(.top, 8)
                 }
+                if pp.remindersOn && !pp.using.isEmpty { NotificationsOffNote().padding(.top, 6) }
                 HStack {
                     Button { pp.remindersOn.toggle() } label: {
                         T(pp.remindersOn ? "🔔 Change reminders on" : "🔕 Change reminders off").font(.hs(11)).foregroundStyle(HS.textMuted)

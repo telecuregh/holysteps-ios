@@ -134,7 +134,10 @@ final class Medicines: ObservableObject {
         let c = UNUserNotificationCenter.current()
         c.getPendingNotificationRequests { reqs in
             c.removePendingNotificationRequests(withIdentifiers: reqs.map(\.identifier).filter { $0.hasPrefix("med-") })
-            for m in self.meds {
+            let meds = self.meds
+            guard !meds.isEmpty else { return }
+            Notify.whenAuthorized {
+            for m in meds {
                 for mins in m.minutes {
                     let n = UNMutableNotificationContent()
                     n.title = tr("HolySteps reminder")
@@ -146,8 +149,9 @@ final class Medicines: ObservableObject {
                     c.add(UNNotificationRequest(identifier: "med-\(m.id)-\(mins)", content: n, trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true)))
                 }
             }
+            NotificationBudget.trimSoon()
+            }
         }
-        if !meds.isEmpty { c.requestAuthorization(options: [.alert, .sound]) { _, _ in } }
     }
 }
 
@@ -320,6 +324,7 @@ struct BodyBasicsView: View {
                                 Spacer()
                                 Button { editing = Medicines.Med(name: "", minutes: [9 * 60]) } label: { Image(systemName: "plus.circle").foregroundStyle(HS.gold) }
                             }
+                            NotificationsOffNote()
                             if meds.meds.isEmpty { T("Add a medicine or vitamin to get a private reminder at the times you take it.").font(.hs(12)).foregroundStyle(HS.textMuted) }
                             ForEach(meds.meds) { m in
                                 let n = meds.takenCount(m.id)

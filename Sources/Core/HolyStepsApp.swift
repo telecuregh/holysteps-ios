@@ -61,9 +61,10 @@ struct HolyStepsApp: App {
                 .task { SecurityLog.opened(); await VoicePace.sync(); await PlanOverrides.sync(); FeatureUse.shared.appForeground() }
                 // Day/night nudges (#544): recomputed fresh at launch, same as every later foreground.
                 .task {
-                    await DayNudges.refresh(store: store, steps: StepsModel.shared)
                     await MorningStretch.check()
-                    await RecapReminder.refresh(store: store, steps: StepsModel.shared)
+                    // Every reminder re-armed from its setting (the rolling ones get today's and tomorrow's), day nudges
+                    // and the weekly recap included, then trimmed to what iOS keeps (NotificationBudget).
+                    await NotificationBudget.rebuild(store: store)
                     DailyCheck.schedule()
                 }
                 // A version too old to keep working asks to update before anything else; a newer one is just offered.
@@ -89,9 +90,8 @@ struct HolyStepsApp: App {
                         Task { await AccountStore.shared.refreshAccount(); await AccountStore.shared.autoStartTrial() }
                         Task {
                             await ProfileSync.run(store: store); await updates.run()
-                            await DayNudges.refresh(store: store, steps: StepsModel.shared)
                             await MorningStretch.check()
-                            await RecapReminder.refresh(store: store, steps: StepsModel.shared)
+                            await NotificationBudget.rebuild(store: store)
                         }
                     }
                 }

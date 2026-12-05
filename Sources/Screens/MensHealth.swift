@@ -24,8 +24,7 @@ struct MensTabSectionHeader: View {
 enum MensReminders {
     static func schedule(id: String, at date: Date, repeatsMonthly: Bool = false) {
         let c = UNUserNotificationCenter.current()
-        c.requestAuthorization(options: [.alert, .sound]) { ok, _ in
-            guard ok else { return }
+        Notify.whenAuthorized {
             let n = UNMutableNotificationContent()
             n.title = tr("HolySteps reminder")
             n.body = tr("Tap to see your Men tab.")
@@ -40,10 +39,41 @@ enum MensReminders {
             }
             let trig = UNCalendarNotificationTrigger(dateMatching: comps, repeats: repeatsMonthly)
             c.add(UNNotificationRequest(identifier: id, content: n, trigger: trig))
+            NotificationBudget.trimSoon()
         }
     }
     static func cancel(_ ids: [String]) {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
+    }
+
+    /// A screening's monthly reminder: the same day each month (28th at the latest) at 10 AM, until it's turned off.
+    private static let monthlyKey = "mensMonthlyReminders"
+    static func monthlyOn(_ key: String) -> Bool { (UserDefaults.standard.dictionary(forKey: monthlyKey) as? [String: Int])?[key] != nil }
+    static func setMonthly(_ key: String, on: Bool) {
+        var all = UserDefaults.standard.dictionary(forKey: monthlyKey) as? [String: Int] ?? [:]
+        all[key] = on ? min(28, Calendar.current.component(.day, from: Date())) : nil
+        UserDefaults.standard.set(all, forKey: monthlyKey)
+        cancel(["checkup.\(key)", key])
+        if on, let day = all[key] { scheduleMonthly(key, day: day) }
+    }
+    static func rearmMonthly() {
+        for (key, day) in UserDefaults.standard.dictionary(forKey: monthlyKey) as? [String: Int] ?? [:] {
+            cancel(["checkup.\(key)"]); scheduleMonthly(key, day: day)
+        }
+    }
+    private static func scheduleMonthly(_ key: String, day: Int) {
+        var dc = DateComponents(); dc.day = day; dc.hour = 10; dc.minute = 0
+        let c = UNUserNotificationCenter.current()
+        Notify.whenAuthorized {
+            let n = UNMutableNotificationContent()
+            n.title = tr("HolySteps reminder")
+            n.body = tr("Tap to see your Men tab.")
+            n.sound = .default
+            n.threadIdentifier = "wellness"
+            n.userInfo = ["route": "wellness"]
+            c.add(UNNotificationRequest(identifier: "checkup.\(key)", content: n, trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true)))
+            NotificationBudget.trimSoon()
+        }
     }
 }
 
@@ -114,13 +144,13 @@ struct MensScreeningDetailView: View {
                     detailRow(icon: "calendar", label: "When", text: i.whenText)
                     detailRow(icon: "checkmark.circle", label: "How", text: i.howText)
                     Button {
-                        var d = Date(); d = Calendar.current.date(byAdding: .day, value: 1, to: d) ?? d
-                        MensReminders.schedule(id: i.reminderKey, at: d, repeatsMonthly: false)
-                        reminderSet = true
+                        // A monthly reminder, turned off with the same button.
+                        reminderSet.toggle()
+                        MensReminders.setMonthly(i.reminderKey, on: reminderSet)
                     } label: {
                         HStack {
                             Image(systemName: reminderSet ? "checkmark.circle.fill" : "bell.badge")
-                            T(reminderSet ? "Reminder set" : "Set a reminder").font(.hs(15, .semibold))
+                            T(reminderSet ? "Monthly reminder on · tap to turn off" : "Remind me each month").font(.hs(15, .semibold))
                         }
                         .foregroundStyle(HS.onGold).frame(maxWidth: .infinity).padding(.vertical, 14)
                         .background(GoldSatin(shape: Capsule()))
@@ -132,6 +162,7 @@ struct MensScreeningDetailView: View {
                 .padding(20)
             }
         }
+        .onAppear { reminderSet = MensReminders.monthlyOn(i.reminderKey) }
     }
 
     private func detailRow(icon: String, label: String, text: String) -> some View {

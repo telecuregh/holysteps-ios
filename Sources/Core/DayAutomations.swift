@@ -50,6 +50,30 @@ enum DayNudges {
          tr("You usually walk around this time. Tap to start."))
     }
 
+    /// A nudge time learned from when she usually does it (Android's Habits windows): with 4+ of the last 30 days and a
+    /// steady time, that time moved by [shift] and kept inside [range]; otherwise [fallback]. Minutes after midnight.
+    static func learnedMinute(_ minutes: [Int], fallback: Int, shift: Int, range: ClosedRange<Int>) -> Int {
+        guard minutes.count >= 4 else { return fallback }
+        let (m, steadiness) = RhythmsLogic.circularMean(minutes)
+        guard steadiness >= 0.5 else { return fallback }
+        return min(range.upperBound, max(range.lowerBound, m + shift))
+    }
+
+    /// The minutes of day on the last 30 days that [match] a learned event (one per day, the first).
+    @MainActor static func usualMinutes(_ match: (String) -> Bool) -> [Int] {
+        let cal = Calendar.current
+        let cutoff = Date().addingTimeInterval(-30 * 86_400)
+        var firsts: [String: Int] = [:]
+        for e in Learning.shared.events where match(e.key) {
+            let d = Date(timeIntervalSince1970: Double(e.ms) / 1000)
+            guard d >= cutoff else { continue }
+            let c = cal.dateComponents([.hour, .minute], from: d)
+            let k = AppStore.dayKey(d), m = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+            firsts[k] = min(firsts[k] ?? .max, m)
+        }
+        return Array(firsts.values)
+    }
+
     static func streakAtRisk(streak: Int, prayedToday: Bool, restDay: Bool) -> Bool { streak > 0 && !prayedToday && !restDay }
 
     static func streakText(streak: Int) -> (title: String, body: String) {
@@ -68,18 +92,21 @@ enum DayNudges {
         let restDay = BodyEnergy.todayAdjust.rest
         let cal = Calendar.current
         let now = Date()
+        // When she usually walks (the nudge comes then), and an hour after she usually prays (at 6 PM at the earliest).
+        let stepsMin = learnedMinute(usualMinutes { $0 == "move:walk" }, fallback: stepsTime.hour * 60 + stepsTime.minute, shift: 0, range: 600...1200)
+        let streakMin = learnedMinute(usualMinutes { $0.contains("Prayer") }, fallback: streakTime.hour * 60 + streakTime.minute, shift: 60, range: 1080...1290)
 
         if let (minutes, reach, full) = catchUp(stepsToday: steps.today, target: store.stepGoal, restDay: restDay),
-           let at = cal.date(bySettingHour: stepsTime.hour, minute: stepsTime.minute, second: 0, of: now), at > now,
-           (try? await c.requestAuthorization(options: [.alert, .sound])) == true {
+           let at = cal.date(bySettingHour: stepsMin / 60, minute: stepsMin % 60, second: 0, of: now), at > now,
+           await Notify.authorized() {
             let (t, b) = catchUpText(minutes: minutes, reach: reach, full: full)
             await schedule(id: stepsId, title: t, body: b, route: "walk", at: at, cal: cal)
         }
 
         let streak = store.prayerStreak
         if streakAtRisk(streak: streak, prayedToday: store.prayerDoneToday.contains(true), restDay: restDay),
-           let at = cal.date(bySettingHour: streakTime.hour, minute: streakTime.minute, second: 0, of: now), at > now,
-           (try? await c.requestAuthorization(options: [.alert, .sound])) == true {
+           let at = cal.date(bySettingHour: streakMin / 60, minute: streakMin % 60, second: 0, of: now), at > now,
+           await Notify.authorized() {
             let (t, b) = streakText(streak: streak)
             await schedule(id: streakId, title: t, body: b, route: "tab:1", at: at, cal: cal)
         }
@@ -228,15 +255,23 @@ enum DailyCheck {
 
     static func register() {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil) { task in
-            task.expirationHandler = { task.setTaskCompleted(success: false) }
-            Task {
+            let work = Task {
                 await MorningStretch.check()
                 // Freedom: the accountability partner's new messages, and the coming evenings' check-in reminders.
                 await PartnerModel.shared.pollForNotification()
                 await DuelAlertsLocal.check()   // "Tell me when someone wants a duel" (Duels.swift)
                 await MainActor.run { FreedomReminder.schedule(FreedomStore.shared.state) }
+                // The rolling reminders (today's and tomorrow's) rolled on, then trimmed to what iOS keeps.
+                if !Task.isCancelled { await NotificationBudget.rebuild(store: nil) }
+                guard !Task.isCancelled else { return }
                 schedule()
                 task.setTaskCompleted(success: true)
+            }
+            // Out of time: stop the work, ask for the next run, and say this one didn't finish.
+            task.expirationHandler = {
+                work.cancel()
+                schedule()
+                task.setTaskCompleted(success: false)
             }
         }
     }

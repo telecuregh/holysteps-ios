@@ -510,18 +510,40 @@ final class AccountStore: ObservableObject {
         scheduleEndingNotice()
     }
 
-    /// "If a plan is going to end, we tell you three days before": one local reminder, three days before the latest end.
-    private func scheduleEndingNotice() {
+    /// The soonest end among the running plans: the first one she'd lose.
+    var soonestEnd: Date? {
+        guard let doc else { return nil }
+        let ends = Plan.allCases.map { doc.endsAt($0) }.filter { $0 > now }
+        return ends.min().map { Date(timeIntervalSince1970: Double($0) / 1000) }
+    }
+
+    /// Two plan notices for the soonest end, at 10 AM: three days before ("Your plan ends in 3 days") and on the day
+    /// ("Your plan has ended"). The words are the same for every plan.
+    func scheduleEndingNotice() {
         let c = UNUserNotificationCenter.current()
-        c.removePendingNotificationRequests(withIdentifiers: ["planEnding"])
-        guard let end = latestEnd else { return }
-        let when = end.addingTimeInterval(-3 * 86400)
-        guard when > Date() else { return }
-        let n = UNMutableNotificationContent()
-        n.title = tr("Your plan ends in 3 days")
-        n.body = tr("It ends on") + " " + end.formatted(date: .long, time: .omitted) + ". " + tr("Manage it any time in the app, under Plan and account.")
-        let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: when)
-        c.add(UNNotificationRequest(identifier: "planEnding", content: n, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
+        c.removePendingNotificationRequests(withIdentifiers: ["planEnding", "planEnded"])
+        guard let end = soonestEnd else { return }
+        let cal = Calendar.current
+        let endDay = cal.startOfDay(for: end)
+        let notes: [(String, Date, String, String)] = [
+            ("planEnding", CycleLogic.plus(endDay, -3), "Your plan ends in 3 days",
+             tr("It ends on") + " " + end.formatted(date: .long, time: .omitted) + ". " + tr("Manage it any time in the app, under Plan and account.")),
+            ("planEnded", endDay, "Your plan has ended", tr("You can choose a plan any time in the app, under Plan and account.")),
+        ]
+        let due = notes.filter { (Notify.date($0.1, minute: 600) ?? .distantPast) > Date() }
+        guard !due.isEmpty else { return }
+        Notify.whenAuthorized {
+            for (id, day, title, body) in due {
+                let n = UNMutableNotificationContent()
+                n.title = tr(title)
+                n.body = body
+                n.sound = .default
+                n.userInfo = ["route": "tab:4"]
+                c.add(UNNotificationRequest(identifier: id, content: n,
+                                            trigger: UNCalendarNotificationTrigger(dateMatching: Notify.components(day, minute: 600), repeats: false)))
+            }
+            NotificationBudget.trimSoon()
+        }
     }
 
     // MARK: HolySteps' own server (holysteps.org/holysteps/api)
