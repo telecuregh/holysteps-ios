@@ -30,6 +30,8 @@ struct HomeView: View {
     @State private var showNotifications = false
     @ObservedObject private var inbox = NotificationInbox.shared
     @State private var route: HomeRoute?
+    /// Today's verse in the Bible translation she chose (when it's on this phone): ref → (text, translation id).
+    @State private var verseInTranslation: (ref: String, text: String, id: String)?
     @State private var playing: Sermon?
     @ObservedObject private var nightResume = NightResume.shared
     @State private var showGoal = false
@@ -207,7 +209,11 @@ struct HomeView: View {
     private func homeSection(_ section: HomeOrder.Section, live: (today: LivingHome.Today, steps: [LivingHome.Step]), cards: [String]) -> some View {
         switch section {
         case .verse:
-            verseCard(todaysVerse(live.today)).padding(.horizontal, 16)
+            let v = todaysVerse(live.today)
+            verseCard(v).padding(.horizontal, 16)
+                .task(id: v.ref + "|" + BibleState.shared.translationId) {
+                    verseInTranslation = await VerseInTranslation.find(ref: v.ref, translationId: BibleState.shared.translationId).map { (v.ref, $0, BibleState.shared.translationId) }
+                }
         case .steps:
             dailyPlanCard(live.steps).padding(.horizontal, 16)
         case .rightNow:
@@ -1027,11 +1033,17 @@ struct HomeView: View {
 
     private var verseCardData: VerseCard {
         let v = todaysVerse(living().today)
+        if let m = verseInTranslation, m.ref == v.ref {
+            return VerseCard(text: m.text, ref: tr(v.ref), translation: m.id, attribution: "", label: "Today's verse")
+        }
         return VerseCard(text: v.text, ref: tr(v.ref), translation: I18n.shared.spanish ? "RVES" : "KJV", attribution: "", label: "Today's verse")
     }
 
-    private func verseCard(_ v: TodaysVerse) -> some View {
-        GlassCard {
+    private func verseCard(_ given: TodaysVerse) -> some View {
+        // The verse of the day in her chosen translation, when that translation is on this phone; KJV otherwise.
+        let mine = verseInTranslation.flatMap { $0.ref == given.ref ? $0 : nil }
+        let v = mine.map { TodaysVerse(ref: given.ref, text: $0.text, recording: nil, reason: given.reason) } ?? given
+        return GlassCard {
             VStack(alignment: .leading, spacing: 10) {
                 T("TODAY'S VERSE").font(.hs(11, .semibold)).tracking(1.4).foregroundStyle(HS.peach)
                 if let reason = v.reason {
@@ -1525,5 +1537,30 @@ private struct QRScanFlow: ViewModifier {
                 else { Button(tr("Copy")) { UIPasteboard.general.string = scanned; scanned = nil } }
                 Button(tr("Close"), role: .cancel) { scanned = nil }
             } message: { Text(message) }
+    }
+}
+
+
+/// Today's verse in the translation chosen in the Bible reader: read from that translation's text when it's already
+/// downloaded on this phone (no download just for this), or nil (the card keeps the KJV text).
+enum VerseInTranslation {
+    static func find(ref: String, translationId: String) async -> String? {
+        guard translationId != "KJV", !I18n.shared.spanish else { return nil }
+        guard await BibleRepository.shared.downloadedIds().contains(translationId),
+              let t = try? await BibleRepository.shared.load(translationId) else { return nil }
+        // "John 3:16", "Psalm 23:1-3", "1 John 4:19"
+        let parts = ref.split(separator: " ")
+        guard let last = parts.last else { return nil }
+        var book = parts.dropLast().joined(separator: " ")
+        if book == "Psalm" { book = "Psalms" }
+        let cv = last.split(separator: ":")
+        guard cv.count == 2, let ch = Int(cv[0]) else { return nil }
+        let range = cv[1].replacingOccurrences(of: "–", with: "-").split(separator: "-").compactMap { Int($0) }
+        guard let from = range.first else { return nil }
+        let to = range.count > 1 ? range[1] : from
+        let verses = t.chapter(book, ch)
+        guard from >= 1, to >= from, to <= verses.count else { return nil }
+        let text = verses[(from - 1)..<to].joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        return text.isEmpty ? nil : text
     }
 }
