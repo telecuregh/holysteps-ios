@@ -118,6 +118,8 @@ struct HomeView: View {
                         ForEach(order, id: \.self) { section in
                             homeSection(section, live: live, cards: cards)
                         }
+                        // Insights from this phone's own data (steps, sleep, cycle, patterns), each only with enough to say.
+                        HomeInsights().padding(.horizontal, 16)
                         weekStrip(live.today.faith).padding(.horizontal, 16)
                         footer.padding(.horizontal, 16).padding(.bottom, 24)
                     }
@@ -273,21 +275,15 @@ struct HomeView: View {
                     let all = ThemeMode.allCases
                     let next = all[((all.firstIndex(of: appearance.mode) ?? 0) + 1) % all.count]
                     chipButton(ink: ink, fill: chip, edge: chipEdge, label: "Switch theme") { appearance.mode = next } content: {
-                        T(next.emoji).font(.scaled(14))
+                        Image(systemName: next.symbol).font(.scaled(14))
                     }
                     chipButton(ink: ink, fill: chip, edge: chipEdge, label: inbox.unseen > 0 ? "Notifications, new" : "Notifications") { showNotifications = true } content: {
                         Image(systemName: "bell").font(.scaled(15))
                             .overlay(alignment: .topTrailing) {
                                 if inbox.unseen > 0 {
-                                    Group {
-                                        if HS.isRich {
-                                            Circle().fill(RadialGradient(colors: [Color(hex: 0xFBE7B4), Color(hex: 0xD9AE5E), Color(hex: 0xB88A42)],
-                                                                         center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 5))
-                                        } else {
-                                            Circle().fill(Color(hex: 0xE5484D)).overlay(Circle().strokeBorder(.white, lineWidth: 1))
-                                        }
-                                    }
-                                    .frame(width: 8, height: 8).offset(x: 3, y: -2)
+                                    Circle().fill(RadialGradient(colors: [Color(hex: 0xFBE7B4), Color(hex: 0xD9AE5E), Color(hex: 0xB88A42)],
+                                                                 center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 5))
+                                        .frame(width: 8, height: 8).offset(x: 3, y: -2)
                                 }
                             }
                     }
@@ -377,7 +373,7 @@ struct HomeView: View {
                         GlassCard {
                             VStack(alignment: .leading, spacing: 4) {
                                 D(tr("WHAT YOUR DAYS SHOW") + " · " + tr(f.confidence.label).uppercased()).font(.hs(10, .semibold)).tracking(1).foregroundStyle(HS.faith)
-                                D(f.emoji + " " + tr(f.title)).font(.hs(15, .semibold)).foregroundStyle(HS.text).multilineTextAlignment(.leading)
+                                D(tr(f.title)).font(.hs(15, .semibold)).foregroundStyle(HS.text).multilineTextAlignment(.leading)
                                 D(tr(f.detail)).font(.hs(13)).foregroundStyle(HS.textSecondary).lineLimit(3).multilineTextAlignment(.leading)
                                 if let tip = f.suggestion { D(tr("Try:") + " " + tr(tip)).font(.hs(13)).foregroundStyle(HS.text).multilineTextAlignment(.leading) }
                                 T("Learned on this phone only · see everything ›").font(.hs(11)).foregroundStyle(HS.textMuted)
@@ -389,7 +385,7 @@ struct HomeView: View {
                 } else if a.offer == nil && a.now.isEmpty {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 8) {
-                            T("✨ Getting to know you").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                            T("Getting to know you").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                             D(a.daysLearned <= 1
                               ? tr("Use HolySteps as you normally do and check in once a day. In about a week, what helps you, your routines and your best times show up right here.")
                               : tr("Day {0} of learning. Keep checking in: the more days it sees, the more it can tell you about what helps you.")
@@ -397,9 +393,9 @@ struct HomeView: View {
                                 .font(.hs(13)).foregroundStyle(HS.textSecondary)
                             HStack(spacing: 10) {
                                 Button { showCheckIn = true } label: {
-                                    T("Check in (10 sec)").font(.hs(14, .semibold)).foregroundStyle(.white)
+                                    T("Check in (10 sec)").font(.hs(14, .semibold)).foregroundStyle(HS.onGold)
                                         .padding(.horizontal, 14).padding(.vertical, 9)
-                                        .background(RoundedRectangle(cornerRadius: 12).fill(HS.mind))
+                                        .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 12)))
                                 }
                                 Button { route = .aboutYou } label: { T("About you").font(.hs(14)).foregroundStyle(HS.faith) }
                             }
@@ -410,15 +406,18 @@ struct HomeView: View {
                 if let r = a.offer, let l = labels[r.key] {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 8) {
-                            D("🔔 " + tr(l.title)).font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                            HStack(spacing: 6) {
+                                Image(systemName: "bell").font(.scaled(13)).foregroundStyle(HS.gold).accessibilityHidden(true)
+                                T(l.title).font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                            }
                             D(tr("You've done this around {0} on {1} of the last 28 days. Want a gentle reminder then?")
                                 .replacingOccurrences(of: "{0}", with: RhythmsLogic.clock(r.minute)).replacingOccurrences(of: "{1}", with: "\(r.days)"))
                                 .font(.hs(13)).foregroundStyle(HS.textSecondary)
                             HStack(spacing: 10) {
                                 Button { learning.remind(r, title: l.title); learned = learning.analyze(store: store) } label: {
-                                    T("Yes, remind me").font(.hs(14, .semibold)).foregroundStyle(.white)
+                                    T("Yes, remind me").font(.hs(14, .semibold)).foregroundStyle(HS.onGold)
                                         .padding(.horizontal, 14).padding(.vertical, 9)
-                                        .background(RoundedRectangle(cornerRadius: 12).fill(HS.mind))
+                                        .background(GoldSatin(shape: RoundedRectangle(cornerRadius: 12)))
                                 }
                                 Button { learning.decline(r.id); learned = learning.analyze(store: store) } label: { T("No thanks").font(.hs(14)).foregroundStyle(HS.textMuted) }
                             }
@@ -500,7 +499,7 @@ struct HomeView: View {
         Button { UserDefaults.standard.set(s.id, forKey: "listen.autoplay"); route = .sanctuary } label: {
             GlassCard(padding: 14) {
                 HStack(spacing: 12) {
-                    T(emoji).font(.scaled(24))
+                    T(emoji).font(.scaled(22)).foregroundStyle(HS.gold).frame(width: 28)
                     VStack(alignment: .leading, spacing: 2) {
                         T(label).font(.hs(12, .semibold)).foregroundStyle(HS.textMuted)
                         T(s.title).font(.hs(15, .semibold)).foregroundStyle(HS.text).lineLimit(1)
@@ -514,7 +513,7 @@ struct HomeView: View {
     }
 
     /// "How are you feeling?": one tap and the right audio starts (Android's FeelingCard). One row of slim pills that
-    /// scrolls sideways, each with a small symbol in the feeling's own color; a suggestion, when there is one, is a
+    /// scrolls sideways, each with a small gold symbol (gold is the one accent); a suggestion, when there is one, is a
     /// single gold line with a satin play dot.
     private var feelingCard: some View {
         let light = HS.isLight
@@ -561,7 +560,7 @@ struct HomeView: View {
                                 else { route = .feature("Breath prayer") }
                             } label: {
                                 HStack(spacing: 6) {
-                                    Image(systemName: c.1).font(.scaled(14, weight: .medium)).foregroundStyle(Self.feelingTint(c.2))
+                                    Image(systemName: c.1).font(.scaled(14, weight: .medium)).foregroundStyle(HS.gold)
                                         .accessibilityHidden(true)
                                     T(c.0).font(.hs(12, .semibold)).foregroundStyle(HS.isRich ? HS.pillText : HS.text).lineLimit(1)
                                 }
@@ -605,13 +604,6 @@ struct HomeView: View {
             let ib = order.firstIndex(of: name(b)) ?? list.count
             return ia < ib
         }
-    }
-
-    /// A feeling's own color for its small symbol: as given on dark looks, a little deeper on the light look so it reads.
-    private static func feelingTint(_ hex: UInt32) -> Color {
-        guard HS.isLight else { return Color(hex: hex) }
-        let r = Double((hex >> 16) & 0xFF) * 0.78, g = Double((hex >> 8) & 0xFF) * 0.78, b = Double(hex & 0xFF) * 0.78
-        return Color(.sRGB, red: r / 255, green: g / 255, blue: b / 255, opacity: 1)
     }
 
     /// Opens a learned shortcut the way search would.
@@ -855,9 +847,14 @@ struct HomeView: View {
         return items
     }
 
-    private var rings: some View {
-        let items = todayRingItems()
-        return GlassCard(warm: true) {
+    /// Today's rings, without the ones still at zero (no wall of zeros on a new day); nothing at all while every ring is.
+    @ViewBuilder private var rings: some View {
+        let items = todayRingItems().filter { $0.progress > 0 }
+        if !items.isEmpty { ringsCard(items) }
+    }
+
+    private func ringsCard(_ items: [RingItem]) -> some View {
+        GlassCard(warm: true) {
             VStack(spacing: 14) {
                 T("TODAY'S HARMONY").font(.hs(11, .semibold)).tracking(1.4).foregroundStyle(HS.peach).frame(maxWidth: .infinity)
                 HStack(alignment: .top, spacing: 0) {
@@ -871,9 +868,9 @@ struct HomeView: View {
                                         .stroke(HS.goldRing, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
                                         .rotationEffect(.degrees(-90))
                                 } else {
-                                    Circle().stroke(Color(hex: it.hex).opacity(0.18), lineWidth: 12)
+                                    Circle().stroke(HS.goldButton.opacity(0.14), lineWidth: 12)
                                     Circle().stroke(HS.overlay(0.08), lineWidth: 5)
-                                    Circle().trim(from: 0, to: max(0.001, it.progress)).stroke(Color(hex: it.hex).opacity(0.7 + 0.3 * it.progress), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                                    Circle().trim(from: 0, to: max(0.001, it.progress)).stroke(HS.goldButton.opacity(0.7 + 0.3 * it.progress), style: StrokeStyle(lineWidth: 5, lineCap: .round))
                                         .rotationEffect(.degrees(-90))
                                 }
                                 D(it.value).font(.hs(14, .semibold)).foregroundStyle(HS.text).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 10)
@@ -944,9 +941,12 @@ struct HomeView: View {
             VStack(spacing: 10) {
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 2) {
-                        T(perfect ? "Perfect Day complete! 🌟" : "\(doneCount) of 4 complete")
+                        // Nothing done yet: a welcoming next step instead of "0 of 4".
+                        T(perfect ? "Perfect Day complete! 🌟" : doneCount == 0
+                          ? (ContentMode.isFaith ? "Begin today with one short prayer" : "Your first walk starts here")
+                          : "\(doneCount) of 4 complete")
                             .font(.hs(15, .semibold)).foregroundStyle(perfect ? HS.gold : HS.text)
-                        T("Finish all 4 for a Perfect Day · +50 pts")
+                        T("Finish all 4 for a Perfect Day")
                             .font(.hs(12)).foregroundStyle(HS.textMuted)
                     }
                     Spacer()
@@ -962,7 +962,11 @@ struct HomeView: View {
                                 .stroke(HS.gold.opacity(0.8), style: StrokeStyle(lineWidth: 6, lineCap: .round))
                                 .rotationEffect(.degrees(-90))
                         }
-                        T("\(doneCount)/4").font(.hs(12, .semibold)).foregroundStyle(HS.text)
+                        if doneCount == 0 {
+                            Image(systemName: "sunrise").font(.scaled(15)).foregroundStyle(HS.gold).accessibilityHidden(true)
+                        } else {
+                            T("\(doneCount)/4").font(.hs(12, .semibold)).foregroundStyle(HS.text)
+                        }
                     }.frame(width: 48, height: 48)
                 }
                 ForEach(items) { item in

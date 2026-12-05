@@ -19,6 +19,8 @@ enum ThemeMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String { switch self { case .dark: "Dark"; case .sea: "Sea"; case .canvasDark: "Canvas Dark"; case .canvasLight: "Canvas Light" } }
     var emoji: String { switch self { case .dark: "🌙"; case .sea: "🌊"; case .canvasDark: "🖤"; case .canvasLight: "🤍" } }
+    /// The SF Symbol for the look (Home's theme button), in place of the emoji.
+    var symbol: String { switch self { case .dark: "moon"; case .sea: "water.waves"; case .canvasDark: "circle.lefthalf.filled"; case .canvasLight: "sun.max" } }
     /// Canvas Light is the only light look now; Dark, Sea and Canvas Dark are dark.
     var isLight: Bool { self == .canvasLight }
 }
@@ -227,7 +229,7 @@ enum HS {
 // MARK: The rich Flagship look (Dark and Canvas Light)
 
 /// Dark and Canvas Light wear the Flagship look: a deep navy (or warm alabaster) page, rich navy (or warm ivory) glass,
-/// satin metal gold, emerald for done. Sea and Canvas Dark keep their own looks, so every token here falls back to
+/// satin metal gold, bronze gold for done. Sea and Canvas Dark keep their own looks, so every token here falls back to
 /// what those looks drew before. Nothing here moves or blinks.
 extension HS {
     static var isRich: Bool { mode == .dark || mode == .canvasLight }
@@ -321,25 +323,25 @@ extension HS {
     static var pillEdge: Color { isLight ? Color(hex: 0xDDD0BA) : Color.white.opacity(0.08) }
     static var pillText: Color { Color(hex: isLight ? 0x2A2217 : 0xE9ECF3) }
 
-    // Rows in a list of steps (Home's plan): rich navy rows; done rows in deep emerald.
+    // Rows in a list of steps (Home's plan): rich navy rows; done rows in deep bronze gold (gold is the one accent).
     static var rowFill: LinearGradient {
         isLight ? LinearGradient(colors: [Color(hex: 0xF1E9DC), Color(hex: 0xEAE1D1)], startPoint: .leading, endPoint: .trailing)
                 : LinearGradient(colors: [Color(hex: 0x1F2944), Color(hex: 0x19213A)], startPoint: .leading, endPoint: .trailing)
     }
     static var rowEdge: Color { isLight ? Color(hex: 0xDCCFB8) : Color(hex: 0x7891D2, alpha: 0.16) }
     static var doneFill: LinearGradient {
-        isLight ? LinearGradient(colors: [Color(hex: 0xCFE6D7), Color(hex: 0xBFDCCB)], startPoint: .leading, endPoint: .trailing)
-                : LinearGradient(stops: stops([(0x17614D, 0), (0x11463C, 0.7), (0x0F3B35, 1)]), startPoint: .leading, endPoint: .trailing)
+        isLight ? LinearGradient(colors: [Color(hex: 0xF4E7C9), Color(hex: 0xECDCB8)], startPoint: .leading, endPoint: .trailing)
+                : LinearGradient(stops: stops([(0x3A3121, 0), (0x2C271C, 0.7), (0x252119, 1)]), startPoint: .leading, endPoint: .trailing)
     }
-    static var doneEdge: Color { isLight ? Color(hex: 0x8CC4A6) : Color(hex: 0x50D2A0, alpha: 0.45) }
-    /// The secondary line on a done row, kept at 4.5:1 or better on the emerald.
-    static var doneSub: Color { isLight ? Color(hex: 0x3F4A40) : Color(hex: 0xCFE9DE) }
-    /// The round check on a done row: a lit emerald bead.
+    static var doneEdge: Color { isLight ? Color(hex: 0xC8973E, alpha: 0.55) : Color(hex: 0xE2BE76, alpha: 0.45) }
+    /// The secondary line on a done row, kept at 4.5:1 or better on the bronze.
+    static var doneSub: Color { isLight ? Color(hex: 0x3A332A) : Color(hex: 0xE6DDD5) }
+    /// The round check on a done row: a satin gold bead.
     static var doneCheck: RadialGradient {
-        let s: [(UInt32, Double)] = isLight ? [(0x6FDDB0, 0), (0x23A874, 0.6), (0x17855A, 1)] : [(0x7CF0C2, 0), (0x2FCB8C, 0.6), (0x1E9C6A, 1)]
+        let s: [(UInt32, Double)] = isLight ? [(0xF0D08A, 0), (0xC8973E, 0.6), (0x9A7030, 1)] : [(0xF7E3B0, 0), (0xE2BE76, 0.6), (0xBD914C, 1)]
         return RadialGradient(stops: stops(s), center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 16)
     }
-    static var doneCheckInk: Color { isLight ? .white : Color(hex: 0x08251A) }
+    static var doneCheckInk: Color { onGold }
     /// The round mark on a step that isn't done yet.
     static var stepFill: Color { Color(hex: isLight ? 0xEAE0CF : 0x26304A) }
     static var stepEdge: Color { Color(hex: isLight ? 0xD2C3A8 : 0x3A4766) }
