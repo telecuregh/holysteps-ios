@@ -193,7 +193,7 @@ struct PostpartumView: View {
             ToolItem(symbol: "person.3", color: rose, title: "Help list", sub: "Say yes to people who offered: ready-made asks", destination: AnyView(HelpListView())),
             ToolItem(symbol: "moon.zzz", color: Color(hex: 0x818CF8), title: "Night shifts", sub: "Split the night so you both sleep", destination: AnyView(NightShiftView())),
             ToolItem(symbol: "figure.mind.and.body", color: Color(hex: 0x2DD4BF), title: "Five minutes for you", sub: "One-handed sessions, even mid-feed", destination: AnyView(NpSessionsView())),
-            ToolItem(symbol: "cross.case", color: crisis, title: "Safety plan", sub: "Ready for the hardest moments", destination: AnyView(NpSafetyPlanView())),
+            ToolItem(symbol: "cross.case", color: crisis, title: "Safety plan", sub: "Ready for the hardest moments", destination: AnyView(NpSafetyPlanView()), keepColor: true),
             ToolItem(symbol: "bubble.left.and.bubble.right", color: Color(hex: 0xF59E0B), title: "New parent circle", sub: "A private group with parents you know", destination: AnyView(CycleCirclesView().environmentObject(store))),
             ToolItem(symbol: "figure.and.child.holdinghands", color: Color(hex: 0x38BDF8), title: "Baby log", sub: "Feeds, sleep and diapers", destination: AnyView(Gated(feature: .babyTracker, legacyKey: "baby") { BabyView() })),
             ToolItem(symbol: "thermometer", color: Color(hex: 0xF97316), title: "Temperature", sub: "Fever check for you or your baby", destination: AnyView(TemperatureView().environmentObject(store))),

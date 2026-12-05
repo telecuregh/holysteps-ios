@@ -13,12 +13,24 @@ struct GlassCard<Content: View>: View {
     /// How strong the card's own glow is; nil keeps the look's usual strength.
     var glowOpacity: Double? = nil
     var padding: CGFloat = 16
+    /// Gold is the app's one accent: a card's own glow is drawn as soft gold whatever color it was given, unless the
+    /// color means something (danger, crisis) and the card keeps it.
+    var keepGlowColor = false
     let content: Content
 
     init(glow: Color? = nil, warm: Bool = false, glowAt: UnitPoint = UnitPoint(x: 0.12, y: 0.08), glowOpacity: Double? = nil,
-         padding: CGFloat = 16, @ViewBuilder content: () -> Content) {
-        self.glow = glow; self.warm = warm; self.glowAt = glowAt; self.glowOpacity = glowOpacity; self.padding = padding; self.content = content()
+         padding: CGFloat = 16, keepGlowColor: Bool = false, @ViewBuilder content: () -> Content) {
+        self.glow = glow; self.warm = warm; self.glowAt = glowAt; self.glowOpacity = glowOpacity; self.padding = padding
+        self.keepGlowColor = keepGlowColor; self.content = content()
     }
+
+    /// The glow actually drawn: the given color only when it is kept, soft gold otherwise.
+    private var shownGlow: Color? {
+        guard let glow else { return nil }
+        return keepGlowColor ? glow : HS.goldButton
+    }
+    /// A gold glow is half as strong as a colored one was, so it reads as light on the glass, not as a color.
+    private func glowAlpha(_ usual: Double) -> Double { (glowOpacity ?? usual) * (keepGlowColor ? 1 : 0.5) }
 
     private static func stops(_ s: [(UInt32, Double)]) -> [Gradient.Stop] { s.map { Gradient.Stop(color: Color(hex: $0.0), location: $0.1) } }
 
@@ -41,8 +53,8 @@ struct GlassCard<Content: View>: View {
                             } else {
                                 LinearGradient(stops: Self.stops([(0xFCF9F3, 0), (0xF3ECE0, 0.6), (0xEEE5D6, 1)]), startPoint: UnitPoint(x: 0.37, y: 0), endPoint: UnitPoint(x: 0.63, y: 1))
                             }
-                            if let glow {
-                                RadialGradient(colors: [glow.opacity(glowOpacity ?? 0.30), .clear], center: glowAt, startRadius: 0, endRadius: w * 0.85)
+                            if let glow = shownGlow {
+                                RadialGradient(colors: [glow.opacity(glowAlpha(0.30)), .clear], center: glowAt, startRadius: 0, endRadius: w * 0.85)
                             }
                             LinearGradient(stops: [.init(color: Color.white.opacity(0.7), location: 0), .init(color: .clear, location: 0.55)], startPoint: .topLeading, endPoint: .bottomTrailing)
                         }
@@ -50,8 +62,8 @@ struct GlassCard<Content: View>: View {
                         // Sea: slate glass over the ring pattern, the same on every card.
                         ZStack {
                             Color(hex: 0x1E2A36).opacity(warm ? 0.70 : 0.64)
-                            if let glow {
-                                RadialGradient(colors: [glow.opacity(glowOpacity ?? 0.28), .clear], center: glowAt, startRadius: 0, endRadius: w * 0.85)
+                            if let glow = shownGlow {
+                                RadialGradient(colors: [glow.opacity(glowAlpha(0.28)), .clear], center: glowAt, startRadius: 0, endRadius: w * 0.85)
                             }
                             LinearGradient(colors: [Color.white.opacity(0.07), .clear], startPoint: .topLeading, endPoint: UnitPoint(x: 0.6, y: 0.8))
                         }
@@ -66,8 +78,8 @@ struct GlassCard<Content: View>: View {
                             } else {
                                 LinearGradient(stops: Self.stops([(0x1C2540, 0), (0x141B2E, 0.6), (0x10172A, 1)]), startPoint: UnitPoint(x: 0.33, y: 0), endPoint: UnitPoint(x: 0.67, y: 1))
                             }
-                            if let glow {
-                                RadialGradient(colors: [glow.opacity(glowOpacity ?? 0.40), .clear], center: glowAt, startRadius: 0, endRadius: w * 0.85)
+                            if let glow = shownGlow {
+                                RadialGradient(colors: [glow.opacity(glowAlpha(0.40)), .clear], center: glowAt, startRadius: 0, endRadius: w * 0.85)
                             }
                             LinearGradient(stops: [.init(color: Color(hex: 0x7896DC, alpha: 0.10), location: 0), .init(color: .clear, location: 0.55)], startPoint: .topLeading, endPoint: .bottomTrailing)
                         }
@@ -79,8 +91,8 @@ struct GlassCard<Content: View>: View {
                                 RadialGradient(colors: [Color(hex: 0xE8D4B0).opacity(0.26), .clear], center: UnitPoint(x: 0.5, y: 0), startRadius: 0, endRadius: w * 0.75)
                                 RadialGradient(colors: [Color(hex: 0x3A4A5C).opacity(0.30), .clear], center: UnitPoint(x: 0.18, y: 0.75), startRadius: 0, endRadius: w * 0.45)
                             }
-                            if let glow {
-                                RadialGradient(colors: [glow.opacity(glowOpacity ?? 0.45), .clear], center: glowAt, startRadius: 0, endRadius: w * 0.85)
+                            if let glow = shownGlow {
+                                RadialGradient(colors: [glow.opacity(glowAlpha(0.45)), .clear], center: glowAt, startRadius: 0, endRadius: w * 0.85)
                             }
                             LinearGradient(colors: [Color.white.opacity(0.07), .clear], startPoint: .topLeading, endPoint: UnitPoint(x: 0.6, y: 0.8))
                         }
@@ -143,8 +155,8 @@ struct GlassCard<Content: View>: View {
 struct IconBadge: View {
     let symbol: String
     var size: CGFloat = 36
-    /// The color the badge stands for. Harmony Dark (and Canvas Dark) draws every badge in gold and leaves the color
-    /// to the card's glow; Canvas Light fills a deep circle of it with a white icon.
+    /// The color the badge once stood for. Gold is the one accent now, so every look draws the badge in gold (Canvas
+    /// Light: a deep gold circle with a white icon); the tint is kept so callers don't change.
     var tint: UInt32 = HS.goldEdgeHex
     var body: some View {
         ZStack {
@@ -159,7 +171,7 @@ struct IconBadge: View {
                 Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
                 Image(systemName: symbol).font(.scaled(size * 0.42, weight: .regular)).foregroundStyle(Color(hex: 0xE8C79E))
             case .canvasLight:
-                let deep = HS.lightReadable(tint)
+                let deep = HS.lightReadable(HS.goldEdgeHex)
                 Circle().fill(RadialGradient(colors: [deep.opacity(0.85), deep], center: .center, startRadius: 0, endRadius: size / 2))
                 Circle().strokeBorder(Color.white.opacity(0.8), lineWidth: 1)
                 Image(systemName: symbol).font(.scaled(size * 0.42, weight: .regular)).foregroundStyle(.white)
@@ -203,7 +215,7 @@ struct SectionHeader: View {
     }
 }
 
-/// Android's ProgressBar in Harmony: 6 high, a violet → peach → green fill on a faint track.
+/// Android's ProgressBar in Harmony: 6 high, a gold fill on a faint track (gold is the one accent).
 struct HSProgressBar: View {
     let progress: Double
     var body: some View {
@@ -211,7 +223,7 @@ struct HSProgressBar: View {
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 4).fill(HS.overlay(0.10))
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(LinearGradient(colors: [HS.faith, HS.peach, HS.body], startPoint: .leading, endPoint: .trailing))
+                    .fill(HS.goldRing)
                     .frame(width: g.size.width * min(1, max(0, progress)))
             }
         }
@@ -287,7 +299,12 @@ struct ToolItem: Identifiable {
     /// opens the plans for that feature ([lockedFeature]) instead of the screen.
     var locked: String? = nil
     var lockedFeature: Feature? = nil
+    /// Keeps `color` for the tile's icon when it means something (red for a crisis or safety tool). Every other tile
+    /// draws its icon and badge in gold, the app's one accent.
+    var keepColor = false
     var id: String { title }
+    /// The tile's accent: gold, or the item's own color when it is kept.
+    var accent: Color { keepColor ? color : HS.gold }
 }
 
 extension View {
@@ -318,7 +335,7 @@ struct ToolSection: View {
                     Spacer()
                     if items.count > visible {
                         Button { all.toggle() } label: {
-                            T(all ? "Show less" : "See all \(items.count)").font(.hs(13, .semibold)).foregroundStyle(HS.faith).padding(6)
+                            T(all ? "Show less" : "See all \(items.count)").font(.hs(13, .semibold)).foregroundStyle(HS.gold).padding(6)
                         }
                     }
                 }
@@ -344,15 +361,15 @@ struct ToolTile: View {
         let dim = item.locked != nil ? 0.45 : 1.0
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
-                Image(systemName: item.symbol).font(.scaled(17)).foregroundStyle(item.color)
+                Image(systemName: item.symbol).font(.scaled(17)).foregroundStyle(item.accent)
                     .frame(width: 38, height: 38)
-                    .background(RoundedRectangle(cornerRadius: 11).fill(item.color.opacity(0.15)))
+                    .background(RoundedRectangle(cornerRadius: 11).fill(item.accent.opacity(0.13)))
                     .opacity(dim)
                 Spacer()
                 if let b = item.locked ?? item.badge {
-                    D(b).font(.hs(10, .bold)).lineLimit(1).foregroundStyle(item.locked != nil ? HS.text : item.color)
+                    D(b).font(.hs(10, .bold)).lineLimit(1).foregroundStyle(item.locked != nil ? HS.text : item.accent)
                         .padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(RoundedRectangle(cornerRadius: 6).fill(item.color.opacity(0.12)))
+                        .background(RoundedRectangle(cornerRadius: 6).fill(item.accent.opacity(0.12)))
                 }
             }
             Spacer().frame(height: 10)
