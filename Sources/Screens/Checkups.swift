@@ -279,6 +279,8 @@ struct CheckupsView: View {
                             "Thinking about ending your life? Call your local emergency number now, or reach out to a crisis line where you live."])
                     }
                     CoverCard(emoji: "🧠", title: "Take the 1-minute mood check-in", subtitle: "Private, with crisis help if you need it", tint: 0xA78BFA) { MoodCheckView() }
+                    CoverCard(emoji: "🌬️", title: "Anxiety check (GAD-7)", subtitle: "7 questions, 1 minute, private", tint: 0x60A5FA) { ScreenerView(screener: .gad7) }
+                    CoverCard(emoji: "🍷", title: "Alcohol check (AUDIT-C)", subtitle: "3 questions, private, no judgment", tint: 0xF59E0B) { ScreenerView(screener: .auditC) }
                     D(tr("Guidance as of \(CheckupRules.version).")).font(.hs(10)).foregroundStyle(HS.textSubtle)
                 }.padding(20)
             }

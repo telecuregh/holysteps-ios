@@ -26,6 +26,10 @@ struct MentalHealthTab: View {
             }
             CoverCard(emoji: "🧠", title: "Mood check-in", subtitle: "A private 1-minute check, with crisis help if you need it", tint: 0xA78BFA) { MoodCheckView() }
                 .padding(.horizontal, 20).padding(.top, 12)
+            CoverCard(emoji: "🌬️", title: "Anxiety check (GAD-7)", subtitle: "7 questions, 1 minute, private", tint: 0x60A5FA) { ScreenerView(screener: .gad7) }
+                .padding(.horizontal, 20).padding(.top, 12)
+            CoverCard(emoji: "🍷", title: "Alcohol check (AUDIT-C)", subtitle: "3 questions, private, no judgment", tint: 0xF59E0B) { ScreenerView(screener: .auditC) }
+                .padding(.horizontal, 20).padding(.top, 12)
             CoverCard(emoji: "🛟", title: "My safety plan", subtitle: "Ready for the hardest moments. Kept only on this phone.", tint: 0xF87171) {
                 NpSafetyPlanView(general: !NewParentCare.inNewParentSeason)
             }
