@@ -58,9 +58,8 @@ targets:
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.journal.allow: [suggestions]
-        # The wake-up alarm and a Safety SOS break through Focus (Time Sensitive). The App ID needs the Time Sensitive
-        # Notifications capability turned on in the Apple Developer account for signed builds.
-        com.apple.developer.usernotifications.time-sensitive: true
+        # Time Sensitive (wake-up alarm and Safety SOS through Focus): add
+        # com.apple.developer.usernotifications.time-sensitive: true here once the App ID has the capability turned on.
         com.apple.security.application-groups: [group.com.holysteps.app]
     settings:
       base:
