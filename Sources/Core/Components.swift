@@ -283,13 +283,16 @@ struct ToolItem: Identifiable {
     var badge: String? = nil
     var destination: AnyView? = nil
     var action: (() -> Void)? = nil
-    /// The plan words ("🔒 Faith plan") when this is a paid feature the person can't use yet: grayed out, not tappable.
+    /// The plan words ("🔒 Faith plan") when this is a paid feature the person can't use yet: grayed out, and a tap
+    /// opens the plans for that feature ([lockedFeature]) instead of the screen.
     var locked: String? = nil
+    var lockedFeature: Feature? = nil
     var id: String { title }
 }
 
 extension View {
-    /// A paid feature the person can't use yet: grayed out, can't be tapped, and read out as unavailable.
+    /// Grayed out, can't be tapped, and read out as unavailable. Not for paid features: those open the plans on a tap
+    /// (ToolTile, and the rows that show a lock label).
     func lockedLook(_ on: Bool = true) -> some View {
         self.opacity(on ? 0.45 : 1).allowsHitTesting(!on).accessibilityAddTraits(on ? .isStaticText : [])
     }
@@ -334,24 +337,31 @@ struct ToolSection: View {
 
 struct ToolTile: View {
     let item: ToolItem
+    @State private var plans = false
 
+    /// Locked: the icon and words are grayed, but the lock label stays at full strength so it can be read.
     private var face: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let dim = item.locked != nil ? 0.45 : 1.0
+        return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
                 Image(systemName: item.symbol).font(.scaled(17)).foregroundStyle(item.color)
                     .frame(width: 38, height: 38)
                     .background(RoundedRectangle(cornerRadius: 11).fill(item.color.opacity(0.15)))
+                    .opacity(dim)
                 Spacer()
                 if let b = item.locked ?? item.badge {
-                    D(b).font(.hs(10, .bold)).lineLimit(1).foregroundStyle(item.color)
+                    D(b).font(.hs(10, .bold)).lineLimit(1).foregroundStyle(item.locked != nil ? HS.text : item.color)
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(RoundedRectangle(cornerRadius: 6).fill(item.color.opacity(0.12)))
                 }
             }
             Spacer().frame(height: 10)
-            T(item.title).font(.hs(14, .semibold)).lineSpacing(2).lineLimit(2).foregroundStyle(HS.text).multilineTextAlignment(.leading)
-            Spacer().frame(height: 2)
-            T(item.sub).font(.hs(12)).lineSpacing(2).lineLimit(2).foregroundStyle(HS.textMuted).multilineTextAlignment(.leading)
+            Group {
+                T(item.title).font(.hs(14, .semibold)).lineSpacing(2).lineLimit(2).foregroundStyle(HS.text).multilineTextAlignment(.leading)
+                Spacer().frame(height: 2)
+                T(item.sub).font(.hs(12)).lineSpacing(2).lineLimit(2).foregroundStyle(HS.textMuted).multilineTextAlignment(.leading)
+            }
+            .opacity(dim)
             Spacer(minLength: 0)
         }
         .padding(14)
@@ -362,8 +372,12 @@ struct ToolTile: View {
     }
 
     var body: some View {
-        if item.locked != nil {
-            face.lockedLook()
+        if let lock = item.locked {
+            // A paid tile stays grayed, but a tap opens the plans for that feature (never a dead tile).
+            Button { plans = true } label: { face }.buttonStyle(.plain)
+                .accessibilityLabel(tr(item.title) + ", " + lock)
+                .accessibilityHint(tr("Shows the plans"))
+                .sheet(isPresented: $plans) { PlansView(feature: item.lockedFeature) }
         } else if let d = item.destination {
             NavigationLink { d.onAppear { Learning.shared.recordOpen(item.title) } } label: { face }.buttonStyle(.plain)
         } else {

@@ -175,6 +175,7 @@ final class Learning: ObservableObject {
         FeatureUse.shared.use(title)   // what gets used, for the team (only while the console allows it)
         AppTelemetry.screen(title: title)   // the activity timeline: a screen key, masked in the health area
         record("open:\(title)")
+        WeekRecap.noteOpen(title)   // the day-6 "Your week" card (paid screens only, on this phone)
     }
 
     /// What ActivityLog counts, as the screens people use to do it.

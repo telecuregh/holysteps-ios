@@ -243,7 +243,7 @@ struct FaithView: View {
             ToolItem(symbol: "figure.walk", color: HS.body, title: "Prayer Walk", sub: tr("Pray as you walk") + " · " + tr("\(PrayerWalkCount.done) done"), badge: "+40 pts",
                      destination: AnyView(PrayerWalkView())),
             ToolItem(symbol: "map", color: HS.faith, title: "Prayer Walk Map", sub: "A prayer for each place you pass",
-                     destination: AnyView(PrayerWalkMapView()), locked: AccountStore.shared.canUse(.prayerWalkMap) ? nil : Feature.prayerWalkMap.lockLabel),
+                     destination: AnyView(PrayerWalkMapView()), locked: AccountStore.shared.canUse(.prayerWalkMap) ? nil : Feature.prayerWalkMap.lockLabel, lockedFeature: .prayerWalkMap),
         ], visible: 8)
         Spacer().frame(height: 10)
         ToolSection(title: "Practices", items: [
@@ -268,7 +268,7 @@ struct FaithView: View {
         ToolSection(title: "Family and friends", items: [
             ToolItem(symbol: "book", color: HS.mind, title: "Read together", sub: "A Bible plan with friends: see who has read today", badge: "Free",
                      destination: AnyView(ReadingTogetherView())),
-            ToolItem(symbol: "flame", color: HS.cycle, title: "Family Faith Relay", sub: "Pass the baton daily", destination: AnyView(FamilyRelayView()), locked: AccountStore.shared.canUse(.familyRelay) ? nil : Feature.familyRelay.lockLabel),
+            ToolItem(symbol: "flame", color: HS.cycle, title: "Family Faith Relay", sub: "Pass the baton daily", destination: AnyView(FamilyRelayView()), locked: AccountStore.shared.canUse(.familyRelay) ? nil : Feature.familyRelay.lockLabel, lockedFeature: .familyRelay),
             ToolItem(symbol: "person.2", color: HS.body, title: "Kids Profiles", sub: "A safe space for each child", badge: "New", destination: AnyView(KidsProfilesView())),
         ])
     }
@@ -281,7 +281,7 @@ struct FaithView: View {
             ToolItem(symbol: "book", color: HS.faith, title: "Devotional Plans",
                      sub: !dev.hasActivePlan ? "21 and 30-day plans" : dev.readToday ? "Day \(max(1, dev.day - 1)) · done today" : "Day \(dev.day) · continue",
                      badge: dev.readToday ? "✓" : nil, destination: AnyView(DevotionalView()),
-                     locked: !dev.hasActivePlan && !AccountStore.shared.canUse(.devotionalPlans) ? Feature.devotionalPlans.lockLabel : nil),
+                     locked: !dev.hasActivePlan && !AccountStore.shared.canUse(.devotionalPlans) ? Feature.devotionalPlans.lockLabel : nil, lockedFeature: .devotionalPlans),
             ToolItem(symbol: "figure.walk", color: HS.body, title: "Walk through the Bible", sub: BibleWalk.faithSubtitle, badge: "Free",
                      destination: AnyView(BibleWalkView())),
             ToolItem(symbol: "brain.head.profile", color: HS.gold, title: "Verse Memory", sub: "\(VerseMemory.mastered.count) of \(VerseMemory.all.count) mastered", badge: "+30 pts",

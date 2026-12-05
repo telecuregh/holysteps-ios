@@ -109,6 +109,8 @@ struct HomeView: View {
                             }
                             .padding(.horizontal, 16)
                         }
+                        // Day 6 of a new account's first week: what they used most and the plans that keep it.
+                        WeekRecapCard().padding(.horizontal, 16)
                         // The order is read from the minute timer's clock, so it changes when the hour's window does.
                         let order: [HomeOrder.Section] = HomeOrder.forHour(homeHour)
                         ForEach(order, id: \.self) { section in

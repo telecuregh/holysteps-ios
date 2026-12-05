@@ -318,9 +318,9 @@ final class AccountStore: ObservableObject {
         Date(timeIntervalSince1970: Double(trialUsedAt) / 1000 + 7 * 86400)
     }
 
-    /// The free week is on right now (it was started, and its plans haven't ended yet). Everything that talks about the
-    /// free week (the first-week path, "Your free week ends on …") shows only while this is true; once it has ended,
-    /// nothing about it shows.
+    /// The free week is on right now (it was started, and its plans haven't ended yet). Nothing in the app names the free
+    /// week, says when it ends or says "trial"; the first-week path and the day-6 "Your week" card show only while this is
+    /// true, and once it has ended nothing about it shows.
     var trialRunning: Bool {
         guard let end = trialEnds else { return false }
         return end > Date() && hasAnyPlan
@@ -526,6 +526,8 @@ final class AccountStore: ObservableObject {
         let c = UNUserNotificationCenter.current()
         c.removePendingNotificationRequests(withIdentifiers: ["planEnding", "planEnded"])
         guard let end = soonestEnd else { return }
+        // The free week is never advertised and nothing is said when it ends: no notice for plans that end with it.
+        if let t = trialEnds, abs(end.timeIntervalSince(t)) < 3600 { return }
         let cal = Calendar.current
         let endDay = cal.startOfDay(for: end)
         let notes: [(String, Date, String, String)] = [
@@ -581,7 +583,7 @@ final class AccountStore: ObservableObject {
         // Started: never asked to start again (a refresh that still shows the old account can't send a second start).
         if (200..<300).contains(r.status) { trialAvailable = false; await refreshAccount(); return nil }
         if (400..<500).contains(r.status), r.status != 401, r.status != 429 { trialAvailable = false }
-        return tr((r.json["error"] as? String) ?? "Your free week isn't available.")
+        return tr((r.json["error"] as? String) ?? "Couldn't reach HolySteps. Try again in a moment.")
     }
 
     // No license-key redemption on iOS: App Review Guideline 3.1.1 names license keys among the mechanisms an app

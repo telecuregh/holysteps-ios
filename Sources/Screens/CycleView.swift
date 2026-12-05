@@ -611,7 +611,7 @@ struct WomensCycleView: View {
         ToolSection(title: "Support", items: (showPartner ? [
             ToolItem(symbol: "heart", color: Color(hex: 0xF472B6), title: "Partner Coaching", sub: "Daily tips for your partner, no raw data",
                      destination: AnyView(PartnerCoachingView().environmentObject(store)),
-                     locked: account.canUse(.partnerCoaching) ? nil : Feature.partnerCoaching.lockLabel),
+                     locked: account.canUse(.partnerCoaching) ? nil : Feature.partnerCoaching.lockLabel, lockedFeature: .partnerCoaching),
         ] : []) + (showCircles ? [
             ToolItem(symbol: "person.3", color: HS.cycle, title: "Cycle Circles", sub: "A small, moderated support group", destination: AnyView(CycleCirclesView().environmentObject(store))),
         ] : []) + [
