@@ -66,6 +66,13 @@ final class LivingHomeTests: XCTestCase {
         t.sabbath = false
         t.doneCount = 2; t.stepsToday = 4120
         XCTAssertEqual(LivingHome.heroLine(t), "2 of 4 done · \(4120.formatted()) steps so far")
+        t.stepsToday = 0
+        XCTAssertEqual(LivingHome.heroLine(t), "2 of 4 done today", "no zero counters")
+        t.doneCount = 0
+        XCTAssertEqual(LivingHome.heroLine(t), "Begin today with one short prayer", "a next step instead of zeros")
+        t.faith = false
+        XCTAssertEqual(LivingHome.heroLine(t), "Your first walk starts here")
+        t.faith = true
         var m = afternoon(); m.male = true; m.mensPhase = "peak"
         XCTAssertEqual(LivingHome.heroLine(m), "Peak Drive: a day to push.")
     }
@@ -84,7 +91,8 @@ final class LivingHomeTests: XCTestCase {
         var lines = ["Short night. Today's goal is gentler.", "Your heart is working harder today. Go easy.",
                      "A heavy start. Be gentle with yourself.", "A rest day. Your streak is safe.",
                      "Perfect Day yesterday. Keep it going.", "100 days of prayer in a row.", "100 days of walking in a row.",
-                     "You hit your step goal yesterday.", "Your period is about 3 days away.", "Period day 10. Go gently."]
+                     "You hit your step goal yesterday.", "Your period is about 3 days away.", "Period day 10. Go gently.",
+                     "Begin today with one short prayer", "Your first walk starts here", "4 of 4 done today"]
         lines += LivingHome.mensLine.values
         for id in ["active_mood", "active_energy_next", "active_sleep", "morning_sleep", "workout_energy", "workout_mood", "prayed_mood",
                    "prayed_peace", "calm_mood", "journal_mood_next", "sleep_mood", "sleep_energy", "sleep_steps", "bible_mood", "bible_peace",

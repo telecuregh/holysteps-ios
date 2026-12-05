@@ -87,6 +87,9 @@ enum LivingHome {
         // 5. Progress.
         let hour = Calendar.current.component(.hour, from: t.now)
         if t.doneCount == 0 && hour < 12 { return t.faith ? "Start with a short prayer." : "Start with a morning intention." }
+        // Nothing done yet: a welcoming next step, never a line of zeros.
+        if t.doneCount == 0 { return t.faith ? "Begin today with one short prayer" : "Your first walk starts here" }
+        if t.stepsToday <= 0 { return "\(t.doneCount) of 4 done today" }
         return "\(t.doneCount) of 4 done · \(t.stepsToday.formatted()) steps so far"
     }
 
