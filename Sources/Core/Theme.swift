@@ -481,6 +481,41 @@ struct ItalicAccent: View {
     }
 }
 
+/// The HolySteps mark where "working together as one" used to be written: three linked rings (faith, body and the
+/// day's rhythm, held together) between two fine lines that fade out. Drawn, so it is sharp at any size; no animation.
+/// Same drawing as Android's HarmonyMark.
+struct HarmonyMark: View {
+    var color: Color? = nil
+    var width: CGFloat = 210
+    var body: some View {
+        let ink = color ?? (HS.isLight ? Color(hex: 0x8A6A2E) : Color(hex: 0xE8C77A))
+        Canvas { ctx, size in
+            let cy = size.height / 2, cx = size.width / 2
+            let r: CGFloat = 7, d = r * 1.22, stroke: CGFloat = 1.4, gap: CGFloat = 7
+            let leftEnd = cx - d - r - gap, rightStart = cx + d + r + gap
+            var left = Path(); left.move(to: CGPoint(x: 0, y: cy)); left.addLine(to: CGPoint(x: leftEnd, y: cy))
+            ctx.stroke(left, with: .linearGradient(Gradient(colors: [ink.opacity(0), ink.opacity(0.85)]),
+                                                   startPoint: CGPoint(x: 0, y: cy), endPoint: CGPoint(x: leftEnd, y: cy)), lineWidth: stroke * 0.8)
+            var right = Path(); right.move(to: CGPoint(x: rightStart, y: cy)); right.addLine(to: CGPoint(x: size.width, y: cy))
+            ctx.stroke(right, with: .linearGradient(Gradient(colors: [ink.opacity(0.85), ink.opacity(0)]),
+                                                    startPoint: CGPoint(x: rightStart, y: cy), endPoint: CGPoint(x: size.width, y: cy)), lineWidth: stroke * 0.8)
+            let dm: CGFloat = 2.2
+            for x in [leftEnd, rightStart] {
+                var p = Path()
+                p.move(to: CGPoint(x: x, y: cy - dm)); p.addLine(to: CGPoint(x: x + dm, y: cy))
+                p.addLine(to: CGPoint(x: x, y: cy + dm)); p.addLine(to: CGPoint(x: x - dm, y: cy)); p.closeSubpath()
+                ctx.fill(p, with: .color(ink))
+            }
+            for (i, x) in [cx - d, cx, cx + d].enumerated() {
+                let ring = Path(ellipseIn: CGRect(x: x - r, y: cy - r, width: r * 2, height: r * 2))
+                ctx.stroke(ring, with: .color(i == 1 ? ink : ink.opacity(0.8)), lineWidth: i == 1 ? stroke * 1.15 : stroke)
+            }
+        }
+        .frame(width: width, height: 26)
+        .accessibilityHidden(true)
+    }
+}
+
 struct GoldButton: View {
     let title: String
     let action: () -> Void

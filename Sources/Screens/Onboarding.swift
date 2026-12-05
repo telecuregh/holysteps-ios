@@ -282,7 +282,7 @@ struct OnboardingView: View {
                     Image("welcome_path").resizable().scaledToFill().frame(height: 190).frame(maxWidth: .infinity).clipped()
                         .clipShape(RoundedRectangle(cornerRadius: 20)).accessibilityHidden(true).padding(.top, 20)
                     D("HolySteps").font(.hs(34, .light)).foregroundStyle(HS.text).padding(.top, 6)
-                    ItalicAccent(text: "working together as one", size: 21)
+                    HarmonyMark().padding(.top, 4)
                     T("Walk in faith, track your wellness,\ngrow in God every day.").font(.hs(15)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
                         .padding(.bottom, 16)
                     ForEach(["🎧  A new sermon every week, through the whole Bible", "🙏  Guided prayer, morning to night",

@@ -95,11 +95,10 @@ struct HomeView: View {
                         // Living Home: today's tailoring variables and four steps, gathered once per drawing.
                         let live = living()
                         hero(live.today)
+                        // Most important first: a new person's first week, today's four steps, the one thing for right
+                        // now, how they feel, today's verse; then suggestions, progress and shortcuts (same order on Android).
                         // At most three smart cards, the most useful first (Android's HomeRanking); the feelings question always shows.
                         let cards = smartCards
-                        if cards.contains("reflection") { SermonReflectionCard().padding(.horizontal, 16) }
-                        if cards.contains("session") { rhythmCard.padding(.horizontal, 16) }
-                        feelingCard.padding(.horizontal, 16)
                         if cards.contains("firstWeek"), let day = week.step {
                             VStack(spacing: 12) {
                                 FirstWeekCard(day: day) { go(firstWeek: $0) }
@@ -107,15 +106,18 @@ struct HomeView: View {
                             }
                             .padding(.horizontal, 16)
                         }
+                        dailyPlanCard(live.steps).padding(.horizontal, 16)
+                        if cards.contains("next") { nextUp.padding(.horizontal, 16) }
+                        feelingCard.padding(.horizontal, 16)
+                        verseCard(todaysVerse(live.today)).padding(.horizontal, 16)
+                        if cards.contains("reflection") { SermonReflectionCard().padding(.horizontal, 16) }
+                        if cards.contains("session") { rhythmCard.padding(.horizontal, 16) }
                         // Freedom's optional day count (never what it's about), or its one-time invitation.
                         FreedomHomeCards { route = .feature("Freedom") }.padding(.horizontal, 16)
                         if cards.contains("season") { SeasonHomeCard { route = .season($0.id) }.padding(.horizontal, 16) }
-                        if cards.contains("next") { nextUp.padding(.horizontal, 16) }
                         if cards.contains("forYou") { forYou.padding(.horizontal, 16) }
                         rings.padding(.horizontal, 16)
-                        dailyPlanCard(live.steps).padding(.horizontal, 16)
                         shortcuts.padding(.horizontal, 16)
-                        verseCard(todaysVerse(live.today)).padding(.horizontal, 16)
                         weekStrip(live.today.faith).padding(.horizontal, 16)
                         footer.padding(.horizontal, 16).padding(.bottom, 24)
                     }
@@ -260,7 +262,7 @@ struct HomeView: View {
                     D(tr(LivingHome.heroLine(today)))
                         .font(.hs(18)).lineLimit(1).minimumScaleFactor(0.8)
                         .foregroundStyle(light ? Color(hex: 0x3A3135) : Color.white.opacity(0.92))
-                    ItalicAccent(text: "working together as one", size: 23)
+                    HarmonyMark().padding(.top, 6)
                 }
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 20).padding(.bottom, 10)
