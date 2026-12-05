@@ -523,6 +523,13 @@ struct WalkSummaryView: View {
                         T("\(record.activeMinutes) active minutes toward your 150 this week").font(.hs(12)).foregroundStyle(HS.body)
                     }
                 }
+                if record.activeSec >= 60 {
+                    // Share the walk, with a holysteps.org/get link (App Store on iPhone, Google Play on Android).
+                    ShareLink(item: ShareLinks.get(.walk),
+                              message: Text(tr("I just walked {0} with HolySteps.").replacingOccurrences(of: "{0}", with: "\(milesText(Double(record.distanceM))) \(distanceUnitShort) · " + tr("\(record.steps.formatted()) steps")))) {
+                        Label(tr("Share my walk"), systemImage: "square.and.arrow.up").font(.hs(14, .semibold)).foregroundStyle(HS.gold).frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                }
                 if let onDone { GoldButton(title: "Done", action: onDone) }
             }
             .padding(20)

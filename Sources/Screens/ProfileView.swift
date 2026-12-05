@@ -56,6 +56,7 @@ struct ProfileView: View {
                             }
                             link("trophy", "Rewards & Achievements", tr("\(Points.total.formatted()) pts"), 0xF59E0B) { RewardsView() }
                             link("creditcard", "Plans and pricing", tr("What's free, what each plan adds, and how paying works"), 0x8B5CF6) { PlansView() }
+                            link("gift", "Invite a friend", tr("Give days of Complete, get days"), 0xF59E0B) { ReferralView() }
                         }
                         group("Account") {
                             // Android's Account section: Account, Backup & restore, Bring your data, Language.

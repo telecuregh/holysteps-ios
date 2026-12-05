@@ -79,7 +79,7 @@ enum DeepLinks {
 ///   https://holysteps.org/get?utm_source=share&utm_content=<type>&r=<refcode>
 enum ShareLinks {
     /// The share kinds (utm_content), the same names Android uses.
-    enum Kind: String { case verse, duel, quiz, garden, testimony, recap, devotional, prayer, invite, sermon, app }
+    enum Kind: String { case verse, duel, quiz, garden, testimony, recap, devotional, prayer, invite, sermon, app, walk, workout }
 
     static func get(_ kind: Kind) -> URL {
         var c = URLComponents(string: "https://holysteps.org/get")!

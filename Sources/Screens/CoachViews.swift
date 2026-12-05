@@ -342,6 +342,10 @@ struct RoutinePlayerView: View {
                     Image(systemName: "checkmark.circle.fill").font(.scaled(64)).foregroundStyle(HS.ink(0x56B892))
                     T("Workout complete. Well done.").font(.hs(22, .semibold)).foregroundStyle(.white)
                     GoldButton(title: onFinish == nil ? "Done" : "Save my day") { onFinish?(); dismiss() }.frame(width: 200)
+                    ShareLink(item: ShareLinks.get(.workout),
+                              message: Text(tr("I just finished {0} with HolySteps.").replacingOccurrences(of: "{0}", with: tr(r.title)))) {
+                        Label(tr("Share my workout"), systemImage: "square.and.arrow.up").font(.hs(14, .semibold)).foregroundStyle(.white).frame(minHeight: 44)
+                    }
                 } else if r.steps.indices.contains(runner.index) {
                     let s = r.steps[runner.index]
                     T(s.rest ? "Rest" : "Step \(runner.index + 1) of \(r.steps.count)").font(.hs(12)).foregroundStyle(.white.opacity(0.6))

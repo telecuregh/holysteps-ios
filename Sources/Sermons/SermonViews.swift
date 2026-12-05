@@ -589,6 +589,10 @@ struct WeeklySermonCard: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        ShareLink(item: ShareLinks.get(.sermon),
+                                  message: Text(tr("This week's sermon on HolySteps: {0}").replacingOccurrences(of: "{0}", with: tr(s.title)))) {
+                            Label(tr("Share this sermon"), systemImage: "square.and.arrow.up").font(.hs(13, .semibold)).foregroundStyle(HS.peach).frame(minHeight: 44)
+                        }
                     }
                     Spacer().frame(height: 8)
                     D(I18n.shared.spanish
