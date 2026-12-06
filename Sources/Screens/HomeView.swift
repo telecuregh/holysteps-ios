@@ -756,6 +756,21 @@ struct HomeView: View {
         let picks = tonightPicks + (variant == "pick" ? [NightPick(emoji: "", title: tr("Show everything"), subtitle: " ", usualMinute: nil) { showEverything(via: "button") }] : [])
         // The usual wind-down time on the dial: the first learned pick's minute, counted from 9 PM like Android's nowMin.
         let usual = picks.first(where: { $0.usualMinute != nil })?.usualMinute.map { $0 < 300 ? $0 + 1440 : $0 }
+        if variant == "probe" || variant == "probeplain" {
+            // UI tests only: a column of buttons down the whole screen, to map where touches arrive.
+            let column = VStack(spacing: 6) {
+                Text(verbatim: "dbg hit=[\(nightChoice.night)] taps=\(nightChoice.taps)").font(.system(size: 11)).foregroundStyle(HS.text)
+                    .accessibilityIdentifier("night-debug").padding(.top, safeTop + 8)
+                ForEach(0..<11, id: \.self) { n in
+                    Button { nightChoice.night += " \(n)"; nightChoice.taps += 1 } label: {
+                        Text(verbatim: "probe \(n)").foregroundStyle(HS.text).frame(maxWidth: .infinity, minHeight: 50)
+                            .background(HS.cardFill).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).padding(.horizontal, 24).accessibilityIdentifier("probe-\(n)")
+                }
+            }
+            if variant == "probe" { ScrollView { column } } else { column.frame(maxHeight: .infinity, alignment: .top) }
+        } else {
         ScrollView {
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -837,6 +852,7 @@ struct HomeView: View {
             }
         }
         .scrollIndicators(.hidden)
+        }
     }
 
     /// Android: a full-width outlined button that swaps in the full Home until the night ends.

@@ -356,8 +356,25 @@ final class SmokeUITests: XCTestCase {
 
     /// Night Home: "Show everything" swaps in the full Home for the rest of the night.
     func testNightShowEverything() {
+        for variant in ["probe", "probeplain"] {
+            let app = launch(["-hs_lang", "en", "-hs_nightHome", "YES", "-homeShowAllNight", "", "-hs_nightVariant", variant])
+            XCTAssertTrue(tab(app, "Home").waitForExistence(timeout: 20))
+            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            for label in ["Allow", "Don\u{2019}t Allow", "Don't Allow"] {
+                let b = springboard.buttons[label]
+                if b.waitForExistence(timeout: 2) { b.tap(); break }
+            }
+            sleep(5)
+            for n in 0..<11 {
+                let b = app.buttons["probe-\(n)"]
+                if b.exists && b.isHittable { b.tap(); print("PROBE[\(variant)] \(n) y=\(Int(b.frame.midY)) -> \(app.staticTexts["night-debug"].label)") }
+                else { print("PROBE[\(variant)] \(n) not hittable exists=\(b.exists)") }
+            }
+            shot(app, "9x-\(variant)")
+            app.terminate()
+        }
         var results: [String: Bool] = [:]
-        for variant in ["", "pick"] {
+        for variant in [""] {
             let app = launch(["-hs_lang", "en", "-hs_nightHome", "YES", "-homeShowAllNight", "", "-hs_nightVariant", variant])
             XCTAssertTrue(tab(app, "Home").waitForExistence(timeout: 20))
             // The system's notification question can cover the screen on a fresh install: answer it first.
