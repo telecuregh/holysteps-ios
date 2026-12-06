@@ -9,7 +9,6 @@ import AVFoundation
 @MainActor final class NightChoice: ObservableObject {
     static let shared = NightChoice()
     @Published var night = ""
-    @Published var taps = 0
 }
 
 struct HomeView: View {
@@ -760,26 +759,9 @@ struct HomeView: View {
     }
 
     @ViewBuilder private var nightHome: some View {
-        // "-hs_nightVariant" (UI tests only) tries the same button in other places and forms.
-        let variant = UserDefaults.standard.string(forKey: "hs_nightVariant") ?? ""
-        let picks = tonightPicks + (variant == "pick" ? [NightPick(emoji: "", title: tr("Show everything"), subtitle: " ", usualMinute: nil) { showEverything(via: "button") }] : [])
+        let picks = tonightPicks
         // The usual wind-down time on the dial: the first learned pick's minute, counted from 9 PM like Android's nowMin.
         let usual = picks.first(where: { $0.usualMinute != nil })?.usualMinute.map { $0 < 300 ? $0 + 1440 : $0 }
-        if variant == "probe" || variant == "probeplain" {
-            // UI tests only: a column of buttons down the whole screen, to map where touches arrive.
-            let column = VStack(spacing: 6) {
-                Text(verbatim: "dbg hit=[\(nightChoice.night)] taps=\(nightChoice.taps)").font(.system(size: 11)).foregroundStyle(HS.text)
-                    .accessibilityIdentifier("night-debug").padding(.top, safeTop + 8)
-                ForEach(0..<11, id: \.self) { n in
-                    Button { nightChoice.night += " \(n)"; nightChoice.taps += 1; UserDefaults.standard.set(n, forKey: "probeHit"); if n == 5 { TabRouter.shared.tab = 2 } } label: {
-                        Text(verbatim: "probe \(n)").foregroundStyle(HS.text).frame(maxWidth: .infinity, minHeight: 50)
-                            .background(HS.cardFill).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).padding(.horizontal, 24).accessibilityIdentifier("probe-\(n)")
-                }
-            }
-            if variant == "probe" { ScrollView { column } } else { column.frame(maxHeight: .infinity, alignment: .top) }
-        } else {
         ScrollView {
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -792,18 +774,13 @@ struct HomeView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 24).padding(.top, safeTop + 56)
-                if variant == "top" { showEverythingButton.padding(.horizontal, 24).padding(.top, 12) }
-                if UserDefaults.standard.bool(forKey: "hs_nightHome") {
-                    Text(verbatim: "dbg tapped=\(showAllTapped) key=[\(showAllNightKey)] choice=[\(nightChoice.night)] taps=\(nightChoice.taps) now=[\(Self.nightKey(clock))] night=\(isNightNow)")
-                        .font(.system(size: 9)).foregroundStyle(HS.textMuted).accessibilityIdentifier("night-debug")
-                }
 
                 let stats = nightStats
                 if !stats.isEmpty {
                     NightTogetherPanel(stats: stats).padding(.top, 16)
                 }
 
-                if variant != "nodial" { NightDial(nowMinutes: nightMinutesNow, usualMinutes: usual).padding(.horizontal, 8).padding(.top, 4) }
+                NightDial(nowMinutes: nightMinutesNow, usualMinutes: usual).padding(.horizontal, 8).padding(.top, 4)
 
                 VStack(alignment: .leading, spacing: 0) {
                     T("Tonight").font(.hs(13)).foregroundStyle(HS.textMuted).tracking(0.6).padding(.bottom, 4)
@@ -847,13 +824,7 @@ struct HomeView: View {
                         .buttonStyle(.plain).padding(.vertical, 6)
                     }
 
-                    if variant != "top" && variant != "pick" && variant != "tapview" { showEverythingButton.padding(.top, 28) }
-                    if variant == "tapview" {
-                        T("Show everything").font(.hs(16, .semibold)).foregroundStyle(HS.text).frame(maxWidth: .infinity, minHeight: 52)
-                            .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill)).contentShape(Rectangle())
-                            .onTapGesture { showEverything(via: "button") }
-                            .padding(.top, 28).accessibilityAddTraits(.isButton).accessibilityIdentifier("night-show-everything")
-                    }
+                    showEverythingButton.padding(.top, 28)
                 }
                 .padding(.horizontal, 24).padding(.top, 30)
 
@@ -861,12 +832,11 @@ struct HomeView: View {
             }
         }
         .scrollIndicators(.hidden)
-        }
     }
 
     /// Android: a full-width outlined button that swaps in the full Home until the night ends.
     private var showEverythingButton: some View {
-        Button { showEverything(via: "button") } label: {
+        Button { showEverything() } label: {
             HStack(spacing: 8) { T("Show everything").font(.hs(16, .semibold)); D("›").font(.scaled(20)) }
                 .foregroundStyle(HS.text).frame(maxWidth: .infinity, minHeight: 52)
                 .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
@@ -878,15 +848,12 @@ struct HomeView: View {
     }
 
     /// "Show everything": the full Home for the rest of this night (kept by night, so it survives Home being rebuilt).
-    private func showEverything(via: String) {
-        let d = UserDefaults.standard, k = via == "button" ? "nightShowButton" : "nightShowTap"
-        d.set(d.integer(forKey: k) + 1, forKey: k)
+    private func showEverything() {
         let now = Date()
         showAllNightKey = Self.nightKey(now)
         clock = now
         showAllTapped = true
-        nightChoice.night = Self.nightKey(now)
-        nightChoice.taps += 1
+        nightChoice.night = Self.nightKey(now)   // RootTabView rebuilds Home on this, so the full Home shows at once
     }
 
     // MARK: Rings

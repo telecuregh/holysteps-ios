@@ -356,30 +356,9 @@ final class SmokeUITests: XCTestCase {
 
     /// Night Home: "Show everything" swaps in the full Home for the rest of the night.
     func testNightShowEverything() {
-        for variant in [String]() {
-            let app = launch(["-hs_lang", "en", "-hs_nightHome", "YES", "-homeShowAllNight", "", "-hs_nightVariant", variant])
-            XCTAssertTrue(tab(app, "Home").waitForExistence(timeout: 20))
-            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-            for label in ["Allow", "Don\u{2019}t Allow", "Don't Allow"] {
-                let b = springboard.buttons[label]
-                if b.waitForExistence(timeout: 2) { b.tap(); break }
-            }
-            sleep(5)
-            for n in 0..<11 {
-                let b = app.buttons["probe-\(n)"]
-                if b.exists && b.isHittable { b.tap(); print("PROBE[\(variant)] \(n) y=\(Int(b.frame.midY)) -> \(app.staticTexts["night-debug"].label)") }
-                else { print("PROBE[\(variant)] \(n) not hittable exists=\(b.exists)") }
-            }
-            // Probe 5 switches to Fitness: that shows whether the button's action runs even if Home doesn't redraw.
-            let p5 = app.buttons["probe-5"]
-            if p5.exists { p5.tap(); sleep(2) }
-            print("PROBE[\(variant)] after probe 5: Fitness selected=\(tab(app, "Fitness").isSelected) home selected=\(tab(app, "Home").isSelected)")
-            shot(app, "9x-\(variant)")
-            app.terminate()
-        }
         var results: [String: Bool] = [:]
         for variant in [""] {
-            let app = launch(["-hs_lang", "en", "-hs_nightHome", "YES", "-homeShowAllNight", "", "-hs_nightVariant", variant])
+            let app = launch(["-hs_lang", "en", "-hs_nightHome", "YES", "-hs_nightVariant", variant])
             XCTAssertTrue(tab(app, "Home").waitForExistence(timeout: 20))
             // The system's notification question can cover the screen on a fresh install: answer it first.
             let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -399,10 +378,9 @@ final class SmokeUITests: XCTestCase {
             while attempt < 3 && night.exists && show.exists {
                 attempt += 1
                 show.tap(); sleep(3)
-                print("NIGHT[\(variant)] attempt \(attempt): night=\(night.exists) debug=\(app.staticTexts["night-debug"].exists ? app.staticTexts["night-debug"].label : "gone")")
+                print("NIGHT[\(variant)] attempt \(attempt): night=\(night.exists)")
             }
             shot(app, "9\(results.count)-night-\(variant.isEmpty ? "base" : variant)")
-            print("NIGHT[\(variant)] debug=\(app.staticTexts["night-debug"].exists ? app.staticTexts["night-debug"].label : "gone")")
             results[variant] = !night.exists
             print("NIGHT[\(variant)] full Home after tap=\(!night.exists)")
             app.terminate()
