@@ -4,6 +4,7 @@ import SwiftUI
 /// gradient with a hairline gold edge; the chosen tab glows violet behind a peach icon, with a gold line above it.
 /// Each tab keeps its own navigation, and the bar stays on every screen, as on Android.
 struct RootTabView: View {
+    @ObservedObject private var nightChoice = NightChoice.shared
     @EnvironmentObject var i18n: I18n
     @EnvironmentObject var store: AppStore
     @EnvironmentObject var appearance: Appearance
@@ -98,7 +99,8 @@ struct RootTabView: View {
     @ViewBuilder
     private func page(_ i: Int) -> some View {
         switch i {
-        case 0: HomeView()
+        // Rebuilt when "Show everything" is tapped on the night Home: Home didn't redraw itself for that tap.
+        case 0: HomeView().id(nightChoice.night)
         case 1: FaithView()
         case 2: FitnessView()
         case 3: CycleView()
