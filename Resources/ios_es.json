@@ -1411,5 +1411,16 @@
   "You walk about {0} more steps on days you pray (last 14 days)": "Caminas unos {0} pasos más los días que oras (últimos 14 días)",
   "Getting to know you": "Conociéndote",
   "Finish all 4 for a Perfect Day": "Termina los 4 para un Día Perfecto",
-  "Start a walk below, or log one you took without your phone.": "Empieza una caminata abajo o registra una que hiciste sin tu teléfono."
+  "Start a walk below, or log one you took without your phone.": "Empieza una caminata abajo o registra una que hiciste sin tu teléfono.",
+  "Cycle history": "Historial del ciclo",
+  "Log two periods and your cycle history appears here": "Registra dos periodos y aquí aparecerá el historial de tu ciclo",
+  "Avg {0}": "Prom. {0}",
+  "average cycle": "ciclo promedio",
+  "average period": "periodo promedio",
+  "Range {0}–{1} days": "Entre {0} y {1} días",
+  "from 1 logged cycle": "de 1 ciclo registrado",
+  "from {0} logged cycles": "de {0} ciclos registrados",
+  "from {0} logged periods": "de {0} periodos registrados",
+  "Likely {0}": "Probable {0}",
+  "Fertile {0}": "Fértil {0}"
 }

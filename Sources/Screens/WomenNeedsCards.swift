@@ -85,13 +85,14 @@ struct PredictionRangeCard: View {
         // Android passes the user's own life-stage answer here, not the auto-detected PeriStage.
         let r = PredictionRange.forNext(starts: starts, predictedNext: predictedNext, isIrregular: isIrregular,
                                         perimenopause: Profile.lifeStage == "PERIMENOPAUSE")
-        let dot: Color = r.confidence == .high ? HS.body : r.confidence == .medium ? Color(hex: 0xF59E0B) : Color(hex: 0xF43F5E)
+        // Gold for high confidence, champagne for medium, muted for low: the one accent, no traffic lights.
+        let dot: Color = r.confidence == .high ? HS.goldButton : r.confidence == .medium ? HS.peachTone : HS.textMuted
         GlassCard {
             VStack(alignment: .leading, spacing: 0) {
                 T("Most likely between").font(.hs(11)).foregroundStyle(HS.textMuted)
-                D("\(shortDay(r.earliest)) – \(shortDay(r.latest))").font(.hs(16, .bold)).foregroundStyle(HS.text)
+                D("\(shortDay(r.earliest)) – \(shortDay(r.latest))").font(.hs(18, .semibold).monospacedDigit()).foregroundStyle(HS.text).padding(.top, 2)
                 HStack(spacing: 6) {
-                    Circle().fill(dot).frame(width: 9, height: 9)
+                    Circle().fill(dot).frame(width: 7, height: 7)
                     D(tr(r.confidence.label) + " " + tr("confidence")).font(.hs(12, .semibold)).foregroundStyle(HS.text)
                 }
                 .padding(.top, 6)

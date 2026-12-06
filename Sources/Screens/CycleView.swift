@@ -463,9 +463,16 @@ struct WomensCycleView: View {
                 SectionHeader(title: "Predictions")
                 // On a hormonal method: no ovulation date, no fertile window (CycleModel); the pill, patch and ring
                 // show "Next bleed".
-                HStack(spacing: 10) {
-                    predCard("🌹", CycleModel.nextBleedLabel, prettyDate(pred.nextPeriod), 0xF43F5E)
-                    if CycleModel.showsOvulation { predCard("✨", "Ovulation", prettyDate(pred.ovulation), 0xF59E0B) }
+                let window = PredictionRange.forNext(starts: store.periodStarts, predictedNext: pred.nextPeriod,
+                                                     isIrregular: store.cycleRegularity == "IRREGULAR",
+                                                     perimenopause: Profile.lifeStage == "PERIMENOPAUSE")
+                HStack(spacing: 12) {
+                    predCard("drop", CycleModel.nextBleedLabel, prettyDate(pred.nextPeriod),
+                             tr("Likely {0}").replacingOccurrences(of: "{0}", with: dayRange(window.earliest, window.latest)))
+                    if CycleModel.showsOvulation {
+                        predCard("circle.circle", "Ovulation", prettyDate(pred.ovulation),
+                                 tr("Fertile {0}").replacingOccurrences(of: "{0}", with: dayRange(pred.fertileStart, pred.fertileEnd)))
+                    }
                 }
                 .padding(.horizontal, 20)
                 PredictionRangeCard(starts: store.periodStarts, cycleLength: store.cycleLength, predictedNext: pred.nextPeriod,
@@ -492,12 +499,17 @@ struct WomensCycleView: View {
                     .font(.hs(10)).foregroundStyle(HS.textSubtle).padding(.horizontal, 24).padding(.top, 6)
                 Spacer().frame(height: 8)
             }
+            SectionHeader(title: "Cycle history")
+            CycleHistoryCard(onLog: openLog).padding(.horizontal, 20).padding(.bottom, 12)
             if let note = CycleModel.method.cycleNote { BirthControlCycleNote(note: note).padding(.horizontal, 20).padding(.bottom, 12) }
             if CycleModel.showsOvulation { FertilityDaysCard(predictedOvulation: pred.ovulation).padding(.horizontal, 20) }
             if CycleModel.showsOvulation { CycleSignsCard().padding(.horizontal, 20).padding(.top, 12) }
             NormalCard().padding(.horizontal, 20).padding(.top, 12)
             PeriodHistoryCard().padding(.horizontal, 20).padding(.top, 12)
             Spacer().frame(height: 12)
+        } else {
+            SectionHeader(title: "Cycle history")
+            CycleHistoryCard(onLog: openLog).padding(.horizontal, 20).padding(.bottom, 12)
         }
         CycleFactsCard().padding(.horizontal, 20)
         Spacer().frame(height: 12)
@@ -570,16 +582,34 @@ struct WomensCycleView: View {
         Spacer().frame(height: 16)
     }
 
-    private func predCard(_ emoji: String, _ label: String, _ value: String, _ hex: UInt32) -> some View {
-        GlassCard(glow: Color(hex: hex)) {
-            VStack(alignment: .leading, spacing: 2) {
-                D(emoji).font(.scaled(20)).padding(.bottom, 2)
-                T(label).font(.hs(11)).foregroundStyle(HS.textMuted)
-                D(value).font(.hs(16, .bold)).foregroundStyle(HS.readable(hex))
+    /// A prediction: a small gold symbol and label, the date big, and the likely range as one short line.
+    private func predCard(_ symbol: String, _ label: String, _ value: String, _ range: String) -> some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Image(systemName: symbol).font(.scaled(12, weight: .semibold)).foregroundStyle(HS.gold).accessibilityHidden(true)
+                    T(label).font(.hs(12)).foregroundStyle(HS.textMuted).lineLimit(1)
+                }
+                D(value).font(.hs(22, .semibold).monospacedDigit()).foregroundStyle(HS.text).lineLimit(1).minimumScaleFactor(0.8)
+                    .padding(.top, 4)
+                D(range).font(.hs(11).monospacedDigit()).foregroundStyle(HS.textMuted).lineLimit(1).minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
         }
     }
+
+    /// "Mar 3–7", or "Mar 30 – Apr 3" across months (and in Spanish, where the day comes first).
+    private func dayRange(_ a: Date, _ b: Date) -> String {
+        let cal = Calendar.current
+        if I18n.shared.language == "en" && cal.isDate(a, equalTo: b, toGranularity: .month) {
+            return prettyDate(a) + "–" + "\(cal.component(.day, from: b))"
+        }
+        return prettyDate(a) + " – " + prettyDate(b)
+    }
+
+    /// Opens Period days, the same way the Today card's button does.
+    private func openLog() { savedNote = nil; undoUntil = nil; store.forgetUndo(); showLog = true }
 
     private func cycleStrip(today: Int) -> some View {
         let len = store.cycleLength
