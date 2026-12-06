@@ -55,7 +55,6 @@ final class AppStore: ObservableObject {
     @Published var periodLength: Int { didSet { UserDefaults.standard.set(periodLength, forKey: "periodLength") } }
     var stepGoal: Int { let g = UserDefaults.standard.integer(forKey: "stepGoal"); return g > 0 ? g : 8000 }
     var journaledToday: Bool { journal.contains { Calendar.current.isDateInToday($0.created) } }
-
     var prayerDoneToday: [Bool] { prayerLog[AppStore.dayKey()] ?? [false, false, false, false] }
     var prayerDays: Set<String> { Set(prayerLog.filter { $0.value.contains(true) }.keys) }
     /// Days in a row with a prayer, ending today (or yesterday while today is open).
@@ -131,15 +130,20 @@ final class AppStore: ObservableObject {
     func logPeriodStart(_ date: Date) {
         let day = Calendar.current.startOfDay(for: date)
         var starts = periodStarts.map { Calendar.current.startOfDay(for: $0) }
-        if !starts.contains(day) { starts.append(day) }
+        let isNew = !starts.contains(day)
+        if isNew { starts.append(day) }
         starts = Array(Set(starts)).sorted().suffix(24)
+        if isNew { Task { @MainActor in EngagementStore.shared.recordPeriodLog() } }
         periodStarts = starts
         cycleLength = CycleLogic.predictedLength(starts, fallback: cycleLength)
         ActivityLog.shared.add(.tracker)
+        // A newly logged period moves the due and late notices rather than leaving yesterday's in place.
+        WomenReminders.refreshFromStore(periodStarts: starts, cycleLength: cycleLength, gender: gender)
     }
 
     func removePeriodStart(_ date: Date) {
         periodStarts.removeAll { Calendar.current.isDate($0, inSameDayAs: date) }
+        WomenReminders.refreshFromStore(periodStarts: periodStarts, cycleLength: cycleLength, gender: gender)
     }
 
     // MARK: Cycle estimate (average of logged starts; a rough estimate only)

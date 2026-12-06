@@ -205,10 +205,14 @@ struct WomensCycleView: View {
 
     // MARK: Plan
 
+    /// The phase plan is sold in the Women's Health plan as "Every cycle phase insight" and was completely open.
+    /// Gating it is what lets the yearly price rise honestly — selling a feature the build does not enforce is the
+    /// same App Store 2.3.1 exposure as showing the wrong price.
     @ViewBuilder private func plan(_ r: Rhythm) -> some View {
         let phase = r.phase ?? .follicular
         if let p = PhasePlan.forPhase(phase) {
             SectionHeader(title: "Your \(phase.label) plan").padding(.top, 8)
+            Gated(feature: .cycleInsights) {
             GlassCard(glow: Color(hex: 0xE57A9E)) {
                 VStack(alignment: .leading, spacing: 12) {
                     T(p.whyFeel).font(.hs(12, .medium)).foregroundStyle(HS.textMuted)
@@ -243,6 +247,7 @@ struct WomensCycleView: View {
                 }
             }
             .padding(.horizontal, 20)
+            }
             if r.phase == nil {
                 T("Log your last period and this plan follows your cycle.").font(.hs(12)).foregroundStyle(HS.textMuted).padding(.horizontal, 20).padding(.top, 8)
             }
@@ -375,7 +380,7 @@ struct WomensCycleView: View {
         Spacer().frame(height: 16)
         ToolSection(title: "Your cycle", items: (showSkin ? [
             ToolItem(symbol: "face.smiling", color: Color(hex: 0xF9A8D4), title: "Skin Journal", sub: "A private photo a day, matched to your cycle",
-                     destination: AnyView(SkinJournalView().environmentObject(store))),
+                     destination: AnyView(Gated(feature: .cycleInsights) { SkinJournalView().environmentObject(store) })),
         ] : []) + [
             ToolItem(symbol: "brain.head.profile", color: Color(hex: 0xF472B6), title: "Headaches", sub: "See if they line up with your period", destination: AnyView(HeadacheView())),
         ] + (showSeverity ? [
@@ -431,12 +436,16 @@ struct WomensCycleView: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
                 T("🔒 Where your cycle data lives").font(.hs(15, .bold)).foregroundStyle(HS.text)
-                privacyLine("On this phone only", "Your period dates, flow and symptoms are kept on this phone. HolySteps doesn't upload them.")
-                privacyLine("Shared only if you choose", "Nothing about your cycle is shared with anyone.")
+                // Both were absolutes the code does not support: the encrypted backup includes these records when
+                // it is on, and Partner Coaching shares a sealed cycle summary with whoever she invites.
+                privacyLine("On this phone only", "Your period dates, flow and symptoms are kept on this phone. HolySteps never uploads them on its own. If you turn on the encrypted backup they are included in it, sealed with your recovery code, which we never have.")
+                privacyLine("Shared only if you choose", "Nothing about your cycle goes to anyone unless you invite them — Partner Coaching shares a sealed summary with the one person you choose, and you can stop it any time.")
                 CycleLockSettings()
+                // Importing stays free — it is how someone arrives from Flo or Clue. Exporting and the doctor
+                // report are sold in the plan, so they are gated.
                 HealthImportButton()
-                CycleExportButton()
-                DoctorSummaryButton()
+                Gated(feature: .cycleInsights) { CycleExportButton() }
+                Gated(feature: .cycleInsights) { DoctorSummaryButton() }
                 Button(role: .destructive) { confirmDelete = true } label: { T("Delete my cycle data").font(.hs(13)).foregroundStyle(HS.ink(0xFCA5A5)) }
                 T("HolySteps is not a medical device. Talk to a doctor about heavy bleeding, severe pain, or missed periods.")
                     .font(.hs(11)).foregroundStyle(HS.textSubtle)

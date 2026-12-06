@@ -19,7 +19,7 @@ enum WomenReminders {
             guard ok else { return }
             let n = UNMutableNotificationContent()
             n.title = tr("HolySteps reminder")
-            n.body = tr("Tap to see your Cycle tab.")
+            n.body = tr("Tap to see your Women tab.")
             n.sound = .default
             n.threadIdentifier = "cycle"
             n.userInfo = ["route": "cycle"]
@@ -31,6 +31,81 @@ enum WomenReminders {
         }
     }
     static func cancel(_ ids: [String]) { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids) }
+
+    // MARK: Period due and late
+    // iOS had no period notification of any kind — the one thing a tracker is for, and Garmin gives it away free to
+    // 45-94M accounts. Ported from Android's Reminders.kt periodNotice, with one deliberate difference: Android
+    // shows the real text behind a VISIBILITY_PRIVATE public version, while iOS here keeps the generic
+    // "HolySteps reminder" body that this file already chose for every other women's-health notice. The timing is
+    // the useful part; the detail belongs behind the lock.
+
+    static let dueId = "cycle-due", lateId = "cycle-late"
+
+    /// When the two notices should fire, or nil for each one that should not exist.
+    ///
+    /// Pure, so it can be tested without a notification centre — and the rules are where the mistakes live, not the
+    /// scheduling. Mirrors Android exactly: nothing is guessed while predictions are paused, for a non-female
+    /// profile, outside the cycling life stage, or for a cycle the person has told us is irregular.
+    static func periodNoticeDates(lastPeriod: String, cycleLength: Int, paused: Bool, gender: String,
+                                  lifeStage: String, irregular: Bool,
+                                  hour: Int = 9, calendar: Calendar = .current) -> (due: Date?, late: Date?) {
+        guard !paused, gender.lowercased() == "female", lifeStage.uppercased() == "CYCLING", !irregular,
+              lastPeriod.count == 10, cycleLength >= 15, cycleLength <= 90,
+              let start = isoDay(lastPeriod, calendar) else { return (nil, nil) }
+
+        // Expected start, then: a heads-up 2 days before, and a nudge 3 days after it has not arrived.
+        guard let expected = calendar.date(byAdding: .day, value: cycleLength, to: start),
+              let dueAt = calendar.date(byAdding: .day, value: -2, to: expected),
+              let lateAt = calendar.date(byAdding: .day, value: 3, to: expected) else { return (nil, nil) }
+
+        let at: (Date) -> Date? = { d in
+            var c = calendar.dateComponents([.year, .month, .day], from: d)
+            c.hour = hour; c.minute = 0
+            return calendar.date(from: c)
+        }
+        // A date already past is dropped rather than fired immediately on next launch.
+        let now = Date()
+        let due = at(dueAt).flatMap { $0 > now ? $0 : nil }
+        let late = at(lateAt).flatMap { $0 > now ? $0 : nil }
+        return (due, late)
+    }
+
+    /// Convenience for the app's own state, so call sites are one line and the flag sources live in one place.
+    /// Predictions pause while pregnancy-loss support is active and not itself paused — the same rule as Android's
+    /// PregnancyLoss.pausing.
+    static func refreshFromStore(periodStarts: [Date], cycleLength: Int, gender: String) {
+        guard let last = periodStarts.max() else { cancel([dueId, lateId]); return }
+        let d = UserDefaults.standard
+        let f = DateFormatter()
+        f.calendar = .current
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        refreshPeriodNotices(
+            lastPeriod: f.string(from: last),
+            cycleLength: cycleLength,
+            paused: PregnancyLoss.shared.isActive && !PregnancyLoss.shared.paused,
+            gender: gender.lowercased(),
+            lifeStage: d.string(forKey: "lifeStage") ?? "CYCLING",
+            irregular: (d.string(forKey: "cycleRegularity") ?? "").uppercased() == "IRREGULAR"
+        )
+    }
+
+    private static func isoDay(_ s: String, _ cal: Calendar) -> Date? {
+        let p = s.split(separator: "-")
+        guard p.count == 3, let y = Int(p[0]), let m = Int(p[1]), let d = Int(p[2]) else { return nil }
+        return cal.date(from: DateComponents(year: y, month: m, day: d))
+    }
+
+    /// Re-schedules both notices from the current cycle state. Safe to call often — it always cancels first, so a
+    /// newly logged period moves the dates instead of adding a second pair.
+    static func refreshPeriodNotices(lastPeriod: String, cycleLength: Int, paused: Bool, gender: String,
+                                     lifeStage: String, irregular: Bool) {
+        cancel([dueId, lateId])
+        let d = periodNoticeDates(lastPeriod: lastPeriod, cycleLength: cycleLength, paused: paused,
+                                  gender: gender, lifeStage: lifeStage, irregular: irregular)
+        if let due = d.due { schedule(id: dueId, at: due) }
+        if let late = d.late { schedule(id: lateId, at: late) }
+    }
 }
 
 private struct Chip: View {
