@@ -61,7 +61,8 @@ struct RootTabView: View {
         VStack(spacing: 0) {
             ZStack {
                 HSBackground()
-                ForEach(0..<5, id: \.self) { i in
+                // "-hs_onePage YES" (UI tests only) builds just the shown tab, to tell a hidden tab's touch from Home's own.
+                ForEach(UserDefaults.standard.bool(forKey: "hs_onePage") ? [tab] : Array(0..<5), id: \.self) { i in
                     page(i)
                         .opacity(tab == i ? 1 : 0)
                         // The shown tab sits on top, so its own navigation (pushing a screen) works.

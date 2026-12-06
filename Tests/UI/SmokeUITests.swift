@@ -391,6 +391,16 @@ final class SmokeUITests: XCTestCase {
         shot(app, "92-after-show-everything")
         let gone = !app.buttons["night-show-everything"].exists
         dump(app, gone)
+        // The same with only the Home tab built: if this one works, a hidden tab is taking the touch.
+        app.terminate()
+        let one = launch(["-hs_lang", "en", "-hs_nightHome", "YES", "-hs_onePage", "YES"])
+        XCTAssertTrue(tab(one, "Home").waitForExistence(timeout: 20))
+        let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for label in ["Allow", "Don\u{2019}t Allow", "Don't Allow"] { let b = sb.buttons[label]; if b.waitForExistence(timeout: 2) { b.tap(); break } }
+        let s1 = one.buttons["night-show-everything"]
+        if s1.waitForExistence(timeout: 10) { var k = 0; while !s1.isHittable && k < 6 { one.swipeUp(); k += 1 }; s1.tap(); sleep(2) }
+        shot(one, "93-one-page-after-tap")
+        print("NIGHT onePage after tap exists=\(one.buttons["night-show-everything"].exists)")
         XCTAssertTrue(gone, "Night Home still showing after Show everything")
     }
 
