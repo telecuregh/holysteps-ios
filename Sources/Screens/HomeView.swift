@@ -762,7 +762,7 @@ struct HomeView: View {
                 Text(verbatim: "dbg hit=[\(nightChoice.night)] taps=\(nightChoice.taps)").font(.system(size: 11)).foregroundStyle(HS.text)
                     .accessibilityIdentifier("night-debug").padding(.top, safeTop + 8)
                 ForEach(0..<11, id: \.self) { n in
-                    Button { nightChoice.night += " \(n)"; nightChoice.taps += 1 } label: {
+                    Button { nightChoice.night += " \(n)"; nightChoice.taps += 1; UserDefaults.standard.set(n, forKey: "probeHit"); if n == 5 { TabRouter.shared.tab = 2 } } label: {
                         Text(verbatim: "probe \(n)").foregroundStyle(HS.text).frame(maxWidth: .infinity, minHeight: 50)
                             .background(HS.cardFill).contentShape(Rectangle())
                     }
