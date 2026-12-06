@@ -261,18 +261,7 @@ struct TrendsView: View {
                         card {
                             T("Steps & energy").font(.hs(15, .bold)).foregroundStyle(HS.text)
                             T("Bars are steps; the line is your energy rating.").font(.hs(11)).foregroundStyle(HS.textMuted)
-                            let maxSteps = Double(max(1, dates.compactMap { steps[$0] }.max() ?? 1))
-                            Chart {
-                                ForEach(dates, id: \.self) { d in
-                                    BarMark(x: .value("Day", d), y: .value("Steps", Double(steps[d] ?? 0) / maxSteps * 5)).foregroundStyle(Color(hex: 0x56B892).opacity(0.5))
-                                }
-                                ForEach(inRange, id: \.date) { c in
-                                    LineMark(x: .value("Day", c.date), y: .value("Energy", c.energy)).foregroundStyle(WellMetric.energy.color)
-                                }
-                            }
-                            .chartYScale(domain: 0...5)
-                            .chartXAxis(.hidden).chartYAxis(.hidden)
-                            .frame(height: 130)
+                            TrendsStepsChart(dates: dates, steps: steps, energy: inRange, goal: max(1, store.stepGoal))
                         }
                     }
                     card {
@@ -342,5 +331,75 @@ struct TrendsView: View {
         VStack(alignment: .leading, spacing: 8) { content() }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
+    }
+}
+
+/// Trends' steps and energy: steps as rounded bars (today gold, the rest muted navy) with the step goal as a dashed rule,
+/// the energy rating as a thin line over them, and weekday initials (7 days) or a few dates (30 and 90 days) underneath.
+/// Minimal gridlines, no y axis. Steps are scaled to the 0–5 rating scale so both fit one chart.
+struct TrendsStepsChart: View {
+    let dates: [String]
+    let steps: [String: Int]
+    let energy: [CheckIn]
+    let goal: Int
+
+    var body: some View {
+        let lastIndex: Int = dates.count - 1
+        let top: Double = Double(max(goal, dates.compactMap { steps[$0] }.max() ?? 0, 1)) * 1.15
+        let scale: Double = 5 / top
+        let index: [String: Int] = Dictionary(dates.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: { _, last in last })
+        let byIndex: [Int: Int] = Dictionary(energy.compactMap { (c: CheckIn) -> (Int, Int)? in
+            guard let i = index[c.date] else { return nil }
+            return (i, c.energy)
+        }, uniquingKeysWith: { _, last in last })
+        let points: [InsightPoint] = byIndex.keys.sorted().map { InsightPoint(index: $0, date: Date(), value: byIndex[$0] ?? 0) }
+        let barWidth: CGFloat = dates.count <= 7 ? 18 : dates.count <= 30 ? 6 : 2.5
+        Chart {
+            ForEach(Array(dates.enumerated()), id: \.offset) { i, d in
+                BarMark(x: .value("Day", Double(i)), y: .value("Steps", Double(steps[d] ?? 0) * scale), width: .fixed(barWidth))
+                    .cornerRadius(dates.count <= 30 ? 4 : 1)
+                    .foregroundStyle(i == lastIndex ? HS.goldButton : InsightStyle.muted)
+            }
+            RuleMark(y: .value("Goal", Double(goal) * scale))
+                .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                .foregroundStyle(HS.textMuted.opacity(0.6))
+                .annotation(position: .top, alignment: .leading, spacing: 2) {
+                    D(tr("Goal {0}").replacingOccurrences(of: "{0}", with: goal.formatted())).font(.hs(10).monospacedDigit()).foregroundStyle(HS.textMuted)
+                }
+            ForEach(points) { p in
+                LineMark(x: .value("Day", Double(p.index)), y: .value("Energy", Double(p.value)), series: .value("Series", "Energy"))
+                    .interpolationMethod(.catmullRom)
+                    .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+                    .foregroundStyle(HS.textSecondary)
+            }
+        }
+        .chartXScale(domain: -0.6...(Double(max(0, lastIndex)) + 0.6))
+        .chartYScale(domain: 0...5.4)
+        .chartYAxis(.hidden)
+        .chartXAxis {
+            AxisMarks(values: ticks(lastIndex)) { value in
+                AxisValueLabel { label(value.as(Double.self)) }
+            }
+        }
+        .frame(height: 140)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(tr("Steps & energy"))
+    }
+
+    /// Every day over 7 days; every 7th day over 30; every 30th over 90, counted back from today.
+    private func ticks(_ last: Int) -> [Double] {
+        guard last >= 0 else { return [] }
+        let step: Int = dates.count <= 7 ? 1 : dates.count <= 30 ? 7 : 30
+        return Array(stride(from: last, through: 0, by: -step).map { Double($0) }.reversed())
+    }
+
+    /// A weekday initial (7 days) or a short date; today's in the text color.
+    private func label(_ x: Double?) -> Text {
+        guard let x, !dates.isEmpty else { return Text(verbatim: "") }
+        let i = min(dates.count - 1, max(0, Int(x.rounded())))
+        let date: Date = AppStore.date(fromKey: dates[i]) ?? Date()
+        let text: String = dates.count <= 7 ? InsightStyle.initial(date)
+            : date.formatted(.dateTime.month(.abbreviated).day().locale(I18n.shared.locale))
+        return D(text).font(.hs(10)).foregroundColor(i == dates.count - 1 ? HS.text : HS.textMuted)
     }
 }
