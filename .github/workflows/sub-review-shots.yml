@@ -1,5 +1,10 @@
 name: Subscription review screenshots
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        required: false
+        default: sub_review_shots.py
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -11,4 +16,4 @@ jobs:
           ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
-        run: python3 .github/scripts/sub_review_shots.py
+        run: python3 .github/scripts/${{ github.event.inputs.script || 'sub_review_shots.py' }}
