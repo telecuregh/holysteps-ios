@@ -399,6 +399,17 @@ final class SmokeUITests: XCTestCase {
         for label in ["Allow", "Don\u{2019}t Allow", "Don't Allow"] { let b = sb.buttons[label]; if b.waitForExistence(timeout: 2) { b.tap(); break } }
         let s1 = one.buttons["night-show-everything"]
         if s1.waitForExistence(timeout: 10) { var k = 0; while !s1.isHittable && k < 6 { one.swipeUp(); k += 1 }; s1.tap(); sleep(2) }
+        // Is it the place on screen? Drag the night screen up so the button sits higher, and tap again.
+        if one.buttons["night-show-everything"].exists {
+            let start = one.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            start.press(forDuration: 0.05, thenDragTo: one.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)))
+            sleep(1)
+            let b = one.buttons["night-show-everything"]
+            print("NIGHT after drag frame=\(b.frame)")
+            shot(one, "94-dragged")
+            b.tap(); sleep(2)
+            print("NIGHT after higher tap exists=\(one.buttons["night-show-everything"].exists) value=\((one.buttons["night-show-everything"].value as? String) ?? "-")")
+        }
         shot(one, "93-one-page-after-tap")
         print("NIGHT onePage after tap exists=\(one.buttons["night-show-everything"].exists)")
         XCTAssertTrue(gone, "Night Home still showing after Show everything")
