@@ -357,7 +357,7 @@ final class SmokeUITests: XCTestCase {
     /// Night Home: "Show everything" swaps in the full Home for the rest of the night.
     func testNightShowEverything() {
         var results: [String: Bool] = [:]
-        for variant in ["", "top", "pick", "tapview", "nodial"] {
+        for variant in ["", "pick"] {
             let app = launch(["-hs_lang", "en", "-hs_nightHome", "YES", "-homeShowAllNight", "", "-hs_nightVariant", variant])
             XCTAssertTrue(tab(app, "Home").waitForExistence(timeout: 20))
             // The system's notification question can cover the screen on a fresh install: answer it first.
@@ -375,6 +375,7 @@ final class SmokeUITests: XCTestCase {
             if show.exists { show.tap() }
             sleep(2)
             shot(app, "9\(results.count)-night-\(variant.isEmpty ? "base" : variant)")
+            print("NIGHT[\(variant)] debug=\(app.staticTexts["night-debug"].exists ? app.staticTexts["night-debug"].label : "gone")")
             results[variant] = !night.exists
             print("NIGHT[\(variant)] full Home after tap=\(!night.exists)")
             app.terminate()

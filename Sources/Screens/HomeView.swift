@@ -5,6 +5,13 @@ import AVFoundation
 /// Home, as one scroll (the clarity plan): the greeting with the avatar, search and theme switch; the "Right now" pick
 /// and first-week steps; today's rings; today's verse; four big tiles (Faith, Fitness, Wellness or Cycle,
 /// Sleep); "This week" from day 7; and safety help at the bottom. Everything longer lives on the tabs.
+/// "Show everything" on the night Home, for this run of the app.
+@MainActor final class NightChoice: ObservableObject {
+    static let shared = NightChoice()
+    @Published var night = ""
+    @Published var taps = 0
+}
+
 struct HomeView: View {
     @EnvironmentObject var store: AppStore
     @EnvironmentObject var appearance: Appearance
@@ -42,7 +49,11 @@ struct HomeView: View {
     @AppStorage("homeShowAllNight") private var showAllNightKey = ""
     /// Set by the button itself, so the full Home appears on the same tap even before the saved night is read back.
     @State private var showAllTapped = false
-    private var showAllAtNight: Bool { showAllTapped || showAllNightKey == Self.nightKey(clock) }
+    /// The same choice held outside the view, so it also survives Home's own state being rebuilt on the tap.
+    @ObservedObject private var nightChoice = NightChoice.shared
+    private var showAllAtNight: Bool {
+        showAllTapped || showAllNightKey == Self.nightKey(clock) || nightChoice.night == Self.nightKey(clock)
+    }
     /// The night a moment belongs to: after midnight counts as the evening before (9 PM–5 AM is one night).
     static func nightKey(_ d: Date) -> String {
         let c = Calendar.current
@@ -133,7 +144,7 @@ struct HomeView: View {
             .background(HSBackground())
             .toolbar(.hidden, for: .navigationBar)
             .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { clock = $0 }
-            .onChange(of: isNightNow) { stillNight in if !stillNight { showAllNightKey = ""; showAllTapped = false } }
+            .onChange(of: isNightNow) { stillNight in if !stillNight { showAllNightKey = ""; showAllTapped = false; nightChoice.night = "" } }
             // Home's screens open full screen with their own navigation and a back button.
             .fullScreenCover(item: $route) { r in
                 NavigationStack {
@@ -758,6 +769,10 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 24).padding(.top, safeTop + 56)
                 if variant == "top" { showEverythingButton.padding(.horizontal, 24).padding(.top, 12) }
+                if UserDefaults.standard.bool(forKey: "hs_nightHome") {
+                    Text(verbatim: "dbg tapped=\(showAllTapped) key=[\(showAllNightKey)] choice=[\(nightChoice.night)] taps=\(nightChoice.taps) now=[\(Self.nightKey(clock))] night=\(isNightNow)")
+                        .font(.system(size: 9)).foregroundStyle(HS.textMuted).accessibilityIdentifier("night-debug")
+                }
 
                 let stats = nightStats
                 if !stats.isEmpty {
@@ -845,6 +860,8 @@ struct HomeView: View {
         showAllNightKey = Self.nightKey(now)
         clock = now
         showAllTapped = true
+        nightChoice.night = Self.nightKey(now)
+        nightChoice.taps += 1
     }
 
     // MARK: Rings
