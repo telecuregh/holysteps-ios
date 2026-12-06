@@ -356,63 +356,31 @@ final class SmokeUITests: XCTestCase {
 
     /// Night Home: "Show everything" swaps in the full Home for the rest of the night.
     func testNightShowEverything() {
-        let app = launch(["-hs_lang", "en", "-hs_nightHome", "YES"])
-        XCTAssertTrue(tab(app, "Home").waitForExistence(timeout: 20))
-        sleep(2)
-        shot(app, "90-night-top")
-        // The system's notification question can cover the screen on a fresh install: answer it first.
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        for label in ["Allow", "Don’t Allow", "Don't Allow"] {
-            let b = springboard.buttons[label]
-            if b.waitForExistence(timeout: 2) { b.tap(); break }
-        }
-        sleep(1)
-        // Does any button on the night screen answer? The Tonight row opens Sleep.
-        let begin = button(app, containing: "Begin")
-        print("NIGHT begin exists=\(begin.exists) hittable=\(begin.isHittable)")
-        if begin.exists { begin.tap(); sleep(2); shot(app, "90b-night-begin"); print("NIGHT after Begin, still night=\(app.buttons["night-show-everything"].exists)")
-            let back = app.buttons.matching(NSPredicate(format: "label == 'Back' OR label == 'Close' OR label == 'Done'")).firstMatch
-            if back.exists { back.tap(); sleep(1) } }
-        let all = app.buttons.matching(identifier: "night-show-everything")
-        print("NIGHT show-everything count=\(all.count)")
-        let show = all.firstMatch
-        XCTAssertTrue(show.waitForExistence(timeout: 10))
-        var n = 0
-        while !show.isHittable && n < 6 { app.swipeUp(); n += 1 }
-        shot(app, "91-night-bottom")
-        print("NIGHT show-everything hittable=\(show.isHittable) frame=\(show.frame)")
-        show.tap()
-        sleep(2)
-        print("NIGHT after tap value=\((app.buttons["night-show-everything"].value as? String) ?? "-") exists=\(app.buttons["night-show-everything"].exists)")
-        if app.buttons["night-show-everything"].exists {
-            app.buttons["night-show-everything"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(2)
-            print("NIGHT after coordinate tap value=\((app.buttons["night-show-everything"].value as? String) ?? "-") exists=\(app.buttons["night-show-everything"].exists)")
-        }
-        shot(app, "92-after-show-everything")
-        let gone = !app.buttons["night-show-everything"].exists
-        dump(app, gone)
-        // The same with only the Home tab built: if this one works, a hidden tab is taking the touch.
-        app.terminate()
-        let one = launch(["-hs_lang", "en", "-hs_nightHome", "YES", "-hs_onePage", "YES"])
-        XCTAssertTrue(tab(one, "Home").waitForExistence(timeout: 20))
-        let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        for label in ["Allow", "Don\u{2019}t Allow", "Don't Allow"] { let b = sb.buttons[label]; if b.waitForExistence(timeout: 2) { b.tap(); break } }
-        let s1 = one.buttons["night-show-everything"]
-        if s1.waitForExistence(timeout: 10) { var k = 0; while !s1.isHittable && k < 6 { one.swipeUp(); k += 1 }; s1.tap(); sleep(2) }
-        // Is it the place on screen? Drag the night screen up so the button sits higher, and tap again.
-        if one.buttons["night-show-everything"].exists {
-            let start = one.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
-            start.press(forDuration: 0.05, thenDragTo: one.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)))
+        var results: [String: Bool] = [:]
+        for variant in ["", "top", "pick", "tapview", "nodial"] {
+            let app = launch(["-hs_lang", "en", "-hs_nightHome", "YES", "-homeShowAllNight", "", "-hs_nightVariant", variant])
+            XCTAssertTrue(tab(app, "Home").waitForExistence(timeout: 20))
+            // The system's notification question can cover the screen on a fresh install: answer it first.
+            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            for label in ["Allow", "Don\u{2019}t Allow", "Don't Allow"] {
+                let b = springboard.buttons[label]
+                if b.waitForExistence(timeout: 2) { b.tap(); break }
+            }
             sleep(1)
-            let b = one.buttons["night-show-everything"]
-            print("NIGHT after drag frame=\(b.frame)")
-            shot(one, "94-dragged")
-            b.tap(); sleep(2)
-            print("NIGHT after higher tap exists=\(one.buttons["night-show-everything"].exists) value=\((one.buttons["night-show-everything"].value as? String) ?? "-")")
+            let night = app.staticTexts["Tonight"]
+            print("NIGHT[\(variant)] night at launch=\(night.exists)")
+            var show = app.buttons["night-show-everything"]
+            if !show.waitForExistence(timeout: 5) { show = button(app, containing: "Show everything") }
+            print("NIGHT[\(variant)] button exists=\(show.exists) hittable=\(show.isHittable) frame=\(show.frame)")
+            if show.exists { show.tap() }
+            sleep(2)
+            shot(app, "9\(results.count)-night-\(variant.isEmpty ? "base" : variant)")
+            results[variant] = !night.exists
+            print("NIGHT[\(variant)] full Home after tap=\(!night.exists)")
+            app.terminate()
         }
-        shot(one, "93-one-page-after-tap")
-        print("NIGHT onePage after tap exists=\(one.buttons["night-show-everything"].exists)")
-        XCTAssertTrue(gone, "Night Home still showing after Show everything")
+        print("NIGHT results \(results)")
+        XCTAssertTrue(results[""] == true, "Night Home still showing after Show everything: \(results)")
     }
 
     /// The clarity-plan Home: first week, rings, verse, tiles, search, Sleep and the weekly recap.

@@ -740,7 +740,9 @@ struct HomeView: View {
     }
 
     @ViewBuilder private var nightHome: some View {
-        let picks = tonightPicks
+        // "-hs_nightVariant" (UI tests only) tries the same button in other places and forms.
+        let variant = UserDefaults.standard.string(forKey: "hs_nightVariant") ?? ""
+        let picks = tonightPicks + (variant == "pick" ? [NightPick(emoji: "", title: tr("Show everything"), subtitle: " ", usualMinute: nil) { showEverything(via: "button") }] : [])
         // The usual wind-down time on the dial: the first learned pick's minute, counted from 9 PM like Android's nowMin.
         let usual = picks.first(where: { $0.usualMinute != nil })?.usualMinute.map { $0 < 300 ? $0 + 1440 : $0 }
         ScrollView {
@@ -755,13 +757,14 @@ struct HomeView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 24).padding(.top, safeTop + 56)
+                if variant == "top" { showEverythingButton.padding(.horizontal, 24).padding(.top, 12) }
 
                 let stats = nightStats
                 if !stats.isEmpty {
                     NightTogetherPanel(stats: stats).padding(.top, 16)
                 }
 
-                NightDial(nowMinutes: nightMinutesNow, usualMinutes: usual).padding(.horizontal, 8).padding(.top, 4)
+                if variant != "nodial" { NightDial(nowMinutes: nightMinutesNow, usualMinutes: usual).padding(.horizontal, 8).padding(.top, 4) }
 
                 VStack(alignment: .leading, spacing: 0) {
                     T("Tonight").font(.hs(13)).foregroundStyle(HS.textMuted).tracking(0.6).padding(.bottom, 4)
@@ -805,18 +808,13 @@ struct HomeView: View {
                         .buttonStyle(.plain).padding(.vertical, 6)
                     }
 
-                    // Android: a full-width outlined button that swaps in the full Home until the night ends. It sits in
-                    // the Tonight list itself (whose rows always take taps) rather than below it.
-                    Button { showEverything(via: "button") } label: {
-                        HStack(spacing: 8) { T("Show everything").font(.hs(16, .semibold)); D("›").font(.scaled(20)) }
-                            .foregroundStyle(HS.text).frame(maxWidth: .infinity, minHeight: 52)
-                            .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
-                            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(HS.gold.opacity(0.35)))
-                            .contentShape(RoundedRectangle(cornerRadius: 16))
+                    if variant != "top" && variant != "pick" && variant != "tapview" { showEverythingButton.padding(.top, 28) }
+                    if variant == "tapview" {
+                        T("Show everything").font(.hs(16, .semibold)).foregroundStyle(HS.text).frame(maxWidth: .infinity, minHeight: 52)
+                            .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill)).contentShape(Rectangle())
+                            .onTapGesture { showEverything(via: "button") }
+                            .padding(.top, 28).accessibilityAddTraits(.isButton).accessibilityIdentifier("night-show-everything")
                     }
-                    .buttonStyle(.plain).padding(.horizontal, 20).padding(.top, 28)
-                    .accessibilityIdentifier("night-show-everything")
-                    .accessibilityValue("\(showAllTapped ? "on" : "off") b\(UserDefaults.standard.integer(forKey: "nightShowButton"))")
                 }
                 .padding(.horizontal, 24).padding(.top, 30)
 
@@ -824,6 +822,19 @@ struct HomeView: View {
             }
         }
         .scrollIndicators(.hidden)
+    }
+
+    /// Android: a full-width outlined button that swaps in the full Home until the night ends.
+    private var showEverythingButton: some View {
+        Button { showEverything(via: "button") } label: {
+            HStack(spacing: 8) { T("Show everything").font(.hs(16, .semibold)); D("›").font(.scaled(20)) }
+                .foregroundStyle(HS.text).frame(maxWidth: .infinity, minHeight: 52)
+                .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
+                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(HS.gold.opacity(0.35)))
+                .contentShape(RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain).padding(.horizontal, 20)
+        .accessibilityIdentifier("night-show-everything")
     }
 
     /// "Show everything": the full Home for the rest of this night (kept by night, so it survives Home being rebuilt).
