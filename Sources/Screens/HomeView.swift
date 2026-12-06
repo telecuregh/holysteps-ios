@@ -829,20 +829,20 @@ struct HomeView: View {
         let prayers = store.prayerDoneToday.filter { $0 }.count
         let rhythm = Rhythm(store: store)
         var items: [RingItem] = [
-            RingItem(label: "Steps", value: steps.today.formatted(), hex: 0x56B892, progress: min(1, Double(steps.today) / Double(goal))),
-            RingItem(label: "Prayer", value: "\(prayers)/4", hex: 0x9D7FEA, progress: Double(prayers) / 4),
+            RingItem(label: "Steps", value: steps.today.formatted(), hex: 0xE2BE76, progress: min(1, Double(steps.today) / Double(goal))),
+            RingItem(label: "Prayer", value: "\(prayers)/4", hex: 0xE2BE76, progress: Double(prayers) / 4),
         ]
         if rhythm.postMeno {
             // Past menopause: the week's Vitality targets (strength, balance, active minutes), Android's vitalityProgress.
             let w = Vitality.week()
             let p = [Double(w.strengthDays) / Double(Vitality.strengthTarget), Double(w.balance) / Double(Vitality.balanceTarget),
                      Double(w.minutes) / Double(Vitality.activeMinutesTarget)].map { min(1, $0) }.reduce(0, +) / 3
-            items.append(RingItem(label: "Vitality", value: tr(Vitality.focus().label), hex: 0x14B8A6, progress: p))
+            items.append(RingItem(label: "Vitality", value: tr(Vitality.focus().label), hex: 0xE2BE76, progress: p))
         } else if !male, let day = rhythm.cycleDay, let phase = rhythm.phase {
-            items.append(RingItem(label: phase.label, value: tr("Day {0}").replacingOccurrences(of: "{0}", with: "\(day)"), hex: 0xE57A9E,
+            items.append(RingItem(label: phase.label, value: tr("Day {0}").replacingOccurrences(of: "{0}", with: "\(day)"), hex: 0xE2BE76,
                                   progress: min(1, Double(day) / Double(max(1, store.cycleLength)))))
         } else if let m = steps.sleepLastNight {
-            items.append(RingItem(label: "Sleep", value: "\(m / 60)h \(String(format: "%02d", m % 60))m", hex: 0x64A5E8, progress: min(1, Double(m) / 480)))
+            items.append(RingItem(label: "Sleep", value: "\(m / 60)h \(String(format: "%02d", m % 60))m", hex: 0xE2BE76, progress: min(1, Double(m) / 480)))
         }
         return items
     }
@@ -1255,7 +1255,7 @@ struct StepGoalSheet: View {
 }
 
 /// Android's HarmonyRingsGraphic: the day's score on a gold outer ring, with four overlapping rings for faith, body,
-/// cycle and mind, and the percentage in the middle.
+/// cycle and mind (gold, champagne, slate and navy blue), and the percentage in the middle.
 struct HarmonyRings: View {
     let score: Int
     let faith: Double, steps: Double, mind: Double, cycle: Double
@@ -1278,10 +1278,11 @@ struct HarmonyRings: View {
                 }
                 let subR = cx * 0.40, off = cx * 0.23, stroke = 4.2
                 let rings: [(CGPoint, UInt32, Double)] = [
-                    (CGPoint(x: cx - off, y: cy - off), 0x9D7FEA, faith),
-                    (CGPoint(x: cx + off, y: cy - off), 0x56B892, steps),
-                    (CGPoint(x: cx + off, y: cy + off), 0xE57A9E, cycle),
-                    (CGPoint(x: cx - off, y: cy + off), 0x64A5E8, mind),
+                    // Gold and champagne for faith and steps, muted slate and navy blue for cycle and mind.
+                    (CGPoint(x: cx - off, y: cy - off), 0xE2BE76, faith),
+                    (CGPoint(x: cx + off, y: cy - off), 0xE8CC93, steps),
+                    (CGPoint(x: cx + off, y: cy + off), 0x8A93A8, cycle),
+                    (CGPoint(x: cx - off, y: cy + off), 0x5B7BB0, mind),
                 ]
                 for (c, hex, p) in rings {
                     let a = 0.70 + 0.30 * min(1, max(0, p))
