@@ -48,7 +48,9 @@ enum Keychain {
 enum Plan: String, CaseIterable, Identifiable {
     case faith, fitness, cycle, wellness
     var id: String { rawValue }
-    var name: String { ["faith": "Faith", "fitness": "Fitness", "cycle": "Women", "wellness": "Men"][rawValue]! }
+    // Matches storeCore.ts NAMES, Plans.kt and holysteps.js. Previously "Women" / "Men" here against "Cycle" /
+    // "Wellness" everywhere else, so the paywall named a plan the buyer had not bought.
+    var name: String { ["faith": "Faith", "fitness": "Fitness", "cycle": "Women's Health", "wellness": "Wellness"][rawValue]! }
     var emoji: String { ["faith": "🕊️", "fitness": "👣", "cycle": "🌸", "wellness": "💚"][rawValue]! }
     var tagline: String {
         switch self {
