@@ -40,7 +40,9 @@ struct HomeView: View {
     /// "Show everything" at night (Android's showAllAtNight): kept as the night it was tapped on, so it survives the
     /// Home view being rebuilt (tab switches, the minute timer, a language or look change) and ends with the night.
     @AppStorage("homeShowAllNight") private var showAllNightKey = ""
-    private var showAllAtNight: Bool { showAllNightKey == Self.nightKey(clock) }
+    /// Set by the button itself, so the full Home appears on the same tap even before the saved night is read back.
+    @State private var showAllTapped = false
+    private var showAllAtNight: Bool { showAllTapped || showAllNightKey == Self.nightKey(clock) }
     /// The night a moment belongs to: after midnight counts as the evening before (9 PM–5 AM is one night).
     static func nightKey(_ d: Date) -> String {
         let c = Calendar.current
@@ -131,7 +133,7 @@ struct HomeView: View {
             .background(HSBackground())
             .toolbar(.hidden, for: .navigationBar)
             .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { clock = $0 }
-            .onChange(of: isNightNow) { stillNight in if !stillNight { showAllNightKey = "" } }
+            .onChange(of: isNightNow) { stillNight in if !stillNight { showAllNightKey = ""; showAllTapped = false } }
             // Home's screens open full screen with their own navigation and a back button.
             .fullScreenCover(item: $route) { r in
                 NavigationStack {
@@ -806,7 +808,12 @@ struct HomeView: View {
                 .padding(.horizontal, 24).padding(.top, 30)
 
                 // Android: a full-width outlined button that swaps in the full Home until the night ends.
-                Button { clock = Date(); showAllNightKey = Self.nightKey(clock) } label: {
+                Button {
+                    let now = Date()
+                    showAllNightKey = Self.nightKey(now)
+                    clock = now
+                    withAnimation(.easeOut(duration: 0.2)) { showAllTapped = true }
+                } label: {
                     HStack(spacing: 8) { T("Show everything").font(.hs(16, .semibold)); D("›").font(.scaled(20)) }
                         .foregroundStyle(HS.text).frame(maxWidth: .infinity, minHeight: 52)
                         .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))

@@ -360,6 +360,13 @@ final class SmokeUITests: XCTestCase {
         XCTAssertTrue(tab(app, "Home").waitForExistence(timeout: 20))
         sleep(2)
         shot(app, "90-night-top")
+        // The system's notification question can cover the screen on a fresh install: answer it first.
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for label in ["Allow", "Don’t Allow", "Don't Allow"] {
+            let b = springboard.buttons[label]
+            if b.waitForExistence(timeout: 2) { b.tap(); break }
+        }
+        sleep(1)
         let show = app.buttons["night-show-everything"]
         XCTAssertTrue(show.waitForExistence(timeout: 10))
         var n = 0
