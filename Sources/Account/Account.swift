@@ -163,7 +163,13 @@ enum Feature: String {
         case .journalHistory: "Your older entries are safe.\nEvery plan opens your whole journal."
         case .createGroup: "Groups, circles and posting on the prayer wall\ncome with any plan."
         case .church: "Your church comes with Complete,\nor a seat on your church's own plan."
-        case .freedomShield: "Freedom Shield, real app and website blocking\nwith a partner's code, comes with Complete."
+        // App blocking needs Apple's Family Controls entitlement, which this build does not have —
+        // HSScreenTimeEnabled is false in project.yml and FreedomShield.available reads it. Until that entitlement
+        // is granted, do not promise blocking on the purchase screen: it would be selling Complete on a feature that
+        // does nothing. The rest of Freedom (streaks, partner accountability, Scripture) is real and ships today.
+        case .freedomShield: FreedomShield.available
+            ? "Freedom Shield, real app and website blocking\nwith a partner's code, comes with Complete."
+            : "Freedom support — streaks, a partner who sees your\nslips, and Scripture for the moment — with Complete."
         case .spiritStress: "See how prayer days compare for stress and mood\nwith the Faith or Wellness plan."
         case .faithCoach: "Your private faith coach on this iPhone\nis part of the Faith plan."
         case .mensMindAudio: "The full Men's Mental Health audio library\ncomes with the Wellness plan.\nTwo sessions stay free — always."
