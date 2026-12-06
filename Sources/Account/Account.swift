@@ -48,7 +48,7 @@ enum Keychain {
 enum Plan: String, CaseIterable, Identifiable {
     case faith, fitness, cycle, wellness
     var id: String { rawValue }
-    var name: String { ["faith": "Faith", "fitness": "Fitness", "cycle": "Cycle", "wellness": "Wellness"][rawValue]! }
+    var name: String { ["faith": "Faith", "fitness": "Fitness", "cycle": "Women", "wellness": "Men"][rawValue]! }
     var emoji: String { ["faith": "🕊️", "fitness": "👣", "cycle": "🌸", "wellness": "💚"][rawValue]! }
     var tagline: String {
         switch self {
@@ -62,18 +62,17 @@ enum Plan: String, CaseIterable, Identifiable {
         switch self {
         case .faith: ["Prayer walk map: a short prayer for each place you pass", "Bible sleep stories, night prayers and kids' bedtime stories",
                       "The full Audio Sanctuary: every prayer journey and soundscape",
-                      "A new recorded sermon every week, through all 66 books of the Bible, and sermons for what you're facing",
                       "Every devotional plan, with each day's full reflection and challenge", "Verse images to share",
                       "Every Bible journey for your walks", "Every Scripture memory verse",
                       "Every hymn and worship song, and all your own music", "Family Faith Relay"]
         case .fitness: ["Adaptive Coach that learns your week", "Camera Form Coach for your reps", "Guided walk plans, with month and year statistics",
                         "Walk check: a coaching note on every walk", "Commitment challenges, backed by your card if you like", "Sleep and heart insights from your ring or watch",
                         "Calm check, sleep sounds and breathing insights: what calms you most and how your nights compare", "A safety circle of up to 10 people"]
-        case .cycle: ["Every cycle phase insight", "Skin journal patterns through your cycle", "Cycle report to share with your doctor", "Partner coaching",
+        case .cycle: ["The full Women's Mental Health audio library: anxiety, PMS/PMDD, postpartum, grief, burnout, self-worth", "Every cycle phase insight", "Skin journal patterns through your cycle", "Cycle report to share with your doctor", "Partner coaching",
                       "Life and Health Trends with 90-day charts", "Weekly whole-person report: what really helps you",
                       "The baby tracker: feeds, sleep, diapers, growth charts, milestones and white noise",
                       "Body & energy: a daily log for menopause, arthritis, thyroid or chronic pain"]
-        case .wellness: ["Your whole men's health plan: every move, meal and mindset idea, each day", "Partner coaching: deeper guidance to support your partner through every phase",
+        case .wellness: ["The full Men's Mental Health audio library: depression, anger, grief, anxiety, burnout, recovery", "Your whole men's health plan: every move, meal and mindset idea, each day", "Partner coaching: deeper guidance to support your partner through every phase",
                          "Life and Health Trends with 90-day charts", "Weekly whole-person report: what really helps you",
                          "Calm check, sleep sounds and breathing insights: what calms you most and how your nights compare",
                          "The baby tracker: feeds, sleep, diapers, growth charts, milestones and white noise",
@@ -92,11 +91,13 @@ enum Feature: String {
     case cycleInsights, partnerCoaching, trends, mensHealth, aiUnlimited, liveRooms, habitTemplates
     case babyTracker, bodyEnergy, hymns, bibleNotes, journalHistory, createGroup, church
     case freedomShield, faithCoach, spiritStress
+    case mensMindAudio, womenMindAudio
 
     var minTier: Int {
         switch self {
         case .bibleJourneys, .versesPremium, .devotionalPlans, .prayerWalkMap, .wearableInsights, .mensHealth,
-             .babyTracker, .bodyEnergy, .hymns, .bibleNotes, .journalHistory, .createGroup, .faithCoach, .spiritStress: 1
+             .babyTracker, .bodyEnergy, .hymns, .bibleNotes, .journalHistory, .createGroup, .faithCoach, .spiritStress,
+             .mensMindAudio, .womenMindAudio: 1
         case .aiUnlimited, .liveRooms: 2
         case .sanctuaryFull, .bibleAudio: 3
         case .adaptiveCoach, .formCoach, .walkPlus: 4
@@ -107,6 +108,8 @@ enum Feature: String {
     }
     var plans: Set<Plan> {
         switch self {
+        case .mensMindAudio: [.wellness]
+        case .womenMindAudio: [.cycle]
         case .spiritStress: [.faith, .wellness]
         case .bibleJourneys, .versesPremium, .sanctuaryFull, .bibleAudio, .devotionalPlans, .familyRelay, .prayerWalkMap, .hymns, .bibleNotes, .faithCoach: [.faith]
         case .adaptiveCoach, .formCoach, .walkPlus, .walkAiCheck, .realStakes: [.fitness]
@@ -118,6 +121,16 @@ enum Feature: String {
         }
     }
     var needsAll: Bool { self == .habitTemplates || self == .church || self == .freedomShield }
+    /// "🔒 Faith plan": shown on a paid feature a person can't use yet, grayed out and not tappable (Android lockLabel).
+    var lockLabel: String {
+        if plans.count >= Plan.allCases.count { return tr("🔒 Any plan") }
+        let names = Plan.allCases.filter { plans.contains($0) }.map(\.name).joined(separator: tr(" or "))
+        return "🔒 " + names + tr(" plan")
+    }
+    /// The name the server and Android use for this feature ("bibleAudio" is "BIBLE_AUDIO").
+    var serverKey: String {
+        rawValue.reduce(into: "") { out, ch in if ch.isUppercase { out.append("_") }; out.append(contentsOf: ch.uppercased()) }
+    }
     /// Free for everyone, like the big Bible apps: the whole Bible to read and hear, with highlights and notes.
     var freeLikeBibleApps: Bool { self == .bibleAudio || self == .bibleNotes }
     /// Android's paywall reason line for this feature.
@@ -148,11 +161,13 @@ enum Feature: String {
         case .liveRooms: "Hosting live rooms and group walks\ncomes with every plan. Joining is free."
         case .habitTemplates: "Custom habit circles come with Complete."
         case .journalHistory: "Your older entries are safe.\nEvery plan opens your whole journal."
-        case .createGroup: "Groups, duels, circles and posting on the prayer wall\ncome with any plan."
+        case .createGroup: "Groups, circles and posting on the prayer wall\ncome with any plan."
         case .church: "Your church comes with Complete,\nor a seat on your church's own plan."
         case .freedomShield: "Freedom Shield, real app and website blocking\nwith a partner's code, comes with Complete."
         case .spiritStress: "See how prayer days compare for stress and mood\nwith the Faith or Wellness plan."
         case .faithCoach: "Your private faith coach on this iPhone\nis part of the Faith plan."
+        case .mensMindAudio: "The full Men's Mental Health audio library\ncomes with the Wellness plan.\nTwo sessions stay free — always."
+        case .womenMindAudio: "The full Women's Mental Health audio library\ncomes with the Cycle plan.\nTwo sessions stay free — always."
         }
     }
     /// Which plan the paywall points at (null = Complete).
@@ -164,6 +179,8 @@ enum Feature: String {
         case .cycleInsights, .partnerCoaching: .cycle
         case .mensHealth: .wellness
         case .wearableInsights, .trends, .babyTracker, .bodyEnergy: nil
+        case .mensMindAudio: .wellness
+        case .womenMindAudio: .cycle
         default: nil
         }
     }
@@ -175,6 +192,7 @@ struct AccountDoc: Equatable {
     var redeemedLicenseCode = ""
     var subscriptionTier = 0
     var premiumExpiresAt: Int64 = 0, playExpiresAt: Int64 = 0
+    var adminGrantedUntil: Int64 = 0   // 0 = lifetime; >0 = ms timestamp when admin grant expires
     var faithEndsAt: Int64 = 0, fitnessEndsAt: Int64 = 0, cycleEndsAt: Int64 = 0, wellnessEndsAt: Int64 = 0
     var trialUsedAt: Int64 = 0
     var banned = false
@@ -185,11 +203,19 @@ struct AccountDoc: Equatable {
     /// WebStore.runningTier: the older tier this account uses now (license, grant or older Play subscription), or 0.
     func runningTier(now: Int64) -> Int {
         let tier = (1...7).contains(subscriptionTier) ? subscriptionTier : 7
-        let lifetime = isPremium && adminGrantedPremium && premiumExpiresAt == 0
+        // Admin grant: lifetime (adminGrantedUntil == 0) or timed (adminGrantedUntil > now)
+        let adminGrant = isPremium && adminGrantedPremium && (adminGrantedUntil == 0 || adminGrantedUntil > now)
         let term = isPremium && !redeemedLicenseCode.isEmpty && premiumExpiresAt > now
-        if lifetime || term { return tier }
+        if adminGrant || term { return tier }
         if isPremium && !adminGrantedPremium && playExpiresAt > now { return tier }
         return 0
+    }
+    /// True when this account has an active admin grant.
+    var hasAdminGrant: Bool { isPremium && adminGrantedPremium }
+    /// The admin grant expiry date, or nil for lifetime.
+    var adminGrantExpiry: Date? {
+        guard adminGrantedUntil > 0 else { return nil }
+        return Date(timeIntervalSince1970: TimeInterval(adminGrantedUntil) / 1000)
     }
     func running(now: Int64) -> Set<Plan> { Set(Plan.allCases.filter { endsAt($0) > now }) }
 }
@@ -212,7 +238,10 @@ final class AccountStore: ObservableObject {
 
     func canUse(_ f: Feature) -> Bool {
         guard configured else { return true }          // no Firebase file: a development build, everything open
-        if f.freeLikeBibleApps { return true }
+        // The admin console's "Free or paid" choices (PlanOverrides) come before the app's own rules.
+        let key = f.serverKey
+        if PlanOverrides.free.contains(key) { return true }
+        if f.freeLikeBibleApps && !PlanOverrides.paid.contains(key) { return true }
         guard let doc else { return false }
         if doc.runningTier(now: now) >= f.minTier { return true }
         let running = doc.running(now: now)
@@ -245,7 +274,39 @@ final class AccountStore: ObservableObject {
     func start() async {
         guard configured else { return }
         if Keychain.get("refreshToken") == nil { await signUp() }
+        // After a reinstall the Keychain still holds the refresh token but UserDefaults lost the account id, and
+        // refreshAccount() needs the id before it would ever refresh the token: get the id back from the token first.
+        else if uid == nil { _ = await token(force: true) }
         await refreshAccount()
+        await autoStartTrial()
+    }
+
+    /// A new person's free week of everything starts by itself (as on Android): nobody has to tap to begin it.
+    /// Tried again next launch if the server couldn't be reached; not asked again once it started or was refused.
+    private func autoStartTrial() async {
+        let key = "trialAutoDone"
+        guard trialOpen, !UserDefaults.standard.bool(forKey: key) else { return }
+        guard let r = await post("/holysteps/api/trial/start", ["device": deviceHash]) else { return }
+        if (200..<300).contains(r.status) {
+            UserDefaults.standard.set(true, forKey: key)
+            await refreshAccount()
+        } else if (400..<500).contains(r.status), r.status != 429 {
+            UserDefaults.standard.set(true, forKey: key)   // already used on this phone or account
+        }
+    }
+
+    /// The account id, signing in first when there isn't one yet (no connection at launch, or a reinstall).
+    /// Everything that writes shared data (partner link, circles, groups) asks this instead of giving up.
+    func ensureUid() async -> String? {
+        if let uid { return uid }
+        await start()
+        return uid
+    }
+
+    /// Why ensureUid() came back empty, in words for the person.
+    var notConnectedMessage: String {
+        configured ? tr("Couldn't connect — check your internet connection and try again.")
+                   : tr("This build isn't connected to HolySteps accounts. Please update the app.")
     }
 
     private func endpoint(_ base: String) -> URL? {
@@ -321,6 +382,7 @@ final class AccountStore: ObservableObject {
         func str(_ k: String) -> String { f[k]?["stringValue"] as? String ?? "" }
         doc = AccountDoc(isPremium: bool("isPremium"), adminGrantedPremium: bool("adminGrantedPremium"), redeemedLicenseCode: str("redeemedLicenseCode"),
                          subscriptionTier: Int(int("subscriptionTier")), premiumExpiresAt: int("premiumExpiresAt"), playExpiresAt: int("playExpiresAt"),
+                         adminGrantedUntil: int("adminGrantedUntil"),
                          faithEndsAt: int("faithEndsAt"), fitnessEndsAt: int("fitnessEndsAt"), cycleEndsAt: int("cycleEndsAt"),
                          wellnessEndsAt: int("wellnessEndsAt"), trialUsedAt: int("trialUsedAt"), banned: bool("banned"))
         scheduleEndingNotice()
@@ -382,20 +444,9 @@ final class AccountStore: ObservableObject {
         return (r.json["error"] as? String) ?? tr("Your free week isn't available.")
     }
 
-    /// Redeems a license key (POST /holysteps/api/license/redeem). Nil on success, otherwise why not.
-    func redeem(_ code: String) async -> String? {
-        let clean = code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        guard !clean.isEmpty else { return tr("Enter your code.") }
-        guard let r = await post("/holysteps/api/license/redeem", ["code": clean]) else { return tr("You're offline. Connect and try again.") }
-        if (200..<300).contains(r.status), r.json["applied"] as? Bool == true { await refreshAccount(); return nil }
-        switch r.json["reason"] as? String ?? "" {
-        case "not_found": return tr("That code wasn't found. Check it and try again.")
-        case "used_up", "full": return tr("That code has been used as many times as it allows.")
-        case "expired": return tr("That code has expired.")
-        case "revoked": return tr("That code is no longer valid.")
-        default: return (r.json["error"] as? String) ?? tr("Couldn't redeem right now. Try again in a moment.")
-        }
-    }
+    // No self-serve "enter a code to unlock the subscription" on iOS: Apple's guideline 3.1.1 treats that as a
+    // payment mechanism other than In-App Purchase. A license can still be applied to an account server-side (by
+    // HolySteps support, or a church/family code someone else redeemed); refreshAccount() picks that up normally.
 }
 
 /// The website's price list (/api/holysteps/plans), with the store's own prices until it answers.
@@ -422,13 +473,24 @@ final class StorePrices: ObservableObject {
         func s(_ id: String, _ kind: String, _ name: String, _ plans: [String], _ period: String, _ price: Double, _ seats: Int = 1) -> StoreItem {
             StoreItem(id: id, kind: kind, name: name, plans: plans, seats: seats, period: period, price: price, listPrice: price, percentOff: 0)
         }
+        // These must match HolySteps-admin/src/storeCore.ts exactly — that is the only thing that actually charges
+        // the card. They are shown before /api/holysteps/plans answers, and they are all anyone offline ever sees.
+        //
+        // Every one of these was previously a rounded placeholder (10/60, 15, 100, 180, 140) and all 13 disagreed
+        // with the server. Three understated it: Couple showed $89.99 against $149.99, Family $140 against $179.99,
+        // Wellness yearly $35 against $49.99. Showing one price and charging another is App Store 2.3.1/3.1.2 and a
+        // chargeback waiting to happen, so if you touch storeCore.ts, change these in the same commit.
         let all = ["faith", "fitness", "cycle", "wellness"]
-        let single: [String: (Double, Double)] = ["faith": (10, 60), "fitness": (10, 60), "cycle": (10, 30), "wellness": (10, 35)]
+        let single: [String: (Double, Double)] = [
+            "faith": (6.99, 49.99), "fitness": (7.99, 59.99), "cycle": (6.99, 29.99), "wellness": (6.99, 49.99),
+        ]
         return all.flatMap { p in [s("\(p)_monthly", "plan", Plan(rawValue: p)!.name, [p], "month", single[p]!.0),
                                    s("\(p)_yearly", "plan", Plan(rawValue: p)!.name, [p], "year", single[p]!.1)] } + [
-            s("complete_monthly", "complete", "Complete", all, "month", 15), s("complete_yearly", "complete", "Complete", all, "year", 100),
-            s("complete_2yr", "complete", "Complete", all, "2years", 180),
-            s("couple_yearly", "family", "Couple", ["faith", "cycle", "wellness"], "year", 89.99, 2), s("family_yearly", "family", "Family", all, "year", 140, 6),
+            s("complete_monthly", "complete", "Complete", all, "month", 14.99),
+            s("complete_yearly", "complete", "Complete", all, "year", 99.99),
+            s("complete_2yr", "complete", "Complete", all, "2years", 179.99),
+            s("couple_yearly", "family", "Couple", ["faith", "cycle", "wellness"], "year", 149.99, 2),
+            s("family_yearly", "family", "Family", all, "year", 179.99, 6),
         ]
     }()
 
@@ -439,5 +501,27 @@ final class StorePrices: ObservableObject {
               let (data, _) = try? await URLSession.shared.data(from: url) else { return }
         struct Wrap: Decodable { let plans: [StoreItem] }
         if let w = try? JSONDecoder().decode(Wrap.self, from: data), !w.plans.isEmpty { items = w.plans }
+    }
+}
+
+
+/// What the admin console has changed without a new release ("Free or paid"): features made free for everyone, and
+/// features put behind their plan. The saved copy is used at once; the server's answer replaces it in the background.
+enum PlanOverrides {
+    private static let freeKey = "planOverridesFree", paidKey = "planOverridesPaid"
+    static var free: Set<String> { Set(UserDefaults.standard.stringArray(forKey: freeKey) ?? []) }
+    static var paid: Set<String> { Set(UserDefaults.standard.stringArray(forKey: paidKey) ?? []) }
+
+    static func sync() async {
+        guard let url = URL(string: "https://holysteps.org/api/holysteps/app-config"),
+              let (d, _) = try? await URLSession.shared.data(from: url),
+              let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return }
+        // The console's on/off switches: usage analytics only reports while its switch is on.
+        if let flags = j["flags"] as? [String] { FeatureUse.shared.setFlag(flags.contains(FeatureUse.flag)) }
+        guard let access = j["access"] as? [String: Any] else { return }
+        let free = (access["free"] as? [String] ?? []).filter { $0.count < 40 }
+        let paid = (access["paid"] as? [String] ?? []).filter { $0.count < 40 && !free.contains($0) }
+        UserDefaults.standard.set(free, forKey: freeKey)
+        UserDefaults.standard.set(paid, forKey: paidKey)
     }
 }
