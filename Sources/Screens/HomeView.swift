@@ -804,22 +804,21 @@ struct HomeView: View {
                         }
                         .buttonStyle(.plain).padding(.vertical, 6)
                     }
+
+                    // Android: a full-width outlined button that swaps in the full Home until the night ends. It sits in
+                    // the Tonight list itself (whose rows always take taps) rather than below it.
+                    Button { showEverything(via: "button") } label: {
+                        HStack(spacing: 8) { T("Show everything").font(.hs(16, .semibold)); D("›").font(.scaled(20)) }
+                            .foregroundStyle(HS.text).frame(maxWidth: .infinity, minHeight: 52)
+                            .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
+                            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(HS.gold.opacity(0.35)))
+                            .contentShape(RoundedRectangle(cornerRadius: 16))
+                    }
+                    .buttonStyle(.plain).padding(.horizontal, 20).padding(.top, 28)
+                    .accessibilityIdentifier("night-show-everything")
+                    .accessibilityValue("\(showAllTapped ? "on" : "off") b\(UserDefaults.standard.integer(forKey: "nightShowButton"))")
                 }
                 .padding(.horizontal, 24).padding(.top, 30)
-
-                // Android: a full-width outlined button that swaps in the full Home until the night ends.
-                Button { showEverything(via: "button") } label: {
-                    HStack(spacing: 8) { T("Show everything").font(.hs(16, .semibold)); D("›").font(.scaled(20)) }
-                        .foregroundStyle(HS.text).frame(maxWidth: .infinity, minHeight: 52)
-                        .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
-                        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(HS.gold.opacity(0.35)))
-                        .contentShape(RoundedRectangle(cornerRadius: 16))
-                }
-                .buttonStyle(.plain).padding(.horizontal, 44).padding(.top, 28)
-                .accessibilityIdentifier("night-show-everything")
-                // Also as a plain tap, in case something on the night screen keeps the button's own action from firing.
-                .simultaneousGesture(TapGesture().onEnded { showEverything(via: "tap") })
-                .accessibilityValue("\(showAllTapped ? "on" : "off") b\(UserDefaults.standard.integer(forKey: "nightShowButton")) t\(UserDefaults.standard.integer(forKey: "nightShowTap"))")
 
                 Spacer().frame(height: 100)
             }
