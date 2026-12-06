@@ -417,6 +417,16 @@ struct FitnessView: View {
     }
 
     /// A small stat tile: the icon in gold, the number in the text color (gold is the one accent; numbers are never colored).
+    /// One number of the week, big, with its label under it (no box of its own).
+    private func weekStat(_ value: String, _ unit: String) -> some View {
+        VStack(spacing: 2) {
+            D(value).font(.hs(20, .semibold).monospacedDigit()).foregroundStyle(HS.text).lineLimit(1).minimumScaleFactor(0.7)
+            T(unit).font(.hs(11)).foregroundStyle(HS.textMuted).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
     private func statCard(_ symbol: String, _ value: String, _ unit: String) -> some View {
         GlassCard(padding: 12) {
             VStack(spacing: 4) {
@@ -493,21 +503,25 @@ struct FitnessView: View {
         if model.available && model.asked {
             AppleHealthBadge(text: "Steps from Apple Health and walks you logged").frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.bottom, 6)
         }
-        // The week as the same chart as Home's "Your last 7 days"; with too few days, just the next step.
+        // The week in one card: the total big, goal days and the daily average beside it split by hairlines, then the
+        // days as bars (today gold, the rest muted navy, the goal dashed). With too few days, just the numbers.
+        let days: [InsightPoint] = StepsWeekData.days()
         if total > 0 {
-            HStack(spacing: 12) {
-                statCard("shoeprints.fill", total.formatted(), "steps")
-                statCard("target", "\(goalDays)/7", "goal days")
-                statCard("chart.line.uptrend.xyaxis", (week.isEmpty ? 0 : total / 7).formatted(), "daily avg")
+            GlassCard {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(alignment: .top, spacing: 0) {
+                        weekStat(total.formatted(), "steps")
+                        Rectangle().fill(HS.overlay(0.10)).frame(width: 0.5, height: 36)
+                        weekStat("\(goalDays)/7", "goal days")
+                        Rectangle().fill(HS.overlay(0.10)).frame(width: 0.5, height: 36)
+                        weekStat((week.isEmpty ? 0 : total / 7).formatted(), "daily avg")
+                    }
+                    if StepsWeekData.enough(days) {
+                        StepsWeekBars(days: days, goal: goal)
+                    }
+                }
             }
             .padding(.horizontal, 20)
-        }
-        let days: [InsightPoint] = StepsWeekData.days()
-        if StepsWeekData.enough(days) {
-            GlassCard {
-                StepsWeekChart(days: days, goal: goal)
-            }
-            .padding(.horizontal, 20).padding(.top, 14)
         }
         InsightBubble(text: insight(goalDays)).padding(.top, 18)
     }

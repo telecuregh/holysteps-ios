@@ -139,6 +139,57 @@ struct StepsWeekChart: View {
     }
 }
 
+/// The same days as rounded bars (Fitness › Progress): today in gold, the days before in muted navy, the best day's value
+/// over its bar, the goal as a dashed rule, and weekday initials underneath. No gridlines, no y axis.
+struct StepsWeekBars: View {
+    let days: [InsightPoint]
+    let goal: Int
+
+    var body: some View {
+        let lastIndex: Int = days.count - 1
+        let best: InsightPoint? = days.max { $0.value < $1.value }
+        let top: Double = Double(max(days.map(\.value).max() ?? 0, goal)) * 1.22
+        let goalLabel: String = tr("Goal {0}").replacingOccurrences(of: "{0}", with: goal.formatted())
+        Chart {
+            ForEach(days) { d in
+                BarMark(x: .value("Day", Double(d.index)), y: .value("Steps", Double(d.value)), width: .fixed(18))
+                    .cornerRadius(6)
+                    .foregroundStyle(d.index == lastIndex ? HS.goldButton : InsightStyle.muted)
+                    .annotation(position: .top, spacing: 4) {
+                        if let best, best.index == d.index, d.value > 0 {
+                            D(d.value.formatted()).font(.hs(10, .semibold).monospacedDigit())
+                                .foregroundStyle(d.index == lastIndex ? HS.gold : HS.textSecondary)
+                        }
+                    }
+            }
+            RuleMark(y: .value("Goal", Double(goal)))
+                .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                .foregroundStyle(HS.textMuted.opacity(0.6))
+                .annotation(position: .top, alignment: .leading, spacing: 2) {
+                    D(goalLabel).font(.hs(10).monospacedDigit()).foregroundStyle(HS.textMuted)
+                }
+        }
+        .chartXScale(domain: -0.6...(Double(max(0, lastIndex)) + 0.6))
+        .chartYScale(domain: 0...max(1, top))
+        .chartYAxis(.hidden)
+        .chartXAxis {
+            AxisMarks(values: days.map { Double($0.index) }) { value in
+                AxisValueLabel { label(value.as(Double.self)) }
+            }
+        }
+        .frame(height: 140)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(tr("Steps for the last 7 days"))
+    }
+
+    /// The weekday initial under a day; today's in the text color.
+    private func label(_ x: Double?) -> Text {
+        guard let x, !days.isEmpty else { return Text(verbatim: "") }
+        let i = min(days.count - 1, max(0, Int(x.rounded())))
+        return D(InsightStyle.initial(days[i].date)).font(.hs(10)).foregroundColor(i == days.count - 1 ? HS.text : HS.textMuted)
+    }
+}
+
 /// "Your last 7 days": average a day and the best day, the chart, and one line of meaning. Only with four or more days
 /// of steps.
 struct StepsWeekInsightCard: View {
