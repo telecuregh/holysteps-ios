@@ -822,6 +822,7 @@ struct HomeView: View {
                 }
                 .buttonStyle(.plain).padding(.horizontal, 44).padding(.top, 28)
                 .accessibilityIdentifier("night-show-everything")
+                .accessibilityValue(showAllTapped ? "tapped" : "")
 
                 Spacer().frame(height: 100)
             }

@@ -367,7 +367,15 @@ final class SmokeUITests: XCTestCase {
             if b.waitForExistence(timeout: 2) { b.tap(); break }
         }
         sleep(1)
-        let show = app.buttons["night-show-everything"]
+        // Does any button on the night screen answer? The Tonight row opens Sleep.
+        let begin = button(app, containing: "Begin")
+        print("NIGHT begin exists=\(begin.exists) hittable=\(begin.isHittable)")
+        if begin.exists { begin.tap(); sleep(2); shot(app, "90b-night-begin"); print("NIGHT after Begin, still night=\(app.buttons["night-show-everything"].exists)")
+            let back = app.buttons.matching(NSPredicate(format: "label == 'Back' OR label == 'Close' OR label == 'Done'")).firstMatch
+            if back.exists { back.tap(); sleep(1) } }
+        let all = app.buttons.matching(identifier: "night-show-everything")
+        print("NIGHT show-everything count=\(all.count)")
+        let show = all.firstMatch
         XCTAssertTrue(show.waitForExistence(timeout: 10))
         var n = 0
         while !show.isHittable && n < 6 { app.swipeUp(); n += 1 }
@@ -375,6 +383,11 @@ final class SmokeUITests: XCTestCase {
         print("NIGHT show-everything hittable=\(show.isHittable) frame=\(show.frame)")
         show.tap()
         sleep(2)
+        print("NIGHT after tap value=\((app.buttons["night-show-everything"].value as? String) ?? "-") exists=\(app.buttons["night-show-everything"].exists)")
+        if app.buttons["night-show-everything"].exists {
+            app.buttons["night-show-everything"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(2)
+            print("NIGHT after coordinate tap value=\((app.buttons["night-show-everything"].value as? String) ?? "-") exists=\(app.buttons["night-show-everything"].exists)")
+        }
         shot(app, "92-after-show-everything")
         let gone = !app.buttons["night-show-everything"].exists
         dump(app, gone)
