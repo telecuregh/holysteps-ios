@@ -236,7 +236,9 @@ final class Learning: ObservableObject {
     /// "What brings you here?". At most six, and the order only changes once a day so Home stays predictable.
     @MainActor func shortcuts(gender: String) -> [String] {
         let today = AppStore.dayKey()
-        if defaults.string(forKey: "learnShortcutsDay") == today, let kept = defaults.stringArray(forKey: "learnShortcuts"), !kept.isEmpty { return kept }
+        if defaults.string(forKey: "learnShortcutsDay") == today, let kept = defaults.stringArray(forKey: "learnShortcuts"), !kept.isEmpty {
+            return kept.map { $0 == "Women" ? "Cycle" : $0 }   // the tab was called Women before 1.4.106
+        }
         let labels = Learning.labels(gender: gender)
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000), window = Int64(RhythmsLogic.windowDays) * 86_400_000
         let half = 14.0 * 86_400_000
@@ -256,7 +258,7 @@ final class Learning: ObservableObject {
     /// First shortcuts from the onboarding picks, before anything is learned.
     @MainActor static func starters(gender: String) -> [String] {
         var t: [String] = []
-        let cycle = gender == "male" ? "Men" : "Women"
+        let cycle = gender == "male" ? "Men" : "Cycle"
         for p in EngagementStore.personas {
             switch p {
             case .faith: t += ["Prayer List", "Devotional Plans", "Read the Bible", "This week's sermon"]

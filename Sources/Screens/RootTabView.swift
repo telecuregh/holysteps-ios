@@ -16,7 +16,7 @@ struct RootTabView: View {
     private var tabs: [(label: String, symbol: String)] {
         [("Home", "house.fill"), ("Faith", "cross"), ("Fitness", "figure.run"),
          store.gender == "male" ? ("Men", "dumbbell")
-            : lifeStage == "POSTMENOPAUSE" ? ("Vitality", "leaf") : ("Women", "arrow.triangle.2.circlepath"),
+            : lifeStage == "POSTMENOPAUSE" ? ("Vitality", "leaf") : ("Cycle", "arrow.triangle.2.circlepath"),
          ("Profile", "person")]
     }
 
