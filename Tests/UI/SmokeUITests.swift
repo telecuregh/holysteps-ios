@@ -354,6 +354,26 @@ final class SmokeUITests: XCTestCase {
         }
     }
 
+    /// Night Home: "Show everything" swaps in the full Home for the rest of the night.
+    func testNightShowEverything() {
+        let app = launch(["-hs_lang", "en", "-hs_nightHome", "YES"])
+        XCTAssertTrue(tab(app, "Home").waitForExistence(timeout: 20))
+        sleep(2)
+        shot(app, "90-night-top")
+        let show = app.buttons["night-show-everything"]
+        XCTAssertTrue(show.waitForExistence(timeout: 10))
+        var n = 0
+        while !show.isHittable && n < 6 { app.swipeUp(); n += 1 }
+        shot(app, "91-night-bottom")
+        print("NIGHT show-everything hittable=\(show.isHittable) frame=\(show.frame)")
+        show.tap()
+        sleep(2)
+        shot(app, "92-after-show-everything")
+        let gone = !app.buttons["night-show-everything"].exists
+        dump(app, gone)
+        XCTAssertTrue(gone, "Night Home still showing after Show everything")
+    }
+
     /// The clarity-plan Home: first week, rings, verse, tiles, search, Sleep and the weekly recap.
     func testHomePlan() {
         let app = launch(["-hs_lang", "en"])
