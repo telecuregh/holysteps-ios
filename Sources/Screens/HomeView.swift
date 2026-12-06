@@ -808,12 +808,7 @@ struct HomeView: View {
                 .padding(.horizontal, 24).padding(.top, 30)
 
                 // Android: a full-width outlined button that swaps in the full Home until the night ends.
-                Button {
-                    let now = Date()
-                    showAllNightKey = Self.nightKey(now)
-                    clock = now
-                    withAnimation(.easeOut(duration: 0.2)) { showAllTapped = true }
-                } label: {
+                Button { showEverything(via: "button") } label: {
                     HStack(spacing: 8) { T("Show everything").font(.hs(16, .semibold)); D("›").font(.scaled(20)) }
                         .foregroundStyle(HS.text).frame(maxWidth: .infinity, minHeight: 52)
                         .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
@@ -822,12 +817,24 @@ struct HomeView: View {
                 }
                 .buttonStyle(.plain).padding(.horizontal, 44).padding(.top, 28)
                 .accessibilityIdentifier("night-show-everything")
-                .accessibilityValue(showAllTapped ? "tapped" : "")
+                // Also as a plain tap, in case something on the night screen keeps the button's own action from firing.
+                .simultaneousGesture(TapGesture().onEnded { showEverything(via: "tap") })
+                .accessibilityValue("\(showAllTapped ? "on" : "off") b\(UserDefaults.standard.integer(forKey: "nightShowButton")) t\(UserDefaults.standard.integer(forKey: "nightShowTap"))")
 
                 Spacer().frame(height: 100)
             }
         }
         .scrollIndicators(.hidden)
+    }
+
+    /// "Show everything": the full Home for the rest of this night (kept by night, so it survives Home being rebuilt).
+    private func showEverything(via: String) {
+        let d = UserDefaults.standard, k = via == "button" ? "nightShowButton" : "nightShowTap"
+        d.set(d.integer(forKey: k) + 1, forKey: k)
+        let now = Date()
+        showAllNightKey = Self.nightKey(now)
+        clock = now
+        showAllTapped = true
     }
 
     // MARK: Rings
