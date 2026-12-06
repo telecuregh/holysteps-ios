@@ -372,8 +372,14 @@ final class SmokeUITests: XCTestCase {
             var show = app.buttons["night-show-everything"]
             if !show.waitForExistence(timeout: 5) { show = button(app, containing: "Show everything") }
             print("NIGHT[\(variant)] button exists=\(show.exists) hittable=\(show.isHittable) frame=\(show.frame)")
-            if show.exists { show.tap() }
-            sleep(2)
+            // The first touch right after the system's question closes can be lost: let it settle, and try twice.
+            sleep(4)
+            var attempt = 0
+            while attempt < 3 && night.exists && show.exists {
+                attempt += 1
+                show.tap(); sleep(3)
+                print("NIGHT[\(variant)] attempt \(attempt): night=\(night.exists) debug=\(app.staticTexts["night-debug"].exists ? app.staticTexts["night-debug"].label : "gone")")
+            }
             shot(app, "9\(results.count)-night-\(variant.isEmpty ? "base" : variant)")
             print("NIGHT[\(variant)] debug=\(app.staticTexts["night-debug"].exists ? app.staticTexts["night-debug"].label : "gone")")
             results[variant] = !night.exists
