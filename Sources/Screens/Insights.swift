@@ -437,7 +437,8 @@ struct CycleRing: View {
             .padding(line / 2)
             .frame(width: size, height: size)
         }
-        .accessibilityElement(children: .ignore)
+        // The big ring keeps "Day N" and its caption as their own texts (VoiceOver reads them; the UI test finds "Day 1").
+        .accessibilityElement(children: caption == nil ? AccessibilityChildBehavior.ignore : AccessibilityChildBehavior.contain)
         .accessibilityLabel(tr("Day {0} of about {1}").replacingOccurrences(of: "{0}", with: "\(day)").replacingOccurrences(of: "{1}", with: "\(length)"))
     }
 

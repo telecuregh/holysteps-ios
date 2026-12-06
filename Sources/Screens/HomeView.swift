@@ -873,7 +873,7 @@ struct HomeView: View {
                                     Circle().trim(from: 0, to: max(0.001, it.progress)).stroke(HS.goldButton.opacity(0.7 + 0.3 * it.progress), style: StrokeStyle(lineWidth: 5, lineCap: .round))
                                         .rotationEffect(.degrees(-90))
                                 }
-                                D(it.value).font(.hs(14, .semibold)).foregroundStyle(HS.text).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 10)
+                                D(it.value).font(.hs(14, .semibold).monospacedDigit()).foregroundStyle(HS.text).lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 10)
                             }
                             .frame(width: 84, height: 84)
                             T(it.label).font(.hs(12)).foregroundStyle(HS.textSecondary)
