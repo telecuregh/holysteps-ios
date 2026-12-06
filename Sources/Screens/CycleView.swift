@@ -126,7 +126,9 @@ struct WomensCycleView: View {
         if loss.isActive {
             PregnancyLossCard().padding(.horizontal, 20).padding(.bottom, 12)
         }
-        GlassCard(glow: Color(hex: 0xE57A9E), warm: true) {
+        // Soft gold glow; on period days a quiet rose (kept, at a lower strength).
+        let periodGlow: Bool = hasData && r.phase == .menstrual && !CycleMode.pausesPredictions
+        GlassCard(glow: periodGlow ? HS.cycle : HS.goldButton, warm: true, glowOpacity: periodGlow ? 0.10 : nil, keepGlowColor: periodGlow) {
             VStack(spacing: 0) {
                 if !hasData && pregnantDue == nil {
                     D("🌸").font(.scaled(56))
@@ -138,17 +140,32 @@ struct WomensCycleView: View {
                 } else if let day = r.cycleDay, let phase = r.phase, let last = store.periodStarts.max() {
                     let pred = CycleLogic.predict(lastStart: last, length: store.cycleLength, periodLength: store.periodLength)
                     let stale = CycleLogic.isStale(lastStart: last, length: store.cycleLength)
-                    ZStack {
-                        Circle().stroke(HS.overlay(0.10), lineWidth: 6.3)
-                        Circle().trim(from: 0, to: max(0.001, min(1, Double(day) / Double(max(1, store.cycleLength)))))
-                            .stroke(HS.isLight ? HS.cycle : HS.peachTone, style: StrokeStyle(lineWidth: 6.3, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
-                        VStack(spacing: 2) {
-                            T("Day \(day)").font(.hs(30)).foregroundStyle(HS.text)
-                            T(phase == .menstrual ? "period · of \(store.cycleLength)" : "of \(store.cycleLength)").font(.hs(12)).foregroundStyle(HS.textMuted)
+                    if !CycleMode.pausesPredictions && !stale {
+                        // The phase ring: period, follicular, fertile window and luteal days from her own cycle and
+                        // period length and the predicted ovulation day, with a dot on today.
+                        let ringLength: Int = max(day, max(1, store.cycleLength))
+                        let ringPeriod: Int = max(1, min(store.periodLength, ringLength))
+                        let ovDay: Int? = CycleModel.showsOvulation
+                            ? CycleModel.ovulationDay(cycleLength: ringLength, periodLength: ringPeriod, luteal: CycleModel.luteal) : nil
+                        let caption: String = tr("of {0}").replacingOccurrences(of: "{0}", with: "\(store.cycleLength)")
+                            + (peri || CycleModel.hormonal ? "" : " · " + tr(phase.label).lowercased())
+                        CycleRing(day: day, length: ringLength, periodLength: ringPeriod, ovulation: ovDay,
+                                  lineWidth: 12, showsLuteal: true, caption: caption)
+                            .frame(width: 184, height: 184)
+                        CycleRingLegend(showsOvulation: CycleModel.showsOvulation).padding(.top, 12)
+                    } else {
+                        ZStack {
+                            Circle().stroke(HS.overlay(0.10), lineWidth: 6.3)
+                            Circle().trim(from: 0, to: max(0.001, min(1, Double(day) / Double(max(1, store.cycleLength)))))
+                                .stroke(HS.isLight ? HS.cycle : HS.peachTone, style: StrokeStyle(lineWidth: 6.3, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                            VStack(spacing: 2) {
+                                T("Day \(day)").font(.hs(30)).foregroundStyle(HS.text)
+                                T(phase == .menstrual ? "period · of \(store.cycleLength)" : "of \(store.cycleLength)").font(.hs(12)).foregroundStyle(HS.textMuted)
+                            }
                         }
+                        .frame(width: 150, height: 150)
                     }
-                    .frame(width: 150, height: 150)
                     // Perimenopause: cycles shift, so the screen leads with the life stage, not a confident phase.
                     // On a hormonal method no phase name: "On birth control", or "Bleeding days".
                     D(peri ? tr("🌗 Perimenopause") : CycleModel.hormonal ? (phase == .menstrual ? tr("🌹 Bleeding days") : tr("💊 On birth control"))

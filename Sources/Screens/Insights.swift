@@ -27,6 +27,8 @@ enum InsightStyle {
     }
     /// The muted blue of the follicular days on the cycle ring.
     static var follicular: Color { HS.isLight ? Color(hex: 0x8FA5C8) : Color(hex: 0x5B7BB0) }
+    /// The muted slate of the luteal days on the Cycle tab's ring.
+    static var luteal: Color { HS.isLight ? Color(hex: 0xC9CDD6) : Color(hex: 0x6B7488) }
 
     /// "M", "T", "W"… in the app's language.
     static func initial(_ date: Date) -> String {
@@ -327,23 +329,30 @@ struct CycleInsightCard: View {
 }
 
 /// The cycle as a ring: period days in rose, the follicular days in muted blue, the fertile window in gold, the rest a
-/// faint track, and a dot on today. Drawn once, never animated.
+/// faint track (or, on the Cycle tab's big ring, the luteal days in muted slate), with a hairline gap between phases and
+/// a dot on today. Drawn once, never animated.
 struct CycleRing: View {
     let day: Int
     let length: Int
     let periodLength: Int
     /// The ovulation cycle day, or nil when there is none to show (hormonal methods).
     let ovulation: Int?
+    /// How thick the ring is.
+    var lineWidth: CGFloat = 9
+    /// The luteal days drawn in muted slate instead of left as the track (the Cycle tab's big ring).
+    var showsLuteal: Bool = false
+    /// The short line under a big "Day N" ("of 28 · menstrual"). Nil keeps the small "Day" over the number (Home).
+    var caption: String? = nil
 
     var body: some View {
         let L = Double(max(1, length))
         let fertileStart: Int? = ovulation.map { max(periodLength + 1, $0 - 5) }
         let fertileEnd: Int? = ovulation.map { min(length, $0 + 1) }
+        let line: CGFloat = lineWidth
         GeometryReader { g in
             let size: CGFloat = min(g.size.width, g.size.height)
-            let line: CGFloat = 9
             let r: CGFloat = (size - line) / 2
-            let angle: Double = (Double(day) - 0.5) / L * 2 * .pi - .pi / 2
+            let angle: Double = (Double(min(day, length)) - 0.5) / L * 2 * .pi - .pi / 2
             ZStack {
                 Circle().stroke(HS.ringTrack, lineWidth: line)
                 arc(1, periodLength, L).stroke(HS.cycle, style: StrokeStyle(lineWidth: line, lineCap: .butt))
@@ -351,13 +360,27 @@ struct CycleRing: View {
                     .stroke(InsightStyle.follicular, style: StrokeStyle(lineWidth: line, lineCap: .butt))
                 if let a = fertileStart, let b = fertileEnd, b >= a {
                     arc(a, b, L).stroke(HS.goldButton, style: StrokeStyle(lineWidth: line, lineCap: .butt))
+                    if showsLuteal {
+                        arc(b + 1, length, L).stroke(InsightStyle.luteal, style: StrokeStyle(lineWidth: line, lineCap: .butt))
+                    }
                 }
                 Circle().fill(HS.text).frame(width: line + 3, height: line + 3)
                     .overlay(Circle().strokeBorder(HS.card, lineWidth: 2))
                     .offset(x: r * CGFloat(cos(angle)), y: r * CGFloat(sin(angle)))
-                VStack(spacing: 0) {
-                    T("Day").font(.hs(10)).foregroundStyle(HS.textMuted)
-                    D("\(day)").font(.hs(20, .semibold)).foregroundStyle(HS.text)
+                if let caption {
+                    VStack(spacing: 4) {
+                        D(tr("Day {0}").replacingOccurrences(of: "{0}", with: "\(day)"))
+                            .font(.hs(32, .semibold).monospacedDigit()).foregroundStyle(HS.text)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                        D(caption).font(.hs(12)).foregroundStyle(HS.textMuted)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .padding(.horizontal, line + 12)
+                } else {
+                    VStack(spacing: 0) {
+                        T("Day").font(.hs(10)).foregroundStyle(HS.textMuted)
+                        D("\(day)").font(.hs(20, .semibold).monospacedDigit()).foregroundStyle(HS.text)
+                    }
                 }
             }
             .padding(line / 2)
@@ -367,11 +390,34 @@ struct CycleRing: View {
         .accessibilityLabel(tr("Day {0} of about {1}").replacingOccurrences(of: "{0}", with: "\(day)").replacingOccurrences(of: "{1}", with: "\(length)"))
     }
 
-    /// Days a...b of the cycle as a trimmed circle, starting at the top and going clockwise. Empty when b < a.
+    /// Days a...b of the cycle as a trimmed circle, starting at the top and going clockwise, with a hairline gap at each
+    /// end so the phases read apart. Empty when b < a.
     private func arc(_ a: Int, _ b: Int, _ L: Double) -> some Shape {
-        let from = b < a ? 0 : Double(a - 1) / L
-        let to = b < a ? 0 : Double(b) / L
+        let gap: Double = 0.004
+        let from: Double = b < a ? 0 : Double(a - 1) / L + gap
+        let to: Double = b < a ? 0 : max(from, Double(b) / L - gap)
         return Circle().trim(from: CGFloat(from), to: CGFloat(to)).rotation(.degrees(-90))
+    }
+}
+
+/// The small key under the Cycle tab's ring: a dot and a word for each part of the cycle shown.
+struct CycleRingLegend: View {
+    /// With ovulation shown: period, follicular, fertile and luteal. Without (hormonal methods): period and the rest.
+    let showsOvulation: Bool
+
+    var body: some View {
+        let items: [(Color, String)] = showsOvulation
+            ? [(HS.cycle, "Period"), (InsightStyle.follicular, "Follicular"), (HS.goldButton, "Fertile"), (InsightStyle.luteal, "Luteal")]
+            : [(HS.cycle, "Period"), (InsightStyle.follicular, "Other days")]
+        HStack(spacing: 16) {
+            ForEach(items.indices, id: \.self) { i in
+                HStack(spacing: 6) {
+                    Circle().fill(items[i].0).frame(width: 7, height: 7)
+                    T(items[i].1).font(.hs(11)).foregroundStyle(HS.textMuted).lineLimit(1)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
