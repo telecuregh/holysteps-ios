@@ -164,6 +164,67 @@ final class LiveRoomSession: ObservableObject {
         await leave()
     }
 
+    // MARK: Safety
+    // App Store guideline 1.2 requires a way to report and to stop hearing someone in any live social feature, and
+    // terms.html §6 already promised both. The server has supported report / mute / remove all along (liveCore.ts
+    // RoomReq, with permissions in mayAct) — only the app never offered them.
+
+    /// People this person has muted for themselves, on this device. Not a server action: it is nobody else's
+    /// business, it needs no permission, and it must work instantly even mid-sentence.
+    @Published private(set) var mutedForMe: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "liveMutedForMe") ?? [])
+
+    func muteForMe(_ person: LivePerson, _ on: Bool) {
+        guard person.id != "me" else { return }
+        if on { mutedForMe.insert(person.id) } else { mutedForMe.remove(person.id) }
+        UserDefaults.standard.set(Array(mutedForMe), forKey: "liveMutedForMe")
+        // Stop the audio itself, not just the label. Unsubscribing is async and can throw; a failure here leaves the
+        // person muted in the UI but still audible, so it is reported rather than swallowed silently.
+        if let p = room?.remoteParticipants.values.first(where: { $0.identity?.stringValue == person.id }) {
+            let pubs = p.audioTracks.compactMap { $0 as? RemoteTrackPublication }
+            Task { [weak self] in
+                for pub in pubs {
+                    do { try await pub.set(subscribed: !on) }
+                    catch { await MainActor.run { self?.notice = tr("Couldn't stop their audio. Leave and rejoin the room.") } }
+                }
+            }
+        }
+        notice = on ? tr("You won't hear them in this room. They aren't told.")
+                    : tr("You can hear them again.")
+    }
+
+    func isMutedForMe(_ person: LivePerson) -> Bool { mutedForMe.contains(person.id) }
+
+    /// Sends a report to the HolySteps team. The server records it against the room and the person.
+    func report(_ person: LivePerson, reason: String, note: String) async {
+        guard person.id != "me" else { return }
+        var b = LiveAPI.body("report", circle: circleId, rid: rid)
+        b["uid"] = person.id
+        b["reason"] = reason
+        b["note"] = String(note.prefix(500))
+        if case .ok = await LiveAPI.call(b) {
+            // Muted for them too: someone who just reported a person should not have to keep listening to them.
+            muteForMe(person, true)
+            notice = tr("Thanks. The HolySteps team will look at it.")
+        } else {
+            notice = tr("Couldn't send that report. Check your connection and try again.")
+        }
+    }
+
+    /// Host and co-hosts only — the server re-checks with mayAct, so a tampered app gains nothing.
+    func muteInRoom(_ person: LivePerson) async {
+        guard isHost, person.id != "me" else { return }
+        var b = LiveAPI.body("mute", circle: circleId, rid: rid); b["uid"] = person.id
+        notice = { if case .ok = $0 { return tr("They're muted for everyone.") }
+                   return tr("Couldn't mute them. Try again.") }(await LiveAPI.call(b))
+    }
+
+    func removeFromRoom(_ person: LivePerson) async {
+        guard isHost, person.id != "me" else { return }
+        var b = LiveAPI.body("remove", circle: circleId, rid: rid); b["uid"] = person.id
+        notice = { if case .ok = $0 { return tr("They've been removed from the room.") }
+                   return tr("Couldn't remove them. Try again.") }(await LiveAPI.call(b))
+    }
+
     func leave(ended: Bool = false) async {
         poll?.invalidate(); poll = nil
         await room?.disconnect()
@@ -218,7 +279,7 @@ struct LiveRoomsView: View {
                         HStack {
                             if r.live {
                                 Circle().fill(Color(hex: 0xF43F5E)).frame(width: 8, height: 8)
-                                T("LIVE").font(.hs(11, .semibold)).tracking(1.2).foregroundStyle(Color(hex: 0xF43F5E))
+                                T("LIVE").font(.hs(11, .semibold)).tracking(1.2).foregroundStyle(HS.ink(0xF43F5E))
                             } else {
                                 D(Date(timeIntervalSince1970: Double(r.scheduledAt) / 1000).formatted(.dateTime.weekday().hour().minute().locale(I18n.shared.locale)))
                                     .font(.hs(11, .semibold)).foregroundStyle(HS.textMuted)
@@ -291,6 +352,8 @@ private struct HostRoomSheet: View {
 
 struct LiveRoomScreen: View {
     @ObservedObject private var s = LiveRoomSession.shared
+    /// The person being reported, if the report sheet is open (guideline 1.2).
+    @State private var reporting: LivePerson?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -315,7 +378,32 @@ struct LiveRoomScreen: View {
                                     .overlay(Circle().strokeBorder(p.speaking ? HS.gold : .clear, lineWidth: 3))
                                 HStack(spacing: 3) {
                                     if !p.mic { Image(systemName: "mic.slash.fill").font(.system(size: 10)).foregroundStyle(HS.textMuted) }
+                                    if s.isMutedForMe(p) { Image(systemName: "speaker.slash.fill").font(.system(size: 10)).foregroundStyle(HS.textMuted) }
                                     D(p.name).font(.hs(12)).foregroundStyle(HS.text).lineLimit(1)
+                                }
+                            }
+                            // Guideline 1.2: every live social feature needs a way to report and to stop hearing
+                            // someone. "You" gets no menu — there is nothing here to do to yourself.
+                            .contextMenu {
+                                if p.id != "me" {
+                                    Button {
+                                        s.muteForMe(p, !s.isMutedForMe(p))
+                                    } label: {
+                                        Label(s.isMutedForMe(p) ? tr("Unmute for me") : tr("Mute for me"),
+                                              systemImage: s.isMutedForMe(p) ? "speaker.wave.2" : "speaker.slash")
+                                    }
+                                    Button(role: .destructive) { reporting = p } label: {
+                                        Label(tr("Report this person"), systemImage: "flag")
+                                    }
+                                    if s.isHost {
+                                        Divider()
+                                        Button { Task { await s.muteInRoom(p) } } label: {
+                                            Label(tr("Mute for everyone"), systemImage: "mic.slash")
+                                        }
+                                        Button(role: .destructive) { Task { await s.removeFromRoom(p) } } label: {
+                                            Label(tr("Remove from room"), systemImage: "person.fill.xmark")
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -345,5 +433,77 @@ struct LiveRoomScreen: View {
             }
         }
         .onChange(of: s.inRoom) { _, on in if !on { dismiss() } }
+        .sheet(item: $reporting) { p in LiveReportSheet(person: p) }
+    }
+}
+
+/// Reporting someone in a live room (App Store guideline 1.2). The reasons match REPORT_REASONS in
+/// HolySteps-admin/src/liveCore.ts — the server rejects anything else.
+private struct LiveReportSheet: View {
+    let person: LivePerson
+    @ObservedObject private var s = LiveRoomSession.shared
+    @Environment(\.dismiss) private var dismiss
+    @State private var reason = "harassment"
+    @State private var note = ""
+    @State private var sending = false
+
+    private let reasons: [(String, String)] = [
+        ("harassment", "Harassment or bullying"),
+        ("hate", "Hate speech"),
+        ("sexual", "Sexual content"),
+        ("violence", "Violence or threats"),
+        ("self_harm", "Talk of self-harm"),
+        ("spam", "Spam or scam"),
+        ("other", "Something else"),
+    ]
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                HSBackground()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        T("Report this person").font(.hs(22, .semibold)).foregroundStyle(HS.text)
+                        D(String(format: tr("Your report goes to the HolySteps team. %@ isn't told."), person.name))
+                            .font(.hs(13)).foregroundStyle(HS.textSecondary)
+                        // Someone reporting a person should also stop hearing them, immediately.
+                        T("You'll stop hearing them in this room straight away.")
+                            .font(.hs(13)).foregroundStyle(HS.textSecondary)
+
+                        VStack(spacing: 0) {
+                            ForEach(reasons, id: \.0) { r in
+                                Button { reason = r.0 } label: {
+                                    HStack {
+                                        T(r.1).font(.hs(15)).foregroundStyle(HS.text)
+                                        Spacer()
+                                        if reason == r.0 { Image(systemName: "checkmark").foregroundStyle(HS.gold) }
+                                    }
+                                    .padding(.vertical, 12).padding(.horizontal, 16)
+                                }
+                            }
+                        }
+                        .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
+
+                        T("Anything else we should know? (optional)").font(.hs(13, .semibold)).foregroundStyle(HS.textSecondary)
+                        TextField("", text: $note, axis: .vertical)
+                            .lineLimit(3...6)
+                            .font(.hs(14)).foregroundStyle(HS.text)
+                            .padding(12)
+                            .background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
+
+                        GoldButton(title: sending ? tr("Sending…") : tr("Send report")) {
+                            sending = true
+                            Task { await s.report(person, reason: reason, note: note); sending = false; dismiss() }
+                        }
+                        .disabled(sending)
+
+                        T("If someone is in immediate danger, call your local emergency number.")
+                            .font(.hs(12)).foregroundStyle(HS.textMuted)
+                    }
+                    .padding(20)
+                }
+            }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel")) { dismiss() } } }
+        }
     }
 }

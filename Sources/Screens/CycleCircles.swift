@@ -4,8 +4,19 @@ import SwiftUI
 /// the same Firestore documents and rules. Posts that mention suicide or self-harm are flagged for the moderator and
 /// show crisis help to everyone right away; the circle's moderator can hide or delete posts, and anyone can report one.
 enum CircleSafety {
-    static let rules = "Circle rules: be kind, keep others' stories private, and share experiences, not medical advice. Members aren't doctors and moderators aren't online all the time, so for anything urgent call your doctor, and in a crisis call or text 988 or call 911. Don't post names, phone numbers, addresses or photos that could identify anyone."
-    static let crisis = "If you or someone here is thinking about suicide or self-harm, call or text 988 now (24/7). New or expecting moms can also call or text 1-833-TLC-MAMA (1-833-852-6262). In danger right now, call 911."
+    /// 988 and 1-833-TLC-MAMA only work in the US and its territories (see CrisisLine, defined in SermonViews.swift);
+    /// elsewhere this points people to their local emergency number and a crisis-line directory instead of numbers
+    /// that won't connect.
+    static var rules: String {
+        let help = CrisisLine.has988 ? "call or text 988 or call 911" : "call your local emergency number"
+        return "Circle rules: be kind, keep others' stories private, and share experiences, not medical advice. Members aren't doctors and moderators aren't online all the time, so for anything urgent call your doctor, and in a crisis \(help). Don't post names, phone numbers, addresses or photos that could identify anyone."
+    }
+    static var crisis: String {
+        if CrisisLine.has988 {
+            return "If you or someone here is thinking about suicide or self-harm, call or text 988 now (24/7). New or expecting moms can also call or text 1-833-TLC-MAMA (1-833-852-6262). In danger right now, call 911."
+        }
+        return "If you or someone here is thinking about suicide or self-harm, find a free crisis line in your country (findahelpline.com) or call your local emergency number right now. New or expecting moms can look for local maternal mental health support too."
+    }
     private static let keywords = ["kill myself", "suicide", "self harm", "self-harm", "want to die", "end it all",
                                    "suicid", "matarme", "quitarme la vida", "me quiero morir", "quiero morirme", "quiero morir",
                                    "hacerme daño", "lastimarme", "autolesi", "acabar con todo", "no quiero vivir"]
@@ -16,6 +27,13 @@ struct CirclePost: Identifiable, Equatable { let id, authorUid, authorName, text
 
 @MainActor
 final class CycleCirclesModel: ObservableObject {
+    /// People this person has blocked, on this device. App Store guideline 1.2 asks for a block as well as a report,
+    /// and CommunityWall already does exactly this with "wallHidden". Local, because it is nobody else's business and
+    /// needs no permission.
+    @Published var blocked: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "circleBlocked") ?? []) {
+        didSet { UserDefaults.standard.set(Array(blocked), forKey: "circleBlocked") }
+    }
+
     @Published var circles: [FSDoc] = []
     @Published var posts: [CirclePost] = []
     @Published var loading = true
@@ -29,7 +47,7 @@ final class CycleCirclesModel: ObservableObject {
     }
 
     func create(name: String, displayName: String) async -> Bool {
-        guard let uid else { message = tr("Still connecting. Try again in a moment."); return false }
+        guard let uid = await AccountStore.shared.ensureUid() else { message = AccountStore.shared.notConnectedMessage; return false }
         let n = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120))
         guard !n.isEmpty else { return false }
         let id = Firestore.newId(), code = InviteCode.make("CIRCLE")
@@ -38,18 +56,18 @@ final class CycleCirclesModel: ObservableObject {
                 "name": .string(n), "memberUids": .array([.string(uid)]), "memberNames": .array([.string(String(displayName.prefix(100)))]),
                 "inviteCode": .string(code), "moderatorUid": .string(uid), "createdAt": .int(Firestore.nowMs)], mustNotExist: true)])
             try await InviteCode.register(code, type: "cycleCircle", target: id, uid: uid)
-        } catch { message = tr("Couldn't start the circle. Check your connection and try again."); return false }
+        } catch { message = error.togetherText(tr("Couldn't start the circle. Check your connection and try again.")); return false }
         await load(); return true
     }
 
     func join(code: String, displayName: String) async {
-        guard let uid else { message = tr("Still connecting. Try again in a moment."); return }
+        guard let uid = await AccountStore.shared.ensureUid() else { message = AccountStore.shared.notConnectedMessage; return }
         guard let inv = await InviteCode.resolve(code), inv.type == "cycleCircle" else { message = tr("That code wasn't found. Check it and try again."); return }
         do {
             try await Firestore.commit([.update("cycleCircles/\(inv.target)", ["joinCode": .string(InviteCode.clean(code))],
                                                 unions: ["memberUids": [.string(uid)], "memberNames": [.string(String(displayName.prefix(100)))]])])
         } catch FSError.denied { message = tr("That circle is full (12 members), or joining it needs a plan."); return }
-        catch { message = tr("Couldn't join. Check your connection and try again."); return }
+        catch { message = error.togetherText(tr("Couldn't join. Check your connection and try again."), denied: TogetherText.codeRefused); return }
         await load()
     }
 
@@ -67,7 +85,7 @@ final class CycleCirclesModel: ObservableObject {
             try await Firestore.commit([.set("cycleCircles/\(circle)/posts/\(Firestore.newId())", [
                 "authorUid": .string(uid), "authorName": .string(anonymous ? "A member" : String(name.prefix(100))), "text": .string(t),
                 "createdAt": .int(Firestore.nowMs), "flagged": .bool(CircleSafety.needsFlag(t)), "hidden": .bool(false)], mustNotExist: true)])
-        } catch { message = tr("Couldn't post. Check your connection and try again."); return false }
+        } catch { message = error.togetherText(tr("Couldn't post. Check your connection and try again."), denied: tr("Couldn't post in this circle.")); return false }
         await loadPosts(circle); return true
     }
 
@@ -98,7 +116,8 @@ struct CycleCirclesView: View {
     @StateObject private var m = CycleCirclesModel()
     @State private var joining = false
     @State private var creating = false
-    @State private var code = ""
+    /// Filled in when this screen was opened from an invite link (JoinInviteView).
+    @State private var code = InviteInbox.take("CIRCLE")
     @State private var name = ""
 
     var body: some View {
@@ -128,6 +147,7 @@ struct CycleCirclesView: View {
                         Button(tr("Join with code")) { joining = true }.buttonStyle(.bordered)
                         GoldButton(title: "Start a circle") { creating = true }
                     }
+                    ScanQRButton(label: "Scan a circle's QR code") { c in Task { await m.join(code: c, displayName: store.name) } }
                     if !m.message.isEmpty { D(m.message).font(.hs(13)).foregroundStyle(HS.textSecondary) }
                     T(CircleSafety.rules).font(.hs(11)).foregroundStyle(HS.textMuted)
                 }.padding(20)
@@ -154,6 +174,7 @@ private struct CircleFeedView: View {
     @State private var text = ""
     @State private var anonymous = false
     @State private var reporting: CirclePost?
+    @State private var blocking: CirclePost?
 
     private var isMod: Bool { circle["moderatorUid"].string == m.uid }
 
@@ -170,6 +191,7 @@ private struct CircleFeedView: View {
                             ShareLink(item: code, message: Text(tr("Join my HolySteps Cycle Circle. Open Cycle, then Cycle Circles, tap \"Join with code\" and enter it."))) {
                                 Image(systemName: "square.and.arrow.up")
                             }
+                            ShowQRButton(code: code, label: "QR")
                         }
                     }
                     GlassCard {
@@ -181,7 +203,8 @@ private struct CircleFeedView: View {
                             GoldButton(title: "Post") { let t = text; Task { if await m.post(circle.id, text: t, name: store.name, anonymous: anonymous) { text = "" } } }
                         }
                     }
-                    ForEach(m.posts.filter { !$0.hidden || isMod || $0.authorUid == m.uid }) { p in
+                    ForEach(m.posts.filter { (!$0.hidden || isMod || $0.authorUid == m.uid)
+                                              && (!m.blocked.contains($0.authorUid) || $0.authorUid == m.uid) }) { p in
                         GlassCard {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
@@ -196,6 +219,7 @@ private struct CircleFeedView: View {
                                 }
                                 HStack(spacing: 14) {
                                     if p.authorUid != m.uid { Button(tr("Report")) { reporting = p } }
+                                    if p.authorUid != m.uid { Button(tr("Block")) { blocking = p } }
                                     if isMod { Button(tr(p.hidden ? "Unhide" : "Hide")) { Task { await m.moderate(circle.id, p, hide: !p.hidden) } } }
                                     if isMod || p.authorUid == m.uid { Button(tr("Delete"), role: .destructive) { Task { await m.delete(circle.id, p) } } }
                                 }.font(.hs(11)).foregroundStyle(HS.textMuted)
@@ -214,5 +238,11 @@ private struct CircleFeedView: View {
                 Button(tr(r.1)) { if let p = reporting { Task { await m.report(circle.id, p, reason: r.0) } }; reporting = nil }
             }
         } message: { T("It goes to the HolySteps team and the circle's moderator can remove it. They aren't told who reported it.") }
+        // Guideline 1.2 asks for a block as well as a report. Worded exactly as CommunityWall's, so the two circles
+        // of the app behave the same way.
+        .alert(tr("Block this person?"), isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } })) {
+            Button(tr("Block"), role: .destructive) { if let b = blocking { m.blocked.insert(b.authorUid) }; blocking = nil }
+            Button(tr("Cancel"), role: .cancel) { blocking = nil }
+        } message: { T("You won't see their posts in your circles anymore. They aren't told.") }
     }
 }
