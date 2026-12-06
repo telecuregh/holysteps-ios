@@ -162,7 +162,7 @@ struct CoachTodayView: View {
                                 .background(RoundedRectangle(cornerRadius: 12).fill(HS.goldButton.opacity(0.12))).padding(.top, 6)
                             if amen {
                                 HStack {
-                                    T(faith ? "✅ Amen — received today" : "✅ Done for today").font(.hs(13, .bold)).foregroundStyle(HS.readable(0x3E6A4C, dark: 0x56B892))
+                                    T(faith ? "✅ Amen — received today" : "✅ Done for today").font(.hs(13, .bold)).foregroundStyle(HS.goldText)
                                     Spacer()
                                     Button { CoachToday.unmarkWord(); amen = false } label: { T("Undo").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
                                         .buttonStyle(.plain)
@@ -252,7 +252,7 @@ struct CoachTodayView: View {
                         D("\(CoachToday.kindEmoji(r.kind)) \(tr(r.kindLabel)) · \(r.minutes) min · \(tr(venueLabel(r.venue)))").font(.hs(12)).foregroundStyle(HS.textMuted)
                     }
                     Spacer()
-                    if done { T("✅ Done").font(.hs(13, .bold)).foregroundStyle(HS.readable(0x3E6A4C, dark: 0x56B892)) }
+                    if done { T("✅ Done").font(.hs(13, .bold)).foregroundStyle(HS.goldText) }
                 }
                 if let clip = media.clip(r.id) { TrainerCard(clip: clip).padding(.top, 4) }
                 T(r.summary).font(.hs(13)).foregroundStyle(HS.textSecondary)

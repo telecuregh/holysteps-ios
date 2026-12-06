@@ -107,7 +107,7 @@ struct ReadinessCard: View {
         let r = Readiness.today(goal: goal)
         GlassCard {
             VStack(alignment: .leading, spacing: 6) {
-                T("Readiness today").font(.hs(12, .bold)).foregroundStyle(HS.readable(0x3E6A4C, dark: 0x56B892))
+                T("Readiness today").font(.hs(12, .bold)).foregroundStyle(HS.goldText)
                 if let r {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
@@ -115,7 +115,7 @@ struct ReadinessCard: View {
                             T(r.advice).font(.hs(14)).foregroundStyle(HS.textSecondary)
                         }
                         Spacer(minLength: 12)
-                        D("\(r.score)").font(.hs(34, .bold)).foregroundStyle(HS.readable(0x3E6A4C, dark: 0x56B892))
+                        D("\(r.score)").font(.hs(34, .bold)).foregroundStyle(HS.goldText)
                     }
                     if !r.reasons.isEmpty {
                         Button { open.toggle() } label: { T(open ? "Hide why" : "Why ›").font(.hs(13, .semibold)).foregroundStyle(HS.faith) }

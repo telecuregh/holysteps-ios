@@ -198,7 +198,7 @@ struct WomensCycleView: View {
                     .buttonStyle(.plain).padding(.top, 14)
                     if let savedNote {
                         HStack(spacing: 12) {
-                            D(savedNote).font(.hs(13)).foregroundStyle(HS.readable(0x56B892)).multilineTextAlignment(.center)
+                            D(savedNote).font(.hs(13)).foregroundStyle(HS.goldText).multilineTextAlignment(.center)
                             if undoUntil != nil && store.beforeLastSave != nil {
                                 Button { store.undoLastSave(); undoUntil = nil; self.savedNote = tr("Your last change was undone.") } label: {
                                     T("Undo").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
@@ -798,7 +798,7 @@ struct MensWellnessView: View {
         Spacer().frame(height: 16)
         // Android's Men › More: "Track your body", then "Mind and family" (Men's Mental Health has its own tab).
         ToolSection(title: "Track your body", items: [
-            ToolItem(symbol: "fork.knife", color: Color(hex: 0x56B892), title: "Food & water", sub: "Water, protein and real food, in a few taps",
+            ToolItem(symbol: "fork.knife", color: HS.goldEdge, title: "Food & water", sub: "Water, protein and real food, in a few taps",
                      destination: AnyView(BodyBasicsView(part: .food).environmentObject(store))),
             ToolItem(symbol: "dumbbell", color: Color(hex: 0xF59E0B), title: "Strength log", sub: "Sets, reps, weight and your bests", destination: AnyView(StrengthLogView())),
             ToolItem(symbol: "checkmark.shield", color: Color(hex: 0x34D399), title: "Checkups & self-checks", sub: "What's due for your age, vaccines, warning signs",

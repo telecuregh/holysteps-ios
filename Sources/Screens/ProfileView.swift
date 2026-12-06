@@ -190,7 +190,7 @@ struct ProfileView: View {
                         group("People and safety") {
                             link("shield.lefthalf.filled", "Safety circle", "", 0x60A5FA) { SafetyCircleView() }
                             link("person.2", "Accountability partner", tr("Someone to look out for you, and you for them"), 0x8B5CF6) { AccountabilityPartnerView() }
-                            link("person.3", "Family Relay", tr("Shared streak"), 0x56B892) { FamilyRelayView() }
+                            link("person.3", "Family Relay", tr("Shared streak"), HS.goldEdgeHex) { FamilyRelayView() }
                             link("figure.and.child.holdinghands", "Kids profiles", "", 0x60A5FA) { KidsProfilesView() }
                             link("hand.raised", "Blocked people", tr("See and unblock people you've blocked"), 0xF43F5E) { BlockedPeopleView() }
                         }

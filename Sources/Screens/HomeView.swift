@@ -1114,7 +1114,7 @@ struct HomeView: View {
         return VStack(spacing: 14) {
             HStack(spacing: 14) {
                 tile("Faith", "Pray, read and listen", "heart.fill", HS.peachHex, 0xC77D92) { router.open(tab: 1, faith: 0) }
-                tile("Fitness", "Steps and walks", "figure.walk", 0x56B892, 0x7FA86A) { router.open(tab: 2) }
+                tile("Fitness", "Steps and walks", "figure.walk", HS.goldEdgeHex, HS.goldEdgeHex) { router.open(tab: 2) }
             }
             HStack(spacing: 14) {
                 tile(cycleTitle, male ? "Strength and energy" : Vitality.isOn ? "Strength, balance and this season" : "Your rhythm, day by day",
