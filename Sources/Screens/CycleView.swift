@@ -33,6 +33,10 @@ struct WomensCycleView: View {
     @State private var showPrivacyMore = false
     @ObservedObject private var eng = EngagementStore.shared
     @State private var showAllTools = false
+    /// Android's "New parents, sharing and loss" entry: those cards stay folded until she opens them.
+    @State private var moreSupport = false
+    /// Android's "Signs, history and cycle facts" entry: open from the start for someone trying to conceive.
+    @State private var moreInsights = UserDefaults.standard.string(forKey: "cycleGoal") == "CONCEIVE"
     @State private var showMoreSymptoms = false
     @ObservedObject private var account = AccountStore.shared
     @State private var insightsPaywall = false
@@ -345,7 +349,8 @@ struct WomensCycleView: View {
         let phase = r.phase ?? .follicular
         Spacer().frame(height: 16)
         if let p = PhasePlan.forPhase(phase) {
-            SectionHeader(title: "Your \(phase.label) plan")
+            // Android: on a hormonal method (outside bleeding days) the phase isn't real, so the plan is just today's.
+            SectionHeader(title: CycleModel.hormonal && phase != .menstrual ? "Your plan for today" : "Your \(phase.label) plan")
             GlassCard(glow: HS.cycle) {
                 VStack(alignment: .leading, spacing: 12) {
                     T(p.whyFeel).font(.hs(12, .medium)).foregroundStyle(HS.textMuted)
@@ -499,20 +504,26 @@ struct WomensCycleView: View {
                     .font(.hs(10)).foregroundStyle(HS.textSubtle).padding(.horizontal, 24).padding(.top, 6)
                 Spacer().frame(height: 8)
             }
-            SectionHeader(title: "Cycle history")
+            SectionHeader(title: "Your cycle history")
             CycleHistoryCard(onLog: openLog).padding(.horizontal, 20).padding(.bottom, 12)
             if let note = CycleModel.method.cycleNote { BirthControlCycleNote(note: note).padding(.horizontal, 20).padding(.bottom, 12) }
-            if CycleModel.showsOvulation { FertilityDaysCard(predictedOvulation: pred.ovulation).padding(.horizontal, 20) }
-            if CycleModel.showsOvulation { CycleSignsCard().padding(.horizontal, 20).padding(.top, 12) }
-            NormalCard().padding(.horizontal, 20).padding(.top, 12)
-            PeriodHistoryCard().padding(.horizontal, 20).padding(.top, 12)
-            Spacer().frame(height: 12)
+            insightsMoreEntry
+            if moreInsights {
+                if CycleModel.showsOvulation { FertilityDaysCard(predictedOvulation: pred.ovulation).padding(.horizontal, 20).padding(.bottom, 12) }
+                CycleSignsCard().padding(.horizontal, 20)
+                NormalCard().padding(.horizontal, 20).padding(.top, 12)
+                PeriodHistoryCard().padding(.horizontal, 20).padding(.top, 12)
+                Spacer().frame(height: 12)
+            }
         } else {
-            SectionHeader(title: "Cycle history")
+            SectionHeader(title: "Your cycle history")
             CycleHistoryCard(onLog: openLog).padding(.horizontal, 20).padding(.bottom, 12)
+            insightsMoreEntry
         }
-        CycleFactsCard().padding(.horizontal, 20)
-        Spacer().frame(height: 12)
+        if moreInsights {
+            CycleFactsCard().padding(.horizontal, 20)
+            Spacer().frame(height: 12)
+        }
         // ── Cycle calendar strip ──
         if hasData, let day = r.cycleDay {
             SectionHeader(title: "Your cycle map")
@@ -639,15 +650,36 @@ struct WomensCycleView: View {
         .accessibilityLabel(tr("Day \(today) of \(len)"))
     }
 
+    /// Android's MoreEntry "Signs, history and cycle facts": the fertility signs, period history, what's normal and
+    /// cycle facts sit behind one row so Insights starts with what changes day to day.
+    private var insightsMoreEntry: some View {
+        Button { withAnimation { moreInsights.toggle() } } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    T(moreInsights ? "Show less" : "Signs, history and cycle facts").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                    if !moreInsights {
+                        T("Fertility signs, your period history, what's normal, and cycle facts").font(.hs(12)).foregroundStyle(HS.textMuted)
+                            .multilineTextAlignment(.leading)
+                    }
+                }
+                Spacer()
+                Image(systemName: moreInsights ? "chevron.up" : "chevron.down").font(.system(size: 14, weight: .semibold)).foregroundStyle(HS.gold)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 48)
+            .background(RoundedRectangle(cornerRadius: 14).fill(HS.overlay(0.05)))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.gold.opacity(0.25)))
+            .contentShape(RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(tr(moreInsights ? "Show less" : "Show more"))
+        .padding(.horizontal, 20).padding(.bottom, 12)
+    }
+
     // MARK: More
 
     @ViewBuilder private var more: some View {
         Spacer().frame(height: 16)
         // ── More, in three clear groups like Android (CycleScreen.kt): your cycle, your body, and support ──
-        CoverCard(emoji: "🧠", title: "Mental health", subtitle: "Grace-read sessions, a mood check, anxiety and alcohol checks, and your safety plan", tint: 0xA78BFA) {
-            ZStack { HSBackground(); ScrollView { MentalHealthTab(men: false).padding(.bottom, 40) } }
-        }
-        .padding(.horizontal, 20).padding(.bottom, 14)
         ToolSection(title: "Your cycle", items: (showSkin ? [
             ToolItem(symbol: "face.smiling", color: Color(hex: 0xF9A8D4), title: "Skin Journal", sub: "A private photo a day, matched to your cycle",
                      destination: AnyView(SkinJournalView().environmentObject(store))),
@@ -663,7 +695,7 @@ struct WomensCycleView: View {
         ], visible: 8)
         Spacer().frame(height: 14)
         ToolSection(title: "Body and health", items: [
-            ToolItem(symbol: "cross.case", color: HS.cycle, title: "Checkups & self-checks", sub: "Screenings and vaccines for your age", badge: "New",
+            ToolItem(symbol: "cross.case", color: HS.cycle, title: "Checkups & self-checks", sub: "Screenings and vaccines for your age",
                      destination: AnyView(CheckupsView(women: true))),
             ToolItem(symbol: "heart.fill", color: HS.cycle, title: "Blood pressure", sub: "Log, trends, reminders and warning signs", destination: AnyView(BloodPressureView())),
             ToolItem(symbol: "heart.text.square", color: HS.cycle, title: "Know your numbers", sub: "Blood pressure, weight and check-ups",
@@ -672,14 +704,17 @@ struct WomensCycleView: View {
             ToolItem(symbol: "checklist", color: HS.faith, title: "Habits", sub: "Drinks, caffeine, screens and smoking", destination: AnyView(BodyBasicsView(part: .habits).environmentObject(store))),
         ])
         Spacer().frame(height: 14)
-        ToolSection(title: "Support", items: (showPartner ? [
+        ToolSection(title: "Support", items: [
+            // Android lists Mental health first under Support.
+            ToolItem(symbol: "brain.head.profile", color: Color(hex: 0xA78BFA), title: "Mental health", sub: "Sessions, talks and Bible stories for what you're carrying",
+                     destination: AnyView(ZStack { HSBackground(); ScrollView { MentalHealthTab(men: false).padding(.bottom, 40) } })),
+        ] + (showPartner ? [
             ToolItem(symbol: "heart", color: Color(hex: 0xF472B6), title: "Partner Coaching", sub: "Daily tips for your partner, no raw data",
                      destination: AnyView(PartnerCoachingView().environmentObject(store)),
                      locked: account.canUse(.partnerCoaching) ? nil : Feature.partnerCoaching.lockLabel, lockedFeature: .partnerCoaching),
         ] : []) + (showCircles ? [
             ToolItem(symbol: "person.3", color: HS.cycle, title: "Cycle Circles", sub: "A small, moderated support group", destination: AnyView(CycleCirclesView().environmentObject(store))),
         ] : []) + [
-            // Women's Mental Health and the mood check have their own tab, so they aren't listed here twice.
             ToolItem(symbol: "figure.mind.and.body", color: Color(hex: 0xA78BFA), title: "Mind tracks", sub: "Carrying everything, comparison, becoming a mom, saying no",
                      destination: AnyView(MindTracksView().environmentObject(store))),
         ], visible: 8)
@@ -693,26 +728,49 @@ struct WomensCycleView: View {
             .padding(.horizontal, 20).padding(.top, 12)
         }
         Spacer().frame(height: 20)
-        // ── New parents: postpartum mood (pregnant women see this card at the top instead) ──
-        if !CycleMode.pausesPredictions {
-            NewParentsEntryCard(title: "Had a baby this year?", subtitle: "Postpartum depression and anxiety: a private check-in, tips, and help for you and your partner")
-                .padding(.horizontal, 20).padding(.bottom, 16)
-        }
-        Spacer().frame(height: 16)
-        InsightBubble(text: "Your cycle is a vital sign. Tracking it helps you understand your energy, mood and health — and gives your doctor useful information.")
-            .padding(.horizontal, 20)
-        Spacer().frame(height: 16)
-        if !CycleMode.pausesPredictions { SharePartnerCycleCard().padding(.horizontal, 20).padding(.bottom, 12) }
-        // Moving periods from another app, and Body & energy, are reached from here on the iPhone too.
+        // Moving periods from another app is reached from here on the iPhone (Android has it in Profile and onboarding).
         CoverCard(emoji: "📥", title: "Bring your data", subtitle: "Move your period history from Flo, Clue or Apple Health", tint: 0xF472B6) { BringDataView().environmentObject(store) }
             .padding(.horizontal, 20).padding(.bottom, 12)
-        if !loss.isActive {
-            PregnancyLossEntry { _ in
-                // Android's endPregnancyAfterLoss: the pregnancy goal ends and the due date goes.
-                if cycleGoal == "PREGNANT" { cycleGoal = "TRACK" }
-                preg.end()
+        // ── New parents, sharing with your husband, pregnancy loss: behind one entry, as on Android; privacy stays in view ──
+        Button { withAnimation { moreSupport.toggle() } } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    T(moreSupport ? "Show less" : "New parents, sharing and loss").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                    if !moreSupport {
+                        T("After a birth, sharing with your husband, and support after a pregnancy loss").font(.hs(12)).foregroundStyle(HS.textMuted)
+                            .multilineTextAlignment(.leading)
+                    }
+                }
+                Spacer()
+                Image(systemName: moreSupport ? "chevron.up" : "chevron.down").font(.system(size: 14, weight: .semibold)).foregroundStyle(HS.gold)
             }
-            .padding(.horizontal, 20).padding(.bottom, 12)
+            .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 48)
+            .background(RoundedRectangle(cornerRadius: 14).fill(HS.overlay(0.05)))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.gold.opacity(0.25)))
+            .contentShape(RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(tr(moreSupport ? "Show less" : "Show more"))
+        .padding(.horizontal, 20)
+        Spacer().frame(height: 16)
+        if moreSupport {
+            if !CycleMode.pausesPredictions {
+                NewParentsEntryCard(title: "Had a baby this year?", subtitle: "Postpartum depression and anxiety: a private check-in, tips, and help for you and your partner")
+                    .padding(.horizontal, 20).padding(.bottom, 16)
+            }
+            Spacer().frame(height: 16)
+            InsightBubble(text: "Your cycle is a vital sign. Tracking it helps you understand your energy, mood and health — and gives your doctor useful information.")
+                .padding(.horizontal, 20)
+            Spacer().frame(height: 16)
+            if !CycleMode.pausesPredictions { SharePartnerCycleCard().padding(.horizontal, 20).padding(.bottom, 12) }
+            if !loss.isActive {
+                PregnancyLossEntry { _ in
+                    // Android's endPregnancyAfterLoss: the pregnancy goal ends and the due date goes.
+                    if cycleGoal == "PREGNANT" { cycleGoal = "TRACK" }
+                    preg.end()
+                }
+                .padding(.horizontal, 20).padding(.bottom, 12)
+            }
         }
         CyclePrivacyCard().padding(.horizontal, 20)
     }

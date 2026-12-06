@@ -87,6 +87,10 @@ struct SkinJournalView: View {
     @State private var pick: PhotosPickerItem?
     @State private var tags: Set<String> = []
     @State private var left: SkinJournal.Entry?
+    @ObservedObject private var account = AccountStore.shared
+    @State private var paywall = false
+    /// Android's tracksCycle: a woman who still has a cycle (not past menopause).
+    private var tracksCycle: Bool { store.gender != "male" && Profile.lifeStage != "POSTMENOPAUSE" }
 
     private var todayEntry: SkinJournal.Entry? { skin.entries.last { $0.date == AppStore.dayKey() } }
 
@@ -113,15 +117,26 @@ struct SkinJournalView: View {
                             }
                         }
                     }
+                    // Android: shown to women who track a cycle once three photos are in; the patterns come with the Cycle plan.
+                    if tracksCycle && skin.entries.count >= 3 {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 6) {
                             T("🌙 Your skin and your cycle").font(.hs(14, .bold)).foregroundStyle(HS.text)
-                            let pats = SkinJournal.patterns(skin.entries, cycleLength: store.cycleLength)
-                            if pats.isEmpty { T("Keep noting how your skin feels; patterns show once a note has come up three times.").font(.hs(13)).foregroundStyle(HS.textSecondary) }
-                            ForEach(pats, id: \.tag) { p in
-                                D(tr("• \(tr(p.tag)): \(p.times) of \(p.of) times \(tr(p.stretch.rawValue)).")).font(.hs(13)).foregroundStyle(HS.textSecondary)
+                            if !account.canUse(.cycleInsights) {
+                                T("See which notes come with which part of your cycle.").font(.hs(13)).foregroundStyle(HS.textSecondary)
+                                Button { paywall = true } label: {
+                                    T("👑 Unlock cycle insights").font(.hs(13, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44, alignment: .leading)
+                                }
+                                .buttonStyle(.plain)
+                            } else {
+                                let pats = SkinJournal.patterns(skin.entries, cycleLength: store.cycleLength)
+                                if pats.isEmpty { T("Keep noting how your skin feels; patterns show once a note has come up three times.").font(.hs(13)).foregroundStyle(HS.textSecondary) }
+                                ForEach(pats, id: \.tag) { p in
+                                    D(tr("• \(tr(p.tag)): \(p.times) of \(p.of) times \(tr(p.stretch.rawValue)).")).font(.hs(13)).foregroundStyle(HS.textSecondary)
+                                }
                             }
                         }
+                    }
                     }
                     if let newest = skin.entries.last {
                         T("Compare").font(.hs(14, .bold)).foregroundStyle(HS.text)
@@ -137,6 +152,7 @@ struct SkinJournalView: View {
             }
         }
         .onAppear { tags = Set(todayEntry?.tags ?? []) }
+        .sheet(isPresented: $paywall) { PlansView(feature: .cycleInsights) }
         .fullScreenCover(isPresented: $camera) { CameraPicker { img in camera = false; if let img { keep(img) } }.ignoresSafeArea() }
         .onChange(of: pick) { _, item in
             Task { if let d = try? await item?.loadTransferable(type: Data.self), let img = UIImage(data: d) { keep(img) }; pick = nil }

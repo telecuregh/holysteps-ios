@@ -130,6 +130,10 @@ struct HealthHelperView: View {
     @State private var pdf: URL?
     @State private var checkIn = false
     @State private var confirmClear = false
+    @ObservedObject private var account = AccountStore.shared
+    @State private var paywall = false
+    /// Android: the last 30 days are free for everyone; the 90-day report is the Cycle or Wellness plan's doctor report.
+    private var longReport: Bool { account.canUse(.cycleInsights) || account.canUse(.trends) }
 
     /// The accent (named for its teal days): gold, the app's one accent.
     private var teal: Color { HS.gold }
@@ -282,7 +286,14 @@ struct HealthHelperView: View {
                     HStack(spacing: 10) {
                         Button { pdf = HealthHelper.summaryPDF(store: store, days: 30, steps: steps, sleep: sleep) } label: { T("Last 30 days").font(.hs(14, .semibold)).foregroundStyle(HS.onGold) }
                             .buttonStyle(.borderedProminent).tint(HS.goldButton)
-                        Button { pdf = HealthHelper.summaryPDF(store: store, days: 90, steps: steps, sleep: sleep) } label: { T("Last 90 days").font(.hs(14, .semibold)) }
+                        Button {
+                            if longReport { pdf = HealthHelper.summaryPDF(store: store, days: 90, steps: steps, sleep: sleep) } else { paywall = true }
+                        } label: {
+                            HStack(spacing: 6) {
+                                if !longReport { Image(systemName: "lock").font(.system(size: 13)).accessibilityLabel(tr("Locked")) }
+                                T("Last 90 days").font(.hs(14, .semibold))
+                            }
+                        }
                             .buttonStyle(.bordered)
                     }
                     if let pdf {
@@ -299,6 +310,7 @@ struct HealthHelperView: View {
         .navigationTitle(tr("Health helper"))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $checkIn) { CheckInSheet() }
+        .sheet(isPresented: $paywall) { PlansView(feature: .cycleInsights) }
         .alert(tr("Clear the health helper?"), isPresented: $confirmClear) {
             Button(tr("Clear"), role: .destructive) {
                 meds.meds.forEach { meds.delete($0.id) }
