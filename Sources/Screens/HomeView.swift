@@ -98,13 +98,23 @@ struct HomeView: View {
     }
 
     var body: some View {
+        ZStack {
+            dashboard
+            // 9 PM to 5 AM: a calming screen over the full dashboard (Android's Habits.Window.NIGHT / NightHome).
+            // It sits outside the dashboard's navigation stack: inside it, the stack didn't redraw its root when
+            // "Show everything" was tapped, so the night screen stayed. Its screens open from the dashboard's covers.
+            if isNightNow && !showAllAtNight {
+                nightHome
+                    .ignoresSafeArea(edges: .top)
+                    .background(HSBackground())
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    private var dashboard: some View {
         NavigationStack {
             Group {
-                // 9 PM to 5 AM: a calming screen instead of the full dashboard (Android's Habits.Window.NIGHT /
-                // NightHome). "Show everything" opts out for the rest of this visit to Home.
-                if isNightNow && !showAllAtNight {
-                    nightHome
-                } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         // Only what this person does: the one thing for right now, what they usually do about now, today's
@@ -138,7 +148,6 @@ struct HomeView: View {
                     }
                 }
                 .scrollIndicators(.hidden)
-                }
             }
             .ignoresSafeArea(edges: .top)
             .background(HSBackground())
