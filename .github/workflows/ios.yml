@@ -19,6 +19,27 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      # The Firebase config is no longer committed. It is not a password — it ships inside every copy of the app —
+      # but a key sitting in a public repo gets harvested and used to mint anonymous accounts, and on the Spark free
+      # tier that exhausts the daily quota and takes the app down. So it comes from a secret instead.
+      #
+      # Add it once: Settings > Secrets and variables > Actions > New repository secret
+      #   Name:  GOOGLE_SERVICE_INFO_PLIST
+      #   Value: the full contents of Resources/GoogleService-Info.plist
+      #
+      # Without the secret the build still succeeds — FirebaseConfig.isConfigured returns false and the app runs
+      # without accounts, which is exactly what a fork or an unconfigured checkout should get.
+      - name: Write Firebase config from secret
+        env:
+          PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          if [ -n "$PLIST" ]; then
+            printf '%s' "$PLIST" > Resources/GoogleService-Info.plist
+            echo "Firebase config written ($(wc -c < Resources/GoogleService-Info.plist) bytes)"
+          else
+            echo "No GOOGLE_SERVICE_INFO_PLIST secret set — building without Firebase accounts."
+          fi
+
       - name: Generate Xcode project
         run: xcodegen generate
 

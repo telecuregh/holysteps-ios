@@ -5,3 +5,7 @@ HolySteps.entitlements
 .DS_Store
 xcuserdata/
 Info.plist
+
+# Firebase config: supplied to CI from the GOOGLE_SERVICE_INFO_PLIST secret, never committed.
+# It is not a password, but a key in a public repo gets harvested and abused against the Spark quota.
+Resources/GoogleService-Info.plist
