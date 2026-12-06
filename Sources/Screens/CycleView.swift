@@ -980,8 +980,13 @@ struct CyclePrivacySheet: View {
                             body: "Partner Coaching sends only a phase-level tip to your partner — never raw dates or symptoms. Cycle Circles share nothing automatically.")
                     privRow(icon: "heart.fill", title: "Loss records are always private",
                             body: "Pregnancy loss data is fully isolated. It is never sent to your partner, circle, or any AI feature — including the HolySteps coach.")
-                    privRow(icon: "brain", title: "AI never sees health data",
-                            body: "The HolySteps coach does not receive your period dates, symptoms, or loss history unless you explicitly paste them into chat.")
+                    // The body of this row is true and verified — period dates, symptoms and loss history are not
+                    // sent anywhere. The TITLE was not: with "Use my health info in coaching" turned on, the coach
+                    // does receive the mood and energy check-in, how you slept, and anything you named as weighing
+                    // on you. An absolute in a title is still an absolute, so the title now says what is actually
+                    // guaranteed and the body names the exception.
+                    privRow(icon: "brain", title: "AI never sees your cycle",
+                            body: "The HolySteps coach does not receive your period dates, flow, symptoms or loss history — ever, whatever your settings. If you turn on \"Use my health info in coaching\" in Profile, it does see your mood and energy check-in, how you slept, and anything you have named as weighing on you. That is off unless you turn it on.")
                     Text("HolySteps is not a medical device. Talk to your doctor about heavy bleeding, severe pain, or missed periods.")
                         .font(.hs(11))
                         .foregroundStyle(HS.textSubtle)
