@@ -152,14 +152,20 @@ final class AdaptiveCoachModel: ObservableObject {
             if !sleepToday.isEmpty { h += "- Sleep quality logged today: \(sleepToday)\n" }
             let recent = stressors.suffix(3).map(\.text)
             if !recent.isEmpty { h += "- Stressors the user has personally named to their coach recently: \(recent.joined(separator: "; "))\n" }
+            // The journal's TEXT never leaves this device. Its tone is worked out here (JournalTone) and only a
+            // single word from a fixed vocabulary is sent — which is what makes Profile's "stored only on this
+            // iPhone" literally true for the one kind of writing people are most careful about. Sending the entry
+            // itself, even inside consent-gated healthContext, meant the words left the phone.
             if let j = store.journal.max(by: { $0.created < $1.created })?.text, !j.isEmpty {
-                // The server keeps at most 1,500 characters of health details, so the entry is cut to fit.
-                h += "- Their most recent journal entry, for emotional tone ONLY, never quote it: \(j.prefix(max(0, 1450 - h.count)))\n"
+                let tone = JournalTone.of(j)
+                if tone != .steady {
+                    h += "- How their latest journal entry reads (worked out on their own device; you were NOT given the text and cannot quote it): \(tone.promptLabel)\n"
+                }
             }
         }
         s += "Write today's coaching plan grounded in at least one concrete signal above\(h.isEmpty ? "" : " or in the health details attached")."
         let depth = deep
-            ? "- You have this user's personal context (named stressors, sleep, journal tone) when given — weave in the MOST relevant one specifically. Don't list every signal; pick what matters most today."
+            ? "- You have this user's personal context (named stressors, sleep, and how their journal reads) when given — weave in the MOST relevant one specifically. Don't list every signal; pick what matters most today."
             : health ? "- Keep it to body rhythm and today's plan — don't invent personal context you weren't given."
             : "- Keep it to steps and today's workout — you were given no health details, so don't guess or invent any."
         let system = """

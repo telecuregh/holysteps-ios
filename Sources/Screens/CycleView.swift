@@ -351,6 +351,11 @@ struct WomensCycleView: View {
         if let p = PhasePlan.forPhase(phase) {
             // Android: on a hormonal method (outside bleeding days) the phase isn't real, so the plan is just today's.
             SectionHeader(title: CycleModel.hormonal && phase != .menstrual ? "Your plan for today" : "Your \(phase.label) plan")
+            // Sold in the Women's Health plan as "Every cycle phase insight" and open to everyone until now.
+            // Selling a feature the build does not enforce is the same 2.3.1 exposure as showing the wrong price,
+            // and it is what blocks the yearly reprice: "forced premium subscription" is 42% of this category's
+            // negative reviews, so most-expensive-and-least-gated is the worst combination to ship.
+            Gated(feature: .cycleInsights) {
             GlassCard(glow: HS.cycle) {
                 VStack(alignment: .leading, spacing: 12) {
                     T(p.whyFeel).font(.hs(12, .medium)).foregroundStyle(HS.textMuted)
@@ -393,6 +398,7 @@ struct WomensCycleView: View {
                 }
             }
             .padding(.horizontal, 20)
+            }
             if r.phase == nil {
                 T("Log your last period and this plan follows your cycle.").font(.hs(12)).foregroundStyle(HS.textMuted).padding(.horizontal, 20).padding(.top, 8)
             }
@@ -682,7 +688,7 @@ struct WomensCycleView: View {
         // ── More, in three clear groups like Android (CycleScreen.kt): your cycle, your body, and support ──
         ToolSection(title: "Your cycle", items: (showSkin ? [
             ToolItem(symbol: "face.smiling", color: Color(hex: 0xF9A8D4), title: "Skin Journal", sub: "A private photo a day, matched to your cycle",
-                     destination: AnyView(SkinJournalView().environmentObject(store))),
+                     destination: AnyView(Gated(feature: .cycleInsights) { SkinJournalView().environmentObject(store) })),
         ] : []) + [
             ToolItem(symbol: "brain.head.profile", color: Color(hex: 0xF472B6), title: "Headaches", sub: "See if they line up with your period", destination: AnyView(HeadachesCycleView().environmentObject(store))),
         ] + (showSeverity ? [
