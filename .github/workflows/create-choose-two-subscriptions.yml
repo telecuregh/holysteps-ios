@@ -1,0 +1,25 @@
+name: Create Choose Two subscriptions
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Create missing Choose Two subscriptions (yes/no)"
+        required: true
+        default: "no"
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip3 install --quiet cryptography
+      - name: Verify group and create missing products
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APP_BUNDLE_ID: com.holysteps.app
+          APPLY: ${{ github.event.inputs.apply }}
+        run: python3 .github/scripts/create_choose_two_subscriptions.py
