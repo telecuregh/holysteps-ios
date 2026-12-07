@@ -17,11 +17,11 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: 'Build runner (use macos-26 only as a temporary fallback before April 2027)'
+        description: 'Build runner (macos-15/26 are temporary Xcode 26 fallbacks before April 2027)'
         required: true
         type: choice
         default: 'xcode-27'
-        options: ['xcode-27', 'macos-26']
+        options: ['xcode-27', 'macos-26', 'macos-15']
       allow_ci_certificate_revoke:
         description: 'Allow deletion of the oldest Apple Development: Created via API certificate'
         required: true
@@ -38,7 +38,8 @@ on:
 
 jobs:
   upload:
-    # Tags and testflight-branch pushes always use Xcode 27. Manual runs may use macOS 26 as a pre-April-2027 fallback.
+    # Tags and testflight-branch pushes always use Xcode 27. Manual runs may use a macOS 15/26
+    # image with Xcode 26 as a pre-April-2027 fallback.
     runs-on: ${{ (github.event_name == 'workflow_dispatch' && inputs.runner) || 'xcode-27' }}
     timeout-minutes: 45
     steps:
@@ -81,10 +82,10 @@ jobs:
           sdk=$(xcodebuild -showsdks | grep -o 'iphoneos[0-9.]*' | sort -V | tail -1 | sed 's/iphoneos//')
           echo "iOS SDK: $sdk"
           required=27
-          if [ "$SELECTED_RUNNER" = "macos-26" ]; then
+          if [ "$SELECTED_RUNNER" = "macos-26" ] || [ "$SELECTED_RUNNER" = "macos-15" ]; then
             required=26
             if [ "$(date -u +%Y%m%d)" -ge 20270401 ]; then
-              echo "::error::The macOS 26 fallback is disabled from April 2027; use xcode-27."
+              echo "::error::The Xcode 26 fallback is disabled from April 2027; use xcode-27."
               exit 1
             fi
           fi

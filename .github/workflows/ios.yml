@@ -21,8 +21,9 @@ jobs:
         run: python3 -m unittest discover -s .github/scripts/tests -v
 
   build:
-    # macos-26 (the image every build so far used). The xcode-27 image isn't offered to this account yet: jobs sat unassigned.
-    runs-on: macos-26
+    # macos-15 includes Xcode 26.3 and is the broadly available fallback while this account's macos-26/xcode-27
+    # runners remain unreliable. Apple accepts iOS 26 SDK uploads until the iOS 27 requirement starts in April 2027.
+    runs-on: macos-15
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5

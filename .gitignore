@@ -5,3 +5,5 @@ HolySteps.entitlements
 .DS_Store
 xcuserdata/
 Info.plist
+__pycache__/
+*.pyc
