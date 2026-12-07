@@ -21,9 +21,8 @@ on:
 
 jobs:
   upload:
-    # This account currently has the macOS 26 hosted image. Apple accepts Xcode/iOS 26 builds until April 2027;
-    # move this to an Xcode 27-capable hosted runner before that deadline.
-    runs-on: macos-26
+    # The Xcode 27 hosted image is available for this account and satisfies Apple's April 2027 SDK requirement.
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
@@ -54,16 +53,16 @@ jobs:
           fi
           plutil -lint "$f"
 
-      # Apple currently requires Xcode 26+ and the iOS 26+ SDK. The minimum becomes iOS 27 in April 2027.
-      - name: Use the newest Xcode (iOS 26 SDK minimum)
+      # Use the newest released Xcode on the image and verify the iOS 27 SDK is present.
+      - name: Use the newest Xcode (iOS 27 SDK)
         run: |
           newest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
           [ -n "$newest" ] && sudo xcode-select -s "$newest/Contents/Developer"
           xcodebuild -version
           sdk=$(xcodebuild -showsdks | grep -o 'iphoneos[0-9.]*' | sort -V | tail -1 | sed 's/iphoneos//')
           echo "iOS SDK: $sdk"
-          if [ "${sdk%%.*}" -lt 26 ]; then
-            echo "::error::This runner has the iOS $sdk SDK. Apple currently requires the iOS 26 SDK or later."
+          if [ "${sdk%%.*}" -lt 27 ]; then
+            echo "::error::This runner has the iOS $sdk SDK. HolySteps TestFlight requires the iOS 27 SDK or later."
             exit 1
           fi
       - name: Install XcodeGen and generate the project
