@@ -13,9 +13,13 @@ final class WellnessBoundaryTests: XCTestCase {
     }
 
     func testShippedSourceDoesNotRestoreUnsafeTreatmentClaims() throws {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent()
+        var root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        while root.path != "/",
+              !FileManager.default.fileExists(atPath: root.appendingPathComponent("Sources").path) {
+            root.deleteLastPathComponent()
+        }
         let sources = root.appendingPathComponent("Sources")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: sources.path), "Could not locate the shipped Sources directory from \(#filePath)")
         let files = try FileManager.default.subpathsOfDirectory(atPath: sources.path)
             .filter { $0.hasSuffix(".swift") }
         XCTAssertGreaterThan(files.count, 50)
