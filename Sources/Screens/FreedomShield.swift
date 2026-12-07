@@ -194,7 +194,14 @@ struct BlockSettings: Codable, Equatable {
         case .removeAllowed: return false
         case .delay(let m): return m < delayMin
         case .resolver(let r): return r.strictness < resolver.strictness
-        case .apps(let new): return !AppPick.covers(new, apps)
+        case .apps(let new):
+            #if DEBUG
+            return !AppPick.covers(new, apps)
+            #else
+            // App picking is absent from App Store builds. If an old development build left an app-pick edit in
+            // persisted state, treat any change as weakening so it can never bypass the normal waiting period.
+            return apps != new
+            #endif
         }
     }
 
