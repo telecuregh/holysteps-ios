@@ -32,8 +32,18 @@ jobs:
         # The UI tests expect a development build: every feature open and no Firebase account made per run.
         run: rm -f Resources/GoogleService-Info.plist
 
-      - name: Show Xcode version
-        run: xcodebuild -version && sw_vers -productVersion
+      - name: Use the newest Xcode and verify its iOS SDK
+        run: |
+          newest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          [ -n "$newest" ] && sudo xcode-select -s "$newest/Contents/Developer"
+          xcodebuild -version
+          sw_vers -productVersion
+          sdk=$(xcodebuild -showsdks | grep -o 'iphoneos[0-9.]*' | sort -V | tail -1 | sed 's/iphoneos//')
+          echo "iOS SDK: $sdk"
+          if [ "${sdk%%.*}" -lt 26 ]; then
+            echo "::error::App Store uploads currently require the iOS 26 SDK or later."
+            exit 1
+          fi
 
       - name: Install XcodeGen
         run: brew install xcodegen
