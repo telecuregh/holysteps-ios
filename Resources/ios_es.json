@@ -1540,5 +1540,11 @@
   "These products are not yet in one Apple subscription group, so HolySteps will not start overlapping billing. Use Apple's subscription manager to change your plan.": "Estos productos todavía no están en un solo grupo de suscripciones de Apple, por lo que HolySteps no iniciará cobros superpuestos. Usa el administrador de suscripciones de Apple para cambiar tu plan.",
   "A paid plan continues": "Un plan de pago continúa",
   "Nothing renews or charges automatically. If you choose a plan, you can subscribe here with your Apple ID.": "Nada se renueva ni se cobra automáticamente. Si eliges un plan, puedes suscribirte aquí con tu Apple ID.",
-  "All four plans for two people, with partner coaching": "Los cuatro planes para dos personas, con acompañamiento para parejas"
+  "All four plans for two people, with partner coaching": "Los cuatro planes para dos personas, con acompañamiento para parejas",
+  "Women": "Mujer",
+  "Men": "Hombre",
+  "Men's Health": "Salud del hombre",
+  "Lock the Women tab": "Bloquear la pestaña Mujer",
+  "Waking temperatures for the Women tab, only when you tap to bring them in": "Temperaturas al despertar para la pestaña Mujer, solo cuando eliges importarlas",
+  "Your period history for the Women tab, only when you tap to bring it in": "Tu historial menstrual para la pestaña Mujer, solo cuando eliges importarlo"
 }

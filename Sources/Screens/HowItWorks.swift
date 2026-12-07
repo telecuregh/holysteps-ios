@@ -11,7 +11,7 @@ enum Explainers {
               why: "Your energy, mood, sleep and appetite shift through the month. Knowing the phase lets HolySteps suggest workouts, rest and devotions that fit how you probably feel.",
               how: ["Enter the first day of your last period, your cycle length and period length.", "The Home ring shows your cycle day and phase; Cycle shows what to expect next.", "Log a period start when it comes and predictions adjust."],
               privacy: "Stays on your phone. Only shared if you invite a partner (daily tips, never raw dates) or post in a circle yourself. Predictions are estimates, not contraception or medical advice."),
-        .init(id: "mens_health", emoji: "💪", title: "Men's wellness",
+        .init(id: "mens_health", emoji: "💪", title: "Men's Health",
               what: "A weekly rhythm of strength, rest and purpose for men.",
               why: "Consistency beats intensity. Each day has a focus so you always know the next right thing.",
               how: ["Check in daily to log how you feel.", "Follow the day's focus: train, recover, serve or reflect.", "Your streak and points grow as you show up."],

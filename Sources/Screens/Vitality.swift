@@ -336,8 +336,8 @@ struct VitalityView: View {
                 .clipped()
             LinearGradient(colors: [.clear, .black.opacity(0.68)], startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 4) {
-                T("VITALITY").font(.hs(11, .semibold)).tracking(1.5).foregroundStyle(HS.gold)
-                T("\(focus.label) day").font(.hs(26)).foregroundStyle(.white)
+                T("WOMEN'S HEALTH").font(.hs(11, .semibold)).tracking(1.5).foregroundStyle(HS.gold)
+                T("Vitality · \(focus.label) day").font(.hs(26)).foregroundStyle(.white)
                 T(focus.description).font(.accent(14)).foregroundStyle(HS.peach)
             }
             .padding(20)

@@ -109,7 +109,7 @@ struct CycleLockSettings: View {
         VStack(alignment: .leading, spacing: 10) {
             Toggle(isOn: Binding(get: { lock.enabled }, set: { want in if !want || CycleLock.deviceSecure { lock.enabled = want } })) {
                 VStack(alignment: .leading, spacing: 2) {
-                    T("Lock the Cycle tab").font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                    T("Lock the Women tab").font(.hs(14, .semibold)).foregroundStyle(HS.text)
                     T(CycleLock.deviceSecure ? "Asks for Face ID, Touch ID or your passcode, and hides this screen in the app switcher."
                                              : "Set a passcode on your iPhone first (Settings, Face ID & Passcode) so there is something to ask for.")
                         .font(.hs(12)).foregroundStyle(HS.textMuted)

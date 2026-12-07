@@ -55,13 +55,6 @@ struct WomensCycleView: View {
     private var showCircles: Bool  { showAllTools || eng.moodCheckCount >= 5 }
     private var showSkin: Bool     { showAllTools || periodCount >= 10 }
     private var hiddenToolCount: Int { [showSeverity, showPartner, showCircles, showSkin].filter { !$0 }.count }
-    private var seasonTitle: String {
-        cycleGoal == "CONCEIVE" ? "Fertility"
-            : cycleGoal == "PREGNANT" ? "Pregnancy"
-            : cycleGoal == "POSTPARTUM" ? "Postpartum"
-            : lifeStage == "PERIMENOPAUSE" ? "Perimenopause"
-            : "Cycle"
-    }
     private var seasonSubtitle: String {
         cycleGoal == "CONCEIVE" ? "fertility & support"
             : cycleGoal == "PREGNANT" ? "your pregnancy & support"
@@ -79,7 +72,7 @@ struct WomensCycleView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         ScreenPhoto(name: "screen_cycle")
                         VStack(alignment: .leading, spacing: 0) {
-                            T(seasonTitle).font(.hs(28)).foregroundStyle(HS.text)
+                            T("Women's Health").font(.hs(28)).foregroundStyle(HS.text)
                             ItalicAccent(text: seasonSubtitle, size: 19)
                         }
                         .padding(.top, 40).padding(.horizontal, 20).padding(.bottom, 12)
@@ -1032,7 +1025,7 @@ struct MensWellnessView: View {
                         // The same layout as the Women tab (and Android's Men tab): photo, title, five sub tabs.
                         ZStack(alignment: .topTrailing) {
                             VStack(alignment: .leading, spacing: 0) {
-                                T("Men").font(.hs(28)).foregroundStyle(HS.text)
+                                T("Men's Health").font(.hs(28)).foregroundStyle(HS.text)
                                 ItalicAccent(text: "your rhythm & strength", size: 19)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)

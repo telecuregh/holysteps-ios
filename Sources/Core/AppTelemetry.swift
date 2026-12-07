@@ -89,7 +89,8 @@ enum AppTelemetry {
         "Prayer Walk Map": "walk", "Weekly league": "leagues", "Leagues": "leagues", "Faith Leagues": "leagues",
         "Rewards": "rewards", "Rewards & Achievements": "rewards",
         // Tabs reached from search
-        "Women": "cycle", "Cycle": "cycle", "Vitality": "vitality", "Men": "mens", "Men's wellness": "mens",
+        "Woman": "cycle", "Women": "cycle", "Women's Health": "cycle", "Cycle": "cycle", "Vitality": "vitality",
+        "Man": "mens", "Men": "mens", "Men's Health": "mens", "Men's wellness": "mens",
         // Profile, plans and account
         "Profile and settings": "settings", "My reminders": "settings", "Trust and privacy": "settings",
         "Our promises to you": "settings", "How HolySteps works": "other", "Safety circle": "other",

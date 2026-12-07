@@ -1206,7 +1206,7 @@ struct HomeView: View {
     // MARK: Tiles
 
     private var tiles: some View {
-        let cycleTitle = male ? "Men" : Vitality.isOn ? "Vitality" : "Cycle"
+        let cycleTitle = male ? "Men's Health" : "Women's Health"
         return VStack(spacing: 14) {
             HStack(spacing: 14) {
                 tile("Faith", "Pray, read and listen", "heart.fill", HS.peachHex, 0xC77D92) { router.open(tab: 1, faith: 0) }
