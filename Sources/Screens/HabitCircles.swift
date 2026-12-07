@@ -547,6 +547,10 @@ struct CircleDetailView: View {
                                 let met = CircleMath.proofMet(proof)
                                 T("YOUR PART TODAY").font(.hs(11, .bold)).foregroundStyle(HS.gold)
                                 T(proof.needs).font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                                if proof == .STEP_GOAL || proof == .PRAY_AND_MOVE {
+                                    T("Your circle sees only a verified check mark—not your step number. Your steps stay on this phone.")
+                                        .font(.hs(11)).foregroundStyle(HS.textMuted)
+                                }
                                 if let pct = CircleMath.progress(proof) {
                                     ProgressView(value: Double(pct), total: 100).tint(HS.body)
                                     T("\(pct)% done").font(.hs(12)).foregroundStyle(HS.textSecondary)

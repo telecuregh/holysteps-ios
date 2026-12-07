@@ -4,13 +4,10 @@ import SwiftUI
 /// Android's FeatureUse.kt: which parts of HolySteps get opened, and the problems the app runs into, so the team can see
 /// what to fix.
 ///
-/// Nothing at all unless the console's "Usage analytics & monitoring" switch is on (app-config flag "usage_analytics").
-/// Then, as the privacy policy says:
-///  - Everyone: counts and problem codes are sent with no sign-in and no device id, so they can't be tied to anyone; and
-///    while the app is open, which screen is showing, with a random code made at each launch (the console's live view).
-///  - Only if the person turned on sharing (Profile → Your data, now "Share app activity with HolySteps", which also
-///    controls AppTelemetry's screen timeline): sent with their sign-in, with the time of each screen opened
-///    (a timeline), so the team can see what that person uses and fix problems for them. Off deletes what was shared.
+/// Nothing at all unless both the console's "Usage analytics & monitoring" switch is on and the person explicitly
+/// turns on "Share app activity with HolySteps" in Profile → Your data. That one choice controls anonymous aggregate
+/// counts/problem codes, the short-lived live view, and AppTelemetry's account screen timeline. Turning it off stops
+/// all of them, drops anything waiting on the phone, and asks the server to delete the linked timeline.
 /// Never anything a person writes, prays or logs: only screen names, times, counts and problem codes.
 ///
 /// Called from anywhere (views, actors, players), so it keeps its own lock instead of living on the main actor.
@@ -45,7 +42,7 @@ final class FeatureUse: @unchecked Sendable {
 
     var flagOn: Bool { d.bool(forKey: "featureUse.flag") }
 
-    /// true = share with my account (Profile → Your data), false or nil = anonymous only.
+    /// true = the person explicitly opted in; false or nil = collect and send nothing.
     var shareChoice: Bool? { d.object(forKey: "featureUse.share") == nil ? nil : d.bool(forKey: "featureUse.share") }
 
     private static func nowMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
@@ -53,7 +50,10 @@ final class FeatureUse: @unchecked Sendable {
     /// The console's switch, read from app-config. Off: nothing is kept or sent, and anything waiting is dropped.
     func setFlag(_ on: Bool) {
         d.set(on, forKey: "featureUse.flag")
-        guard !on else { return }
+        if on {
+            if shareChoice == true { appForeground() }
+            return
+        }
         lock.withLock { counts = [:]; problems = []; events = [] }
         save()
     }
@@ -61,30 +61,36 @@ final class FeatureUse: @unchecked Sendable {
     func setShare(_ on: Bool) {
         let was = shareChoice
         d.set(on, forKey: "featureUse.share")
-        if !on { lock.withLock { events = [] }; save() }
+        if !on {
+            let old = lock.withLock { () -> Task<Void, Never>? in
+                counts = [:]; problems = []; events = []; current = ""; lastPingAt = .distantPast; lastPingKey = ""
+                let h = heartbeat; heartbeat = nil; return h
+            }
+            old?.cancel()
+            save()
+        }
         if !on && was == true { Task { await forget() } }
     }
 
     /// One use of a feature: a screen by its name ("Bible Quiz" counts as bible_quiz), a tab, or a kind of listening.
     func use(_ name: String) {
-        guard flagOn else { return }
+        guard flagOn, shareChoice == true else { return }
         let key = Self.key(name)
         guard !key.isEmpty else { return }
         let now = Date()
-        let sharing = shareChoice == true
         let counted: Bool = lock.withLock {
             // The same screen showing again within a minute (coming back from a screen it opened) isn't a new visit.
             if let t = lastSeen[key], now.timeIntervalSince(t) < 60 { return false }
             lastSeen[key] = now
             if counts.count < 80 || counts[key] != nil { counts[key, default: 0] += 1 }
-            if sharing { note(key, Int64(now.timeIntervalSince1970 * 1000)) }
+            note(key, Int64(now.timeIntervalSince1970 * 1000))
             if !key.hasPrefix("listen_") { current = key }
             return true
         }
         guard counted else { return }
         save()
         if !key.hasPrefix("listen_") { ping(heartbeatTick: false) }
-        if sharing { maybeFlush() }
+        maybeFlush()
     }
 
     /// One timeline entry (people who share); the same thing twice within two seconds is one. Call with the lock held.
@@ -96,8 +102,8 @@ final class FeatureUse: @unchecked Sendable {
 
     /// The app came to the front: "opened the app" on the timeline, and the live view hears from it every ~2 minutes.
     func appForeground() {
-        guard flagOn else { return }
-        if shareChoice == true { lock.withLock { note("app_open", Self.nowMs()) }; save() }
+        guard flagOn, shareChoice == true else { return }
+        lock.withLock { note("app_open", Self.nowMs()) }; save()
         let old = lock.withLock { () -> Task<Void, Never>? in let h = heartbeat; heartbeat = nil; return h }
         old?.cancel()
         let task = Task { [weak self] in
@@ -114,8 +120,8 @@ final class FeatureUse: @unchecked Sendable {
     func appBackground() {
         let old = lock.withLock { () -> Task<Void, Never>? in let h = heartbeat; heartbeat = nil; return h }
         old?.cancel()
-        guard flagOn else { return }
-        if shareChoice == true { lock.withLock { note("app_close", Self.nowMs()) }; save() }
+        guard flagOn, shareChoice == true else { return }
+        lock.withLock { note("app_close", Self.nowMs()) }; save()
         let s = session
         Task { _ = await Self.post("/holysteps/api/usage/live", ["s": s, "leave": true], token: nil) }
         lock.withLock { lastPingAt = .distantPast; lastPingKey = "" }
@@ -124,7 +130,7 @@ final class FeatureUse: @unchecked Sendable {
 
     /// Tells the live view which screen is open: when it changes (at most every 15 s) and every ~2 minutes.
     private func ping(heartbeatTick: Bool) {
-        guard flagOn else { return }
+        guard flagOn, shareChoice == true else { return }
         let now = Date()
         let next: String? = lock.withLock {
             let key = current.isEmpty ? "home" : current
@@ -149,7 +155,7 @@ final class FeatureUse: @unchecked Sendable {
     /// [kind] is a code (voice_missing, pack_failed, audio_failed, sermon_audio); [detail] names the content, never
     /// anything the person wrote.
     func problem(_ kind: String, _ detail: String = "") {
-        guard flagOn else { return }
+        guard flagOn, shareChoice == true else { return }
         let item = ["kind": kind, "detail": String(detail.prefix(160))]
         let added: Bool = lock.withLock {
             guard problems.count < 20, problems.filter({ $0 == item }).count < 2 else { return false }
@@ -169,11 +175,10 @@ final class FeatureUse: @unchecked Sendable {
         return String(out.trimmingCharacters(in: CharacterSet(charactersIn: "_")).prefix(40))
     }
 
-    /// Sends what's waiting: people who share about once a minute, everyone else at most every 30 minutes (sooner when
-    /// a problem is waiting). Called as the app goes to the background, and while it's open for people who share.
+    /// Sends what an opted-in person has waiting, about once a minute and when the app goes to the background.
     func flush() {
-        guard flagOn else { return }
-        let sharing = shareChoice == true
+        guard flagOn, shareChoice == true else { return }
+        let sharing = true
         let snap: (counts: [String: Int], problems: [[String: String]], events: [(k: String, t: Int64)])? = lock.withLock {
             guard !sending else { return nil }
             let ev = sharing ? events : []

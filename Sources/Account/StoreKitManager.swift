@@ -32,8 +32,8 @@ final class StoreKitManager: ObservableObject {
         "cycle_yearly": "com.holysteps.app.unified.cycle.yearly",
         "wellness_monthly": "com.holysteps.app.unified.wellness.monthly",
         "wellness_yearly": "com.holysteps.app.unified.wellness.yearly",
-        "couple_yearly": "com.holysteps.app.unified.couple.yearly",   // 2 seats: all four plans
-        "family_yearly": "com.holysteps.app.unified.family.yearly",   // up to 6 people: all four plans
+        "couple_yearly": "com.holysteps.app.unified.couple.yearly",   // 2 seats: applicable benefits, personalized per profile
+        "family_yearly": "com.holysteps.app.unified.family.yearly",   // up to 6 people: applicable benefits, personalized per profile
     ]
 
     /// Products sold by earlier builds in separate Apple groups. They are never offered for a new purchase, but
@@ -86,6 +86,7 @@ final class StoreKitManager: ObservableObject {
     @Published private(set) var ownedProductIds: Set<String> = []
 
     private var startedUpdatesListener = false
+    private var resyncingEntitlements = false
 
     /// The server's fixed namespace for appAccountToken (appleCore.ts APP_ACCOUNT_TOKEN_NAMESPACE).
     static let accountTokenNamespace = UUID(uuidString: "6f1c2b7e-1d0a-4b55-9b8e-2f6a3c9d4e10")!
@@ -139,6 +140,9 @@ final class StoreKitManager: ObservableObject {
         catalogLoaded = true
         loadFailed = false
         await refreshOwned()
+        // A purchase whose first server verification was interrupted remains unfinished and is retried here.
+        // This also repairs an entitlement after reinstall without asking for an Apple ID password.
+        await resyncEntitlements()
     }
 
     /// Reads which HolySteps subscriptions this Apple ID holds now (no password prompt, nothing sent anywhere).
@@ -238,9 +242,16 @@ final class StoreKitManager: ObservableObject {
     /// Apple ID already holds to the server again, so it links to the account now on this phone. Unlike restore() it
     /// never calls AppStore.sync(), so it never asks for an Apple ID password. Quiet: nothing happens if there are none.
     func resyncEntitlements() async {
+        guard !resyncingEntitlements else { return }
+        resyncingEntitlements = true
+        defer { resyncingEntitlements = false }
         for await result in Transaction.currentEntitlements {
-            guard case .verified(let t) = result, Self.allProductIds.contains(t.productID), Self.grantsAccess(t) else { continue }
-            _ = await verifyWithServer(result.jwsRepresentation)
+            guard case .verified(let transaction) = result, Self.allProductIds.contains(transaction.productID),
+                  Self.grantsAccess(transaction) else { continue }
+            if case .granted = await verifyWithServer(result.jwsRepresentation) {
+                // Finish only after HolySteps has durably accepted the signed transaction.
+                await transaction.finish()
+            }
         }
     }
 
@@ -265,7 +276,7 @@ final class StoreKitManager: ObservableObject {
             return .failed(tr("Couldn't verify that purchase with Apple. Try again."))
         }
         let outcome = await verifyWithServer(verification.jwsRepresentation)
-        await transaction.finish()
+        if case .granted = outcome { await transaction.finish() }
         return outcome
     }
 
@@ -277,9 +288,13 @@ final class StoreKitManager: ObservableObject {
     private func handleUpdate(_ update: VerificationResult<Transaction>) async {
         guard case .verified(let transaction) = update else { return }
         if Self.allProductIds.contains(transaction.productID), Self.grantsAccess(transaction) {
-            _ = await verifyWithServer(update.jwsRepresentation)
+            if case .granted = await verifyWithServer(update.jwsRepresentation) {
+                await transaction.finish()
+            }
+        } else {
+            // Revocations and any non-subscription transactions do not represent an active paid grant.
+            await transaction.finish()
         }
-        await transaction.finish()
         await refreshOwned()
     }
 

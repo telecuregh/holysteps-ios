@@ -108,7 +108,7 @@ final class AvatarStore: ObservableObject {
     /// Another member's photo (a circle-mate, a partner), fetched once and cached for the rest of this session.
     func photo(for uid: String) async -> URL? {
         if let cached = cache[uid] { return cached }
-        let found = (try? await Firestore.get("users/\(uid)"))?.fields["avatarUrl"]?.string
+        let found = (try? await Firestore.get("publicProfiles/\(uid)"))?.fields["avatarUrl"]?.string
         let u = found.flatMap { $0.isEmpty ? nil : URL(string: $0) }
         cache[uid] = u
         return u

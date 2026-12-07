@@ -25,10 +25,12 @@ final class LeagueModel: ObservableObject {
     @Published var standings: [LeagueStanding] = []
     @Published var loading = true
     @Published var result = ""
+    @Published private(set) var sharing = UserDefaults.standard.bool(forKey: "leagueShareHealthSteps")
     var uid: String? { AccountStore.shared.uid }
 
     func load(name: String) async {
         guard let uid else { loading = false; return }
+        guard sharing else { await withdraw(); loading = false; return }
         let now = LeagueTiers.weekStart()
         if !week.isEmpty, week != now, !leagueId.isEmpty {
             let rows = (try? await Firestore.query("members", parent: "leagues/\(leagueId)", limit: 30)) ?? []
@@ -43,6 +45,35 @@ final class LeagueModel: ObservableObject {
         if week != now || leagueId.isEmpty { leagueId = await findOrCreate(uid: uid, week: now); week = now }
         await sync(name: name)
         await refresh()
+    }
+
+    /// League participation is an explicit Health-data sharing choice, separate from Apple Health authorization.
+    /// Withdrawing deletes the member row and removes this account from the league's membership list.
+    func setSharing(_ enabled: Bool, name: String) async {
+        sharing = enabled
+        UserDefaults.standard.set(enabled, forKey: "leagueShareHealthSteps")
+        if enabled {
+            loading = true
+            await load(name: name)
+        } else {
+            await withdraw()
+            standings = []
+            result = ""
+            loading = false
+        }
+    }
+
+    private func withdraw() async {
+        guard let uid, !leagueId.isEmpty else { standings = []; return }
+        let id = leagueId
+        try? await Firestore.commit([.delete("leagues/\(id)/members/\(uid)")])
+        if let league = try? await Firestore.get("leagues/\(id)") {
+            let members = league["memberUids"].array.filter { $0.string != uid }
+            try? await Firestore.commit([.update("leagues/\(id)", ["memberUids": .array(members)])])
+        }
+        leagueId = ""
+        week = ""
+        standings = []
     }
 
     private func findOrCreate(uid: String, week: String) async -> String {
@@ -66,7 +97,7 @@ final class LeagueModel: ObservableObject {
     /// This week's steps (Apple Health plus walks logged by hand) and days at half the goal or more, never more than the
     /// rules take for an unsigned phone (15,000 a day for the days gone by).
     func sync(name: String) async {
-        guard let uid, !leagueId.isEmpty else { return }
+        guard sharing, let uid, !leagueId.isEmpty else { return }
         let s = StepsModel.shared
         let days = s.stepsByDay.filter { $0.key >= week }
         let steps = days.values.reduce(0, +)
@@ -111,6 +142,18 @@ struct LeaguesView: View {
                         T("\"The righteous shall flourish like the palm tree: he shall grow like a cedar in Lebanon.\" Psalm 92:12")
                             .font(.hs(11)).foregroundStyle(HS.textMuted)
                     }
+                    if !m.sharing {
+                        GlassCard {
+                            VStack(alignment: .leading, spacing: 8) {
+                                T("Join only when you choose").font(.hs(16, .semibold)).foregroundStyle(HS.text)
+                                T("If you join, HolySteps uploads your display name, weekly Apple Health and manual step total, and active-day count. They are shown to up to 19 other people in your weekly league.")
+                                    .font(.hs(13)).foregroundStyle(HS.textSecondary)
+                                T("This is off by default. Leaving deletes your league contribution and stops all league Health reads and uploads.")
+                                    .font(.hs(12)).foregroundStyle(HS.textMuted)
+                                GoldButton(title: "Join and share my weekly totals") { Task { await m.setSharing(true, name: store.name) } }
+                            }
+                        }
+                    } else {
                     if !m.result.isEmpty { D(m.result).font(.hs(14, .semibold)).foregroundStyle(HS.gold) }
                     HStack(spacing: 4) {
                         ForEach((1...6).reversed(), id: \.self) { t in
@@ -146,9 +189,13 @@ struct LeaguesView: View {
                     }
                     if !note.isEmpty { D(note).font(.hs(12)).foregroundStyle(HS.gold) }
                     T("Top \(LeagueTiers.promote) move up, bottom \(LeagueTiers.demote) move down when the week resets Monday.").font(.hs(12)).foregroundStyle(HS.textMuted)
-                    T("Steps come from Apple Health. Each day counts up to 15,000 steps here.").font(.hs(11)).foregroundStyle(HS.textMuted)
+                    T("Steps come from Apple Health and manual entries. Each day counts up to 15,000 steps here.").font(.hs(11)).foregroundStyle(HS.textMuted)
+                    Button(role: .destructive) { Task { await m.setSharing(false, name: store.name) } } label: {
+                        T("Leave league and delete my shared totals").font(.hs(12)).foregroundStyle(.red.opacity(0.85))
+                    }
+                    }
                 }.padding(20)
-            }.refreshable { await m.sync(name: store.name); await m.refresh() }
+            }.refreshable { if m.sharing { await m.sync(name: store.name); await m.refresh() } }
         }
         .task { await m.load(name: store.name) }
     }

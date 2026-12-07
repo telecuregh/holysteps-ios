@@ -29,7 +29,7 @@ struct PlansView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         T(headline).font(.hs(24, .semibold)).foregroundStyle(HS.text)
-                        T("Choose one plan, any two, or Complete. Your home screen shows only the areas you use.")
+                    T("Choose one available plan, any two plans available for your profile, or Complete. Your home screen stays personalized to you.")
                             .font(.hs(14)).foregroundStyle(HS.textSecondary)
                         T("After you pay, your plan switches on here by itself.").font(.hs(14)).foregroundStyle(HS.textSecondary)
                         if account.trialRunning {
@@ -66,10 +66,10 @@ struct PlansView: View {
                             T("Or choose one plan").font(.hs(15, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
                             ForEach(otherPlans) { availablePlanCard($0) }
                             if ownsAny(["couple_yearly"]) {
-                                simpleCard("couple_yearly", "Couple", "All four plans for two people, with partner coaching")
+                                simpleCard("couple_yearly", "Couple", "Complete benefits personalized for two people, with partner coaching")
                             }
                             if offerVisible("family_yearly") {
-                                simpleCard("family_yearly", "Family", "All four plans for up to 6 people in your home, shared through Apple Family Sharing")
+                                simpleCard("family_yearly", "Family", "Complete benefits personalized for up to 6 people in your home, shared through Apple Family Sharing")
                             }
                         } else {
                             Button { showAll = true } label: {
@@ -201,7 +201,7 @@ struct PlansView: View {
                     T("Flexible").font(.hs(11, .semibold)).foregroundStyle(HS.onGold)
                         .padding(.horizontal, 8).padding(.vertical, 3).background(GoldSatin(shape: Capsule()))
                 }
-                T("Pick any two personal plans. One subscription, one renewal date.")
+                T("Pick any two plans available for your profile. One subscription, one renewal date.")
                     .font(.hs(13)).foregroundStyle(HS.textSecondary)
                 ForEach(availablePlans) { plan in
                     Button { toggleChosen(plan) } label: {
@@ -238,7 +238,7 @@ struct PlansView: View {
                     Spacer()
                     T("Best value").font(.hs(11, .semibold)).foregroundStyle(HS.onGold).padding(.horizontal, 8).padding(.vertical, 3).background(GoldSatin(shape: Capsule()))
                 }
-                T("All four plans, working together").font(.hs(13)).foregroundStyle(HS.textSecondary)
+                T("All plan benefits, personalized to your profile and working together").font(.hs(13)).foregroundStyle(HS.textSecondary)
                 ForEach(Plan.everyPlanPerks, id: \.self) { bullet($0) }
                 priceLine(id)
                 if ownsAny(["complete_monthly", "complete_yearly", "couple_yearly", "family_yearly"]) {
@@ -257,8 +257,8 @@ struct PlansView: View {
     /// The App Store subscriptions this Apple ID holds now.
     private func ownsAny(_ items: [String]) -> Bool { !iap.ownedItems.isDisjoint(with: items) }
 
-    /// Single plans already covered by a paid bundle this person has: Complete, Couple and Family cover all four.
-    /// A bundle bought elsewhere (website, Android) shows as all four plans running outside the
+    /// Single plans already covered by a paid bundle this person has: Complete, Couple and Family cover the
+    /// applicable benefits for this profile. A bundle bought elsewhere shows those plan entitlements outside the
     /// free week. The free week itself never hides a buy button.
     private func coveredByBundle(_ p: Plan) -> Bool {
         if ownsAny(["complete_monthly", "complete_yearly", "couple_yearly", "family_yearly"]) { return true }

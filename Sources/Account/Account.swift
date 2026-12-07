@@ -638,12 +638,12 @@ final class StorePrices: ObservableObject {
                                                               ("A fitness app", 79.99), ("A calm and sleep app", 69.99)]
     nonisolated static var separateAppsTotal: Double { separateApps.reduce(0) { $0 + $1.1 } }
 
-    /// Setup's line under the plans that fit: Complete (all four) against just those plans, each bought on its own.
+    /// Setup's line under the plans that fit: personalized Complete against those plans bought on their own.
     nonisolated static func completeNote(completeText: String, complete: Double, apart: Double, count: Int) -> String {
         let diff = complete - apart
-        if diff < -0.005 { return tr("Or all four as Complete for \(completeText)/yr, \(String(format: "$%.2f", -diff)) less than these \(count) on their own.") }
-        if diff < 0.005 { return tr("Or all four as Complete for \(completeText)/yr, the same as these \(count) on their own.") }
-        return tr("Or all four as Complete for \(completeText)/yr, just \(String(format: "$%.2f", diff)) more than these \(count).")
+        if diff < -0.005 { return tr("Or Complete with all benefits that fit your profile for \(completeText)/yr, \(String(format: "$%.2f", -diff)) less than these \(count) on their own.") }
+        if diff < 0.005 { return tr("Or Complete with all benefits that fit your profile for \(completeText)/yr, the same as these \(count) on their own.") }
+        return tr("Or Complete with all benefits that fit your profile for \(completeText)/yr, just \(String(format: "$%.2f", diff)) more than these \(count).")
     }
 
     func item(_ id: String) -> StoreItem? { items.first { $0.id == id } }

@@ -26,7 +26,7 @@ struct FamilyRelay: Identifiable {
     }
 }
 
-struct BatonPass: Identifiable { let id, name: String; let steps: Int64; let at: Int64 }
+struct BatonPass: Identifiable { let id, name: String; let at: Int64 }
 
 @MainActor
 final class RelayModel: ObservableObject {
@@ -42,7 +42,7 @@ final class RelayModel: ObservableObject {
         relays = ((try? await Firestore.query("familyRelays", filters: [.init(field: "memberUids", op: "ARRAY_CONTAINS", value: .string(uid))], limit: 5)) ?? []).map(FamilyRelay.init)
         if let r = relays.first {
             log = ((try? await Firestore.query("batonLog", parent: "familyRelays/\(r.id)", orderBy: "passedAt", limit: 14)) ?? []).map {
-                BatonPass(id: $0.id, name: $0["displayName"].string, steps: $0["stepsContributed"].int, at: $0["passedAt"].int)
+                BatonPass(id: $0.id, name: $0["displayName"].string, at: $0["passedAt"].int)
             }
         }
         loading = false
@@ -95,8 +95,10 @@ final class RelayModel: ObservableObject {
         let now = Firestore.nowMs
         do {
             try await Firestore.commit([
+                // The phone uses today's local step total only to decide whether the walking item is complete.
+                // Family members receive the completed pass, never the person's Health-derived step number.
                 .set("familyRelays/\(r.id)/batonLog/\(Firestore.newId())", ["uid": .string(uid), "displayName": .string(String(me.prefix(100))),
-                     "stepsContributed": .int(Int64(StepsModel.shared.stepsByDay[today] ?? 0)), "faithComplete": .bool(true), "passedAt": .int(now)]),
+                     "faithComplete": .bool(true), "passedAt": .int(now)]),
                 .update("familyRelays/\(r.id)", ["currentHolderIndex": .int(Int64((r.currentHolderIndex + 1) % max(1, r.memberUids.count))),
                      "streakDays": .int(Int64(streak)), "lastBatonPassAt": .int(now), "lastBatonPassDate": .string(today)]),
             ])

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Android's upsertPublicProfile: the account's own profile on the server (users/{uid}: name, prayer streak, steps,
+/// Android's upsertPublicProfile: the account's own profile on the server (users/{uid}: name,
 /// when it was last used and the app version) and the only part other people can read (publicProfiles/{uid}: name and
 /// duel rating). The admin console lists people from users/{uid}, so this is how it knows an iPhone account's name.
 /// Only the fields firestore.rules lets the app write; plans and everything the server owns are left untouched.
@@ -31,8 +31,6 @@ enum ProfileSync {
         let adult = AdultCommunityAccess.confirmed
         let fields: [String: FSValue] = [
             "displayName": .string(shown),
-            "prayerStreak": .int(Int64(min(100_000, max(0, store.prayerStreak)))),
-            "weeklySteps": .int(Int64(min(1_000_000_000, max(0, StepsModel.shared.week.reduce(0) { $0 + $1.steps })))),
             "lastActiveAt": .int(Firestore.nowMs),
             "appVersion": .string(String(version.prefix(32))),
             "adultConfirmed": .bool(adult),

@@ -457,6 +457,8 @@ struct NameSheet: View {
         HSSheet(title: "Your name") {
             VStack(spacing: 18) {
                 TextField(tr("Your first name"), text: $name).textFieldStyle(.roundedBorder).textContentType(.givenName)
+                T("Saved to your HolySteps account and shown to people you connect with. You may use a nickname.")
+                    .font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
                 GoldButton(title: "Save") { store.name = name.trimmingCharacters(in: .whitespaces); dismiss() }
                     .disabled(!ContentFilter.isClean(name))
                 if !ContentFilter.isClean(name) {
@@ -465,7 +467,7 @@ struct NameSheet: View {
             }
             .padding(24)
         }
-        .presentationDetents([.height(270)])
+        .presentationDetents([.height(320)])
         .onAppear { name = store.name }
     }
 }
@@ -546,6 +548,9 @@ struct ProfileHeaderCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint(tr("Change your name"))
+            T("A photo you choose is uploaded to your HolySteps profile and shown to people you connect with.")
+                .font(.hs(11)).foregroundStyle(.white.opacity(0.82)).multilineTextAlignment(.center)
+                .frame(maxWidth: 300)
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 16).padding(.vertical, 22)

@@ -36,11 +36,6 @@ targets:
         # backup's refresh (BackupSchedule, AutoBackup.swift); iOS runs them on its own schedule, not guaranteed, when it
         # judges the battery and usage pattern allow it.
         BGTaskSchedulerPermittedIdentifiers: [com.holysteps.app.daily-check, com.holysteps.app.backup]
-        # Freedom's Screen Time blocking (FreedomShield.swift). Driven by the HS_SCREEN_TIME_ENABLED build setting below:
-        # on for Debug builds on a device, off for Release until Apple approves the Family Controls distribution
-        # entitlement. Once it's approved: set HS_SCREEN_TIME_ENABLED to YES in base, and move the two extra keys in
-        # ScreenTime.entitlements (family-controls, networkextension dns-settings) into the entitlements below.
-        HSScreenTimeEnabled: $(HS_SCREEN_TIME_ENABLED)
         HSJournalingEnabled: true
         UIAppFonts: [PlayfairDisplay-Italic.ttf, Inter-Regular.ttf, Inter-Medium.ttf, Inter-SemiBold.ttf, Inter-Bold.ttf, Fraunces-Medium.ttf, Fraunces-SemiBold.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
@@ -69,7 +64,6 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.holysteps.app
-        HS_SCREEN_TIME_ENABLED: NO
         APS_ENVIRONMENT: development
         DEVELOPMENT_TEAM: 4N2U2W77LM
         CODE_SIGN_STYLE: Automatic
@@ -80,16 +74,16 @@ targets:
         ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: HolySteps
-        INFOPLIST_KEY_NSFaceIDUsageDescription: HolySteps uses Face ID only to unlock your Cycle tab when you turn on the Cycle lock.
+        INFOPLIST_KEY_NSFaceIDUsageDescription: HolySteps uses Face ID only to unlock the private Cycle or Freedom area when you turn on its lock.
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
-        INFOPLIST_KEY_NSHealthShareUsageDescription: "HolySteps reads from Apple Health only what the feature you turn on needs: steps and sleep for your daily progress, walks and weekly recap; heart rate, resting heart rate, heart rate variability, blood oxygen and workouts from your ring or watch on Rings & watches; heart rate variability and State of Mind to compare prayer days with stress; body and sleeping wrist temperature on the Temperature screen; and, when you tap to bring them in, your period history and basal body temperature for the Cycle tab. It stays on your iPhone unless you share a step total with a group or turn on AI coaching, which sends your step count to our AI providers (Google Gemini and Groq) to write your coaching note. It is never used for advertising or sold."
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "HolySteps reads from Apple Health only what the feature you turn on needs: steps and sleep for your daily progress, walks and weekly recap; heart rate, resting heart rate, heart rate variability, blood oxygen and workouts from your ring or watch on Rings & watches; heart rate variability and State of Mind to compare prayer days with stress; body and sleeping wrist temperature on the Temperature screen; and, when you tap to bring them in, your period history and basal body temperature for the Cycle tab. Apple Health data stays on your iPhone unless you deliberately share a step total with a group. It is never sent to an AI provider, used for advertising or sold."
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: "With your OK, HolySteps saves the mood you log after prayer in Spirit & Stress to Apple Health as State of Mind. It writes nothing else to Apple Health."
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: HolySteps draws your walk on the map and measures how far you went. Your routes stay on your phone unless you share a walk with your safety circle or send an SOS.
-        INFOPLIST_KEY_NSCameraUsageDescription: HolySteps uses the camera during a calm check, to see your fingertip's color, in the Form Coach, to count your reps, to scan an invite's QR code or the code that links a computer, and in Morning light, to measure how bright it is outside; none of it is recorded. In the skin journal it takes the daily photo you choose to keep, which stays only on this iPhone.
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: "HolySteps uses the microphone when you unmute yourself in a live room and, only if you turn on Sleep sounds, to log snoring, sleep talking and loud noises overnight. Sound is turned into times and loudness levels on your phone and nothing is sent; short clips are kept only if you turn on saving recordings, and they stay on your phone."
+        INFOPLIST_KEY_NSCameraUsageDescription: HolySteps uses the camera in Form Coach to count your reps and review your posture, to scan an invite's QR code or the code that links a computer, and in Morning light to measure how bright it is outside; none of it is recorded. In the skin journal it takes the daily photo you choose to keep, which stays only on this iPhone.
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "HolySteps uses the microphone when you choose to unmute in a live room, where your voice is sent to the other people in that room. If you separately turn on Sleep sounds, audio is analyzed on your iPhone to log snoring, sleep talking and loud noises; it is not uploaded, and short clips stay on your phone only when you turn on saving recordings."
         INFOPLIST_KEY_NSMotionUsageDescription: HolySteps counts the steps and pace of your walks.
         INFOPLIST_KEY_NSSupportsLiveActivities: YES
         ENABLE_PREVIEWS: YES
@@ -98,8 +92,6 @@ targets:
         # approval, so Debug builds on a device carry them (ScreenTime.entitlements = the app's entitlements + those two).
         # The App Store profile can't include Family Controls until Apple approves it, so Release leaves them out.
         Debug:
-          HS_SCREEN_TIME_ENABLED: YES
-          "HS_SCREEN_TIME_ENABLED[sdk=iphonesimulator*]": NO
           CODE_SIGN_ENTITLEMENTS: ScreenTime.entitlements
         Release:
           APS_ENVIRONMENT: production
