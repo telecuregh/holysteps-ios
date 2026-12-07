@@ -15,14 +15,21 @@ name: TestFlight
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 'Build runner (use macos-26 only as a temporary fallback before April 2027)'
+        required: true
+        type: choice
+        default: 'xcode-27'
+        options: ['xcode-27', 'macos-26']
   push:
     tags: ['beta-*']
     branches: [testflight]   # push main to this branch to build for TestFlight (used when tags can't be pushed)
 
 jobs:
   upload:
-    # The Xcode 27 hosted image is available for this account and satisfies Apple's April 2027 SDK requirement.
-    runs-on: xcode-27
+    # Tags and testflight-branch pushes always use Xcode 27. Manual runs may use macOS 26 as a pre-April-2027 fallback.
+    runs-on: ${{ (github.event_name == 'workflow_dispatch' && inputs.runner) || 'xcode-27' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
@@ -53,16 +60,26 @@ jobs:
           fi
           plutil -lint "$f"
 
-      # Use the newest released Xcode on the image and verify the iOS 27 SDK is present.
-      - name: Use the newest Xcode (iOS 27 SDK)
+      # Use the newest released Xcode on the selected image and enforce the corresponding SDK floor.
+      - name: Use the newest Xcode and verify its iOS SDK
+        env:
+          SELECTED_RUNNER: ${{ (github.event_name == 'workflow_dispatch' && inputs.runner) || 'xcode-27' }}
         run: |
           newest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
           [ -n "$newest" ] && sudo xcode-select -s "$newest/Contents/Developer"
           xcodebuild -version
           sdk=$(xcodebuild -showsdks | grep -o 'iphoneos[0-9.]*' | sort -V | tail -1 | sed 's/iphoneos//')
           echo "iOS SDK: $sdk"
-          if [ "${sdk%%.*}" -lt 27 ]; then
-            echo "::error::This runner has the iOS $sdk SDK. HolySteps TestFlight requires the iOS 27 SDK or later."
+          required=27
+          if [ "$SELECTED_RUNNER" = "macos-26" ]; then
+            required=26
+            if [ "$(date -u +%Y%m%d)" -ge 20270401 ]; then
+              echo "::error::The macOS 26 fallback is disabled from April 2027; use xcode-27."
+              exit 1
+            fi
+          fi
+          if [ "${sdk%%.*}" -lt "$required" ]; then
+            echo "::error::Runner $SELECTED_RUNNER has iOS SDK $sdk; this run requires iOS $required or later."
             exit 1
           fi
       - name: Install XcodeGen and generate the project
