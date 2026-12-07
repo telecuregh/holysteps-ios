@@ -51,19 +51,6 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
-      - name: Build for iOS Simulator (no signing)
-        run: |
-          set -o pipefail
-          xcodebuild \
-            -project HolySteps.xcodeproj \
-            -scheme HolySteps \
-            -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            build | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" || true
-          grep -q "BUILD SUCCEEDED" build.log
-
       - name: Build Release for iPhone (unsigned, catches release-only errors)
         run: |
           set -o pipefail
@@ -76,6 +63,19 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build | tee release.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" release.log
+
+      - name: Build for iOS Simulator (no signing)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project HolySteps.xcodeproj \
+            -scheme HolySteps \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
 
       - name: Run tests on the simulator
         env:
