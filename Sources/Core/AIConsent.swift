@@ -18,7 +18,7 @@ enum AIConsent {
     /// AI surfaces (Faith Chat entry points) show while smart features are on or nobody has turned them off yet.
     static var offered: Bool { smartFeaturesOn || undecided }
     /// Approved API providers are selected on HolySteps' server. Free provider tiers never receive production chats.
-    static let providers = "OpenAI, Google (Gemini), or Groq through HolySteps' server"
+    static let providers = "OpenAI, Google (Gemini), xAI (Grok), or Groq through HolySteps' server"
     static let baseItems = [
         "Faith Chat: the message you type and the last few messages of that chat, plus your first name, faith walk stage, goals, faith practice, and today's steps",
         "Adaptive Coach: your step count so far today, your daily step goal and today's workout",
@@ -137,7 +137,7 @@ struct AIConsentSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     T("Use AI to write replies?").font(.hs(22, .semibold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
-                    T("Faith Chat, the Adaptive Coach's daily note and journal reflections are written by an AI service. To write a reply, HolySteps sends these to its server, which passes them only to an approved OpenAI, Google (Gemini), or Groq API configuration—not a free provider tier:")
+                    T("Faith Chat, the Adaptive Coach's daily note and journal reflections are written by an AI service. To write a reply, HolySteps sends these to its server, which passes them only to an approved OpenAI, Google (Gemini), xAI (Grok), or Groq API configuration—not a free provider tier:")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(AIConsent.baseItems, id: \.self) { item in
