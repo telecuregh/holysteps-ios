@@ -4,6 +4,10 @@
 The original products in other groups are intentionally outside this catalog: they remain valid legacy entitlements,
 but only the replacement products in HolySteps Complete are sold to new customers. APPLY=yes makes repeatable updates
 to canonical products only; it never deletes, hides, moves or submits a subscription.
+
+The Complete monthly/yearly products predate this migration and Apple rejects GROUP_RANK updates for their current
+state. Their existing levels therefore remain the compatibility anchors for this group. New products are ranked around
+those anchors, and Couple remains unavailable until its exact two-seat delivery is independently validated.
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
@@ -11,9 +15,9 @@ from submit_review import make_jwt, api
 
 LEVELS = {
     "com.holysteps.app.unified.family.yearly": 1,
+    "com.holysteps.app.complete.yearly": 1,
     "com.holysteps.app.unified.couple.yearly": 2,
-    "com.holysteps.app.complete.monthly": 3,
-    "com.holysteps.app.complete.yearly": 3,
+    "com.holysteps.app.complete.monthly": 2,
     "com.holysteps.app.choose2.monthly": 4,
     "com.holysteps.app.choose2.yearly": 4,
     "com.holysteps.app.unified.calm.monthly": 5,
@@ -24,6 +28,11 @@ LEVELS = {
     "com.holysteps.app.unified.cycle.yearly": 5,
     "com.holysteps.app.unified.wellness.monthly": 5,
     "com.holysteps.app.unified.wellness.yearly": 5,
+}
+
+IMMUTABLE_ANCHOR_LEVELS = {
+    "com.holysteps.app.complete.yearly": 1,
+    "com.holysteps.app.complete.monthly": 2,
 }
 
 PUBLIC_NAMES = {
@@ -139,8 +148,16 @@ def main():
     for product_id, level in LEVELS.items():
         subscription = found[product_id]
         current = subscription["attributes"].get("groupLevel")
-        print(f"  {product_id}: level {current} -> {level}" + ("" if apply else " (audit only)"))
-        if apply and current != level:
+        anchor = product_id in IMMUTABLE_ANCHOR_LEVELS
+        suffix = " (immutable Complete anchor)" if anchor else ("" if apply else " (audit only)")
+        print(f"  {product_id}: level {current} -> {level}{suffix}")
+        if anchor and current != level:
+            sys.exit(
+                f"{product_id} is an approved Complete anchor at level {current}; expected {level}. "
+                "Apple rejects GROUP_RANK API updates for this product state, so reconcile its level in "
+                "App Store Connect before continuing."
+            )
+        if apply and not anchor and current != level:
             api("PATCH", f"/subscriptions/{subscription['id']}", token, {
                 "data": {"type": "subscriptions", "id": subscription["id"], "attributes": {"groupLevel": level}}
             })
