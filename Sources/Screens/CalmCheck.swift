@@ -76,16 +76,42 @@ enum CalmSignal {
         }
         if peaks.count < 8 { return .failed("Not enough heartbeats came through. Press a little more gently and keep very still.") }
         let at = peaks.map { peakPosition(y, $0) }
-        let ibis = (1..<at.count).map { (at[$0] - at[$0 - 1]) * 1000 / rate }
+        var ibis: [Double] = []
+        ibis.reserveCapacity(max(0, at.count - 1))
+        if at.count >= 2 {
+            for index in 1..<at.count {
+                let intervalInSamples = at[index] - at[index - 1]
+                let intervalInMilliseconds = intervalInSamples * 1_000.0 / rate
+                ibis.append(intervalInMilliseconds)
+            }
+        }
         let plausible = ibis.filter { (333...1500).contains($0) }
         if plausible.count < 6 { return .failed("The pulse was unclear. Keep your finger still and try again.") }
         let median = plausible.sorted()[plausible.count / 2]
-        let ok = ibis.map { (333...1500).contains($0) && abs($0 - median) <= 0.25 * median }
+        let ok = ibis.map { interval in
+            let isPhysiological = (333...1500).contains(interval)
+            let isNearMedian = abs(interval - median) <= 0.25 * median
+            return isPhysiological && isNearMedian
+        }
         let kept = ibis.indices.filter { ok[$0] }.map { ibis[$0] }
         let quality = Double(kept.count) / Double(ibis.count)
         if kept.count < 6 || quality < 0.6 { return .failed("Too much movement to read your pulse. Rest your hand on something and try again.") }
-        let diffs = (1..<ibis.count).filter { ok[$0] && ok[$0 - 1] }.map { ibis[$0] - ibis[$0 - 1] }
-        let rmssd = diffs.count >= 3 ? (diffs.map { $0 * $0 }.reduce(0, +) / Double(diffs.count)).squareRoot() : 0
+        var diffs: [Double] = []
+        if ibis.count >= 2 {
+            for index in 1..<ibis.count where ok[index] && ok[index - 1] {
+                diffs.append(ibis[index] - ibis[index - 1])
+            }
+        }
+        let rmssd: Double
+        if diffs.count >= 3 {
+            var squaredDifferenceTotal = 0.0
+            for difference in diffs {
+                squaredDifferenceTotal += difference * difference
+            }
+            rmssd = (squaredDifferenceTotal / Double(diffs.count)).squareRoot()
+        } else {
+            rmssd = 0
+        }
         let bpm = Int((60_000 / kept.sorted()[kept.count / 2]).rounded())
         if !(35...200).contains(bpm) { return .failed("That reading didn't look right. Please try again.") }
         return .reading(bpm: bpm, rmssd: min(300, max(0, Int(rmssd.rounded()))))
