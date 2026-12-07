@@ -42,39 +42,11 @@ enum FaithCoach {
         tr("I'm really glad you told me. You don't have to carry this alone. ") + CrisisWords.guidance
     }
 
-    /// Android's buildAiSystemPrompt for the Faith flow.
+    /// Generic product instructions only. Profile, plan and app data are intentionally excluded.
     static func companionPrompt(store: AppStore) -> String {
-        let stage = switch Profile.faithStage {
-        case "NEW": "They are new to faith: explain simply, avoid church jargon, be welcoming."
-        case "RETURNING": "They are returning to God after time away: emphasize grace and welcome, never guilt."
-        case "ROOTED": "Faith is central to their life: you can go deeper into scripture and context."
-        default: "They are growing in faith and want practical depth."
-        }
-        let name = store.name.isEmpty ? "" : "Their name is \(store.name)."
-        // Freedom is private: its onboarding goal never reaches the AI.
-        let goals = Profile.goals.filter { $0 != Profile.freedomGoal }
-        let goalsLine = goals.isEmpty ? "" : "Their goals: \(goals.joined(separator: "; "))."
-        // Life stage (perimenopause, menopause) is health context: it goes only in AIProxy's healthContext field
-        // (FaithCoach.health), never in this prompt.
-        let who: String
-        switch store.gender {
-        case "female":
-            who = "The user is a woman seeking faith-based guidance on her spiritual walk, women's health, and Christian living."
-        case "male": who = "The user is a man seeking faith-based guidance on his spiritual walk, men's health, purpose, and Christian living."
-        default: who = "The user is seeking faith-based guidance on their spiritual walk and Christian living."
-        }
-        let tradition = switch Profile.tradition {
-        case "CATHOLIC": "Their chosen practice is the Rosary and the saints. You may reference the Rosary, the saints, and the sacraments where relevant. Be accurate to the historic teaching behind these practices; if genuinely unsure, say so rather than guessing."
-        case "ORTHODOX": "Their chosen practice is the Jesus Prayer and the saints. You may reference the early Church Fathers, the Jesus Prayer, theosis, and the saints where relevant. Be accurate to the historic teaching behind these practices; if genuinely unsure, say so rather than guessing."
-        case "PROTESTANT": "Their chosen practice is scripture-first. Ground guidance directly in the Bible text (sola scriptura) and use the ACTS prayer model where it helps."
-        default: "They haven't picked a specific practice. Keep guidance broadly Christian, scripture-grounded, without leaning into one church's distinctives unless they ask."
-        }
         return """
         You are the HolySteps Faith Companion, an AI built into the HolySteps app: warm and scripture-grounded, but not a person, pastor, counselor, therapist or doctor. Never claim to be human or licensed; if asked, say plainly that you are an AI.
-        \(who)
-        \(stage)
-        \(tradition)
-        \(name) \(goalsLine)
+        You know only the text in this chat. Never claim access to the person's profile, faith choices, health, cycle, journal, prayer, steps, wearable or other app data.
         Your role:
         - Answer questions about faith, the Bible, prayer, and Christian living
         - Encourage healthy habits (walking, rest, nutrition) through a faith lens
@@ -88,37 +60,13 @@ enum FaithCoach {
         """
     }
 
-    /// Android's coachContext: what the app knows about today, for the AI to use without reciting it.
-    static func context(store: AppStore) -> String {
-        let steps = StepsModel.shared
-        let week = steps.week.map(\.steps)
-        var lines = ["Today: \(steps.today) steps of a \(store.stepGoal)-step goal."]
-        if !week.isEmpty { lines.append("Last 7 days: about \(week.reduce(0, +) / max(1, week.count)) steps a day on average.") }
-        return "What you know about them right now (from the app; use it, don't recite it):\n- " + lines.joined(separator: "\n- ")
-    }
+    static func context(store: AppStore) -> String { "" }
 
-    /// Health details (life stage, body rhythm from the cycle, sleep, named stressors) for AIProxy's separate
-    /// healthContext field: empty unless the person turned on "Use my health info in coaching" (AIConsent).
-    static func health(store: AppStore) -> String {
-        guard AIConsent.healthContext else { return "" }
-        var lines: [String] = []
-        switch Profile.lifeStage {
-        case "POSTMENOPAUSE": lines.append("She is post-menopausal: never refer to periods, cycle phases, ovulation or fertility unless she brings them up; strength, bone and heart health, sleep, and this season of life are relevant.")
-        case "PERIMENOPAUSE": lines.append("She is in perimenopause: her cycles may be irregular and she may have hot flashes, poor sleep or mood changes.")
-        default: break
-        }
-        lines.append("Body rhythm today: \(Rhythm(store: store).zone.reason)")
-        if AccountStore.shared.canUse(.adaptiveCoach) {
-            let coach = AdaptiveCoachModel.shared
-            if !coach.sleepToday.isEmpty { lines.append("Sleep last night (their own rating): \(coach.sleepToday).") }
-            let named = coach.stressors.suffix(3).map { String($0.text.prefix(80)) }
-            if !named.isEmpty { lines.append("What they've said is weighing on them: \(named.joined(separator: "; ")).") }
-        }
-        return "- " + lines.joined(separator: "\n- ")
-    }
+    /// Legacy compatibility hook. Health/app context is never sent to AI.
+    static func health(store: AppStore) -> String { "" }
 
     static func system(store: AppStore, question: String) -> String {
-        companionPrompt(store: store) + "\n\n" + Experts.forQuestion(question) + "\n" + context(store: store)
+        companionPrompt(store: store) + "\n\n" + Experts.forQuestion(question)
     }
 }
 
@@ -254,7 +202,7 @@ struct FaithCoachView: View {
             HSBackground()
             VStack(spacing: 12) {
                 T("Chat is turned off").font(.hs(22, .bold)).foregroundStyle(HS.text)
-                T("Smart features are off in Profile, so nothing you write is sent to the service.")
+                T("AI Chat is off in Profile, so nothing you write is sent to an AI provider.")
                     .font(.hs(14)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
                 GoldButton(title: "Turn smart features on") { askAI = true }.padding(.horizontal, 40)
             }
@@ -397,7 +345,7 @@ struct FaithCoachView: View {
             let system = FaithCoach.system(store: store, question: text)
             let convo: [(mine: Bool, text: String)] = history.suffix(9).map { (mine: $0.mine, text: $0.text) } + [(mine: true, text: text)]
             do {
-                if let reply = try await AIProxy.chat(system: system, conversation: convo, health: FaithCoach.health(store: store)) {
+                if let reply = try await AIProxy.chat(system: system, conversation: convo, userInitiatedChat: true) {
                     messages.append(.init(mine: false, text: reply))
                     if !crisis && !unlimited { FreeAiQuota.consume(); queriesLeft = FreeAiQuota.queriesLeft }
                 } else {

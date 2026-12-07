@@ -223,7 +223,7 @@ struct AppleHealthView: View {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 8) {
                             bullet("Data read from Apple Health stays on this iPhone.")
-                            bullet("The only exceptions are ones you choose: a step total you share with a group, circle or Family Relay, and, when smart features are on, today's step count sent with a coach request.")
+                            bullet("The only exception is a step total you choose to share with a group, circle or Family Relay. Apple Health data is never sent to an AI provider.")
                             bullet("Apple Health data is never used for advertising or marketing, and never sold.")
                         }
                     }

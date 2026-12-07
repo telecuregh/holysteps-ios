@@ -7,36 +7,33 @@ enum AIProxy {
     private static let url = URL(string: "https://holysteps.org/holysteps/api/ai/chat")!
 
     /// One reply for `system` and `user`, or nil when it can't be reached.
-    static func chat(system: String, user: String, health: String = "") async throws -> String? {
-        try await chat(system: system, conversation: [(mine: true, text: user)], health: health)
+    static func chat(system: String, user: String, health: String = "", userInitiatedChat: Bool = false) async throws -> String? {
+        try await chat(system: system, conversation: [(mine: true, text: user)], health: health, userInitiatedChat: userInitiatedChat)
     }
 
     /// One reply to a conversation (mine = the person's turns), the last 10 turns at most, as Android's AiProxy.chat.
-    /// [health]: health details (cycle phase, life stage, check-ins, sleep, stressors, journal tone). Sent only in its
-    /// own `healthContext` field with `healthConsent: true`, and only when the person turned on "Use my health info in
-    /// coaching" (AIConsent); the server drops it otherwise. Never put health details in [system] or the conversation.
-    static func chat(system: String, conversation: [(mine: Bool, text: String)], health: String = "") async throws -> String? {
+    /// Legacy `system` and `health` parameters are ignored. Only explicit, user-initiated AI Chat can use the network.
+    static func chat(system: String, conversation: [(mine: Bool, text: String)], health: String = "", userInitiatedChat: Bool = false) async throws -> String? {
+        guard userInitiatedChat else { return nil }
         // Nothing goes to an AI service before the person taps Allow on the consent sheet (AIConsentSheet).
         guard AIConsent.smartFeaturesOn else { return nil }
         // AI is for adults: the server refuses without ageConfirmed (AIAge). Until the person answers, callers use
         // their phone-written fallback, as when smart features are off.
-        guard AIAge.confirmed, let birthYear = AIAge.birthYear else { return nil }
+        guard AIAge.confirmed, AIAge.birthYear != nil else { return nil }
         let turns = conversation.suffix(10).filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         guard !turns.isEmpty else { return nil }
-        let spanish = I18n.shared.spanish
-        let sys = String(system.prefix(8000 - 300)) + (spanish
-            ? "\n\nIMPORTANT: The user reads this app in Spanish. Always reply in natural, warm Latin American Spanish (tú form), whatever language the instructions above are written in. Quote Scripture from the Reina-Valera 1909 wording when you quote it."
-            : "")
         // Identifiers (emails, links, phone and card numbers, a full name) are stripped here too, before anything leaves.
         let msgs = turns.map { ["role": $0.mine ? "user" : "assistant", "content": AIRedact.strip(String($0.text.prefix(6000)))] }
-        var payload: [String: Any] = ["system": AIRedact.strip(sys), "messages": msgs, "ageConfirmed": true, "birthYear": birthYear]
+        var payload: [String: Any] = [
+            "system": "User-initiated HolySteps AI Chat",
+            "messages": msgs,
+            "ageConfirmed": true,
+            "privacyMode": "typed_text_only_v1",
+            "userInitiatedChat": true,
+        ]
         // Used only by the server's deterministic, reviewed crisis-resource registry; never sent to the model.
         if let country = Locale.current.region?.identifier, country.range(of: #"^[A-Za-z]{2}$"#, options: .regularExpression) != nil {
             payload["countryCode"] = country.uppercased()
-        }
-        let h = health.trimmingCharacters(in: .whitespacesAndNewlines)
-        if AIConsent.healthContext, !h.isEmpty {
-            payload["healthContext"] = AIRedact.strip(String(h.prefix(1500))); payload["healthConsent"] = true
         }
         let body = try JSONSerialization.data(withJSONObject: payload)
         for attempt in 0..<2 {
@@ -135,68 +132,10 @@ final class AdaptiveCoachModel: ObservableObject {
         let plan = Coach.plan(store: store)
         let rhythm = Rhythm(store: store)
         let fallback = Self.fallback(plan.zone, rhythm.zone.reason)
-        // Health context (body rhythm from the cycle, check-ins, sleep, stressors, journal tone) only with the separate
-        // opt-in (AIConsent); without it the coach gets steps and today's workout, nothing about health.
-        let health = AIConsent.healthContext
-        let deep = AccountStore.shared.canUse(.adaptiveCoach) && health
-        let check = CheckInStore.shared.today
-        let goal = UserDefaults.standard.integer(forKey: "stepGoal").nonZero ?? 8000
-        var s = "Today's real signals for this user:\n"
-        var h = ""   // health details: only in the healthContext field (AIProxy), never in the message itself
-        if health { h += "- Body rhythm: \(rhythm.zone.reason)\n" }
-        s += "- Steps so far: \(StepsModel.shared.today) of a \(goal) daily goal\n"
-        if health { h += "- Today's energy plan: \(plan.zone.label)\n" }
-        s += "- Today's coach plan: \(plan.routine.map { "workout \"\($0.title)\" (\($0.nominalMinutes) min)" } ?? "no workout picked")\(plan.devotional.map { ", scripture \($0.reference)" } ?? "")\n"
-        if health {
-            if let c = check {
-                h += "- Today's check-in (1-5): mood \(c.mood), energy \(c.energy), mental clarity \(c.clarity), spiritual peace \(c.peace)\(c.sleep.isEmpty ? "" : ", sleep \(c.sleep)")\n"
-            } else { h += "- No check-in yet today\n" }
-        }
-        if deep {
-            if !sleepToday.isEmpty { h += "- Sleep quality logged today: \(sleepToday)\n" }
-            let recent = stressors.suffix(3).map(\.text)
-            if !recent.isEmpty { h += "- Stressors the user has personally named to their coach recently: \(recent.joined(separator: "; "))\n" }
-            // The journal's TEXT never leaves this device. Its tone is worked out here (JournalTone) and only a
-            // single word from a fixed vocabulary is sent — which is what makes Profile's "stored only on this
-            // iPhone" literally true for the one kind of writing people are most careful about. Sending the entry
-            // itself, even inside consent-gated healthContext, meant the words left the phone.
-            if let j = store.journal.max(by: { $0.created < $1.created })?.text, !j.isEmpty {
-                let tone = JournalTone.of(j)
-                if tone != .steady {
-                    h += "- How their latest journal entry reads (worked out on their own device; you were NOT given the text and cannot quote it): \(tone.promptLabel)\n"
-                }
-            }
-        }
-        s += "Write today's coaching plan grounded in at least one concrete signal above\(h.isEmpty ? "" : " or in the health details attached")."
-        let depth = deep
-            ? "- You have this user's personal context (named stressors, sleep, and how their journal reads) when given — weave in the MOST relevant one specifically. Don't list every signal; pick what matters most today."
-            : health ? "- Keep it to body rhythm and today's plan — don't invent personal context you weren't given."
-            : "- Keep it to steps and today's workout — you were given no health details, so don't guess or invent any."
-        let system = """
-        You are the HolySteps Adaptive Coach, an AI (not a person, coach, therapist or doctor) that writes exactly ONE short, specific plan for today, never a generic script.
-        Rules:
-        - 3-5 sentences, under 100 words total.
-        - Reference at least one concrete real signal you were given — be specific, not vague ("your legs want a rest day", not "take care of yourself").
-        \(depth)
-        - Never diagnose or give medical advice; if something sounds like it needs a doctor, say so plainly and move on.
-        - On a low or rest day, frame recovery as strategy, not failure.
-        - Never quote journal text back to them verbatim; let it inform tone only.
-        - End with one concrete, doable action for today.
-        - Never claim to be a human, a licensed professional or a therapist; if asked, say plainly that you are an AI.
-        Tone: direct, warm, competent, specific to the signals you were given, not a push notification.
-
-        \(AIProxy.accuracy)
-        """
-        // Smart features off in Profile: nothing leaves the phone, so the plain note is shown.
-        guard AIConsent.smartFeaturesOn else { note = fallback; return }
         loading = true
         defer { loading = false }
-        if let reply = try? await AIProxy.chat(system: system, user: s, health: h) {
-            note = reply; noteDate = today
-            SecureStore.set(reply, forKey: "coachNote"); UserDefaults.standard.set(today, forKey: "coachNoteDate")
-        } else {
-            note = fallback   // not cached, so the next visit tries again
-        }
+        note = fallback; noteDate = today
+        SecureStore.set(fallback, forKey: "coachNote"); UserDefaults.standard.set(today, forKey: "coachNoteDate")
     }
 
     private static func fallback(_ zone: EnergyZone, _ reason: String) -> String {
@@ -218,9 +157,6 @@ struct AdaptiveCoachView: View {
     @ObservedObject private var account = AccountStore.shared
     @State private var stressor = ""
     @State private var paywall = false
-    @AppStorage(AIConsent.key) private var healthOn = false
-    @AppStorage("aiFeaturesOn") private var aiOn = false
-    @State private var askAI = false
 
     var body: some View {
         let deep = account.canUse(.adaptiveCoach)
@@ -242,25 +178,13 @@ struct AdaptiveCoachView: View {
                             if deep { T("Deep plan").font(.hs(11, .semibold)).foregroundStyle(HS.gold) }
                             if coach.loading { ProgressView().controlSize(.small) }
                         }
-                        AILabel()
+                        Label(tr("Generated on this iPhone"), systemImage: "lock.shield.fill")
+                            .font(.hs(11, .semibold)).foregroundStyle(HS.textMuted)
                         if coach.loading && coach.note.isEmpty {
                             T("Reading today's signals…").font(.hs(13)).foregroundStyle(HS.textMuted)
                         } else {
                             D(coach.note.isEmpty ? tr("Tap below to tell your coach what's on your mind, or just check back after your first log today.") : coach.note)
                                 .font(.hs(13)).foregroundStyle(coach.loading ? HS.textMuted : HS.textSecondary)
-                        }
-                        // Nothing is sent to the AI until the person allows it on the consent sheet; until then the
-                        // plain on-phone note above is shown.
-                        if !aiOn {
-                            Button { askAI = true } label: {
-                                T("Get an AI-written plan for today →").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
-                                    .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(RoundedRectangle(cornerRadius: 12).fill(HS.goldButton.opacity(0.16)))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        if deep && aiOn && !healthOn {
-                            AIHealthConsentRow()
                         }
                         if !deep {
                             Button { paywall = true } label: {
@@ -317,8 +241,5 @@ struct AdaptiveCoachView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await coach.refresh(store: store) }
         .sheet(isPresented: $paywall) { PlansView(feature: .adaptiveCoach) }
-        .sheet(isPresented: $askAI) {
-            AIConsentSheet { Task { await coach.refresh(store: store, force: true) } }
-        }
     }
 }

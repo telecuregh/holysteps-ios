@@ -172,7 +172,7 @@
 			<key>NSPrivacyCollectedDataTypeTracking</key>
 			<false/>
 		</dict>
-		<!-- Only with the opt-in "Use my health info in coaching": cycle phase, life stage, mood check-ins, journal text sent to the AI service. The end-to-end encrypted backup is not readable by HolySteps, so it is not collection. -->
+		<!-- Health and app data are never sent to an AI provider. Only words deliberately typed in AI Chat may be sent. The end-to-end encrypted backup is not readable by HolySteps, so it is not collection. -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeHealth</string>

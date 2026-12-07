@@ -77,7 +77,7 @@ struct AIAgeSheet: View {
     @State private var under = false
 
     var body: some View {
-        HSSheet(title: "Smart features") {
+        HSSheet(title: "AI Chat") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if under {

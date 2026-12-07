@@ -1,10 +1,7 @@
 import SwiftUI
 
-/// What HolySteps' AI may know about the person's health. Smart features ("aiFeaturesOn") can be on while this stays
-/// off: the AI then gets only what the person types into it and plain app facts (steps, today's workout, faith walk).
-/// Cycle phase and day, perimenopause or menopause, mood and energy check-ins, sleep ratings, named stressors, journal
-/// text and ring or watch numbers go into a prompt only after the person turns this on in the consent screen below,
-/// and it can be turned off at any time (Profile > Faith and content). Off by default, as on Android.
+/// AI privacy boundary: only words deliberately typed in AI Chat and recent replies in that chat may be sent to a
+/// provider. Profile, health, cycle, journal, prayer, step, wearable and app data stay on this iPhone.
 enum AIConsent {
     static let key = "aiHealthContext"
     /// Shown on every AI chat surface: the person must always know they are talking to an AI.
@@ -20,20 +17,12 @@ enum AIConsent {
     /// Approved API providers are selected on HolySteps' server. Free provider tiers never receive production chats.
     static let providers = "OpenAI, Google (Gemini), xAI (Grok), or Groq through HolySteps' server"
     static let baseItems = [
-        "Faith Chat: the message you type and the last few messages of that chat, plus your first name, faith walk stage, goals, faith practice, and today's steps",
-        "Adaptive Coach: your step count so far today, your daily step goal and today's workout",
-        "Health details (cycle phase, mood, sleep, stressors, journal tone) only if you also turn on \"Use my health info in coaching\"; journal reflections need that too",
+        "Only the words you deliberately type in AI Chat and recent replies in that same chat",
+        "Your profile, faith choices, cycle, pregnancy, health, journal, prayer, steps, sleep and wearable data stay on this iPhone",
+        "Automatic coach notes, journal reflections, devotionals and walk feedback are generated on this iPhone",
     ]
-    /// true only when smart features are on and the person agreed to share health context.
-    static var healthContext: Bool { smartFeaturesOn && UserDefaults.standard.bool(forKey: key) }
-    static let sentItems = [
-        "Your cycle phase and cycle day (never your dates or logged symptoms)",
-        "Your life stage, such as perimenopause or menopause",
-        "Today's check-in: mood, energy, clarity and peace (1 to 5) and how you slept",
-        "Things you told the coach are weighing on you",
-        "The tone of your latest journal entry, and the journal entry you ask a reflection for",
-        "Numbers from your ring or watch",
-    ]
+    /// Legacy property retained while older views migrate. Health/app context is never sent.
+    static var healthContext: Bool { false }
 }
 
 /// The small "AI, not a person" line every AI chat surface shows.
@@ -48,81 +37,25 @@ struct AILabel: View {
     }
 }
 
-/// The settings row for health context: shows the current choice and opens the consent screen.
+/// Settings privacy statement replacing the former health-context sharing control.
 struct AIHealthConsentRow: View {
     @AppStorage(AIConsent.key) private var on = false
-    @State private var open = false
     var body: some View {
-        Button { open = true } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    T("Use my health info in coaching").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                    T(on ? "On: coaching can use your cycle, mood, sleep and journal tone. Tap to see or change."
-                         : "Off: no health info is sent to the AI. Tap to see what turning it on would share.")
-                        .font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.leading)
-                }
-                Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(HS.textMuted).accessibilityHidden(true)
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "lock.shield.fill").foregroundStyle(HS.gold).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                T("Your app data stays on this iPhone").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                T("AI receives only words you deliberately type in AI Chat. Profile, cycle, health, journal, prayer, steps, sleep and wearable data are never sent to AI.")
+                    .font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.leading)
             }
-            .padding(.horizontal, 16).padding(.vertical, 14)
-            .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
         }
-        .buttonStyle(.plain)
-        .sheet(isPresented: $open) { AIHealthConsentView() }
+        .padding(.horizontal, 16).padding(.vertical, 14)
+        .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
+        .onAppear { if on { on = false } }
     }
 }
 
-/// The separate consent screen: lists exactly what is sent, where, and how to stop it.
-struct AIHealthConsentView: View {
-    @AppStorage(AIConsent.key) private var on = false
-    @AppStorage("aiFeaturesOn") private var aiOn = false
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        HSSheet(title: "Health info in coaching") {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    T("Use my health info in coaching").font(.hs(22, .semibold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
-                    T("Off unless you turn it on. When it's on, HolySteps adds these to what it sends the AI service that writes your coach notes, chat answers and journal reflections:")
-                        .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(AIConsent.sentItems, id: \.self) { item in
-                            HStack(alignment: .top, spacing: 8) {
-                                T("•").font(.hs(13)).foregroundStyle(HS.gold)
-                                T(item).font(.hs(13)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                    .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-                    T("It goes to HolySteps' server and then only to an approved AI API provider. HolySteps never sends your request to a free AI tier. The provider uses it to generate the answer and for limited safety monitoring under its terms; API content is not used to train its models. Your period dates, symptom logs and pregnancy details are never sent.")
-                        .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
-                    T("When it's off, the AI still works with what you type into it, your steps and today's workout, and nothing about your health is added.")
-                        .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
-                    if !aiOn {
-                        T("Turning this on also turns on smart features, which send your messages, step count, step goal and today's workout through HolySteps' server to an approved AI API provider.")
-                            .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
-                    }
-                    AILabel()
-                    if on {
-                        GoldButton(title: "Turn it off") { on = false; dismiss() }
-                    } else {
-                        GoldButton(title: "Yes, use my health info") { on = true; aiOn = true; dismiss() }
-                        Button { dismiss() } label: {
-                            T("Not now").font(.hs(14)).foregroundStyle(HS.textMuted).frame(maxWidth: .infinity).padding(.vertical, 10)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    T("You can change this any time in Profile, under Faith and content.").font(.hs(11)).foregroundStyle(HS.textSubtle)
-                }
-                .padding(20)
-            }
-        }
-    }
-}
-
-/// The one-time AI consent sheet, shown before the first AI request on any surface (Faith Chat, the Adaptive Coach,
-/// journal reflections) and when smart features are turned on in Profile. It names what is sent and to whom. Allow sets
+/// The one-time AI consent sheet, shown before the first AI Chat request and when chat is turned on in Profile. It names what is sent and to whom. Allow sets
 /// aiFeaturesOn = true; Not now (or Close) leaves it off and the surface keeps its plain, on-phone fallback.
 struct AIConsentSheet: View {
     var onAllow: () -> Void = {}
@@ -133,11 +66,11 @@ struct AIConsentSheet: View {
     @State private var under = AIAge.answered && !AIAge.confirmed
 
     var body: some View {
-        HSSheet(title: "Smart features") {
+        HSSheet(title: "AI Chat") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     T("Use AI to write replies?").font(.hs(22, .semibold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
-                    T("Faith Chat, the Adaptive Coach's daily note and journal reflections are written by an AI service. To write a reply, HolySteps sends these to its server, which passes them only to an approved OpenAI, Google (Gemini), xAI (Grok), or Groq API configuration—not a free provider tier:")
+                    T("To write an AI Chat reply, HolySteps sends only the chat text below to its server, which passes it to an approved OpenAI, Google (Gemini), xAI (Grok), or Groq API configuration—not a free provider tier:")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(AIConsent.baseItems, id: \.self) { item in
@@ -149,7 +82,7 @@ struct AIConsentSheet: View {
                     }
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-                    T("The provider uses it to generate the reply and for limited safety monitoring under its terms; API content is not used to train its models. Nothing is sent until you tap Allow, and you can turn this off any time in Profile, under Faith and content.")
+                    T("The provider uses typed chat to generate the reply and for limited safety monitoring under its terms; API content is not used to train its models. Nothing is sent until you tap Allow. Do not type anything you do not want sent to that provider.")
                         .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                     AILabel()
                     if adult {

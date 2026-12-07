@@ -121,14 +121,14 @@ struct ProfileView: View {
                         if profileTab == 2 {
                         // Same rows, in the same order, as Android's Faith and content.
                         group("Faith and content") {
-                            // Android's AiFeaturesSwitch: one switch for everything an AI writes.
+                            // One consent switch for typed AI Chat. On-device coaching stays available without it.
                             VStack(alignment: .leading, spacing: 6) {
                                 // Turning it on goes through the consent sheet, which names what is sent and to whom.
                                 Toggle(isOn: Binding(get: { aiOn }, set: { on in if on { askAI = true } else { aiOn = false } })) {
                                     VStack(alignment: .leading, spacing: 2) {
-                                        T("Use smart features").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                                        T(aiOn ? "On: Faith Chat, journal reflections and the Adaptive Coach's notes are written by an approved AI API provider through HolySteps' server."
-                                              : "Off: none of these run, and nothing you write is sent to the service.")
+                                        T("Use AI Chat").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                                        T(aiOn ? "On: words you deliberately type in AI Chat can be sent through HolySteps' server to an approved AI provider."
+                                              : "Off: AI Chat does not send anything to an AI provider.")
                                             .font(.hs(12)).foregroundStyle(HS.textMuted)
                                     }
                                 }
@@ -150,7 +150,7 @@ struct ProfileView: View {
                                     .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
                                     .sheet(isPresented: $askAge) { AIAgeSheet() }
                                 }
-                                T("Smart features are AI, not a person, and not therapy or medical advice.").font(.hs(11)).foregroundStyle(HS.textSubtle)
+                                T("AI Chat is AI, not a person, and not therapy or medical advice.").font(.hs(11)).foregroundStyle(HS.textSubtle)
                                 T("Grace and Michael, the narrators, are computer voices.").font(.hs(11)).foregroundStyle(HS.textSubtle)
                             }
                             .sheet(isPresented: $askAI) { AIConsentSheet() }
