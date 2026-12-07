@@ -106,6 +106,7 @@ final class LiveRoomSession: ObservableObject {
     }
 
     private func start(_ body: [String: Any], circle: String) async {
+        guard AdultCommunityAccess.confirmed else { notice = tr(AdultCommunityAccess.message); return }
         if inRoom { await leave() }
         connecting = true
         defer { connecting = false }
@@ -210,15 +211,26 @@ final class LiveListModel: ObservableObject {
 }
 
 struct LiveRoomsView: View {
+    @EnvironmentObject private var store: AppStore
     @ObservedObject private var list = LiveListModel.shared
     @ObservedObject private var session = LiveRoomSession.shared
     @ObservedObject private var circles = CirclesModel.shared
     @State private var hosting = false
     @State private var showRoom = false
+    @State private var adultGate = false
     @ObservedObject private var blocks = BlockList.shared
 
     var body: some View {
         VStack(spacing: 10) {
+            if !AdultCommunityAccess.confirmed {
+                GlassCard {
+                    VStack(alignment: .leading, spacing: 8) {
+                        T("Live voice is for adults").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                        T(AdultCommunityAccess.message).font(.hs(12)).foregroundStyle(HS.textMuted)
+                        Button(tr("Confirm I'm 18 or older")) { adultGate = true }.buttonStyle(.bordered).tint(HS.gold)
+                    }
+                }.padding(.horizontal, 20)
+            }
             if let n = session.notice { D(n).font(.hs(12)).foregroundStyle(HS.gold).padding(.horizontal, 20).onTapGesture { session.notice = nil } }
             if session.inRoom {
                 Button { showRoom = true } label: {
@@ -257,7 +269,7 @@ struct LiveRoomsView: View {
                         D(r.circleName + " · " + r.hostName).font(.hs(12)).foregroundStyle(HS.textSecondary)
                         if r.live {
                             GoldButton(title: "Join now") { Task { await session.join(r); if session.inRoom { showRoom = true } } }
-                                .disabled(session.connecting)
+                                .disabled(session.connecting || !AdultCommunityAccess.confirmed)
                         }
                     }
                 }
@@ -268,7 +280,7 @@ struct LiveRoomsView: View {
                     .font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center).padding(.horizontal, 30)
             }
             if !circles.circles.isEmpty {
-                Button { hosting = true } label: {
+                Button { if AdultCommunityAccess.confirmed { hosting = true } else { adultGate = true } } label: {
                     GlassCard {
                         HStack(spacing: 12) {
                             IconBadge(symbol: "mic", size: 32, tint: 0x9D7FEA)
@@ -282,10 +294,14 @@ struct LiveRoomsView: View {
                 }.buttonStyle(.plain).padding(.horizontal, 20)
             }
         }
-        .task { await list.load() }
+        .task {
+            await list.load()
+            if AdultCommunityAccess.confirmed { await ProfileSync.run(store: store, force: true) }
+        }
         .refreshable { await list.load() }
         .sheet(isPresented: $hosting) { HostRoomSheet { showRoom = session.inRoom } }
         .fullScreenCover(isPresented: $showRoom) { LiveRoomScreen() }
+        .sheet(isPresented: $adultGate) { AdultCommunityAgeSheet().environmentObject(store) }
     }
 }
 

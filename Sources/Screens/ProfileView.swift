@@ -246,6 +246,7 @@ struct ProfileView: View {
                 Button(tr("Save")) {
                     if let y = Int(birthYearText.trimmingCharacters(in: .whitespaces)), (1900...Calendar.current.component(.year, from: Date())).contains(y) { birthYear = y }
                     else if birthYearText.trimmingCharacters(in: .whitespaces).isEmpty { birthYear = 0 }
+                    Task { await ProfileSync.run(store: store, force: true) }
                 }
                 Button(tr("Cancel"), role: .cancel) {}
             } message: { Text(tr("Optional — helps pick content for your age")) }

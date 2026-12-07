@@ -1,10 +1,10 @@
-name: Create Choose Two subscriptions
+name: Create canonical subscriptions
 
 on:
   workflow_dispatch:
     inputs:
       apply:
-        description: "Create missing Choose Two subscriptions (yes/no)"
+        description: "Create missing products in HolySteps Complete (yes/no)"
         required: true
         default: "no"
 
@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip3 install --quiet cryptography
-      - name: Verify group and create missing products
+      - name: Verify Complete group and create canonical products
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

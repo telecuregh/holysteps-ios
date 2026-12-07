@@ -7,8 +7,8 @@ import CryptoKit
 // appleCore.ts / apple.ts (HolySteps-admin): the same Product IDs, the same "Apple's own expiresDate is the
 // single authority" model, and the same appAccountToken bridge to this phone's HolySteps account.
 //
-// Every paid plan the iPhone app shows is an Apple product, Couple and Family included (both yearly, with Apple
-// Family Sharing turned on in App Store Connect, so the other people in the buyer's Apple family get the plan too).
+// Every paid plan the iPhone app shows is an Apple product, Couple and Family included (both yearly). Family uses
+// Apple Family Sharing; Couple must not use it because Apple sharing allows up to five additional people, not one.
 // Only the 2-year Complete term has no Apple product (Apple limits auto-renewable terms to at most one year), so
 // the iPhone app doesn't offer it at all. Churches are an organization service handled by contacting HolySteps,
 // with no price or purchase in the app.
@@ -16,30 +16,62 @@ import CryptoKit
 final class StoreKitManager: ObservableObject {
     static let shared = StoreKitManager()
 
-    /// The website/Android plan-item id (used throughout StorePrices/PlansView) mapped to the real Product ID
-    /// created in App Store Connect. "faith" is the plan's internal key; "calm" is its App Store-facing name (see
-    /// HolySteps-admin's planInfo.ts calmName) — the same plan, named for the app's secular/wellness mode.
+    /// The product sold to new customers for each website/Android plan-item id. Every id here belongs to the
+    /// canonical HolySteps Complete subscription group, so Apple can perform upgrades and downgrades without a
+    /// second overlapping renewal. "faith" is the internal key and "calm" is its App Store-facing name.
     static let productIdsByItem: [String: String] = [
         "complete_monthly": "com.holysteps.app.complete.monthly",
         "complete_yearly": "com.holysteps.app.complete.yearly",
-        "faith_monthly": "com.holysteps.app.calm.monthly",
-        "faith_yearly": "com.holysteps.app.calm.yearly",
-        "fitness_monthly": "com.holysteps.app.fitness.monthly",
-        "fitness_yearly": "com.holysteps.app.fitness.yearly",
-        "cycle_monthly": "com.holysteps.app.cycle.monthly",
-        "cycle_yearly": "com.holysteps.app.cycle.yearly",
-        "wellness_monthly": "com.holysteps.app.wellness.monthly",
-        "wellness_yearly": "com.holysteps.app.wellness.yearly",
-        "couple_yearly": "com.holysteps.app.couple.yearly",   // 2 seats: Faith, Cycle and Wellness
-        "family_yearly": "com.holysteps.app.family.yearly",   // up to 6 people: all four plans
+        "choose2_monthly": "com.holysteps.app.choose2.monthly",
+        "choose2_yearly": "com.holysteps.app.choose2.yearly",
+        "faith_monthly": "com.holysteps.app.unified.calm.monthly",
+        "faith_yearly": "com.holysteps.app.unified.calm.yearly",
+        "fitness_monthly": "com.holysteps.app.unified.fitness.monthly",
+        "fitness_yearly": "com.holysteps.app.unified.fitness.yearly",
+        "cycle_monthly": "com.holysteps.app.unified.cycle.monthly",
+        "cycle_yearly": "com.holysteps.app.unified.cycle.yearly",
+        "wellness_monthly": "com.holysteps.app.unified.wellness.monthly",
+        "wellness_yearly": "com.holysteps.app.unified.wellness.yearly",
+        "couple_yearly": "com.holysteps.app.unified.couple.yearly",   // 2 seats: all four plans
+        "family_yearly": "com.holysteps.app.unified.family.yearly",   // up to 6 people: all four plans
     ]
-    static let allProductIds = Array(productIdsByItem.values)
+
+    /// Products sold by earlier builds in separate Apple groups. They are never offered for a new purchase, but
+    /// remain recognized forever so an existing subscriber keeps access through renewals, restores and Family Sharing.
+    static let legacyProductIdsByItem: [String: Set<String>] = [
+        "faith_monthly": ["com.holysteps.app.calm.monthly"],
+        "faith_yearly": ["com.holysteps.app.calm.yearly"],
+        "fitness_monthly": ["com.holysteps.app.fitness.monthly"],
+        "fitness_yearly": ["com.holysteps.app.fitness.yearly"],
+        "cycle_monthly": ["com.holysteps.app.cycle.monthly"],
+        "cycle_yearly": ["com.holysteps.app.cycle.yearly"],
+        "wellness_monthly": ["com.holysteps.app.wellness.monthly"],
+        "wellness_yearly": ["com.holysteps.app.wellness.yearly"],
+        "couple_yearly": ["com.holysteps.app.couple.yearly"],
+        "family_yearly": ["com.holysteps.app.family.yearly"],
+    ]
+
+    static let itemIdByProductId: [String: String] = {
+        var result = Dictionary(uniqueKeysWithValues: productIdsByItem.map { ($0.value, $0.key) })
+        for (itemId, productIds) in legacyProductIdsByItem {
+            for productId in productIds { result[productId] = itemId }
+        }
+        return result
+    }()
+    static let allProductIds = Array(itemIdByProductId.keys).sorted()
+    static func itemId(forProductId productId: String) -> String? { itemIdByProductId[productId] }
+    static let singleItemIds: Set<String> = Set(["faith", "fitness", "cycle", "wellness"].flatMap { ["\($0)_monthly", "\($0)_yearly"] })
+    static let individualItemIds = singleItemIds.union(["choose2_monthly", "choose2_yearly", "complete_monthly", "complete_yearly"])
+    static let subscriptionItemIds = Set(productIdsByItem.keys)
 
     @Published private(set) var products: [String: Product] = [:]   // keyed by the Apple product id
     @Published private(set) var loadFailed = false
     /// The plan items (e.g. "complete_yearly") this Apple ID holds right now, bought or shared through Family Sharing.
     /// PlansView uses it so nobody pays twice for the same content (Guideline 3.1.2).
     @Published private(set) var ownedItems: Set<String> = []
+    /// The actual Apple product ids behind ownedItems. Keeping the original id matters during the migration because
+    /// a legacy product and its canonical replacement deliberately belong to different subscription groups.
+    @Published private(set) var ownedProductIds: Set<String> = []
 
     private var startedUpdatesListener = false
 
@@ -98,29 +130,48 @@ final class StoreKitManager: ObservableObject {
     /// Reads which HolySteps subscriptions this Apple ID holds now (no password prompt, nothing sent anywhere).
     func refreshOwned() async {
         var owned: Set<String> = []
+        var productIds: Set<String> = []
         for await result in Transaction.currentEntitlements {
             guard case .verified(let t) = result, Self.grantsAccess(t), t.revocationDate == nil,
                   (t.expirationDate ?? .distantFuture) > Date() else { continue }
-            for (item, pid) in Self.productIdsByItem where pid == t.productID { owned.insert(item) }
+            guard let itemId = Self.itemId(forProductId: t.productID) else { continue }
+            owned.insert(itemId)
+            productIds.insert(t.productID)
         }
         ownedItems = owned
+        ownedProductIds = productIds
     }
 
     func product(for itemId: String) -> Product? {
         Self.productIdsByItem[itemId].flatMap { products[$0] }
     }
 
+    /// Apple only treats a single/Choose 2/Complete change as one subscription when both products are in the same
+    /// group. Never start a second subscription when App Store Connect is misconfigured or the catalog is incomplete.
+    func canChangeIndividualSubscription(to targetItemId: String) -> Bool {
+        guard !ownedProductIds.isEmpty,
+              let targetGroup = product(for: targetItemId)?.subscription?.subscriptionGroupID else { return false }
+        return ownedProductIds.allSatisfy { products[$0]?.subscription?.subscriptionGroupID == targetGroup }
+    }
+
+    var ownedIndividualItems: Set<String> { ownedItems.intersection(Self.individualItemIds) }
+    var ownedSubscriptionItems: Set<String> { ownedItems.intersection(Self.subscriptionItemIds) }
+
     enum PurchaseOutcome { case granted, pending, cancelled, failed(String) }
 
     /// Buys the real Apple product behind a website plan-item id (e.g. "fitness_yearly"), verifies it with
     /// HolySteps' server, and — once verified — refreshes the account so the plan switches on immediately.
-    func purchase(_ itemId: String) async -> PurchaseOutcome {
+    func purchase(_ itemId: String, chosenPlans: Set<Plan> = []) async -> PurchaseOutcome {
         if products.isEmpty { await loadProducts() }
         guard let product = product(for: itemId) else {
             return .failed(tr("That plan isn't available from the App Store right now. Try again in a moment."))
         }
         // Make sure the account (and so its uid) is known before buying, so the purchase carries its token.
         _ = await AccountStore.shared.token()
+        if itemId.hasPrefix("choose2_") {
+            guard chosenPlans.count == 2 else { return .failed(tr("Choose exactly two plans.")) }
+            if let error = await saveChooseTwo(chosenPlans) { return .failed(error) }
+        }
         do {
             let result = try await product.purchase(options: [.appAccountToken(appAccountToken)])
             switch result {
@@ -248,6 +299,30 @@ final class StoreKitManager: ObservableObject {
             return .failed((j["error"] as? String) ?? tr("Test purchases (TestFlight or Xcode) don't unlock plans here."))
         }
         return .failed((j["error"] as? String) ?? tr("Couldn't verify that purchase. Try again."))
+    }
+
+    /// Saves the dynamic pair before StoreKit opens. The server then attaches those two plans to the signed Apple
+    /// transaction and keeps the same pair on renewals and restores; no selection is trusted from the receipt itself.
+    private func saveChooseTwo(_ plans: Set<Plan>) async -> String? {
+        guard plans.count == 2, let tok = await AccountStore.shared.serverToken(),
+              let url = URL(string: AccountStore.site + "/holysteps/api/plans/choose-two") else {
+            return tr("You're offline. Connect to the internet before choosing two plans.")
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 20
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["plans": plans.map(\.rawValue).sorted()])
+        guard let (data, response) = try? await URLSession.shared.data(for: req) else {
+            return tr("You're offline. Connect to the internet before choosing two plans.")
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            let json = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+            return (json["error"] as? String) ?? tr("Couldn't save your two plans. Try again.")
+        }
+        return nil
     }
 }
 

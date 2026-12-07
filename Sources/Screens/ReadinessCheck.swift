@@ -59,7 +59,7 @@ struct ReadinessCheckView: View {
                             GlassCard(glow: HS.readable(0xF59E0B)) {
                                 VStack(alignment: .leading, spacing: 8) {
                                     T("Talk to your doctor first").font(.hs(15, .bold)).foregroundStyle(HS.text)
-                                    T("Because you answered yes, please talk with your doctor (or a qualified exercise professional) before you start these workouts, and tell them what you plan to do. Then follow their advice on how hard and how much.")
+                                    T("Because you answered yes, do not start this workout yet. Talk with your doctor or another appropriately qualified clinician, tell them what you plan to do, and follow the limits they give you.")
                                         .font(.hs(12)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
                                     T("Stop and get help at once if you feel chest pain, severe shortness of breath, or faint during exercise. In an emergency, call your local emergency number.")
                                         .font(.hs(12)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)

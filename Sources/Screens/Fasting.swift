@@ -26,6 +26,7 @@ final class FastStore: ObservableObject {
     }
 
     func begin(_ hours: Int) {
+        guard AdultCommunityAccess.confirmed else { return }
         let now = Date()
         start = now; goalHours = hours
         d.set(now.timeIntervalSince1970, forKey: "fastStart"); d.set(hours, forKey: "fastGoalHours")
@@ -97,25 +98,30 @@ struct FastingView: View {
                             T("Fast and pray").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                             T("\"When you fast… your Father, who sees what is done in secret, will reward you.\" — Matthew 6:17-18")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
-                            HStack(spacing: 10) {
-                                ForEach([12, 16, 24], id: \.self) { h in
-                                    Button { fast.begin(h); now = Date() } label: {
-                                        VStack(spacing: 2) {
-                                            D("\(h)h").font(.hs(15, .semibold)).foregroundStyle(HS.gold)
-                                            T("fast").font(.hs(10)).foregroundStyle(HS.textMuted)
+                            if AdultCommunityAccess.confirmed {
+                                HStack(spacing: 10) {
+                                    ForEach([12, 16, 24], id: \.self) { h in
+                                        Button { fast.begin(h); now = Date() } label: {
+                                            VStack(spacing: 2) {
+                                                D("\(h)h").font(.hs(15, .semibold)).foregroundStyle(HS.gold)
+                                                T("fast").font(.hs(10)).foregroundStyle(HS.textMuted)
+                                            }
+                                            .frame(maxWidth: .infinity).padding(.vertical, 12)
+                                            .background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton.opacity(0.16)))
+                                            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.gold.opacity(0.35)))
                                         }
-                                        .frame(maxWidth: .infinity).padding(.vertical, 12)
-                                        .background(RoundedRectangle(cornerRadius: 14).fill(HS.goldButton.opacity(0.16)))
-                                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.gold.opacity(0.35)))
+                                        .buttonStyle(.plain)
+                                        .accessibilityLabel(tr("Start a \(h)-hour fast"))
                                     }
-                                    .buttonStyle(.plain)
-                                    .accessibilityLabel(tr("Start a \(h)-hour fast"))
                                 }
+                            } else {
+                                T("Food-fast timers are for adults 18 and older. You can choose a non-food fast instead: pause social media, entertainment, or another habit and use that time for prayer. Add your birth year in Profile if you're an adult.")
+                                    .font(.hs(12)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
                             }
                             if fast.completed > 0 {
                                 D(tr("{0} fasts completed").replacingOccurrences(of: "{0}", with: "\(fast.completed)")).font(.hs(12)).foregroundStyle(HS.gold)
                             }
-                            T("Skip fasting if you are pregnant, nursing, diabetic, or have a history of disordered eating. Talk to your doctor first.")
+                            T("Do not start a food fast if you are under 18, pregnant, nursing, have diabetes, take medicine that needs food, or have a history of disordered eating. Choose a non-food fast or talk with a qualified clinician first.")
                                 .font(.hs(11)).foregroundStyle(HS.textMuted)
                         } else {
                             HStack(spacing: 14) {

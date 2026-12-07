@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Create the two HolySteps Choose Two subscriptions in the existing HolySteps group.
+"""Create the canonical HolySteps subscriptions in the existing HolySteps Complete group.
 
-The script is deliberately narrow and idempotent. It refuses to create anything unless every
-pre-existing HolySteps subscription is present in exactly one group. Set APPLY=yes to create only
-the missing Choose Two products; the default is a read-only audit.
+The Complete monthly and yearly products are immutable anchors for the target group. The original split-group
+products remain untouched for existing subscribers. Set APPLY=yes to create only missing canonical products; the
+default is a read-only audit.
 """
 import os
 import sys
@@ -14,6 +14,17 @@ from submit_review import api, make_jwt
 
 
 PRODUCTS = {
+    "com.holysteps.app.unified.family.yearly": {
+        "name": "HolySteps Family Yearly",
+        "subscriptionPeriod": "ONE_YEAR",
+        "groupLevel": 1,
+        "familySharable": True,
+    },
+    "com.holysteps.app.unified.couple.yearly": {
+        "name": "HolySteps Couple Yearly",
+        "subscriptionPeriod": "ONE_YEAR",
+        "groupLevel": 2,
+    },
     "com.holysteps.app.choose2.monthly": {
         "name": "Choose 2 Monthly",
         "subscriptionPeriod": "ONE_MONTH",
@@ -24,6 +35,51 @@ PRODUCTS = {
         "subscriptionPeriod": "ONE_YEAR",
         "groupLevel": 4,
     },
+    "com.holysteps.app.unified.calm.monthly": {
+        "name": "HolySteps Faith Calm Monthly",
+        "subscriptionPeriod": "ONE_MONTH",
+        "groupLevel": 5,
+    },
+    "com.holysteps.app.unified.calm.yearly": {
+        "name": "HolySteps Faith Calm Yearly",
+        "subscriptionPeriod": "ONE_YEAR",
+        "groupLevel": 5,
+    },
+    "com.holysteps.app.unified.fitness.monthly": {
+        "name": "HolySteps Fitness Monthly",
+        "subscriptionPeriod": "ONE_MONTH",
+        "groupLevel": 5,
+    },
+    "com.holysteps.app.unified.fitness.yearly": {
+        "name": "HolySteps Fitness Yearly",
+        "subscriptionPeriod": "ONE_YEAR",
+        "groupLevel": 5,
+    },
+    "com.holysteps.app.unified.cycle.monthly": {
+        "name": "HolySteps Womens Health Monthly",
+        "subscriptionPeriod": "ONE_MONTH",
+        "groupLevel": 5,
+    },
+    "com.holysteps.app.unified.cycle.yearly": {
+        "name": "HolySteps Womens Health Yearly",
+        "subscriptionPeriod": "ONE_YEAR",
+        "groupLevel": 5,
+    },
+    "com.holysteps.app.unified.wellness.monthly": {
+        "name": "HolySteps Mens Health Monthly",
+        "subscriptionPeriod": "ONE_MONTH",
+        "groupLevel": 5,
+    },
+    "com.holysteps.app.unified.wellness.yearly": {
+        "name": "HolySteps Mens Health Yearly",
+        "subscriptionPeriod": "ONE_YEAR",
+        "groupLevel": 5,
+    },
+}
+
+ANCHORS = {
+    "com.holysteps.app.complete.monthly": "ONE_MONTH",
+    "com.holysteps.app.complete.yearly": "ONE_YEAR",
 }
 
 
@@ -53,25 +109,29 @@ def main():
                 subscriptions[product_id] = subscription
                 membership[product_id] = (group_id, group_name)
 
-    anchors = set(LEVELS) - set(PRODUCTS)
-    missing_anchors = sorted(anchors - set(subscriptions))
+    missing_anchors = sorted(set(ANCHORS) - set(subscriptions))
     if missing_anchors:
         sys.exit(
-            "Refusing to create products because existing HolySteps subscriptions are missing: "
+            "Refusing to create products because the Complete group anchors are missing: "
             + ", ".join(missing_anchors)
         )
 
-    anchor_group_ids = {membership[product_id][0] for product_id in anchors}
+    for product_id, expected_period in ANCHORS.items():
+        actual_period = subscriptions[product_id]["attributes"].get("subscriptionPeriod")
+        if actual_period != expected_period:
+            sys.exit(f"{product_id} has period {actual_period}; expected {expected_period}")
+
+    anchor_group_ids = {membership[product_id][0] for product_id in ANCHORS}
     if len(anchor_group_ids) != 1:
         lines = [
             f"  {product_id}: {membership[product_id][1]} ({membership[product_id][0]})"
-            for product_id in sorted(anchors)
+            for product_id in sorted(ANCHORS)
         ]
-        sys.exit("Refusing to create products because HolySteps subscriptions are split across groups:\n" + "\n".join(lines))
+        sys.exit("Refusing to create products because Complete anchors are in different groups:\n" + "\n".join(lines))
 
     group_id = next(iter(anchor_group_ids))
-    group_name = next(name for gid, name in membership.values() if gid == group_id)
-    print(f"Verified target group: {group_name} ({group_id}); apply={apply}")
+    group_name = membership["com.holysteps.app.complete.monthly"][1]
+    print(f"Verified canonical target from Complete anchors: {group_name} ({group_id}); apply={apply}")
 
     for product_id, attributes in PRODUCTS.items():
         existing = subscriptions.get(product_id)
@@ -88,6 +148,8 @@ def main():
                     f"{product_id} already exists with period {period}; "
                     f"expected {attributes['subscriptionPeriod']}"
                 )
+            if attributes.get("familySharable") and not existing["attributes"].get("familySharable"):
+                sys.exit(f"{product_id} exists but Family Sharing is not enabled")
             print(f"  {product_id}: already exists in the correct group")
             continue
 
@@ -119,10 +181,17 @@ def main():
 
     refreshed = api("GET", f"/subscriptionGroups/{group_id}/subscriptions?limit=200", token).get("data", [])
     created_ids = {item["attributes"].get("productId") for item in refreshed}
-    missing_after_create = sorted(set(PRODUCTS) - created_ids)
+    missing_after_create = sorted(set(LEVELS) - created_ids)
     if missing_after_create:
-        sys.exit("Apple did not return the created products: " + ", ".join(missing_after_create))
-    print("Choose Two subscriptions exist in the verified HolySteps subscription group.")
+        sys.exit("Apple did not return the complete canonical catalog: " + ", ".join(missing_after_create))
+    by_product_id = {item["attributes"].get("productId"): item for item in refreshed}
+    not_shared = sorted(
+        product_id for product_id, attributes in PRODUCTS.items()
+        if attributes.get("familySharable") and not by_product_id[product_id]["attributes"].get("familySharable")
+    )
+    if not_shared:
+        sys.exit("Family Sharing is not enabled for: " + ", ".join(not_shared))
+    print("All canonical subscriptions exist in the verified HolySteps Complete group.")
 
 
 if __name__ == "__main__":

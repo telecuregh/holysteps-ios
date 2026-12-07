@@ -266,8 +266,8 @@ struct CheckupsView: View {
                             "Talk to your doctor if you have loud snoring with pauses, choking or gasping in sleep; feel sleepy during the day or doze off driving; wake with headaches; get up often at night to urinate; or have high blood pressure.",
                             "Sleep apnea is common in men and treatable. A phone or tracker can't diagnose it — a sleep test can.", "Source: American Academy of Sleep Medicine"])
                         Expand(emoji: "❤️", title: "Erection trouble can be a heart signal", lines: [
-                            "Erection problems often show up 3–5 years before heart disease, because the same small blood vessels are affected.",
-                            "It's common and nothing to be ashamed of. Mention it at your next checkup and ask for a heart-risk check (blood pressure, cholesterol, blood sugar).",
+                            "Erection changes can sometimes share risk factors with heart or blood-vessel conditions, but they do not predict a personal timeline or diagnosis.",
+                            "It's common and nothing to be ashamed of. A qualified clinician can consider medicines, stress, hormones and heart or metabolic health in your individual situation.",
                             "Skip online pill sellers — a doctor can treat both the cause and the symptom safely.", "Sources: peer-reviewed reviews; ACC 2024"])
                         Expand(emoji: "🔋", title: "Low testosterone", lines: [
                             "Possible signs: low sex drive, fewer morning erections, low energy, low mood, losing muscle, gaining belly fat.",

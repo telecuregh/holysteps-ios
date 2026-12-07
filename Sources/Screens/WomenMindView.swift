@@ -719,7 +719,7 @@ struct WomenMindView: View {
                             D(tr(MindStories.minutesLabel(s.script))).font(.hs(11)).foregroundStyle(HS.textMuted)
                             T(MindTalks.category(s)).font(.hs(11, .medium)).foregroundStyle(tint)
                                 .padding(.horizontal, 8).padding(.vertical, 2).background(Capsule().fill(tint.opacity(0.12)))
-                            if locked { T("Cycle plan").font(.hs(11, .medium)).foregroundStyle(HS.textMuted) }
+                            if locked { T("Women's Health plan").font(.hs(11, .medium)).foregroundStyle(HS.textMuted) }
                             else if MindTalks.isFree(s) { T("Free").font(.hs(11, .semibold)).foregroundStyle(HS.gold) }
                         }
                     }
@@ -821,7 +821,7 @@ private struct WomenMindCard: View {
                                 .padding(.horizontal, 8).padding(.vertical, 2)
                                 .background(Capsule().fill(catColor.opacity(0.12)))
                             if isLocked {
-                                T("Cycle plan").font(.hs(11, .medium)).foregroundStyle(HS.textMuted)
+                                T("Women's Health plan").font(.hs(11, .medium)).foregroundStyle(HS.textMuted)
                             } else if !isPlayed && isFreeTag {
                                 T("Free").font(.hs(11, .semibold)).foregroundStyle(HS.gold)
                             }

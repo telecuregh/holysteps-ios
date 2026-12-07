@@ -2,10 +2,11 @@ import SwiftUI
 import StoreKit
 
 /// Android's WebPlansPaywall: why this is locked, then two plans first (the one that fits what was tapped, and
-/// Complete), and "See all plans" for the rest, Couple and Family. No trial is offered or promised here: it shows just
+/// Complete), and "See all plans" for the rest, Couple and Family. The server-granted Complete Preview is disclosed
+/// when it is active, but it is not an App Store introductory offer and never starts billing.
 /// the plans, with "Save NN%" on yearly prices worked out from the real monthly and yearly prices.
-/// Every paid plan shown here is a real In-App Purchase (App Review Guideline 3.1.1): Complete, the four single plans,
-/// Couple and Family. The 2-year Complete term has no Apple product (Apple's longest auto-renewable term is one
+/// Every paid plan shown here is a real In-App Purchase (App Review Guideline 3.1.1): Complete, Choose 2, the four
+/// single plans, Couple and Family. The 2-year Complete term has no Apple product (Apple's longest auto-renewable term is one
 /// year), so it isn't offered in the iPhone app at all, and nothing here links out to pay on the website.
 struct PlansView: View {
     var feature: Feature? = nil
@@ -17,6 +18,7 @@ struct PlansView: View {
     @State private var busy: String?
     @State private var note: String?
     @State private var showAll = false
+    @State private var chosenTwo: Set<Plan> = []
     @ObservedObject private var iap = StoreKitManager.shared
 
     var body: some View {
@@ -26,7 +28,21 @@ struct PlansView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         T(headline).font(.hs(24, .semibold)).foregroundStyle(HS.text)
+                        T("Choose one plan, any two, or Complete. Your home screen shows only the areas you use.")
+                            .font(.hs(14)).foregroundStyle(HS.textSecondary)
                         T("After you pay, your plan switches on here by itself.").font(.hs(14)).foregroundStyle(HS.textSecondary)
+                        if account.trialRunning {
+                            GlassCard {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    T("7-day Complete Preview").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                                    T("No card, no charge, and it ends automatically.").font(.hs(13)).foregroundStyle(HS.textSecondary)
+                                    if let end = account.trialEnds {
+                                        D(tr("Complete access ends {0}. Free stays available.").replacingOccurrences(of: "{0}", with: end.formatted(date: .abbreviated, time: .omitted)))
+                                            .font(.hs(12)).foregroundStyle(HS.textMuted)
+                                    }
+                                }
+                            }
+                        }
                         if let note { D(note).font(.hs(13)).foregroundStyle(HS.peach) }
 
                         Picker("", selection: $yearly) {
@@ -34,19 +50,21 @@ struct PlansView: View {
                             D(tr("Yearly")).tag(true)
                         }.pickerStyle(.segmented)
 
-                        // The two primary plans first: the plan that fits what was tapped (Faith otherwise) and Complete.
+                        // The plan that fits what was tapped, then the flexible pair and Complete.
                         if feature?.suggestedPlan != nil {
                             planCard(primaryPlan)
+                            chooseTwoCard
                             completeCard
                         } else {
+                            chooseTwoCard
                             completeCard
                             planCard(primaryPlan)
                         }
                         compareCard
                         if showAll {
-                            T("Or just the plan you use").font(.hs(15, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
+                            T("Or choose one plan").font(.hs(15, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
                             ForEach(otherPlans) { planCard($0) }
-                            simpleCard("couple_yearly", "Couple", "Faith, Cycle and Wellness for two people, with partner coaching")
+                            simpleCard("couple_yearly", "Couple", "All four plans for two people, with partner coaching")
                             simpleCard("family_yearly", "Family", "All four plans for up to 6 people in your home, shared through Apple Family Sharing")
                         } else {
                             Button { showAll = true } label: {
@@ -60,7 +78,7 @@ struct PlansView: View {
                         Group {
                             T("Auto-renews until canceled. Cancel anytime in Settings at least 24 hours before renewal.")
                                 .font(.hs(12, .semibold)).foregroundStyle(HS.textSecondary)
-                            T("Complete, Faith, Fitness, Cycle, Wellness, Couple and Family are billed through your Apple ID at the price shown and renew automatically for the same length unless you turn off auto-renew at least 24 hours before the current period ends. Manage or cancel any time in Settings on your iPhone, under your name then Subscriptions.")
+                            T("Complete, Choose 2, Faith, Fitness, Women's Health, Men's Health, Couple and Family are billed through your Apple ID at the price shown and renew automatically for the same length unless you turn off auto-renew at least 24 hours before the current period ends. Manage or cancel any time in Settings on your iPhone, under your name then Subscriptions.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
                             T("Couple and Family can be shared with the people in your Apple Family Sharing group.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -76,16 +94,30 @@ struct PlansView: View {
                 }
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } } }
-            .task { await prices.refresh(); await iap.loadProducts(); await iap.refreshOwned() }
+            .task {
+                chooseDefaultsIfNeeded()
+                await prices.refresh(); await iap.loadProducts(); await iap.refreshOwned()
+            }
             .onChange(of: phase) { _, p in if p == .active { Task { await account.refreshAccount(); if let feature, account.canUse(feature) { dismiss() } } } }
         }
     }
 
     private var headline: String { feature?.lockMessage ?? "Choose what you need" }
 
-    /// The single plan shown first: the one that fits what was tapped, or Faith.
-    private var primaryPlan: Plan { feature?.suggestedPlan ?? .faith }
-    private var otherPlans: [Plan] { Plan.allCases.filter { $0 != primaryPlan } }
+    /// Personal plans follow the profile: Women's Health for women, Men's Health for men. Complete still grants all
+    /// four on the server, while the app keeps the opposite personal-health area out of that person's navigation.
+    private var availablePlans: [Plan] {
+        switch UserDefaults.standard.string(forKey: "gender") ?? "" {
+        case "male": Plan.allCases.filter { $0 != .cycle }
+        case "female": Plan.allCases.filter { $0 != .wellness }
+        default: Plan.allCases
+        }
+    }
+    private var primaryPlan: Plan {
+        if let suggested = feature?.suggestedPlan, availablePlans.contains(suggested) { return suggested }
+        return availablePlans.contains(.faith) ? .faith : availablePlans[0]
+    }
+    private var otherPlans: [Plan] { availablePlans.filter { $0 != primaryPlan } }
 
     /// "Save 40%": how much less the yearly price is than twelve monthly payments, from the App Store's own prices.
     /// nil when there's no monthly price to compare or the saving is tiny.
@@ -134,6 +166,45 @@ struct PlansView: View {
         }
     }
 
+    private var chooseTwoCard: some View {
+        let id = yearly ? "choose2_yearly" : "choose2_monthly"
+        let active = ownsAny(["choose2_monthly", "choose2_yearly"])
+        return GlassCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    T("Choose 2").font(.hs(20, .semibold)).foregroundStyle(HS.text)
+                    Spacer()
+                    T("Flexible").font(.hs(11, .semibold)).foregroundStyle(HS.onGold)
+                        .padding(.horizontal, 8).padding(.vertical, 3).background(GoldSatin(shape: Capsule()))
+                }
+                T("Pick any two personal plans. One subscription, one renewal date.")
+                    .font(.hs(13)).foregroundStyle(HS.textSecondary)
+                ForEach(availablePlans) { plan in
+                    Button { toggleChosen(plan) } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: chosenTwo.contains(plan) ? "checkmark.circle.fill" : "circle")
+                                .foregroundStyle(chosenTwo.contains(plan) ? HS.gold : HS.textMuted)
+                            D(plan.emoji + " " + tr(plan.name)).font(.hs(14, .medium)).foregroundStyle(HS.text)
+                            Spacer()
+                        }.contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(active)
+                }
+                if !active && chosenTwo.count != 2 {
+                    T("Choose exactly two plans to continue.").font(.hs(12)).foregroundStyle(HS.peach)
+                }
+                priceLine(id)
+                if active {
+                    T("Active · Your two plans are shown above and on your home screen.")
+                        .font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                } else {
+                    subscriptionAction(id, enabled: chosenTwo.count == 2)
+                }
+            }
+        }
+    }
+
     private var completeCard: some View {
         let id = yearly ? "complete_yearly" : "complete_monthly"
         return GlassCard {
@@ -146,16 +217,12 @@ struct PlansView: View {
                 T("All four plans, working together").font(.hs(13)).foregroundStyle(HS.textSecondary)
                 ForEach(Plan.everyPlanPerks, id: \.self) { bullet($0) }
                 priceLine(id)
-                if ownsAny(["complete_monthly", "complete_yearly", "family_yearly"]) {
+                if ownsAny(["complete_monthly", "complete_yearly", "couple_yearly", "family_yearly"]) {
                     T("Active").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                } else if !paidSingles.isEmpty {
+                    subscriptionAction(id)
                 } else {
-                    buy(id)
-                    // Upgrading from a single plan: Complete is a separate subscription, so the old one must be canceled.
-                    if !paidSingles.isEmpty {
-                        let names = paidSingles.map(\.name).joined(separator: tr(" and "))
-                        D(tr("Cancel your {0} plan in Settings → Subscriptions after upgrading.").replacingOccurrences(of: "{0}", with: names))
-                            .font(.hs(12)).foregroundStyle(HS.textSecondary)
-                    }
+                    subscriptionAction(id)
                 }
             }
         }
@@ -166,12 +233,11 @@ struct PlansView: View {
     /// The App Store subscriptions this Apple ID holds now.
     private func ownsAny(_ items: [String]) -> Bool { !iap.ownedItems.isDisjoint(with: items) }
 
-    /// Single plans already covered by a paid bundle this person has: Complete and Family cover all four, Couple covers
-    /// Faith, Cycle and Wellness. A bundle bought elsewhere (website, Android) shows as all four plans running outside the
+    /// Single plans already covered by a paid bundle this person has: Complete, Couple and Family cover all four.
+    /// A bundle bought elsewhere (website, Android) shows as all four plans running outside the
     /// free week. The free week itself never hides a buy button.
     private func coveredByBundle(_ p: Plan) -> Bool {
-        if ownsAny(["complete_monthly", "complete_yearly", "family_yearly"]) { return true }
-        if ownsAny(["couple_yearly"]) && p != .fitness { return true }
+        if ownsAny(["complete_monthly", "complete_yearly", "couple_yearly", "family_yearly"]) { return true }
         return !account.trialRunning && account.runningPlans.isSuperset(of: Plan.allCases)
     }
 
@@ -205,7 +271,7 @@ struct PlansView: View {
                 T(p.tagline).font(.hs(13)).foregroundStyle(HS.textSecondary)
                 ForEach(p.features.prefix(feature?.suggestedPlan == p ? 99 : 4), id: \.self) { bullet($0) }
                 priceLine(id)
-                if !running && !included { buy(id) }
+                if !running && !included { subscriptionAction(id) }
             }
         }
     }
@@ -217,7 +283,7 @@ struct PlansView: View {
                 T(title).font(.hs(18, .semibold)).foregroundStyle(HS.text)
                 T(sub).font(.hs(13)).foregroundStyle(HS.textSecondary)
                 priceLine(id)
-                if ownsAny([id]) { T("Active").font(.hs(13, .semibold)).foregroundStyle(HS.gold) } else { buy(id) }
+                if ownsAny([id]) { T("Active").font(.hs(13, .semibold)).foregroundStyle(HS.gold) } else { subscriptionAction(id) }
             }
         }
     }
@@ -253,12 +319,27 @@ struct PlansView: View {
     }
 
     /// Every plan card is a real In-App Purchase, working the same in every country (Guideline 3.1.1).
-    @ViewBuilder private func buy(_ id: String) -> some View {
+    @ViewBuilder private func subscriptionAction(_ id: String, enabled: Bool = true) -> some View {
+        if !iap.ownedSubscriptionItems.isEmpty && !iap.canChangeIndividualSubscription(to: id) {
+            GoldButton(title: tr("Change plan in App Store")) { Task { await iap.showManageSubscriptions() } }
+                .disabled(busy != nil)
+            T("HolySteps found subscriptions outside one Apple subscription group, so it will not start overlapping billing. Change the plan in Apple's subscription manager.")
+                .font(.hs(12)).foregroundStyle(HS.textSecondary)
+        } else {
+            buy(id, enabled: enabled)
+            if !iap.ownedSubscriptionItems.isEmpty {
+                T("Apple keeps this as one HolySteps subscription and applies its upgrade or downgrade rules.")
+                    .font(.hs(12)).foregroundStyle(HS.textSecondary)
+            }
+        }
+    }
+
+    @ViewBuilder private func buy(_ id: String, enabled: Bool = true) -> some View {
         if iap.loadFailed && iap.product(for: id) == nil {
             T("Couldn't load this plan from the App Store. Check your connection and try again.")
                 .font(.hs(12)).foregroundStyle(HS.textMuted)
         } else {
-            GoldButton(title: buyTitle(id)) { purchase(id) }.disabled(busy != nil)
+            GoldButton(title: buyTitle(id)) { purchase(id) }.disabled(busy != nil || !enabled)
             if let product = iap.product(for: id) {
                 D(product.displayPrice + (id.hasSuffix("_yearly") ? tr(" per year") : tr(" per month")) + ". "
                   + tr("Auto-renews until canceled. Cancel anytime in Settings at least 24 hours before renewal."))
@@ -272,7 +353,7 @@ struct PlansView: View {
     private func purchase(_ id: String) {
         busy = id
         Task {
-            switch await iap.purchase(id) {
+            switch await iap.purchase(id, chosenPlans: id.hasPrefix("choose2_") ? chosenTwo : []) {
             case .granted:
                 note = nil
                 if let feature, account.canUse(feature) { dismiss() }
@@ -285,6 +366,23 @@ struct PlansView: View {
             }
             busy = nil
         }
+    }
+
+    private func toggleChosen(_ plan: Plan) {
+        if chosenTwo.contains(plan) { chosenTwo.remove(plan); return }
+        if chosenTwo.count == 2, let first = availablePlans.first(where: { chosenTwo.contains($0) }) {
+            chosenTwo.remove(first)
+        }
+        chosenTwo.insert(plan)
+    }
+
+    private func chooseDefaultsIfNeeded() {
+        guard chosenTwo.count != 2 else { return }
+        let running = Set(availablePlans.filter { account.runningPlans.contains($0) })
+        if running.count == 2 { chosenTwo = running; return }
+        var defaults: [Plan] = [primaryPlan]
+        defaults.append(contentsOf: availablePlans.filter { $0 != primaryPlan })
+        chosenTwo = Set(defaults.prefix(2))
     }
 
     private var restoreLink: some View {

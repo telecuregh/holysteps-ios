@@ -752,7 +752,7 @@ struct MensBackPainView: View {
         HSSheet(title: "Back pain & posture") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    T("Back pain is the #1 reason men miss work. Daily 5-minute stretching prevents most of it.").font(.hs(13)).foregroundStyle(HS.textMuted)
+                    T("Back pain is common. Gentle movement may help some people stay mobile, but no short routine can prevent or treat every cause.").font(.hs(13)).foregroundStyle(HS.textMuted)
                     VStack(alignment: .leading, spacing: 6) {
                         T("Pain today: \(pain)/10").font(.hs(13, .semibold)).foregroundStyle(HS.text)
                         Slider(value: Binding(get: { Double(pain) }, set: { pain = Int($0) }), in: 0...10, step: 1).tint(HS.faith)
@@ -773,7 +773,7 @@ struct MensBackPainView: View {
                     ForEach(stretches, id: \.self) { s in
                         HStack(spacing: 8) { D("•").font(.hs(14, .bold)).foregroundStyle(HS.faith); T(s).font(.hs(13)).foregroundStyle(HS.text) }
                     }
-                    T("See a doctor if: pain radiates down your leg, numbness or tingling, bowel/bladder changes, or pain after a fall.").font(.hs(11)).foregroundStyle(HS.textSubtle).padding(.top, 4)
+                    T("Stop if a stretch worsens pain. Get urgent medical help for new bowel or bladder trouble, numbness around the groin, major weakness, fever with back pain, or pain after a serious fall. Talk with a qualified clinician about persistent or radiating pain.").font(.hs(11)).foregroundStyle(HS.textSubtle).padding(.top, 4)
                 }
                 .padding(20)
             }
@@ -802,23 +802,23 @@ struct MensEDHeartView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     T("❤️").font(.scaled(48)).frame(maxWidth: .infinity, alignment: .center)
-                    T("Erectile dysfunction (ED) is often the first visible sign of cardiovascular disease — typically appearing 3–5 years before a heart attack or stroke.").font(.hs(14)).foregroundStyle(HS.text)
+                    T("New or persistent erectile dysfunction (ED) can sometimes be associated with cardiovascular risk, diabetes, medicines, hormones, stress, sleep, or other causes. It is worth discussing with a qualified clinician.").font(.hs(14)).foregroundStyle(HS.text)
                     T("Why?").font(.hs(16, .bold)).foregroundStyle(HS.faith)
-                    T("The penile arteries are smaller than coronary arteries. Atherosclerosis (plaque buildup) shows up there first. ED is essentially a warning light on the cardiovascular dashboard.").font(.hs(13)).foregroundStyle(HS.textMuted)
+                    T("Blood-vessel problems are one possible cause, but ED by itself does not diagnose heart disease or predict when an event will happen.").font(.hs(13)).foregroundStyle(HS.textMuted)
                     T("What to do").font(.hs(16, .bold)).foregroundStyle(HS.faith)
                     ForEach([
-                        "Tell your doctor. Don't just ask for a pill — ask for a cardiac workup.",
-                        "Check blood pressure, cholesterol, blood sugar, and BMI.",
-                        "Exercise is the most evidence-based treatment for mild ED. 30 minutes of cardio, 5 days a week.",
-                        "Quit smoking. Vascular damage from smoking is the single largest reversible cause of ED.",
-                        "Sleep matters. Testosterone is made during deep sleep. Poor sleep = low T = ED."
+                        "Tell your doctor or another qualified clinician, especially if the change is new or persistent. They can decide which history, exam, or tests fit you.",
+                        "Ask whether blood pressure, cholesterol, blood sugar, medicines, hormones, sleep, stress, or relationship factors should be reviewed.",
+                        "Regular aerobic activity supports cardiovascular health and may improve erectile function for some people. Choose activity that is safe for you.",
+                        "If you smoke, ask for help stopping; smoking is a modifiable risk factor for vascular disease and ED.",
+                        "Sleep and mental wellbeing can affect sexual function. Bring those changes to the same conversation."
                     ], id: \.self) { tip in
                         HStack(alignment: .top, spacing: 8) {
                             D("•").font(.hs(14, .bold)).foregroundStyle(HS.faith)
                             T(tip).font(.hs(13)).foregroundStyle(HS.text)
                         }
                     }
-                    T("Not a diagnosis. ED has many causes. Talk to your doctor — without embarrassment. This is a medical conversation.").font(.hs(11)).foregroundStyle(HS.textSubtle)
+                    T("Wellness education, not a diagnosis or treatment plan. Do not start, stop, or change medicine or supplements based on HolySteps. Talk to a qualified clinician — without embarrassment.").font(.hs(11)).foregroundStyle(HS.textSubtle)
                 }
                 .padding(20)
             }
@@ -869,7 +869,7 @@ private struct FastEntry: Codable { var date: String; var type: String; var hour
 
 struct MensFastingView: View {
     @Environment(\.dismiss) private var dismiss
-    private let types = ["Intermittent (16:8)", "24-hour", "Water only", "Daniel fast", "Full fast"]
+    private let types = ["Intermittent (12:12)", "Intermittent (16:8)", "24-hour", "Daniel fast", "Non-food fast"]
     @State private var selectedType = "Intermittent (16:8)"; @State private var hours = 16; @State private var intention = ""
     @State private var history: [FastEntry] = {
         guard let d = UserDefaults.standard.data(forKey: fastingKey),
@@ -882,6 +882,10 @@ struct MensFastingView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     T("Log your fast type, duration, and intention. Tied to your weekly rhythm.").font(.hs(13)).foregroundStyle(HS.textMuted)
+                    if !AdultCommunityAccess.confirmed {
+                        T("Food-fast tracking is for adults 18 and older. Choose Non-food fast, or add your birth year in Profile if you're an adult.")
+                            .font(.hs(12)).foregroundStyle(HS.textSecondary)
+                    }
                     VStack(alignment: .leading, spacing: 6) {
                         T("Fast type").font(.hs(13, .semibold)).foregroundStyle(HS.textMuted)
                         ScrollView(.horizontal, showsIndicators: false) {
@@ -898,7 +902,7 @@ struct MensFastingView: View {
                     }
                     VStack(alignment: .leading, spacing: 6) {
                         T("Duration: \(hours) hours").font(.hs(13, .semibold)).foregroundStyle(HS.text)
-                        Slider(value: Binding(get: { Double(hours) }, set: { hours = Int($0) }), in: 12...72, step: 1).tint(HS.faith)
+                        Slider(value: Binding(get: { Double(hours) }, set: { hours = Int($0) }), in: 12...24, step: 1).tint(HS.faith)
                     }
                     HSField("Purpose / intention (optional)", text: $intention)
                     HStack(spacing: 10) {
@@ -932,6 +936,7 @@ struct MensFastingView: View {
         }
     }
     private func save(completed: Bool) {
+        guard AdultCommunityAccess.confirmed || selectedType == "Non-food fast" else { return }
         let e = FastEntry(date: AppStore.dayKey(), type: selectedType, hours: hours, intention: intention, completed: completed)
         history.append(e)
         if let d = try? JSONEncoder().encode(history) { UserDefaults.standard.set(d, forKey: fastingKey) }
@@ -1782,7 +1787,7 @@ private struct MensMindCard: View {
                                 .padding(.horizontal, 8).padding(.vertical, 2)
                                 .background(Capsule().fill(catColor.opacity(0.12)))
                             if isLocked {
-                                T("Wellness plan").font(.hs(11, .medium)).foregroundStyle(HS.textMuted)
+                                T("Men's Health plan").font(.hs(11, .medium)).foregroundStyle(HS.textMuted)
                             } else if !isPlayed && isFreeTag {
                                 T("Free").font(.hs(11, .semibold)).foregroundStyle(HS.gold)
                             }

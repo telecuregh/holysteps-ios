@@ -219,7 +219,7 @@ enum PrayerNudge {
 extension Error {
     var wallText: String {
         switch self as? FSError {
-        case .denied: tr("Posting, praying along and comments come with any plan.")
+        case .denied: tr("Posting, praying along and comments require adult confirmation and a plan.")
         case .notSignedIn: tr("Couldn't reach HolySteps. Try again in a moment.")
         default: tr("Couldn't connect — check your internet connection.")
         }
@@ -235,6 +235,7 @@ struct PrayerWallView: View {
     @State private var open: WallPost?
     @State private var answering: WallPost?
     @State private var paywall = false
+    @State private var adultGate = false
     @State private var blocking: WallPost?
 
     var body: some View {
@@ -302,12 +303,16 @@ struct PrayerWallView: View {
                 ForEach(list) { card($0) }
             }
         }
-        .task { await wall.load() }
+        .task {
+            await wall.load()
+            if AdultCommunityAccess.confirmed { await ProfileSync.run(store: store, force: true) }
+        }
         .refreshable { await wall.load() }
         .sheet(item: $composing) { t in ComposeWallSheet(type: t) }
         .sheet(item: $open) { p in WallCommentsSheet(post: p) }
         .sheet(item: $answering) { p in WallAnsweredSheet(post: p) }
         .sheet(isPresented: $paywall) { PlansView(feature: .createGroup) }
+        .sheet(isPresented: $adultGate) { AdultCommunityAgeSheet().environmentObject(store) }
         .alert(tr("Block this person?"), isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } })) {
             Button(tr("Block"), role: .destructive) { if let b = blocking { wall.hidden.insert(b.authorKey) }; blocking = nil }
             Button(tr("Cancel"), role: .cancel) { blocking = nil }
@@ -315,7 +320,9 @@ struct PrayerWallView: View {
     }
 
     /// Opens for everyone: crisis words get the private crisis card before any plan check (ComposeWallSheet).
-    private func compose(_ t: WallType) { composing = t }
+    private func compose(_ t: WallType) {
+        if AdultCommunityAccess.confirmed { composing = t } else { adultGate = true }
+    }
 
     private func card(_ p: WallPost) -> some View {
         let isMine = wall.mine.contains(p.id), praying = wall.praying.contains(p.id)
@@ -358,7 +365,11 @@ struct PrayerWallView: View {
                         .background(RoundedRectangle(cornerRadius: 10).fill(Color.orange.opacity(0.12)))
                 }
                 HStack(spacing: 10) {
-                    Button { if account.hasAnyPlan { Task { await wall.togglePraying(p) } } else { paywall = true } } label: {
+                    Button {
+                        if !AdultCommunityAccess.confirmed { adultGate = true }
+                        else if account.hasAnyPlan { Task { await wall.togglePraying(p) } }
+                        else { paywall = true }
+                    } label: {
                         HStack(spacing: 6) {
                             Image(systemName: praying ? "heart.fill" : "heart").font(.scaled(13))
                             T(praying ? "Praying" : "Pray").font(.hs(13, .semibold))
@@ -374,7 +385,7 @@ struct PrayerWallView: View {
                     }.buttonStyle(.plain)
                     Spacer()
                     if isMine && p.type == "PRAYER_REQUEST" && !p.answered {
-                        Button { answering = p } label: { T("Mark answered").font(.hs(11, .semibold)).foregroundStyle(HS.body) }.buttonStyle(.plain)
+                        Button { if AdultCommunityAccess.confirmed { answering = p } else { adultGate = true } } label: { T("Mark answered").font(.hs(11, .semibold)).foregroundStyle(HS.body) }.buttonStyle(.plain)
                     }
                 }
             }
@@ -393,6 +404,7 @@ private struct ComposeWallSheet: View {
     @State private var crisisHold = false
     @State private var shareAfterCrisis = false
     @State private var plans = false
+    @State private var adultGate = false
     @ObservedObject private var account = AccountStore.shared
 
     var body: some View {
@@ -425,9 +437,11 @@ private struct ComposeWallSheet: View {
             CommunityCrisisSheet { shareAfterCrisis = true }
         }
         .sheet(isPresented: $plans) { PlansView(feature: .createGroup) }
+        .sheet(isPresented: $adultGate) { AdultCommunityAgeSheet().environmentObject(store) }
     }
 
     private func submit() {
+        guard AdultCommunityAccess.confirmed else { adultGate = true; return }
         guard account.hasAnyPlan else { plans = true; return }
         sending = true
         Task {
@@ -466,6 +480,7 @@ private struct WallCommentsSheet: View {
     @State private var crisisHold = false
     @State private var shareAfterCrisis = false
     @State private var plans = false
+    @State private var adultGate = false
 
     var body: some View {
         HSSheet(title: "Comments") {
@@ -513,6 +528,9 @@ private struct WallCommentsSheet: View {
                 if !account.hasAnyPlan {
                     T("Groups, circles and posting on the prayer wall\ncome with any plan.").font(.hs(12)).foregroundStyle(HS.textMuted)
                 }
+                if !AdultCommunityAccess.confirmed {
+                    T("Reading stays available. Posting and reactions are for adults 18 and older.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                }
                 if let m = wall.message { D(m).font(.hs(12)).foregroundStyle(HS.gold).onTapGesture { wall.message = nil } }
             }
             .padding(24)
@@ -522,9 +540,11 @@ private struct WallCommentsSheet: View {
             CommunityCrisisSheet { shareAfterCrisis = true }
         }
         .sheet(isPresented: $plans) { PlansView(feature: .createGroup) }
+        .sheet(isPresented: $adultGate) { AdultCommunityAgeSheet().environmentObject(store) }
     }
 
     private func sendComment() {
+        guard AdultCommunityAccess.confirmed else { adultGate = true; return }
         guard account.hasAnyPlan else { plans = true; return }
         let t = draft
         Task { if await wall.addComment(post.id, text: t, anonymous: anonymous, name: store.name) { draft = ""; await reload() } }

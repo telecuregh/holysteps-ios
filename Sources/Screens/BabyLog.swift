@@ -122,11 +122,13 @@ enum BabyLog {
         guard let first = entries.filter({ $0.babyId == baby.id }).map(\.start).min(), now.timeIntervalSince(first) >= 86400 else { return [] }
         let s = summary(entries, baby.id, from: now.addingTimeInterval(-86400), to: now)
         var out: [String] = []
-        if (6...60).contains(age) && (1...5).contains(s.wet) {
-            out.append("Only \(s.wet) wet diaper\(s.wet == 1 ? "" : "s") logged in the last 24 hours. After the first week most babies have 6 or more. If that count is right, call your baby's doctor today.")
+        if (6...60).contains(age) && s.wet < 6 {
+            let count = s.wet == 0 ? "No wet diapers" : "Only \(s.wet) wet diaper\(s.wet == 1 ? "" : "s")"
+            out.append("\(count) logged in the last 24 hours. After the first week most babies have 6 or more. If that count is right, call your baby's doctor today.")
         }
-        if (0...28).contains(age) && (1...7).contains(s.feeds) {
-            out.append("\(s.feeds) feed\(s.feeds == 1 ? "" : "s") logged in the last 24 hours. Newborns usually feed 8 to 12 times a day. If that count is right, talk with your baby's doctor or a lactation consultant.")
+        if (0...28).contains(age) && s.feeds < 8 {
+            let count = s.feeds == 0 ? "No feeds" : "\(s.feeds) feed\(s.feeds == 1 ? "" : "s")"
+            out.append("\(count) logged in the last 24 hours. Newborns usually feed 8 to 12 times a day. If that count is right, talk with your baby's doctor or a lactation consultant.")
         }
         return out
     }

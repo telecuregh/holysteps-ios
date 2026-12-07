@@ -50,13 +50,13 @@ enum Plan: String, CaseIterable, Identifiable {
     case faith, fitness, cycle, wellness
     var id: String { rawValue }
     /// The plan names the store, the website and Android use.
-    var name: String { ["faith": "Faith", "fitness": "Fitness", "cycle": "Cycle", "wellness": "Wellness"][rawValue]! }
+    var name: String { ["faith": "Faith", "fitness": "Fitness", "cycle": "Women's Health", "wellness": "Men's Health"][rawValue]! }
     var emoji: String { ["faith": "🕊️", "fitness": "👣", "cycle": "🌸", "wellness": "💚"][rawValue]! }
     var tagline: String {
         switch self {
         case .faith: "Pray, rest and grow in the Word"
         case .fitness: "Move with purpose"
-        case .cycle: "For women: know your body and your season"
+        case .cycle: "One plan for every women's health season"
         case .wellness: "For men: strength and health for every stage"
         }
     }
@@ -71,7 +71,7 @@ enum Plan: String, CaseIterable, Identifiable {
         // Only what the Fitness plan itself unlocks (Feature.plans): adaptiveCoach, formCoach, walkPlus, walkAiCheck, realStakes, wearableInsights.
         case .fitness: ["Adaptive Coach that learns your week", "Camera Form Coach for your reps", "Guided walk plans, with month and year statistics",
                         "Walk check: a coaching note on every walk", "Commitment challenges with streaks and points", "Sleep and heart insights from your ring or watch"]
-        case .cycle: ["The full Women's Mental Health audio library: anxiety, PMS/PMDD, postpartum, grief, burnout, self-worth", "Every cycle phase insight", "Skin journal patterns through your cycle", "Cycle report to share with your doctor", "Partner coaching",
+        case .cycle: ["Periods, fertility, pregnancy, postpartum and menopause in one plan", "The full Women's Mental Health audio library: anxiety, PMS/PMDD, postpartum, grief, burnout, self-worth", "Every cycle phase insight", "Skin journal patterns through your cycle", "Cycle report to share with your doctor", "Partner coaching",
                       "Life and Health Trends with 90-day charts", "Weekly whole-person report: what really helps you",
                       "The baby tracker: feeds, sleep, diapers, growth charts, milestones and white noise",
                       "Body & energy: a daily log for menopause, arthritis, thyroid or chronic pain"]
@@ -153,13 +153,13 @@ enum Feature: String {
         case .walkPlus: "Guided walk plans and month and year statistics\nare part of the Fitness plan."
         case .walkAiCheck: "A written check on every walk\nis part of the Fitness plan."
         case .realStakes: "Commitment challenges are part of the Fitness plan."
-        case .wearableInsights: "Sleep and heart insights from your ring or watch\ncome with the Fitness or Wellness plan. Steps stay free."
-        case .cycleInsights: "Every cycle phase insight and your doctor report\nare part of the Cycle plan."
-        case .partnerCoaching: "Partner coaching is part of the Cycle and Wellness plans."
-        case .trends: "Your full Life and Health Trends\ncome with the Cycle or Wellness plan."
-        case .mensHealth: "The men's health plan is part of the Wellness plan."
-        case .babyTracker: "The baby tracker comes with the Cycle or Wellness plan:\nfeeds, sleep, diapers, growth and milestones."
-        case .bodyEnergy: "The body & energy log comes with the Cycle or Wellness plan:\nyour energy, pain and rest days."
+        case .wearableInsights: "Sleep and heart insights from your ring or watch\ncome with the Fitness or Men's Health plan. Steps stay free."
+        case .cycleInsights: "Every cycle phase insight and your doctor report\nare part of the Women's Health plan."
+        case .partnerCoaching: "Partner coaching is part of the Women's Health and Men's Health plans."
+        case .trends: "Your full Life and Health Trends\ncome with the Women's Health or Men's Health plan."
+        case .mensHealth: "The men's health plan is part of the Men's Health plan."
+        case .babyTracker: "The baby tracker comes with the Women's Health or Men's Health plan:\nfeeds, sleep, diapers, growth and milestones."
+        case .bodyEnergy: "The body & energy log comes with the Women's Health or Men's Health plan:\nyour energy, pain and rest days."
         case .aiUnlimited: "Unlimited faith guidance"
         case .liveRooms: "Hosting live rooms and group walks\ncomes with every plan. Joining is free."
         case .habitTemplates: "Custom habit circles come with Complete."
@@ -167,10 +167,10 @@ enum Feature: String {
         case .createGroup: "Groups, circles and posting on the prayer wall\ncome with any plan."
         case .church: "Your church comes with Complete,\nor a seat on your church's own plan."
         case .freedomShield: "Freedom Shield, real app and website blocking\nwith a partner's code, comes with Complete."
-        case .spiritStress: "See how prayer days compare for stress and mood\nwith the Faith or Wellness plan."
+        case .spiritStress: "See how prayer days compare for stress and mood\nwith the Faith or Men's Health plan."
         case .faithCoach: "Your private faith coach on this iPhone\nis part of the Faith plan."
-        case .mensMindAudio: "The full Men's Mental Health audio library\ncomes with the Wellness plan.\nTwo sessions stay free — always."
-        case .womenMindAudio: "The full Women's Mental Health audio library\ncomes with the Cycle plan.\nTwo sessions stay free — always."
+        case .mensMindAudio: "The full Men's Mental Health audio library\ncomes with the Men's Health plan.\nTwo sessions stay free — always."
+        case .womenMindAudio: "The full Women's Mental Health audio library\ncomes with the Women's Health plan.\nTwo sessions stay free — always."
         }
     }
     /// Which plan the paywall points at (null = Complete).
@@ -318,9 +318,7 @@ final class AccountStore: ObservableObject {
         Date(timeIntervalSince1970: Double(trialUsedAt) / 1000 + 7 * 86400)
     }
 
-    /// The free week is on right now (it was started, and its plans haven't ended yet). Nothing in the app names the free
-    /// week, says when it ends or says "trial"; the first-week path and the day-6 "Your week" card show only while this is
-    /// true, and once it has ended nothing about it shows.
+    /// The no-card Complete Preview is on right now. It is not an App Store introductory offer and never starts billing.
     var trialRunning: Bool {
         guard let end = trialEnds else { return false }
         return end > Date() && hasAnyPlan
@@ -355,8 +353,8 @@ final class AccountStore: ObservableObject {
         await autoStartTrial()
     }
 
-    /// A new person's free week of everything starts by itself: nobody taps to begin it, and nothing in the app offers
-    /// it. Once the account has arrived, at every launch and every return to the app: if it was never used on this
+    /// A new person's 7-day Complete Preview starts by itself after setup. Home and Plans clearly say that no card is
+    /// needed, nothing is charged, and access ends automatically. At every launch and return: if it was never used on this
     /// account and no plan runs, the server is asked whether it can still start for this account on this phone (once
     /// per account, once per phone), and it's started when it can. When it can't, nothing is said. Nothing is
     /// remembered on the phone, so a phone an admin frees again ("Allow free week") gets it at the next launch.
@@ -526,11 +524,14 @@ final class AccountStore: ObservableObject {
         let c = UNUserNotificationCenter.current()
         c.removePendingNotificationRequests(withIdentifiers: ["planEnding", "planEnded"])
         guard let end = soonestEnd else { return }
-        // The free week is never advertised and nothing is said when it ends: no notice for plans that end with it.
-        if let t = trialEnds, abs(end.timeIntervalSince(t)) < 3600 { return }
         let cal = Calendar.current
         let endDay = cal.startOfDay(for: end)
-        let notes: [(String, Date, String, String)] = [
+        let preview = trialEnds.map { abs(end.timeIntervalSince($0)) < 3600 } ?? false
+        let notes: [(String, Date, String, String)] = preview ? [
+            ("planEnding", CycleLogic.plus(endDay, -3), "Your Complete Preview ends in 3 days",
+             tr("No charge will occur. Free stays available, and you can choose a plan only if you want to continue Complete.")),
+            ("planEnded", endDay, "Your Complete Preview has ended", tr("Nothing was charged. Free is still available, and you can choose a plan any time.")),
+        ] : [
             ("planEnding", CycleLogic.plus(endDay, -3), "Your plan ends in 3 days",
              tr("It ends on") + " " + end.formatted(date: .long, time: .omitted) + ". " + tr("Manage it any time in the app, under Plan and account.")),
             ("planEnded", endDay, "Your plan has ended", tr("You can choose a plan any time in the app, under Plan and account.")),
@@ -620,12 +621,13 @@ final class StorePrices: ObservableObject {
         }
         let all = ["faith", "fitness", "cycle", "wellness"]
         // Shown only until the server's and the App Store's prices load; the same set prices as the server.
-        let single: [String: (Double, Double)] = ["faith": (6.99, 49.99), "fitness": (7.99, 59.99), "cycle": (6.99, 29.99), "wellness": (6.99, 49.99)]
+        let single: [String: (Double, Double)] = ["faith": (6.99, 49.99), "fitness": (8.99, 59.99), "cycle": (10.99, 44.99), "wellness": (10.99, 49.99)]
         return all.flatMap { p in [s("\(p)_monthly", "plan", Plan(rawValue: p)!.name, [p], "month", single[p]!.0),
                                    s("\(p)_yearly", "plan", Plan(rawValue: p)!.name, [p], "year", single[p]!.1)] } + [
+            s("choose2_monthly", "choose2", "Choose 2", [], "month", 12.99), s("choose2_yearly", "choose2", "Choose 2", [], "year", 79.99),
             s("complete_monthly", "complete", "Complete", all, "month", 14.99), s("complete_yearly", "complete", "Complete", all, "year", 99.99),
             // No 2-year plan on iPhone.
-            s("couple_yearly", "family", "Couple", ["faith", "cycle", "wellness"], "year", 149.99, 2), s("family_yearly", "family", "Family", all, "year", 179.99, 6),
+            s("couple_yearly", "family", "Couple", all, "year", 149.99, 2), s("family_yearly", "family", "Family", all, "year", 179.99, 6),
         ]
     }()
 

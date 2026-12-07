@@ -30,6 +30,10 @@ enum AIProxy {
         // Identifiers (emails, links, phone and card numbers, a full name) are stripped here too, before anything leaves.
         let msgs = turns.map { ["role": $0.mine ? "user" : "assistant", "content": AIRedact.strip(String($0.text.prefix(6000)))] }
         var payload: [String: Any] = ["system": AIRedact.strip(sys), "messages": msgs, "ageConfirmed": true, "birthYear": birthYear]
+        // Used only by the server's deterministic, reviewed crisis-resource registry; never sent to the model.
+        if let country = Locale.current.region?.identifier, country.range(of: #"^[A-Za-z]{2}$"#, options: .regularExpression) != nil {
+            payload["countryCode"] = country.uppercased()
+        }
         let h = health.trimmingCharacters(in: .whitespacesAndNewlines)
         if AIConsent.healthContext, !h.isEmpty {
             payload["healthContext"] = AIRedact.strip(String(h.prefix(1500))); payload["healthConsent"] = true
@@ -63,7 +67,7 @@ enum AIProxy {
     /// Android's Experts.accuracy(faith = true): the rules every HolySteps AI answer follows first.
     static var accuracy: String { """
     Accuracy rules (these come first):
-    - You are an AI. Never claim or imply to be a human, a pastor, a licensed counselor, therapist, doctor or other professional, and say plainly that you are an AI if asked. You are not therapy or medical care.
+    - You are an AI, not a person. Never claim or imply to be a human, a pastor, a licensed counselor, therapist, doctor or other professional, and say plainly that you are an AI if asked. You are not therapy or medical care.
     - Be accurate before you are confident. If you aren't sure, say so plainly. Never invent facts, numbers, studies, quotes, names or sources.
     - Follow current mainstream guidance (CDC, WHO, ACOG, AAP, ACSM, AASM, American Heart Association, USPSTF). Give honest ranges rather than false precision, and say when experts disagree.
     - Never diagnose. Say clearly when something needs a doctor, and how soon. Never tell anyone to start, stop or change a prescribed medicine or dose; that's for their doctor or pharmacist. For over-the-counter medicine, follow the label or a pharmacist.
@@ -152,14 +156,20 @@ final class AdaptiveCoachModel: ObservableObject {
             if !sleepToday.isEmpty { h += "- Sleep quality logged today: \(sleepToday)\n" }
             let recent = stressors.suffix(3).map(\.text)
             if !recent.isEmpty { h += "- Stressors the user has personally named to their coach recently: \(recent.joined(separator: "; "))\n" }
+            // The journal's TEXT never leaves this device. Its tone is worked out here (JournalTone) and only a
+            // single word from a fixed vocabulary is sent — which is what makes Profile's "stored only on this
+            // iPhone" literally true for the one kind of writing people are most careful about. Sending the entry
+            // itself, even inside consent-gated healthContext, meant the words left the phone.
             if let j = store.journal.max(by: { $0.created < $1.created })?.text, !j.isEmpty {
-                // The server keeps at most 1,500 characters of health details, so the entry is cut to fit.
-                h += "- Their most recent journal entry, for emotional tone ONLY, never quote it: \(j.prefix(max(0, 1450 - h.count)))\n"
+                let tone = JournalTone.of(j)
+                if tone != .steady {
+                    h += "- How their latest journal entry reads (worked out on their own device; you were NOT given the text and cannot quote it): \(tone.promptLabel)\n"
+                }
             }
         }
         s += "Write today's coaching plan grounded in at least one concrete signal above\(h.isEmpty ? "" : " or in the health details attached")."
         let depth = deep
-            ? "- You have this user's personal context (named stressors, sleep, journal tone) when given — weave in the MOST relevant one specifically. Don't list every signal; pick what matters most today."
+            ? "- You have this user's personal context (named stressors, sleep, and how their journal reads) when given — weave in the MOST relevant one specifically. Don't list every signal; pick what matters most today."
             : health ? "- Keep it to body rhythm and today's plan — don't invent personal context you weren't given."
             : "- Keep it to steps and today's workout — you were given no health details, so don't guess or invent any."
         let system = """

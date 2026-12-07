@@ -80,7 +80,7 @@ final class FirstWeek: ObservableObject {
     }
 }
 
-/// "Your first week" on Home: today's step and a row of seven dots.
+/// The 7-day Complete Preview on Home: today's discovery step, a no-charge disclosure and seven progress dots.
 struct FirstWeekCard: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject private var week = FirstWeek.shared
@@ -93,7 +93,7 @@ struct FirstWeekCard: View {
         GlassCard(warm: true) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    T("YOUR FIRST WEEK").font(.hs(11, .semibold)).tracking(1.4).foregroundStyle(HS.peach)
+                    T("7-DAY COMPLETE PREVIEW").font(.hs(11, .semibold)).tracking(1.2).foregroundStyle(HS.peach)
                     Spacer()
                     Button { confirmHide = true } label: { Image(systemName: "xmark").font(.scaled(12, weight: .semibold)).foregroundStyle(HS.textMuted).frame(width: 30, height: 30) }
                         .accessibilityLabel(tr("Hide your first week"))
@@ -113,6 +113,8 @@ struct FirstWeekCard: View {
                 T("Day \(day)").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
                 T(s.title).font(.hs(17, .semibold)).foregroundStyle(HS.text)
                 T(s.detail).font(.hs(13)).foregroundStyle(HS.textMuted)
+                T("No card, no charge, and it ends automatically. Free stays available afterward.")
+                    .font(.hs(12)).foregroundStyle(HS.textSecondary)
                 HStack {
                     T(s.minutes).font(.hs(12)).foregroundStyle(HS.textSubtle)
                     Spacer()
@@ -126,7 +128,7 @@ struct FirstWeekCard: View {
     }
 }
 
-/// Day 7 of the first week: what the free plan keeps and what the paid plans add. No trial is offered or mentioned.
+/// Day 7 of the preview: what Free keeps and what a paid plan continues after the preview ends.
 struct FreeWeekPanel: View {
     @ObservedObject private var account = AccountStore.shared
     @State private var showPlans = false
@@ -145,12 +147,17 @@ struct FreeWeekPanel: View {
     private var panel: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
-                T("Your first week").font(.hs(16, .semibold)).foregroundStyle(HS.text)
+                T("7-day Complete Preview").font(.hs(16, .semibold)).foregroundStyle(HS.text)
+                T("No card, no charge, and it ends automatically.").font(.hs(12)).foregroundStyle(HS.textSecondary)
+                if let end = account.trialEnds {
+                    D(tr("Complete access ends {0}. Free stays available.").replacingOccurrences(of: "{0}", with: end.formatted(date: .abbreviated, time: .omitted)))
+                        .font(.hs(12)).foregroundStyle(HS.textMuted)
+                }
                 T("The free plan keeps").font(.hs(13, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
                 ForEach(Self.keeps, id: \.self) { line($0, "checkmark") }
-                T("The paid plans add").font(.hs(13, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
+                T("A paid plan continues").font(.hs(13, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
                 ForEach(Self.adds, id: \.self) { line($0, "plus") }
-                T("The free plan stays free. If you choose a plan, you can subscribe right here with your Apple ID.")
+                T("Nothing renews or charges automatically. If you choose a plan, you can subscribe here with your Apple ID.")
                     .font(.hs(12)).foregroundStyle(HS.textMuted).padding(.top, 4)
                 Button { showPlans = true } label: {
                     T("See plans →").font(.hs(13, .semibold)).foregroundStyle(HS.gold)

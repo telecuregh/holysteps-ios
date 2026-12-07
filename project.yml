@@ -31,7 +31,7 @@ targets:
     info:
       path: Info.plist
       properties:
-        UIBackgroundModes: [audio, location, fetch]
+        UIBackgroundModes: [audio, location, fetch, remote-notification]
         # A once-a-day opportunistic check for the morning stretch nudge (#544's DailyCheck), and the hourly encrypted
         # backup's refresh (BackupSchedule, AutoBackup.swift); iOS runs them on its own schedule, not guaranteed, when it
         # judges the battery and usage pattern allow it.
@@ -60,8 +60,8 @@ targets:
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.journal.allow: [suggestions]
-        # Time Sensitive (wake-up alarm and Safety SOS through Focus): add
-        # com.apple.developer.usernotifications.time-sensitive: true here once the App ID has the capability turned on.
+        aps-environment: $(APS_ENVIRONMENT)
+        com.apple.developer.usernotifications.time-sensitive: true
         com.apple.security.application-groups: [group.com.holysteps.app]
         # Universal links (Sources/Core/DeepLinks.swift): /get, /s/*, /join*, /sermon/*, /link on holysteps.org open the app.
         # The server must serve /.well-known/apple-app-site-association listing 4N2U2W77LM.com.holysteps.app.
@@ -70,6 +70,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.holysteps.app
         HS_SCREEN_TIME_ENABLED: NO
+        APS_ENVIRONMENT: development
         DEVELOPMENT_TEAM: 4N2U2W77LM
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1"
@@ -100,6 +101,8 @@ targets:
           HS_SCREEN_TIME_ENABLED: YES
           "HS_SCREEN_TIME_ENABLED[sdk=iphonesimulator*]": NO
           CODE_SIGN_ENTITLEMENTS: ScreenTime.entitlements
+        Release:
+          APS_ENVIRONMENT: production
     dependencies:
       - target: HolyStepsWidget
         embed: true

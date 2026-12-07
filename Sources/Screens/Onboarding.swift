@@ -60,7 +60,10 @@ enum Profile {
     static func setSeason(_ id: String) {
         guard let s = seasons.first(where: { $0.id == id }) else { return }
         UserDefaults.standard.set(s.stage, forKey: "lifeStage")
-        if let g = s.goal { UserDefaults.standard.set(g, forKey: "cycleGoal") }
+        UserDefaults.standard.set(s.goal ?? (id == "PERIMENOPAUSE" ? "SYMPTOMS" : "WELLNESS"), forKey: "cycleGoal")
+        // A due date represents the current pregnancy, not historical data. Leaving pregnancy must also stop
+        // pregnancy-only water and workout guidance elsewhere in the app.
+        if id != "PREGNANT" { PregnancyMode.shared.end() }
     }
 
     static var onboarded: Bool { UserDefaults.standard.bool(forKey: "onboarded") }
