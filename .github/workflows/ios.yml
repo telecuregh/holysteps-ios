@@ -24,7 +24,10 @@ jobs:
     # The Intel pool avoids the ARM64 capacity warning and includes Xcode 26.3. Apple accepts iOS 26 SDK uploads
     # until the iOS 27 requirement starts in April 2027; the SDK guard below prevents an obsolete toolchain.
     runs-on: macos-15-intel
-    timeout-minutes: 90
+    # Clean Release + Debug compilation and the full simulator suite can exceed
+    # 90 minutes on the standard Intel runner. Keep the timeout above the last
+    # known-good runtime so a healthy test run is not cancelled mid-suite.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
 
