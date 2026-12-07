@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify HolySteps uses one Apple subscription group, then set its upgrade levels and Women's Health names.
+"""Verify HolySteps uses one Apple subscription group, then set its upgrade levels and public plan names.
 
 Apple doesn't expose an operation that moves an already-created subscription between groups. If the products are
 split, this script stops without changing anything and prints the exact groups so the owner can resolve the catalog
@@ -14,17 +14,19 @@ LEVELS = {
     "com.holysteps.app.couple.yearly": 2,
     "com.holysteps.app.complete.monthly": 3,
     "com.holysteps.app.complete.yearly": 3,
-    "com.holysteps.app.calm.monthly": 4,
-    "com.holysteps.app.calm.yearly": 4,
-    "com.holysteps.app.fitness.monthly": 4,
-    "com.holysteps.app.fitness.yearly": 4,
-    "com.holysteps.app.cycle.monthly": 4,
-    "com.holysteps.app.cycle.yearly": 4,
-    "com.holysteps.app.wellness.monthly": 4,
-    "com.holysteps.app.wellness.yearly": 4,
+    "com.holysteps.app.choose2.monthly": 4,
+    "com.holysteps.app.choose2.yearly": 4,
+    "com.holysteps.app.calm.monthly": 5,
+    "com.holysteps.app.calm.yearly": 5,
+    "com.holysteps.app.fitness.monthly": 5,
+    "com.holysteps.app.fitness.yearly": 5,
+    "com.holysteps.app.cycle.monthly": 5,
+    "com.holysteps.app.cycle.yearly": 5,
+    "com.holysteps.app.wellness.monthly": 5,
+    "com.holysteps.app.wellness.yearly": 5,
 }
 
-CYCLE_NAMES = {
+PUBLIC_NAMES = {
     "com.holysteps.app.cycle.monthly": {
         "en-US": ("Women's Health Monthly", "Cycle, symptom and women's health tools, billed monthly."),
         "es-MX": ("Salud de la mujer mensual", "Ciclo, síntomas y herramientas de salud para la mujer, con cobro mensual."),
@@ -35,12 +37,32 @@ CYCLE_NAMES = {
         "es-MX": ("Salud de la mujer anual", "Ciclo, síntomas y herramientas de salud para la mujer, con cobro anual."),
         "es-ES": ("Salud de la mujer anual", "Ciclo, síntomas y herramientas de salud para la mujer, con cobro anual."),
     },
+    "com.holysteps.app.wellness.monthly": {
+        "en-US": ("Men's Health Monthly", "Men's strength, health and wellbeing tools, billed monthly."),
+        "es-MX": ("Salud masculina mensual", "Herramientas de fuerza, salud y bienestar para hombres, con cobro mensual."),
+        "es-ES": ("Salud masculina mensual", "Herramientas de fuerza, salud y bienestar para hombres, con cobro mensual."),
+    },
+    "com.holysteps.app.wellness.yearly": {
+        "en-US": ("Men's Health Yearly", "Men's strength, health and wellbeing tools, billed yearly."),
+        "es-MX": ("Salud masculina anual", "Herramientas de fuerza, salud y bienestar para hombres, con cobro anual."),
+        "es-ES": ("Salud masculina anual", "Herramientas de fuerza, salud y bienestar para hombres, con cobro anual."),
+    },
+    "com.holysteps.app.choose2.monthly": {
+        "en-US": ("Choose 2 Monthly", "Any two HolySteps personal plans, billed monthly."),
+        "es-MX": ("Elige 2 mensual", "Dos planes personales de HolySteps, con cobro mensual."),
+        "es-ES": ("Elige 2 mensual", "Dos planes personales de HolySteps, con cobro mensual."),
+    },
+    "com.holysteps.app.choose2.yearly": {
+        "en-US": ("Choose 2 Yearly", "Any two HolySteps personal plans, billed yearly."),
+        "es-MX": ("Elige 2 anual", "Dos planes personales de HolySteps, con cobro anual."),
+        "es-ES": ("Elige 2 anual", "Dos planes personales de HolySteps, con cobro anual."),
+    },
 }
 
 def localize(subscription, product_id, token, apply):
     current = api("GET", f"/subscriptions/{subscription['id']}/subscriptionLocalizations?limit=50", token).get("data", [])
     by_locale = {x["attributes"].get("locale"): x for x in current}
-    for locale, (name, description) in CYCLE_NAMES.get(product_id, {}).items():
+    for locale, (name, description) in PUBLIC_NAMES.get(product_id, {}).items():
         existing = by_locale.get(locale)
         print(f"  {product_id} {locale}: {name}" + ("" if apply else " (audit only)"))
         if not apply:

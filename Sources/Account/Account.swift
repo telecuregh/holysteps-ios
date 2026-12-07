@@ -50,7 +50,7 @@ enum Plan: String, CaseIterable, Identifiable {
     case faith, fitness, cycle, wellness
     var id: String { rawValue }
     /// The plan names the store, the website and Android use.
-    var name: String { ["faith": "Faith", "fitness": "Fitness", "cycle": "Women's Health", "wellness": "Wellness"][rawValue]! }
+    var name: String { ["faith": "Faith", "fitness": "Fitness", "cycle": "Women's Health", "wellness": "Men's Health"][rawValue]! }
     var emoji: String { ["faith": "🕊️", "fitness": "👣", "cycle": "🌸", "wellness": "💚"][rawValue]! }
     var tagline: String {
         switch self {
@@ -153,13 +153,13 @@ enum Feature: String {
         case .walkPlus: "Guided walk plans and month and year statistics\nare part of the Fitness plan."
         case .walkAiCheck: "A written check on every walk\nis part of the Fitness plan."
         case .realStakes: "Commitment challenges are part of the Fitness plan."
-        case .wearableInsights: "Sleep and heart insights from your ring or watch\ncome with the Fitness or Wellness plan. Steps stay free."
+        case .wearableInsights: "Sleep and heart insights from your ring or watch\ncome with the Fitness or Men's Health plan. Steps stay free."
         case .cycleInsights: "Every cycle phase insight and your doctor report\nare part of the Women's Health plan."
-        case .partnerCoaching: "Partner coaching is part of the Women's Health and Wellness plans."
-        case .trends: "Your full Life and Health Trends\ncome with the Women's Health or Wellness plan."
-        case .mensHealth: "The men's health plan is part of the Wellness plan."
-        case .babyTracker: "The baby tracker comes with the Women's Health or Wellness plan:\nfeeds, sleep, diapers, growth and milestones."
-        case .bodyEnergy: "The body & energy log comes with the Women's Health or Wellness plan:\nyour energy, pain and rest days."
+        case .partnerCoaching: "Partner coaching is part of the Women's Health and Men's Health plans."
+        case .trends: "Your full Life and Health Trends\ncome with the Women's Health or Men's Health plan."
+        case .mensHealth: "The men's health plan is part of the Men's Health plan."
+        case .babyTracker: "The baby tracker comes with the Women's Health or Men's Health plan:\nfeeds, sleep, diapers, growth and milestones."
+        case .bodyEnergy: "The body & energy log comes with the Women's Health or Men's Health plan:\nyour energy, pain and rest days."
         case .aiUnlimited: "Unlimited faith guidance"
         case .liveRooms: "Hosting live rooms and group walks\ncomes with every plan. Joining is free."
         case .habitTemplates: "Custom habit circles come with Complete."
@@ -167,9 +167,9 @@ enum Feature: String {
         case .createGroup: "Groups, circles and posting on the prayer wall\ncome with any plan."
         case .church: "Your church comes with Complete,\nor a seat on your church's own plan."
         case .freedomShield: "Freedom Shield, real app and website blocking\nwith a partner's code, comes with Complete."
-        case .spiritStress: "See how prayer days compare for stress and mood\nwith the Faith or Wellness plan."
+        case .spiritStress: "See how prayer days compare for stress and mood\nwith the Faith or Men's Health plan."
         case .faithCoach: "Your private faith coach on this iPhone\nis part of the Faith plan."
-        case .mensMindAudio: "The full Men's Mental Health audio library\ncomes with the Wellness plan.\nTwo sessions stay free — always."
+        case .mensMindAudio: "The full Men's Mental Health audio library\ncomes with the Men's Health plan.\nTwo sessions stay free — always."
         case .womenMindAudio: "The full Women's Mental Health audio library\ncomes with the Women's Health plan.\nTwo sessions stay free — always."
         }
     }
@@ -624,6 +624,7 @@ final class StorePrices: ObservableObject {
         let single: [String: (Double, Double)] = ["faith": (6.99, 49.99), "fitness": (8.99, 59.99), "cycle": (10.99, 44.99), "wellness": (10.99, 49.99)]
         return all.flatMap { p in [s("\(p)_monthly", "plan", Plan(rawValue: p)!.name, [p], "month", single[p]!.0),
                                    s("\(p)_yearly", "plan", Plan(rawValue: p)!.name, [p], "year", single[p]!.1)] } + [
+            s("choose2_monthly", "choose2", "Choose 2", [], "month", 12.99), s("choose2_yearly", "choose2", "Choose 2", [], "year", 79.99),
             s("complete_monthly", "complete", "Complete", all, "month", 14.99), s("complete_yearly", "complete", "Complete", all, "year", 99.99),
             // No 2-year plan on iPhone.
             s("couple_yearly", "family", "Couple", all, "year", 149.99, 2), s("family_yearly", "family", "Family", all, "year", 179.99, 6),

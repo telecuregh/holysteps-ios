@@ -11,6 +11,7 @@ final class StorePricesTests: XCTestCase {
             "fitness_monthly": 8.99, "fitness_yearly": 59.99,
             "cycle_monthly": 10.99, "cycle_yearly": 44.99,
             "wellness_monthly": 10.99, "wellness_yearly": 49.99,
+            "choose2_monthly": 12.99, "choose2_yearly": 79.99,
             "complete_monthly": 14.99, "complete_yearly": 99.99,
             "couple_yearly": 149.99, "family_yearly": 179.99,
         ]
@@ -25,6 +26,9 @@ final class StorePricesTests: XCTestCase {
         XCTAssertEqual(StorePrices.defaults.first { $0.id == "couple_yearly" }?.priceText, "$149.99")
         XCTAssertEqual(StorePrices.defaults.first { $0.id == "family_yearly" }?.seats, 6)
         XCTAssertEqual(StorePrices.defaults.first { $0.id == "couple_yearly" }?.seats, 2)
+        XCTAssertEqual(StorePrices.defaults.first { $0.id == "choose2_yearly" }?.kind, "choose2")
+        XCTAssertEqual(Plan.wellness.name, "Men's Health")
+        XCTAssertEqual(StoreKitManager.productIdsByItem["choose2_monthly"], "com.holysteps.app.choose2.monthly")
     }
 
     func testSetupComparesCompleteWithThePlansThatFit() {

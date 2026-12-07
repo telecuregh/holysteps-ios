@@ -1321,7 +1321,7 @@ struct MensWellnessView: View {
                 }
                 if !full {
                     Button { paywall = true } label: {
-                        T("👑 See your whole plan: every move, meal and mindset idea, each day. Comes with Wellness.").font(.hs(12, .semibold)).foregroundStyle(HS.text)
+                        T("👑 See your whole plan: every move, meal and mindset idea, each day. Comes with Men's Health.").font(.hs(12, .semibold)).foregroundStyle(HS.text)
                             .padding(10).frame(maxWidth: .infinity, alignment: .leading).background(RoundedRectangle(cornerRadius: 10).fill(HS.goldButton.opacity(0.18)))
                     }.buttonStyle(.plain)
                 }

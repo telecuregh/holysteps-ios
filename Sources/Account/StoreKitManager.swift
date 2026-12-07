@@ -22,6 +22,8 @@ final class StoreKitManager: ObservableObject {
     static let productIdsByItem: [String: String] = [
         "complete_monthly": "com.holysteps.app.complete.monthly",
         "complete_yearly": "com.holysteps.app.complete.yearly",
+        "choose2_monthly": "com.holysteps.app.choose2.monthly",
+        "choose2_yearly": "com.holysteps.app.choose2.yearly",
         "faith_monthly": "com.holysteps.app.calm.monthly",
         "faith_yearly": "com.holysteps.app.calm.yearly",
         "fitness_monthly": "com.holysteps.app.fitness.monthly",
@@ -34,7 +36,9 @@ final class StoreKitManager: ObservableObject {
         "family_yearly": "com.holysteps.app.family.yearly",   // up to 6 people: all four plans
     ]
     static let allProductIds = Array(productIdsByItem.values)
-    static let focusItemIds: Set<String> = Set(["faith", "fitness", "cycle", "wellness"].flatMap { ["\($0)_monthly", "\($0)_yearly"] })
+    static let singleItemIds: Set<String> = Set(["faith", "fitness", "cycle", "wellness"].flatMap { ["\($0)_monthly", "\($0)_yearly"] })
+    static let individualItemIds = singleItemIds.union(["choose2_monthly", "choose2_yearly", "complete_monthly", "complete_yearly"])
+    static let subscriptionItemIds = Set(productIdsByItem.keys)
 
     @Published private(set) var products: [String: Product] = [:]   // keyed by the Apple product id
     @Published private(set) var loadFailed = false
@@ -111,28 +115,33 @@ final class StoreKitManager: ObservableObject {
         Self.productIdsByItem[itemId].flatMap { products[$0] }
     }
 
-    /// Apple only treats a Focus → Complete purchase as an upgrade when both products are in the same subscription
+    /// Apple only treats a single/Choose 2/Complete change as one subscription when both products are in the same
     /// group. Never start a second subscription when App Store Connect is misconfigured or the catalog is incomplete.
-    func canUpgradeFocusSubscription(to targetItemId: String) -> Bool {
-        let current = ownedItems.intersection(Self.focusItemIds)
+    func canChangeIndividualSubscription(to targetItemId: String) -> Bool {
+        let current = ownedItems.intersection(Self.subscriptionItemIds)
         guard !current.isEmpty,
               let targetGroup = product(for: targetItemId)?.subscription?.subscriptionGroupID else { return false }
         return current.allSatisfy { product(for: $0)?.subscription?.subscriptionGroupID == targetGroup }
     }
 
-    var ownedFocusItems: Set<String> { ownedItems.intersection(Self.focusItemIds) }
+    var ownedIndividualItems: Set<String> { ownedItems.intersection(Self.individualItemIds) }
+    var ownedSubscriptionItems: Set<String> { ownedItems.intersection(Self.subscriptionItemIds) }
 
     enum PurchaseOutcome { case granted, pending, cancelled, failed(String) }
 
     /// Buys the real Apple product behind a website plan-item id (e.g. "fitness_yearly"), verifies it with
     /// HolySteps' server, and — once verified — refreshes the account so the plan switches on immediately.
-    func purchase(_ itemId: String) async -> PurchaseOutcome {
+    func purchase(_ itemId: String, chosenPlans: Set<Plan> = []) async -> PurchaseOutcome {
         if products.isEmpty { await loadProducts() }
         guard let product = product(for: itemId) else {
             return .failed(tr("That plan isn't available from the App Store right now. Try again in a moment."))
         }
         // Make sure the account (and so its uid) is known before buying, so the purchase carries its token.
         _ = await AccountStore.shared.token()
+        if itemId.hasPrefix("choose2_") {
+            guard chosenPlans.count == 2 else { return .failed(tr("Choose exactly two plans.")) }
+            if let error = await saveChooseTwo(chosenPlans) { return .failed(error) }
+        }
         do {
             let result = try await product.purchase(options: [.appAccountToken(appAccountToken)])
             switch result {
@@ -260,6 +269,30 @@ final class StoreKitManager: ObservableObject {
             return .failed((j["error"] as? String) ?? tr("Test purchases (TestFlight or Xcode) don't unlock plans here."))
         }
         return .failed((j["error"] as? String) ?? tr("Couldn't verify that purchase. Try again."))
+    }
+
+    /// Saves the dynamic pair before StoreKit opens. The server then attaches those two plans to the signed Apple
+    /// transaction and keeps the same pair on renewals and restores; no selection is trusted from the receipt itself.
+    private func saveChooseTwo(_ plans: Set<Plan>) async -> String? {
+        guard plans.count == 2, let tok = await AccountStore.shared.serverToken(),
+              let url = URL(string: AccountStore.site + "/holysteps/api/plans/choose-two") else {
+            return tr("You're offline. Connect to the internet before choosing two plans.")
+        }
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        req.timeoutInterval = 20
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["plans": plans.map(\.rawValue).sorted()])
+        guard let (data, response) = try? await URLSession.shared.data(for: req) else {
+            return tr("You're offline. Connect to the internet before choosing two plans.")
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            let json = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+            return (json["error"] as? String) ?? tr("Couldn't save your two plans. Try again.")
+        }
+        return nil
     }
 }
 

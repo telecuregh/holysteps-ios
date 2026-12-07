@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       apply:
-        description: "Write levels and Women's Health localizations (yes/no)"
+        description: "Write levels and public plan localizations (yes/no)"
         required: true
         default: "no"
 
