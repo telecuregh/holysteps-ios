@@ -9,7 +9,6 @@ struct ProfileView: View {
     @Environment(\.openURL) private var openURL
     @AppStorage("stepGoal") private var stepGoal = 8000
     @State private var confirmErase = false
-    @State private var genderLocked = false
     @State private var sheet: Sheet?
     @AppStorage("faithStage") private var faithStage = "GROWING"
     @AppStorage("distanceUnit") private var distanceUnit = "mi"
@@ -78,8 +77,10 @@ struct ProfileView: View {
                         }
                         if profileTab == 1 {
                         group("About you") {
-                            item(store.gender == "male" ? "person" : "person", "I am",
-                                 store.gender == "male" ? tr("A man") : (store.gender == "female" ? tr("A woman") : tr("Tap to choose")), 0x14B8A6) { if store.gender.isEmpty { sheet = .gender } else { genderLocked = true } }
+                            item("person", "I am",
+                                 store.gender == "male" ? tr("A man") : (store.gender == "female" ? tr("A woman") : tr("Tap to choose")), 0x14B8A6) {
+                                sheet = .gender
+                            }
                             // Android's Birth Year (shared with Checkups' year, so the two always agree).
                             item("gift", "Birth Year", birthYear > 0 ? "\(birthYear)" : tr("Optional — helps pick content for your age"), 0x14B8A6) {
                                 birthYearText = birthYear > 0 ? "\(birthYear)" : ""; showBirthYear = true
@@ -250,11 +251,6 @@ struct ProfileView: View {
                 }
                 Button(tr("Cancel"), role: .cancel) {}
             } message: { Text(tr("Optional — helps pick content for your age")) }
-            .alert(tr("Set when you signed up"), isPresented: $genderLocked) {
-                Button(tr("OK"), role: .cancel) {}
-            } message: {
-                Text(tr("This can't be changed in the app. If it was set by mistake, email support@holysteps.org and we'll fix it."))
-            }
             .alert(tr("Erase all data?"), isPresented: $confirmErase) {
                 Button(tr("Erase"), role: .destructive) {
                     store.prayers = []; store.journal = []; store.eraseCycleData()
@@ -294,8 +290,12 @@ struct ProfileView: View {
         switch s {
         case .name: NameSheet()
         case .gender:
-            // Set once (at sign-up, or the first time an older account chooses); after that it can't be changed in the app.
-            ChoiceSheet(title: "I am", options: [("female", "A woman"), ("male", "A man")], selected: store.gender) { if store.gender.isEmpty, !$0.isEmpty { store.gender = $0 } }
+            ChoiceSheet(title: "I am", options: [("female", "A woman"), ("male", "A man")], selected: store.gender,
+                        note: "You can correct this at any time. It changes your personal-health tab and available plans. Your existing logs stay private and are not deleted.") {
+                guard !$0.isEmpty, $0 != store.gender else { return }
+                store.gender = $0
+                if Account.status.signedIn { Task { await Backup.backUpNow() } }
+            }
         case .language:
             ChoiceSheet(title: "Language", options: I18n.Choice.allCases.map { ($0.rawValue, $0 == .system ? tr($0.label) : $0.label) },
                         selected: i18n.choice.rawValue, note: "Automatic follows your iPhone's language.") {
