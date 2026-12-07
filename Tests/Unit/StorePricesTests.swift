@@ -29,6 +29,19 @@ final class StorePricesTests: XCTestCase {
         XCTAssertEqual(StorePrices.defaults.first { $0.id == "choose2_yearly" }?.kind, "choose2")
         XCTAssertEqual(Plan.wellness.name, "Men's Health")
         XCTAssertEqual(StoreKitManager.productIdsByItem["choose2_monthly"], "com.holysteps.app.choose2.monthly")
+        XCTAssertEqual(StoreKitManager.productIdsByItem["faith_monthly"], "com.holysteps.app.unified.calm.monthly")
+        XCTAssertEqual(StoreKitManager.productIdsByItem["cycle_yearly"], "com.holysteps.app.unified.cycle.yearly")
+    }
+
+    @MainActor func testCanonicalProductsAreSoldAndLegacyProductsRemainRecognized() {
+        XCTAssertEqual(StoreKitManager.productIdsByItem.count, 14)
+        XCTAssertEqual(StoreKitManager.allProductIds.count, 24)
+        XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.unified.fitness.monthly"), "fitness_monthly")
+        XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.fitness.monthly"), "fitness_monthly")
+        XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.complete.yearly"), "complete_yearly")
+        XCTAssertNil(StoreKitManager.itemId(forProductId: "com.holysteps.app.unknown.monthly"))
+        XCTAssertFalse(StoreKitManager.productIdsByItem.values.contains("com.holysteps.app.fitness.monthly"))
+        XCTAssertTrue(StoreKitManager.allProductIds.contains("com.holysteps.app.fitness.monthly"))
     }
 
     func testSetupComparesCompleteWithThePlansThatFit() {
