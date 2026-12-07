@@ -167,7 +167,8 @@ struct HomeView: View {
                         case .prayer: PrayerListView()
                         case .journal: PrayerJournalView(section: 1)
                         case .quiz: BibleQuizView()
-                        case .calmCheck: CalmCheckView()
+                        case .calmCheck:
+                            if CalmCheckAvailability.isEnabled { CalmCheckView() } else { BreathPaceView() }
                         case .walk: WalkSetupView()
                         case .memory: VerseMemoryView()
                         case .devotional: DevotionalView()
@@ -693,7 +694,7 @@ struct HomeView: View {
         case .verses: ActivityLog.shared.add(.verse); openVerse(AppContent.verseOfTheDay().ref)
         case .audio: router.open(tab: 1, faith: 3)
         case .faith: router.open(tab: 1, faith: 0)
-        case .calmCheck: route = .calmCheck
+        case .calmCheck: route = CalmCheckAvailability.isEnabled ? .calmCheck : .feature("Breathing Pace")
         case .walk: route = .walk
         case .journal: route = .journal
         case .sleep: route = .sleep

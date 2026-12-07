@@ -120,6 +120,7 @@ struct AppFeature: Identifiable {
             ]
             list.removeAll { $0.words.contains("period") }
         }
+        if !CalmCheckAvailability.isEnabled { list.removeAll { $0.title == "Calm Check" } }
         return list
     }
 }

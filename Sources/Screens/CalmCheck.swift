@@ -1,6 +1,17 @@
 import SwiftUI
 import AVFoundation
 
+/// Camera-derived heart rate/variability is not shipped in App Store builds until it has the evidence, validation,
+/// regulatory classification and reviewer material required for a health measurement feature. Debug builds keep it
+/// available for controlled development and validation.
+enum CalmCheckAvailability {
+    #if DEBUG
+    static let isEnabled = true
+    #else
+    static let isEnabled = false
+    #endif
+}
+
 /// Android's calm check (data/CalmCheck.kt, ui/screens/CalmCheckScreen.kt): heart rate and beat-to-beat variability
 /// (RMSSD) from a fingertip over the back camera with the light on, for 30 seconds. Wellness only, not a medical
 /// device; everything is worked out and kept on this phone. Measuring is free; the history insight comes with a plan.
@@ -219,7 +230,25 @@ struct CalmCheckView: View {
     @State private var confirmClear = false
     @State private var refresh = 0
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if CalmCheckAvailability.isEnabled {
+            enabledBody
+        } else {
+            ZStack {
+                HSBackground()
+                GlassCard {
+                    VStack(alignment: .leading, spacing: 8) {
+                        T("Calm Check isn't available in this release").font(.hs(20, .semibold)).foregroundStyle(HS.text)
+                        T("Use Breathing Pace or a guided session for a non-measurement wellness exercise.")
+                            .font(.hs(14)).foregroundStyle(HS.textSecondary)
+                    }
+                }
+                .padding(20)
+            }
+        }
+    }
+
+    private var enabledBody: some View {
         ZStack {
             HSBackground()
             ScrollView {

@@ -127,7 +127,7 @@ struct ProfileView: View {
                                 Toggle(isOn: Binding(get: { aiOn }, set: { on in if on { askAI = true } else { aiOn = false } })) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         T("Use smart features").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                                        T(aiOn ? "On: Faith Chat, journal reflections and the Adaptive Coach's notes are written by an AI service (Google Gemini and Groq)."
+                                        T(aiOn ? "On: Faith Chat, journal reflections and the Adaptive Coach's notes are written by an approved AI API provider through HolySteps' server."
                                               : "Off: none of these run, and nothing you write is sent to the service.")
                                             .font(.hs(12)).foregroundStyle(HS.textMuted)
                                     }

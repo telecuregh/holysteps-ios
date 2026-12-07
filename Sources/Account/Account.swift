@@ -77,7 +77,7 @@ enum Plan: String, CaseIterable, Identifiable {
                       "Body & energy: a daily log for menopause, arthritis, thyroid or chronic pain"]
         case .wellness: ["The full Men's Mental Health audio library: depression, anger, grief, anxiety, burnout, recovery", "Your whole men's health plan: every move, meal and mindset idea, each day", "Partner coaching: deeper guidance to support your partner through every phase",
                          "Life and Health Trends with 90-day charts", "Weekly whole-person report: what really helps you",
-                         "Calm check, sleep sounds and breathing insights: what calms you most and how your nights compare",
+                         "Sleep sounds and breathing insights: what helps you settle and how your nights compare",
                          "The baby tracker: feeds, sleep, diapers, growth charts, milestones and white noise",
                          "Body & energy: a daily log for menopause, arthritis, thyroid or chronic pain"]
         }

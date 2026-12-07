@@ -1,17 +1,24 @@
-name: Submit app and subscriptions for review
+name: Submit one app build for review
 
-# Puts every ready subscription group and subscription into review, then submits the given build.
+# Subscriptions have a separate, allowlisted workflow. This workflow submits exactly one app build.
 on:
   workflow_dispatch:
     inputs:
       build_number:
         description: 'Build number to submit'
         required: true
+      confirmation:
+        description: 'Type SUBMIT_HOLYSTEPS_APP_BUILD'
+        required: true
+
+permissions:
+  contents: read
 
 jobs:
   submit:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment: app-store-production
     env:
       ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -21,8 +28,8 @@ jobs:
       REPLACE:       'no'
     steps:
       - uses: actions/checkout@v4
+      - name: Verify explicit confirmation
+        run: test "${{ github.event.inputs.confirmation }}" = "SUBMIT_HOLYSTEPS_APP_BUILD"
       - run: pip3 install --quiet cryptography
-      - name: Subscriptions into review
-        run: python3 .github/scripts/submit_iaps.py
       - name: Submit the app version
         run: python3 .github/scripts/submit_review.py

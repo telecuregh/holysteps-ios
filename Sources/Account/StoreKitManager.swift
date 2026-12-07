@@ -7,8 +7,8 @@ import CryptoKit
 // appleCore.ts / apple.ts (HolySteps-admin): the same Product IDs, the same "Apple's own expiresDate is the
 // single authority" model, and the same appAccountToken bridge to this phone's HolySteps account.
 //
-// Every paid plan the iPhone app shows is an Apple product, Couple and Family included (both yearly). Family uses
-// Apple Family Sharing; Couple must not use it because Apple sharing allows up to five additional people, not one.
+// Every paid plan the iPhone app shows is an Apple product. Family uses Apple Family Sharing; Couple remains in the
+// entitlement map for existing subscribers but is not offered until exact two-seat delivery has been validated.
 // Only the 2-year Complete term has no Apple product (Apple limits auto-renewable terms to at most one year), so
 // the iPhone app doesn't offer it at all. Churches are an organization service handled by contacting HolySteps,
 // with no price or purchase in the app.
@@ -63,9 +63,21 @@ final class StoreKitManager: ObservableObject {
     static let singleItemIds: Set<String> = Set(["faith", "fitness", "cycle", "wellness"].flatMap { ["\($0)_monthly", "\($0)_yearly"] })
     static let individualItemIds = singleItemIds.union(["choose2_monthly", "choose2_yearly", "complete_monthly", "complete_yearly"])
     static let subscriptionItemIds = Set(productIdsByItem.keys)
+    /// Couple cannot be represented by Apple Family Sharing (which can share with up to five additional people).
+    /// Keep recognizing existing entitlements, but fail closed if the product unexpectedly appears in StoreKit.
+    static let blockedPurchaseItemIds: Set<String> = ["couple_yearly"]
+
+    /// Pure catalog rule used by the UI and tests: only products returned by StoreKit may be offered, and products
+    /// under an explicit safety hold are never sellable even if App Store Connect accidentally exposes them.
+    static func sellableItemIds(returnedProductIds: Set<String>) -> Set<String> {
+        Set(productIdsByItem.compactMap { itemId, productId in
+            returnedProductIds.contains(productId) && !blockedPurchaseItemIds.contains(itemId) ? itemId : nil
+        })
+    }
 
     @Published private(set) var products: [String: Product] = [:]   // keyed by the Apple product id
     @Published private(set) var loadFailed = false
+    @Published private(set) var catalogLoaded = false
     /// The plan items (e.g. "complete_yearly") this Apple ID holds right now, bought or shared through Family Sharing.
     /// PlansView uses it so nobody pays twice for the same content (Guideline 3.1.2).
     @Published private(set) var ownedItems: Set<String> = []
@@ -119,10 +131,12 @@ final class StoreKitManager: ObservableObject {
 
     func loadProducts() async {
         guard let items = try? await Product.products(for: Self.allProductIds), !items.isEmpty else {
-            loadFailed = true
+            catalogLoaded = true
+            loadFailed = products.isEmpty
             return
         }
         products = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
+        catalogLoaded = true
         loadFailed = false
         await refreshOwned()
     }
@@ -146,6 +160,10 @@ final class StoreKitManager: ObservableObject {
         Self.productIdsByItem[itemId].flatMap { products[$0] }
     }
 
+    func isAvailableForPurchase(_ itemId: String) -> Bool {
+        Self.sellableItemIds(returnedProductIds: Set(products.keys)).contains(itemId)
+    }
+
     /// Apple only treats a single/Choose 2/Complete change as one subscription when both products are in the same
     /// group. Never start a second subscription when App Store Connect is misconfigured or the catalog is incomplete.
     func canChangeIndividualSubscription(to targetItemId: String) -> Bool {
@@ -162,8 +180,11 @@ final class StoreKitManager: ObservableObject {
     /// Buys the real Apple product behind a website plan-item id (e.g. "fitness_yearly"), verifies it with
     /// HolySteps' server, and — once verified — refreshes the account so the plan switches on immediately.
     func purchase(_ itemId: String, chosenPlans: Set<Plan> = []) async -> PurchaseOutcome {
+        guard !Self.blockedPurchaseItemIds.contains(itemId) else {
+            return .failed(tr("That plan isn't available from the App Store right now."))
+        }
         if products.isEmpty { await loadProducts() }
-        guard let product = product(for: itemId) else {
+        guard isAvailableForPurchase(itemId), let product = product(for: itemId) else {
             return .failed(tr("That plan isn't available from the App Store right now. Try again in a moment."))
         }
         // Make sure the account (and so its uid) is known before buying, so the purchase carries its token.

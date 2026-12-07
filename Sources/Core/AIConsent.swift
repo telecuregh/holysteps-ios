@@ -17,8 +17,8 @@ enum AIConsent {
     static var undecided: Bool { UserDefaults.standard.object(forKey: "aiFeaturesOn") == nil }
     /// AI surfaces (Faith Chat entry points) show while smart features are on or nobody has turned them off yet.
     static var offered: Bool { smartFeaturesOn || undecided }
-    /// Exactly what goes to the AI providers, shown on the consent sheet.
-    static let providers = "Google (Gemini) and Groq"
+    /// Approved API providers are selected on HolySteps' server. Free provider tiers never receive production chats.
+    static let providers = "OpenAI, Google (Gemini), or Groq through HolySteps' server"
     static let baseItems = [
         "Faith Chat: the message you type and the last few messages of that chat, plus your first name, faith walk stage, goals, faith practice, and today's steps",
         "Adaptive Coach: your step count so far today, your daily step goal and today's workout",
@@ -95,12 +95,12 @@ struct AIHealthConsentView: View {
                     }
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-                    T("It goes to HolySteps' server, which passes it to Google (Gemini) and Groq, used only to write the reply. Your period dates, symptom logs and pregnancy details are never sent.")
+                    T("It goes to HolySteps' server and then only to an approved AI API provider. HolySteps never sends your request to a free AI tier. The provider uses it to generate the answer and for limited safety monitoring under its terms; API content is not used to train its models. Your period dates, symptom logs and pregnancy details are never sent.")
                         .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                     T("When it's off, the AI still works with what you type into it, your steps and today's workout, and nothing about your health is added.")
                         .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                     if !aiOn {
-                        T("Turning this on also turns on smart features, which send your messages, step count, step goal and today's workout to Google (Gemini) and Groq to write replies.")
+                        T("Turning this on also turns on smart features, which send your messages, step count, step goal and today's workout through HolySteps' server to an approved AI API provider.")
                             .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                     }
                     AILabel()
@@ -137,7 +137,7 @@ struct AIConsentSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     T("Use AI to write replies?").font(.hs(22, .semibold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
-                    T("Faith Chat, the Adaptive Coach's daily note and journal reflections are written by an AI service. To write a reply, HolySteps sends these to its server, which passes them to Google (Gemini) and Groq:")
+                    T("Faith Chat, the Adaptive Coach's daily note and journal reflections are written by an AI service. To write a reply, HolySteps sends these to its server, which passes them only to an approved OpenAI, Google (Gemini), or Groq API configuration—not a free provider tier:")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(AIConsent.baseItems, id: \.self) { item in
@@ -149,7 +149,7 @@ struct AIConsentSheet: View {
                     }
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-                    T("It's used only to write the reply. Nothing is sent until you tap Allow, and you can turn this off any time in Profile, under Faith and content.")
+                    T("The provider uses it to generate the reply and for limited safety monitoring under its terms; API content is not used to train its models. Nothing is sent until you tap Allow, and you can turn this off any time in Profile, under Faith and content.")
                         .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                     AILabel()
                     if adult {
