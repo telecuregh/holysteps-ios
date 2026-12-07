@@ -131,13 +131,20 @@ final class BloodPressureStore: ObservableObject {
 
 struct BloodPressureView: View {
     @ObservedObject private var bp = BloodPressureStore.shared
-    @ObservedObject private var preg = PregnancyMode.shared
+    @ObservedObject private var baby = BabyStore.shared
     @State private var tab = 0
     @State private var sys = ""
     @State private var dia = ""
     @State private var pulse = ""
     @State private var note: String?
-    private var perinatal: Bool { preg.on || UserDefaults.standard.string(forKey: "cycleGoal") == "POSTPARTUM" }
+    private var perinatalStatus: PerinatalSafety.Status {
+        PerinatalSafety.resolve(
+            goal: UserDefaults.standard.string(forKey: "cycleGoal") ?? "WELLNESS",
+            babyBirths: baby.data.babies.map(\.birth),
+            checks: Postpartum.checks
+        )
+    }
+    private var perinatal: Bool { perinatalStatus.active }
 
     var body: some View {
         ZStack {
@@ -155,6 +162,15 @@ struct BloodPressureView: View {
                         }
                         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
                         .background(RoundedRectangle(cornerRadius: 14).fill(Color(hex: a.urgent ? 0x7F1D1D : 0x78350F)))
+                    }
+                    if perinatal {
+                        GlassCard { VStack(alignment: .leading, spacing: 4) {
+                            T("Pregnancy and recent-birth safety is on").font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                            T(perinatalStatus.source == .undatedPostpartum
+                              ? "HolySteps is using the safer pregnancy blood-pressure thresholds because your profile says postpartum. Add your baby's birth date in Baby so this setting can expire after one year."
+                              : "HolySteps uses the safer blood-pressure thresholds for pregnancy and the first year after birth, based on private information stored on this iPhone.")
+                                .font(.hs(12)).foregroundStyle(HS.textMuted)
+                        }.frame(maxWidth: .infinity, alignment: .leading) }
                     }
                     switch tab {
                     case 1: trends

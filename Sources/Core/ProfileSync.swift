@@ -28,12 +28,14 @@ enum ProfileSync {
         }
         shown = String(shown.prefix(100))
         let version = "iOS " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
+        let adult = AdultCommunityAccess.confirmed
         let fields: [String: FSValue] = [
             "displayName": .string(shown),
             "prayerStreak": .int(Int64(min(100_000, max(0, store.prayerStreak)))),
             "weeklySteps": .int(Int64(min(1_000_000_000, max(0, StepsModel.shared.week.reduce(0) { $0 + $1.steps })))),
             "lastActiveAt": .int(Firestore.nowMs),
             "appVersion": .string(String(version.prefix(32))),
+            "adultConfirmed": .bool(adult),
         ]
         do { try await Firestore.commit([.merge("users/\(uid)", fields)]) } catch { return }
         // The rating stays as the server has it (it can only move by one duel's worth per write).

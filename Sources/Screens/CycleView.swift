@@ -971,7 +971,7 @@ struct MensWellnessView: View {
                             .padding(.horizontal, 20).padding(.top, 8)
                         CoverCard(emoji: "👂", title: "Hearing protection", subtitle: "Men lose hearing earlier from noise. Reminders and check schedule.", tint: 0xF59E0B) { MensScreeningDetailView(item: "hearing") }
                             .padding(.horizontal, 20).padding(.top, 8)
-                        CoverCard(emoji: "❤️", title: "ED as a heart warning", subtitle: "Often the first sign of cardiovascular disease — 3–5 years before an event.", tint: 0xF43F5E) { MensEDHeartView() }
+                        CoverCard(emoji: "❤️", title: "ED and heart health", subtitle: "A new or persistent change is worth a health conversation.", tint: 0xF43F5E) { MensEDHeartView() }
                             .padding(.horizontal, 20).padding(.top, 8)
 
                         // ── FAITH-SPECIFIC ─────────────────────────────────

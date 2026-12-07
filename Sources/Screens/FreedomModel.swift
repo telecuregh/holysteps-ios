@@ -714,8 +714,28 @@ final class FreedomAppDelegate: NSObject, UIApplicationDelegate {
     }
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        Task { @MainActor in FreedomStore.shared.foreground() }
+        Task { @MainActor in
+            FreedomStore.shared.foreground()
+            await SafetyPushRegistry.resume()
+        }
         return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        Task { @MainActor in await SafetyPushRegistry.didRegister(deviceToken: deviceToken) }
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        Task { @MainActor in SafetyPushRegistry.didFail(error) }
+    }
+
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+                     fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        guard userInfo["type"] as? String == "safety" else { completionHandler(.noData); return }
+        Task { @MainActor in
+            await SafetyModel.shared.refresh()
+            completionHandler(.newData)
+        }
     }
 }
 

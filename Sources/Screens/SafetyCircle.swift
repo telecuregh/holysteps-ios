@@ -66,6 +66,7 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         guard let uid else { return }
         let c = (try? await Firestore.query("safetyCircles", filters: [.init(field: "memberUids", op: "ARRAY_CONTAINS", value: .string(uid))], limit: 1))?.first
         circleId = c?.id ?? ""; owner = c?["ownerUid"].string ?? ""
+        await SafetyPushRegistry.setNeeded(c != nil)
         guard let c else { members = []; walks = []; alerts = []; if sharing { stopLocal() }; return }
         members = (try? await Firestore.query("members", parent: "safetyCircles/\(c.id)", limit: 12)) ?? []
         walks = ((try? await Firestore.query("walks", parent: "safetyCircles/\(c.id)", limit: 12)) ?? []).filter { $0.id != uid }
@@ -241,7 +242,7 @@ struct SafetyCircleView: View {
                             }
                         }
                     }
-                    T("On iPhone, alerts from your circle show while HolySteps is open or running in the background. For an emergency, always call your local emergency number.")
+                    T("Allow notifications so your circle's SOS and missed check-in alerts can reach you even when HolySteps is closed. For an emergency, always call your local emergency number.")
                         .font(.hs(11)).foregroundStyle(HS.textMuted)
                 }.padding(20)
             }.refreshable { await s.refresh() }

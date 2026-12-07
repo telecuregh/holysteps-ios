@@ -96,6 +96,53 @@ struct AIAgeSheet: View {
     }
 }
 
+/// One privacy-preserving age gate for public community posting and live voice. The server receives only the
+/// resulting adultConfirmed boolean on the private account document; the birth year remains on this iPhone.
+enum AdultCommunityAccess {
+    enum Status: Equatable { case adult, minor, unknown }
+
+    static var status: Status {
+        if AIAge.confirmed { return .adult }
+        // A recorded answer with no confirmation is a minor answer (including someone turning 18 later this year).
+        if AIAge.birthYear != nil { return .minor }
+        let y = UserDefaults.standard.integer(forKey: "checkupBirthYear")
+        guard y >= 1900 else { return .unknown }
+        // The profile asks only for a year, so someone who may still be 17 this calendar year verifies in the sheet.
+        if AIAge.currentYear - y > AIAge.minimum { return .adult }
+        if AIAge.currentYear - y < AIAge.minimum { return .minor }
+        return .unknown
+    }
+
+    static var confirmed: Bool { status == .adult }
+    static let message = "Public posting and live voice rooms are for adults 18 and older. Bible, prayer, private on-device wellness tools, and crisis help remain available."
+}
+
+struct AdultCommunityAgeSheet: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var under = AdultCommunityAccess.status == .minor
+
+    var body: some View {
+        HSSheet(title: "Community safety") {
+            VStack(alignment: .leading, spacing: 14) {
+                if under {
+                    T(AdultCommunityAccess.message).font(.hs(15)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
+                    GoldButton(title: "OK") { dismiss() }
+                } else {
+                    T("To protect younger people, public posts, comments, reactions and live voice are adult-only. We sync only an adult-confirmed flag, not your birth year.")
+                        .font(.hs(13)).foregroundStyle(HS.textMuted)
+                    AIAgeQuestion { adult in
+                        if adult {
+                            Task { await ProfileSync.run(store: store, force: true); dismiss() }
+                        } else { under = true }
+                    }
+                }
+            }.padding(20)
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
 /// Takes obvious identifiers out of text before it leaves the phone for the AI (the server does the same again,
 /// ai.ts redactIdentifiers): email addresses, links, US SSN-shaped numbers, IP addresses, card numbers (Luhn-checked),
 /// phone numbers, and a full name in a "Their name is First Last." line (first name kept). Bible references
