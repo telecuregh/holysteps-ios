@@ -37,14 +37,14 @@ IMMUTABLE_ANCHOR_LEVELS = {
 
 PUBLIC_NAMES = {
     "com.holysteps.app.unified.family.yearly": {
-        "en-US": ("Family Yearly", "All plans for up to six, billed yearly."),
-        "es-MX": ("Familia anual", "Todos los planes hasta seis, cobro anual."),
-        "es-ES": ("Familia anual", "Todos los planes hasta seis, cobro anual."),
+        "en-US": ("Family Yearly", "Complete benefits for up to six profiles."),
+        "es-MX": ("Familia anual", "Beneficios de Completo hasta seis perfiles."),
+        "es-ES": ("Familia anual", "Beneficios de Completo hasta seis perfiles."),
     },
     "com.holysteps.app.unified.couple.yearly": {
-        "en-US": ("Couple Yearly", "All plans for two people, billed yearly."),
-        "es-MX": ("Pareja anual", "Todos los planes para dos, cobro anual."),
-        "es-ES": ("Pareja anual", "Todos los planes para dos, cobro anual."),
+        "en-US": ("Couple Yearly", "Complete benefits for two profiles."),
+        "es-MX": ("Pareja anual", "Beneficios de Completo para dos perfiles."),
+        "es-ES": ("Pareja anual", "Beneficios de Completo para dos perfiles."),
     },
     "com.holysteps.app.choose2.monthly": {
         "en-US": ("Choose 2 Monthly", "Any two personal plans, billed monthly."),
