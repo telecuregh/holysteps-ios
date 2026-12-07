@@ -1,0 +1,25 @@
+name: Configure subscription group
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Write levels and public plan localizations (yes/no)"
+        required: true
+        default: "no"
+
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip3 install --quiet cryptography
+      - name: Verify and configure one subscription group
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APP_BUNDLE_ID: com.holysteps.app
+          APPLY: ${{ github.event.inputs.apply }}
+        run: python3 .github/scripts/configure_subscription_group.py
