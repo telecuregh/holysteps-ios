@@ -25,7 +25,7 @@ enum AppTelemetry {
 
     /// The screen keys the server keeps; anything else would be stored as "other".
     static let allowlist: Set<String> = [
-        "home", "faith", "bible", "bible_reader", "bible_studies", "devotionals", "sermon", "prayer", "prayer_list",
+        "home", "faith", "bible", "bible_reader", "bible_studies", "journeys", "devotionals", "sermon", "prayer", "prayer_list",
         "prayer_garden", "verse_memory", "duels", "quiz", "hymns", "music", "sanctuary", "listen", "declarations", "sleep",
         "kids", "true_stories", "fitness", "walk", "workout", "form_coach", "programs", "challenges", "leagues", "rewards",
         "community", "circles", "testimonies", "church", "live_rooms", "profile", "settings", "plans", "paywall", "account",
@@ -69,6 +69,7 @@ enum AppTelemetry {
         // Faith
         "Read the Bible": "bible_reader", "Bible studies": "bible_studies", "Bible stories for hard days": "bible_studies",
         "Other ancient writings": "bible", "Highlights and notes": "bible", "Bible Reading Plan": "bible", "Bible Journeys": "bible",
+        "Journeys": "journeys",
         "Walk through the Bible": "bible", "Reading together": "bible", "Read together": "bible",
         "Devotional Plans": "devotionals", "Bible Quiz": "quiz", "Prayer List": "prayer_list", "Faith Journal": "prayer",
         "Prayer Log": "prayer", "Pray about…": "prayer", "This week's sermon": "sermon", "Sermon notes": "sermon",

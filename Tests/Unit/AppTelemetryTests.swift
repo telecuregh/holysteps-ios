@@ -60,6 +60,7 @@ final class AppTelemetryTests: XCTestCase {
         XCTAssertEqual(AppTelemetry.key(HomeView.screenName(.aboutYou)), "health")
         XCTAssertEqual(AppTelemetry.key(HomeView.screenName(.calmCheck)), "health")
         XCTAssertEqual(AppTelemetry.key(HomeView.screenName(.feature("Freedom"))), "health")
+        XCTAssertEqual(AppTelemetry.key(title: "Journeys"), "journeys")
     }
 
     // MARK: Batching
