@@ -10,8 +10,8 @@ name: TestFlight
 #   ASC_KEY_P8      the whole text of the downloaded AuthKey_XXXX.p8 file
 # The key file is written to the runner's temporary folder and deleted when the job ends.
 #
-# The workflow never revokes certificates. Xcode automatic signing may reuse or create the distribution signing
-# assets required for this archive, but unrelated development certificates are left untouched.
+# The workflow never revokes personal certificates. A manual run may explicitly authorize deletion of the oldest
+# CI-created development certificate when Xcode automatic signing reports that the account is at its certificate cap.
 
 on:
   workflow_dispatch:
@@ -22,6 +22,16 @@ on:
         type: choice
         default: 'xcode-27'
         options: ['xcode-27', 'macos-26']
+      allow_ci_certificate_revoke:
+        description: 'Allow deletion of the oldest Apple Development: Created via API certificate'
+        required: true
+        type: choice
+        default: 'no'
+        options: ['no', 'yes']
+      certificate_confirmation:
+        description: 'For certificate deletion type: REVOKE OLDEST CI DEVELOPMENT CERTIFICATE'
+        required: false
+        default: ''
   push:
     tags: ['beta-*']
     branches: [testflight]   # push main to this branch to build for TestFlight (used when tags can't be pushed)
@@ -91,6 +101,16 @@ jobs:
         run: |
           umask 077
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+
+      - name: Audit or revoke one stale CI-created development certificate
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLY_CERT_REVOKE: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_ci_certificate_revoke || 'no' }}
+          CERT_REVOKE_CONFIRMATION: ${{ github.event_name == 'workflow_dispatch' && inputs.certificate_confirmation || '' }}
+        run: |
+          pip3 install --quiet --break-system-packages cryptography || pip3 install --quiet cryptography
+          python3 .github/scripts/manage_certs.py
 
       - name: Archive (Release, signed by Xcode with the API key)
         env:
