@@ -12,6 +12,14 @@ on:
         default: ''
 
 jobs:
+  subscription-script-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test App Store subscription automation
+        run: python3 -m unittest discover -s .github/scripts/tests -v
+
   build:
     # macos-26 (the image every build so far used). The xcode-27 image isn't offered to this account yet: jobs sat unassigned.
     runs-on: macos-26

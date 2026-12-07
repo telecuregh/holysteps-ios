@@ -1,0 +1,36 @@
+name: Configure subscription availability
+
+on:
+  workflow_dispatch:
+    inputs:
+      territories:
+        description: 'Apple territory IDs, comma separated (audit default: USA)'
+        required: true
+        default: 'USA'
+      apply:
+        description: 'Audit only unless explicitly changed to yes'
+        required: true
+        type: choice
+        default: 'no'
+        options: ['no', 'yes']
+      confirmation:
+        description: 'For apply=yes type: ENABLE UPFRONT AVAILABILITY'
+        required: false
+        default: ''
+
+jobs:
+  availability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip3 install --quiet cryptography
+      - name: Audit or add UPFRONT availability
+        env:
+          ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
+          TERRITORIES:   ${{ github.event.inputs.territories }}
+          APPLY:         ${{ github.event.inputs.apply }}
+          CONFIRMATION:  ${{ github.event.inputs.confirmation }}
+        run: python3 .github/scripts/configure_subscription_availability.py

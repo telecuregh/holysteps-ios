@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       prices:
-        description: 'productId suffix = US price, comma separated (e.g. fitness.monthly=7.99)'
+        description: 'productId suffix = US UPFRONT price, comma separated (availability must already exist)'
         required: true
 jobs:
   prices:
