@@ -55,6 +55,20 @@ struct WomensCycleView: View {
     private var showCircles: Bool  { showAllTools || eng.moodCheckCount >= 5 }
     private var showSkin: Bool     { showAllTools || periodCount >= 10 }
     private var hiddenToolCount: Int { [showSeverity, showPartner, showCircles, showSkin].filter { !$0 }.count }
+    private var seasonTitle: String {
+        cycleGoal == "CONCEIVE" ? "Fertility"
+            : cycleGoal == "PREGNANT" ? "Pregnancy"
+            : cycleGoal == "POSTPARTUM" ? "Postpartum"
+            : lifeStage == "PERIMENOPAUSE" ? "Perimenopause"
+            : "Cycle"
+    }
+    private var seasonSubtitle: String {
+        cycleGoal == "CONCEIVE" ? "fertility & support"
+            : cycleGoal == "PREGNANT" ? "your pregnancy & support"
+            : cycleGoal == "POSTPARTUM" ? "recovery & new-parent support"
+            : lifeStage == "PERIMENOPAUSE" ? "your changing rhythm"
+            : "your rhythm & season"
+    }
 
     var body: some View {
         let rhythm = Rhythm(store: store)
@@ -65,13 +79,15 @@ struct WomensCycleView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         ScreenPhoto(name: "screen_cycle")
                         VStack(alignment: .leading, spacing: 0) {
-                            T("Cycle").font(.hs(28)).foregroundStyle(HS.text)
-                            ItalicAccent(text: "your rhythm & season", size: 19)
+                            T(seasonTitle).font(.hs(28)).foregroundStyle(HS.text)
+                            ItalicAccent(text: seasonSubtitle, size: 19)
                         }
                         .padding(.top, 40).padding(.horizontal, 20).padding(.bottom, 12)
                         CycleModeChips()
                         // Four tabs (Android's CycleScreen): Mental Health opens from More, on its own screen.
-                        SubTabs(tabs: ["Today", "Plan", "Insights", "More"], selected: $tab)
+                        SubTabs(tabs: cycleGoal == "PREGNANT" ? ["Today", "Plan", "Pregnancy", "More"]
+                                : cycleGoal == "POSTPARTUM" ? ["Today", "Plan", "Recovery", "More"]
+                                : ["Today", "Plan", "Insights", "More"], selected: $tab)
                         switch tab {
                         case 0: today(rhythm)
                         case 1: plan(rhythm)
@@ -134,10 +150,22 @@ struct WomensCycleView: View {
         let periodGlow: Bool = hasData && r.phase == .menstrual && !CycleMode.pausesPredictions
         GlassCard(glow: periodGlow ? HS.cycle : HS.goldButton, warm: true, glowOpacity: periodGlow ? 0.10 : nil, keepGlowColor: periodGlow) {
             VStack(spacing: 0) {
-                if !hasData && pregnantDue == nil {
+                if goal == "PREGNANT" && pregnantDue == nil {
+                    D("🤰").font(.scaled(56))
+                    T("Pregnancy mode").font(.hs(20, .bold)).foregroundStyle(HS.text).padding(.top, 8)
+                    T("Add your due date for week-by-week notes and pregnancy-safe movement. Period predictions stay off.")
+                        .font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
+                } else if postpartum {
+                    D("🍼").font(.scaled(56))
+                    T("Postpartum recovery").font(.hs(20, .bold)).foregroundStyle(HS.text).padding(.top, 8)
+                    T("Gentle recovery, rest, mood check-ins and new-parent support. Period predictions stay off until you log that they returned.")
+                        .font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
+                } else if !hasData && goal != "PREGNANT" {
                     D("🌸").font(.scaled(56))
-                    T("Let's set up your cycle").font(.hs(20, .bold)).foregroundStyle(HS.text).padding(.top, 8)
-                    T("Log the first day of your last period to unlock your phase, predictions, and daily wellness plan.")
+                    T(goal == "CONCEIVE" ? "Set up fertility tracking" : "Let's set up your cycle")
+                        .font(.hs(20, .bold)).foregroundStyle(HS.text).padding(.top, 8)
+                    T(goal == "CONCEIVE" ? "Log the first day of your last period to estimate your fertile window and begin recording fertility signs."
+                      : "Log the first day of your last period to unlock your phase, predictions, and daily wellness plan.")
                         .font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
                 } else if let due = pregnantDue {
                     PregnancyRingHero(due: due)
@@ -208,9 +236,9 @@ struct WomensCycleView: View {
                             .font(.hs(14)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
                     }
                 }
-                if pregnantDue == nil {
+                if goal != "PREGNANT" {
                     Button { savedNote = nil; undoUntil = nil; store.forgetUndo(); showLog = true } label: {
-                        T(!hasData || isStaleNow ? "🌹 Log my last period" : (postpartum || loss.pausing || CycleMode.userPaused) ? "🌹 Log when your period returns"
+                        T((postpartum || loss.pausing || CycleMode.userPaused) ? "🌹 Log when your period returns" : (!hasData || isStaleNow) ? "🌹 Log my last period"
                           : onPeriod ? "🌹 Edit period days" : "🌹 Log period")
                             .font(.hs(15, .bold)).foregroundStyle(HS.onGold)
                             .padding(.horizontal, 22).padding(.vertical, 12)
@@ -261,8 +289,11 @@ struct WomensCycleView: View {
             PeriodProductsCard(periodDay: r.cycleDay ?? 1).padding(.horizontal, 20).padding(.top, 10)
         }
         // ── Birth control ──
-        if !CycleMode.pausesPredictions { BirthControlCard().padding(.horizontal, 20).padding(.top, 12) }
+        if !CycleMode.pausesPredictions && goal != "CONCEIVE" { BirthControlCard().padding(.horizontal, 20).padding(.top, 12) }
 
+        // Pregnancy and postpartum use their dedicated check-ins and safety flows above. Cycle symptom and
+        // birth-control cards would be misleading in those seasons, so they are omitted completely.
+        if goal != "PREGNANT" && goal != "POSTPARTUM" {
         // ── Symptoms ──
         SectionHeader(title: "How do you feel today?").padding(.top, 8)
         let selected = log.today
@@ -340,6 +371,7 @@ struct WomensCycleView: View {
             }
             .padding(.horizontal, 20).padding(.top, 10)
         }
+        }
         Spacer().frame(height: 8)
     }
 
@@ -348,6 +380,9 @@ struct WomensCycleView: View {
     @ViewBuilder private func plan(_ r: Rhythm) -> some View {
         let phase = r.phase ?? .follicular
         Spacer().frame(height: 16)
+        if goal == "PREGNANT" || goal == "POSTPARTUM" {
+            perinatalPlan
+        } else {
         if let p = PhasePlan.forPhase(phase) {
             // Android: on a hormonal method (outside bleeding days) the phase isn't real, so the plan is just today's.
             SectionHeader(title: CycleModel.hormonal && phase != .menstrual ? "Your plan for today" : "Your \(phase.label) plan")
@@ -416,6 +451,7 @@ struct WomensCycleView: View {
             }
         }
         .padding(.horizontal, 20)
+        }
         Spacer().frame(height: 16)
     }
 
@@ -467,6 +503,9 @@ struct WomensCycleView: View {
     @ViewBuilder private func insights(_ r: Rhythm) -> some View {
         let hasData = !store.periodStarts.isEmpty
         Spacer().frame(height: 16)
+        if goal == "PREGNANT" || goal == "POSTPARTUM" {
+            perinatalFocus
+        } else {
         if let last = store.periodStarts.max() {
             let pred = CycleLogic.predict(lastStart: last, length: store.cycleLength, periodLength: store.periodLength)
             if !CycleMode.pausesPredictions && !CycleLogic.isStale(lastStart: last, length: store.cycleLength) {
@@ -596,6 +635,7 @@ struct WomensCycleView: View {
             }
             .padding(.horizontal, 20)
         }
+        }
         Spacer().frame(height: 16)
     }
 
@@ -685,6 +725,9 @@ struct WomensCycleView: View {
 
     @ViewBuilder private var more: some View {
         Spacer().frame(height: 16)
+        if goal == "CONCEIVE" || goal == "PREGNANT" || goal == "POSTPARTUM" {
+            seasonMore
+        } else {
         // ── More, in three clear groups like Android (CycleScreen.kt): your cycle, your body, and support ──
         ToolSection(title: "Your cycle", items: (showSkin ? [
             ToolItem(symbol: "face.smiling", color: Color(hex: 0xF9A8D4), title: "Skin Journal", sub: "A private photo a day, matched to your cycle",
@@ -741,9 +784,9 @@ struct WomensCycleView: View {
         Button { withAnimation { moreSupport.toggle() } } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    T(moreSupport ? "Show less" : "New parents, sharing and loss").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                    T(moreSupport ? "Show less" : "Sharing and pregnancy loss").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                     if !moreSupport {
-                        T("After a birth, sharing with your husband, and support after a pregnancy loss").font(.hs(12)).foregroundStyle(HS.textMuted)
+                        T("Share useful cycle context with your husband, or pause the tracker after a loss").font(.hs(12)).foregroundStyle(HS.textMuted)
                             .multilineTextAlignment(.leading)
                     }
                 }
@@ -760,11 +803,6 @@ struct WomensCycleView: View {
         .padding(.horizontal, 20)
         Spacer().frame(height: 16)
         if moreSupport {
-            if !CycleMode.pausesPredictions {
-                NewParentsEntryCard(title: "Had a baby this year?", subtitle: "Postpartum depression and anxiety: a private check-in, tips, and help for you and your partner")
-                    .padding(.horizontal, 20).padding(.bottom, 16)
-            }
-            Spacer().frame(height: 16)
             InsightBubble(text: "Your cycle is a vital sign. Tracking it helps you understand your energy, mood and health — and gives your doctor useful information.")
                 .padding(.horizontal, 20)
             Spacer().frame(height: 16)
@@ -778,6 +816,125 @@ struct WomensCycleView: View {
                 .padding(.horizontal, 20).padding(.bottom, 12)
             }
         }
+        CyclePrivacyCard().padding(.horizontal, 20)
+        }
+    }
+
+    /// Pregnancy and postpartum never fall through to a menstrual-phase plan.
+    @ViewBuilder private var perinatalPlan: some View {
+        let pregnant = goal == "PREGNANT"
+        let sections: [(String, String, String)] = pregnant ? [
+            ("🤰 Move", "Choose gentle movement your prenatal clinician has cleared.", "Walking, mobility and light strength can be enough. Stop and get medical advice for pain, bleeding, dizziness, fluid leakage, chest pain or trouble breathing."),
+            ("🥗 Nourish", "Follow your prenatal clinician's vitamin and food-safety advice.", "Keep water and simple balanced meals within reach. Use Food & water for practical reminders, not calorie pressure."),
+            ("🧠 Mind", "Notice stress, mood and sleep without judging the day.", "Ask for practical help early. Persistent anxiety, low mood or frightening thoughts deserve prompt professional support."),
+        ] : [
+            ("🌿 Recover", "Healing comes before a streak or workout target.", "Start with rest, breathing and short walks when comfortable. Follow your clinician's advice before returning to harder exercise."),
+            ("🥗 Refill", "Regular food and water matter when sleep is broken.", "Put easy meals, water and medicines where support people can help you keep up with them."),
+            ("🧠 Check in", "Your mood and sense of safety are part of recovery.", "Use the private new-parent check-in. If you might harm yourself or the baby, call emergency help now and tell someone you trust."),
+        ]
+        SectionHeader(title: pregnant ? "Your pregnancy plan" : "Your postpartum recovery plan")
+        GlassCard(glow: HS.cycle) {
+            VStack(alignment: .leading, spacing: 12) {
+                T(pregnant ? "Built around pregnancy-safe movement, steady nourishment and support — not period phases."
+                  : "Built around healing, protected rest and mood support — not period predictions.")
+                    .font(.hs(13)).foregroundStyle(HS.textMuted)
+                ForEach(Array(sections.enumerated()), id: \.offset) { _, item in
+                    VStack(alignment: .leading, spacing: 3) {
+                        D(item.0).font(.hs(14, .bold)).foregroundStyle(HS.text)
+                        D(item.1).font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                        D(item.2).font(.hs(12)).foregroundStyle(HS.textSecondary)
+                    }
+                }
+                if ContentMode.isFaith {
+                    T("Your devotional and prayer tools stay available without changing this health guidance.")
+                        .font(.hs(11)).foregroundStyle(HS.textSubtle)
+                }
+            }
+        }
+        .padding(.horizontal, 20)
+        if pregnant {
+            CoverCard(emoji: "🤰", title: "Pregnancy tools", subtitle: "Kick counter, contraction timer and appointments", tint: 0xF472B6) { PregnancyToolsView() }
+                .padding(.horizontal, 20).padding(.top, 12)
+        } else {
+            CoverCard(emoji: "🍼", title: "Open new-parent support", subtitle: "Private mood and safety check-ins, helpers and night shifts", tint: 0x38BDF8) { PostpartumView() }
+                .padding(.horizontal, 20).padding(.top, 12)
+        }
+        T("General wellness education only. Your obstetric, midwifery or postpartum care team should guide medical decisions.")
+            .font(.hs(11)).foregroundStyle(HS.textSubtle).padding(.horizontal, 24).padding(.top, 10)
+    }
+
+    /// The third tab follows the selected season instead of showing cycle-history cards during pregnancy or postpartum.
+    @ViewBuilder private var perinatalFocus: some View {
+        if goal == "PREGNANT" {
+            SectionHeader(title: "Your pregnancy")
+            PregnancyWeekCard().padding(.horizontal, 20)
+            ToolSection(title: "This season", items: [
+                ToolItem(symbol: "figure.and.child.holdinghands", color: HS.cycle, title: "Pregnancy tools", sub: "Kick counter, contraction timer and appointments", destination: AnyView(PregnancyToolsView())),
+                ToolItem(symbol: "fork.knife", color: HS.body, title: "Food & water", sub: "Hydration and simple meal reminders", destination: AnyView(BodyBasicsView(part: .food).environmentObject(store))),
+                ToolItem(symbol: "checklist", color: Color(hex: 0xF9A8D4), title: "Medicines & supplements", sub: "Keep prenatal vitamins and medicines on schedule", destination: AnyView(HealthHelperView().environmentObject(store))),
+                ToolItem(symbol: "brain.head.profile", color: Color(hex: 0xA78BFA), title: "Mental health", sub: "Support for worry, change and asking for help", destination: AnyView(ZStack { HSBackground(); ScrollView { MentalHealthTab(men: false).padding(.bottom, 40) } })),
+            ]).padding(.top, 12)
+            NewParentsEntryCard(title: "Prepare for after the birth", subtitle: "Set up support, night shifts and a private postpartum check-in before you need them")
+                .padding(.horizontal, 20).padding(.top, 12)
+        } else {
+            SectionHeader(title: "Your recovery")
+            PostpartumCard().padding(.horizontal, 20)
+            ToolSection(title: "New-parent support", items: [
+                ToolItem(symbol: "brain.head.profile", color: Color(hex: 0xA78BFA), title: "Private check-in", sub: "Mood, anxiety, safety and practical next steps", destination: AnyView(PostpartumView())),
+                ToolItem(symbol: "figure.and.child.holdinghands", color: Color(hex: 0x38BDF8), title: "Baby log", sub: "Feeds, sleep, diapers and growth", destination: AnyView(Gated(feature: .babyTracker, legacyKey: "baby") { BabyView() })),
+                ToolItem(symbol: "person.2", color: HS.cycle, title: "Help list", sub: "Turn offers of help into meals, chores and rest", destination: AnyView(HelpListView())),
+                ToolItem(symbol: "moon.zzz", color: Color(hex: 0x818CF8), title: "Night shifts", sub: "Plan protected sleep with a partner or helper", destination: AnyView(NightShiftView())),
+            ]).padding(.top, 12)
+        }
+    }
+
+    /// Tool shelves for the selected goal. Period-only tools are absent in pregnancy/postpartum; baby tools are absent
+    /// while trying to conceive, so changing the season changes the real experience rather than just the heading.
+    @ViewBuilder private var seasonMore: some View {
+        if goal == "CONCEIVE" {
+            ToolSection(title: "Trying to conceive", items: [
+                ToolItem(symbol: "heart", color: HS.cycle, title: "Mood and tests", sub: "Pregnancy-test and mood log", destination: AnyView(CycleMoodTestsView())),
+                ToolItem(symbol: "checklist", color: Color(hex: 0xF9A8D4), title: "Medicines & supplements", sub: "Reminders for prenatal vitamins and medicines", destination: AnyView(HealthHelperView().environmentObject(store))),
+                ToolItem(symbol: "cross.case", color: HS.cycle, title: "Preconception checkups", sub: "Screenings, vaccines and questions for your clinician", destination: AnyView(CheckupsView(women: true))),
+                ToolItem(symbol: "fork.knife", color: HS.body, title: "Food & water", sub: "Hydration, protein and regular meals", destination: AnyView(BodyBasicsView(part: .food).environmentObject(store))),
+            ])
+            Spacer().frame(height: 14)
+            ToolSection(title: "Body and support", items: [
+                ToolItem(symbol: "brain.head.profile", color: Color(hex: 0xA78BFA), title: "Mental health", sub: "Support for waiting, worry and disappointment", destination: AnyView(ZStack { HSBackground(); ScrollView { MentalHealthTab(men: false).padding(.bottom, 40) } })),
+                ToolItem(symbol: "heart", color: HS.cycle, title: "Partner Coaching", sub: "Share useful context without raw private data", destination: AnyView(PartnerCoachingView().environmentObject(store)), locked: account.canUse(.partnerCoaching) ? nil : Feature.partnerCoaching.lockLabel, lockedFeature: .partnerCoaching),
+                ToolItem(symbol: "heart.fill", color: HS.cycle, title: "Blood pressure", sub: "Log readings, trends and warning signs", destination: AnyView(BloodPressureView())),
+                ToolItem(symbol: "figure.mind.and.body", color: Color(hex: 0xA78BFA), title: "Mind tracks", sub: "Support for identity, waiting and boundaries", destination: AnyView(MindTracksView().environmentObject(store))),
+            ])
+        } else if goal == "PREGNANT" {
+            ToolSection(title: "Pregnancy", items: [
+                ToolItem(symbol: "figure.and.child.holdinghands", color: HS.cycle, title: "Pregnancy tools", sub: "Kick counter, contraction timer and appointments", destination: AnyView(PregnancyToolsView())),
+                ToolItem(symbol: "checklist", color: Color(hex: 0xF9A8D4), title: "Medicines & supplements", sub: "Prenatal vitamin and medicine reminders", destination: AnyView(HealthHelperView().environmentObject(store))),
+                ToolItem(symbol: "fork.knife", color: HS.body, title: "Food & water", sub: "Hydration and regular meal support", destination: AnyView(BodyBasicsView(part: .food).environmentObject(store))),
+                ToolItem(symbol: "cross.case", color: HS.cycle, title: "Checkups", sub: "Preventive care alongside prenatal care", destination: AnyView(CheckupsView(women: true))),
+            ])
+            Spacer().frame(height: 14)
+            ToolSection(title: "Prepare and feel supported", items: [
+                ToolItem(symbol: "brain.head.profile", color: Color(hex: 0xA78BFA), title: "Mental health", sub: "Support for worry, sleep and big changes", destination: AnyView(ZStack { HSBackground(); ScrollView { MentalHealthTab(men: false).padding(.bottom, 40) } })),
+                ToolItem(symbol: "person.2", color: HS.cycle, title: "New-parent support", sub: "Prepare help, nights and postpartum check-ins", destination: AnyView(PostpartumView())),
+                ToolItem(symbol: "moon.zzz", color: Color(hex: 0x818CF8), title: "Plan night shifts", sub: "Agree how protected sleep will work", destination: AnyView(NightShiftView())),
+                ToolItem(symbol: "figure.and.child.holdinghands", color: Color(hex: 0x38BDF8), title: "Baby log", sub: "Ready for feeds, sleep and diapers after birth", destination: AnyView(Gated(feature: .babyTracker, legacyKey: "baby") { BabyView() })),
+            ])
+        } else {
+            ToolSection(title: "Recovery and support", items: [
+                ToolItem(symbol: "brain.head.profile", color: Color(hex: 0xA78BFA), title: "Private check-in", sub: "Mood, anxiety, safety and practical next steps", destination: AnyView(PostpartumView())),
+                ToolItem(symbol: "person.2", color: HS.cycle, title: "Help list", sub: "Meals, chores and protected rest", destination: AnyView(HelpListView())),
+                ToolItem(symbol: "moon.zzz", color: Color(hex: 0x818CF8), title: "Night shifts", sub: "Share overnight care so both adults sleep", destination: AnyView(NightShiftView())),
+                ToolItem(symbol: "figure.mind.and.body", color: HS.body, title: "Five minutes for you", sub: "Short one-handed sessions, even mid-feed", destination: AnyView(NpSessionsView())),
+            ])
+            Spacer().frame(height: 14)
+            ToolSection(title: "Baby and body", items: [
+                ToolItem(symbol: "figure.and.child.holdinghands", color: Color(hex: 0x38BDF8), title: "Baby log", sub: "Feeds, sleep, diapers and growth", destination: AnyView(Gated(feature: .babyTracker, legacyKey: "baby") { BabyView() })),
+                ToolItem(symbol: "thermometer.medium", color: Color(hex: 0xF97316), title: "Temperature", sub: "Fever guidance and a private log", destination: AnyView(TemperatureView())),
+                ToolItem(symbol: "fork.knife", color: HS.body, title: "Food & water", sub: "Hydration and regular meals during recovery", destination: AnyView(BodyBasicsView(part: .food).environmentObject(store))),
+                ToolItem(symbol: "checklist", color: Color(hex: 0xF9A8D4), title: "Medicines & supplements", sub: "Keep recovery medicines and vitamins on schedule", destination: AnyView(HealthHelperView().environmentObject(store))),
+            ])
+        }
+        Spacer().frame(height: 16)
         CyclePrivacyCard().padding(.horizontal, 20)
     }
 }
@@ -1300,7 +1457,7 @@ private struct FirstCycleReportCard: View {
                     HSProgressBar(progress: Double(logged) / Double(Self.days))
                 } else {
                     T("Your first report is ready").font(.hs(17, .bold)).foregroundStyle(HS.text)
-                    D(tr("You logged \(logged) days. Share a summary with your doctor, made on your phone, shared only with the app you pick.") + (hasPlan ? "" : " " + tr("The Cycle plan adds every phase insight and a 90-day report.")))
+                    D(tr("You logged \(logged) days. Share a summary with your doctor, made on your phone, shared only with the app you pick.") + (hasPlan ? "" : " " + tr("The Women's Health plan adds every phase insight and a 90-day report.")))
                         .font(.hs(13)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                     ShareLink(item: summary) {
                         T("Share my cycle summary").font(.hs(16, .semibold)).foregroundStyle(HS.onGold)
@@ -1309,7 +1466,7 @@ private struct FirstCycleReportCard: View {
                     }
                     if !hasPlan {
                         Button { paywall = true } label: {
-                            T("See every pattern with the Cycle plan").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                            T("See every pattern with the Women's Health plan").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
                                 .frame(maxWidth: .infinity).padding(.vertical, 8)
                         }
                     }

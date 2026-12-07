@@ -30,10 +30,11 @@ final class StoreKitManager: ObservableObject {
         "cycle_yearly": "com.holysteps.app.cycle.yearly",
         "wellness_monthly": "com.holysteps.app.wellness.monthly",
         "wellness_yearly": "com.holysteps.app.wellness.yearly",
-        "couple_yearly": "com.holysteps.app.couple.yearly",   // 2 seats: Faith, Cycle and Wellness
+        "couple_yearly": "com.holysteps.app.couple.yearly",   // 2 seats: all four plans
         "family_yearly": "com.holysteps.app.family.yearly",   // up to 6 people: all four plans
     ]
     static let allProductIds = Array(productIdsByItem.values)
+    static let focusItemIds: Set<String> = Set(["faith", "fitness", "cycle", "wellness"].flatMap { ["\($0)_monthly", "\($0)_yearly"] })
 
     @Published private(set) var products: [String: Product] = [:]   // keyed by the Apple product id
     @Published private(set) var loadFailed = false
@@ -109,6 +110,17 @@ final class StoreKitManager: ObservableObject {
     func product(for itemId: String) -> Product? {
         Self.productIdsByItem[itemId].flatMap { products[$0] }
     }
+
+    /// Apple only treats a Focus → Complete purchase as an upgrade when both products are in the same subscription
+    /// group. Never start a second subscription when App Store Connect is misconfigured or the catalog is incomplete.
+    func canUpgradeFocusSubscription(to targetItemId: String) -> Bool {
+        let current = ownedItems.intersection(Self.focusItemIds)
+        guard !current.isEmpty,
+              let targetGroup = product(for: targetItemId)?.subscription?.subscriptionGroupID else { return false }
+        return current.allSatisfy { product(for: $0)?.subscription?.subscriptionGroupID == targetGroup }
+    }
+
+    var ownedFocusItems: Set<String> { ownedItems.intersection(Self.focusItemIds) }
 
     enum PurchaseOutcome { case granted, pending, cancelled, failed(String) }
 

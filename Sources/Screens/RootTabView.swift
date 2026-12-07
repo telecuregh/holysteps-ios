@@ -11,13 +11,18 @@ struct RootTabView: View {
     @ObservedObject private var router = TabRouter.shared
     @Environment(\.horizontalSizeClass) private var hSizeClass
     @AppStorage("lifeStage") private var lifeStage = "CYCLING"
+    @AppStorage("cycleGoal") private var cycleGoal = "WELLNESS"
     private var tab: Int { router.tab }
     private var isIPad: Bool { hSizeClass == .regular }
 
     private var tabs: [(label: String, symbol: String)] {
         [("Home", "house.fill"), ("Faith", "cross"), ("Fitness", "figure.run"),
          store.gender == "male" ? ("Men", "dumbbell")
-            : lifeStage == "POSTMENOPAUSE" ? ("Vitality", "leaf") : ("Cycle", "arrow.triangle.2.circlepath"),
+            : lifeStage == "POSTMENOPAUSE" ? ("Vitality", "leaf")
+            : cycleGoal == "CONCEIVE" ? ("Fertility", "heart.text.square")
+            : cycleGoal == "PREGNANT" ? ("Pregnancy", "figure.and.child.holdinghands")
+            : cycleGoal == "POSTPARTUM" ? ("Postpartum", "figure.and.child.holdinghands")
+            : ("Cycle", "arrow.triangle.2.circlepath"),
          ("Profile", "person")]
     }
 

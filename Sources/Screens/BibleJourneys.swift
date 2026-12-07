@@ -145,6 +145,8 @@ struct JourneysView: View {
     @State private var reading: JourneyStop?
     @State private var speaking: String?
     @State private var listenFailed = false
+    @AppStorage(OutcomeJourneys.doneKey) private var outcomeDoneRaw = ""
+    @AppStorage(OutcomeJourneys.startedKey) private var outcomeStartedRaw = ""
     private var usesKm: Bool { UserDefaults.standard.string(forKey: "distanceUnit") == "km" }
 
     var body: some View {
@@ -155,12 +157,16 @@ struct JourneysView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 6) {
-                        T("🛤️ Bible Journeys").font(.hs(13, .bold)).foregroundStyle(HS.body)
-                        T("Walk where they walked").font(.hs(24, .bold)).foregroundStyle(HS.text)
-                        T("Your real steps carry you along real biblical routes. Every stop unlocks its story.")
+                        T("🧭 JOURNEYS").font(.hs(13, .bold)).foregroundStyle(HS.body)
+                        T("Start with the outcome you want").font(.hs(24, .bold)).foregroundStyle(HS.text)
+                        T("Each journey brings the right HolySteps tools together and remembers your progress.")
                             .font(.hs(13)).foregroundStyle(HS.textMuted)
                     }
                     .padding(.horizontal, 20).padding(.top, 58).padding(.bottom, 16)
+
+                    SectionHeader(title: "Choose a journey")
+                    ForEach(OutcomeJourneys.all) { journey in outcomeRow(journey) }
+                    SectionHeader(title: "Walking Bible journeys").padding(.top, 12)
 
                     GlassCard {
                         VStack(alignment: .leading, spacing: 12) {
@@ -181,7 +187,7 @@ struct JourneysView: View {
                     }
                     .padding(.horizontal, 20)
 
-                    SectionHeader(title: "Choose a journey").padding(.top, 12)
+                    SectionHeader(title: "Choose a walking route").padding(.top, 12)
                     ForEach(BibleJourneys.all) { j in journeyRow(j, active: j.id == active.id) }
 
                     T("Switching journeys starts the new one from your current step count.")
@@ -210,6 +216,34 @@ struct JourneysView: View {
             let c = BibleJourneys.chapter(s.reference)
             BibleReaderView(startBook: c?.0, startCh: c?.1)
         }
+    }
+
+    private func outcomeRow(_ journey: OutcomeJourney) -> some View {
+        let doneValues = OutcomeJourneys.values(outcomeDoneRaw)
+        let done = journey.steps.filter { doneValues.contains(OutcomeJourneys.key(journey, $0)) }.count
+        let started = OutcomeJourneys.values(outcomeStartedRaw).contains(journey.id) || done > 0
+        return NavigationLink { OutcomeJourneyView(journey: journey) } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 12) {
+                    D(journey.emoji).font(.scaled(28))
+                    VStack(alignment: .leading, spacing: 2) {
+                        T(journey.title).font(.hs(16, .semibold)).foregroundStyle(HS.text)
+                        T(journey.outcome).font(.hs(12)).foregroundStyle(HS.textMuted)
+                        D(tr("{0}-day path · {1} tools").replacingOccurrences(of: "{0}", with: "\(journey.days)")
+                            .replacingOccurrences(of: "{1}", with: "\(journey.steps.count)")).font(.hs(11)).foregroundStyle(HS.textSubtle)
+                    }
+                    Spacer()
+                    D(done == journey.steps.count ? tr("✓ Done") : started ? "\(done)/\(journey.steps.count)" : tr("Start"))
+                        .font(.hs(12, .semibold)).foregroundStyle(done == journey.steps.count ? HS.body : HS.gold)
+                }
+                if started { ProgressView(value: Double(done), total: Double(journey.steps.count)).tint(HS.gold) }
+            }
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.overlay(0.08)))
+            .padding(.horizontal, 20).padding(.vertical, 5)
+        }
+        .buttonStyle(.plain)
     }
 
     private func dist(_ km: Double) -> String {

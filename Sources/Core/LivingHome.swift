@@ -609,7 +609,7 @@ extension LivingHome {
         t.walkGoalMetYesterday = (history[yKey] ?? 0) >= store.stepGoal
         t.findingID = findings.first?.id
         let rhythm = Rhythm(store: store)
-        if !t.male && !rhythm.postMeno {
+        if !t.male && !rhythm.postMeno && !CycleMode.pausesPredictions {
             if let day = rhythm.cycleDay, day <= store.periodLength { t.periodDay = day }
             if let next = store.nextPeriodEstimate {
                 let n = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: Date()), to: Calendar.current.startOfDay(for: next)).day ?? 0

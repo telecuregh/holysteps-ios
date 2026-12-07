@@ -10,7 +10,14 @@ struct AppFeature: Identifiable {
     var id: String { title }
 
     static func all(gender: String) -> [AppFeature] {
-        let cycle = gender == "male" ? "Men" : UserDefaults.standard.string(forKey: "lifeStage") == "POSTMENOPAUSE" ? "Vitality" : "Cycle"
+        let lifeStage = UserDefaults.standard.string(forKey: "lifeStage") ?? "REGULAR_CYCLES"
+        let cycleGoal = UserDefaults.standard.string(forKey: "cycleGoal") ?? "WELLNESS"
+        let cycle = gender == "male" ? "Men"
+            : lifeStage == "POSTMENOPAUSE" ? "Vitality"
+            : cycleGoal == "CONCEIVE" ? "Fertility"
+            : cycleGoal == "PREGNANT" ? "Pregnancy"
+            : cycleGoal == "POSTPARTUM" ? "Postpartum"
+            : "Cycle"
         var list: [AppFeature] = [
             AppFeature(title: "Read the Bible", symbol: "book", words: "bible scripture chapter verse translation read", target: .view { AnyView(BibleReaderView()) }),
             AppFeature(title: "Bible studies", symbol: "graduationcap", words: "bible study studies lesson tithe tithing giving melchizedek baptism salvation prayer grace faith repentance communion church heaven forgiveness worry fear grief marriage", target: .view { AnyView(BibleStudiesView()) }),
@@ -36,7 +43,7 @@ struct AppFeature: Identifiable {
             AppFeature(title: "Strength log", symbol: "dumbbell", words: "strength lift weights sets reps bench squat deadlift gym", target: .view { AnyView(StrengthLogView()) }),
             AppFeature(title: "Mind tracks", symbol: "brain", words: "mind tracks stress pressure anger purpose comparison boundaries mental load", target: .view { AnyView(MindTracksView()) }),
             AppFeature(title: "Accountability partner", symbol: "person.2", words: "accountability partner freedom friend support encourage check in slip protection", target: .view { AnyView(AccountabilityPartnerView()) }),
-            AppFeature(title: "Bible Journeys", symbol: "map", words: "bible journeys walk routes emmaus exodus bethlehem paul steps stops story", target: .view { AnyView(JourneysView()) }),
+            AppFeature(title: "Journeys", symbol: "map", words: "better sleep walk god break habit cycle men strength new parent recover bible routes emmaus exodus", target: .view { AnyView(JourneysView()) }),
             AppFeature(title: "Morning light", symbol: "sun.max", words: "morning light sunlight daylight outside wake sleep lux circadian", target: .view { AnyView(MorningLightView()) }),
             AppFeature(title: "My reminders", symbol: "bell.badge", words: "reminders water drink move stand bed bedtime self care notification", target: .view { AnyView(MyRemindersView()) }),
             AppFeature(title: "Health helper", symbol: "cross.case", words: "health helper medicine pill taken mood take it easy doctor summary pdf headache", target: .view { AnyView(HealthHelperView()) }),

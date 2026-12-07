@@ -24,6 +24,9 @@ struct HomeView: View {
     @ObservedObject private var devState = DevotionalState.shared
     @ObservedObject private var checkIns = CheckInStore.shared
     @ObservedObject private var learning = Learning.shared
+    @AppStorage("cycleGoal") private var cycleGoal = "WELLNESS"
+    @AppStorage(OutcomeJourneys.doneKey) private var outcomeDoneRaw = ""
+    @AppStorage(OutcomeJourneys.startedKey) private var outcomeStartedRaw = ""
     @State private var learned: Learning.Analysis?
     /// The feelings' order for this visit (Living Home): decided once when Home opens, so it never jumps while in view.
     @State private var feelingOrder: [String] = []
@@ -135,6 +138,7 @@ struct HomeView: View {
                         }
                         // Day 6 of a new account's first week: what they used most and the plans that keep it.
                         WeekRecapCard().padding(.horizontal, 16)
+                        if activeOutcomeJourney != nil { outcomeJourneyCard.padding(.horizontal, 16) }
                         // The order is read from the minute timer's clock, so it changes when the hour's window does.
                         let order: [HomeOrder.Section] = HomeOrder.forHour(homeHour)
                         ForEach(order, id: \.self) { section in
@@ -497,6 +501,47 @@ struct HomeView: View {
         return Array(out.prefix(3))
     }
 
+    /// The unfinished outcome path Home should bring back. Real progress wins; catalog order breaks ties so the card
+    /// stays stable and never rotates unexpectedly.
+    private var activeOutcomeJourney: (journey: OutcomeJourney, done: Int, next: OutcomeJourney.Step)? {
+        let started = OutcomeJourneys.values(outcomeStartedRaw)
+        let doneValues = OutcomeJourneys.values(outcomeDoneRaw)
+        var best: (journey: OutcomeJourney, done: Int, next: OutcomeJourney.Step)?
+        for journey in OutcomeJourneys.all where started.contains(journey.id) {
+            let complete = journey.steps.filter { doneValues.contains(OutcomeJourneys.key(journey, $0)) }.count
+            guard complete < journey.steps.count,
+                  let next = journey.steps.first(where: { !doneValues.contains(OutcomeJourneys.key(journey, $0)) }) else { continue }
+            if best == nil || complete > best!.done { best = (journey, complete, next) }
+        }
+        return best
+    }
+
+    private var outcomeJourneyCard: some View {
+        Group {
+            if let active = activeOutcomeJourney {
+                NavigationLink { OutcomeJourneyView(journey: active.journey) } label: {
+                    GlassCard {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 12) {
+                                D(active.journey.emoji).font(.scaled(28))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    T("CONTINUE YOUR JOURNEY").font(.hs(10, .bold)).tracking(1).foregroundStyle(HS.gold)
+                                    T(active.journey.title).font(.hs(16, .semibold)).foregroundStyle(HS.text)
+                                    D(tr("Next: {0}").replacingOccurrences(of: "{0}", with: tr(active.next.title)))
+                                        .font(.hs(12)).foregroundStyle(HS.textMuted)
+                                }
+                                Spacer()
+                                D("\(active.done)/\(active.journey.steps.count)").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
+                            }
+                            ProgressView(value: Double(active.done), total: Double(active.journey.steps.count)).tint(HS.gold)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
     /// The morning, midday or evening session is at its time: that rhythm is on (or already a habit) and not heard today.
     private var listenDue: Bool {
         let slot = ListenPlanner.Slot.now()
@@ -746,6 +791,13 @@ struct HomeView: View {
             out.append(NightStat(label: "Men", value: tr(rhythm.mens.label), sub: checkIns.today != nil ? "checked in today" : "check in tomorrow", progress: nil) { router.open(tab: 3) })
         } else if rhythm.postMeno {
             out.append(NightStat(label: "Vitality", value: tr(Vitality.focus().label), sub: "today's focus", progress: nil) { router.open(tab: 3) })
+        } else if cycleGoal == "PREGNANT" {
+            let week = WorkoutSafety.pregnancyWeek
+            out.append(NightStat(label: "Pregnancy", value: week.map { tr("Week {0}").replacingOccurrences(of: "{0}", with: "\($0)") } ?? tr("Set due date"),
+                                 sub: "pregnancy-safe plan", progress: week.map { min(1, Double($0) / 40) }) { router.open(tab: 3) })
+        } else if cycleGoal == "POSTPARTUM" {
+            out.append(NightStat(label: "Postpartum", value: "Recovery", sub: checkIns.today != nil ? "checked in today" : "a gentle check-in",
+                                 progress: nil) { router.open(tab: 3) })
         } else if let day = rhythm.cycleDay, let phase = rhythm.phase {
             out.append(NightStat(label: "Cycle", value: tr("Day {0}").replacingOccurrences(of: "{0}", with: "\(day)"), sub: phase.label,
                                  progress: min(1, Double(day) / Double(max(1, store.cycleLength)))) { router.open(tab: 3) })
@@ -874,6 +926,13 @@ struct HomeView: View {
             let p = [Double(w.strengthDays) / Double(Vitality.strengthTarget), Double(w.balance) / Double(Vitality.balanceTarget),
                      Double(w.minutes) / Double(Vitality.activeMinutesTarget)].map { min(1, $0) }.reduce(0, +) / 3
             items.append(RingItem(label: "Vitality", value: tr(Vitality.focus().label), hex: 0xE2BE76, progress: p))
+        } else if cycleGoal == "PREGNANT" {
+            let week = WorkoutSafety.pregnancyWeek
+            items.append(RingItem(label: "Pregnancy", value: week.map { tr("Week {0}").replacingOccurrences(of: "{0}", with: "\($0)") } ?? tr("Set up"),
+                                  hex: 0xE2BE76, progress: min(1, Double(week ?? 0) / 40)))
+        } else if cycleGoal == "POSTPARTUM" {
+            let checked = CheckInStore.shared.today != nil
+            items.append(RingItem(label: "Postpartum", value: checked ? tr("Checked in") : tr("Check in"), hex: 0xE2BE76, progress: checked ? 1 : 0))
         } else if !male, let day = rhythm.cycleDay, let phase = rhythm.phase {
             items.append(RingItem(label: phase.label, value: tr("Day {0}").replacingOccurrences(of: "{0}", with: "\(day)"), hex: 0xE2BE76,
                                   progress: min(1, Double(day) / Double(max(1, store.cycleLength)))))

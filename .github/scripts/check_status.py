@@ -78,7 +78,7 @@ def main():
     print("\n== subscriptions ==")
     groups = api("GET", f"/apps/{app_id}/subscriptionGroups?limit=50", token)
     for g in groups.get("data", []):
-        print(f"  group {g['attributes'].get('referenceName')}")
+        print(f"  group {g['attributes'].get('referenceName')} id={g['id']}")
         subs2 = api("GET", f"/subscriptionGroups/{g['id']}/subscriptions?limit=50", token)
         for x in subs2.get("data", []):
             a = x["attributes"]
@@ -87,7 +87,7 @@ def main():
                 shot = api("GET", f"/subscriptions/{x['id']}/appStoreReviewScreenshot", token).get("data")
             except Exception:
                 shot = None
-            print(f"    {a.get('productId')}  state={a.get('state')}  period={a.get('subscriptionPeriod')}  locales={[l['attributes'].get('locale')+':'+str(l['attributes'].get('state')) for l in locs]}  reviewShot={'yes' if shot else 'no'}  note={'yes' if a.get('reviewNote') else 'no'}")
+            print(f"    {a.get('productId')}  level={a.get('groupLevel')}  state={a.get('state')}  period={a.get('subscriptionPeriod')}  locales={[l['attributes'].get('locale')+':'+str(l['attributes'].get('state')) for l in locs]}  reviewShot={'yes' if shot else 'no'}  note={'yes' if a.get('reviewNote') else 'no'}")
 
 if __name__ == "__main__":
     main()
