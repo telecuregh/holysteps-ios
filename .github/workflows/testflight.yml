@@ -10,9 +10,8 @@ name: TestFlight
 #   ASC_KEY_P8      the whole text of the downloaded AuthKey_XXXX.p8 file
 # The key file is written to the runner's temporary folder and deleted when the job ends.
 #
-# Apple limits each developer account to 2 iOS Development certificates. The "Revoke oldest Development cert"
-# step automatically removes the oldest one when the account is at the limit, so the archive step can always
-# create a fresh cert without hitting the cap.
+# The workflow never revokes certificates. Xcode automatic signing may reuse or create the distribution signing
+# assets required for this archive, but unrelated development certificates are left untouched.
 
 on:
   workflow_dispatch:
@@ -22,11 +21,12 @@ on:
 
 jobs:
   upload:
-    # GitHub's Xcode 27 image (macOS 27, Apple silicon): Apple needs the iOS 27 SDK for uploads from April 2027.
-    runs-on: xcode-27
+    # This account currently has the macOS 26 hosted image. Apple accepts Xcode/iOS 26 builds until April 2027;
+    # move this to an Xcode 27-capable hosted runner before that deadline.
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Check the App Store Connect key is set
         env:
@@ -54,17 +54,16 @@ jobs:
           fi
           plutil -lint "$f"
 
-      # Apple (ITMS-90725): from April 2027 uploads must be built with Xcode 27 / the iOS 27 SDK or later. The xcode-27
-      # image has it; use its newest released Xcode, and stop the build if it somehow isn't an iOS 27+ SDK.
-      - name: Use the newest Xcode (iOS 27 SDK needed from April 2027)
+      # Apple currently requires Xcode 26+ and the iOS 26+ SDK. The minimum becomes iOS 27 in April 2027.
+      - name: Use the newest Xcode (iOS 26 SDK minimum)
         run: |
           newest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
           [ -n "$newest" ] && sudo xcode-select -s "$newest/Contents/Developer"
           xcodebuild -version
           sdk=$(xcodebuild -showsdks | grep -o 'iphoneos[0-9.]*' | sort -V | tail -1 | sed 's/iphoneos//')
           echo "iOS SDK: $sdk"
-          if [ "${sdk%%.*}" -lt 27 ]; then
-            echo "::error::This runner has the iOS $sdk SDK. Apple requires the iOS 27 SDK (Xcode 27) for uploads from April 2027."
+          if [ "${sdk%%.*}" -lt 26 ]; then
+            echo "::error::This runner has the iOS $sdk SDK. Apple currently requires the iOS 26 SDK or later."
             exit 1
           fi
       - name: Install XcodeGen and generate the project
@@ -76,14 +75,6 @@ jobs:
         run: |
           umask 077
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
-
-      - name: Revoke oldest Development cert if at the 2-cert limit
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-        run: |
-          pip3 install --quiet --break-system-packages cryptography || pip3 install --quiet cryptography
-          python3 .github/scripts/manage_certs.py
 
       - name: Archive (Release, signed by Xcode with the API key)
         env:
