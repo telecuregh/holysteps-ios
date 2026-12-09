@@ -55,6 +55,12 @@ struct PartnerMessage: Identifiable, Equatable {
     let id: String, fromUid: String, kind: PartnerKind, text: String, createdAt: Int64
 }
 
+/// A partner's message once read, kept on this phone (sealed at rest by SecureStore, and never in a backup: the
+/// "freedom." prefix) after its server copy is deleted.
+struct KeptPartnerMessage: Codable, Equatable {
+    let id: String, fromUid: String, kind: String, text: String, createdAt: Int64
+}
+
 enum PartnerText {
     static let messageMax = 200
     static let nameMax = 40
@@ -195,6 +201,7 @@ final class PartnerModel: ObservableObject {
         } catch { return false }
         save(nil)
         members = []; shares = [:]; messages = []; ended = false; loaded = false
+        SecureStore.set(nil as [KeptPartnerMessage]?, forKey: Self.keptKey)
         return true
     }
 
@@ -218,17 +225,39 @@ final class PartnerModel: ObservableObject {
         }
         shares = out
         let ms = (try? await Firestore.query("messages", parent: pairPath(l.pairId), orderBy: "createdAt", descending: true, limit: 30)) ?? []
-        messages = ms.compactMap { d in
-            guard let o = PairCrypto.open(k, d["box"].string, context: messageContext(l.pairId, d.id)) else { return nil }
+        let fresh = ms.compactMap { d -> PartnerMessage? in
+            guard !SGCrypto.expired(d), let o = PairCrypto.open(k, d["box"].string, context: messageContext(l.pairId, d.id)) else { return nil }
             return PartnerMessage(id: d.id, fromUid: d["fromUid"].string, kind: PartnerKind(rawValue: o["kind"] as? String ?? "") ?? .ENCOURAGE,
                                   text: o["text"] as? String ?? "", createdAt: d["createdAt"].int)
         }
+        // Messages read before are kept here; the server copy of each one from the partner is deleted once read.
+        let keptList = self.kept
+        let keptIds = Set(keptList.map(\.id))
+        let old = keptList.map { PartnerMessage(id: $0.id, fromUid: $0.fromUid, kind: PartnerKind(rawValue: $0.kind) ?? .ENCOURAGE, text: $0.text, createdAt: $0.createdAt) }
+        messages = (fresh.filter { !keptIds.contains($0.id) } + old).sorted { $0.createdAt > $1.createdAt }
         await flushPending()
     }
 
     func markSeen() {
         guard var l = link, let newest = messages.map(\.createdAt).max(), newest > l.seenMs else { return }
         l.seenMs = newest; save(l)
+        Task { await keepAndDeleteRead() }
+    }
+
+    private static let keptKey = "freedom.partnerMessagesKept"
+    private var kept: [KeptPartnerMessage] { SecureStore.get([KeptPartnerMessage].self, forKey: Self.keptKey) ?? [] }
+
+    /// Subpoena-free (CONTRACT 2.7): the partner's messages this person has read are kept on this phone and deleted
+    /// from the server (anything left expires after 30 days anyway).
+    private func keepAndDeleteRead() async {
+        guard let l = link, let me = uid else { return }
+        let read = messages.filter { $0.fromUid != me && $0.createdAt <= l.seenMs }
+        guard !read.isEmpty else { return }
+        var k = kept
+        let have = Set(k.map(\.id))
+        k += read.filter { !have.contains($0.id) }.map { KeptPartnerMessage(id: $0.id, fromUid: $0.fromUid, kind: $0.kind.rawValue, text: $0.text, createdAt: $0.createdAt) }
+        SecureStore.set(Array(k.sorted { $0.createdAt > $1.createdAt }.prefix(60)), forKey: Self.keptKey)
+        try? await Firestore.commit(read.map { FSWrite.delete("\(pairPath(l.pairId))/messages/\($0.id)") })
     }
 
     func update(_ change: (inout PartnerLink) -> Void) {
@@ -282,7 +311,8 @@ final class PartnerModel: ObservableObject {
         guard let box = PairCrypto.seal(k, ["kind": kind.rawValue, "text": clean], context: messageContext(l.pairId, id)) else { return .failed }
         // A second one of the same kind this hour lands on the same id, and the rules refuse to change it.
         do {
-            try await Firestore.commit([.set("\(pairPath(l.pairId))/messages/\(id)", ["fromUid": .string(me), "box": .string(box), "createdAt": .int(at)])])
+            try await Firestore.commit([.set("\(pairPath(l.pairId))/messages/\(id)", ["fromUid": .string(me), "box": .string(box), "createdAt": .int(at),
+                                                                                  "exp": .timestamp(at + Int64(SGCrypto.days(30) * 1000))])])
             return .sent
         } catch FSError.denied { return .alreadySent } catch { return .failed }
     }

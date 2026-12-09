@@ -1,4 +1,5 @@
 import SwiftUI
+import CryptoKit
 import CoreLocation
 import UserNotifications
 
@@ -8,6 +9,11 @@ import UserNotifications
 /// circle is only changed by the server. The location is sent only while you choose to share, and SOS is never a
 /// replacement for calling emergency services. There's no default emergency number (HolySteps is used worldwide): the
 /// person adds their own, and until then the app says "your local emergency number".
+///
+/// Subpoena-free (Dec 9 2026, CONTRACT 2.6): names, the live location and the SOS location are sealed with the circle's
+/// key, which the creating phone makes and shares only in the invite (CODE-SECRET, or the link's #k=). The server keeps
+/// member ids and when to fire the timer; it relays sealed alerts and never learns where anyone is. A live walk
+/// expires with its sharing window (TTL on `exp`) even if the phone goes offline.
 @MainActor
 final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     static let shared = SafetyModel()
@@ -62,23 +68,70 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         return j
     }
 
+    // MARK: Circle key
+
+    static func scope(_ cid: String) -> String { "safety-\(cid)" }
+    /// The newest key epoch this phone holds for the circle, and its key.
+    var circleKey: (kid: Int, key: SymmetricKey)? {
+        guard inCircle, let n = SGKeys.get(Self.scope(circleId))?.newest else { return nil }
+        return (n.kid, SGCrypto.safetyKey(secret: n.secret, cid: circleId, kid: n.kid))
+    }
+    private func key(_ kid: Int) -> SymmetricKey? {
+        SGKeys.get(Self.scope(circleId))?.secret(kid).map { SGCrypto.safetyKey(secret: $0, cid: circleId, kid: kid) }
+    }
+    /// Opens a sealed doc of this circle (nil for a legacy plaintext doc or one this phone can't open).
+    func opened(_ d: FSDoc, context: String? = nil) -> [String: FSValue]? {
+        guard !d["box"].string.isEmpty, let k = key(Int(d["kid"].int)), let p = SGCrypto.open(key: k, doc: d, context: context) else { return nil }
+        return p.mapValues(SG.fs)
+    }
+    @Published var needsKey = false
+
     func refresh() async {
         guard let uid else { return }
         let c = (try? await Firestore.query("safetyCircles", filters: [.init(field: "memberUids", op: "ARRAY_CONTAINS", value: .string(uid))], limit: 1))?.first
         circleId = c?.id ?? ""; owner = c?["ownerUid"].string ?? ""
         await SafetyPushRegistry.setNeeded(c != nil)
         guard let c else { members = []; walks = []; alerts = []; if sharing { stopLocal() }; return }
-        members = (try? await Firestore.query("members", parent: "safetyCircles/\(c.id)", limit: 12)) ?? []
-        walks = ((try? await Firestore.query("walks", parent: "safetyCircles/\(c.id)", limit: 12)) ?? []).filter { $0.id != uid }
+        let base = "safetyCircles/\(c.id)", scope = Self.scope(c.id)
+        await SG.pickUpKeys(scope: scope, base: base, uid: uid)
+        // A circle from an earlier version has no key yet: its starter makes one (others get it wrapped to their card).
+        if SGKeys.get(scope)?.newest == nil, owner == uid { SGKeys.addEpoch(scope, kid: 0, secret: PairCrypto.newSecret()) }
+        needsKey = circleKey == nil
+        let memberUids = c["memberUids"].array.map(\.string)
+        let cards = (try? await Firestore.query("cards", parent: base, limit: 20)) ?? []
+        if let ck = circleKey, !cards.contains(where: { $0.id == uid && Int($0["kid"].int) == ck.kid }) { await writeCard(uid: uid, kid: ck.kid) }
+        if owner == uid { await shareKey(cards: cards, members: memberUids, uid: uid) }
+        let legacyMembers = (try? await Firestore.query("members", parent: base, limit: 12)) ?? []
+        members = memberUids.map { u in
+            let name = cards.first { $0.id == u }.flatMap { opened($0) }?["name"]?.string
+                ?? legacyMembers.first { $0.id == u }?["displayName"].string ?? ""
+            return FSDoc(path: "\(base)/members/\(u)", fields: ["displayName": .string(name)])
+        }
+        let rawWalks = ((try? await Firestore.query("walks", parent: base, limit: 12)) ?? []).filter { $0.id != uid && !SGCrypto.expired($0) }
+        walks = rawWalks.compactMap { w in
+            if w["box"].string.isEmpty { return w }   // an older app's walk (plaintext until it updates)
+            guard var f = opened(w) else { return nil }
+            f["updatedAt"] = .int(w["at"].int)
+            if (f["displayName"]?.string ?? "").isEmpty { f["displayName"] = f["name"] ?? .string("") }
+            return FSDoc(path: w.path, fields: f)
+        }
         let since = Firestore.nowMs - 3 * 86_400_000
-        alerts = ((try? await Firestore.query("alerts", parent: "safetyCircles/\(c.id)", limit: 40)) ?? [])
+        alerts = ((try? await Firestore.query("alerts", parent: base, limit: 40)) ?? [])
             .filter { $0["at"].int > since }.sorted { $0["at"].int > $1["at"].int }
+            .map { a in
+                guard let p = opened(a, context: "\(base)/alerts") else { return a }
+                var f = a.fields
+                for (k, v) in p { f[k] = v }
+                if let from = p["from"]?.string { f["fromUid"] = .string(from) }
+                return FSDoc(path: a.path, fields: f)
+            }
         // An SOS or missed check-in from someone else that arrived while HolySteps is open: say so right away.
         for a in alerts where a["fromUid"].string != uid && ["SOS", "OVERDUE"].contains(a["kind"].string) && !seenAlerts.contains(a.id) {
             seenAlerts.insert(a.id)
             if Firestore.nowMs - a["at"].int < 10 * 60_000 {
+                let who = a["name"].string.isEmpty ? tr("Someone in your circle") : a["name"].string
                 let n = UNMutableNotificationContent()
-                n.title = a["kind"].string == "SOS" ? tr("\(a["name"].string) sent an SOS") : tr("\(a["name"].string) hasn't checked in")
+                n.title = a["kind"].string == "SOS" ? tr("\(who) sent an SOS") : tr("\(who) hasn't checked in")
                 n.body = emergencyDigits.isEmpty ? tr("Open HolySteps to see where they are. If they may be in danger, call your local emergency number.")
                     : tr("Open HolySteps to see where they are. If they may be in danger, call \(emergency).")
                 n.sound = .default; n.interruptionLevel = .timeSensitive
@@ -88,13 +141,93 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
     }
 
-    func create(name: String) async { if let r = await call(["action": "create", "name": name]), r["circleId"] != nil { await refresh() } }
-    func invite() async { if let r = await call(["action": "invite"]) { inviteCode = r["code"] as? String ?? "" } }
-    func join(_ code: String, name: String) async {
-        if await call(["action": "join", "code": code.trimmingCharacters(in: .whitespaces).uppercased(), "name": name]) != nil { await refresh() }
+    /// This member's sealed card ({name}) with the public key others wrap new circle keys to.
+    private func writeCard(uid: String, kid: Int) async {
+        guard let k = key(kid) else { return }
+        let path = "safetyCircles/\(circleId)/cards/\(uid)"
+        guard var f = SGCrypto.envelope(key: k, kid: kid, payload: ["name": String(myCardName.prefix(80))], path: path, ttl: SGCrypto.days(400)) else { return }
+        f["pub"] = .string(SGCrypto.publicKeyB64(SGKeys.deviceKey()))
+        try? await Firestore.commit([.set(path, f)])
     }
-    func leave() async { if sharing { await stop(tell: false) }; if await call(["action": "leave"]) != nil { circleId = ""; owner = ""; await refresh() } }
+    private var myCardName: String { myName.isEmpty ? (UserDefaults.standard.string(forKey: "name") ?? "") : myName }
+
+    /// The starter wraps the circle key for every member whose card is under an older (or no) epoch, and rotates the
+    /// key when someone this phone saw before has left.
+    private func shareKey(cards: [FSDoc], members: [String], uid: String) async {
+        let seenKey = "safetySeen.\(circleId)"
+        let seen = Set(UserDefaults.standard.stringArray(forKey: seenKey) ?? members)
+        UserDefaults.standard.set(members, forKey: seenKey)
+        guard var ck = SGKeys.get(Self.scope(circleId))?.newest else { return }
+        if !seen.subtracting(members).isEmpty {
+            let next = ck.kid + 1, s = PairCrypto.newSecret()
+            SGKeys.addEpoch(Self.scope(circleId), kid: next, secret: s)
+            ck = (next, s)
+            await writeCard(uid: uid, kid: next)
+        }
+        var writes: [FSWrite] = []
+        for c in cards where c.id != uid && members.contains(c.id) && Int(c["kid"].int) < ck.kid {
+            if let w = SG.keyringWrite(scope: Self.scope(circleId), base: "safetyCircles/\(circleId)", kid: ck.kid, to: c.id, pub: c["pub"].string, secret: ck.secret) {
+                writes.append(w)
+            }
+        }
+        if !writes.isEmpty { try? await Firestore.commit(writes) }
+    }
+
+    /// The server never gets a real name: "Member" (names travel sealed on the cards).
+    func create(name: String) async {
+        myName = name
+        if let r = await call(["action": "create", "name": "Member"]), let cid = r["circleId"] as? String {
+            SGKeys.addEpoch(Self.scope(cid), kid: 0, secret: PairCrypto.newSecret())
+            await refresh()
+        }
+    }
+    /// The code from the server plus the circle key: CODE-SECRET (the link carries it after "#").
+    func invite() async {
+        guard let r = await call(["action": "invite"]), let code = r["code"] as? String else { return }
+        if let ck = SGKeys.get(Self.scope(circleId))?.newest { inviteCode = code + "-" + ck.secret } else { inviteCode = code }
+    }
+    /// Splits a typed or scanned safety invite into the server's code and the circle key (nil for an older invite).
+    nonisolated static func splitInvite(_ input: String) -> (code: String, secret: String?) {
+        // The server's code is 8 characters (dashes and spaces optional); the circle key is the 16 after it.
+        let t = String(input.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) })
+        if t.count == 8 + PairCrypto.secretChars {
+            return (String(t.prefix(8)), String(t.suffix(PairCrypto.secretChars)))
+        }
+        return (input.trimmingCharacters(in: .whitespaces).uppercased(), nil)
+    }
+    func join(_ code: String, name: String) async {
+        myName = name
+        let parts = Self.splitInvite(code)
+        if await call(["action": "join", "code": parts.code, "name": "Member"]) != nil {
+            await refresh()
+            if let s = parts.secret, inCircle {
+                // The invite's key is for the circle's current epoch; a later rotation reaches this phone by keyring.
+                SGKeys.addEpoch(Self.scope(circleId), kid: 0, secret: s)
+                await refresh()
+            }
+        }
+    }
+    func leave() async {
+        if sharing { await stop(tell: false) }
+        let old = circleId
+        if await call(["action": "leave"]) != nil {
+            try? await Firestore.commit([.delete("safetyCircles/\(old)/cards/\(uid ?? "")")])
+            SGKeys.remove(Self.scope(old)); circleId = ""; owner = ""; await refresh()
+        }
+    }
     func remove(_ uid: String) async { if await call(["action": "remove", "uid": uid]) != nil { await refresh() } }
+
+    /// An alert for the circle: the kind in the clear (the server needs it to push), everything else sealed.
+    private func alert(_ kind: String, extra: [String: Any] = [:], location: CLLocation? = nil) async -> [String: Any]? {
+        var body: [String: Any] = ["action": "alert", "kind": kind, "rid": UUID().uuidString, "circleId": circleId]
+        body.merge(extra) { $1 }
+        if let ck = circleKey {
+            var p: [String: Any] = ["from": uid ?? "", "name": String(myCardName.prefix(80))]
+            if let l = location { p["lat"] = l.coordinate.latitude; p["lng"] = l.coordinate.longitude; p["accuracy"] = max(0, l.horizontalAccuracy) }
+            if let box = PairCrypto.seal(ck.key, p, context: "safetyCircles/\(circleId)/alerts") { body["kid"] = ck.kid; body["box"] = box }
+        }
+        return await call(body)
+    }
 
     // MARK: Live walk
 
@@ -107,7 +240,7 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         loc.requestWhenInUseAuthorization(); loc.allowsBackgroundLocationUpdates = true; loc.showsBackgroundLocationIndicator = true
         loc.startUpdatingLocation()
         if dueAt > 0 { await call(["action": "due", "dueAt": Int64(dueAt)]); scheduleCheckIn() }
-        await call(["action": "alert", "kind": "START", "rid": UUID().uuidString])
+        _ = await alert("START")
     }
     private var myName = ""
 
@@ -116,7 +249,7 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         stopLocal()
         if let uid, inCircle { try? await Firestore.commit([.delete("safetyCircles/\(circleId)/walks/\(uid)")]) }
         if hadDue || checkin { var b: [String: Any] = ["action": "due", "dueAt": 0]; if checkin { b["checkin"] = true }; await call(b) }
-        if tell && !sosActive { await call(["action": "alert", "kind": "ARRIVED", "rid": UUID().uuidString]) }
+        if tell && !sosActive { _ = await alert("ARRIVED") }
     }
     private func stopLocal() {
         loc.stopUpdatingLocation(); loc.allowsBackgroundLocationUpdates = false
@@ -153,11 +286,18 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         last = l
         guard force || now - lastSent >= 30_000 || (now - lastSent >= 8_000 && moved >= 6) else { return }
         lastSent = now
-        let name = myName.isEmpty ? (members.first { $0.id == uid }?["displayName"].string ?? "Me") : myName
-        try? await Firestore.commit([.set("safetyCircles/\(circleId)/walks/\(uid)", [
-            "displayName": .string(String(name.prefix(80))), "activity": .string("WALK"), "lat": .double(l.coordinate.latitude), "lng": .double(l.coordinate.longitude),
-            "accuracy": .double(max(0, l.horizontalAccuracy)), "speedMps": .double(min(120, max(0, l.speed))), "distanceM": .double(min(1_000_000, distance)),
-            "startedAt": .int(Int64(startedAt)), "updatedAt": .int(Int64(now)), "shareUntil": .int(Int64(shareUntil)), "dueAt": .int(Int64(dueAt)), "sos": .bool(sosActive)])])
+        // Sealed with the circle key; without it nothing is shared (the location never goes out in the clear).
+        guard let ck = circleKey else { needsKey = true; return }
+        let name = myCardName.isEmpty ? (members.first { $0.id == uid }?["displayName"].string ?? "Me") : myCardName
+        let path = "safetyCircles/\(circleId)/walks/\(uid)"
+        let payload: [String: Any] = [
+            "name": String(name.prefix(80)), "activity": "WALK", "lat": l.coordinate.latitude, "lng": l.coordinate.longitude,
+            "accuracy": max(0, l.horizontalAccuracy), "speedMps": min(120, max(0, l.speed)), "distanceM": min(1_000_000, distance),
+            "startedAt": Int64(startedAt), "shareUntil": Int64(shareUntil), "dueAt": Int64(dueAt), "sos": sosActive]
+        // Expires with the sharing window (at most 25 hours ahead), so a phone that went offline doesn't leave it behind.
+        let ttl = min(max(shareUntil - now, 60_000), 25 * 3_600_000) / 1000
+        guard let f = SGCrypto.envelope(key: ck.key, kid: ck.kid, payload: payload, path: path, ttl: ttl) else { return }
+        try? await Firestore.commit([.set(path, f)])
     }
 
     // MARK: SOS
@@ -170,9 +310,8 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
             if dueAt > 0 { dueAt = 0; UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["safetyCheckIn"]) }
             loc.requestWhenInUseAuthorization()
             let p = loc.location
-            var body: [String: Any] = ["action": "alert", "kind": "SOS", "rid": UUID().uuidString]
-            if let p { body["lat"] = p.coordinate.latitude; body["lng"] = p.coordinate.longitude }
-            if let r = await call(body) {
+            // The location goes inside the sealed box only (the server relays it without being able to read it).
+            if let r = await alert("SOS", location: p) {
                 let n = r["members"] as? Int ?? 0
                 let who = n == 1 ? "person" : "people"
                 message = emergencyDigits.isEmpty ? tr("SOS sent to \(n) \(who) in your circle. If you're in danger, call your local emergency number now.")
@@ -187,7 +326,7 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     func cancelSos() { sosCountdown = nil }
     func imSafe() async {
         sosActive = false
-        await call(["action": "alert", "kind": "SAFE", "rid": UUID().uuidString, "checkin": true])
+        _ = await alert("SAFE", extra: ["checkin": true])
         if let p = last { await publish(p, force: true) }
     }
 }
@@ -330,6 +469,13 @@ struct SafetyCircleView: View {
                     D(Date(timeIntervalSince1970: Double(a["at"].int) / 1000).formatted(date: .omitted, time: .shortened)).font(.hs(11)).foregroundStyle(HS.textMuted)
                 }
             }
+        }
+        if s.needsKey {
+            T("Your circle is moving to end-to-end encryption. Your live walk is shared once the person who started the circle opens the updated HolySteps, or after you join again with a new invite.")
+                .font(.hs(12)).foregroundStyle(HS.readable(0xF59E0B))
+        } else {
+            T("🔒 Names and locations are end-to-end encrypted: only your circle can see them. HolySteps can't.")
+                .font(.hs(11)).foregroundStyle(HS.textMuted)
         }
         T(tr("Your circle · \(s.members.count)")).font(.hs(13, .bold)).foregroundStyle(HS.textMuted)
         ForEach(s.members) { mem in

@@ -95,8 +95,39 @@ final class PartnerCoachingModel: ObservableObject {
         let live = all.filter { $0["status"].string.uppercased() != "REVOKED" }
             .sorted { $0["updatedAt"].int > $1["updatedAt"].int }.first
         link = live; linkId = live?.id ?? ""; isOwner = live?["ownerUid"].string == uid
+        if let live { link = await withSealedNames(live, uid: uid) }
         loading = false
         await loadTips()
+    }
+
+    // MARK: Sealed names (CONTRACT 2.7)
+
+    private func cardPath(_ id: String, _ uid: String) -> String { "partnerLinks/\(id)/cards/\(uid)" }
+
+    /// This person's name, sealed with the pair key, in partnerLinks/{id}/cards/{uid}.
+    func writeCard(_ id: String, uid: String, name: String) async {
+        guard let k = PairKeys.key(id) else { return }
+        let path = cardPath(id, uid)
+        guard let box = PairCrypto.seal(k, ["name": String(name.prefix(100))], context: path) else { return }
+        try? await Firestore.commit([.set(path, ["v": .int(2), "kid": .int(0), "box": .string(box), "at": .int(Firestore.nowMs)])])
+    }
+
+    /// The link with the names opened from the cards. A link from an earlier version that still carries this person's
+    /// name in the clear: the card is written and the plain name removed.
+    private func withSealedNames(_ d: FSDoc, uid: String) async -> FSDoc {
+        guard let k = PairKeys.key(d.id) else { return d }
+        var f = d.fields
+        let mineField = d["ownerUid"].string == uid ? "ownerName" : "partnerName"
+        let plain = d[mineField].string
+        if !plain.isEmpty {
+            await writeCard(d.id, uid: uid, name: plain)
+            try? await Firestore.commit([.update(d.path, [mineField: .string(""), "updatedAt": .int(Firestore.nowMs)])])
+        }
+        for (field, who) in [("ownerName", d["ownerUid"].string), ("partnerName", d["partnerUid"].string)] where !who.isEmpty {
+            if let c = try? await Firestore.get(cardPath(d.id, who)), let o = PairCrypto.open(k, c["box"].string, context: c.path),
+               let n = o["name"] as? String, !n.isEmpty { f[field] = .string(n) }
+        }
+        return FSDoc(path: d.path, fields: f)
     }
 
     private func context(_ day: String) -> String { "holysteps-tip-v1|\(linkId)|\(day)" }
@@ -111,7 +142,7 @@ final class PartnerCoachingModel: ObservableObject {
     func loadTips() async {
         guard !linkId.isEmpty, let key = PairKeys.key(linkId), isOwner || status == "ACTIVE" else { today = nil; history = []; return }
         let docs = (try? await Firestore.query("dailyTips", parent: "partnerLinks/\(linkId)", orderBy: "generatedAt", limit: 14)) ?? []
-        let tips = docs.compactMap { d in tip(from: d, key: key).map { (d.id, $0) } }
+        let tips = docs.filter { !SGCrypto.expired($0) }.compactMap { d in tip(from: d, key: key).map { (d.id, $0) } }
         today = tips.first { $0.0 == AppStore.dayKey() }?.1
         history = tips.map(\.1).filter { $0 != today }
     }
@@ -129,7 +160,8 @@ final class PartnerCoachingModel: ObservableObject {
         defer { inviting = false }
         let id = Firestore.newId(), code = InviteCode.make("LINK"), now = Firestore.nowMs
         let fields: [String: FSValue] = [
-            "ownerUid": .string(uid), "ownerName": .string(String(name.prefix(100))), "partnerUid": .string(""), "partnerName": .string(""),
+            // Names travel sealed (cards/{uid}, CONTRACT 2.7); the link itself names no one.
+            "ownerUid": .string(uid), "ownerName": .string(""), "partnerUid": .string(""), "partnerName": .string(""),
             "status": .string("PENDING"), "inviteCode": .string(code), "createdAt": .int(now), "updatedAt": .int(now)]
         do {
             try await Firestore.commit([.set("partnerLinks/\(id)", fields, mustNotExist: true)])
@@ -140,6 +172,7 @@ final class PartnerCoachingModel: ObservableObject {
         }
         let secret = PairCrypto.newSecret()        // stays on the two phones; it seals the tips
         PairKeys.put(id, secret)
+        await writeCard(id, uid: uid, name: name)
         link = (try? await Firestore.get("partnerLinks/\(id)")) ?? FSDoc(path: "partnerLinks/\(id)", fields: fields)
         linkId = id; isOwner = true; loading = false
         return PairCrypto.invite(code, secret)
@@ -152,9 +185,10 @@ final class PartnerCoachingModel: ObservableObject {
         }
         guard let inv = await InviteCode.resolve(code), inv.type == "partnerLink" else { notice = tr("That code wasn't found. Check it and try again."); return }
         do {
-            try await Firestore.commit([.update("partnerLinks/\(inv.target)", ["partnerUid": .string(uid), "partnerName": .string(String(name.prefix(100))),
+            try await Firestore.commit([.update("partnerLinks/\(inv.target)", ["partnerUid": .string(uid), "partnerName": .string(""),
                                                                               "status": .string("ACCEPTED"), "updatedAt": .int(Firestore.nowMs)])])
             PairKeys.put(inv.target, secret)
+            await writeCard(inv.target, uid: uid, name: name)
             await load()
         } catch { notice = tr("That code has already been used, or it was turned off.") }
     }
@@ -190,7 +224,10 @@ final class PartnerCoachingModel: ObservableObject {
                                   "daysToPeriod": days, "fertileLevel": fertile, "pregnancyWeek": sharePredictions ? (preg.week ?? 0) : 0]
         let day = AppStore.dayKey()
         guard let box = PairCrypto.seal(key, obj, context: context(day)) else { return }
-        try? await Firestore.commit([.set("partnerLinks/\(linkId)/dailyTips/\(day)", ["box": .string(box), "generatedAt": .int(Firestore.nowMs)])])
+        let now = Firestore.nowMs
+        // Expires after 14 days (the history shown), within the contract's 30.
+        try? await Firestore.commit([.set("partnerLinks/\(linkId)/dailyTips/\(day)", ["box": .string(box), "generatedAt": .int(now),
+                                                                                    "exp": .timestamp(now + Int64(SGCrypto.days(14) * 1000))])])
         await loadTips()
     }
 }

@@ -15,6 +15,12 @@ enum InviteLinks {
         let c = code.trimmingCharacters(in: .whitespacesAndNewlines)
         // A sealed group's invite (CODE-SECRET): the code and the key both go after "#" (SGInvite).
         if let inv = SGInvite.parse(c) { return inv.url(base: base) }
+        // A safety circle's invite with its circle key (CODE-SECRET): c=CODE&t=safety&k=SECRET, all after "#".
+        if kind == "safety", case let parts = SafetyModel.splitInvite(c), let secret = parts.secret {
+            var f = URLComponents()
+            f.queryItems = [URLQueryItem(name: "c", value: parts.code), URLQueryItem(name: "t", value: "safety"), URLQueryItem(name: "k", value: secret)]
+            return URL(string: base + "#" + (f.percentEncodedQuery ?? "")) ?? URL(string: base)!
+        }
         var f = URLComponents()
         var items = [URLQueryItem(name: "c", value: c)]
         if let kind, !kind.isEmpty, !c.contains("-") { items.append(URLQueryItem(name: "t", value: kind)) }
@@ -41,7 +47,8 @@ enum InviteLinks {
         let kind = value(fragmentItems, ["t"]) ?? value(comps?.queryItems, ["t"])
         // A sealed group's key (k=, after "#"): carried along as the typed form CODE-SECRET, so whoever takes the
         // code from here (the invite inbox, a scanned QR code) can open the group.
-        if let c = code, let k = value(fragmentItems, ["k"]) ?? value(comps?.queryItems, ["k"]), SGInvite.parse(c + "-" + k) != nil {
+        if let c = code, let k = value(fragmentItems, ["k"]) ?? value(comps?.queryItems, ["k"]),
+           SGInvite.parse(c + "-" + k) != nil || (kind?.lowercased() == "safety" && SafetyModel.splitInvite(c + k).secret != nil) {
             code = c + "-" + k
         }
         return (code, kind)
