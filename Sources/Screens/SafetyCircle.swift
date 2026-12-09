@@ -33,6 +33,10 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var sosCountdown: Int?
     private let loc = CLLocationManager()
     private var last: CLLocation?, lastSent = 0.0, distance = 0.0, seenAlerts = Set<String>()
+    /// Request ids of sealed alerts already shown, and the alert id each first came in (one request id shows once).
+    private var seenAlertRids: [String: String] = [:]
+    /// The newest server alert time of the previous refresh (0 before the first): what counts as "arrived just now".
+    private var newestAlertAt: Int64 = 0
     private let api = URL(string: "https://holysteps.org/holysteps/api/safety")!
     var uid: String? { AccountStore.shared.uid }
     /// The emergency number the person saved, digits only (a typo with a space must not break the call button).
@@ -115,28 +119,40 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
             if (f["displayName"]?.string ?? "").isEmpty { f["displayName"] = f["name"] ?? .string("") }
             return FSDoc(path: w.path, fields: f)
         }
-        let since = Firestore.nowMs - 3 * 86_400_000
-        var seenRids = Set<String>()
-        alerts = ((try? await Firestore.query("alerts", parent: base, limit: 40)) ?? [])
+        // The feed window is anchored to the server's own alert times as well as this phone's clock: a phone clock
+        // running ahead must not push a real alert out of the window.
+        let rawAlerts = (try? await Firestore.query("alerts", parent: base, limit: 40)) ?? []
+        let newestAt = rawAlerts.map { $0["at"].int }.max() ?? 0
+        let ref = newestAt > 0 ? min(Firestore.nowMs, newestAt) : Firestore.nowMs
+        let since = ref - 3 * 86_400_000
+        var seenRids = seenAlertRids
+        alerts = rawAlerts
             .filter { $0["at"].int > since }.sorted { $0["at"].int < $1["at"].int }
             .compactMap { a -> FSDoc? in
                 guard let p = opened(a, context: "\(base)/alerts") else { return a }
                 // The kind, time and request id are sealed inside the box: a box re-posted as a new alert, or relabeled
                 // (SAFE shown as SOS), doesn't match and is not shown (REVIEW 3.4, S2). One request id shows once.
-                let binding = Self.alertBinding(kind: a["kind"].string, at: a["at"].int, sealed: p, id: a.id)
+                // The sealed time is judged only against the server's alert time; a clock gap alone never hides it.
+                let binding = Self.alertBinding(kind: a["kind"].string, at: a["at"].int, sealed: p, id: a.id, now: ref, seen: seenRids)
                 if binding == .mismatch { return nil }
-                if let rid = p["rid"]?.string, !rid.isEmpty, !seenRids.insert(rid).inserted { return nil }
+                if let rid = p["rid"]?.string, !rid.isEmpty, seenRids[rid] == nil { seenRids[rid] = a.id }
                 var f = a.fields
                 if binding == .unverified { f["unverified"] = .bool(true) }
+                if binding == .timeOff { f["timeOff"] = .bool(true) }
                 for (k, v) in p where !["kind", "at", "rid"].contains(k) { f[k] = v }
                 if let from = p["from"]?.string { f["fromUid"] = .string(from) }
                 return FSDoc(path: a.path, fields: f)
             }
             .sorted { $0["at"].int > $1["at"].int }
+        seenAlertRids = seenRids
+        let previousNewest = newestAlertAt
+        newestAlertAt = max(newestAlertAt, newestAt)
         // An SOS or missed check-in from someone else that arrived while HolySteps is open: say so right away.
         for a in alerts where a["fromUid"].string != uid && ["SOS", "OVERDUE"].contains(a["kind"].string) && !seenAlerts.contains(a.id) {
             seenAlerts.insert(a.id)
-            if Firestore.nowMs - a["at"].int < 10 * 60_000 {
+            // Just arrived: within 10 minutes by this phone's clock, or (whatever this phone's clock says) newer than
+            // anything the previous refresh had.
+            if Firestore.nowMs - a["at"].int < 10 * 60_000 || (previousNewest > 0 && a["at"].int > previousNewest) {
                 let who = a["name"].string.isEmpty ? tr("Someone in your circle") : a["name"].string
                 let n = UNMutableNotificationContent()
                 n.title = a["kind"].string == "SOS" ? tr("\(who) sent an SOS") : tr("\(who) hasn't checked in")
@@ -237,21 +253,32 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
     func remove(_ uid: String) async { if await call(["action": "remove", "uid": uid]) != nil { await refresh() } }
 
-    enum AlertBinding: Equatable { case bound, unverified, mismatch }
+    enum AlertBinding: Equatable { case bound, timeOff, unverified, mismatch }
 
-    /// Whether an opened alert box belongs to the alert it came in (CONTRACT "Review fixes", the same test as Android):
-    /// the same kind, a request id (matching the alert id's `_rid` suffix when it has one), and a sealed time within
-    /// 10 minutes of the stored one and inside the alerts' 72 hours. Anything else is dropped: the server (or anyone
-    /// replaying) can't re-post an old SOS as new, or turn a SAFE into an SOS. A box from an older app carries none of
-    /// kind/at/rid: it is shown, marked unverified, only while the alert itself is under 72 hours old.
+    /// How far the box's sealed time may be from the server's alert time and still count as in step. The sealed time
+    /// comes from the sender's phone clock, which can be hours off, so this is wide; a bigger gap still shows the alert,
+    /// marked "Time may be off".
+    nonisolated static let alertSkewMs: Int64 = 12 * 3_600_000
+    nonisolated static let alertTtlMs: Int64 = 72 * 3_600_000
+
+    /// Whether an opened alert box belongs to the alert it came in (CONTRACT 2.6, the same test as Android's
+    /// SafetyLogic.checkAlertBox). The sealed time is judged only against the server's alert time [at], never this
+    /// phone's clock, and a clock gap on its own never hides an alert: an SOS must not vanish because two clocks disagree.
+    /// `.mismatch` (dropped) only when it is clearly not this alert:
+    /// - another kind (a SAFE relabeled as an SOS), or no request id / one that isn't the alert id's `_rid` suffix;
+    /// - a replay: the request id was already seen on another alert ([seen]: rid → the alert id it first came in), or the
+    ///   box was sealed more than 72 hours before the server's alert time.
+    /// `.timeOff` (shown, "Time may be off") for a gap over 12 hours either way or no sealed time. A box from an older app
+    /// carries none of kind/at/rid: `.unverified` (shown, marked) only while the alert itself is under 72 hours old.
     nonisolated static func alertBinding(kind: String, at: Int64, sealed p: [String: FSValue], id: String = "",
-                                         now: Int64 = Firestore.nowMs) -> AlertBinding {
-        let ttlMs: Int64 = 72 * 3_600_000, slackMs: Int64 = 10 * 60_000
-        if p["kind"] == nil && p["at"] == nil && p["rid"] == nil { return now - at < ttlMs ? .unverified : .mismatch }
-        guard let k = p["kind"]?.string, k == kind, let rid = p["rid"]?.string, !rid.isEmpty,
-              let t = p["at"]?.int, t > 0, abs(t - at) <= slackMs, now - t < ttlMs else { return .mismatch }
+                                         now: Int64 = Firestore.nowMs, seen: [String: String] = [:]) -> AlertBinding {
+        if p["kind"] == nil && p["at"] == nil && p["rid"] == nil { return now - at < alertTtlMs ? .unverified : .mismatch }
+        guard let k = p["kind"]?.string, k == kind, let rid = p["rid"]?.string, !rid.isEmpty else { return .mismatch }
         if let us = id.lastIndex(of: "_"), String(id[id.index(after: us)...]) != rid { return .mismatch }
-        return .bound
+        if let first = seen[rid], first != id { return .mismatch }
+        guard let t = p["at"]?.int, t > 0 else { return .timeOff }
+        if at - t > alertTtlMs { return .mismatch }
+        return abs(t - at) > alertSkewMs ? .timeOff : .bound
     }
 
     /// What goes inside an alert's box: who and where, plus the kind, time and request id it is bound to.
@@ -514,6 +541,7 @@ struct SafetyCircleView: View {
                 HStack {
                     D(tr("\(a["name"].string) \(tr(what))")).font(.hs(13, k == "SOS" || k == "OVERDUE" ? .bold : .regular)).foregroundStyle(k == "SOS" ? Color.red : HS.text)
                     if a["unverified"].bool { T("Unverified").font(.hs(11)).foregroundStyle(HS.textMuted) }
+                    if a["timeOff"].bool { T("Time may be off").font(.hs(11)).foregroundStyle(HS.textMuted) }
                     Spacer()
                     D(Date(timeIntervalSince1970: Double(a["at"].int) / 1000).formatted(date: .omitted, time: .shortened)).font(.hs(11)).foregroundStyle(HS.textMuted)
                 }

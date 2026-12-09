@@ -217,13 +217,41 @@ final class SubpoenaReviewFixTests: XCTestCase {
         XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: t0 + 60_000, sealed: opened, id: "a1b2c3_r-1", now: now), .bound)
         XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: t0, sealed: opened, id: "a1b2c3_other", now: now), .mismatch, "another request's id")
         XCTAssertEqual(SafetyModel.alertBinding(kind: "SAFE", at: t0, sealed: opened, now: now), .mismatch, "relabeled")
-        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: t0 + 11 * 60_000, sealed: opened, now: now), .mismatch, "replayed later")
-        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: t0, sealed: opened, now: t0 + 73 * 3_600_000), .mismatch, "older than 72 h")
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: t0 + 73 * 3_600_000, sealed: opened, now: now), .mismatch, "sealed > 72 h before the server's time")
         var noRid = opened; noRid["rid"] = nil
         XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: t0, sealed: noRid, now: now), .mismatch)
         let old: [String: FSValue] = ["from": .string("u1"), "name": .string("Ama")]
         XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: t0, sealed: old, now: now), .unverified, "an older app's box, marked")
         XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: t0, sealed: old, now: t0 + 73 * 3_600_000), .mismatch)
+    }
+
+    /// The sender's phone clock can be hours off: the sealed time is judged only against the server's alert time, and a
+    /// clock gap alone never hides an SOS (CONTRACT 2.6, "SOS clock gap"; the same cases as Android's
+    /// sosIsNeverHiddenByAClockGap).
+    @MainActor func testSOSIsNeverHiddenByAClockGap() {
+        let server: Int64 = 1_800_000_000_000, hour: Int64 = 3_600_000
+        func sealed(_ at: Int64, kind: String = "SOS", rid: String = "r1") -> [String: FSValue] {
+            SafetyModel.alertPayload(kind: kind, rid: rid, at: at, from: "u1", name: "Ama", lat: 1, lng: 2, accuracy: 5).mapValues(SG.fs)
+        }
+        // The receiver's own clock plays no part in the time check: try it far ahead and far behind too.
+        for now in [server + 60_000, server + 50 * hour, server - 30 * hour] {
+            XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: server, sealed: sealed(server - 2 * hour), id: "p_r1", now: now), .bound, "2 h behind")
+            XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: server, sealed: sealed(server + 2 * hour), id: "p_r1", now: now), .bound, "2 h ahead")
+            XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: server, sealed: sealed(server - 11 * hour), id: "p_r1", now: now), .bound, "11 h behind")
+            XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: server, sealed: sealed(server + 11 * hour), id: "p_r1", now: now), .bound, "11 h ahead")
+            // A bigger gap still shows, marked "Time may be off".
+            XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: server, sealed: sealed(server - 30 * hour), id: "p_r1", now: now), .timeOff)
+            XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: server, sealed: sealed(server + 120 * hour), id: "p_r1", now: now), .timeOff)
+        }
+        // Replays: sealed more than 72 h before the server's time, or a request id already shown under another alert.
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: server, sealed: sealed(server - 73 * hour), id: "p_r1", now: server), .mismatch)
+        let seen = ["r1": "q_r1"]
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: server, sealed: sealed(server - 2 * hour), id: "p_r1", now: server, seen: seen), .mismatch, "replayed old id")
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: server, sealed: sealed(server - 2 * hour), id: "q_r1", now: server, seen: seen), .bound, "the same alert again")
+        // Kind mismatch both ways, and a request id that isn't the alert id's.
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: server, sealed: sealed(server, kind: "SAFE"), id: "p_r1", now: server), .mismatch)
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SAFE", at: server, sealed: sealed(server), id: "p_r1", now: server), .mismatch)
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: server, sealed: sealed(server), id: "p_r2", now: server), .mismatch)
     }
 
     /// The support key is pinned in the app; with no pin the app sends nothing (S1).

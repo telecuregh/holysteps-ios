@@ -65,5 +65,6 @@
   "To keep your health, faith and journal data private, HolySteps now keeps it out of iCloud and computer backups. That means moving to a new iPhone with an iCloud backup or Quick Start will no longer bring your HolySteps data along.": "Para mantener privados tus datos de salud, fe y diario, HolySteps ahora los deja fuera de las copias de seguridad de iCloud y de la computadora. Eso significa que al pasar a un iPhone nuevo con una copia de iCloud o con Inicio rápido, tus datos de HolySteps ya no se transferirán.",
   "Use the encrypted HolySteps backup instead: it's locked with a recovery code only you hold. Keep that code somewhere safe; you'll need it on your new phone.": "Usa en su lugar la copia de seguridad cifrada de HolySteps: está protegida con un código de recuperación que solo tú tienes. Guarda ese código en un lugar seguro; lo necesitarás en tu teléfono nuevo.",
   "Your encrypted backup is on. Make sure your recovery code is saved somewhere safe, away from this phone.": "Tu copia de seguridad cifrada está activada. Asegúrate de tener tu código de recuperación guardado en un lugar seguro, fuera de este teléfono.",
-  "Unverified": "Sin verificar"
+  "Unverified": "Sin verificar",
+  "Time may be off": "Puede que la hora no sea exacta"
 }
