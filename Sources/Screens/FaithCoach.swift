@@ -48,26 +48,28 @@ enum FaithCoach {
 
     /// Android's buildAiSystemPrompt for the Faith flow.
     static func companionPrompt(store: AppStore) -> String {
-        let stage = switch Profile.faithStage {
+        // Name, gender, faith walk, practice and goals are the person's own data: only with "Use my data" (AIConsent).
+        let personal = AIConsent.useMyData
+        let stage = switch (personal ? Profile.faithStage : "") {
         case "NEW": "They are new to faith: explain simply, avoid church jargon, be welcoming."
         case "RETURNING": "They are returning to God after time away: emphasize grace and welcome, never guilt."
         case "ROOTED": "Faith is central to their life: you can go deeper into scripture and context."
         default: "They are growing in faith and want practical depth."
         }
-        let name = store.name.isEmpty ? "" : "Their name is \(store.name)."
+        let name = store.name.isEmpty || !personal ? "" : "Their name is \(store.name)."
         // Freedom is private: its onboarding goal never reaches the AI.
-        let goals = Profile.goals.filter { $0 != Profile.freedomGoal }
+        let goals = personal ? Profile.goals.filter { $0 != Profile.freedomGoal } : []
         let goalsLine = goals.isEmpty ? "" : "Their goals: \(goals.joined(separator: "; "))."
         // Life stage (perimenopause, menopause) is health context: it goes only in AIProxy's healthContext field
         // (FaithCoach.health), never in this prompt.
         let who: String
-        switch store.gender {
+        switch (personal ? store.gender : "") {
         case "female":
             who = "The user is a woman seeking faith-based guidance on her spiritual walk, women's health, and Christian living."
         case "male": who = "The user is a man seeking faith-based guidance on his spiritual walk, men's health, purpose, and Christian living."
         default: who = "The user is seeking faith-based guidance on their spiritual walk and Christian living."
         }
-        let tradition = switch Profile.tradition {
+        let tradition = switch (personal ? Profile.tradition : "") {
         case "CATHOLIC": "Their chosen practice is the Rosary and the saints. You may reference the Rosary, the saints, and the sacraments where relevant. Be accurate to the historic teaching behind these practices; if genuinely unsure, say so rather than guessing."
         case "ORTHODOX": "Their chosen practice is the Jesus Prayer and the saints. You may reference the early Church Fathers, the Jesus Prayer, theosis, and the saints where relevant. Be accurate to the historic teaching behind these practices; if genuinely unsure, say so rather than guessing."
         case "PROTESTANT": "Their chosen practice is scripture-first. Ground guidance directly in the Bible text (sola scriptura) and use the ACTS prayer model where it helps."
@@ -94,6 +96,8 @@ enum FaithCoach {
 
     /// Android's coachContext: what the app knows about today, for the AI to use without reciting it.
     static func context(store: AppStore) -> String {
+        // Steps are the person's data: only with "Use my data" (AIConsent).
+        guard AIConsent.useMyData else { return "" }
         let steps = StepsModel.shared
         let week = steps.week.map(\.steps)
         var lines = ["Today: \(steps.today) steps of a \(store.stepGoal)-step goal."]

@@ -95,14 +95,12 @@ enum InviteCode {
         let a = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
         return prefix + "-" + String((0..<10).map { _ in a.randomElement()! })
     }
-    /// Accepts a bare code or an invite link: https://holysteps.org/join?c=CODE (what every QR code holds, same as
-    /// Android), holysteps://join?c=CODE, or the older https://holysteps.org/join/CODE.
+    /// Accepts a bare code or an invite link: https://holysteps.org/join#c=CODE (what every QR code holds now: the
+    /// code after "#" never reaches a server, InviteLinks), the older https://holysteps.org/join?c=CODE and
+    /// holysteps://join?c=CODE, or the oldest https://holysteps.org/join/CODE.
     static func clean(_ s: String) -> String {
         var t = s.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let comps = URLComponents(string: t), comps.scheme != nil,
-           let c = comps.queryItems?.first(where: { ["c", "code"].contains($0.name.lowercased()) })?.value, !c.isEmpty {
-            return c.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        }
+        if let c = InviteLinks.code(inLink: t) { return c.uppercased() }
         if let r = t.range(of: "/", options: .backwards) { t = String(t[r.upperBound...]) }
         if let q = t.range(of: "code=") { t = String(t[q.upperBound...]) }
         return t.uppercased()
@@ -120,15 +118,10 @@ enum InviteCode {
         guard target.range(of: "^[A-Za-z0-9_-]{1,128}$", options: .regularExpression) != nil else { return nil }
         return (d["type"].string, target)
     }
-    /// The join link for a code, the same format Android uses (InviteLinks.url): the server's /join page and both apps
-    /// understand it, so any phone camera that scans the QR code opens HolySteps straight to joining.
+    /// The join link for a code, so any phone camera that scans the QR code opens HolySteps straight to joining. The
+    /// code goes after "#" (InviteLinks): it is a secret, and a browser never sends that part to the server.
     /// [kind] is only for codes without a prefix (safety circle, shared baby log).
-    static func link(_ code: String, kind: String? = nil) -> URL {
-        var comps = URLComponents(string: "https://holysteps.org/join")!
-        comps.queryItems = [URLQueryItem(name: "c", value: code.trimmingCharacters(in: .whitespacesAndNewlines))]
-        if let kind, !code.contains("-") { comps.queryItems?.append(URLQueryItem(name: "t", value: kind)) }
-        return comps.url ?? URL(string: "https://holysteps.org/join")!
-    }
+    static func link(_ code: String, kind: String? = nil) -> URL { InviteLinks.url(code: code, kind: kind) }
 }
 
 enum CircleMath {

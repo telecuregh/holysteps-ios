@@ -13,10 +13,10 @@ enum InviteInbox {
     static func parse(_ url: URL) -> Invite? {
         let ours = (url.scheme == "holysteps" && url.host == "join")
             || (url.scheme == "https" && url.host?.lowercased() == "holysteps.org" && (url.path == "/join" || url.path == "/join/"))
-        guard ours, let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else { return nil }
-        let code = (items.first { $0.name.lowercased() == "c" }?.value ?? "").trimmingCharacters(in: .whitespaces)
-        let rawKind = items.first { $0.name.lowercased() == "t" }?.value?.trimmingCharacters(in: .whitespaces).lowercased()
-        return validate(code: code, kind: rawKind)
+        guard ours else { return nil }
+        // The code after "#" (new links, InviteLinks) or in the query (links made by older versions).
+        let p = InviteLinks.parts(url)
+        return validate(code: p.code ?? "", kind: p.kind?.lowercased())
     }
 
     static func validate(code: String, kind: String?) -> Invite? {

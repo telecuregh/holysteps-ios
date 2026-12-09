@@ -19,20 +19,36 @@ import Security
 // ═══════════════════════════════════════════════════════════════════════════════
 enum SecureStore {
     private static let keychainKey = "localStoreKey_v1"
+    private static let keyLock = NSLock()
+    private static var cachedKey: SymmetricKey?
 
-    private static let key: SymmetricKey = {
+    /// This phone's key, or nil while the Keychain can't be read (a launch before the first unlock after a restart,
+    /// for a walk, a location or a background refresh). It used to hand out a throwaway key for the whole run then:
+    /// anything sealed with it was lost for good, and it replaced the real sealed value; a backup made in that run
+    /// carried unreadable bytes; and the walk zones couldn't be opened while sharing went on without them. Now nothing
+    /// is sealed or opened until the real key is reachable, and it is looked up again on the next use.
+    private static var key: SymmetricKey? {
+        keyLock.lock(); defer { keyLock.unlock() }
+        if let k = cachedKey { return k }
         if let b64 = Keychain.get(keychainKey), let data = Data(base64Encoded: b64) {
-            return SymmetricKey(data: data)
+            let k = SymmetricKey(data: data)
+            cachedKey = k
+            return k
         }
+        // Only make and keep a new key when the Keychain says there is none (a first launch). errSecInteractionNotAllowed
+        // means the phone is still locked: saving a new key then would replace the real one.
+        guard keychainStatus(keychainKey) == errSecItemNotFound else { return nil }
         let fresh = SymmetricKey(size: .bits256)
-        // Only make and keep a new key when the Keychain says there is none. A launch before the first unlock after a
-        // restart (location or background fetch) gets errSecInteractionNotAllowed: saving a new key then would
-        // replace the real one and make everything sealed so far unreadable. That launch works with a throwaway key.
-        if keychainStatus(keychainKey) == errSecItemNotFound {
-            Keychain.set(fresh.withUnsafeBytes { Data($0) }.base64EncodedString(), for: keychainKey)
-        }
-        return fresh
-    }()
+        Keychain.set(fresh.withUnsafeBytes { Data($0) }.base64EncodedString(), for: keychainKey)
+        // Use it only once it is really stored, so a value is never sealed with a key that isn't kept.
+        guard let back = Keychain.get(keychainKey), let data = Data(base64Encoded: back) else { return nil }
+        let k = SymmetricKey(data: data)
+        cachedKey = k
+        return k
+    }
+
+    /// Whether this phone's key can be used right now (false before the first unlock after a restart).
+    static var keyAvailable: Bool { key != nil }
 
     private static func keychainStatus(_ account: String) -> OSStatus {
         let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: account,
@@ -43,8 +59,9 @@ enum SecureStore {
     /// Encrypts `value` and stores it under `key` in UserDefaults (as opaque Data). Pass nil to remove it.
     static func set<T: Encodable>(_ value: T?, forKey key: String) {
         guard let value else { UserDefaults.standard.removeObject(forKey: key); return }
-        guard let plain = try? JSONEncoder().encode(value),
-              let sealed = Backup.seal(Self.key, plain, context: "holysteps-local-v1:\(key)") else { return }
+        // No key yet (phone still locked since a restart): leave what is stored as it is rather than lose it.
+        guard let k = Self.key, let plain = try? JSONEncoder().encode(value),
+              let sealed = Backup.seal(k, plain, context: "holysteps-local-v1:\(key)") else { return }
         UserDefaults.standard.set(sealed, forKey: key)
     }
 
@@ -52,8 +69,8 @@ enum SecureStore {
     /// stored isn't ours to open (an older plaintext save from before a field moved here, say) — callers migrate
     /// by falling back to the old plaintext read once and calling `set` to encrypt it going forward.
     static func get<T: Decodable>(_ type: T.Type, forKey key: String) -> T? {
-        guard let sealed = UserDefaults.standard.data(forKey: key),
-              let plain = Backup.open(Self.key, sealed, context: "holysteps-local-v1:\(key)") else { return nil }
+        guard let k = Self.key, let sealed = UserDefaults.standard.data(forKey: key),
+              let plain = Backup.open(k, sealed, context: "holysteps-local-v1:\(key)") else { return nil }
         return try? JSONDecoder().decode(T.self, from: plain)
     }
 
@@ -62,7 +79,8 @@ enum SecureStore {
     /// UserDefaults. Every health store reads through this, so its plain copy is replaced on first launch.
     static func load<T: Codable>(_ type: T.Type, forKey key: String) -> T? {
         if let v = get(type, forKey: key) { return v }
-        guard let raw = UserDefaults.standard.object(forKey: key) else { return nil }
+        // Without the key, sealed bytes can't be told from an older plain save: don't guess (nil, as before).
+        guard Self.key != nil, let raw = UserDefaults.standard.object(forKey: key) else { return nil }
         var legacy = raw as? T
         if legacy == nil, let d = raw as? Data { legacy = try? JSONDecoder().decode(T.self, from: d) }
         guard let legacy else { return nil }
@@ -72,13 +90,15 @@ enum SecureStore {
 
     /// Seals bytes for a file with this device's own key (MapPrivacyStore's map_privacy.hs). nil if sealing fails.
     static func sealData(_ plain: Data, context: String) -> Data? {
-        Backup.seal(Self.key, plain, context: "holysteps-local-v1:file:\(context)")
+        guard let k = Self.key else { return nil }
+        return Backup.seal(k, plain, context: "holysteps-local-v1:file:\(context)")
     }
 
     /// Opens bytes sealData sealed on this phone; nil if they aren't ours to open (another phone, or the key isn't
     /// reachable yet before the first unlock).
     static func openData(_ sealed: Data, context: String) -> Data? {
-        Backup.open(Self.key, sealed, context: "holysteps-local-v1:file:\(context)")
+        guard let k = Self.key else { return nil }
+        return Backup.open(k, sealed, context: "holysteps-local-v1:file:\(context)")
     }
 
     /// Every UserDefaults key this file encrypts at rest. Backup.swift uses this list so its own (separately,
@@ -98,8 +118,8 @@ enum SecureStore {
     /// in its own sealed snapshot. nil if nothing is stored yet, or it's still an older plaintext save (snapshot()
     /// then falls back to whatever plain value `persistentDomain` already handed it, same as before this file existed).
     static func plainJSON(forKey key: String) -> Data? {
-        guard let sealed = UserDefaults.standard.data(forKey: key) else { return nil }
-        return Backup.open(Self.key, sealed, context: "holysteps-local-v1:\(key)")
+        guard let k = Self.key, let sealed = UserDefaults.standard.data(forKey: key) else { return nil }
+        return Backup.open(k, sealed, context: "holysteps-local-v1:\(key)")
     }
 
     /// Re-seals a managed key's value with THIS device's own key, right after `Backup.restore()` writes a
@@ -108,10 +128,10 @@ enum SecureStore {
     /// few keys that were already JSON before this file existed) is picked up and sealed the normal way the next
     /// time that feature loads, the same as any other plaintext save from before this file existed.
     static func resealAfterRestore(_ key: String) {
-        guard let plain = UserDefaults.standard.data(forKey: key),
+        guard let k = Self.key, let plain = UserDefaults.standard.data(forKey: key),
               // Already sealed with this phone's key (an older backup restored on the phone that made it): leave it.
-              Backup.open(Self.key, plain, context: "holysteps-local-v1:\(key)") == nil,
-              let sealed = Backup.seal(Self.key, plain, context: "holysteps-local-v1:\(key)") else { return }
+              Backup.open(k, plain, context: "holysteps-local-v1:\(key)") == nil,
+              let sealed = Backup.seal(k, plain, context: "holysteps-local-v1:\(key)") else { return }
         UserDefaults.standard.set(sealed, forKey: key)
     }
 }

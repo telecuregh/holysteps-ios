@@ -127,7 +127,7 @@ struct ProfileView: View {
                                 Toggle(isOn: Binding(get: { aiOn }, set: { on in if on { askAI = true } else { aiOn = false } })) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         T("Use smart features").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                                        T(aiOn ? "On: Faith Chat, journal reflections and the Adaptive Coach's notes are written by an AI service (Google Gemini and Groq)."
+                                        T(aiOn ? "On: Faith Chat, journal reflections and the Adaptive Coach's notes are written by an AI service (Google Gemini and Groq). It gets only what you type unless you turn on the switches below."
                                               : "Off: none of these run, and nothing you write is sent to the service.")
                                             .font(.hs(12)).foregroundStyle(HS.textMuted)
                                     }
@@ -136,7 +136,7 @@ struct ProfileView: View {
                                 .padding(.horizontal, 16).padding(.vertical, 14)
                                 .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
                                 .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.goldEdge.opacity(aiOn ? 0.55 : 0.22), lineWidth: 1))
-                                if aiOn { AIHealthConsentRow() }
+                                if aiOn { AIUseMyDataRow(); AIHealthConsentRow() }
                                 if aiOn {
                                     Toggle(isOn: Binding(get: { aiAgeOk && AIAge.birthYear != nil },
                                                          set: { on in if on { askAge = true } else { AIAge.clear(); aiAgeOk = false } })) {

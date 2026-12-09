@@ -5,6 +5,15 @@ import XCTest
 /// allowlist, screens go up at most 100 to a post under their own session, and a new version is noticed.
 final class AppTelemetryTests: XCTestCase {
 
+    // MARK: Opt-in
+
+    /// The screen timeline is OFF until the person turns it on (the privacy policy and store answers say so; L-01).
+    func testScreenTimelineIsOffUntilTurnedOn() {
+        XCTAssertFalse(AppTelemetry.shareActivity(stored: nil), "nobody asked: off")
+        XCTAssertFalse(AppTelemetry.shareActivity(stored: false))
+        XCTAssertTrue(AppTelemetry.shareActivity(stored: true), "only an explicit yes")
+    }
+
     // MARK: Masking
 
     @MainActor func testHealthScreensAlwaysSendHealth() {

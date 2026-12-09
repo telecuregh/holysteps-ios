@@ -149,13 +149,22 @@ enum Backup {
 
     /// What a snapshot holds before it's written out: "defaults" is still a dictionary and there's no "createdAt"
     /// yet, so the same data always gives the same contentHash (AutoBackup.swift skips an upload when it's unchanged).
-    static func snapshotBody(forLink: Bool = false) -> [String: Any] {
+    static func snapshotBody(forLink: Bool = false) -> [String: Any] { snapshotParts(forLink: forLink).body }
+
+    /// The snapshot, and the parts that are on this phone but couldn't be read for it right now (a file kept with
+    /// complete protection while the screen is locked, the walk zones, or this phone's own key before the first
+    /// unlock). A backup with any such part is not uploaded (BackupGuard): it would replace the last good backup with
+    /// one missing the walks, the baby log or the zones.
+    static func snapshotParts(forLink: Bool = false) -> (body: [String: Any], unreadable: [String]) {
+        var unreadable: [String] = []
         var all = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
         // SecureStore's fields are sealed with a key that never leaves this phone, so the raw bytes sitting in
         // UserDefaults would be unreadable on another device. Swap in the plaintext here instead — safe, since
         // this whole snapshot is about to be sealed end-to-end with the person's own recovery code below.
+        let keyReady = SecureStore.keyAvailable
         for key in SecureStore.managedKeys {
             if let plain = SecureStore.plainJSON(forKey: key) { all[key] = plain }
+            else if !keyReady, all[key] is Data { unreadable.append("secure:" + key) }
         }
         var mine = all.filter { !isDeviceKey($0.key) && !(forLink && isLinkExcludedKey($0.key)) }
         // Email recovery on: cycle records leave the main backup and go in their own sealed section (or nowhere).
@@ -173,7 +182,11 @@ enum Backup {
         }
         var files: [String: String] = [:]
         for name in backedUpFiles {
-            guard var d = try? Data(contentsOf: supportDir.appendingPathComponent(name)) else { continue }
+            let url = supportDir.appendingPathComponent(name)
+            guard var d = try? Data(contentsOf: url) else {
+                if BackupGuard.isUnreadable(exists: FileManager.default.fileExists(atPath: url.path), read: nil) { unreadable.append(name) }
+                continue
+            }
             // A family share's outbox is this phone's queue of changes still to send: the new phone starts its own.
             // Sorted keys, so the same share always writes the same bytes.
             if name == "baby_share.json", var o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] {
@@ -188,8 +201,14 @@ enum Backup {
         for (k, v) in cycleExtra { out[k] = v }
         // Map privacy (WalkPrivacy.swift): the private zones and each walk's stored random trim, as plain text inside
         // this sealed snapshot, so a restored phone shares walks the same way. Never sent to HolySteps Link.
-        if !forLink, let privacy = MapPrivacyStore.backupText() { out["mapPrivacy"] = privacy }
-        return out
+        if !forLink {
+            switch MapPrivacyStore.backupState() {
+            case .text(let privacy): out["mapPrivacy"] = privacy
+            case .unreadable: unreadable.append("mapPrivacy")
+            case .absent: break
+            }
+        }
+        return (out, unreadable)
     }
 
     /// The snapshot's JSON: its settings as a binary property list, and the time it was made.
@@ -302,7 +321,11 @@ enum Backup {
         syncICloudCode()
         let k = keys(code)
         if Task.isCancelled { return .cancelled }
-        let body = snapshotBody()
+        let parts = snapshotParts()
+        // Something on this phone couldn't be read right now: wait for the next backup rather than replace the last
+        // good one with a snapshot missing it (BackupGuard).
+        if BackupGuard.mustWait(unreadable: parts.unreadable) { return .failed(BackupGuard.waitMessage) }
+        let body = parts.body
         let fp = fingerprint(lookup: k.lookup, contentHash: contentHash(body))
         guard shouldUpload(stored: stored, current: fp, force: force) else { return .unchanged(fp) }
         do {

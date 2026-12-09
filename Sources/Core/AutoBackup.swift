@@ -224,6 +224,9 @@ final class BackupRunner: ObservableObject {
     }
 
     private func perform(code: String, force: Bool) async -> Bool {
+        // The screen is locked: walks, the baby log and the zones can't be read now. Wait quietly for the next one
+        // rather than upload a snapshot without them (BackupGuard).
+        guard UIApplication.shared.isProtectedDataAvailable else { return record(.cancelled, code: code) }
         let stored = UserDefaults.standard.string(forKey: Backup.hashKey)
         let w = Task.detached(priority: force ? .userInitiated : .utility) {
             await Backup.upload(code: code, stored: stored, force: force)

@@ -185,8 +185,9 @@ final class AdaptiveCoachModel: ObservableObject {
 
         \(AIProxy.accuracy)
         """
-        // Smart features off in Profile: nothing leaves the phone, so the plain note is shown.
-        guard AIConsent.smartFeaturesOn else { note = fallback; return }
+        // Smart features off, or "Use my data" off (the coach has nothing typed to go on, and steps and today's
+        // workout are the person's data): nothing leaves the phone, so the plain note is shown.
+        guard AIConsent.scope.adaptiveCoach else { note = fallback; return }
         loading = true
         defer { loading = false }
         if let reply = try? await AIProxy.chat(system: system, user: s, health: h) {
@@ -218,10 +219,12 @@ struct AdaptiveCoachView: View {
     @State private var paywall = false
     @AppStorage(AIConsent.key) private var healthOn = false
     @AppStorage("aiFeaturesOn") private var aiOn = false
+    @AppStorage(AIConsent.useMyDataKey) private var dataFlag: Bool?
     @State private var askAI = false
 
     var body: some View {
         let deep = account.canUse(.adaptiveCoach)
+        let dataOn = AIConsent.useMyData && dataFlag != false
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 GlassCard(warm: true) {
@@ -257,7 +260,11 @@ struct AdaptiveCoachView: View {
                             }
                             .buttonStyle(.plain)
                         }
-                        if deep && aiOn && !healthOn {
+                        // The AI plan needs the person's steps and today's workout: asked for here, never assumed.
+                        if aiOn && !dataOn {
+                            AIUseMyDataRow()
+                        }
+                        if deep && aiOn && dataOn && !healthOn {
                             AIHealthConsentRow()
                         }
                         if !deep {
@@ -314,6 +321,7 @@ struct AdaptiveCoachView: View {
         .navigationTitle(tr("Adaptive Coach"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await coach.refresh(store: store) }
+        .onChange(of: dataFlag) { _, _ in Task { await coach.refresh(store: store, force: true) } }
         .sheet(isPresented: $paywall) { PlansView(feature: .adaptiveCoach) }
         .sheet(isPresented: $askAI) {
             AIConsentSheet { Task { await coach.refresh(store: store, force: true) } }

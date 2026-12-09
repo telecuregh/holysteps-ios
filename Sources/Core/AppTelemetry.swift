@@ -196,8 +196,12 @@ enum AppTelemetry {
         return !unitTests && !p.arguments.contains("-uiTestReset")
     }()
 
-    /// "Share app activity with HolySteps": on unless the person turned it (or the older switch) off.
-    static var shareActivity: Bool { UserDefaults.standard.object(forKey: K.share) as? Bool ?? true }
+    /// "Share app activity with HolySteps" (the 90-day screen timeline): OFF until the person turns it on, as the
+    /// privacy policy and the store answers say (owner decision, legal audit L-01). Device, version, sign-ins and the
+    /// city and country of the connection are kept either way, for account security.
+    static var shareActivity: Bool { shareActivity(stored: UserDefaults.standard.object(forKey: K.share) as? Bool) }
+    /// The rule on its own: only an explicit yes turns the timeline on.
+    static func shareActivity(stored: Bool?) -> Bool { stored ?? false }
 
     static func setShareActivity(_ on: Bool) {
         FeatureUse.shared.setShare(on)
@@ -294,6 +298,8 @@ enum AppTelemetry {
     /// Sends what's waiting, one session and up to 100 events per post. A failure waits longer each time (2, 4, 8
     /// minutes) and the events are dropped after the fourth.
     static func flush(force: Bool) {
+        // Screens noted before the timeline became opt-in (or before it was turned off) never go out.
+        if !shareActivity { recorder.dropScreens() }
         guard running, let batches = recorder.takeBatches(now: Date().timeIntervalSince1970, force: force) else { return }
         let install = installId
         Task {
@@ -589,8 +595,9 @@ extension View {
     func appScreen(_ name: String) -> some View { onAppear { AppTelemetry.screen(name) } }
 }
 
-/// "Share app activity with HolySteps" in Profile → Your data. Default on; someone who said no to the older "Share how
-/// I use HolySteps" stays off. Device, version and sign-ins are kept either way, for account security.
+/// "Share app activity with HolySteps" in Profile → Your data. Default OFF: only someone who turns it on (here, or the
+/// older "Share how I use HolySteps") shares the screen timeline. Device, version and sign-ins are kept either way,
+/// for account security.
 struct AppActivityToggle: View {
     @State private var on = AppTelemetry.shareActivity
 

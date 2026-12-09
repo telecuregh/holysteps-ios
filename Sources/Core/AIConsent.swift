@@ -1,12 +1,28 @@
 import SwiftUI
 
-/// What HolySteps' AI may know about the person's health. Smart features ("aiFeaturesOn") can be on while this stays
-/// off: the AI then gets only what the person types into it and plain app facts (steps, today's workout, faith walk).
-/// Cycle phase and day, perimenopause or menopause, mood and energy check-ins, sleep ratings, named stressors, journal
-/// text and ring or watch numbers go into a prompt only after the person turns this on in the consent screen below,
-/// and it can be turned off at any time (Profile > Faith and content). Off by default, as on Android.
+/// What HolySteps' AI may know about the person (AIDataScope has the rule). Smart features ("aiFeaturesOn") are off
+/// until the person allows them; when on, the AI gets only what the person types into it. Name, faith walk, practice,
+/// goals, steps and today's workout are added only with "Use my data" ("aiUseMyData"), and cycle phase and day,
+/// perimenopause or menopause, mood and energy check-ins, sleep ratings, named stressors, journal text and ring or
+/// watch numbers only with "Use my health info" as well (the consent screen below). All can be turned off at any
+/// time (Profile > Faith and content). Off by default, as on Android.
 enum AIConsent {
     static let key = "aiHealthContext"
+    /// "Use my data in AI replies".
+    static let useMyDataKey = "aiUseMyData"
+    /// What may be sent right now (AIDataScope).
+    static var scope: AIDataScope {
+        let d = UserDefaults.standard
+        return .stored(smartFeatures: d.object(forKey: "aiFeaturesOn") as? Bool, useMyData: d.object(forKey: useMyDataKey) as? Bool,
+                       healthInfo: d.object(forKey: key) as? Bool)
+    }
+    /// Name, faith walk, practice, goals, steps, step goal and today's workout may go to the AI.
+    static var useMyData: Bool { scope.personal }
+    static func setUseMyData(_ on: Bool) {
+        UserDefaults.standard.set(on, forKey: useMyDataKey)
+        // Health info rides on top of it: turning "Use my data" off turns that off too.
+        if !on { UserDefaults.standard.set(false, forKey: key) }
+    }
     /// Shown on every AI chat surface: the person must always know they are talking to an AI.
     static let label = "AI, not a person. Not therapy or medical advice."
     /// Off until the person taps Allow on the AI consent sheet (AIConsentSheet) or turns it on in Profile: nothing is sent
@@ -20,12 +36,14 @@ enum AIConsent {
     /// Exactly what goes to the AI providers, shown on the consent sheet.
     static let providers = "Google (Gemini) and Groq"
     static let baseItems = [
-        "Faith Chat: the message you type and the last few messages of that chat, plus your first name, faith walk stage, goals, faith practice, and today's steps",
-        "Adaptive Coach: your step count so far today, your daily step goal and today's workout",
+        "Faith Chat: only the message you type and the last few messages of that chat",
+        "Your first name, faith walk, practice, goals, steps, step goal and today's workout only if you also turn on \"Use my data in AI replies\" (the Adaptive Coach needs it to write a plan)",
         "Health details (cycle phase, mood, sleep, stressors, journal tone) only if you also turn on \"Use my health info in coaching\"; journal reflections need that too",
     ]
-    /// true only when smart features are on and the person agreed to share health context.
-    static var healthContext: Bool { smartFeaturesOn && UserDefaults.standard.bool(forKey: key) }
+    /// What "Use my data in AI replies" adds, shown beside its switch.
+    static let dataItems = "Your first name, faith walk, practice and goals, your steps and step goal, and today's workout"
+    /// true only when smart features are on and the person agreed to share their data and health context.
+    static var healthContext: Bool { scope.health }
     static let sentItems = [
         "Your cycle phase and cycle day (never your dates or logged symptoms)",
         "Your life stage, such as perimenopause or menopause",
@@ -48,10 +66,33 @@ struct AILabel: View {
     }
 }
 
+/// "Use my data in AI replies": off until turned on here. Lists exactly what it adds to AI requests.
+struct AIUseMyDataRow: View {
+    @AppStorage("aiFeaturesOn") private var aiOn = false
+    @State private var on = AIConsent.useMyData
+    var body: some View {
+        Toggle(isOn: Binding(get: { on }, set: { v in on = v; AIConsent.setUseMyData(v); if v { aiOn = true } })) {
+            VStack(alignment: .leading, spacing: 2) {
+                T("Use my data in AI replies").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                T(on ? "On: AI replies can use your first name, faith walk, practice and goals, your steps and step goal, and today's workout."
+                     : "Off: the AI gets only what you type. The Adaptive Coach shows its plain note.")
+                    .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .tint(HS.goldButton)
+        .padding(.horizontal, 16).padding(.vertical, 14)
+        .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
+        .onAppear { on = AIConsent.useMyData }
+    }
+}
+
 /// The settings row for health context: shows the current choice and opens the consent screen.
 struct AIHealthConsentRow: View {
-    @AppStorage(AIConsent.key) private var on = false
+    @AppStorage(AIConsent.key) private var stored = false
+    /// Only so the row redraws when "Use my data" changes (health info needs it).
+    @AppStorage(AIConsent.useMyDataKey) private var dataFlag: Bool?
     @State private var open = false
+    private var on: Bool { stored && AIConsent.healthContext }
     var body: some View {
         Button { open = true } label: {
             HStack {
@@ -97,17 +138,20 @@ struct AIHealthConsentView: View {
                     .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
                     T("It goes to HolySteps' server, which passes it to Google (Gemini) and Groq, used only to write the reply. Your period dates, symptom logs and pregnancy details are never sent.")
                         .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
-                    T("When it's off, the AI still works with what you type into it, your steps and today's workout, and nothing about your health is added.")
+                    T("When it's off, nothing about your health is added.")
                         .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
-                    if !aiOn {
-                        T("Turning this on also turns on smart features, which send your messages, step count, step goal and today's workout to Google (Gemini) and Groq to write replies.")
+                    if !aiOn || !AIConsent.useMyData {
+                        T("Turning this on also turns on smart features and \"Use my data in AI replies\", which send your messages, first name, faith walk, practice and goals, step count, step goal and today's workout to Google (Gemini) and Groq to write replies.")
                             .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                     }
                     AILabel()
-                    if on {
-                        GoldButton(title: "Turn it off") { on = false; dismiss() }
+                    if on && AIConsent.healthContext {
+                        GoldButton(title: "Turn it off") {
+                            // Keep "Use my data" as it is now (it may have followed this switch until it was set).
+                            AIConsent.setUseMyData(AIConsent.useMyData); on = false; dismiss()
+                        }
                     } else {
-                        GoldButton(title: "Yes, use my health info") { on = true; aiOn = true; dismiss() }
+                        GoldButton(title: "Yes, use my health info") { aiOn = true; AIConsent.setUseMyData(true); on = true; dismiss() }
                         Button { dismiss() } label: {
                             T("Not now").font(.hs(14)).foregroundStyle(HS.textMuted).frame(maxWidth: .infinity).padding(.vertical, 10)
                         }

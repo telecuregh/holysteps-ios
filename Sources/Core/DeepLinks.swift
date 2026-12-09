@@ -5,7 +5,7 @@ import CryptoKit
 /// name. A link only ever opens a screen: joining still waits for the person's own tap (JoinInviteView).
 ///  - /get                     the smart install link every share uses: just opens the app
 ///  - /s/<type>/<id>           a shared item: sermon, verse, duel, quiz, garden, recap, or an invite code
-///  - /join?c=CODE, /join/CODE an invite (InviteInbox)
+///  - /join#c=CODE            an invite (InviteInbox); links from older versions: /join?c=CODE, /join/CODE
 ///  - /sermon/<id>             a sermon's own page: opens its player
 ///  - /link#…                  HolySteps Link (HSLink)
 enum DeepLinks {
@@ -36,8 +36,10 @@ enum DeepLinks {
         guard let first = parts.first?.lowercased() else { return nil }
         switch first {
         case "join":
-            if parts.count >= 2 { return .invite(InviteInbox.validate(code: parts[1], kind: query(url, "t"))) }
-            return .invite(InviteInbox.validate(code: query(url, "c") ?? "", kind: query(url, "t")))
+            // New links carry the code after "#" (InviteLinks); older ones in the query or the path still work.
+            let invite = InviteLinks.parts(url)
+            if parts.count >= 2 { return .invite(InviteInbox.validate(code: parts[1], kind: invite.kind)) }
+            return .invite(InviteInbox.validate(code: invite.code ?? "", kind: invite.kind))
         case "sermon":
             guard parts.count >= 2, let s = SermonLibrary.sermon(clean(parts[1])) else { return nil }
             return .sermon(s.id)

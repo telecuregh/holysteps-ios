@@ -1,0 +1,53 @@
+import Foundation
+
+/// Invite links (security audit S1 / FIXPLAN S7). An invite code is a secret: it lets anyone join the group, and for
+/// a shared baby log or partner coaching it holds the very key the shared data is sealed with. A browser never sends
+/// what comes after "#" to the server, and link previews and access logs don't see it, so new links carry the code
+/// there:
+///   https://holysteps.org/join#c=CODE            (and &t=KIND for codes with no prefix: safety, baby)
+/// Links made by older versions (https://holysteps.org/join?c=CODE&t=KIND, holysteps://join?c=…, /join/CODE) are
+/// still read, so invites already sent keep working; only the new form is made.
+enum InviteLinks {
+    static let base = "https://holysteps.org/join"
+
+    /// The link to share for [code]. [kind] is added only for codes without a prefix (as before).
+    static func url(code: String, kind: String? = nil) -> URL {
+        let c = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        var f = URLComponents()
+        var items = [URLQueryItem(name: "c", value: c)]
+        if let kind, !kind.isEmpty, !c.contains("-") { items.append(URLQueryItem(name: "t", value: kind)) }
+        f.queryItems = items
+        // URLComponents writes "c=…&t=…" with the same escaping a query gets; it goes after "#" here.
+        let fragment = f.percentEncodedQuery ?? ""
+        return URL(string: base + "#" + fragment) ?? URL(string: base)!
+    }
+
+    /// The code and kind in a link of ours: the fragment first (the new form), then the query (older links). Both nil
+    /// when there is neither.
+    static func parts(_ url: URL) -> (code: String?, kind: String?) {
+        let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        func value(_ items: [URLQueryItem]?, _ names: [String]) -> String? {
+            items?.first { names.contains($0.name.lowercased()) }?.value?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfBlank
+        }
+        var fragmentItems: [URLQueryItem]?
+        if let frag = comps?.percentEncodedFragment, !frag.isEmpty {
+            var f = URLComponents()
+            f.percentEncodedQuery = frag
+            fragmentItems = f.queryItems
+        }
+        let code = value(fragmentItems, ["c", "code"]) ?? value(comps?.queryItems, ["c", "code"])
+        let kind = value(fragmentItems, ["t"]) ?? value(comps?.queryItems, ["t"])
+        return (code, kind)
+    }
+
+    /// The code in a pasted or scanned link of any form we have made, or nil when [text] isn't such a link.
+    static func code(inLink text: String) -> String? {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: t), url.scheme != nil else { return nil }
+        return parts(url).code
+    }
+}
+
+private extension String {
+    var nilIfBlank: String? { isEmpty ? nil : self }
+}

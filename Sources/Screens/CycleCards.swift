@@ -848,7 +848,7 @@ struct CyclePrivacyCard: View {
                 line("📱", where_.0, where_.1 + " " + tr("On this phone they're sealed with a key that never leaves it, so iCloud backups and phone transfers can't read them."))
                 line("🤝", "Shared only if you choose", "Partner Coaching sends only the context you choose: a daily tip and, where applicable, your phase, days until a period, pregnancy week, or fertile days while trying to conceive. It never sends dates or symptom logs. Circle posts are seen by your circle.")
                 let smartContext = cycleGoal == "PREGNANT" ? "pregnancy week" : cycleGoal == "POSTPARTUM" ? "postpartum season" : "phase and cycle day (like “Luteal phase, day 22”)"
-                line("💬", "Smart features", aiOn && healthOn ? "You turned on \"Use my health info in coaching\", so the coach note and chats get your \(smartContext), never your dates or symptom logs. Turn it off in Profile to stop it." : "Nothing about this health season is sent to the AI service. It's only added if you turn on \"Use my health info in coaching\" in Profile.")
+                line("💬", "Smart features", aiOn && healthOn && AIConsent.healthContext ? "You turned on \"Use my health info in coaching\", so the coach note and chats get your \(smartContext), never your dates or symptom logs. Turn it off in Profile to stop it." : "Nothing about this health season is sent to the AI service. It's only added if you turn on \"Use my health info in coaching\" in Profile.")
                 CycleLockSettings().padding(.top, 8)
                 VStack(alignment: .leading, spacing: 8) {
                     HealthImportButton()
