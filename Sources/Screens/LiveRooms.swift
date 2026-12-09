@@ -14,12 +14,16 @@ struct LiveRoomInfo: Identifiable, Equatable {
     let openMic: Bool
     let scheduledAt, startedAt: Int64
     let participantCount: Int
+    let legacyId: String
 
     init?(_ d: FSDoc, circle: HabitCircle) {
         let s = d["status"].string
         guard s == "live" || s == "scheduled" else { return nil }
-        id = d.id; circleId = circle.id; circleName = circle.name; status = s
-        title = d["title"].string.isEmpty ? tr("Live room") : String(d["title"].string.prefix(80))
+        id = d.id; circleId = circle.id; circleName = circle.name; status = s; legacyId = circle.legacyId
+        // A sealed group's room keeps its real title sealed with the group key; the server only has "Live room".
+        let sealed = LiveAPI.openTitle(gid: circle.id, kid: Int(d["kid"].int), box: d["box"].string)
+        let shown = sealed ?? d["title"].string
+        title = shown.isEmpty ? tr("Live room") : String(shown.prefix(80))
         kind = d["kind"].string; hostUid = d["hostUid"].string
         hostName = d["hostName"].string.isEmpty ? tr("Someone") : String(d["hostName"].string.prefix(40))
         cohostUids = d["cohostUids"].array.map(\.string); speakerUids = d["speakerUids"].array.map(\.string)
@@ -60,10 +64,26 @@ enum LiveAPI {
     static let groupType = "sg"
     static func roomsParent(_ circle: String) -> String { "sg/\(circle)" }
 
-    static func body(_ action: String, circle: String, rid: String? = nil) -> [String: Any] {
+    /// [legacy]: the old circle a moved one came from (CONTRACT "Review fixes": `lgt`/`lgid`), so the server can also
+    /// let in its members while the move is under way.
+    static func body(_ action: String, circle: String, rid: String? = nil, legacy: String = "") -> [String: Any] {
         var b: [String: Any] = ["action": action, "gt": groupType, "gid": circle]
+        if !legacy.isEmpty { b["lgt"] = "habit"; b["lgid"] = legacy }
         if let rid { b["rid"] = rid }
         return b
+    }
+
+    /// A room's title sealed with the group key, as Android and the server's live.ts: PairCrypto.seal(K(kid),
+    /// {"title": …}, AAD "sg/{gid}/liveRooms") (the room id isn't known when sealing).
+    static func titleContext(_ gid: String) -> String { "sg/\(gid)/liveRooms" }
+    static func sealTitle(_ title: String, gid: String) -> (kid: Int, box: String)? {
+        guard let newest = SGKeys.get(gid)?.newest else { return nil }
+        let k = SGCrypto.groupKey(secret: newest.secret, gid: gid, kid: newest.kid)
+        return PairCrypto.seal(k, ["title": title], context: titleContext(gid)).map { (newest.kid, $0) }
+    }
+    static func openTitle(gid: String, kid: Int, box: String) -> String? {
+        guard !box.isEmpty, let s = SGKeys.get(gid)?.secret(kid) else { return nil }
+        return PairCrypto.open(SGCrypto.groupKey(secret: s, gid: gid, kid: kid), box, context: titleContext(gid))?["title"] as? String
     }
 
     /// The voice link may only go to HolySteps' own server.
@@ -102,16 +122,22 @@ final class LiveRoomSession: ObservableObject {
     private(set) var circleId = "", rid = ""
     private var poll: Timer?
 
-    func join(_ r: LiveRoomInfo) async { await start(LiveAPI.body("join", circle: r.circleId, rid: r.id), circle: r.circleId) }
+    func join(_ r: LiveRoomInfo) async {
+        await start(LiveAPI.body("join", circle: r.circleId, rid: r.id, legacy: r.legacyId), circle: r.circleId, title: r.title)
+    }
 
     func create(circle: HabitCircle, title: String, openMic: Bool) async {
         if let why = ContentFilter.problem(title) { notice = why; return }
-        var b = LiveAPI.body("create", circle: circle.id)
-        b["title"] = String(title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80)); b["kind"] = "talk"; b["openMic"] = openMic
-        await start(b, circle: circle.id)
+        let t = String(title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
+        var b = LiveAPI.body("create", circle: circle.id, legacy: circle.legacyId)
+        // The server keeps only "Live room"; the real title goes sealed so only the circle can read it.
+        guard let sealed = LiveAPI.sealTitle(t, gid: circle.id) else { notice = tr("Couldn't open the room's voice link."); return }
+        b["title"] = "Live room"; b["kid"] = sealed.kid; b["box"] = sealed.box
+        b["kind"] = "talk"; b["openMic"] = openMic
+        await start(b, circle: circle.id, title: t)
     }
 
-    private func start(_ body: [String: Any], circle: String) async {
+    private func start(_ body: [String: Any], circle: String, title shownTitle: String) async {
         guard AdultCommunityAccess.confirmed else { notice = tr(AdultCommunityAccess.message); return }
         if inRoom { await leave() }
         connecting = true
@@ -127,7 +153,7 @@ final class LiveRoomSession: ObservableObject {
         let r = Room()
         do { try await r.connect(url: p.url, token: p.token) }
         catch { notice = tr("Couldn't connect to the room. Check your connection and try again."); return }
-        room = r; circleId = circle; rid = p.rid; title = p.title
+        room = r; circleId = circle; rid = p.rid; title = shownTitle.isEmpty ? p.title : shownTitle
         isHost = p.role == "host" || p.role == "cohost"
         canSpeak = p.role != "listener" || p.openMic
         inRoom = true; micOn = false; handUp = false

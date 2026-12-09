@@ -72,9 +72,10 @@ enum SupportReport {
 
     /// The support key this build trusts (REVIEW 3.2, S1): the SHA-256 (64 hex) of its 32 raw bytes, or its 16-hex kid.
     /// The server's answer is used only when it matches, so a key swapped on the server can't read anyone's report.
-    /// Empty means no key is pinned in this build yet: then nothing is sealed or sent (fails closed), and the sheet says
-    /// so. Set it from CONTRACT.md ("Support reports") when the owner publishes the key's fingerprint.
-    static let pinnedKey = ""
+    /// Empty would mean no key is pinned: then nothing is sealed or sent (fails closed), and the sheet says
+    /// so. This is the production key's full fingerprint (CONTRACT.md, server agent's review-fix answers; its kid is
+    /// 81850204404eec87, Android's SUPPORT_KEY_KID). A new support key needs a new app release.
+    static let pinnedKey = "81850204404eec8767e1655118cd3d776b05224f5426ad92a8d572582b57d4dd"
 
     nonisolated static func sha256Hex(_ d: Data) -> String { SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined() }
 

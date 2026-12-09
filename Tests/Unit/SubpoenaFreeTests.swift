@@ -210,31 +210,36 @@ final class SubpoenaReviewFixTests: XCTestCase {
 
     /// An SOS box carries its kind, time and request id; a box re-posted or relabeled doesn't match (S2).
     @MainActor func testSafetyAlertIsBoundToItsKindAndTime() {
-        let p = SafetyModel.alertPayload(kind: "SOS", rid: "r-1", at: 1_000_000, from: "u1", name: "Ama", lat: 1, lng: 2, accuracy: 5)
+        let t0: Int64 = 1_000_000_000, now = t0 + 120_000
+        let p = SafetyModel.alertPayload(kind: "SOS", rid: "r-1", at: t0, from: "u1", name: "Ama", lat: 1, lng: 2, accuracy: 5)
         let opened = p.mapValues(SG.fs)
         XCTAssertEqual(Set(opened.keys), ["kind", "rid", "at", "from", "name", "lat", "lng", "accuracy"])
-        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: 1_000_000 + 60_000, sealed: opened), .bound)
-        XCTAssertEqual(SafetyModel.alertBinding(kind: "SAFE", at: 1_000_000, sealed: opened), .mismatch, "relabeled")
-        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: 1_000_000 + 11 * 60_000, sealed: opened), .unverified,
-                       "a replay (or a wrong phone clock) is marked, never silently dropped; its request id shows once")
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: t0 + 60_000, sealed: opened, id: "a1b2c3_r-1", now: now), .bound)
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: t0, sealed: opened, id: "a1b2c3_other", now: now), .mismatch, "another request's id")
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SAFE", at: t0, sealed: opened, now: now), .mismatch, "relabeled")
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: t0 + 11 * 60_000, sealed: opened, now: now), .mismatch, "replayed later")
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: t0, sealed: opened, now: t0 + 73 * 3_600_000), .mismatch, "older than 72 h")
         var noRid = opened; noRid["rid"] = nil
-        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: 1_000_000, sealed: noRid), .mismatch)
-        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: 1_000_000, sealed: ["from": .string("u1"), "name": .string("Ama")]),
-                       .unverified, "an older app's box is shown, marked unverified")
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: t0, sealed: noRid, now: now), .mismatch)
+        let old: [String: FSValue] = ["from": .string("u1"), "name": .string("Ama")]
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: t0, sealed: old, now: now), .unverified, "an older app's box, marked")
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: t0, sealed: old, now: t0 + 73 * 3_600_000), .mismatch)
     }
 
     /// The support key is pinned in the app; with no pin the app sends nothing (S1).
-    func testSupportKeyIsPinned() async throws {
+    func testSupportKeyIsPinned() throws {
         let raw = try XCTUnwrap(HSLink.fromBase64url("B6N8vBQgk8i3VdwbEOhstCY3StFqqFPtC9_AsrhtHHw"))
         XCTAssertTrue(SupportReport.isPinned(raw, pin: SupportReport.sha256Hex(raw)))
         XCTAssertTrue(SupportReport.isPinned(raw, pin: "aaa8fff703b50b22"))
         XCTAssertFalse(SupportReport.isPinned(raw, pin: "0000000000000000"))
         XCTAssertFalse(SupportReport.isPinned(raw, pin: ""), "fails closed")
         XCTAssertFalse(SupportReport.isPinned(Data(repeating: 9, count: 32), pin: SupportReport.sha256Hex(raw)))
-        if SupportReport.pinnedKey.isEmpty {
-            let r = await SupportReport.fetchKey()
-            XCTAssertEqual(r, .unpinned)
-        }
+        // The production key (CONTRACT "Server agent answers (Dec 9, review fixes)"): pinned by its full fingerprint,
+        // which also gives the kid Android pins.
+        let prod = try XCTUnwrap(HSLink.fromBase64url("XzVAv64ouDn6a-Yjskgq6h0-vzfCBCCFBEs39ZnGtWE"))
+        XCTAssertTrue(SupportReport.isPinned(prod))
+        XCTAssertEqual(SupportReport.kid(of: prod), "81850204404eec87")
+        XCTAssertFalse(SupportReport.isPinned(raw), "the test vector's key isn't trusted by the app")
     }
 
     /// Only the group's steward (owner, an admin, or anyone once the owner is gone) wraps keys for others (S6).

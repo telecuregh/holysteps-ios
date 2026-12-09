@@ -123,7 +123,7 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
                 guard let p = opened(a, context: "\(base)/alerts") else { return a }
                 // The kind, time and request id are sealed inside the box: a box re-posted as a new alert, or relabeled
                 // (SAFE shown as SOS), doesn't match and is not shown (REVIEW 3.4, S2). One request id shows once.
-                let binding = Self.alertBinding(kind: a["kind"].string, at: a["at"].int, sealed: p)
+                let binding = Self.alertBinding(kind: a["kind"].string, at: a["at"].int, sealed: p, id: a.id)
                 if binding == .mismatch { return nil }
                 if let rid = p["rid"]?.string, !rid.isEmpty, !seenRids.insert(rid).inserted { return nil }
                 var f = a.fields
@@ -239,19 +239,18 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     enum AlertBinding: Equatable { case bound, unverified, mismatch }
 
-    /// Whether an opened alert box belongs to the alert it came in (CONTRACT "Review fixes"): the same kind and a request
-    /// id (else it is dropped: a SAFE can't be turned into an SOS), and a sealed time within 10 minutes of the stored one.
-    /// A box from an older app carries none of these: it is shown, marked unverified (the alert list only holds the last
-    /// 3 days, inside the alerts' 72 h TTL).
-    nonisolated static func alertBinding(kind: String, at: Int64, sealed p: [String: FSValue]) -> AlertBinding {
-        if p["kind"] == nil && p["at"] == nil && p["rid"] == nil { return .unverified }
-        // How far the sealed time may be from the time the server stored it (phone clocks drift; the server stores it
-        // as it arrives).
-        let slackMs: Int64 = 10 * 60_000
-        guard let k = p["kind"]?.string, k == kind, let rid = p["rid"]?.string, !rid.isEmpty else { return .mismatch }
-        // A sealed time far off is shown, marked unverified, never dropped: a phone whose clock is wrong must still be
-        // able to send an SOS. Each request id shows once, so a replay never shows twice.
-        guard let t = p["at"]?.int, t > 0, abs(t - at) <= slackMs else { return .unverified }
+    /// Whether an opened alert box belongs to the alert it came in (CONTRACT "Review fixes", the same test as Android):
+    /// the same kind, a request id (matching the alert id's `_rid` suffix when it has one), and a sealed time within
+    /// 10 minutes of the stored one and inside the alerts' 72 hours. Anything else is dropped: the server (or anyone
+    /// replaying) can't re-post an old SOS as new, or turn a SAFE into an SOS. A box from an older app carries none of
+    /// kind/at/rid: it is shown, marked unverified, only while the alert itself is under 72 hours old.
+    nonisolated static func alertBinding(kind: String, at: Int64, sealed p: [String: FSValue], id: String = "",
+                                         now: Int64 = Firestore.nowMs) -> AlertBinding {
+        let ttlMs: Int64 = 72 * 3_600_000, slackMs: Int64 = 10 * 60_000
+        if p["kind"] == nil && p["at"] == nil && p["rid"] == nil { return now - at < ttlMs ? .unverified : .mismatch }
+        guard let k = p["kind"]?.string, k == kind, let rid = p["rid"]?.string, !rid.isEmpty,
+              let t = p["at"]?.int, t > 0, abs(t - at) <= slackMs, now - t < ttlMs else { return .mismatch }
+        if let us = id.lastIndex(of: "_"), String(id[id.index(after: us)...]) != rid { return .mismatch }
         return .bound
     }
 

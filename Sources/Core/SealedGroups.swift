@@ -466,7 +466,6 @@ enum SG {
         let g = SGGroup(gid: gid, memberUids: [uid], ownerUid: uid, inviteCode: code, keyEpoch: 0, gate: c.gate, meta: c.meta.mapValues(fs))
         rememberMembers(gid, [uid])
         UserDefaults.standard.set(gid, forKey: movedKey(col, legacyId))
-        UserDefaults.standard.set(AppStore.dayKey(), forKey: "sgMoveTouched.\(col).\(legacyId)")
         var batch: [FSWrite] = []
         for it in c.items { if let w = itemWrite(g, channel: it.channel, payload: it.payload, ttl: it.ttl, withToken: false) { batch.append(w.write) } }
         for st in c.states { if let w = stateWrite(g, labels: st.labels, payload: st.payload, ttl: st.ttl) { batch.append(w) } }
@@ -517,15 +516,13 @@ enum SG {
         }
     }
 
-    /// Keeps `sgMove/{col}/groups/{id}` alive and current: once a day it pushes `exp` forward (TTL would otherwise remove
-    /// it after 120 days, and the next member would start a second sealed group), and after a rotation it carries the
-    /// new invite code. If the TTL already removed it, it is made again, pointing at this same group.
+    /// Keeps `sgMove/{col}/groups/{id}` alive and current: every open pushes `exp` forward (TTL would otherwise remove it
+    /// after 120 days, and the next member would start a second sealed group) and carries the current invite code. If the
+    /// TTL already removed it, it is made again, pointing at this same group (CONTRACT "Review fixes").
     static func keepPointer(_ g: SGGroup, col: String, legacyId: String) async {
         let movePath = "sgMove/\(col)/groups/\(legacyId)"
-        let dayKey = "sgMoveTouched.\(col).\(legacyId)", today = AppStore.dayKey()
         let existing: FSDoc?
         do { existing = try await Firestore.get(movePath) } catch { return }
-        if let mv = existing, mv["code"].string == g.inviteCode, UserDefaults.standard.string(forKey: dayKey) == today { return }
         let now = Firestore.nowMs
         let fields: [String: FSValue] = ["code": .string(g.inviteCode), "at": .int(now), "exp": .timestamp(Firestore.expMs(moveTTL, from: now))]
         let w: FSWrite
@@ -536,7 +533,7 @@ enum SG {
             var f = fields; f["to"] = .string(g.gid)
             w = .set(movePath, f, mustNotExist: true)
         }
-        if (try? await Firestore.commit([w])) != nil { UserDefaults.standard.set(today, forKey: dayKey) }
+        try? await Firestore.commit([w])
     }
 
     // MARK: Legacy clean-up

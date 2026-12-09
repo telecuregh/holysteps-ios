@@ -98,7 +98,10 @@ struct HabitCircle: Identifiable, Equatable {
         emoji = d["emoji"].string; proof = d["proof"].string; startDate = d["startDate"].string
         inviteCode = d["inviteCode"].string; ownerUid = d["ownerUid"].string; days = Int(d["days"].int)
         memberUids = d["memberUids"].array.map(\.string)
+        legacyId = d["legacy"].map["id"]?.string ?? ""
     }
+    /// The old (pre-encryption) circle this sealed one moved from, if any.
+    var legacyId = ""
     var proofType: HabitProof { HabitProof(rawValue: proof) ?? .MANUAL }
     var isFriendStreak: Bool { templateId == "friend_streak" }
 }
