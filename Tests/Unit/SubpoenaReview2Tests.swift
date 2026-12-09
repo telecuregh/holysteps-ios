@@ -96,3 +96,16 @@ final class SubpoenaReview2Tests: XCTestCase {
         XCTAssertTrue(SafetyModel.unopenedHelp.contains("latest version of HolySteps"))
     }
 }
+
+/// "Used the app today": one date on the server, at most one call a day, and no more lastActiveAt from iPhones.
+final class AppActiveTests: XCTestCase {
+    func testOnceADay() {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "America/New_York")!
+        let d = Date(timeIntervalSince1970: 1_765_324_800)   // 2025-12-10 00:00 UTC = Dec 9 evening in New York
+        XCTAssertEqual(AppActive.day(d, calendar: cal), "2025-12-09")
+        XCTAssertTrue(AppActive.due(lastSentDay: nil, today: "2026-12-09"))
+        XCTAssertTrue(AppActive.due(lastSentDay: "2026-12-08", today: "2026-12-09"))
+        XCTAssertFalse(AppActive.due(lastSentDay: "2026-12-09", today: "2026-12-09"))
+        XCTAssertEqual(AppActive.url.absoluteString, "https://holysteps.org/holysteps/api/app/active")
+    }
+}

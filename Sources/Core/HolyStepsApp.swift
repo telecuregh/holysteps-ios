@@ -70,6 +70,7 @@ struct HolyStepsApp: App {
                 .task { await AccountStore.shared.start(); AppTelemetry.launched(); BackupRunner.shared.autoIfDue(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store); await RestoreAftercare.launch() }
                 .task { await Account.sync() }
                 .task { await PrivacyPromise.refreshIfStale() }
+                .task { await AppActive.sendIfDue() }
                 .task { StoreKitManager.shared.start() }
                 .task { await updates.run() }
                 .task { await VoicePace.sync(); await PlanOverrides.sync(); FeatureUse.shared.appForeground() }
@@ -101,6 +102,7 @@ struct HolyStepsApp: App {
                         FeatureUse.shared.appForeground(); AppTelemetry.foreground(); BackupRunner.shared.autoIfDue()
                         // The account as it is now, then the free week starts by itself if it still can (AccountStore.autoStartTrial).
                         Task { await AccountStore.shared.refreshAccount(); await AccountStore.shared.autoStartTrial() }
+                        Task { await AppActive.sendIfDue() }
                         Task {
                             await ProfileSync.run(store: store); await updates.run()
                             await MorningStretch.check()

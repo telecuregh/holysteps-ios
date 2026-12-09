@@ -1,7 +1,7 @@
 import Foundation
 
-/// Android's upsertPublicProfile: the account's own profile on the server (users/{uid}: name, prayer streak, steps,
-/// when it was last used and the app version) and the only part other people can read (publicProfiles/{uid}: name and
+/// Android's upsertPublicProfile: the account's own profile on the server (users/{uid}: name and the app version; "used
+/// the app today" goes to the server's own date instead, AppActive) and the only part other people can read (publicProfiles/{uid}: name and
 /// duel rating). The admin console lists people from users/{uid}, so this is how it knows an iPhone account's name.
 /// Only the fields firestore.rules lets the app write; plans and everything the server owns are left untouched.
 /// The week's step total and the prayer streak are never sent (FIXPLAN S15, legal audit L-04): nothing reads them
@@ -32,10 +32,14 @@ enum ProfileSync {
         let adult = AdultCommunityAccess.confirmed
         let fields: [String: FSValue] = [
             "displayName": .string(shown),
-            "lastActiveAt": .int(Firestore.nowMs),
             "appVersion": .string(String(version.prefix(32))),
         ]
         do { try await Firestore.commit([.merge("users/\(uid)", fields)]) } catch { return }
+        // The old timestamp is no longer written; remove the one earlier versions left, once.
+        if !d.bool(forKey: "lastActiveAtDeleted"),
+           (try? await Firestore.commit([.update("users/\(uid)", [:], deleting: ["lastActiveAt"])])) != nil {
+            d.set(true, forKey: "lastActiveAtDeleted")
+        }
         // Its own write: the rules deployed before the Dec 8 rules refused this field, which made the whole profile
         // write fail; on its own, a refusal can't stop the fields above.
         try? await Firestore.commit([.merge("users/\(uid)", ["adultConfirmed": .bool(adult)])])
