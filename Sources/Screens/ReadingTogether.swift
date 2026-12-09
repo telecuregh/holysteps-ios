@@ -77,7 +77,7 @@ final class ReadingTogetherModel: ObservableObject {
             c.states.append((labels: ["done", m.id], payload: ["done": m["done"].array.map { $0.int }], ttl: doneTTL))
         }
         for n in notes {
-            c.items.append((channel: ["note", String(n["day"].int)],
+            c.items.append((channel: ["note"],
                             payload: ["from": n["uid"].string, "name": n["name"].string, "day": n["day"].int, "text": n["text"].string, "ot": n["createdAt"].int],
                             ttl: noteTTL))
         }
@@ -125,7 +125,8 @@ final class ReadingTogetherModel: ObservableObject {
             let done = states[SG.stateId(g, ["done", u])]?["done"]?.array ?? []
             return FSDoc(path: "\(g.path)/members/\(u)", fields: ["displayName": .string(cards[u]?["name"]?.string ?? ""), "done": .array(done)])
         }
-        let items = await SG.items(g, channel: ["note", String(day)], limit: 200)
+        // One channel for all notes (CONTRACT: ch = tag("note")); the day is inside the box.
+        let items = (await SG.items(g, channel: ["note"], limit: 500)).filter { $0["day"].int == Int64(day) }
         noteItems = Dictionary(uniqueKeysWithValues: items.map { ($0.path, $0) })
         notes = items.map { it in
             FSDoc(path: it.path, fields: ["uid": .string(it.from), "name": .string(cards[it.from]?["name"]?.string ?? it["name"].string),
@@ -150,7 +151,7 @@ final class ReadingTogetherModel: ObservableObject {
         if let why = ContentFilter.problem(t) ?? ContentFilter.problem(displayName) { message = why; return false }
         var ok = true
         do {
-            try await SG.post(g, channel: ["note", String(day)], payload: ["from": uid, "name": String(displayName.prefix(160)), "day": day, "text": t], ttl: Self.noteTTL)
+            try await SG.post(g, channel: ["note"], payload: ["from": uid, "name": String(displayName.prefix(160)), "day": day, "text": t], ttl: Self.noteTTL)
             message = ""
         } catch { message = tr("Couldn't post your reflection."); ok = false }
         await open(d, day: day)

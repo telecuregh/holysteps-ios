@@ -17,20 +17,62 @@ struct ChurchSermon: Identifiable {
     let id, title, speaker, date, passages, outline: String
 }
 
-struct ChurchComment: Identifiable { let id, uid, name, text: String }
+struct ChurchComment: Identifiable { let id, uid, name, text: String; var path = "" }
 
+/// The church itself (seats, plan, leaders, the sermons leaders publish) stays in `churches/{id}`. Everything members
+/// write about themselves (names, sermon comments, reactions) lives in the church's sealed group (CONTRACT 2.1, kind
+/// "church"), reached through sgMove/churches/{id}: the first member with the updated app makes it, and every other
+/// member of the church is let in by a member who already has the key (no invite needed).
 @MainActor
 final class ChurchModel: ObservableObject {
     static let shared = ChurchModel()
     @Published private(set) var churches: [Church] = []
     @Published private(set) var loading = true
     @Published var message: String?
+    /// Churches whose sealed side this phone can't open yet (waiting to be let in).
+    @Published private(set) var sealedWaiting: Set<String> = []
+    private var sealed: [String: SGGroup] = [:]
     var uid: String? { AccountStore.shared.uid }
+    static let commentTTL = SGCrypto.days(90)
 
     func load() async {
         guard let uid else { loading = false; return }
         churches = ((try? await Firestore.query("churches", filters: [.init(field: "memberUids", op: "ARRAY_CONTAINS", value: .string(uid))], limit: 10)) ?? []).map(Church.init)
         loading = false
+        for c in churches { await openSealed(c, uid: uid) }
+    }
+
+    /// The church's sealed group: made from the old plain documents the first time, then opened (or asked for).
+    private func openSealed(_ c: Church, uid: String) async {
+        let name = UserDefaults.standard.string(forKey: "name") ?? ""
+        let r = await SG.move(col: "churches", legacyId: c.id) {
+            let mine = try? await Firestore.get("churches/\(c.id)/members/\(uid)")
+            var copy = SG.LegacyCopy(meta: ["name": c.name, "churchId": c.id], kind: "church", prefix: "CHURCH", gate: 0,
+                                     card: ["name": mine?["displayName"].string ?? name])
+            let sermons = (try? await Firestore.query("sermons", parent: "churches/\(c.id)", orderBy: "date", limit: 30)) ?? []
+            for s in sermons {
+                let cs = (try? await Firestore.query("comments", parent: s.path, orderBy: "at", descending: false, limit: 200)) ?? []
+                for x in cs {
+                    copy.items.append((channel: ["sermon:\(s.id)"], payload: ["from": x["uid"].string, "name": x["name"].string, "text": x["text"].string,
+                                                                               "ot": x["at"].int], ttl: Self.commentTTL))
+                }
+            }
+            return copy
+        }
+        switch r {
+        case .moved(let g):
+            sealed[c.id] = g; sealedWaiting.remove(c.id)
+            // This member's own plain documents go once the sealed copy exists: the member row's name, comments, reactions.
+            var paths = ["churches/\(c.id)/members/\(uid)"]
+            for s in (try? await Firestore.query("sermons", parent: "churches/\(c.id)", limit: 30)) ?? [] {
+                let mine = (try? await Firestore.query("comments", parent: s.path, filters: [.init(field: "uid", op: "EQUAL", value: .string(uid))], limit: 200)) ?? []
+                paths += mine.map(\.path)
+                paths.append("\(s.path)/reactions/\(uid)")
+            }
+            await SG.deleteOwnLegacy("churches.\(c.id)", paths)
+        case .waiting: sealedWaiting.insert(c.id)
+        case .failed: break
+        }
     }
 
     func join(code: String, name: String) async {
@@ -39,8 +81,6 @@ final class ChurchModel: ObservableObject {
         guard let inv = await InviteCode.resolve(code), inv.type == "church" else { message = tr("That code wasn't found. Check it and try again."); return }
         do {
             try await Firestore.commit([.update("churches/\(inv.target)", ["joinCode": .string(InviteCode.clean(code))], unions: ["memberUids": [.string(uid)]])])
-            try await Firestore.commit([.set("churches/\(inv.target)/members/\(uid)", ["displayName": .string(String((name.isEmpty ? tr("A friend") : name).prefix(160))),
-                                                                                       "joinedAt": .int(Firestore.nowMs)])])
             message = nil
         } catch FSError.denied { message = tr("Your church comes with Complete,\nor a seat on your church's own plan.") }
         catch { message = error.wallText }
@@ -49,6 +89,7 @@ final class ChurchModel: ObservableObject {
 
     func leave(_ c: Church) async {
         guard let uid else { return }
+        if let g = sealed[c.id] { try? await SG.leave(g); sealed[c.id] = nil }
         try? await Firestore.commit([.delete("churches/\(c.id)/members/\(uid)")])
         do { try await Firestore.commit([.update("churches/\(c.id)", ["memberUids": .array(c.memberUids.filter { $0 != uid }.map { .string($0) })])]) }
         catch { message = error.wallText }
@@ -79,25 +120,27 @@ final class ChurchModel: ObservableObject {
     }
 
     func comments(_ c: Church, _ s: ChurchSermon) async -> [ChurchComment] {
-        ((try? await Firestore.query("comments", parent: "churches/\(c.id)/sermons/\(s.id)", orderBy: "at", descending: false, limit: 200)) ?? []).map {
-            ChurchComment(id: $0.id, uid: $0["uid"].string, name: $0["name"].string, text: $0["text"].string)
+        guard let g = sealed[c.id] else { return [] }
+        let cards = await SG.cards(g)
+        return await SG.items(g, channel: ["sermon:\(s.id)"], limit: 200).sorted { $0.time < $1.time }.map {
+            ChurchComment(id: $0.id, uid: $0.from, name: cards[$0.from]?["name"]?.string ?? $0["name"].string, text: $0["text"].string, path: $0.path)
         }
     }
 
     func comment(_ c: Church, _ s: ChurchSermon, text: String, name: String) async -> Bool {
         guard let uid else { return false }
+        guard let g = sealed[c.id] else { message = tr("Comments open here once another member of your church opens the updated HolySteps."); return false }
         if let why = ContentFilter.problem(text) ?? ContentFilter.problem(name) { message = why; return false }
         do {
-            try await Firestore.commit([.set("churches/\(c.id)/sermons/\(s.id)/comments/\(Firestore.newId())", [
-                "uid": .string(uid), "name": .string(String((name.isEmpty ? tr("A friend") : name).prefix(60))),
-                "text": .string(String(text.prefix(1000))), "at": .int(Firestore.nowMs)], mustNotExist: true)])
+            try await SG.post(g, channel: ["sermon:\(s.id)"], payload: ["from": uid, "name": String((name.isEmpty ? tr("A friend") : name).prefix(60)),
+                                                                        "text": String(text.prefix(1000))], ttl: Self.commentTTL)
             return true
         } catch { message = error.wallText; return false }
     }
 
     func react(_ c: Church, _ s: ChurchSermon, emoji: String) async {
-        guard let uid else { return }
-        try? await Firestore.commit([.set("churches/\(c.id)/sermons/\(s.id)/reactions/\(uid)", ["emoji": .string(emoji), "at": .int(Firestore.nowMs)])])
+        guard let uid, let g = sealed[c.id] else { return }
+        try? await SG.setState(g, labels: ["react", s.id, uid], payload: ["emoji": emoji, "at": Firestore.nowMs], ttl: Self.commentTTL)
     }
 }
 
@@ -273,7 +316,7 @@ struct ChurchSermonView: View {
                                 Spacer()
                                 if c.uid != model.uid {
                                     Menu {
-                                        ReportBlockButtons(kind: "churchComment", refPath: "churches/\(church.id)/sermons/\(sermon.id)/comments/\(c.id)",
+                                        ReportBlockButtons(kind: "churchComment", refPath: c.path,
                                                            authorUid: c.uid, authorName: c.name, excerpt: c.text, onReported: { note = $0 })
                                     } label: { Image(systemName: "ellipsis").font(.scaled(12)).foregroundStyle(HS.textMuted).frame(width: 28, height: 28) }
                                     .accessibilityLabel(tr("More"))

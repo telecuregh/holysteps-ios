@@ -374,7 +374,7 @@ final class CirclesModel: ObservableObject {
     func cheers(_ c: HabitCircle) async -> [HabitCheer] {
         guard let g = groups[c.id] else { return [] }
         let today = AppStore.dayKey()
-        return await SG.items(g, channel: ["cheer", today], limit: 400).map {
+        return await SG.items(g, channel: ["cheer"], limit: 400).filter { $0["date"].string == today }.map {
             HabitCheer(fromUid: $0.from, fromName: $0["fromName"].string, toUid: $0["to"].string, emoji: $0["emoji"].string, date: today)
         }
     }
@@ -404,7 +404,7 @@ final class CirclesModel: ObservableObject {
     func cheer(_ c: HabitCircle, to: String, emoji: String, name: String) async {
         guard let uid, to != uid, let g = groups[c.id] else { return }
         let today = AppStore.dayKey()
-        if let w = SG.itemWrite(g, channel: ["cheer", today], payload: ["from": uid, "fromName": member(name), "to": to, "emoji": emoji, "date": today],
+        if let w = SG.itemWrite(g, channel: ["cheer"], payload: ["from": uid, "fromName": member(name), "to": to, "emoji": emoji, "date": today],
                                 ttl: Self.cheerTTL, id: g.tag("cheer", today, uid, to), withToken: false) {
             try? await Firestore.commit([w.write])
         }
