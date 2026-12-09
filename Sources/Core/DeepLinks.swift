@@ -84,12 +84,17 @@ enum ShareLinks {
     static func get(_ kind: Kind) -> URL {
         var c = URLComponents(string: "https://holysteps.org/get")!
         var items = [URLQueryItem(name: "utm_source", value: "share"), URLQueryItem(name: "utm_content", value: kind.rawValue)]
-        if let r = refCode { items.append(URLQueryItem(name: "r", value: r)) }
+        // Walk pictures never carry the referral code: it is the same on every share, so it would tie all of a
+        // person's walk posts together (and to their account), which helps anyone trying to find where they start.
+        if carriesReferral(kind), let r = refCode { items.append(URLQueryItem(name: "r", value: r)) }
         c.queryItems = items
         return c.url!
     }
 
     static func text(_ kind: Kind) -> String { get(kind).absoluteString }
+
+    /// Whether a share of this kind may carry the sharer's referral code (never a walk: see get).
+    static func carriesReferral(_ kind: Kind) -> Bool { kind != .walk }
 
     /// The sharer's referral code: the first 10 hex characters of SHA-256("holysteps-ref:" + account id). It names
     /// no one: the server matches it by hashing its own account ids the same way. nil before the account exists.

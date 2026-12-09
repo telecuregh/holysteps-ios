@@ -57,19 +57,70 @@ final class WalkPrivacyTests: XCTestCase {
 
     func testTrimsAlongTheRouteAtBothEnds() {
         let route = path([(0, 0), (0, 3000)])
+        // The person's secret length is 700 m; this walk moves the start by -50 m and the end by +50 m.
         let secret = WalkShareSecret(startExtraM: 150, endExtraM: 250)
-        let t = WalkPrivacy.trim(route, MapPrivacySettings(trimM: 400), secret)
-        XCTAssertTrue(t.hiddenStartM >= 550 && t.hiddenStartM < 570)
-        XCTAssertTrue(t.hiddenEndM >= 650 && t.hiddenEndM < 670)
+        let settings = MapPrivacySettings(trimM: 400, secretTrimM: 700)
+        let t = WalkPrivacy.trim(route, settings, secret)
+        XCTAssertTrue(t.hiddenStartM >= 650 && t.hiddenStartM < 670, "\(t.hiddenStartM)")
+        XCTAssertTrue(t.hiddenEndM >= 750 && t.hiddenEndM < 770, "\(t.hiddenEndM)")
         let first = xy(t.points.first!), last = xy(t.points.last!)
-        XCTAssertGreaterThanOrEqual(first.y, 549)
-        XCTAssertGreaterThanOrEqual(3000 - last.y, 649)
-        // Measured along the route, not as a radius: a zigzag start hides 550 m of walking, though it ends close by.
+        XCTAssertGreaterThanOrEqual(first.y, 649)
+        XCTAssertGreaterThanOrEqual(3000 - last.y, 749)
+        // Measured along the route, not as a radius: a zigzag start hides 650 m of walking, though it ends close by.
         let zig = path([(0, 0), (0, 200), (100, 200), (100, 0), (200, 0), (200, 3000)])
-        let tz = WalkPrivacy.trim(zig, MapPrivacySettings(trimM: 400), secret)
-        XCTAssertGreaterThanOrEqual(tz.hiddenStartM, 550)
+        let tz = WalkPrivacy.trim(zig, settings, secret)
+        XCTAssertGreaterThanOrEqual(tz.hiddenStartM, 649)
         let fz = xy(tz.points.first!)
-        XCTAssertLessThan(hypot(fz.x, fz.y), 550, "straight-line distance is less than the trim here")
+        XCTAssertLessThan(hypot(fz.x, fz.y), 650, "straight-line distance is less than the trim here")
+    }
+
+    func testSecretLengthIsDrawnOnceInRangeAndKept() throws {
+        var rng = SplitMix64(11)
+        let draws = (0..<3000).map { _ in WalkPrivacy.drawSecretTrim(&rng) }
+        XCTAssertTrue(draws.allSatisfy { (400...1000).contains($0) })
+        XCTAssertLessThan(draws.min()!, 420)
+        XCTAssertGreaterThan(draws.max()!, 980)
+        XCTAssertGreaterThan(Set(draws).count, 400, "uniform over the whole range")
+        // Kept in the zone file (so the encrypted backup carries it), and read back the same.
+        var st = MapPrivacyState()
+        st.settings.secretTrimM = 777
+        st.settings.homeAsked = true
+        let back = WalkPrivacy.parse(WalkPrivacy.serialize(st))
+        XCTAssertEqual(back.settings.secretTrimM, 777)
+        XCTAssertTrue(back.settings.homeAsked)
+        XCTAssertEqual(back, st)
+        // A file from before has none (it is drawn then); a bad value is kept in range.
+        XCTAssertNil(WalkPrivacy.parse("{\"trim\":400}").settings.secretTrimM)
+        XCTAssertEqual(WalkPrivacy.parse("{\"st\":5}").settings.secretTrimM, 400)
+        XCTAssertEqual(WalkPrivacy.parse("{\"st\":99999}").settings.secretTrimM, 1000)
+        XCTAssertEqual(WalkPrivacy.secretTrim(MapPrivacySettings()), WalkPrivacy.defaultTrimM)
+        let out = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(WalkPrivacy.serialize(st).utf8)) as? [String: Any])
+        XCTAssertEqual(out["st"] as? Int, 777)
+    }
+
+    func testEachWalkMovesEachEndByAtMost100mAroundTheBase() {
+        let settings = MapPrivacySettings(secretTrimM: 640)
+        var rng = SplitMix64(5)
+        var starts = Set<Int>()
+        for _ in 0..<500 {
+            let c = WalkPrivacy.endCuts(settings, WalkPrivacy.drawSecret(&rng))
+            XCTAssertTrue((540...740).contains(Int(c.start)) && (540...740).contains(Int(c.end)))
+            starts.insert(Int(c.start))
+        }
+        XCTAssertGreaterThan(starts.count, 100, "each walk gets its own")
+        XCTAssertEqual(WalkPrivacy.leastHiddenM(settings), 540)
+        XCTAssertEqual(WalkPrivacy.leastHiddenM(MapPrivacySettings(secretTrimM: 400)), 300)
+    }
+
+    func testYourOwnChoiceNeverGoesUnderYourSecretLength() {
+        let s = MapPrivacySettings(trimM: 200, secretTrimM: 800)
+        let mid = WalkShareSecret(startExtraM: WalkPrivacy.extraMidM, endExtraM: WalkPrivacy.extraMidM)
+        XCTAssertEqual(WalkPrivacy.baseTrims(s, mid).start, 800)
+        var w = mid; w.startTrimM = 300; w.endTrimM = 1200
+        XCTAssertEqual(WalkPrivacy.baseTrims(s, w).start, 800)
+        XCTAssertEqual(WalkPrivacy.baseTrims(s, w).end, 1200)
+        XCTAssertEqual(WalkPrivacy.baseTrims(MapPrivacySettings(trimM: 1400, secretTrimM: 500), mid).start, 1400)
+        XCTAssertEqual(WalkPrivacy.minChoiceM(s), 800)
     }
 
     func testCutsSnapToRealPointsOfTheTrack() {
@@ -194,14 +245,17 @@ final class WalkPrivacyTests: XCTestCase {
         var custom = noExtra
         custom.startTrimM = 1200; custom.endTrimM = 50
         let o = WalkPrivacy.trim(route, MapPrivacySettings(trimM: 400), custom)
-        XCTAssertGreaterThanOrEqual(o.hiddenStartM, 1300)
-        XCTAssertGreaterThanOrEqual(o.hiddenEndM, Double(WalkPrivacy.minTrimM + WalkPrivacy.extraMinM), "never under the minimum")
+        XCTAssertGreaterThanOrEqual(o.hiddenStartM, 1100)
+        XCTAssertGreaterThanOrEqual(o.hiddenEndM, Double(WalkPrivacy.leastHiddenM(MapPrivacySettings())), "never under the minimum")
         XCTAssertLessThan(d.hiddenStartM, 520)
+        // A walk's own shorter end never goes under the person's secret length.
+        let withSecret = WalkPrivacy.trim(route, MapPrivacySettings(trimM: 400, secretTrimM: 900), custom)
+        XCTAssertGreaterThanOrEqual(withSecret.hiddenEndM, 800)
     }
 
     func testSharedNumbersComeFromTheVisiblePartOnly() throws {
         let route = path([(0, 0), (0, 3000)])
-        let t = WalkPrivacy.trim(route, MapPrivacySettings(trimM: 400), WalkShareSecret(startExtraM: 100, endExtraM: 100))
+        let t = WalkPrivacy.trim(route, MapPrivacySettings(trimM: 400, secretTrimM: 700), WalkShareSecret(startExtraM: 100, endExtraM: 100))
         let r = record(3000, steps: 4000, activeSec: 1800)
         let s = WalkPrivacy.sharedStats(r, t, unit: .miles, hidePace: true)
         let ratio = t.visibleM / t.fullM
@@ -231,8 +285,8 @@ final class WalkPrivacyTests: XCTestCase {
     }
 
     func testTooLittleLeftHidesTheMap() {
-        // 1.2 km: 500 m off each end leaves about 200 m.
-        XCTAssertTrue(WalkPrivacy.trim(path([(0, 0), (0, 1200)]), MapPrivacySettings(), noExtra).tooShort)
+        // 800 m: 300 m off each end (the smallest this walk can hide) leaves about 200 m.
+        XCTAssertTrue(WalkPrivacy.trim(path([(0, 0), (0, 800)]), MapPrivacySettings(), noExtra).tooShort)
         // Long enough, but only a few points left (a sparse track).
         let sparse = WalkPrivacy.trim(path([(0, 0), (0, 3000)], step: 250), MapPrivacySettings(), noExtra)
         XCTAssertGreaterThanOrEqual(sparse.visibleM, 300)
@@ -337,5 +391,111 @@ final class WalkPrivacyTests: XCTestCase {
             let miss = hypot(c.x - hx, c.y - hy)
             XCTAssertGreaterThan(miss, 200, "trial \(trial): circle fit lands \(miss) m from home")
         }
+    }
+
+    // MARK: Home-safe sharing (owner decision D1)
+
+    func testHomeSuggestionIsWhereMostWalksStart() throws {
+        let home = at(120, -80), shop = at(2500, 2500)
+        let starts = [at(100, -70), at(140, -95), at(118, -60), shop, at(2510, 2490)].map { (lat: $0.lat, lon: $0.lon) }
+        let s = try XCTUnwrap(WalkPrivacy.homeSuggestion(starts: starts))
+        XCTAssertEqual(s.count, 3)
+        XCTAssertLessThan(GeoMath.haversineM(s.lat, s.lon, home.lat, home.lon), 40)
+        // One walk alone is a fallback place, not a suggestion; none at all gives nothing.
+        XCTAssertEqual(WalkPrivacy.homeSuggestion(starts: [(lat: home.lat, lon: home.lon)])?.count, 1)
+        XCTAssertNil(WalkPrivacy.homeSuggestion(starts: []))
+        // Starts already inside a zone are already hidden: the next place is suggested instead.
+        let zone = PrivateZone(id: "h", kind: .home, lat: home.lat, lon: home.lon, radiusM: 400)
+        let next = try XCTUnwrap(WalkPrivacy.homeSuggestion(starts: starts, zones: [zone]))
+        XCTAssertEqual(next.count, 2)
+        XCTAssertLessThan(GeoMath.haversineM(next.lat, next.lon, shop.lat, shop.lon), 40)
+        // Bad points are ignored.
+        XCTAssertNil(WalkPrivacy.homeSuggestion(starts: [(lat: .nan, lon: 0), (lat: 95, lon: 0)]))
+    }
+
+    func testMapSharesNeedAZoneOrAnExplicitShareAnyway() {
+        let church = PrivateZone(id: "c", kind: .church, lat: baseLat, lon: baseLon, radiusM: 300)
+        let home = PrivateZone(id: "h", kind: .home, lat: baseLat, lon: baseLon, radiusM: 800)
+        // The zone file can't be opened: no map share at all, never one without the zones.
+        XCTAssertEqual(WalkPrivacy.mapShareGate(MapPrivacySettings(zones: [home]), readable: false), .zonesUnreadable)
+        XCTAssertEqual(WalkPrivacy.mapShareGate(MapPrivacySettings(), readable: true), .needsZoneOrShareAnyway)
+        XCTAssertEqual(WalkPrivacy.mapShareGate(MapPrivacySettings(zones: [church]), readable: true), .offerHomeZone)
+        XCTAssertEqual(WalkPrivacy.mapShareGate(MapPrivacySettings(zones: [church], homeAsked: true), readable: true), .ok)
+        XCTAssertEqual(WalkPrivacy.mapShareGate(MapPrivacySettings(zones: [home]), readable: true), .ok)
+    }
+
+    func testShareAnywayWithNoZoneStillHidesBothEnds() {
+        var rng = SplitMix64(77)
+        for trial in 0..<200 {
+            let settings = MapPrivacySettings(secretTrimM: WalkPrivacy.drawSecretTrim(&rng))
+            let t = WalkPrivacy.trim(gridWalk(&rng, 0, 0), settings, WalkPrivacy.drawSecret(&rng))
+            if t.pieces.isEmpty { continue }
+            XCTAssertGreaterThanOrEqual(t.hiddenStartM, Double(WalkPrivacy.leastHiddenM(settings)), "trial \(trial)")
+            XCTAssertGreaterThanOrEqual(t.hiddenEndM, Double(WalkPrivacy.leastHiddenM(settings)), "trial \(trial)")
+            XCTAssertGreaterThanOrEqual(t.hiddenStartM, 300)
+        }
+    }
+
+    private func median(_ a: [Double]) -> Double { let s = a.sorted(); return s.isEmpty ? 0 : s[s.count / 2] }
+
+    /// The CI attack test (FIXPLAN S1): ten walk pictures shared from one home with the default settings, which now
+    /// means the Home zone the app offers on the first map share, placed where the walks start (homeSuggestion), with
+    /// its center moved at random, plus the person's secret length and each walk's ±100 m. Even with the visible
+    /// ends' exact positions, neither a circle fit (Hassan et al.) nor the middle of the ends finds home within 250 m.
+    func testTenDefaultSharesFromOneHomeDontGiveItAway() {
+        var circleMiss: [Double] = [], centroidMiss: [Double] = [], closest: [Double] = []
+        for trial in 0..<120 {
+            var rng = SplitMix64(UInt64(9000 + trial))
+            let hx = Double(rng.int(400)) - 200, hy = Double(rng.int(400)) - 200
+            let home = at(hx, hy)
+            let walks = (0..<10).map { _ in gridWalk(&rng, hx, hy) }
+            // The default flow, as the app runs it: the suggestion from where the walks start, then a Home zone there.
+            let starts = walks.compactMap { $0.first }.map { (lat: $0.lat, lon: $0.lon) }
+            guard let tip = WalkPrivacy.homeSuggestion(starts: starts), tip.count >= WalkPrivacy.clusterMinWalks else {
+                XCTFail("trial \(trial): walks from one door must suggest a Home zone"); continue
+            }
+            let zone = WalkPrivacy.newZone(id: "home", kind: .home, pickedLat: tip.lat, pickedLon: tip.lon, radiusM: WalkPrivacy.defaultHomeZoneM, rng: &rng)
+            let settings = MapPrivacySettings(secretTrimM: WalkPrivacy.drawSecretTrim(&rng), zones: [zone])
+            XCTAssertEqual(WalkPrivacy.mapShareGate(settings, readable: true), .ok)
+            var ends: [(x: Double, y: Double)] = []
+            for w in walks {
+                let t = WalkPrivacy.trim(w, settings, WalkPrivacy.drawSecret(&rng))
+                if t.tooShort { continue }
+                ends.append(xy(t.points.first!)); ends.append(xy(t.points.last!))
+                let near = t.points.map { GeoMath.haversineM($0.lat, $0.lon, home.lat, home.lon) }.min() ?? .infinity
+                closest.append(near)
+                XCTAssertGreaterThan(near, 400, "trial \(trial): nothing shown near home")
+            }
+            if ends.count < 6 { continue }
+            let c = circleFit(ends)
+            circleMiss.append(hypot(c.x - hx, c.y - hy))
+            let mx = ends.map(\.x).reduce(0, +) / Double(ends.count), my = ends.map(\.y).reduce(0, +) / Double(ends.count)
+            centroidMiss.append(hypot(mx - hx, my - hy))
+        }
+        XCTAssertGreaterThanOrEqual(circleMiss.count, 100, "most trials show maps")
+        XCTAssertGreaterThanOrEqual(median(circleMiss), 250, "circle fit median miss \(Int(median(circleMiss))) m")
+        XCTAssertGreaterThanOrEqual(median(centroidMiss), 250, "centroid median miss \(Int(median(centroidMiss))) m")
+        print("WalkPrivacy attack (10 default shares, \(circleMiss.count) homes): circle fit median \(Int(median(circleMiss))) m, "
+              + "centroid median \(Int(median(centroidMiss))) m, closest shown point median \(Int(median(closest))) m")
+    }
+
+    func testRouteEndsFadeInsteadOfEndingInADot() {
+        let line = (0...20).map { CGPoint(x: Double($0) * 50, y: 0) }    // 1,000 points long
+        let split = RouteFade.split(line, fadeShare: 0.08, maxFade: 90, steps: 8)
+        // The solid middle starts and stops 80 points in (8%), not at the hidden gap.
+        XCTAssertEqual(Double(split.middle.first!.x), 80, accuracy: 0.01)
+        XCTAssertEqual(Double(split.middle.last!.x), 920, accuracy: 0.01)
+        XCTAssertEqual(split.ends.count, 16)
+        // Clearest right at each end, more solid toward the middle; never fully solid in the fade.
+        let startFades = split.ends.enumerated().filter { $0.offset % 2 == 0 }.map(\.element)
+        XCTAssertEqual(Double(startFades.first!.0.first!.x), 0, accuracy: 0.01)
+        XCTAssertTrue(zip(startFades, startFades.dropFirst()).allSatisfy { $0.1 < $1.1 })
+        XCTAssertTrue(split.ends.allSatisfy { $0.1 > 0 && $0.1 < 1 })
+        // Long pieces fade over at most 90 points; tiny ones keep a solid middle; nothing to draw stays nothing.
+        let long = RouteFade.split([CGPoint(x: 0, y: 0), CGPoint(x: 5000, y: 0)], fadeShare: 0.08, maxFade: 90, steps: 8)
+        XCTAssertEqual(Double(long.middle.first!.x), 90, accuracy: 0.01)
+        let short = RouteFade.split([CGPoint(x: 0, y: 0), CGPoint(x: 30, y: 0)], fadeShare: 0.5, maxFade: 90, steps: 4)
+        XCTAssertLessThan(Double(short.middle.first!.x), Double(short.middle.last!.x))
+        XCTAssertTrue(RouteFade.split([], fadeShare: 0.08, maxFade: 90, steps: 8).ends.isEmpty)
     }
 }

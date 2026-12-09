@@ -12,6 +12,10 @@ import CoreLocation
 enum WalkShareStyle: String, CaseIterable, Identifiable, Equatable {
     case route, map, sticker, stats
     var id: String { rawValue }
+    /// The styles the share sheet offers. "Map" (Apple's street map, with street names) is hidden until a map style
+    /// without labels exists (owner decision): street names near the hidden ends could point at home. Route only
+    /// stays the default.
+    static let offered: [WalkShareStyle] = [.route, .sticker, .stats]
     var label: String {
         switch self {
         case .route: return "Route only"
@@ -70,9 +74,14 @@ struct WalkShareSheet: View {
     @State private var preview: UIImage?
     @State private var previewFor: WalkSharePicture?
     @State private var shareItems: [Any]?
+    /// The Home zone offer (WalkHomeZone.swift): before a share that shows the route when there is no Home zone.
+    @State private var homeZone: HomeZoneAsk?
+    /// The person chose "Share anyway" for this picture (no zone at all); asked again on every share.
+    @State private var sharingAnyway = false
 
     private var unit: DistanceUnit { DistanceUnit.current }
-    private var minTrim: Int { firstShare ? WalkPrivacy.defaultTrimM : WalkPrivacy.minTrimM }
+    /// Never less than the person's own secret length (WalkPrivacy.minChoiceM).
+    private var minTrim: Int { WalkPrivacy.minChoiceM(privacy.state.settings) }
 
     var body: some View {
         let settings = privacy.state.settings
@@ -80,8 +89,10 @@ struct WalkShareSheet: View {
             var e = s; e.startTrimM = startTrim; e.endTrimM = endTrim
             return WalkPrivacy.trim(record.route, settings, e)
         }
-        let mapAllowed = trimmed.map { !$0.tooShort } == true && !settings.hideMap
-        let effStyle = mapAllowed ? style : .stats
+        let gate = WalkPrivacy.mapShareGate(settings, readable: privacy.readable)
+        // No route at all while the zones can't be read: a picture must never go out without them.
+        let mapAllowed = trimmed.map { !$0.tooShort } == true && !settings.hideMap && gate != .zonesUnreadable
+        let effStyle = mapAllowed ? (WalkShareStyle.offered.contains(style) ? style : .route) : .stats
         let stats = trimmed.map { t in mapAllowed ? WalkPrivacy.sharedStats(record, t, unit: unit, hidePace: hidePace) : WalkPrivacy.coarseStats(record, unit: unit) }
         let picture = trimmed.flatMap { t in stats.map { s in makePicture(effStyle, t, s) } }
         return HSSheet(title: tr("Share this walk")) {
@@ -102,6 +113,24 @@ struct WalkShareSheet: View {
 
                     if !settings.explained { explainer }
 
+                    if gate == .zonesUnreadable {
+                        // The encrypted zone file is there but can't be opened yet (the phone hasn't been unlocked
+                        // since it restarted): only the numbers can be shared until it opens.
+                        VStack(alignment: .leading, spacing: 6) {
+                            T("Unlock your iPhone to load your private zones. Until then, only the numbers can be shared.")
+                                .font(.hs(13)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
+                            Button { privacy.retry() } label: { T("Try again").font(.hs(13, .bold)).foregroundStyle(HS.gold) }
+                                .buttonStyle(.plain)
+                        }
+                        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
+                    } else if !settings.hasHomeZone, let tip = HomeZoneSuggestion.current(settings), tip.count >= WalkPrivacy.clusterMinWalks {
+                        // Two or more walks start near the same place: offer to hide it (worked out on this phone).
+                        HomeZoneSuggestionCard(count: tip.count) {
+                            homeZone = HomeZoneAsk(mode: .suggestion, fallback: record.route.first, preview: record.route)
+                        }
+                    }
+
                     HStack(spacing: 8) {
                         chip("What others see", othersView) { othersView = true }
                         chip("Your full walk", !othersView) { othersView = false }
@@ -117,7 +146,7 @@ struct WalkShareSheet: View {
                             }
                         }
                         .frame(height: 420)
-                        if trimmed != nil && !mapAllowed {
+                        if trimmed != nil && !mapAllowed && gate != .zonesUnreadable {
                             T(settings.hideMap ? "Your settings hide the map on every share, so this picture has the numbers only, rounded down."
                               : "Too little of this walk is left after the hidden parts, so the map stays off and the numbers are rounded down.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -136,7 +165,7 @@ struct WalkShareSheet: View {
                     }
 
                     T("Style").font(.hs(15, .bold)).foregroundStyle(HS.text).padding(.top, 6)
-                    ForEach(WalkShareStyle.allCases) { st in
+                    ForEach(WalkShareStyle.offered) { st in
                         let enabled = mapAllowed || st == .stats
                         let sel = effStyle == st
                         Button { style = st } label: {
@@ -160,7 +189,7 @@ struct WalkShareSheet: View {
                     T("Hide on this walk").font(.hs(15, .bold)).foregroundStyle(HS.text).padding(.top, 6)
                     trimSlider("At the start: {0}", $startTrim)
                     trimSlider("At the end: {0}", $endTrim)
-                    T("Plus this walk's own random 100 to 300 m, and your private zones.").font(.hs(11)).foregroundStyle(HS.textSubtle)
+                    T("Give or take this walk's own random 100 m, plus your private zones.").font(.hs(11)).foregroundStyle(HS.textSubtle)
 
                     Toggle(isOn: $hidePace) { T("Hide pace").font(.hs(14)).foregroundStyle(HS.text) }.tint(HS.goldButton)
                     Toggle(isOn: $hideTime) {
@@ -179,6 +208,17 @@ struct WalkShareSheet: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(HS.overlay(0.05)))
 
                     Button {
+                        // A picture with the route: a Home zone first (or an explicit "Share anyway" with no zone).
+                        if effStyle != .stats && !sharingAnyway {
+                            switch gate {
+                            case .needsZoneOrShareAnyway:
+                                homeZone = HomeZoneAsk(mode: .noZones, fallback: record.route.first, preview: record.route); return
+                            case .offerHomeZone:
+                                privacy.update { $0.homeAsked = true }
+                                homeZone = HomeZoneAsk(mode: .offer, fallback: record.route.first, preview: record.route); return
+                            case .ok, .zonesUnreadable: break
+                            }
+                        }
                         if settings.audience == .onlyMe { confirmOnlyMe = true } else { share(picture) }
                     } label: {
                         T(busy ? "Getting the picture ready…" : "Share picture").font(.hs(16, .semibold)).foregroundStyle(HS.onGold)
@@ -192,7 +232,7 @@ struct WalkShareSheet: View {
             }
         }
         .task {
-            // The first share ever: the explainer must be read, and the trim can't go under the default.
+            // The first share ever: the explainer must be read. The trim never goes under the person's secret length.
             firstShare = !privacy.state.settings.explained
             let s = privacy.secretFor(record.id)
             let st = privacy.state.settings
@@ -215,6 +255,20 @@ struct WalkShareSheet: View {
             Button(tr("Share")) { share(picture) }
             Button(tr("Cancel"), role: .cancel) {}
         } message: { T("Your usual audience is Only me. The picture goes only where you send it next.") }
+        .sheet(item: $homeZone) { ask in
+            HomeZoneSheet(ask: ask) { choice in
+                homeZone = nil
+                switch choice {
+                case .added, .cancel: break                       // back to the preview, which now hides the zone
+                case .shareAnyway:
+                    sharingAnyway = true
+                    if settings.audience == .onlyMe { confirmOnlyMe = true } else { share(picture) }
+                case .notNow:
+                    if settings.audience == .onlyMe { confirmOnlyMe = true } else { share(picture) }
+                }
+            }
+        }
+        .onChange(of: settings.zones.count) { _, _ in sharingAnyway = false }
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
             if let items = shareItems { ActivitySheet(items: items).presentationDetents([.medium, .large]) }
         }
@@ -223,7 +277,8 @@ struct WalkShareSheet: View {
     private var explainer: some View {
         VStack(alignment: .leading, spacing: 6) {
             T("Before you share").font(.hs(15, .bold)).foregroundStyle(HS.text)
-            T("Shared pictures never show where a walk starts or ends. HolySteps hides at least 400 m at each end, plus a random extra picked once for each walk, and everything inside your private zones.")
+            D(tr("Shared pictures never show where a walk starts or ends. HolySteps hides at least {0} at each end (a length picked at random just for you, moved a little on each walk) and everything inside your private zones.")
+                .replacingOccurrences(of: "{0}", with: privacyLengthText(WalkPrivacy.leastHiddenM(privacy.state.settings), unit)))
                 .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
             T("The distance, time and steps on the picture count only the part people can see.")
                 .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
@@ -274,9 +329,12 @@ struct WalkShareSheet: View {
     private func share(_ picture: WalkSharePicture?) {
         guard let picture, !busy else { return }
         busy = true
+        sharingAnyway = false   // "Share anyway" counts for this one picture only
         let settings = privacy.state.settings
-        // This walk's own trims are kept with it, so sharing it again later looks exactly the same.
-        privacy.setWalkTrims(record.id, start: startTrim == settings.trimM ? nil : startTrim, end: endTrim == settings.trimM ? nil : endTrim)
+        // This walk's own trims are kept with it, so sharing it again later looks exactly the same. What the person's
+        // own setting gives anyway (never under the secret length) isn't stored as the walk's own.
+        let usual = max(settings.trimM, WalkPrivacy.minChoiceM(settings))
+        privacy.setWalkTrims(record.id, start: startTrim == usual ? nil : startTrim, end: endTrim == usual ? nil : endTrim)
         if firstShare { privacy.update { $0.explained = true } }
         Task { @MainActor in
             var img: UIImage? = previewFor == picture ? preview : nil
@@ -305,8 +363,11 @@ struct MapPrivacyView: View {
     @State private var pressed: CLLocationCoordinate2D?
     @State private var note = ""
     @State private var locating = false
+    @State private var suggestHome = false
 
     private var unit: DistanceUnit { DistanceUnit.current }
+    /// The person's secret length: the slider never goes under it.
+    private var floorTrim: Int { WalkPrivacy.minChoiceM(privacy.state.settings) }
 
     var body: some View {
         let s = privacy.state.settings
@@ -317,13 +378,17 @@ struct MapPrivacyView: View {
                     T("Walk pictures you share never show where you start or finish. Hidden parts are left off the picture and out of its numbers, on old walks too.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
 
+                    if privacy.readable, !s.hasHomeZone, let tip = HomeZoneSuggestion.current(s), tip.count >= WalkPrivacy.clusterMinWalks {
+                        HomeZoneSuggestionCard(count: tip.count) { suggestHome = true }
+                    }
+
                     T("Hide the start and end").font(.hs(15, .bold)).foregroundStyle(HS.text).padding(.top, 8)
-                    D(tr("{0} at each end").replacingOccurrences(of: "{0}", with: privacyLengthText(trim, unit))).font(.hs(13)).foregroundStyle(HS.textSecondary)
-                    Slider(value: Binding(get: { Double(trim) }, set: { trim = min(max(Int(($0 / 100).rounded()) * 100, WalkPrivacy.minTrimM), WalkPrivacy.maxTrimM) }),
-                           in: Double(WalkPrivacy.minTrimM)...Double(WalkPrivacy.maxTrimM), step: 100,
+                    D(tr("{0} at each end").replacingOccurrences(of: "{0}", with: privacyLengthText(max(trim, floorTrim), unit))).font(.hs(13)).foregroundStyle(HS.textSecondary)
+                    Slider(value: Binding(get: { Double(max(trim, floorTrim)) }, set: { trim = min(max(Int(($0 / 100).rounded()) * 100, floorTrim), WalkPrivacy.maxTrimM) }),
+                           in: Double(floorTrim)...Double(max(WalkPrivacy.maxTrimM, floorTrim + 100)), step: 100,
                            onEditingChanged: { editing in if !editing { let v = trim; privacy.update { $0.trimM = v } } })
                         .tint(HS.goldButton)
-                    T("Measured along your route, plus a random 100 to 300 m picked once for each walk.").font(.hs(11)).foregroundStyle(HS.textSubtle)
+                    T("Measured along your route. It never goes under a length picked at random just for you, and each walk moves it by up to 100 m.").font(.hs(11)).foregroundStyle(HS.textSubtle)
 
                     T("Private zones").font(.hs(15, .bold)).foregroundStyle(HS.text).padding(.top, 10)
                     T("Nothing inside a zone is ever shown. Add your home, work, church, a school or family.").font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -379,6 +444,9 @@ struct MapPrivacyView: View {
         .navigationTitle(D(tr("Map privacy")))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { trim = privacy.state.settings.trimM }
+        .sheet(isPresented: $suggestHome) {
+            HomeZoneSheet(ask: HomeZoneAsk(mode: .suggestion, fallback: nil, preview: preview)) { _ in suggestHome = false }
+        }
     }
 
     @ViewBuilder private func addZone(_ s: MapPrivacySettings) -> some View {
@@ -634,31 +702,42 @@ enum WalkShareCard {
     }
 }
 
-/// The route as lines (casing under ink) with small dots where the visible route begins and ends (trimmed points,
-/// not the real start or finish).
+/// The route as lines (casing under ink). There are no start or finish dots: every end of a visible piece borders a
+/// hidden part, so a dot would point straight at it. Instead each end fades out over its last stretch, so no exact
+/// point is marked (design audit DC-02).
 struct WalkRouteLines: View {
     let lines: [[CGPoint]]
     let casing: Color
     let ink: Color
     let casingWidth: CGFloat
     let lineWidth: CGFloat
+    /// How much of a piece's length fades out at each end (and never more than [maxFade] points).
+    var fadeShare: CGFloat = 0.08
+    var maxFade: CGFloat = 90
+    private static let fadeSteps = 8
 
     var body: some View {
         Canvas { ctx, _ in
-            var path = Path()
+            // The solid middle of every piece first, then its two fading ends on top, casing under ink each time.
+            var solid = Path()
+            var fades: [(Path, Double)] = []
             for l in lines where l.count >= 2 {
-                path.move(to: l[0])
-                for p in l.dropFirst() { path.addLine(to: p) }
+                let split = RouteFade.split(l, fadeShare: fadeShare, maxFade: maxFade, steps: WalkRouteLines.fadeSteps)
+                if split.middle.count >= 2 {
+                    solid.move(to: split.middle[0])
+                    for p in split.middle.dropFirst() { solid.addLine(to: p) }
+                }
+                for (pts, alpha) in split.ends where pts.count >= 2 {
+                    var p = Path()
+                    p.move(to: pts[0])
+                    for q in pts.dropFirst() { p.addLine(to: q) }
+                    fades.append((p, alpha))
+                }
             }
-            ctx.stroke(path, with: .color(casing), style: StrokeStyle(lineWidth: casingWidth, lineCap: .round, lineJoin: .round))
-            ctx.stroke(path, with: .color(ink), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
-            let ends: [(CGPoint?, Color)] = [(lines.first?.first, Color(hex: 0x4ADE80)), (lines.last?.last, Color(hex: 0xFB7185))]
-            for (pt, col) in ends {
-                guard let pt else { continue }
-                let r1 = lineWidth * 1.3, r2 = lineWidth * 0.8
-                ctx.fill(Path(ellipseIn: CGRect(x: pt.x - r1, y: pt.y - r1, width: r1 * 2, height: r1 * 2)), with: .color(.white))
-                ctx.fill(Path(ellipseIn: CGRect(x: pt.x - r2, y: pt.y - r2, width: r2 * 2, height: r2 * 2)), with: .color(col))
-            }
+            ctx.stroke(solid, with: .color(casing), style: StrokeStyle(lineWidth: casingWidth, lineCap: .butt, lineJoin: .round))
+            for (p, a) in fades { ctx.stroke(p, with: .color(casing.opacity(a)), style: StrokeStyle(lineWidth: casingWidth, lineCap: .butt, lineJoin: .round)) }
+            ctx.stroke(solid, with: .color(ink), style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt, lineJoin: .round))
+            for (p, a) in fades { ctx.stroke(p, with: .color(ink.opacity(a)), style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt, lineJoin: .round)) }
         }
     }
 }
