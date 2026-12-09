@@ -642,10 +642,12 @@ final class GraceSessionReader: ObservableObject {
     }
 
     /// Before the first line: is Grace's recording of this session here, and does it cover the script?
-    private func preflight() async -> Bool {
+    /// The saved copy may be an older recording (Grace re-records a study when its text changes), so a gap is checked
+    /// once more against the newest recording before the listener is told audio isn't available.
+    private func preflight(latest: Bool = false) async -> Bool {
         let es = I18n.shared.spanish
-        let en = await VoicePacks.shared.ensure(voice: "af_heart", packId: packId)
-        let spanish = es ? await VoicePacks.shared.ensure(voice: "es_heart", packId: packId) : nil
+        let en = await VoicePacks.shared.ensure(voice: "af_heart", packId: packId, latest: latest)
+        let spanish = es ? await VoicePacks.shared.ensure(voice: "es_heart", packId: packId, latest: latest) : nil
         guard en != nil || spanish != nil else { return true }   // nothing at all: the first line reports it (offline)
         let missing = Self.unrecorded(items) { t in
             (en?.has(t) ?? false) || (spanish.map { $0.has(tr(t)) || $0.has(t) } ?? false)
@@ -653,6 +655,7 @@ final class GraceSessionReader: ObservableObject {
         let total = Self.spokenLines(items)
         guard !missing.isEmpty else { return true }
         let tooMany = Double(missing.count) > Double(total) * Self.maxUnrecordedShare
+        if tooMany && !latest { return await preflight(latest: true) }
         FeatureUse.shared.problem(tooMany ? "voice_lines_missing" : "voice_line_missing", "\(spanish != nil ? "es_heart" : "af_heart")/\(packId) \(missing.count)/\(total)")
         if tooMany { notReady = true; return false }
         return true

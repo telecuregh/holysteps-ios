@@ -118,11 +118,11 @@ actor VoicePacks {
 
     /// The pack, from the phone or downloaded. Nil when there's no recording or it can't be had (the caller then uses
     /// the phone's voice).
-    func ensure(voice: String, packId: String) async -> Pack? {
+    func ensure(voice: String, packId: String, latest: Bool = false) async -> Pack? {
         let key = "\(voice)/\(packId)"
-        if let p = loaded[key] { return p }
+        if latest { loaded[key] = nil } else if let p = loaded[key] { return p }
         let d = dir(voice)
-        let index = await loadIndex()
+        let index = await loadIndex(force: latest)   // latest: ask the server for the newest recording list
         var entry = index?[voice]?[packId]
         // A recording added since the list was last fetched (new chapters, new sessions): ask the server once more.
         if entry == nil, localPair(voice: voice, packId: packId) == nil, Date().timeIntervalSince(indexAt) > 120 {
