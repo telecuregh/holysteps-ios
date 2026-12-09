@@ -130,6 +130,9 @@ enum Backup {
     /// phone's local key, App Store and sermon audio keys are not in it.
     static func isPairingItem(_ account: String) -> Bool {
         account == "freedomPartner" || account.hasPrefix("partnerPair.") || account.hasPrefix("babyFamily.")
+            // Sealed groups and safety circles (SealedCrypto.swift): group keys, this phone's key-exchange key, and the
+            // author tokens that let this person delete or edit what they wrote. Only in the encrypted backup.
+            || account.hasPrefix(SGKeys.prefix) || account == SGKeys.deviceKeyName || account == AuthorTokens.keyName
     }
     static func pairingItems() -> [String: String] {
         let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.holysteps.app",

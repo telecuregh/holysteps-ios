@@ -39,90 +39,132 @@ enum ReadingPlans {
     }
 }
 
+/// Reading groups as sealed groups (CONTRACT 2.1, kind "reading"): the group's name, plan and start day, every reader's
+/// name and ticked days, and every reflection are sealed with the group's key, which travels only in the invite.
+/// Reflections expire after 90 days. Groups from an earlier version move over the first time a member opens them here.
 @MainActor
 final class ReadingTogetherModel: ObservableObject {
-    @Published var groups: [FSDoc] = []
+    @Published private(set) var sealed: [SGGroup] = []
+    @Published var waiting: [FSDoc] = []
     @Published var members: [FSDoc] = []
     @Published var notes: [FSDoc] = []
     @Published var loading = true
     @Published var message = ""
+    private var noteItems: [String: SGItem] = [:]
     var uid: String? { AccountStore.shared.uid }
+    var groups: [FSDoc] { sealed.map(\.doc) }
+    static let noteTTL = SGCrypto.days(90)
+    static let doneTTL = SGCrypto.days(400)
+
+    private func group(_ d: FSDoc) -> SGGroup? { sealed.first { $0.gid == d.id } }
 
     func load() async {
-        guard let uid else { loading = false; return }
-        groups = (try? await Firestore.query("readingGroups", filters: [.init(field: "memberUids", op: "ARRAY_CONTAINS", value: .string(uid))], limit: 50)) ?? []
+        let r = await SG.loadWithMoves(kind: "reading", col: "readingGroups", copy: Self.legacyCopy, mine: { old, uid in
+            let notes = (try? await Firestore.query("notes", parent: old.path, filters: [.init(field: "uid", op: "EQUAL", value: .string(uid))], limit: 300)) ?? []
+            return notes.map(\.path)
+        })
+        sealed = r.groups; waiting = r.waiting
         loading = false
     }
 
+    private static func legacyCopy(_ old: FSDoc, _ uid: String) async -> SG.LegacyCopy {
+        let mems = (try? await Firestore.query("members", parent: old.path, limit: 60)) ?? []
+        let notes = (try? await Firestore.query("notes", parent: old.path, limit: 300)) ?? []
+        let me = mems.first { $0.id == uid }
+        var c = SG.LegacyCopy(meta: ["name": old["name"].string, "planId": old["planId"].string, "startDate": old["startDate"].string],
+                              kind: "reading", prefix: "READ", gate: 1, card: ["name": me?["displayName"].string ?? ""])
+        for m in mems where m.id == uid {
+            c.states.append((labels: ["done", m.id], payload: ["done": m["done"].array.map { $0.int }], ttl: doneTTL))
+        }
+        for n in notes {
+            c.items.append((channel: ["note", String(n["day"].int)],
+                            payload: ["from": n["uid"].string, "name": n["name"].string, "day": n["day"].int, "text": n["text"].string, "ot": n["createdAt"].int],
+                            ttl: noteTTL))
+        }
+        return c
+    }
+
     func create(_ plan: ReadingPlans.Plan, name: String, displayName: String) async {
-        guard let uid = await AccountStore.shared.ensureUid() else { message = AccountStore.shared.notConnectedMessage; return }
-        let id = Firestore.newId(), code = InviteCode.make("READ"), now = Firestore.nowMs
         let n = String((name.trimmingCharacters(in: .whitespaces).isEmpty ? plan.title : name).prefix(240))
         if let why = ContentFilter.problem(n) ?? ContentFilter.problem(displayName) { message = why; return }
         do {
-            try await Firestore.commit([.set("readingGroups/\(id)", ["name": .string(n), "planId": .string(plan.id), "startDate": .string(AppStore.dayKey()),
-                "memberUids": .array([.string(uid)]), "inviteCode": .string(code), "ownerUid": .string(uid), "createdAt": .int(now)], mustNotExist: true)])
-            try await Firestore.commit([.set("readingGroups/\(id)/members/\(uid)", ["displayName": .string(String(displayName.prefix(160))), "joinedAt": .int(now), "done": .array([]), "updatedAt": .int(now)])])
-            try await InviteCode.register(code, type: "readingGroup", target: id, uid: uid)
+            let g = try await SG.create(kind: "reading", prefix: "READ", gate: 1,
+                                        meta: ["name": n, "planId": plan.id, "startDate": AppStore.dayKey()],
+                                        card: ["name": String(displayName.prefix(160))])
+            try? await SG.setState(g, labels: ["done", g.ownerUid], payload: ["done": [Int]()], ttl: Self.doneTTL)
         } catch FSError.denied { message = tr("Starting a reading group needs a plan."); return }
         catch { message = error.togetherText(tr("Couldn't start the group. Check your connection and try again.")); return }
         await load()
     }
 
     func join(_ code: String, displayName: String) async {
-        guard let uid = await AccountStore.shared.ensureUid() else { message = AccountStore.shared.notConnectedMessage; return }
         if let why = ContentFilter.problem(displayName) { message = why; return }
-        guard let inv = await InviteCode.resolve(code), inv.type == "readingGroup" else { message = tr("That code wasn't found. Check it and try again."); return }
-        do {
-            try await Firestore.commit([.update("readingGroups/\(inv.target)", ["joinCode": .string(InviteCode.clean(code))], unions: ["memberUids": [.string(uid)]])])
-            let old = try? await Firestore.get("readingGroups/\(inv.target)/members/\(uid)")
-            let now = Firestore.nowMs
-            try await Firestore.commit([.set("readingGroups/\(inv.target)/members/\(uid)", ["displayName": .string(String(displayName.prefix(160))),
-                "joinedAt": .int(old.map { $0["joinedAt"].int } ?? now), "done": .array(old?["done"].array ?? []), "updatedAt": .int(now)])])
-        } catch FSError.denied { message = tr("Joining a reading group needs a plan."); return }
-        catch { message = error.togetherText(tr("Couldn't join. Check your connection and try again."), denied: TogetherText.codeRefused); return }
+        switch await SG.join(code, card: ["name": String(displayName.prefix(160))]) {
+        case .joined: break
+        case .full: message = tr("Joining a reading group needs a plan."); return
+        case .notFound: message = tr("That code wasn't found. Check it and try again."); return
+        case .failed(let why): message = why; return
+        case .notSealed:
+            // An invite from an earlier version: join the old group; it moves to a sealed group on load.
+            guard let uid = await AccountStore.shared.ensureUid() else { message = AccountStore.shared.notConnectedMessage; return }
+            guard let inv = await InviteCode.resolve(code), inv.type == "readingGroup" else { message = tr("That code wasn't found. Check it and try again."); return }
+            do { try await Firestore.commit([.update("readingGroups/\(inv.target)", ["joinCode": .string(InviteCode.clean(code))], unions: ["memberUids": [.string(uid)]])]) }
+            catch FSError.denied { message = tr("Joining a reading group needs a plan."); return }
+            catch { message = error.togetherText(tr("Couldn't join. Check your connection and try again."), denied: TogetherText.codeRefused); return }
+        }
         await load()
     }
 
-    func open(_ g: FSDoc, day: Int) async {
-        members = (try? await Firestore.query("members", parent: "readingGroups/\(g.id)", limit: 60)) ?? []
-        notes = ((try? await Firestore.query("notes", parent: "readingGroups/\(g.id)", filters: [.init(field: "day", op: "EQUAL", value: .int(Int64(day)))], limit: 200)) ?? [])
-            .sorted { $0["createdAt"].int > $1["createdAt"].int }
+    func open(_ d: FSDoc, day: Int) async {
+        guard let g0 = group(d) else { return }
+        let g = await SG.refresh(g0.gid) ?? g0
+        if let i = sealed.firstIndex(where: { $0.gid == g.gid }) { sealed[i] = g }
+        let cards = await SG.cards(g)
+        let states = await SG.states(g)
+        members = g.memberUids.map { u in
+            let done = states[SG.stateId(g, ["done", u])]?["done"]?.array ?? []
+            return FSDoc(path: "\(g.path)/members/\(u)", fields: ["displayName": .string(cards[u]?["name"]?.string ?? ""), "done": .array(done)])
+        }
+        let items = await SG.items(g, channel: ["note", String(day)], limit: 200)
+        noteItems = Dictionary(uniqueKeysWithValues: items.map { ($0.path, $0) })
+        notes = items.map { it in
+            FSDoc(path: it.path, fields: ["uid": .string(it.from), "name": .string(cards[it.from]?["name"]?.string ?? it["name"].string),
+                                          "day": .int(it["day"].int), "text": .string(it["text"].string), "createdAt": .int(it.time)])
+        }
     }
 
     func myDone(_ g: FSDoc) -> [Int] { members.first { $0.id == uid }?["done"].array.map { Int($0.int) } ?? [] }
 
-    func toggle(_ g: FSDoc, day: Int, displayName: String, days: Int) async {
-        guard let uid else { return }
-        var d = Set(myDone(g)); if d.contains(day) { d.remove(day) } else { d.insert(day) }
-        let clean = d.filter { (1...days).contains($0) }.sorted()
-        let me = members.first { $0.id == uid }
-        try? await Firestore.commit([.set("readingGroups/\(g.id)/members/\(uid)", ["displayName": .string(String(displayName.prefix(160))),
-            "joinedAt": .int(me?["joinedAt"].int ?? Firestore.nowMs), "done": .array(clean.map { .int(Int64($0)) }), "updatedAt": .int(Firestore.nowMs)])])
-        await open(g, day: day)
+    func toggle(_ d: FSDoc, day: Int, displayName: String, days: Int) async {
+        guard let uid, let g = group(d) else { return }
+        var set = Set(myDone(d)); if set.contains(day) { set.remove(day) } else { set.insert(day) }
+        let clean = set.filter { (1...days).contains($0) }.sorted()
+        try? await SG.setState(g, labels: ["done", uid], payload: ["done": clean], ttl: Self.doneTTL)
+        await open(d, day: day)
     }
 
     @discardableResult
-    func note(_ g: FSDoc, day: Int, text: String, displayName: String) async -> Bool {
-        guard let uid else { return false }
+    func note(_ d: FSDoc, day: Int, text: String, displayName: String) async -> Bool {
+        guard let uid, let g = group(d) else { return false }
         let t = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(2000)); guard !t.isEmpty else { return false }
         if let why = ContentFilter.problem(t) ?? ContentFilter.problem(displayName) { message = why; return false }
         var ok = true
-        do { try await Firestore.commit([.set("readingGroups/\(g.id)/notes/\(Firestore.newId())", ["uid": .string(uid), "name": .string(String(displayName.prefix(160))),
-            "day": .int(Int64(day)), "text": .string(t), "createdAt": .int(Firestore.nowMs)], mustNotExist: true)]); message = "" }
-        catch { message = tr("Couldn't post your reflection."); ok = false }
-        await open(g, day: day)
+        do {
+            try await SG.post(g, channel: ["note", String(day)], payload: ["from": uid, "name": String(displayName.prefix(160)), "day": day, "text": t], ttl: Self.noteTTL)
+            message = ""
+        } catch { message = tr("Couldn't post your reflection."); ok = false }
+        await open(d, day: day)
         return ok
     }
 
-    func deleteNote(_ g: FSDoc, _ n: FSDoc, day: Int) async {
-        try? await Firestore.commit([.delete("readingGroups/\(g.id)/notes/\(n.id)")]); await open(g, day: day)
+    func deleteNote(_ d: FSDoc, _ n: FSDoc, day: Int) async {
+        if let g = group(d), let it = noteItems[n.path] { try? await SG.delete(g, it) }
+        await open(d, day: day)
     }
 
-    func leave(_ g: FSDoc) async {
-        guard let uid else { return }
-        try? await Firestore.commit([.delete("readingGroups/\(g.id)/members/\(uid)")])
-        try? await Firestore.commit([.update("readingGroups/\(g.id)", ["memberUids": .array(g["memberUids"].array.filter { $0.string != uid })])])
+    func leave(_ d: FSDoc) async {
+        guard let g = group(d) else { return }
+        try? await SG.leave(g)
         await load()
     }
 }
@@ -145,6 +187,9 @@ struct ReadingTogetherView: View {
                     T("Pick a plan, invite friends with a code, and read the same chapters each day. Tick off your day and share a short reflection.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
                     if m.loading { ProgressView().frame(maxWidth: .infinity) }
+                    ForEach(m.waiting) { g in
+                        SGWaitingCard(name: g["name"].string)
+                    }
                     ForEach(m.groups) { g in
                         let p = ReadingPlans.byId(g["planId"].string)
                         NavigationLink { ReadingGroupView(m: m, group: g).environmentObject(store) } label: {

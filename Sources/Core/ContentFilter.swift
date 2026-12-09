@@ -129,7 +129,11 @@ enum ContentReports {
     /// the real kind and path in its details, so the report always reaches the team.
     static func send(kind: String, refPath: String, authorUid: String, excerpt: String, reason: String = "other", details: String = "") async -> Bool {
         guard let uid = AccountStore.shared.uid else { return false }
-        let author = authorUid == uid ? "" : String(authorUid.prefix(128))
+        // Sealed-group content (CONTRACT 2.8): kind "sgItem", and never the author's account (only the words the
+        // reporter chose to send, decrypted on their phone).
+        let sealed = refPath.hasPrefix("sg/")
+        let kind = sealed ? "sgItem" : kind
+        let author = sealed || authorUid == uid ? "" : String(authorUid.prefix(128))
         func fields(_ k: String, _ path: String, _ d: String) -> [String: FSValue] {
             ["reporterUid": .string(uid), "kind": .string(k), "reason": .string(reason), "refPath": .string(path),
              "authorUid": .string(author), "excerpt": .string(String(excerpt.prefix(2000))), "details": .string(String(d.prefix(500))),

@@ -12,9 +12,12 @@ enum CircleSafety {
 }
 
 /// [authorUid] is empty on a post made without a name: such a post carries only a per-circle [pseudonym].
+/// Sealed circles (Dec 9 2026): the author, name and text are inside the box only members can open; [item] is the
+/// sealed document (nil for a legacy post).
 struct CirclePost: Identifiable, Equatable {
     let id, authorUid, authorName, text: String; let at: Int64; let flagged, hidden: Bool
     var pseudonym = ""
+    var item: SGItem? = nil
     var shownName: String { !pseudonym.isEmpty ? pseudonym : authorName }
 }
 
@@ -37,96 +40,166 @@ enum CirclePseudonym {
     }
 }
 
+/// Cycle Circles as sealed groups (CONTRACT 2.1, kind "cycle"): the circle's name, the members' names and every post
+/// are sealed with the circle's key, which travels only in the invite. HolySteps and Google see member ids and
+/// ciphertext. Posts expire after 90 days. A circle made by an earlier version moves over the first time a member
+/// opens it here (SG.move); that member's own old posts are then deleted from the old circle.
 @MainActor
 final class CycleCirclesModel: ObservableObject {
-    @Published var circles: [FSDoc] = []
+    @Published var groups: [SGGroup] = []
+    /// Circles from an earlier version that are waiting for a member with the new version to let this phone in.
+    @Published var waiting: [FSDoc] = []
     @Published var posts: [CirclePost] = []
+    @Published var names: [String: String] = [:]
     @Published var loading = true
     @Published var message = ""
     var uid: String? { AccountStore.shared.uid }
+    var circles: [FSDoc] { groups.map(\.doc) }
+    static let postTTL = SGCrypto.days(90)
+    static let maxMembers = 12
+
+    func group(_ id: String) -> SGGroup? { groups.first { $0.gid == id } }
 
     func load() async {
-        guard let uid else { loading = false; return }
-        circles = (try? await Firestore.query("cycleCircles", filters: [.init(field: "memberUids", op: "ARRAY_CONTAINS", value: .string(uid))], limit: 50)) ?? []
+        guard let uid = await AccountStore.shared.ensureUid() else { loading = false; return }
+        var found = await SG.mine(kind: "cycle")
+        var wait: [FSDoc] = []
+        let legacy = (try? await Firestore.query("cycleCircles", filters: [.init(field: "memberUids", op: "ARRAY_CONTAINS", value: .string(uid))], limit: 50)) ?? []
+        for old in legacy {
+            if let moved = UserDefaults.standard.string(forKey: "sgMoved.cycleCircles.\(old.id)"), found.contains(where: { $0.gid == moved }) { continue }
+            switch await SG.move(col: "cycleCircles", legacyId: old.id, copy: { await Self.legacyCopy(old, uid: uid) }) {
+            case .moved(let g):
+                UserDefaults.standard.set(g.gid, forKey: "sgMoved.cycleCircles.\(old.id)")
+                if !found.contains(where: { $0.gid == g.gid }) { found.append(g) }
+                await deleteMyLegacyPosts(old.id, uid: uid)
+            case .waiting: wait.append(old)
+            case .failed: break
+            }
+        }
+        groups = found
+        waiting = wait
         loading = false
     }
 
+    /// What an earlier version's circle becomes: its name, this member's card and its posts (original times kept).
+    private static func legacyCopy(_ old: FSDoc, uid: String) async -> SG.LegacyCopy {
+        let docs = (try? await Firestore.query("posts", parent: old.path, orderBy: "createdAt", limit: 300)) ?? []
+        let names = old["memberNames"].array.map(\.string), uids = old["memberUids"].array.map(\.string)
+        let mine = uids.firstIndex(of: uid).flatMap { names.indices.contains($0) ? names[$0] : nil } ?? ""
+        var c = SG.LegacyCopy(meta: ["name": old["name"].string], kind: "cycle", prefix: "CIRCLE", gate: 1, card: ["name": mine])
+        for d in docs where !d["hidden"].bool {
+            var p: [String: Any] = ["text": d["text"].string, "flagged": d["flagged"].bool, "ot": d["createdAt"].int]
+            if d["pseudonym"].string.isEmpty { p["from"] = d["authorUid"].string; p["name"] = d["authorName"].string }
+            else { p["pseudonym"] = d["pseudonym"].string }
+            c.items.append((channel: ["post"], payload: p, ttl: postTTL))
+        }
+        return c
+    }
+
+    /// This member's own posts in the old circle (named, or without a name through postOwners): deleted once copied.
+    private func deleteMyLegacyPosts(_ circle: String, uid: String) async {
+        let doneKey = "sgLegacyCleared.cycleCircles.\(circle)"
+        guard !UserDefaults.standard.bool(forKey: doneKey) else { return }
+        let docs = (try? await Firestore.query("posts", parent: "cycleCircles/\(circle)", limit: 300)) ?? []
+        var ok = true
+        for d in docs {
+            if d["authorUid"].string == uid {
+                if (try? await Firestore.commit([.delete(d.path)])) == nil { ok = false }
+            } else if !d["pseudonym"].string.isEmpty, let owner = try? await Firestore.get("cycleCircles/\(circle)/postOwners/\(d.id)"), owner["uid"].string == uid {
+                if (try? await Firestore.commit([.delete(d.path), .delete(owner.path)])) == nil { ok = false }
+            }
+        }
+        if ok { UserDefaults.standard.set(true, forKey: doneKey) }
+    }
+
     func create(name: String, displayName: String) async -> Bool {
-        guard let uid = await AccountStore.shared.ensureUid() else { message = AccountStore.shared.notConnectedMessage; return false }
         let n = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120))
         guard !n.isEmpty else { return false }
         if let why = ContentFilter.problem(n) ?? ContentFilter.problem(displayName) { message = why; return false }
-        let id = Firestore.newId(), code = InviteCode.make("CIRCLE")
-        do {
-            try await Firestore.commit([.set("cycleCircles/\(id)", [
-                "name": .string(n), "memberUids": .array([.string(uid)]), "memberNames": .array([.string(String(displayName.prefix(100)))]),
-                "inviteCode": .string(code), "moderatorUid": .string(uid), "createdAt": .int(Firestore.nowMs)], mustNotExist: true)])
-            try await InviteCode.register(code, type: "cycleCircle", target: id, uid: uid)
-        } catch { message = error.togetherText(tr("Couldn't start the circle. Check your connection and try again.")); return false }
+        do { _ = try await SG.create(kind: "cycle", prefix: "CIRCLE", gate: 1, meta: ["name": n], card: ["name": String(displayName.prefix(100))]) }
+        catch { message = error.togetherText(tr("Couldn't start the circle. Check your connection and try again.")); return false }
         await load(); return true
     }
 
     func join(code: String, displayName: String) async {
-        guard let uid = await AccountStore.shared.ensureUid() else { message = AccountStore.shared.notConnectedMessage; return }
         if let why = ContentFilter.problem(displayName) { message = why; return }
-        guard let inv = await InviteCode.resolve(code), inv.type == "cycleCircle" else { message = tr("That code wasn't found. Check it and try again."); return }
-        do {
-            try await Firestore.commit([.update("cycleCircles/\(inv.target)", ["joinCode": .string(InviteCode.clean(code))],
-                                                unions: ["memberUids": [.string(uid)], "memberNames": [.string(String(displayName.prefix(100)))]])])
-        } catch FSError.denied { message = tr("That circle is full (12 members), or joining it needs a plan."); return }
-        catch { message = error.togetherText(tr("Couldn't join. Check your connection and try again."), denied: TogetherText.codeRefused); return }
+        switch await SG.join(code, card: ["name": String(displayName.prefix(100))]) {
+        case .joined(let g):
+            if g.memberUids.count > Self.maxMembers { try? await SG.leave(g); message = tr("That circle is full (12 members), or joining it needs a plan."); return }
+        case .full: message = tr("That circle is full (12 members), or joining it needs a plan."); return
+        case .notFound: message = tr("That code wasn't found. Check it and try again."); return
+        case .failed(let why): message = why; return
+        case .notSealed: await joinLegacy(code: code, displayName: displayName)
+        }
         await load()
     }
 
+    /// An invite from an earlier version: join the old circle (it moves to a sealed circle on the next load).
+    private func joinLegacy(code: String, displayName: String) async {
+        guard let uid = await AccountStore.shared.ensureUid() else { message = AccountStore.shared.notConnectedMessage; return }
+        guard let inv = await InviteCode.resolve(code), inv.type == "cycleCircle" else { message = tr("That code wasn't found. Check it and try again."); return }
+        do {
+            try await Firestore.commit([.update("cycleCircles/\(inv.target)", ["joinCode": .string(InviteCode.clean(code))],
+                                                unions: ["memberUids": [.string(uid)], "memberNames": [.string("")]])])
+        } catch FSError.denied { message = tr("That circle is full (12 members), or joining it needs a plan.") }
+        catch { message = error.togetherText(tr("Couldn't join. Check your connection and try again."), denied: TogetherText.codeRefused) }
+    }
+
     func loadPosts(_ circle: String) async {
-        let docs = (try? await Firestore.query("posts", parent: "cycleCircles/\(circle)", orderBy: "createdAt", limit: 100)) ?? []
-        posts = docs.map { CirclePost(id: $0.id, authorUid: $0["authorUid"].string, authorName: $0["authorName"].string, text: $0["text"].string,
-                                      at: $0["createdAt"].int, flagged: $0["flagged"].bool, hidden: $0["hidden"].bool, pseudonym: $0["pseudonym"].string) }
+        guard let g = group(circle) else { posts = []; return }
+        let fresh = await SG.refresh(circle) ?? g
+        if let i = groups.firstIndex(where: { $0.gid == circle }) { groups[i] = fresh }
+        let cards = await SG.cards(fresh)
+        names = cards.compactMapValues { $0["name"]?.string }
+        posts = await SG.items(fresh, channel: ["post"]).map { it in
+            CirclePost(id: it.id, authorUid: it.from, authorName: it.from.isEmpty ? "" : (names[it.from] ?? it["name"].string),
+                       text: it["text"].string, at: it.time, flagged: it["flagged"].bool, hidden: false,
+                       pseudonym: it["pseudonym"].string, item: it)
+        }
     }
 
     func post(_ circle: String, text: String, name: String, anonymous: Bool) async -> Bool {
-        guard let uid else { return false }
+        guard let uid, let g = group(circle) else { return false }
         let t = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(600))
         guard !t.isEmpty else { return false }
         if let why = ContentFilter.problem(t) ?? (anonymous ? nil : ContentFilter.problem(name)) { message = why; return false }
-        let postId = Firestore.newId()
-        // Without a name: no account id on the post, only this circle's pseudonym. Who wrote it is kept apart, in a
-        // document only the author can read (postOwners), so the author can still delete it.
-        let fields: [String: FSValue] = anonymous
-            ? ["pseudonym": .string(CirclePseudonym.forCircle(circle)), "text": .string(t),
-               "createdAt": .int(Firestore.nowMs), "flagged": .bool(CircleSafety.needsFlag(t)), "hidden": .bool(false)]
-            : ["authorUid": .string(uid), "authorName": .string(String(name.prefix(100))), "text": .string(t),
-               "createdAt": .int(Firestore.nowMs), "flagged": .bool(CircleSafety.needsFlag(t)), "hidden": .bool(false)]
-        do {
-            try await Firestore.commit([.set("cycleCircles/\(circle)/posts/\(postId)", fields, mustNotExist: true)])
-            if anonymous {
-                try? await Firestore.commit([.set("cycleCircles/\(circle)/postOwners/\(postId)", ["uid": .string(uid)], mustNotExist: true)])
-            }
-        } catch { message = error.togetherText(tr("Couldn't post. Check your connection and try again."), denied: tr("Couldn't post in this circle.")); return false }
+        // Without a name: only this circle's pseudonym, even inside the sealed box. The author token on this phone
+        // (AuthorTokens) is what lets the author delete it; nothing records who wrote it.
+        let payload: [String: Any] = anonymous
+            ? ["pseudonym": CirclePseudonym.forCircle(circle), "text": t, "flagged": CircleSafety.needsFlag(t)]
+            : ["from": uid, "name": String(name.prefix(100)), "text": t, "flagged": CircleSafety.needsFlag(t)]
+        do { try await SG.post(g, channel: ["post"], payload: payload, ttl: Self.postTTL) }
+        catch { message = error.togetherText(tr("Couldn't post. Check your connection and try again."), denied: tr("Couldn't post in this circle.")); return false }
         await loadPosts(circle); return true
     }
 
+    /// The moderator's "Hide" removes the post for everyone (sealed posts can't be changed, only deleted).
     func moderate(_ circle: String, _ p: CirclePost, hide: Bool) async {
-        try? await Firestore.commit([.update("cycleCircles/\(circle)/posts/\(p.id)", ["flagged": .bool(p.flagged), "hidden": .bool(hide)])])
-        await loadPosts(circle)
+        if hide { await delete(circle, p) }
     }
 
     func delete(_ circle: String, _ p: CirclePost) async {
-        try? await Firestore.commit([.delete("cycleCircles/\(circle)/posts/\(p.id)")])
-        // A post without a name keeps its author in postOwners: remove that too (only its author may).
-        if p.authorUid.isEmpty, !p.pseudonym.isEmpty { try? await Firestore.commit([.delete("cycleCircles/\(circle)/postOwners/\(p.id)")]) }
+        guard let g = group(circle), let it = p.item else { return }
+        do { try await SG.delete(g, it) } catch { message = error.togetherText(tr("Couldn't delete it. Check your connection and try again.")) }
         await loadPosts(circle)
     }
 
+    /// A report carries the words the reporter can read (decrypted here) and never the author's account.
     func report(_ circle: String, _ p: CirclePost, reason: String) async {
         guard let uid else { return }
         do {
             try await Firestore.commit([.createStamped("contentReports/\(Firestore.newId())", [
-                "reporterUid": .string(uid), "kind": .string("circlePost"), "reason": .string(reason),
-                "refPath": .string("cycleCircles/\(circle)/posts/\(p.id)"), "authorUid": .string(p.authorUid),
-                "excerpt": .string(String(p.text.prefix(8000))), "details": .string(""), "status": .string("open")], serverTime: ["createdAt"])])
+                "reporterUid": .string(uid), "kind": .string("sgItem"), "reason": .string(reason),
+                "refPath": .string(p.item?.path ?? ""), "authorUid": .string(""),
+                "excerpt": .string(String(p.text.prefix(2000))), "details": .string(""), "status": .string("open")], serverTime: ["createdAt"])])
             message = tr("Thank you. The HolySteps team will look at it.")
         } catch { message = tr("Couldn't send the report. Check your connection and try again.") }
+    }
+
+    func leave(_ circle: String) async {
+        guard let g = group(circle) else { return }
+        do { try await SG.leave(g) } catch { message = error.togetherText(tr("Couldn't leave. Check your connection and try again.")); return }
+        await load()
     }
 }
 
@@ -149,6 +222,9 @@ struct CycleCirclesView: View {
                     T("Small private circles, up to 12 women, by invitation. Share what helps with endometriosis, PCOS, trying to conceive, pregnancy or perimenopause.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
                     if m.loading { ProgressView().frame(maxWidth: .infinity) }
+                    if !m.waiting.isEmpty {
+                        ForEach(m.waiting) { c in SGWaitingCard(name: c["name"].string) }
+                    }
                     ForEach(m.circles) { c in
                         NavigationLink { CircleFeedView(m: m, circle: c).environmentObject(store) } label: {
                             GlassCard {
@@ -197,18 +273,20 @@ private struct CircleFeedView: View {
     @State private var crisisHold = false
     @State private var shareAfterCrisis = false
     @ObservedObject private var blocks = BlockList.shared
+    @Environment(\.dismiss) private var dismiss
     /// Who to hide when blocked: the account on a named post, or this circle's pseudonym on one without a name.
     private func blockId(_ p: CirclePost) -> String { p.authorUid.isEmpty ? "circle:\(circle.id):\(p.pseudonym)" : p.authorUid }
 
-    private var isMod: Bool { circle["moderatorUid"].string == m.uid }
+    private var isMod: Bool { circle["ownerUid"].string == m.uid }
 
     private func send() {
         let t = text
         Task { if await m.post(circle.id, text: t, name: store.name, anonymous: anonymous) { text = "" } }
     }
-    /// Mine: my account id on a named post, or this circle's pseudonym (made on this phone) on one without a name.
+    /// Mine: this phone holds the post's author token, or (named) my account wrote it.
     private func mine(_ p: CirclePost) -> Bool {
-        p.pseudonym.isEmpty ? (!p.authorUid.isEmpty && p.authorUid == m.uid) : p.pseudonym == CirclePseudonym.forCircle(circle.id)
+        if p.item?.mine == true { return true }
+        return p.pseudonym.isEmpty && !p.authorUid.isEmpty && p.authorUid == m.uid
     }
 
     var body: some View {
@@ -217,11 +295,13 @@ private struct CircleFeedView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     D(circle["name"].string).font(.hs(22)).foregroundStyle(HS.text)
-                    if isMod {
-                        let code = circle["inviteCode"].string
+                    T("🔒 End-to-end encrypted: only members can read this circle. HolySteps can't.")
+                        .font(.hs(11)).foregroundStyle(HS.textMuted)
+                    if isMod, let inv = m.group(circle.id)?.invite {
+                        let code = inv.typed
                         HStack {
                             D(code).font(.system(.callout, design: .monospaced)).foregroundStyle(HS.text).textSelection(.enabled)
-                            ShareLink(item: code, message: Text(tr("Join my HolySteps Cycle Circle. Open Cycle, then Cycle Circles, tap \"Join with code\" and enter it.") + "\n" + ShareLinks.text(.invite))) {
+                            ShareLink(item: inv.url(), message: Text(tr("Join my HolySteps Cycle Circle. Open Cycle, then Cycle Circles, tap \"Join with code\" and enter it.") + "\n" + ShareLinks.text(.invite))) {
                                 Image(systemName: "square.and.arrow.up")
                             }
                             ShowQRButton(code: code, label: "QR")
@@ -253,7 +333,6 @@ private struct CircleFeedView: View {
                                 HStack(spacing: 14) {
                                     if !mine(p) { Button(tr("Report")) { reporting = p } }
                                     if !mine(p) { Button(tr("Block")) { blocks.block(blockId(p), name: p.shownName) } }
-                                    if isMod { Button(tr(p.hidden ? "Unhide" : "Hide")) { Task { await m.moderate(circle.id, p, hide: !p.hidden) } } }
                                     if isMod || mine(p) { Button(tr("Delete"), role: .destructive) { Task { await m.delete(circle.id, p) } } }
                                 }.font(.hs(11)).foregroundStyle(HS.textMuted)
                             }
@@ -261,6 +340,8 @@ private struct CircleFeedView: View {
                     }
                     if !m.message.isEmpty { D(m.message).font(.hs(12)).foregroundStyle(HS.textSecondary) }
                     T(CircleSafety.rules).font(.hs(10)).foregroundStyle(HS.textMuted)
+                    Button(tr("Leave this circle"), role: .destructive) { Task { await m.leave(circle.id); dismiss() } }
+                        .font(.hs(12)).frame(maxWidth: .infinity)
                 }.padding(20)
             }.refreshable { await m.loadPosts(circle.id) }
         }

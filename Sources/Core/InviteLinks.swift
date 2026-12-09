@@ -13,6 +13,8 @@ enum InviteLinks {
     /// The link to share for [code]. [kind] is added only for codes without a prefix (as before).
     static func url(code: String, kind: String? = nil) -> URL {
         let c = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        // A sealed group's invite (CODE-SECRET): the code and the key both go after "#" (SGInvite).
+        if let inv = SGInvite.parse(c) { return inv.url(base: base) }
         var f = URLComponents()
         var items = [URLQueryItem(name: "c", value: c)]
         if let kind, !kind.isEmpty, !c.contains("-") { items.append(URLQueryItem(name: "t", value: kind)) }
@@ -35,8 +37,13 @@ enum InviteLinks {
             f.percentEncodedQuery = frag
             fragmentItems = f.queryItems
         }
-        let code = value(fragmentItems, ["c", "code"]) ?? value(comps?.queryItems, ["c", "code"])
+        var code = value(fragmentItems, ["c", "code"]) ?? value(comps?.queryItems, ["c", "code"])
         let kind = value(fragmentItems, ["t"]) ?? value(comps?.queryItems, ["t"])
+        // A sealed group's key (k=, after "#"): carried along as the typed form CODE-SECRET, so whoever takes the
+        // code from here (the invite inbox, a scanned QR code) can open the group.
+        if let c = code, let k = value(fragmentItems, ["k"]) ?? value(comps?.queryItems, ["k"]), SGInvite.parse(c + "-" + k) != nil {
+            code = c + "-" + k
+        }
         return (code, kind)
     }
 

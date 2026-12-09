@@ -5,6 +5,9 @@ import Foundation
 enum FSValue: Equatable {
     case string(String), int(Int64), double(Double), bool(Bool), null
     case map([String: FSValue]), array([FSValue])
+    /// A Firestore Timestamp (ms since 1970), for TTL fields like `exp` (a plain number doesn't work for TTL).
+    /// Read back, a Timestamp comes as .int (ms), the same as before.
+    case timestamp(Int64)
 
     var json: [String: Any] {
         switch self {
@@ -15,6 +18,7 @@ enum FSValue: Equatable {
         case .null: ["nullValue": NSNull()]
         case .map(let m): ["mapValue": ["fields": m.mapValues(\.json)]]
         case .array(let a): ["arrayValue": ["values": a.map(\.json)]]
+        case .timestamp(let ms): ["timestampValue": FSValue.iso(ms)]
         }
     }
 
@@ -37,9 +41,15 @@ enum FSValue: Equatable {
         return .null
     }
 
+    static func iso(_ ms: Int64) -> String {
+        let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        f.timeZone = TimeZone(identifier: "UTC")
+        return f.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
+    }
+
     var string: String { if case .string(let s) = self { return s }; return "" }
     var int: Int64 {
-        switch self { case .int(let i): i; case .double(let d): Int64(d); default: 0 }
+        switch self { case .int(let i): i; case .timestamp(let i): i; case .double(let d): Int64(d); default: 0 }
     }
     var double: Double { switch self { case .double(let d): return d; case .int(let i): return Double(i); default: return 0 } }
     var bool: Bool { if case .bool(let b) = self { return b }; return false }
@@ -58,7 +68,7 @@ enum FSWrite {
     /// Create or replace the whole document. `mustNotExist` makes it a create.
     case set(String, [String: FSValue], mustNotExist: Bool = false)
     /// Change only the named fields (the document must exist), with optional counter steps.
-    case update(String, [String: FSValue], increments: [String: Int64] = [:], unions: [String: [FSValue]] = [:])
+    case update(String, [String: FSValue], increments: [String: Int64] = [:], unions: [String: [FSValue]] = [:], removals: [String: [FSValue]] = [:])
     case delete(String)
     /// Change only the named fields, creating the document if it isn't there yet (Android's set(…, merge)).
     case merge(String, [String: FSValue])
@@ -140,12 +150,13 @@ enum Firestore {
                 var x: [String: Any] = ["update": ["name": "\(b)/\(p)", "fields": f.mapValues(\.json)]]
                 if mustNotExist { x["currentDocument"] = ["exists": false] }
                 return x
-            case .update(let p, let f, let inc, let uni):
+            case .update(let p, let f, let inc, let uni, let rem):
                 var x: [String: Any] = ["update": ["name": "\(b)/\(p)", "fields": f.mapValues(\.json)],
                                         "updateMask": ["fieldPaths": Array(f.keys)],
                                         "currentDocument": ["exists": true]]
                 let t: [[String: Any]] = inc.map { ["fieldPath": $0.key, "increment": ["integerValue": String($0.value)]] }
                     + uni.map { ["fieldPath": $0.key, "appendMissingElements": ["values": $0.value.map(\.json)]] }
+                    + rem.map { ["fieldPath": $0.key, "removeAllFromArray": ["values": $0.value.map(\.json)]] }
                 if !t.isEmpty { x["updateTransforms"] = t }
                 return x
             case .delete(let p):
