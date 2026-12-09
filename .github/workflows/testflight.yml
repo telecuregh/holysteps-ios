@@ -23,7 +23,9 @@ on:
 jobs:
   upload:
     # GitHub's Xcode 27 image (macOS 27, Apple silicon): Apple needs the iOS 27 SDK for uploads from April 2027.
-    runs-on: xcode-27
+    # Dec 9 2026: the xcode-27 image wasn't handing out machines (3 runs not picked up in 15 min). macos-26 has Xcode 26 /
+    # the iOS 26 SDK, which Apple accepts until April 2027. Switch back to xcode-27 before then.
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -63,8 +65,11 @@ jobs:
           xcodebuild -version
           sdk=$(xcodebuild -showsdks | grep -o 'iphoneos[0-9.]*' | sort -V | tail -1 | sed 's/iphoneos//')
           echo "iOS SDK: $sdk"
-          if [ "${sdk%%.*}" -lt 27 ]; then
-            echo "::error::This runner has the iOS $sdk SDK. Apple requires the iOS 27 SDK (Xcode 27) for uploads from April 2027."
+          if [ "${sdk%%.*}" -lt 26 ]; then
+            echo "::error::This runner has the iOS $sdk SDK. Apple requires the iOS 26 SDK or later."
+            exit 1
+          elif [ "${sdk%%.*}" -lt 27 ] && [ "$(date -u +%Y%m)" -ge 202704 ]; then
+            echo "::error::iOS $sdk SDK: from April 2027 Apple requires the iOS 27 SDK (Xcode 27). Use runs-on: xcode-27."
             exit 1
           fi
       - name: Install XcodeGen and generate the project
