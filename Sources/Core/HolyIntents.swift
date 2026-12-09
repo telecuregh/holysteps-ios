@@ -34,6 +34,15 @@ struct TodayVerseIntent: AppIntent {
     }
 }
 
+/// "Start a walk": the plain walk, in words that suit every Faith in Fitness level and Wellness mode.
+struct StartWalkIntent: AppIntent {
+    static let title: LocalizedStringResource = "Start a walk"
+    static let description = IntentDescription("Open HolySteps ready to start a walk.")
+    static let openAppWhenRun = true
+    @MainActor func perform() async throws -> some IntentResult { open(.prayerWalk); return .result() }
+}
+
+/// Only said by name ("Start a prayer walk"); it opens the same walk screen, which follows Faith in Fitness.
 struct StartPrayerWalkIntent: AppIntent {
     static let title: LocalizedStringResource = "Start a prayer walk"
     static let description = IntentDescription("Open HolySteps ready to start a walk.")
@@ -76,7 +85,10 @@ struct HolyShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: TodayVerseIntent(), phrases: ["Today's verse in \(.applicationName)", "Read me a verse in \(.applicationName)"],
                     shortTitle: "Today's verse", systemImageName: "book")
-        AppShortcut(intent: StartPrayerWalkIntent(), phrases: ["Start a prayer walk in \(.applicationName)", "Start a \(.applicationName) walk"],
+        // The plain walk first, with the plain phrases; the prayer walk keeps only its own name (Faith in Fitness).
+        AppShortcut(intent: StartWalkIntent(), phrases: ["Start a walk in \(.applicationName)", "Start a \(.applicationName) walk"],
+                    shortTitle: "Start a walk", systemImageName: "figure.walk")
+        AppShortcut(intent: StartPrayerWalkIntent(), phrases: ["Start a prayer walk in \(.applicationName)"],
                     shortTitle: "Prayer walk", systemImageName: "figure.walk")
         AppShortcut(intent: BreathPrayerIntent(), phrases: ["Breath prayer in \(.applicationName)", "Breathe with \(.applicationName)"],
                     shortTitle: "Breath prayer", systemImageName: "wind")
@@ -117,7 +129,7 @@ struct QuickRouteScreen: View {
                 }
             case .feature(let title):
                 Group {
-                    if let f = AppFeature.all(gender: store.gender).first(where: { $0.title == title }) {
+                    if let f = AppFeature.all(gender: store.gender).first(where: { $0.title == AppFeature.renamed(title) }) {
                         switch f.target {
                         case .view(let make): make()
                         case .sleep: SleepView()

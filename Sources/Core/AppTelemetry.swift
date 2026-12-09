@@ -81,6 +81,7 @@ enum AppTelemetry {
         // Listening and calm
         "Audio Sanctuary": "sanctuary", "Anxious moments": "sanctuary", "Spatial Sanctuary": "sanctuary",
         "Breath prayer": "breathe", "Breathing Pace": "breathe", "Sleep stories": "sleep", "Bible Sleep Stories": "sleep",
+        "Bedtime stories": "sleep", "Bible bedtime stories": "sleep",
         "Bedtime reminder": "sleep", "Wake-up alarm": "sleep", "Morning light": "wellness",
         // Fitness
         "Steps": "fitness", "Statistics": "fitness", "Activity statistics": "fitness", "Auto tracking": "fitness",

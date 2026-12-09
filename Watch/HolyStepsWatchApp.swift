@@ -3,9 +3,10 @@ import HealthKit
 import WatchKit
 import WatchConnectivity
 
-/// HolySteps on Apple Watch: today's verse, a prayer walk recorded as a workout (time, steps, heart rate,
-/// distance, saved to Apple Health), and a breath prayer you feel on your wrist. The walk and breath prayer
-/// come with the Fitness plan; the iPhone tells the watch which plans are on. Nothing leaves your devices.
+/// HolySteps on Apple Watch: a walk recorded as a workout (time, steps, heart rate, distance, saved to Apple Health)
+/// and, with Faith in Fitness at Full, today's verse, the prayer walk and a breath prayer you feel on your wrist. The
+/// walk and breath prayer come with the Fitness plan; the iPhone tells the watch which plans are on and its Faith in
+/// Fitness level (WatchWords). Nothing leaves your devices.
 @main
 struct HolyStepsWatchApp: App {
     var body: some Scene { WindowGroup { WatchHome() } }
@@ -17,6 +18,8 @@ private func L(_ en: String, _ es: String) -> String { spanish ? es : en }
 final class WatchPlans: NSObject, ObservableObject, WCSessionDelegate {
     static let shared = WatchPlans()
     @Published var fitness = UserDefaults.standard.bool(forKey: "fitness")
+    /// Faith in Fitness as the iPhone sent it ("FULL", "LIGHT", "OFF"); nil, and so neutral, until it has.
+    @Published var faith = UserDefaults.standard.string(forKey: "faith")
 
     func activate() {
         guard WCSession.isSupported() else { return }
@@ -24,6 +27,9 @@ final class WatchPlans: NSObject, ObservableObject, WCSessionDelegate {
         WCSession.default.activate()
     }
     private func apply(_ c: [String: Any]) {
+        if let level = c["faith"] as? String {
+            DispatchQueue.main.async { self.faith = level; UserDefaults.standard.set(level, forKey: "faith") }
+        }
         guard let f = c["fitness"] as? Bool else { return }
         DispatchQueue.main.async { self.fitness = f; UserDefaults.standard.set(f, forKey: "fitness") }
     }
@@ -36,13 +42,16 @@ struct WatchHome: View {
     var body: some View {
         NavigationStack {
             List {
-                NavigationLink { VerseScreen() } label: { Label(L("Today's verse", "Versículo de hoy"), systemImage: "book") }
+                if WatchWords.showsFaithTools(plans.faith) {
+                    NavigationLink { VerseScreen() } label: { Label(L("Today's verse", "Versículo de hoy"), systemImage: "book") }
+                }
                 if plans.fitness {
-                    NavigationLink { WalkScreen() } label: { Label(L("Prayer walk", "Caminata de oración"), systemImage: "figure.walk") }
-                    NavigationLink { BreatheScreen() } label: { Label(L("Breath prayer", "Oración de respiración"), systemImage: "wind") }
+                    NavigationLink { WalkScreen(level: plans.faith) } label: { Label(WatchWords.walkTitle(plans.faith, spanish: spanish), systemImage: "figure.walk") }
+                    if WatchWords.showsFaithTools(plans.faith) {
+                        NavigationLink { BreatheScreen() } label: { Label(L("Breath prayer", "Oración de respiración"), systemImage: "wind") }
+                    }
                 } else {
-                    Text(L("Prayer walks and breath prayer come with the Fitness plan. Open HolySteps on your iPhone.",
-                           "Las caminatas de oración y la oración de respiración vienen con el plan Fitness. Abre HolySteps en tu iPhone."))
+                    Text(WatchWords.needsPlan(plans.faith, spanish: spanish))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
@@ -65,6 +74,8 @@ struct VerseScreen: View {
 }
 
 final class WalkSession: NSObject, ObservableObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDelegate {
+    /// Faith in Fitness when the walk started: the name it's saved under in Apple Health (WatchWords.healthName).
+    var level: String?
     private let health = HKHealthStore()
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
@@ -106,7 +117,7 @@ final class WalkSession: NSObject, ObservableObject, HKWorkoutSessionDelegate, H
     func end() {
         session?.end()
         builder?.endCollection(withEnd: Date()) { _, _ in
-            self.builder?.addMetadata([HKMetadataKeyWorkoutBrandName: "HolySteps prayer walk"]) { _, _ in
+            self.builder?.addMetadata([HKMetadataKeyWorkoutBrandName: WatchWords.healthName(self.level)]) { _, _ in
                 self.builder?.finishWorkout { _, _ in DispatchQueue.main.async { self.saved = true } }
             }
         }
@@ -126,6 +137,7 @@ final class WalkSession: NSObject, ObservableObject, HKWorkoutSessionDelegate, H
 }
 
 struct WalkScreen: View {
+    let level: String?
     @StateObject private var walk = WalkSession()
     var body: some View {
         VStack(spacing: 6) {
@@ -146,8 +158,8 @@ struct WalkScreen: View {
                 }
             } else {
                 if walk.saved { Text(L("Saved to Apple Health. Well walked!", "Guardado en Salud. ¡Bien caminado!")).font(.footnote).multilineTextAlignment(.center) }
-                Button { walk.begin() } label: { Label(L("Start walking", "Empezar"), systemImage: "play.fill") }.tint(NavyGlass.gold)
-                Text(L("Pray as you walk: for someone you love, for your church, for your city.", "Ora mientras caminas: por alguien que amas, por tu iglesia, por tu ciudad."))
+                Button { walk.level = level; walk.begin() } label: { Label(L("Start walking", "Empezar"), systemImage: "play.fill") }.tint(NavyGlass.gold)
+                Text(WatchWords.walkHint(level, spanish: spanish))
                     .font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
         }

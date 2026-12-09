@@ -4,10 +4,12 @@ import SwiftUI
 /// with up to 20 people at your tier, ranked by steps plus 1,500 a day for active days. At the week's end the top 3
 /// move up and the bottom 3 move down. Same Firestore documents and rules as Android, so both phones share leagues.
 enum LeagueTiers {
-    static let names = [1: "Cedar of Lebanon", 2: "Olive Tree", 3: "Fig Tree", 4: "Lily of the Field", 5: "Mustard Seed", 6: "Good Soil"]
-    static let emoji = [1: "🌲", 2: "🫒", 3: "🍃", 4: "🌸", 5: "🌱", 6: "🌾"]
+    /// Tier names and emoji follow Faith in Fitness: plants from Scripture at Full, plain tiers otherwise (the tier
+    /// number is what's stored and shared; only the name changes).
+    static var names: [Int: String] { FitnessFaith.faithFull ? FitnessWords.leagueFaithNames : FitnessWords.leagueNames }
+    static var emoji: [Int: String] { FitnessFaith.faithFull ? FitnessWords.leagueFaithEmoji : FitnessWords.leagueEmoji }
     static let start = 5, capacity = 20, promote = 3, demote = 3
-    static func name(_ t: Int) -> String { names[min(max(t, 1), 6)] ?? "Mustard Seed" }
+    static func name(_ t: Int) -> String { FitnessWords.leagueTier(t, faith: FitnessFaith.faithFull) }
     /// This week's Monday, as this phone's calendar sees it.
     static func weekStart(_ d: Date = Date()) -> String {
         var c = Calendar(identifier: .gregorian); c.firstWeekday = 2

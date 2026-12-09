@@ -112,7 +112,7 @@ enum LivingHome {
             "workout_mood": "Your mood is higher on workout days.",
             "prayed_mood": "Your mood is higher on days you pray.",
             "prayed_peace": "You feel more peace on days you pray.",
-            "calm_mood": "Calm sessions go with better moods.",
+            "calm_mood": "Stillness sessions go with better moods.",
             "journal_mood_next": "Journaling goes with a better next day.",
             "sleep_mood": "Good sleep goes with a better mood.",
             "sleep_energy": "Good sleep goes with more energy.",

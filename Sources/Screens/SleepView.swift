@@ -49,7 +49,7 @@ enum BedtimeReminder {
         content.title = tr("Time to wind down")
         content.body = ContentMode.isFaith ? tr("A Bible sleep story is ready when you are.") : tr("A calm sleep story is ready when you are.")
         content.sound = .default
-        content.userInfo = ["route": "feature:Sleep stories"]
+        content.userInfo = ["route": "feature:Bedtime stories"]
         let t = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: minutes / 60, minute: minutes % 60), repeats: true)
         try? await c.add(UNNotificationRequest(identifier: id, content: content, trigger: t))
         return true
@@ -161,7 +161,7 @@ struct SleepView: View {
                     switch kind {
                     case "night": section("Night prayers", "night")
                     case "kids": section("Kids' Bible stories", "kids")
-                    default: section("Bible sleep stories", "story")
+                    default: section("Bible bedtime stories", "story")
                     }
                     }
                 }

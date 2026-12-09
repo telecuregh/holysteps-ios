@@ -203,7 +203,7 @@ struct CheckupsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
-                        T(women ? "🌸 WOMEN'S HEALTH" : "🛡️ MEN'S HEALTH").font(.hs(12, .bold)).foregroundStyle(HS.readable(women ? 0xF472B6 : 0x8B5CF6))
+                        T(women ? "🌸 FOR WOMEN" : "🛡️ MEN'S WELLNESS").font(.hs(12, .bold)).foregroundStyle(HS.readable(women ? 0xF472B6 : 0x8B5CF6))
                         T("Checkups & self-checks").font(.hs(24)).foregroundStyle(HS.text)
                         T("What's due for your age, private on your phone. Information, not a diagnosis — your doctor knows your full picture.").font(.hs(13)).foregroundStyle(HS.textSecondary)
                     }

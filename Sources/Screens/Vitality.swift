@@ -261,7 +261,7 @@ struct VitalityView: View {
                         HStack(spacing: 10) {
                             shortcut("📈", "Trends") { AnyView(TrendsView().environmentObject(store)) }
                             shortcut("🤝", "Circles") { AnyView(CirclesView()) }
-                            shortcut("🎧", ContentMode.isFaith ? "Sanctuary" : "Calm") { AnyView(AudioPrayerView()) }
+                            shortcut("🎧", ContentMode.isFaith ? "Sanctuary" : "Stillness") { AnyView(AudioPrayerView()) }
                         }
                         .padding(.horizontal, 20).padding(.top, 14)
                         } else {

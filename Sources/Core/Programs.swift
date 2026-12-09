@@ -18,6 +18,8 @@ struct Program: Identifiable, Hashable {
     var dayCount: Int { weeks.reduce(0) { $0 + $1.days.count } }
     func title(faith: Bool) -> String { faith ? title : wellnessTitle }
     func blurb(faith: Bool) -> String { faith ? blurb : wellnessBlurb }
+    /// No praying hands without faith (Walk & Pray becomes Move & Breathe).
+    func emoji(faith: Bool) -> String { faith || emoji != "🙏" ? emoji : "🚶" }
     func week(_ day: Int) -> ProgramWeek { weeks[min(max(0, (day - 1) / 7), weeks.count - 1)] }
     func dayInfo(_ day: Int) -> ProgramDay { week(day).days[min(max(0, (day - 1) % 7), 6)] }
     func isRest(_ day: Int) -> Bool { day % 7 == 0 }

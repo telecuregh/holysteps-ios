@@ -536,8 +536,8 @@ struct FreedomHomeView: View {
             Divider()
             ForEach(Freedom.profile(a.kind).helplines, id: \.name) { HelplineRow(line: $0) }
             Divider()
-            T("Celebrate Recovery").font(.hs(14, .semibold)).foregroundStyle(HS.text)
-            T("A Christ-centered recovery group, in person or online. Find one near you.").font(.hs(12)).foregroundStyle(HS.textMuted)
+            T("Find a Christ-centered recovery group near you").font(.hs(14, .semibold)).foregroundStyle(HS.text)
+            T("In person or online, with people who understand.").font(.hs(12)).foregroundStyle(HS.textMuted)
             FreedomSmallAction(label: "Find a group") { FreedomLinks.web("https://holysteps.org/recovery") }
         }
     }

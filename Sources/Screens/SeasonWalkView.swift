@@ -7,10 +7,40 @@ struct SeasonHomeCard: View {
     @ObservedObject private var steps = StepsModel.shared
     @ObservedObject private var seen = SeasonSteps.shared
 
+    /// How the season walk shows on Home now (Faith in Fitness, FitnessWords.seasonCard): hidden in Wellness mode and,
+    /// before it starts, below Full; once it has started, a plain distance card with Fitness only.
+    @MainActor static func style(_ today: String = AppStore.dayKey()) -> FitnessWords.SeasonCard {
+        guard let walk = SeasonWalks.current(today) else { return .hidden }
+        let p = SeasonWalks.progress(walk, history: SeasonSteps.shared.history, todaySteps: StepsModel.shared.today, today: today)
+        return FitnessWords.seasonCard(mode: ContentMode.current, level: FitnessFaith.setting, started: p.started)
+    }
+
     var body: some View {
         let today = AppStore.dayKey()
         if let walk = SeasonWalks.current(today) {
             let p = SeasonWalks.progress(walk, history: seen.history, todaySteps: steps.today, today: today)
+            let style = FitnessWords.seasonCard(mode: ContentMode.current, level: FitnessFaith.setting, started: p.started)
+            if style == .neutral {
+                // Fitness only: the steps still count toward the walk, with no title, reading or prayer.
+                let unit = DistanceUnit.current
+                GlassCard(glow: HS.goldButton, warm: true) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 12) {
+                            D("👣").font(.scaled(26))
+                            VStack(alignment: .leading, spacing: 2) {
+                                T("Seasonal step journey").font(.hs(16, .bold)).foregroundStyle(HS.text)
+                                D(p.ended ? tr("Finished") : tr("Day \(p.dayNumber) of \(walk.dayCount)")).font(.hs(12, .semibold)).foregroundStyle(HS.gold)
+                            }
+                            Spacer()
+                            D(String(format: "%.1f / %.0f ", unit.fromKm(min(p.km, walk.routeKm)), unit.fromKm(walk.routeKm)) + unit.short)
+                                .font(.hs(12, .semibold)).foregroundStyle(HS.textSecondary)
+                        }
+                        HSProgressBar(progress: p.fraction)
+                    }
+                }
+                .onAppear { seen.absorb(steps.stepsByDay, today: steps.today) }
+                .onChange(of: steps.today) { seen.absorb(steps.stepsByDay, today: steps.today) }
+            } else if style == .faith {
             Button { onOpen(walk) } label: {
                 GlassCard(glow: HS.faith, warm: true) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -25,7 +55,9 @@ struct SeasonHomeCard: View {
                         } else {
                             D(tr("Day \(p.dayNumber) of \(walk.dayCount)") + " · " + tr("near \(p.near.name)")).font(.hs(13)).foregroundStyle(HS.textMuted)
                             HSProgressBar(progress: p.fraction)
-                            D(String(format: "%.1f / %.0f km", min(p.km, walk.routeKm), walk.routeKm)).font(.hs(12, .semibold)).foregroundStyle(HS.textSecondary)
+                            let unit = DistanceUnit.current
+                            D(String(format: "%.1f / %.0f ", unit.fromKm(min(p.km, walk.routeKm)), unit.fromKm(walk.routeKm)) + unit.short)
+                                .font(.hs(12, .semibold)).foregroundStyle(HS.textSecondary)
                         }
                     }
                 }
@@ -33,6 +65,7 @@ struct SeasonHomeCard: View {
             .buttonStyle(.plain)
             .onAppear { seen.absorb(steps.stepsByDay, today: steps.today) }
             .onChange(of: steps.today) { seen.absorb(steps.stepsByDay, today: steps.today) }
+            }
         }
     }
 }

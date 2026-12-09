@@ -55,14 +55,14 @@ PUBLIC_NAMES = {
         "es-ES": ("Elige 2 anual", "Dos planes personales, cobro anual."),
     },
     "com.holysteps.app.unified.calm.monthly": {
-        "en-US": ("Faith & Calm Monthly", "Faith and spiritual growth, billed monthly."),
-        "es-MX": ("Fe y calma mensual", "Fe y crecimiento espiritual, cobro mensual."),
-        "es-ES": ("Fe y calma mensual", "Fe y crecimiento espiritual, cobro mensual."),
+        "en-US": ("Faith Monthly", "Faith and spiritual growth, billed monthly."),
+        "es-MX": ("Fe mensual", "Fe y crecimiento espiritual, cobro mensual."),
+        "es-ES": ("Fe mensual", "Fe y crecimiento espiritual, cobro mensual."),
     },
     "com.holysteps.app.unified.calm.yearly": {
-        "en-US": ("Faith & Calm Yearly", "Faith and spiritual growth, billed yearly."),
-        "es-MX": ("Fe y calma anual", "Fe y crecimiento espiritual, cobro anual."),
-        "es-ES": ("Fe y calma anual", "Fe y crecimiento espiritual, cobro anual."),
+        "en-US": ("Faith Yearly", "Faith and spiritual growth, billed yearly."),
+        "es-MX": ("Fe anual", "Fe y crecimiento espiritual, cobro anual."),
+        "es-ES": ("Fe anual", "Fe y crecimiento espiritual, cobro anual."),
     },
     "com.holysteps.app.unified.fitness.monthly": {
         "en-US": ("Fitness Monthly", "Fitness and movement tools, billed monthly."),

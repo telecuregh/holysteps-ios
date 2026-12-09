@@ -11,11 +11,13 @@ struct RootTabView: View {
     @ObservedObject private var router = TabRouter.shared
     @Environment(\.horizontalSizeClass) private var hSizeClass
     @AppStorage("lifeStage") private var lifeStage = "CYCLING"
+    /// Wellness mode: the second tab is "Mind" with a neutral icon, never "Faith" with a cross (Android Navigation.kt).
+    @AppStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
     private var tab: Int { router.tab }
     private var isIPad: Bool { hSizeClass == .regular }
 
     private var tabs: [(label: String, symbol: String)] {
-        [("Home", "house.fill"), ("Faith", "cross"), ("Fitness", "figure.run"),
+        [("Home", "house.fill"), contentMode == ContentMode.wellness.rawValue ? ("Mind", "figure.mind.and.body") : ("Faith", "cross"), ("Fitness", "figure.run"),
          store.gender == "male" ? ("Men", "dumbbell")
             : lifeStage == "POSTMENOPAUSE" ? ("Vitality", "leaf") : ("Cycle", "arrow.triangle.2.circlepath"),
          ("Profile", "person")]
@@ -211,12 +213,13 @@ final class TabRouter: ObservableObject {
         // A guided routine from Coach.routines, by id (the morning stretch nudge's "routine:wake_stretch").
         if route.hasPrefix("routine:") { quick = .routine(String(route.dropFirst("routine:".count))); return }
         guard route.hasPrefix("feature:") else { return }
-        let title = String(route.dropFirst("feature:".count))
+        // Reminders scheduled before the rename still say "Sleep stories".
+        let title = AppFeature.renamed(String(route.dropFirst("feature:".count)))
         let gender = UserDefaults.standard.string(forKey: "gender") ?? ""
         guard let f = AppFeature.all(gender: gender).first(where: { $0.title == title }) else { return }
         switch f.target {
         case .tab(let t, let faith): open(tab: t, faith: faith)
-        case .sleep: quick = .feature("Sleep stories")
+        case .sleep: quick = .feature("Bedtime stories")
         case .view: quick = .feature(title)
         }
     }

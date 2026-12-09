@@ -21,6 +21,13 @@ final class StoreKitManager: ObservableObject {
     /// purchase() can't find a product for it. Only the owner turns this on, together with its approved price.
     static let chooseTwoForSale = false
 
+    /// Couple (Faith, Cycle and Wellness for two) can't be bought in the iPhone app until delivering the second seat
+    /// is tested end to end (APP-STORE-SUBSCRIPTIONS.md). Its product stays in the catalog so a Couple bought elsewhere
+    /// or earlier is still recognized, restored and renewed; only new purchases are off (PlansView shows no Subscribe,
+    /// and purchase() refuses it). Only the owner turns this on.
+    nonisolated static let coupleForSale = false
+    nonisolated static func forSaleInApp(_ itemId: String) -> Bool { itemId != "couple_yearly" || coupleForSale }
+
     /// The Choose 2 products, kept apart from the catalog below until chooseTwoForSale is turned on.
     static let chooseTwoProductIdsByItem: [String: String] = [
         "choose2_monthly": "com.holysteps.app.choose2.monthly",
@@ -175,6 +182,7 @@ final class StoreKitManager: ObservableObject {
     /// Buys the real Apple product behind a website plan-item id (e.g. "fitness_yearly"), verifies it with
     /// HolySteps' server, and — once verified — refreshes the account so the plan switches on immediately.
     func purchase(_ itemId: String, chosenPlans: Set<Plan> = []) async -> PurchaseOutcome {
+        guard Self.forSaleInApp(itemId) else { return .failed(tr("Couple isn't available in the iPhone app yet.")) }
         if products.isEmpty { await loadProducts() }
         guard let product = product(for: itemId) else {
             return .failed(tr("That plan isn't available from the App Store right now. Try again in a moment."))

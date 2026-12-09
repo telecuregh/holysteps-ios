@@ -16,7 +16,7 @@ enum ChallengeKind: String, Codable, CaseIterable {
         case .walks:     return "Daily walks"
         case .scripture: return "Read the Bible"
         case .prayer:    return "Prayer streak"
-        case .sleep:     return "Sleep stories"
+        case .sleep:     return "Bedtime stories"
         }
     }
     var symbol: String {
@@ -28,13 +28,18 @@ enum ChallengeKind: String, Codable, CaseIterable {
         case .sleep: return "moon.stars"
         }
     }
+    /// The kinds offered for a new challenge: Bible reading and prayer only with Faith in Fitness at Full (this is a
+    /// Fitness screen); bedtime stories are Bible stories in Faith mode, so they follow the same rule.
+    static func offered(faith: Bool) -> [ChallengeKind] {
+        faith ? allCases : allCases.filter { !FitnessWords.faithChallengeKinds.contains($0.rawValue) && $0 != .sleep }
+    }
     var description: String {
         switch self {
         case .steps:     return "Hit your step goal every day"
         case .walks:     return "Log at least one walk a day"
         case .scripture: return "Read your Bible reading plan daily"
         case .prayer:    return "Pray through your prayer list daily"
-        case .sleep:     return "Listen to a sleep story each night"
+        case .sleep:     return "Listen to a bedtime story each night"
         }
     }
 }
@@ -253,7 +258,7 @@ struct AddCommitmentSheet: View {
             VStack(spacing: 20) {
                 VStack(alignment: .leading, spacing: 10) {
                     T("What are you committing to?").font(.hs(13, .semibold)).foregroundStyle(HS.textMuted)
-                    ForEach(ChallengeKind.allCases, id: \.self) { k in
+                    ForEach(ChallengeKind.offered(faith: FitnessFaith.faithFull), id: \.self) { k in
                         Button { kind = k } label: {
                             HStack(spacing: 12) {
                                 IconBadge(symbol: k.symbol, size: 30, tint: kind == k ? HS.peachHex : 0x4A4060)

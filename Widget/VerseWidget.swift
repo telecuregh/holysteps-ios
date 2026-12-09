@@ -7,17 +7,21 @@ import SwiftUI
 struct VerseEntry: TimelineEntry {
     let date: Date
     let verse: DailyVerse
+    /// Wellness mode (SharedState.wellness): a plain line for the day instead of the verse.
+    var thought: DailyThought? = nil
 }
 
 struct VerseProvider: TimelineProvider {
-    func placeholder(in context: Context) -> VerseEntry { VerseEntry(date: Date(), verse: DailyVerses.forDay()) }
+    func placeholder(in context: Context) -> VerseEntry {
+        VerseEntry(date: Date(), verse: DailyVerses.forDay(), thought: SharedState.wellness ? DailyThoughts.forDay() : nil)
+    }
     func getSnapshot(in context: Context, completion: @escaping (VerseEntry) -> Void) { completion(placeholder(in: context)) }
     func getTimeline(in context: Context, completion: @escaping (Timeline<VerseEntry>) -> Void) {
         let cal = Calendar.current
         let start = cal.startOfDay(for: Date())
         let entries = (0..<3).compactMap { d -> VerseEntry? in
             guard let day = cal.date(byAdding: .day, value: d, to: start) else { return nil }
-            return VerseEntry(date: d == 0 ? Date() : day, verse: DailyVerses.forDay(day))
+            return VerseEntry(date: d == 0 ? Date() : day, verse: DailyVerses.forDay(day), thought: SharedState.wellness ? DailyThoughts.forDay(day) : nil)
         }
         completion(Timeline(entries: entries, policy: .atEnd))
     }
@@ -33,6 +37,30 @@ struct VerseWidgetView: View {
     let entry: VerseEntry
 
     var body: some View {
+        if let t = entry.thought { thoughtView(spanish ? t.es : t.text) } else { verseView }
+    }
+
+    /// Wellness mode: the day's plain line, in the same design, with no reference.
+    @ViewBuilder private func thoughtView(_ line: String) -> some View {
+        let title = spanish ? "PARA HOY" : "FOR TODAY"
+        switch family {
+        case .accessoryRectangular, .accessoryInline:
+            Text(line).font(.caption).lineLimit(3)
+                .containerBackground(.clear, for: .widget)
+        default:
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).font(.custom("Inter-SemiBold", size: 8)).tracking(2).foregroundStyle(NavyGlass.gold)
+                Text(line).font(.custom("PlayfairDisplay-Italic", size: family == .systemSmall ? 15 : 22))
+                    .foregroundStyle(NavyGlass.ink).minimumScaleFactor(0.55)
+                Spacer(minLength: 0)
+            }
+            .padding(family == .systemSmall ? 0 : 16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .containerBackground(for: .widget) { NavyGlassBackground() }
+        }
+    }
+
+    @ViewBuilder private var verseView: some View {
         switch family {
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 1) {

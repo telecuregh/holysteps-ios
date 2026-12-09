@@ -68,9 +68,12 @@ struct PlansView: View {
                         Group {
                             T("Auto-renews until canceled. Cancel anytime in Settings at least 24 hours before renewal.")
                                 .font(.hs(12, .semibold)).foregroundStyle(HS.textSecondary)
-                            T("Complete, Faith, Fitness, Cycle, Wellness, Couple and Family are billed through your Apple ID at the price shown and renew automatically for the same length unless you turn off auto-renew at least 24 hours before the current period ends. Manage or cancel any time in Settings on your iPhone, under your name then Subscriptions.")
+                            T(StoreKitManager.coupleForSale
+                              ? "Complete, Faith, Fitness, Cycle, Wellness, Couple and Family are billed through your Apple ID at the price shown and renew automatically for the same length unless you turn off auto-renew at least 24 hours before the current period ends. Manage or cancel any time in Settings on your iPhone, under your name then Subscriptions."
+                              : "Complete, Faith, Fitness, Cycle, Wellness and Family are billed through your Apple ID at the price shown and renew automatically for the same length unless you turn off auto-renew at least 24 hours before the current period ends. Manage or cancel any time in Settings on your iPhone, under your name then Subscriptions.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
-                            T("Couple and Family can be shared with the people in your Apple Family Sharing group.")
+                            T(StoreKitManager.coupleForSale ? "Couple and Family can be shared with the people in your Apple Family Sharing group."
+                              : "Family can be shared with the people in your Apple Family Sharing group.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
                             T("Free forever: the whole Bible to read and listen to, this week's sermon, steps and walks, the daily devotional, reading the prayer wall, worship songs, Scripture duels, Freedom support, period tracking, a safety circle with SOS. Groups and circles come with any plan; your church with Complete.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -267,14 +270,23 @@ struct PlansView: View {
         }
     }
 
-    /// Couple and Family: yearly only, bought in the app exactly like the other plans.
+    /// Couple and Family: yearly only, bought in the app exactly like the other plans. Couple isn't for sale on iPhone
+    /// yet (StoreKitManager.coupleForSale): no price and no Subscribe, only a note; someone who has it sees it Active and
+    /// can bring it back with Restore purchases.
     private func simpleCard(_ id: String, _ title: String, _ sub: String) -> some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 8) {
                 T(title).font(.hs(18, .semibold)).foregroundStyle(HS.text)
                 T(sub).font(.hs(13)).foregroundStyle(HS.textSecondary)
-                priceLine(id)
-                if ownsAny([id]) { T("Active").font(.hs(13, .semibold)).foregroundStyle(HS.gold) } else { subscriptionAction(id) }
+                if ownsAny([id]) {
+                    priceLine(id)
+                    T("Active").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                } else if StoreKitManager.forSaleInApp(id) {
+                    priceLine(id)
+                    subscriptionAction(id)
+                } else {
+                    T("Not available in the iPhone app yet. Already have it? Tap Restore purchases.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                }
             }
         }
     }

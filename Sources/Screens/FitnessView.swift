@@ -205,7 +205,8 @@ struct FitnessView: View {
     @AppStorage("sabbathDay") private var sabbathDay = 0
     /// Faith in Fitness (Full, Light, Fitness only): faith tools and wording here only at Full; otherwise the neutral twins.
     @AppStorage(FitnessFaith.key) private var fitnessFaith = FitnessFaith.full.rawValue
-    private var fitFaith: Bool { FitnessFaith.isFull(ContentMode.current, FitnessFaith.fromName(fitnessFaith)) }
+    private var fitLevel: FitnessFaith { FitnessFaith.effective(ContentMode.current, FitnessFaith.fromName(fitnessFaith)) }
+    private var fitFaith: Bool { fitLevel == .full }
     @State private var tab = 0
     @State private var showManual = false
     @State private var showGoal = false
@@ -262,7 +263,7 @@ struct FitnessView: View {
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showManual) { ManualWalkSheet(lastAdded: model.lastManualWalk, onUndo: { model.undoLastWalk() }) { model.logWalk(minutes: $0) } }
             .sheet(isPresented: $showGoal) { StepGoalSheet() }
-            .navigationDestination(isPresented: $music) { MusicView(tab: 0, only: true) }
+            .navigationDestination(isPresented: $music) { MusicView(tab: fitFaith ? 0 : 2, only: true) }
             .navigationDestination(isPresented: $walkSetup) { WalkSetupView() }
             .task {
                 await model.refresh(); await WearableModel.shared.refresh()
@@ -289,7 +290,7 @@ struct FitnessView: View {
             }
             Spacer().frame(height: 10)
             T("Move with Purpose").font(.hs(26)).foregroundStyle(HS.text)
-            ItalicAccent(text: "Every step strengthens body and spirit", size: 17)
+            ItalicAccent(text: FitnessWords.header(fitLevel), size: 17)
         }
         .padding(.top, 44).padding(.horizontal, 20).padding(.bottom, 14)
     }
@@ -332,7 +333,7 @@ struct FitnessView: View {
                     }
                 }
                 .frame(width: 168, height: 168)
-                T(sabbath ? "Sabbath rest: no step goal today"
+                T(sabbath ? FitnessWords.restDay(fitLevel)
                   : pacingRest ? "Pacing rest day: no step goal today"
                   : pacing.on ? "Pacing budget today: \(target.formatted()) steps (full goal \(goal.formatted()))"
                   : (target < goal ? "Goal today: \(target.formatted()) steps (a gentler day; usually \(goal.formatted()))" : "Goal: \(goal.formatted()) steps"))
@@ -424,15 +425,18 @@ struct FitnessView: View {
         StepsWeekInsightCard().padding(.horizontal, 20).padding(.top, 14)
         SleepInsightCard().padding(.horizontal, 20).padding(.top, 14)
         SectionHeader(title: "For the walk").padding(.top, 10)
-        ComfortCard(word: ComfortWords.word(ComfortWords.forFitness(zone: Coach.plan(store: store).zone, sabbath: sabbath), daySeed: ComfortWords.epochDay))
+        // Faith in Fitness decides the verse here (Full only), not the whole-app mode.
+        ComfortCard(word: ComfortWords.word(ComfortWords.forFitness(zone: Coach.plan(store: store).zone, sabbath: sabbath), daySeed: ComfortWords.epochDay),
+                    faith: fitFaith)
             .padding(.horizontal, 20).padding(.bottom, 12)
+        // Worship music only at Full; otherwise the same card opens the person's own music.
         Button { music = true } label: {
             GlassCard {
                 HStack(spacing: 12) {
                     IconBadge(symbol: "headphones", size: 36)
                     VStack(alignment: .leading, spacing: 2) {
-                        T("Worship for your walk").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                        T("Gospel songs to walk with").font(.hs(12)).foregroundStyle(HS.textMuted)
+                        T(fitFaith ? "Worship for your walk" : "Music for your walk").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                        T(FitnessWords.walkingMusic(fitLevel)).font(.hs(12)).foregroundStyle(HS.textMuted)
                     }
                     Spacer()
                     GoldPlayBadge(size: 32)
@@ -489,7 +493,7 @@ struct FitnessView: View {
                 ToolItem(symbol: "bolt", color: HS.peach, title: "Body energy", sub: "How ready your body is today",
                          destination: AnyView(Gated(feature: .bodyEnergy, legacyKey: "body") { BodyEnergyView() })),
                 ToolItem(symbol: "target", color: HS.body, title: "Step goal", sub: "\(goal.formatted()) steps a day", action: { showGoal = true }),
-                ToolItem(symbol: "music.note", color: HS.peach, title: "Walking music", sub: fitFaith ? "Gospel songs to walk with" : "Music to walk with", destination: AnyView(MusicView(tab: 0, only: true))),
+                ToolItem(symbol: "music.note", color: HS.peach, title: "Walking music", sub: FitnessWords.walkingMusic(fitLevel), destination: AnyView(MusicView(tab: fitFaith ? 0 : 2, only: true))),
             ])
             if !pacing.on {
                 PacingInviteCard { pacing.on = true }.padding(.horizontal, 20).padding(.top, 12)
@@ -511,10 +515,10 @@ struct FitnessView: View {
     private var together: some View {
         ToolSection(title: "Together", items: [
             ToolItem(symbol: "trophy", color: HS.peach, title: "Leagues", sub: "Weekly step cohort, promotion and relegation", destination: AnyView(LeaguesView())),
-            ToolItem(symbol: "person.3", color: HS.body, title: "Habit Circles", sub: fitFaith ? "Move and pray with friends" : "Move and grow with friends",
-                     destination: AnyView(ScrollView { VStack(alignment: .leading, spacing: 12) { LiveRoomsView(); CirclesView() }.padding(.top, 12) }
+            ToolItem(symbol: "person.3", color: HS.body, title: "Habit Circles", sub: FitnessWords.habitCircles(fitLevel),
+                     destination: AnyView(ScrollView { VStack(alignment: .leading, spacing: 12) { LiveRoomsView(faith: fitFaith); CirclesView(faith: fitFaith) }.padding(.top, 12) }
                         .background(HSBackground()).navigationTitle(tr("Habit Circles")))),
-            ToolItem(symbol: "flag", color: HS.cycle, title: "Commitments", sub: "Pledge an amount, hit your goal", destination: AnyView(CommitmentsView())),
+            ToolItem(symbol: "flag", color: HS.cycle, title: "Commitments", sub: "Commit to a streak, earn points", destination: AnyView(CommitmentsView())),
         ])
     }
 
@@ -581,7 +585,8 @@ struct ManualWalkSheet: View {
             VStack(spacing: 14) {
                 T("\(minutes) min").font(.hs(30, .semibold)).foregroundStyle(HS.gold)
                 T("≈ \((minutes * 100).formatted()) steps").font(.hs(13)).foregroundStyle(HS.textMuted)
-                T("Added to your own day, goal and streak. Steps you add by hand don't count in leagues, group missions or church totals.")
+                T(FitnessFaith.faithFull ? "Added to your own day, goal and streak. Steps you add by hand don't count in leagues, group missions or church totals."
+                  : "Added to your own day, goal and streak. Steps you add by hand don't count in leagues or group missions.")
                     .font(.hs(12)).foregroundStyle(HS.textSubtle).multilineTextAlignment(.center)
                 Slider(value: Binding(get: { Double(minutes) }, set: { minutes = Int($0) }), in: 5...120, step: 1).tint(HS.goldButton)
                 GoldButton(title: "Add walk") { onLog(minutes); dismiss() }

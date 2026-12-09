@@ -352,7 +352,8 @@ enum Freedom {
     static let helpTreatment = FreedomHelpline(name: "Treatment help where you live", detail: "Your doctor can help you find treatment for alcohol or drug use, and many places have a free, confidential helpline.")
     static let helpGambling = FreedomHelpline(name: "Gambling help where you live", detail: "Many places have a free, confidential gambling helpline, and your doctor can point you to support near you.")
     static let helpQuitline = FreedomHelpline(name: "Quit help where you live", detail: "Many places have a free quitline that coaches you to stop smoking or vaping. Your doctor or pharmacist can help too.")
-    static let helpCelebrateRecovery = FreedomHelpline(name: "Celebrate Recovery", detail: "Christ-centered recovery groups for any hurt, habit or hang-up, at churches near you and online.", web: "https://celebraterecovery.com")
+    // No program's brand name (trademark): a plain description, and HolySteps' own page lists groups.
+    static let helpCelebrateRecovery = FreedomHelpline(name: "Find a Christ-centered recovery group near you", detail: "Recovery groups that meet in person near you or online, with people walking the same road.", web: "https://holysteps.org/recovery")
 
     static func profile(_ kind: FreedomKind) -> FreedomProfile {
         switch kind {

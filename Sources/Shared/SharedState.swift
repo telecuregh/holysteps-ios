@@ -11,10 +11,15 @@ enum SharedState {
     static var prayedToday: Bool { defaults.string(forKey: "w.prayedDay") == dayKey(Date()) }
     static var streak: Int { defaults.integer(forKey: "w.streak") }
     static var faith: Bool { defaults.bool(forKey: "w.faith") }
+    /// Wellness mode: no verse, prayer or other faith content in the widgets either.
+    static var wellness: Bool { defaults.bool(forKey: "w.wellness") }
 
     static func save(steps: Int, goal: Int, prayedToday: Bool, streak: Int, faith: Bool) {
         let d = defaults
-        d.set(steps, forKey: "w.steps"); d.set(goal, forKey: "w.goal"); d.set(streak, forKey: "w.streak"); d.set(faith, forKey: "w.faith")
+        // Called from the app, so its own settings say which mode it's in (ContentMode's "contentMode" key).
+        let wellness = UserDefaults.standard.string(forKey: "contentMode") == "WELLNESS"
+        d.set(steps, forKey: "w.steps"); d.set(goal, forKey: "w.goal"); d.set(streak, forKey: "w.streak"); d.set(faith && !wellness, forKey: "w.faith")
+        d.set(wellness, forKey: "w.wellness")
         if prayedToday { d.set(dayKey(Date()), forKey: "w.prayedDay") }
     }
 

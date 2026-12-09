@@ -60,9 +60,7 @@ struct ScriptureCuesToggle: View {
                                  set: { on in raw = (on ? FitnessFaith.full : (level == .off ? FitnessFaith.off : FitnessFaith.light)).rawValue })) {
                 VStack(alignment: .leading, spacing: 2) {
                     T("Scripture cues").font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                    T(level == .full ? "Prayers and verses during your walk."
-                      : level == .light ? "Off while you walk. A verse at the finish." : "Fitness only. Turn it back on anytime.")
-                        .font(.hs(11)).foregroundStyle(HS.textMuted)
+                    T(FitnessWords.cuesSwitchLine(level)).font(.hs(11)).foregroundStyle(HS.textMuted)
                 }
             }
             .tint(HS.goldButton)

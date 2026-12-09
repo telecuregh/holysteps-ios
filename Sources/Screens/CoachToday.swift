@@ -50,9 +50,18 @@ enum CoachToday {
         return zone.rawValue <= EnergyZone.low.rawValue ? "evening_surrender" : "prayer_of_examen"
     }
 
-    @MainActor static func journey(_ zone: EnergyZone) -> (title: String, sub: String, session: AudioPrayerSession?) {
-        let s = audioPrayerSessions.first { $0.id == journeyId(zone) } ?? audioPrayerSessions.first
-        return (s?.title ?? "Audio Sanctuary", s.map { "\($0.durationLabel) · \(tr($0.category))" } ?? "", s)
+    /// Below Full, a plain guided session in place of a prayer journey (Faith in Fitness): the cool-down after a
+    /// workout, "Thank Your Body" in the evening, "Keep Going" the rest of the day (sanctuary.json's Wellness sessions).
+    @MainActor static func neutralJourneyId() -> String {
+        if CoachLog.shared.workedOutToday { return "w_cooldown" }
+        let h = Calendar.current.component(.hour, from: Date())
+        return h >= 17 || h < 4 ? "w_post_workout_thanks" : "w_post_workout_keep_going"
+    }
+
+    @MainActor static func journey(_ zone: EnergyZone, faith: Bool = FitnessFaith.faithFull) -> (title: String, sub: String, session: AudioPrayerSession?) {
+        let s = faith ? (audioPrayerSessions.first { $0.id == journeyId(zone) } ?? audioPrayerSessions.first)
+                      : audioPrayerSessions.first { $0.id == neutralJourneyId() }
+        return (s?.title ?? (faith ? "Audio Sanctuary" : "Guided audio"), s.map { "\($0.durationLabel) · \(tr($0.category))" } ?? "", s)
     }
 }
 
@@ -154,7 +163,7 @@ struct CoachTodayView: View {
                         label(faith ? "📖 Today's word" : "💭 Today's reflection")
                         card {
                             T(d.theme).font(.hs(13, .bold)).foregroundStyle(HS.faith)
-                            D("“\(d.verse)”").font(.hs(16)).foregroundStyle(HS.text).padding(.top, 4)
+                            D("“" + tr(d.verse) + "”").font(.hs(16)).foregroundStyle(HS.text).padding(.top, 4)
                             if faith { D("— \(d.reference) (WEB)").font(.hs(12)).foregroundStyle(HS.textMuted) }
                             T(d.reflection).font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 6)
                             D(faith ? "🙏 " + tr(d.prayer) : "🌱 " + tr("Try this:") + " " + tr(d.prayer)).font(.hs(13)).foregroundStyle(HS.text)

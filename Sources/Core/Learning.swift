@@ -185,7 +185,7 @@ final class Learning: ObservableObject {
         case .journal: record("open:Faith Journal")
         case .quiz: record("open:Bible Quiz")
         case .tracker: record("open:Mood check-in")
-        case .sleepStory: record("open:Sleep stories")
+        case .sleepStory: record("open:Bedtime stories")
         case .prayerAudio: record("open:Prayer Log")
         default: break
         }
@@ -267,7 +267,7 @@ final class Learning: ObservableObject {
             case .unset: break
             }
         }
-        t += ["Read the Bible", "Prayer List", "Faith Journal", "Sleep stories", "Mood check-in", "Steps"]
+        t += ["Read the Bible", "Prayer List", "Faith Journal", "Bedtime stories", "Mood check-in", "Steps"]
         var seen = Set<String>(), keys: [String] = []
         for x in t where seen.insert(x).inserted { keys.append("open:\(x)") }
         if EngagementStore.personas.contains(.fitness) { keys.insert("move:walk", at: 0) }

@@ -107,7 +107,7 @@ struct OnboardingView: View {
     @EnvironmentObject var store: AppStore
     let onDone: () -> Void
 
-    enum Step: CaseIterable { case welcome, persona, gender, name, lifeStage, periodStart, cycleDetails, cycleGoal, faith, tradition, activity, goals, reminder, email, ready }
+    enum Step: CaseIterable { case welcome, persona, gender, name, lifeStage, periodStart, cycleDetails, cycleGoal, faith, tradition, activity, fitnessFaith, goals, reminder, email, ready }
 
     @State private var step = Step.welcome
     @State private var forward = true
@@ -125,6 +125,8 @@ struct OnboardingView: View {
     @State private var faithStage: String?
     @State private var tradition: String?
     @State private var stepGoal = 8000
+    /// Faith in Fitness (Android's onboarding "Faith in your workouts?"): Full unless they choose otherwise.
+    @State private var fitnessFaith = FitnessFaith.full
     @State private var goals: [String] = []
     @State private var reminder = "MORNING"
     @State private var restoringBackup = false
@@ -267,6 +269,13 @@ struct OnboardingView: View {
                                                          ("🏃", "Active", "10,000 steps a day", 10000), ("⚡", "Very active", "12,500 steps a day", 12500)]
             Scaffold(title: "How active are you\nright now?", subtitle: "This sets your daily step goal. You can change it anytime.", next: next) {
                 ForEach(levels, id: \.3) { l in option(l.0, l.1, l.2, stepGoal == l.3) { stepGoal = l.3 } }
+            }
+        case .fitnessFaith:
+            // Android OnboardingScreen: three choices, never locked, changeable anytime in Profile › Faith in Fitness.
+            Scaffold(title: "Faith in your\nworkouts?", subtitle: "Optional. Your Faith tab stays the same either way, and you can change this anytime in Profile.", next: next) {
+                ForEach(FitnessFaith.allCases) { f in
+                    option(f == .full ? "✝️" : f == .light ? "📖" : "👟", f.shownLabel, f.blurb, fitnessFaith == f) { fitnessFaith = f }
+                }
             }
         case .goals:
             Scaffold(title: "What are your goals?", subtitle: "Choose all that matter to you.", enabled: !goals.isEmpty, next: next) {
@@ -426,6 +435,7 @@ struct OnboardingView: View {
         store.periodLength = periodLen
         if !postMenopause, let lp = lastPeriod, isFemale { store.eraseCycleData(); store.setLegacyStart(lp) }
         ud.set(stepGoal, forKey: "stepGoal")
+        FitnessFaith.setting = fitnessFaith
         ud.set(isFemale ? (lifeStage ?? "CYCLING") : "CYCLING", forKey: "lifeStage")
         ud.set(faithStage ?? "GROWING", forKey: "faithStage")
         ud.set(tradition ?? "NON_DENOMINATIONAL", forKey: "faithTradition")
