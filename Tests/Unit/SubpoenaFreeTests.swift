@@ -215,3 +215,11 @@ final class SupportReportTests: XCTestCase {
         XCTAssertNotNil(table["Share with support"])
     }
 }
+
+final class LinkRelayTokenTests: XCTestCase {
+    /// hex(HMAC-SHA256(32 zero bytes, "hs-link-relay-v1")), computed independently.
+    func testRelayTokenFromTheQRKey() {
+        XCTAssertEqual(HSLink.relayToken(key: Data(count: 32)), "4664a546f4a80ce1330e026b3d2b114277252c39f73bd1e9eef2fa195999f545")
+        XCTAssertNotEqual(HSLink.relayToken(key: Data(count: 32)), HSLink.relayToken(key: Data(repeating: 1, count: 32)))
+    }
+}

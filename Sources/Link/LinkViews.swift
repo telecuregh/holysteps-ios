@@ -159,9 +159,11 @@ struct LinkComputerView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     T("Link a computer").font(.hs(24)).foregroundStyle(HS.text)
-                    T("See everything HolySteps keeps on this phone on a bigger screen. On your computer, open holysteps.org/app, sign in with the same username and choose to link your phone. Then scan the code it shows.")
+                    T("See everything HolySteps keeps on this phone on a bigger screen. On your computer, open holysteps.org/app and choose to link your phone, then scan the code it shows. No sign-in on the computer: only the two devices that share the code can read what's sent.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
-                    if status.signedIn {
+                    // No account is needed (the relay token comes from the QR code). Signing in only matters while
+                    // the server still runs the older, account-checked relay.
+                    if status.signedIn || HSLink.relayWithoutAccount {
                         GoldButton(title: "Scan the code") { badScan = false; scanning = true }
                         if badScan {
                             T("That isn't a HolySteps Link code. Scan the code on the HolySteps page on your computer.")
@@ -256,7 +258,7 @@ struct LinkSendView: View {
     @ViewBuilder private var content: some View {
         let _ = tick
         let status = Account.status
-        if !status.signedIn {
+        if !status.signedIn && !HSLink.relayWithoutAccount {
             LinkSignInCard(status: status)
         } else {
             switch session.phase {

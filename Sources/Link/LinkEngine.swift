@@ -10,6 +10,12 @@ import LiveKitWebRTC
 /// The signaling relay under /holysteps/api/sync. It only ever sees sealed boxes.
 struct LinkSignaling {
     let sid: String
+    /// HSLink.relayToken of the QR key: the only credential the relay needs (no account).
+    var token: String = ""
+    /// An older relay that still wants a sign-in answered 401 to the token: from then on this session also sends the
+    /// sign-in (both devices must then be on the same account, as before).
+    private let legacy = LegacyFlag()
+    private final class LegacyFlag: @unchecked Sendable { var on = false }
 
     enum Failure: Error {
         /// The session is over or refused (expired, a different account): the message says what to do.
@@ -20,12 +26,24 @@ struct LinkSignaling {
     private static let defaultIce = HSLink.stunServers
 
     private func request(_ method: String, _ path: String, json: [String: Any]? = nil, timeout: TimeInterval = 20) async throws -> (Int, Data) {
+        let (st, d) = try await send(method, path, json: json, timeout: timeout, signedIn: legacy.on || token.isEmpty)
+        if st == 401, !legacy.on, !token.isEmpty {
+            legacy.on = true
+            return try await send(method, path, json: json, timeout: timeout, signedIn: true)
+        }
+        return (st, d)
+    }
+
+    private func send(_ method: String, _ path: String, json: [String: Any]?, timeout: TimeInterval, signedIn: Bool) async throws -> (Int, Data) {
         guard let url = URL(string: "\(HSLink.api)/\(path)") else { throw Failure.network }
-        guard let token = await AccountStore.shared.token() else { throw Failure.network }
         var r = URLRequest(url: url, timeoutInterval: timeout)
         r.httpMethod = method
         r.cachePolicy = .reloadIgnoringLocalCacheData
-        r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        if !token.isEmpty { r.setValue(token, forHTTPHeaderField: "X-HS-Link-Token") }
+        if signedIn {
+            guard let t = await AccountStore.shared.token() else { throw Failure.network }
+            r.setValue("Bearer \(t)", forHTTPHeaderField: "Authorization")
+        }
         if let json {
             r.httpBody = try JSONSerialization.data(withJSONObject: json)
             r.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -137,7 +155,7 @@ final class LinkEngine: NSObject, LKRTCPeerConnectionDelegate, LKRTCDataChannelD
 
     init(pairing: HSLink.Pairing) {
         self.pairing = pairing
-        self.signaling = LinkSignaling(sid: pairing.sid)
+        self.signaling = LinkSignaling(sid: pairing.sid, token: HSLink.relayToken(key: pairing.key))
         var sink: AsyncStream<Event>.Continuation!
         events = AsyncStream<Event> { sink = $0 }
         eventSink = sink

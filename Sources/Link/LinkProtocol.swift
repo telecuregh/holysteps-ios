@@ -109,6 +109,17 @@ enum HSLink {
 
     // MARK: Payload
 
+    /// The relay credential (no sign-in): HMAC-SHA256(QR key, "hs-link-relay-v1") as hex. Only the two devices that
+    /// saw the QR code can make it; the browser registers SHA-256 of it when it opens the session, and both sides send
+    /// it as X-HS-Link-Token. The relay never learns an account (CONTRACT Requests "[ios] Link relay token").
+    /// The relay takes the QR-derived token and no account (the subpoena-free relay). On: no sign-in screen.
+    static let relayWithoutAccount = true
+
+    static func relayToken(key: Data) -> String {
+        Data(HMAC<SHA256>.authenticationCode(for: Data("hs-link-relay-v1".utf8), using: SymmetricKey(data: key)))
+            .map { String(format: "%02x", $0) }.joined()
+    }
+
     static func sha256Hex(_ d: Data) -> String { SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined() }
 
     /// The payload cut into chunks of at most chunkBytes, each as standard base64 (with padding).
