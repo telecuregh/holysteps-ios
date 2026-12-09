@@ -21,15 +21,21 @@ struct LeagueStanding: Identifiable { let id, name: String; let steps, active: I
 
 /// Leagues are opt-in (owner decision D4): weekly steps shown to strangers are health data, so nobody is placed in a
 /// league until they choose to join, and they show as an automatic nickname ("Walker 4821") unless they choose to
-/// show their name. People who were placed automatically by older versions are taken out (their row is deleted)
-/// until they join again.
+/// show their name. Owner rule (Dec 8): nobody loses league standing. On iPhone a league was only ever joined by
+/// opening Leagues, so everyone already in one was playing: they keep their place and level, shown only as their
+/// nickname, until they answer "Keep competing in leagues?" on the Leagues screen.
 @MainActor
 enum LeagueOptIn {
-    static let key = "leagueOptIn", showNameKey = "leagueShowName", nickKey = "leagueNickname"
+    static let key = "leagueOptIn", showNameKey = "leagueShowName", nickKey = "leagueNickname", askKey = "leagueKeepAsk"
     private static let cleanedKey = "leagueAutoJoinCleared_v1"
 
     static var on: Bool { UserDefaults.standard.bool(forKey: key) }
-    static var showName: Bool { UserDefaults.standard.bool(forKey: showNameKey) }
+    /// An earlier player who hasn't answered "Keep competing in leagues?" yet.
+    static var asking: Bool { UserDefaults.standard.bool(forKey: askKey) }
+    /// In a league right now: joined, or an earlier player who hasn't answered yet.
+    static var inLeague: Bool { on || asking }
+    /// Their name shows only once they have joined themselves; until then, the nickname.
+    static var showName: Bool { on && UserDefaults.standard.bool(forKey: showNameKey) }
 
     /// This person's nickname, drawn once (a random four-digit number) and kept on the phone.
     static var nickname: String {
@@ -49,6 +55,7 @@ enum LeagueOptIn {
     /// a league is found or joined), then leagues work as before.
     static func join() async {
         UserDefaults.standard.set(true, forKey: key)
+        UserDefaults.standard.set(false, forKey: askKey)
         if let uid = await AccountStore.shared.ensureUid() {
             // Older rules don't take the field yet: joining still works there without it.
             try? await Firestore.commit([.merge("users/\(uid)", ["leagueOptIn": .bool(true)])])
@@ -59,6 +66,7 @@ enum LeagueOptIn {
     /// league's member list (the rules allow removing only yourself). Nothing more is sent until they join again.
     static func leave() async {
         UserDefaults.standard.set(false, forKey: key)
+        UserDefaults.standard.set(false, forKey: askKey)
         _ = await optOut()
     }
 
@@ -76,11 +84,17 @@ enum LeagueOptIn {
         return true
     }
 
-    /// Once, after this update: everyone who never opted in is opted out, and someone an older version placed in a
-    /// league without asking is taken out of it (owner decision D4; firestore.rules LEAGUE_OPT_IN).
+    /// Once, after this update, for someone who hasn't joined: an earlier player (already in a league, which on
+    /// iPhone only happened by opening Leagues) keeps their place and is asked; anyone else is opted out
+    /// (users/{uid}.leagueOptIn = false; owner decision D4, firestore.rules LEAGUE_OPT_IN).
     static func clearAutoJoinIfNeeded() async {
         let d = UserDefaults.standard
         guard !d.bool(forKey: cleanedKey), !on, AccountStore.shared.uid != nil else { return }
+        if !(d.string(forKey: "leagueId") ?? "").isEmpty {
+            d.set(true, forKey: askKey)
+            d.set(true, forKey: cleanedKey)
+            return
+        }
         if await optOut() { d.set(true, forKey: cleanedKey) }   // otherwise tried again next launch
     }
 }
@@ -96,8 +110,8 @@ final class LeagueModel: ObservableObject {
     var uid: String? { AccountStore.shared.uid }
 
     func load(name: String) async {
-        // Nothing is sent, and no league is joined, until the person opts in.
-        guard LeagueOptIn.on, let uid else { loading = false; return }
+        // Nothing is sent, and no league is joined, until the person opts in (an earlier player keeps theirs meanwhile).
+        guard LeagueOptIn.inLeague, let uid else { loading = false; return }
         await TrustReporter.reportIfDue()
         let now = LeagueTiers.weekStart()
         if !week.isEmpty, week != now, !leagueId.isEmpty {
@@ -138,7 +152,7 @@ final class LeagueModel: ObservableObject {
     /// vouches for it; otherwise the open allowance), signed when the server gave this phone a key. Shown as the
     /// nickname unless the person chose to show their name.
     func sync(name: String) async {
-        guard LeagueOptIn.on, let uid, !leagueId.isEmpty else { return }
+        guard LeagueOptIn.inLeague, let uid, !leagueId.isEmpty else { return }
         let s = StepsModel.shared
         let days = s.stepsByDay.filter { $0.key >= week }
         let steps = days.values.reduce(0, +)
@@ -171,6 +185,7 @@ struct LeaguesView: View {
     @State private var note = ""
     @AppStorage(LeagueOptIn.key) private var optedIn = false
     @AppStorage(LeagueOptIn.showNameKey) private var showName = false
+    @AppStorage(LeagueOptIn.askKey) private var asking = false
     @State private var confirmLeave = false
 
     /// Others' names show only when they pass the content filter and the person isn't blocked. Automatic nicknames
@@ -203,6 +218,26 @@ struct LeaguesView: View {
         .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
     }
 
+    /// "Keep competing in leagues?" for someone who was already playing: their place and level stay meanwhile.
+    private var keepCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            T("Keep competing in leagues?").font(.hs(16, .bold)).foregroundStyle(HS.text)
+            D(tr("Leagues now ask first. Your place and level are kept, and until you choose, others see you only as {0}. If you keep competing, your weekly steps and active days keep showing to the members of your league. If you leave, your name and steps are removed.")
+                .replacingOccurrences(of: "{0}", with: myNickname))
+                .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
+            GoldButton(title: "Keep competing") {
+                optedIn = true; asking = false
+                Task { await LeagueOptIn.join(); await m.load(name: store.name) }
+            }
+            Button { confirmLeave = true } label: {
+                T("Leave leagues").font(.hs(14)).foregroundStyle(HS.textMuted).frame(maxWidth: .infinity).padding(.vertical, 8)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
+    }
+
     var body: some View {
         ZStack {
             HSBackground()
@@ -222,7 +257,8 @@ struct LeaguesView: View {
                             D(LeagueTiers.emoji[t] ?? "").font(.scaled(t == m.tier ? 26 : 16)).opacity(t == m.tier ? 1 : 0.45).frame(maxWidth: .infinity)
                         }
                     }
-                    if !optedIn { optInCard }
+                    if asking && !optedIn { keepCard }
+                    if !optedIn && !asking { optInCard }
                     else if m.loading { ProgressView().frame(maxWidth: .infinity) }
                     else if AccountStore.shared.uid == nil { T("Leagues open in a moment.").task { _ = await AccountStore.shared.ensureUid() }.font(.hs(13)).foregroundStyle(HS.textMuted) }
                     else if m.standings.isEmpty {
@@ -266,11 +302,11 @@ struct LeaguesView: View {
                             .buttonStyle(.plain)
                     }
                 }.padding(20)
-            }.refreshable { if optedIn { await m.sync(name: store.name); await m.refresh() } }
+            }.refreshable { if optedIn || asking { await m.sync(name: store.name); await m.refresh() } }
         }
         .task { await LeagueOptIn.clearAutoJoinIfNeeded(); await m.load(name: store.name) }
         .confirmationDialog(tr("Leave leagues?"), isPresented: $confirmLeave, titleVisibility: .visible) {
-            Button(tr("Leave"), role: .destructive) { Task { await LeagueOptIn.leave(); m.standings = []; m.loading = false } }
+            Button(tr("Leave"), role: .destructive) { asking = false; Task { await LeagueOptIn.leave(); m.standings = []; m.loading = false } }
             Button(tr("Cancel"), role: .cancel) {}
         } message: { T("Your name and steps are removed from this week's league, and nothing more is sent until you join again.") }
     }

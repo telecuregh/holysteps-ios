@@ -96,7 +96,7 @@ enum TrustReporter {
     /// Whether this person's step totals leave the phone at all (league opted in, or in a group).
     static var needed: Bool {
         let d = UserDefaults.standard
-        return StepSharing.needed(leagueOptIn: LeagueOptIn.on,
+        return StepSharing.needed(leagueOptIn: LeagueOptIn.inLeague,
                                   inGroup: d.bool(forKey: GroupMembership.key) && ShareConsent.groupsAllowed(stored: d.object(forKey: ShareConsent.groupsKey) as? Bool))
     }
 
