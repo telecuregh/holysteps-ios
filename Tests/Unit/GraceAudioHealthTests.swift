@@ -14,8 +14,8 @@ final class GraceAudioHealthTests: XCTestCase {
     }
 
     func testEveryBibleStudyCutsIntoLines() {
-        XCTAssertGreaterThanOrEqual(BibleStudies.all.count, 60)
-        for s in BibleStudies.all {
+        XCTAssertGreaterThanOrEqual(BibleStudies.english.count, 60)
+        for s in BibleStudies.english {
             let says = GraceSessionReader.items(s.script).compactMap { if case .say(let t) = $0 { return t } else { return nil } }
             XCTAssertFalse(says.isEmpty, s.id)
             // The owner's Dec 9 format: 15 minutes, opening "Today's Bible study", the same closing line every time.

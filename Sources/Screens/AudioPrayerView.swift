@@ -653,7 +653,7 @@ final class GraceSessionReader: ObservableObject {
         let total = Self.spokenLines(items)
         guard !missing.isEmpty else { return true }
         let tooMany = Double(missing.count) > Double(total) * Self.maxUnrecordedShare
-        FeatureUse.shared.problem(tooMany ? "voice_lines_missing" : "voice_line_missing", "af_heart/\(packId) \(missing.count)/\(total)")
+        FeatureUse.shared.problem(tooMany ? "voice_lines_missing" : "voice_line_missing", "\(spanish != nil ? "es_heart" : "af_heart")/\(packId) \(missing.count)/\(total)")
         if tooMany { notReady = true; return false }
         return true
     }
@@ -669,7 +669,7 @@ final class GraceSessionReader: ObservableObject {
                     var ok = await GraceVoice.say(text, pack: self.packId)
                     if Task.isCancelled { return }
                     // A recording that wouldn't play gets one more try before it counts as missing.
-                    if !ok, await VoicePacks.shared.ensure(voice: "af_heart", packId: self.packId)?.has(text) == true {
+                    if !ok, await Self.recorded(text, packId: self.packId) {
                         try? await Task.sleep(nanoseconds: 250_000_000)
                         if Task.isCancelled { return }
                         ok = await GraceVoice.say(text, pack: self.packId)
@@ -679,7 +679,7 @@ final class GraceSessionReader: ObservableObject {
                     if !ok && self.index == 0 { self.failed = true; self.task = nil; return }
                     if !ok {
                         // No recording of this line: say so on screen and give it reading time, never fake speech.
-                        FeatureUse.shared.problem("voice_line_missing", "af_heart/\(self.packId) \(Narration.key(text))")
+                        FeatureUse.shared.problem("voice_line_missing", "\(I18n.shared.spanish ? "es_heart" : "af_heart")/\(self.packId) \(Narration.key(text))")
                         self.lineUnrecorded = true
                         let words = text.split(whereSeparator: \.isWhitespace).count
                         try? await Task.sleep(nanoseconds: UInt64(max(1, words * 60 / 135)) * 1_000_000_000)
@@ -695,6 +695,12 @@ final class GraceSessionReader: ObservableObject {
             self.task = nil
             self.didFinish = true
         }
+    }
+
+    /// Grace has a recording of `text` in this pack (in Spanish her Spanish one, of the line or its translation, counts too).
+    private static func recorded(_ text: String, packId: String) async -> Bool {
+        if I18n.shared.spanish, let p = await VoicePacks.shared.ensure(voice: "es_heart", packId: packId), p.has(tr(text)) || p.has(text) { return true }
+        return await VoicePacks.shared.ensure(voice: "af_heart", packId: packId)?.has(text) == true
     }
 
     /// Pausing stops the current line; resuming starts that line again.
