@@ -104,7 +104,7 @@ final class WallModel: ObservableObject {
     private func adoptLegacy() async {
         guard let uid, !UserDefaults.standard.bool(forKey: "wallAdopted.v2.\(uid)") else { return }
         var ok = true
-        let now = Firestore.nowMs, exp = FSValue.timestamp(now + Int64(Self.postTTL * 1000))
+        let now = Firestore.nowMs, exp = FSValue.timestamp(Firestore.expMs(Self.postTTL, from: now))
         let owners = (try? await Firestore.query("testimonyOwners", filters: [.init(field: "uid", op: "EQUAL", value: .string(uid))], limit: 500))
         if owners == nil { ok = false }
         var postExp: [String: Int64] = [:]
@@ -112,7 +112,7 @@ final class WallModel: ObservableObject {
             let path = Self.path(o.id), t = AuthorTokens.make(for: path)
             do {
                 try await Firestore.commit([.update(path, ["v": .int(2), "ah": .string(t.ah), "exp": exp], deleting: ["authorKey"]), .delete(o.path)])
-                postExp[o.id] = now + Int64(Self.postTTL * 1000)
+                postExp[o.id] = Firestore.expMs(Self.postTTL, from: now)
             } catch FSError.failed(404) {
                 try? await Firestore.commit([.delete(o.path)])   // the post is already gone
                 AuthorTokens.forget(path)
@@ -126,7 +126,7 @@ final class WallModel: ObservableObject {
             let path = Self.commentPath(postId, o.id), t = AuthorTokens.make(for: path)
             var pe = postExp[postId] ?? 0
             if pe == 0 { pe = (try? await Firestore.get(Self.path(postId)))?["exp"].int ?? 0 }
-            let cExp = pe > 0 ? min(pe + 86_400_000, now + Int64(Self.postTTL * 1000)) : now + Int64(Self.postTTL * 1000)
+            let cExp = pe > 0 ? min(pe + 86_400_000, Firestore.expMs(Self.postTTL, from: now)) : Firestore.expMs(Self.postTTL, from: now)
             do { try await Firestore.commit([.update(path, ["v": .int(2), "ah": .string(t.ah), "exp": .timestamp(cExp)], deleting: ["authorKey"]), .delete(o.path)]) }
             catch { AuthorTokens.forget(path); if (try? await Firestore.get(path)) == nil { try? await Firestore.commit([.delete(o.path)]) } else { ok = false } }
         }
@@ -173,7 +173,7 @@ final class WallModel: ObservableObject {
                                        now: Int64) -> [String: FSValue] {
         ["v": .int(2), "ah": .string(ah), "authorName": .string(anonymous ? "" : String(name.prefix(100))),
          "anonymous": .bool(anonymous), "type": .string(type.rawValue), "text": .string(text), "createdAt": .int(now),
-         "exp": .timestamp(now + Int64(postTTL * 1000)),
+         "exp": .timestamp(Firestore.expMs(postTTL, from: now)),
          "prayingCount": .int(0), "commentCount": .int(0), "lastCommentId": .string(""),
          "flagged": .bool(flagged), "answered": .bool(false), "answeredNote": .string(""), "ev": .int(0)]
     }
@@ -258,7 +258,7 @@ final class WallModel: ObservableObject {
         if let why = ContentFilter.problem(t) ?? (anonymous ? nil : ContentFilter.problem(name)) { message = why; return false }
         let cid = Firestore.newId(), now = Firestore.nowMs, path = Self.commentPath(postId, cid)
         let postExp = posts.first { $0.id == postId }?.exp ?? 0
-        let cExp = postExp > 0 ? min(postExp + 86_400_000, now + Int64(Self.postTTL * 1000)) : now + Int64(Self.postTTL * 1000)
+        let cExp = postExp > 0 ? min(postExp + 86_400_000, Firestore.expMs(Self.postTTL, from: now)) : Firestore.expMs(Self.postTTL, from: now)
         let token = AuthorTokens.make(for: path)
         do {
             try await Firestore.commit([

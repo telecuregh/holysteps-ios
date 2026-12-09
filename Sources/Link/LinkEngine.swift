@@ -27,7 +27,8 @@ struct LinkSignaling {
 
     private func request(_ method: String, _ path: String, json: [String: Any]? = nil, timeout: TimeInterval = 20) async throws -> (Int, Data) {
         let (st, d) = try await send(method, path, json: json, timeout: timeout, signedIn: legacy.on || token.isEmpty)
-        if st == 401, !legacy.on, !token.isEmpty {
+        // An older page's session (Bearer mode) refuses the token with 401 or 403: retry signed in, as Android does.
+        if st == 401 || st == 403, !legacy.on, !token.isEmpty {
             legacy.on = true
             return try await send(method, path, json: json, timeout: timeout, signedIn: true)
         }

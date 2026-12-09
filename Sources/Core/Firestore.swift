@@ -178,6 +178,13 @@ enum Firestore {
     }
 
     static var nowMs: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
+    /// A TTL time (`exp`, ms) [ttl] seconds from [now], less a margin (a tenth of it, at most an hour), so a phone clock
+    /// running a little ahead never lands past the rules' ceiling (now + N days by the server's clock). Android's
+    /// SealedGroups.exp does the same.
+    static func expMs(_ ttl: TimeInterval, from now: Int64 = nowMs) -> Int64 {
+        let ms = Int64(ttl * 1000)
+        return now + ms - min(3_600_000, ms / 10)
+    }
 }
 
 extension Error {

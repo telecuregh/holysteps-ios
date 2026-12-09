@@ -79,6 +79,17 @@ enum StepTrust {
         }
         return out
     }
+
+    /// Subpoena-free (Dec 9 2026, same as Android's TrustDays.unverifiedDaily): the trust report carries one number
+    /// instead of a day-by-day step history. Over the last seven finished days (before [today]), the average steps a
+    /// day that no recorded GPS walk backs up, rounded to the nearest 1,000; nil with under five finished days (as the
+    /// server's trustCore.ts unverifiedDaily). No dates and no daily totals leave the phone.
+    static func unverifiedDaily(_ summary: [String: [Int]], today: String) -> Int? {
+        let done = summary.filter { $0.key < today && $0.value.count == 2 }.sorted { $0.key > $1.key }.prefix(7)
+        guard done.count >= 5 else { return nil }
+        let avg = done.reduce(0) { $0 + max(0, $1.value[0] - $1.value[1]) } / done.count
+        return ((avg + 500) / 1000) * 1000
+    }
 }
 
 /// Who needs step totals or prayer streaks to leave the phone at all (FIXPLAN S15): only someone in a league or a

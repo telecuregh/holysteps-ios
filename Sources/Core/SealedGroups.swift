@@ -119,7 +119,7 @@ enum SG {
         let k = "sgTouched.\(g.gid)", today = AppStore.dayKey()
         guard UserDefaults.standard.string(forKey: k) != today else { return }
         let now = Firestore.nowMs
-        if (try? await Firestore.commit([.update(g.path, ["at": .int(now), "exp": .timestamp(now + Int64(groupTTL * 1000))])])) != nil {
+        if (try? await Firestore.commit([.update(g.path, ["at": .int(now), "exp": .timestamp(Firestore.expMs(groupTTL, from: now))])])) != nil {
             UserDefaults.standard.set(today, forKey: k)
         }
     }
@@ -145,14 +145,14 @@ enum SG {
                              now: Int64 = Firestore.nowMs) -> [FSWrite]? {
         guard let k = key(gid, 0), let metaBox = PairCrypto.seal(k, meta, context: "sg/\(gid)#meta"),
               let cardW = cardWrite(gid: gid, uid: uid, kid: 0, card: card) else { return nil }
-        let exp = FSValue.timestamp(now + Int64(groupTTL * 1000))
+        let exp = FSValue.timestamp(Firestore.expMs(groupTTL, from: now))
         return [
             .set("sg/\(gid)", ["v": .int(2), "memberUids": .array([.string(uid)]), "ownerUid": .string(uid), "inviteCode": .string(code),
                                "gate": .int(Int64(gate)), "keyEpoch": .int(0),
                                "meta": .map(["v": .int(2), "kid": .int(0), "box": .string(metaBox)]), "at": .int(now), "exp": exp],
                  mustNotExist: true),
             .set("inviteCodes/\(code)", ["type": .string("sg"), "targetId": .string(gid), "createdAt": .int(now),
-                                         "exp": .timestamp(now + Int64(inviteTTL * 1000))], mustNotExist: true),
+                                         "exp": .timestamp(Firestore.expMs(inviteTTL, from: now))], mustNotExist: true),
             cardW,
         ]
     }
@@ -250,7 +250,7 @@ enum SG {
             .update(g.path, ["keyEpoch": .int(Int64(next)), "meta": .map(["v": .int(2), "kid": .int(Int64(next)), "box": .string(metaBox)]),
                              "inviteCode": .string(code), "at": .int(now)]),
             .set("inviteCodes/\(code)", ["type": .string("sg"), "targetId": .string(g.gid), "createdAt": .int(now),
-                                         "exp": .timestamp(now + Int64(inviteTTL * 1000))], mustNotExist: true),
+                                         "exp": .timestamp(Firestore.expMs(inviteTTL, from: now))], mustNotExist: true),
         ]
         let cards = (try? await Firestore.query("members", parent: g.path, limit: 100)) ?? []
         // Only members who already held the key (a sealed card); a key-only card waits for admitWaiting's check.
@@ -429,7 +429,7 @@ enum SG {
             }
             let now = Firestore.nowMs
             try? await Firestore.commit([.set("sg/\(gid)/members/\(uid)", ["v": .int(2), "pub": .string(SGCrypto.publicKeyB64(SGKeys.deviceKey())),
-                                                                          "at": .int(now), "exp": .timestamp(now + Int64(cardTTL * 1000))])])
+                                                                          "at": .int(now), "exp": .timestamp(Firestore.expMs(cardTTL, from: now))])])
             await pickUpKeys(gid, uid: uid)
             if let g = await refresh(gid) { return .moved(g) }
             return .waiting
@@ -441,7 +441,7 @@ enum SG {
         let code = InviteCode.make(c.prefix)
         guard var writes = createWrites(gid: gid, uid: uid, code: code, gate: c.gate, meta: c.meta, card: c.card) else { return .failed }
         let now = Firestore.nowMs
-        writes.append(.set(movePath, ["to": .string(gid), "code": .string(code), "at": .int(now), "exp": .timestamp(now + Int64(moveTTL * 1000))],
+        writes.append(.set(movePath, ["to": .string(gid), "code": .string(code), "at": .int(now), "exp": .timestamp(Firestore.expMs(moveTTL, from: now))],
                            mustNotExist: true))
         do { try await Firestore.commit(writes) } catch {
             SGKeys.remove(gid)

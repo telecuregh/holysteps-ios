@@ -184,16 +184,28 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     /// The code from the server plus the circle key: CODE-SECRET (the link carries it after "#").
     func invite() async {
         guard let r = await call(["action": "invite"]), let code = r["code"] as? String else { return }
-        if let ck = SGKeys.get(Self.scope(circleId))?.newest { inviteCode = code + "-" + ck.secret } else { inviteCode = code }
+        // After a key rotation the epoch goes along ("-3"), as Android does, so the joiner files the key under it.
+        if let ck = SGKeys.get(Self.scope(circleId))?.newest { inviteCode = code + "-" + ck.secret + (ck.kid > 0 ? "-\(ck.kid)" : "") } else { inviteCode = code }
     }
-    /// Splits a typed or scanned safety invite into the server's code and the circle key (nil for an older invite).
-    nonisolated static func splitInvite(_ input: String) -> (code: String, secret: String?) {
-        // The server's code is 8 characters (dashes and spaces optional); the circle key is the 16 after it.
-        let t = String(input.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) })
-        if t.count == 8 + PairCrypto.secretChars {
-            return (String(t.prefix(8)), String(t.suffix(PairCrypto.secretChars)))
+    /// Splits a typed or scanned safety invite into the server's code, the circle key (nil for an older invite) and the
+    /// key's epoch (0 unless the invite ends in "-<kid>", made after a rotation). Same form as Android's
+    /// SafetyLogic.parseSealedInvite: CODE-SECRET or CODE-SECRET-KID.
+    nonisolated static func splitInvite(_ input: String) -> (code: String, secret: String?, kid: Int) {
+        let up = input.uppercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        // The epoch, when present, is the last dash-separated part of 1 to 4 digits after the 24 code+key characters.
+        var body = up, kid = 0
+        if let r = up.range(of: "-[0-9]{1,4}$", options: .regularExpression) {
+            let head = String(up[..<r.lowerBound])
+            if head.filter({ $0.isASCII && ($0.isLetter || $0.isNumber) }).count == 8 + PairCrypto.secretChars {
+                body = head; kid = Int(up[r].dropFirst()) ?? 0
+            }
         }
-        return (input.trimmingCharacters(in: .whitespaces).uppercased(), nil)
+        // The server's code is 8 characters (dashes and spaces optional); the circle key is the 16 after it.
+        let t = String(body.filter { $0.isASCII && ($0.isLetter || $0.isNumber) })
+        if t.count == 8 + PairCrypto.secretChars {
+            return (String(t.prefix(8)), String(t.suffix(PairCrypto.secretChars)), kid)
+        }
+        return (input.trimmingCharacters(in: .whitespaces).uppercased(), nil, 0)
     }
     func join(_ code: String, name: String) async {
         myName = name
@@ -201,8 +213,8 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         if await call(["action": "join", "code": parts.code, "name": "Member"]) != nil {
             await refresh()
             if let s = parts.secret, inCircle {
-                // The invite's key is for the circle's current epoch; a later rotation reaches this phone by keyring.
-                SGKeys.addEpoch(Self.scope(circleId), kid: 0, secret: s)
+                // The invite's key is for the epoch it names (0 unless rotated); a later rotation comes by keyring.
+                SGKeys.addEpoch(Self.scope(circleId), kid: parts.kid, secret: s)
                 await refresh()
             }
         }

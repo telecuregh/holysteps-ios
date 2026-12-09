@@ -68,7 +68,7 @@ enum SGCrypto {
                          now: Int64 = Firestore.nowMs) -> [String: FSValue]? {
         guard let box = PairCrypto.seal(key, payload, context: path) else { return nil }
         return ["v": .int(version), "kid": .int(Int64(kid)), "box": .string(box), "at": .int(now),
-                "exp": .timestamp(now + Int64(ttl * 1000))]
+                "exp": .timestamp(Firestore.expMs(ttl, from: now))]
     }
 
     static func open(key: SymmetricKey, doc: FSDoc, context: String? = nil) -> [String: Any]? {

@@ -11,7 +11,8 @@ import DeviceCheck
 // server's record for the account current, so people who walk more keep counting in full:
 //
 //   GET  /holysteps/api/trust/nonce   -> { nonce, appAttest? }   a one-time challenge (trust.ts)
-//   POST /holysteps/api/trust/report  <- { platform: "ios", store, appVersion, device, days, flags, nonce?, appAttest? }
+//   POST /holysteps/api/trust/report  <- { platform: "ios", store, appVersion, device, unverifiedDaily?, flags, nonce?, appAttest? }
+//   (Subpoena-free, Dec 9 2026: one rounded number, never the day-by-day step history `days`; as Android.)
 //                                     -> { ok, cap, tier, key?, appAttest? }
 //
 // Only for someone in a league or a group (StepSharing; FIXPLAN S15): nobody else's step totals leave the phone.
@@ -113,8 +114,9 @@ enum TrustReporter {
         var body: [String: Any] = [
             "platform": "ios", "store": "appstore",
             "appVersion": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "",
-            "device": deviceId(), "flags": [String](), "rejectedSteps": 0, "days": recentDays(),
+            "device": deviceId(), "flags": [String](), "rejectedSteps": 0,
         ]
+        if let u = StepTrust.unverifiedDaily(recentDays(), today: AppStore.dayKey()) { body["unverifiedDaily"] = u }
         // A challenge, and whether the server checks App Attest yet.
         let (nonceCode, nonceBody) = await call("GET", "/nonce", token: token, body: nil)
         let nj = nonceCode == 200 ? (try? JSONSerialization.jsonObject(with: nonceBody)) as? [String: Any] : nil

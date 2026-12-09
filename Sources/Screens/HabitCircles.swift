@@ -121,9 +121,14 @@ enum InviteCode {
         if let q = t.range(of: "code=") { t = String(t[q.upperBound...]) }
         return t.uppercased()
     }
-    static func register(_ code: String, type: String, target: String, uid: String) async throws {
-        try await Firestore.commit([.set("inviteCodes/\(code)", ["type": .string(type), "targetId": .string(target),
-                                                                  "createdBy": .string(uid), "createdAt": .int(Firestore.nowMs)], mustNotExist: true)])
+    /// The v2 invite (CONTRACT.md 2.2): {v: 2, type, targetId, createdAt, exp ≤ 30 days} and no creator uid. The rules
+    /// let only the target's holder publish it, and only the code the target already stores as its inviteCode, so the
+    /// target is written first. Old invites (with createdBy) still resolve below.
+    static func register(_ code: String, type: String, target: String) async throws {
+        let now = Firestore.nowMs
+        try await Firestore.commit([.set("inviteCodes/\(code)", ["v": .int(2), "type": .string(type), "targetId": .string(target),
+                                                                  "createdAt": .int(now), "exp": .timestamp(Firestore.expMs(SGCrypto.days(30), from: now))],
+                                         mustNotExist: true)])
     }
     static func resolve(_ code: String) async -> (type: String, target: String)? {
         let c = clean(code)

@@ -109,15 +109,19 @@ enum HSLink {
 
     // MARK: Payload
 
-    /// The relay credential (no sign-in): HMAC-SHA256(QR key, "hs-link-relay-v1") as hex. Only the two devices that
-    /// saw the QR code can make it; the browser registers SHA-256 of it when it opens the session, and both sides send
-    /// it as X-HS-Link-Token. The relay never learns an account (CONTRACT Requests "[ios] Link relay token").
+    /// The phone's relay credential (no sign-in), as the server's relay defines it (server-fix src/sync.ts v2, CONTRACT
+    /// "HolySteps Link without sign-in"): base64url without padding of HMAC-SHA256(key = the QR's 32 raw bytes,
+    /// message = ASCII "hs-link-phone-v2"). The browser registers SHA-256 (hex) of it when it opens the session, and
+    /// the phone sends it as X-HS-Link-Token. The relay never learns an account. Same as Android's LinkCode.phoneToken;
+    /// the shared test vector is in SubpoenaFreeTests.
     /// The relay takes the QR-derived token and no account (the subpoena-free relay). On: no sign-in screen.
     static let relayWithoutAccount = true
 
-    static func relayToken(key: Data) -> String {
-        Data(HMAC<SHA256>.authenticationCode(for: Data("hs-link-relay-v1".utf8), using: SymmetricKey(data: key)))
-            .map { String(format: "%02x", $0) }.joined()
+    static func relayToken(key: Data) -> String { linkToken(key: key, label: "hs-link-phone-v2") }
+    /// The browser's token (only the web page uses it; here for the shared test vector).
+    static func webToken(key: Data) -> String { linkToken(key: key, label: "hs-link-web-v2") }
+    private static func linkToken(key: Data, label: String) -> String {
+        base64url(Data(HMAC<SHA256>.authenticationCode(for: Data(label.utf8), using: SymmetricKey(data: key))))
     }
 
     static func sha256Hex(_ d: Data) -> String { SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined() }

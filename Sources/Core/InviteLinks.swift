@@ -15,10 +15,12 @@ enum InviteLinks {
         let c = code.trimmingCharacters(in: .whitespacesAndNewlines)
         // A sealed group's invite (CODE-SECRET): the code and the key both go after "#" (SGInvite).
         if let inv = SGInvite.parse(c) { return inv.url(base: base) }
-        // A safety circle's invite with its circle key (CODE-SECRET): c=CODE&t=safety&k=SECRET, all after "#".
+        // A safety circle's invite with its circle key (CODE-SECRET[-KID]): c=CODE&t=safety&k=SECRET[&e=KID], all after
+        // "#" (the same link Android makes).
         if kind == "safety", case let parts = SafetyModel.splitInvite(c), let secret = parts.secret {
             var f = URLComponents()
             f.queryItems = [URLQueryItem(name: "c", value: parts.code), URLQueryItem(name: "t", value: "safety"), URLQueryItem(name: "k", value: secret)]
+                + (parts.kid > 0 ? [URLQueryItem(name: "e", value: String(parts.kid))] : [])
             return URL(string: base + "#" + (f.percentEncodedQuery ?? "")) ?? URL(string: base)!
         }
         var f = URLComponents()
@@ -50,6 +52,9 @@ enum InviteLinks {
         if let c = code, let k = value(fragmentItems, ["k"]) ?? value(comps?.queryItems, ["k"]),
            SGInvite.parse(c + "-" + k) != nil || (kind?.lowercased() == "safety" && SafetyModel.splitInvite(c + k).secret != nil) {
             code = c + "-" + k
+            // A safety key's epoch (e=, after a rotation) travels as the typed form's "-KID".
+            if kind?.lowercased() == "safety", let e = (value(fragmentItems, ["e"]) ?? value(comps?.queryItems, ["e"])).flatMap({ Int($0) }),
+               e > 0, e < 10_000 { code = c + "-" + k + "-\(e)" }
         }
         return (code, kind)
     }

@@ -146,7 +146,7 @@ final class PartnerModel: ObservableObject {
         do {
             try await Firestore.commit([.set(pairPath(id), ["memberUids": .array([.string(me)]), "ownerUid": .string(me),
                                                            "inviteCode": .string(code), "createdAt": .int(Firestore.nowMs)], mustNotExist: true)])
-            do { try await InviteCode.register(code, type: "accountabilityPair", target: id, uid: me) }
+            do { try await InviteCode.register(code, type: "accountabilityPair", target: id) }
             catch { try? await Firestore.commit([.delete(pairPath(id))]); throw error }   // a pair nobody can join is no use
             let secret = PairCrypto.newSecret()
             var l = template
@@ -164,9 +164,11 @@ final class PartnerModel: ObservableObject {
         guard let parts = PairCrypto.split(InviteCode.clean(typed), prefix: "PAIR") else { return .notFound }
         let lookup = parts.code, secret = parts.secret
         guard let inv = try? await Firestore.get("inviteCodes/\(lookup)"), inv["type"].string == "accountabilityPair" else { return .notFound }
-        if inv["createdBy"].string == me { return .own }
+        if inv["createdBy"].string == me { return .own }      // an old-shape invite
         let target = inv["targetId"].string
         guard target.range(of: "^[A-Za-z0-9_-]{1,128}$", options: .regularExpression) != nil else { return .notFound }
+        // v2 invites name no creator: "your own code" is a pair this person can already read and is alone in.
+        if let mine = try? await Firestore.get(pairPath(target)), mine["memberUids"].array.map(\.string) == [me] { return .own }
         do {
             try await Firestore.commit([.update(pairPath(target), [:], unions: ["memberUids": [.string(me)]])])
         } catch FSError.denied { return .unavailable } catch { return .failed }
@@ -312,7 +314,7 @@ final class PartnerModel: ObservableObject {
         // A second one of the same kind this hour lands on the same id, and the rules refuse to change it.
         do {
             try await Firestore.commit([.set("\(pairPath(l.pairId))/messages/\(id)", ["fromUid": .string(me), "box": .string(box), "createdAt": .int(at),
-                                                                                  "exp": .timestamp(at + Int64(SGCrypto.days(30) * 1000))])])
+                                                                                  "exp": .timestamp(Firestore.expMs(SGCrypto.days(30), from: at))])])
             return .sent
         } catch FSError.denied { return .alreadySent } catch { return .failed }
     }

@@ -165,7 +165,7 @@ final class PartnerCoachingModel: ObservableObject {
             "status": .string("PENDING"), "inviteCode": .string(code), "createdAt": .int(now), "updatedAt": .int(now)]
         do {
             try await Firestore.commit([.set("partnerLinks/\(id)", fields, mustNotExist: true)])
-            try await InviteCode.register(code, type: "partnerLink", target: id, uid: uid)
+            try await InviteCode.register(code, type: "partnerLink", target: id)
         } catch {
             notice = error.togetherText(tr("Couldn't create the invitation. Check your connection and try again."))
             return nil
@@ -227,7 +227,7 @@ final class PartnerCoachingModel: ObservableObject {
         let now = Firestore.nowMs
         // Expires after 14 days (the history shown), within the contract's 30.
         try? await Firestore.commit([.set("partnerLinks/\(linkId)/dailyTips/\(day)", ["box": .string(box), "generatedAt": .int(now),
-                                                                                    "exp": .timestamp(now + Int64(SGCrypto.days(14) * 1000))])])
+                                                                                    "exp": .timestamp(Firestore.expMs(SGCrypto.days(14), from: now))])])
         await loadTips()
     }
 }

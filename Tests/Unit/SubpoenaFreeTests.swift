@@ -89,6 +89,16 @@ final class SubpoenaFreeTests: XCTestCase {
         let back = InviteLinks.parts(url)
         XCTAssertEqual(back.kind, "safety")
         XCTAssertEqual(SafetyModel.splitInvite(back.code ?? "").secret, "ABCDEFGHJKLMNPQR")
+        // After a rotation (integration, Dec 9): the epoch travels as "-KID" typed and &e=KID in the link, as Android.
+        let r = SafetyModel.splitInvite("ABCD-2345-ABCDEFGHJKLMNPQR-3")
+        XCTAssertEqual(r.code, "ABCD2345"); XCTAssertEqual(r.secret, "ABCDEFGHJKLMNPQR"); XCTAssertEqual(r.kid, 3)
+        XCTAssertEqual(SafetyModel.splitInvite("ABCD2345-ABCDEFGHJKLMNPQR").kid, 0)
+        let u3 = InviteLinks.url(code: "ABCD2345-ABCDEFGHJKLMNPQR-3", kind: "safety")
+        XCTAssertEqual(u3.absoluteString, "https://holysteps.org/join#c=ABCD2345&t=safety&k=ABCDEFGHJKLMNPQR&e=3")
+        XCTAssertEqual(SafetyModel.splitInvite(InviteLinks.parts(u3).code ?? "").kid, 3)
+        // Android's link for the same invite reads the same.
+        let android = try XCTUnwrap(URL(string: "https://holysteps.org/join#c=ABCD2345&t=safety&k=ABCDEFGHJKLMNPQR&e=3"))
+        XCTAssertEqual(InviteLinks.parts(android).code, "ABCD2345-ABCDEFGHJKLMNPQR-3")
     }
 
     // MARK: Ciphertext-only group documents
@@ -187,20 +197,46 @@ final class SubpoenaFreeTests: XCTestCase {
 
 /// "Share with support": sealed to the support key, and only the support private key opens it.
 final class SupportReportTests: XCTestCase {
+    private func bytes(_ hex: String) -> Data {
+        Data(stride(from: 0, to: hex.count, by: 2).map { UInt8(hex.dropFirst($0).prefix(2), radix: 16)! })
+    }
+
+    /// The shared vector (integration, Dec 9): the same numbers are in server-fix test/subpoenaFree.test.ts and
+    /// Android's SubpoenaFreeTest, so the phone, the server and the console agree byte for byte.
+    func testSealMatchesTheServerVector() throws {
+        let sup = try Curve25519.KeyAgreement.PrivateKey(rawRepresentation: bytes("0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20"))
+        XCTAssertEqual(HSLink.base64url(sup.publicKey.rawRepresentation), "B6N8vBQgk8i3VdwbEOhstCY3StFqqFPtC9_AsrhtHHw")
+        XCTAssertEqual(SupportReport.kid(of: sup.publicKey.rawRepresentation), "aaa8fff703b50b22")
+        let key = SupportReport.Key(kid: "aaa8fff703b50b22", pub: sup.publicKey)
+        let eph = try Curve25519.KeyAgreement.PrivateKey(rawRepresentation: bytes("404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f"))
+        let s = try XCTUnwrap(SupportReport.seal(Data(#"{"v":1,"note":"test vector"}"#.utf8), to: key, ephemeral: eph,
+                                                 iv: try AES.GCM.Nonce(data: Data(repeating: 7, count: 12))))
+        XCTAssertEqual(s.epk, "eaYx7t4b-cmPEgMs3q3Q56B5OY_HhriMyEbsia-FpRo")
+        XCTAssertEqual(s.iv, "BwcHBwcHBwcHBwcH")
+        XCTAssertEqual(s.ct, "o8hjRNYpOh9kManrAUEAW5hxu7Ut4ltmO_g4qg3DRlGzErDwP0fkr7x266Y")
+        // A key whose id doesn't match isn't used.
+        XCTAssertNil(SupportReport.seal(["a": 1], to: SupportReport.Key(kid: "0000000000000000", pub: sup.publicKey)))
+    }
+
     func testReportOpensOnlyWithTheSupportKey() throws {
-        let support = P256.KeyAgreement.PrivateKey()
-        let key = SupportReport.Key(kid: "k1", pub: support.publicKey)
+        let support = Curve25519.KeyAgreement.PrivateKey()
+        let key = SupportReport.Key(kid: SupportReport.kid(of: support.publicKey.rawRepresentation), pub: support.publicKey)
         let s = try XCTUnwrap(SupportReport.seal(["app": "1.4.0", "note": "Audio stops"], to: key))
-        XCTAssertFalse(s.box.contains("Audio"))
-        XCTAssertTrue(s.qrText.hasPrefix("HSSUP1.k1."))
+        XCTAssertFalse(s.ct.contains("Audio"))
+        let q = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(s.qrText.utf8)) as? [String: Any])
+        XCTAssertEqual(Set(q.keys), ["v", "kid", "epk", "iv", "ct"])
         // What the admin console does with the private key.
-        let epk = try XCTUnwrap(SGCrypto.publicKey(s.epk))
-        let shared = try support.sharedSecretFromKeyAgreement(with: epk).withUnsafeBytes { Data($0) }
-        let opened = PairCrypto.open(SupportReport.key(shared: shared, kid: "k1", epk: s.epk), s.box, context: SupportReport.context)
-        XCTAssertEqual(opened?["note"] as? String, "Audio stops")
-        let other = P256.KeyAgreement.PrivateKey()
-        let wrong = try other.sharedSecretFromKeyAgreement(with: epk).withUnsafeBytes { Data($0) }
-        XCTAssertNil(PairCrypto.open(SupportReport.key(shared: wrong, kid: "k1", epk: s.epk), s.box, context: SupportReport.context))
+        func open(_ priv: Curve25519.KeyAgreement.PrivateKey) -> [String: Any]? {
+            guard let epkRaw = HSLink.fromBase64url(s.epk), let epk = try? Curve25519.KeyAgreement.PublicKey(rawRepresentation: epkRaw),
+                  let shared = try? priv.sharedSecretFromKeyAgreement(with: epk), let raw = HSLink.fromBase64url(s.ct),
+                  let iv = HSLink.fromBase64url(s.iv), let nonce = try? AES.GCM.Nonce(data: iv),
+                  let box = try? AES.GCM.SealedBox(nonce: nonce, ciphertext: raw.dropLast(16), tag: raw.suffix(16)),
+                  let plain = try? AES.GCM.open(box, using: SupportReport.key(shared: shared, epkRaw: epkRaw, pubRaw: support.publicKey.rawRepresentation),
+                                                authenticating: Data("\(SupportReport.info)|\(key.kid)".utf8)) else { return nil }
+            return try? JSONSerialization.jsonObject(with: plain) as? [String: Any]
+        }
+        XCTAssertEqual(open(support)?["note"] as? String, "Audio stops")
+        XCTAssertNil(open(Curve25519.KeyAgreement.PrivateKey()))
     }
 
     @MainActor func testNoHealthUnlessTicked() {
@@ -216,10 +252,27 @@ final class SupportReportTests: XCTestCase {
     }
 }
 
+final class TrustReportTests: XCTestCase {
+    /// One rounded number, as Android and the server's trustCore.ts: average unbacked steps over the last 7 finished days.
+    func testUnverifiedDailyIsOneRoundedNumber() {
+        var days: [String: [Int]] = [:]
+        for d in 1...8 { days[String(format: "2026-12-%02d", d)] = [9_400, 1_000] }
+        XCTAssertEqual(StepTrust.unverifiedDaily(days, today: "2026-12-09"), 8_000)
+        XCTAssertNil(StepTrust.unverifiedDaily(["2026-12-07": [5000, 0], "2026-12-08": [5000, 0]], today: "2026-12-09"))
+        XCTAssertNil(StepTrust.unverifiedDaily(days, today: "2026-12-05"), "only finished days count")
+    }
+}
+
 final class LinkRelayTokenTests: XCTestCase {
-    /// hex(HMAC-SHA256(32 zero bytes, "hs-link-relay-v1")), computed independently.
-    func testRelayTokenFromTheQRKey() {
-        XCTAssertEqual(HSLink.relayToken(key: Data(count: 32)), "4664a546f4a80ce1330e026b3d2b114277252c39f73bd1e9eef2fa195999f545")
-        XCTAssertNotEqual(HSLink.relayToken(key: Data(count: 32)), HSLink.relayToken(key: Data(repeating: 1, count: 32)))
+    /// The shared vector (integration, Dec 9): k = bytes 00..1f. The same numbers are in server-fix
+    /// test/subpoenaFree.test.ts (sync.ts v2) and Android's SubpoenaFreeTest.linkTokenSharedVector.
+    func testRelayTokenMatchesTheServerAndAndroid() {
+        let k = Data((0..<32).map { UInt8($0) })
+        XCTAssertEqual(HSLink.relayToken(key: k), "2iTR2k-SmWyYufRaZg61I4fZybXJl6Dcuf6TxLPMoeQ")
+        XCTAssertEqual(HSLink.webToken(key: k), "A2ml3VXBjKkpwZEwHjYHyjlJTYbJk2zOUwYGa2bKfWA")
+        // What the browser registers (POST /sync/session {v:2, webHash, phoneHash}).
+        XCTAssertEqual(HSLink.sha256Hex(Data(HSLink.relayToken(key: k).utf8)), "bb9c0f9e7b873490b62482348d59dcce3c92edba0d95ddd23332f62aac8026a9")
+        XCTAssertEqual(HSLink.sha256Hex(Data(HSLink.webToken(key: k).utf8)), "7fe0e660e8f87502a374555095b918e12e4c58e1f6c7048132d657a71dd3b608")
+        XCTAssertNotEqual(HSLink.relayToken(key: k), HSLink.relayToken(key: Data(repeating: 1, count: 32)))
     }
 }
