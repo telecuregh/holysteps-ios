@@ -30,6 +30,21 @@ private let prayerDeck: [PrayerPrompt] = [
     PrayerPrompt(category: "Revival", prayer: "Pour out your Spirit on this place, Father. Let a spiritual awakening begin right here, in this city, in this generation.", icon: "flame.fill", color: 0xE8945A),
 ]
 
+/// The neutral twin (Faith in Fitness set to Light or Fitness only, or Wellness): a kind thought for each place.
+private let kindDeck: [PrayerPrompt] = [
+    PrayerPrompt(category: "Homes", prayer: "May every family behind these doors find rest, warmth and a little more patience with each other today.", icon: "house.fill", color: 0x56B892),
+    PrayerPrompt(category: "Schools", prayer: "Wishing every child and teacher here safety, curiosity and a good day of learning.", icon: "book.fill", color: 0x64A5E8),
+    PrayerPrompt(category: "Hospitals", prayer: "Sending good wishes to everyone healing nearby, and strength to the doctors, nurses and caregivers.", icon: "cross.case.fill", color: 0xE57A9E),
+    PrayerPrompt(category: "Parks", prayer: "Take a breath and notice something beautiful here. Open spaces like this are good for everyone.", icon: "leaf.fill", color: 0x8BC34A),
+    PrayerPrompt(category: "Streets", prayer: "Think kindly of the strangers you pass today. A smile or a nod can lift someone's day.", icon: "figure.walk", color: 0xD8B27A),
+    PrayerPrompt(category: "Businesses", prayer: "Wishing the people who work here fair pay, good colleagues and a sense of purpose.", icon: "building.2.fill", color: 0x9F948B),
+    PrayerPrompt(category: "Neighborhoods", prayer: "Picture this neighborhood a little closer and friendlier. One hello can start it.", icon: "person.3.fill", color: 0xA78BD0),
+    PrayerPrompt(category: "Neighbors in need", prayer: "Think of anyone nearby who feels lonely or overlooked today. Who could you check on this week?", icon: "heart.fill", color: 0xE57A9E),
+    PrayerPrompt(category: "First responders", prayer: "Wishing every firefighter, officer and paramedic in this community a safe shift and a safe trip home.", icon: "staroflife.fill", color: 0xD8B27A),
+    PrayerPrompt(category: "Youth", prayer: "Hoping the young people here feel seen, safe and sure of their worth.", icon: "figure.run", color: 0x8BC34A),
+    PrayerPrompt(category: "Seniors", prayer: "Think of the older neighbors near here. A visit or a call can mean more than you know.", icon: "figure.walk.cane", color: 0x56B892),
+]
+
 // MARK: - Prayer pin model
 
 private struct PrayerPin: Identifiable {
@@ -42,6 +57,8 @@ private struct PrayerPin: Identifiable {
 // MARK: - Main view
 
 struct PrayerWalkMapView: View {
+    /// Faith in Fitness: prayers at Full (and from the Faith tab); a kind thought for each place otherwise.
+    var faith = true
     @ObservedObject private var rec = WalkRecorder.shared
     @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
     @State private var pins: [PrayerPin] = []
@@ -69,7 +86,7 @@ struct PrayerWalkMapView: View {
             .animation(.spring(response: 0.4), value: showCard)
             .animation(.spring(response: 0.4), value: rec.started)
         }
-        .navigationTitle(D(tr("Prayer Walk Map")))
+        .navigationTitle(D(tr(faith ? "Prayer Walk Map" : "Kindness Walk Map")))
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: rec.distanceM) { _, dist in
             checkDropPin(at: dist)
@@ -78,7 +95,7 @@ struct PrayerWalkMapView: View {
             syncCamera()
         }
         .onAppear {
-            prayerDeckIndex = Int.random(in: 0..<prayerDeck.count)
+            prayerDeckIndex = Int.random(in: 0..<deck.count)
             syncCamera()
             if rec.started { buildPinsFromExisting() }
         }
@@ -132,7 +149,7 @@ struct PrayerWalkMapView: View {
                     Image(systemName: p.icon).font(.scaled(15)).foregroundStyle(Color(hex: HS.legacy(p.color)))
                 }
                 VStack(alignment: .leading, spacing: 1) {
-                    T("Prayer for").font(.hs(10)).foregroundStyle(HS.textMuted)
+                    T(faith ? "Prayer for" : "A kind thought for").font(.hs(10)).foregroundStyle(HS.textMuted)
                     D(tr(p.category)).font(.hs(15, .semibold)).foregroundStyle(HS.text)
                 }
                 Spacer()
@@ -144,7 +161,7 @@ struct PrayerWalkMapView: View {
             Button {
                 nextPrayer()
             } label: {
-                T(tr("Next prayer")).font(.hs(13, .semibold)).foregroundStyle(HS.onGold)
+                T(tr(faith ? "Next prayer" : "Next thought")).font(.hs(13, .semibold)).foregroundStyle(HS.onGold)
                     .frame(maxWidth: .infinity).padding(.vertical, 10)
                     .background(GoldSatin(shape: Capsule()))
             }
@@ -167,7 +184,7 @@ struct PrayerWalkMapView: View {
                 Image(systemName: "figure.walk").font(.scaled(24)).foregroundStyle(HS.goldButton)
                 VStack(alignment: .leading, spacing: 2) {
                     T("Start a Walk to begin").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                    T("Prayers will appear as you move through your neighborhood").font(.hs(12)).foregroundStyle(HS.textMuted)
+                    T(faith ? "Prayers will appear as you move through your neighborhood" : "Kind thoughts will appear as you move through your neighborhood").font(.hs(12)).foregroundStyle(HS.textMuted)
                 }
                 Spacer()
             }
@@ -196,7 +213,7 @@ struct PrayerWalkMapView: View {
         guard dist - lastPinDistance >= pinInterval else { return }
         guard let last = rec.route.last else { return }
         lastPinDistance = dist
-        let prompt = prayerDeck[prayerDeckIndex % prayerDeck.count]
+        let prompt = deck[prayerDeckIndex % deck.count]
         prayerDeckIndex += 1
         let pin = PrayerPin(
             coordinate: CLLocationCoordinate2D(latitude: last.lat, longitude: last.lon),
@@ -224,7 +241,7 @@ struct PrayerWalkMapView: View {
 
     private func nextPrayer() {
         cardTimer?.invalidate()
-        let p = prayerDeck[prayerDeckIndex % prayerDeck.count]
+        let p = deck[prayerDeckIndex % deck.count]
         prayerDeckIndex += 1
         showPrayer(p)
     }
@@ -250,7 +267,7 @@ struct PrayerWalkMapView: View {
             cumulDist += d
             prevLat = pt.lat; prevLon = pt.lon
             if cumulDist >= nextPinAt {
-                let prompt = prayerDeck[idx % prayerDeck.count]; idx += 1
+                let prompt = deck[idx % deck.count]; idx += 1
                 pins.append(PrayerPin(
                     coordinate: CLLocationCoordinate2D(latitude: pt.lat, longitude: pt.lon),
                     prompt: prompt,
@@ -262,6 +279,8 @@ struct PrayerWalkMapView: View {
         prayerDeckIndex = idx
         lastPinDistance = pins.last?.distanceM ?? -pinInterval
     }
+
+    private var deck: [PrayerPrompt] { faith ? prayerDeck : kindDeck }
 
     private var routeSegments: [[CLLocationCoordinate2D]] {
         Dictionary(grouping: rec.route, by: \.seg)

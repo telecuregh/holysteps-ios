@@ -119,7 +119,46 @@ enum WalkEnergy {
     static func met(kmh: Double, treadmill tm: Bool) -> Double { between(tm ? treadmill : walking, kmh) }
 }
 
-struct RoutePoint: Codable, Hashable { let lat: Double; let lon: Double; let band: Int; let seg: Int }
+/// A point on the route. [seg] changes after a pause so no line is drawn across the gap. [band] is a PaceBand, or -1.
+/// Walks recorded since the training analytics also carry [tSec] (active seconds into the walk), [dM] (the walk's
+/// distance so far, in meters) and [altM] (GPS altitude), for splits and elevation (WalkAnalytics.swift). Older routes
+/// have -1 / nil there, and read exactly as before; the new fields are written only when they're known.
+struct RoutePoint: Codable, Hashable {
+    let lat: Double
+    let lon: Double
+    let band: Int
+    let seg: Int
+    let tSec: Int
+    let dM: Int
+    let altM: Double?
+
+    init(lat: Double, lon: Double, band: Int = -1, seg: Int = 0, tSec: Int = -1, dM: Int = -1, altM: Double? = nil) {
+        self.lat = lat; self.lon = lon; self.band = band; self.seg = seg; self.tSec = tSec; self.dM = dM
+        self.altM = altM.flatMap { $0.isFinite && (-500...9000).contains($0) ? $0 : nil }
+    }
+
+    /// The same point in another segment (the share picture numbers its visible pieces).
+    func with(seg s: Int) -> RoutePoint { RoutePoint(lat: lat, lon: lon, band: band, seg: s, tSec: tSec, dM: dM, altM: altM) }
+
+    private enum CodingKeys: String, CodingKey { case lat, lon, band, seg, tSec = "t", dM = "d", altM = "alt" }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(lat: try c.decode(Double.self, forKey: .lat), lon: try c.decode(Double.self, forKey: .lon),
+                  band: try c.decode(Int.self, forKey: .band), seg: try c.decode(Int.self, forKey: .seg),
+                  tSec: (try? c.decodeIfPresent(Int.self, forKey: .tSec)) ?? -1, dM: (try? c.decodeIfPresent(Int.self, forKey: .dM)) ?? -1,
+                  altM: (try? c.decodeIfPresent(Double.self, forKey: .altM)) ?? nil)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(lat, forKey: .lat); try c.encode(lon, forKey: .lon)
+        try c.encode(band, forKey: .band); try c.encode(seg, forKey: .seg)
+        if tSec >= 0 { try c.encode(tSec, forKey: .tSec) }
+        if dM >= 0 { try c.encode(dM, forKey: .dM) }
+        if let a = altM, a.isFinite { try c.encode(a, forKey: .altM) }
+    }
+}
 
 struct WalkRecord: Codable, Identifiable, Hashable {
     let id: String
@@ -266,7 +305,10 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
             speedKmh = (distanceM - first.1) / f.timestamp.timeIntervalSince(first.0) * 3.6
         }
         if let last = route.last, CLLocation(latitude: last.lat, longitude: last.lon).distance(from: f) < 4, last.seg == segment { return }
-        route.append(RoutePoint(lat: f.coordinate.latitude, lon: f.coordinate.longitude, band: band?.rawValue ?? -1, seg: segment))
+        // Timing, distance so far and altitude for splits and elevation (altitude unless the phone is unsure by more than 25 m).
+        let alt: Double? = f.verticalAccuracy >= 0 && f.verticalAccuracy <= 25 ? (f.altitude * 10).rounded() / 10 : nil
+        route.append(RoutePoint(lat: f.coordinate.latitude, lon: f.coordinate.longitude, band: band?.rawValue ?? -1, seg: segment,
+                                tSec: activeSec, dM: Int(distanceM.rounded()), altM: alt))
     }
 
     private func tick() {
@@ -356,6 +398,8 @@ struct WalkSetupView: View {
     @State private var paywall = false
     @ObservedObject private var account = AccountStore.shared
     @ObservedObject private var media = TrainerMedia.shared
+    /// Faith in Fitness (read so the screen follows the Scripture cues switch).
+    @AppStorage(FitnessFaith.key) private var fitnessFaith = FitnessFaith.full.rawValue
 
     var body: some View {
         ZStack {
@@ -372,7 +416,7 @@ struct WalkSetupView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 T("Start a Walk").font(.hs(26)).foregroundStyle(HS.text)
-                ItalicAccent(text: "Every step strengthens body and spirit", size: 17)
+                ItalicAccent(text: FitnessWords.live(FitnessFaith.effective(ContentMode.current, FitnessFaith.fromName(fitnessFaith)), faith: "Every step strengthens body and spirit", neutral: "Every step counts"), size: 17)
                 SubTabs(tabs: ["Outdoor", "Indoor"], selected: Binding(get: { outdoor ? 0 : 1 }, set: { outdoor = $0 == 0 })).padding(.horizontal, -20)
                 T(outdoor ? "Your route is drawn on the map as you go." : "For a treadmill or walking indoors: steps and pace, no map.")
                     .font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -381,6 +425,8 @@ struct WalkSetupView: View {
                         .font(.hs(11)).foregroundStyle(HS.textSubtle)
                 }
                 WalkBodyCard()
+                // Faith in Fitness, in context: scripture cues during the walk on or off (off keeps a verse for the finish).
+                if ContentMode.isFaith { ScriptureCuesToggle() }
                 SectionHeader(title: "Plan").padding(.horizontal, -20)
                 ForEach(WalkPlan.all) { p in
                     let on = planId == p.id
@@ -488,21 +534,32 @@ struct WalkRecordingView: View {
 struct WalkSummaryView: View {
     let record: WalkRecord
     var onDone: (() -> Void)? = nil
+    @ObservedObject private var privacy = MapPrivacyStore.shared
+    @AppStorage("walkShowPace") private var showPace = false
+    @State private var secret: WalkShareSecret?
 
     var body: some View {
+        // Owner's view: the parts never shown on shared pictures (map privacy) are drawn gray.
+        let shareTrim = secret.map { WalkPrivacy.trim(record.route, privacy.state.settings, $0) }
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 T(record.activeSec >= 60 ? "Walk saved" : "Walk").font(.hs(26)).foregroundStyle(HS.text)
                 D(record.start.formatted(.dateTime.weekday(.wide).month().day().hour().minute().locale(I18n.shared.locale)))
                     .font(.hs(13)).foregroundStyle(HS.textMuted)
                 if record.route.count >= 2 {
-                    WalkMapView(route: record.route, follow: false).frame(height: 260).clipShape(RoundedRectangle(cornerRadius: 18))
+                    WalkMapView(route: record.route, follow: false, shownToOthers: shareTrim?.visible).frame(height: 260).clipShape(RoundedRectangle(cornerRadius: 18))
+                    if shareTrim != nil { T("Gray parts are hidden on pictures you share.").font(.hs(11)).foregroundStyle(HS.textSubtle) }
                 }
+                // Steps and time first; pace only for those who turned "Show pace" on (walkers can feel judged by pace).
                 HStack(spacing: 10) {
-                    stat(milesText(Double(record.distanceM)), distanceUnitShort)
                     stat(clock(record.activeSec), "time")
                     stat(record.steps.formatted(), "steps")
+                    stat(milesText(Double(record.distanceM)), distanceUnitShort)
+                }
+                HStack(spacing: 10) {
+                    if showPace { stat(paceText(record.avgKmh), "avg pace") }
                     stat("\(record.kcal)", "kcal")
+                    stat("\(record.activeMinutes)", "active minutes")
                 }
                 GlassCard {
                     VStack(alignment: .leading, spacing: 8) {
@@ -522,55 +579,130 @@ struct WalkSummaryView: View {
                     }
                 }
                 if record.activeSec >= 60 {
-                    // Share the walk, with a holysteps.org/get link (App Store on iPhone, Google Play on Android).
-                    ShareLink(item: ShareLinks.get(.walk),
-                              message: Text(tr("I just walked {0} with HolySteps.").replacingOccurrences(of: "{0}", with: "\(milesText(Double(record.distanceM))) \(distanceUnitShort) · " + tr("\(record.steps.formatted()) steps")))) {
-                        Label(tr("Share my walk"), systemImage: "square.and.arrow.up").font(.hs(14, .semibold)).foregroundStyle(HS.gold).frame(maxWidth: .infinity, minHeight: 44)
+                    if record.route.count >= 2 {
+                        // A walk with a route opens the privacy-safe share sheet (trimmed route, numbers from the visible part only).
+                        WalkShareButton(record: record)
+                    } else {
+                        // Share the walk, with a holysteps.org/get link (App Store on iPhone, Google Play on Android).
+                        ShareLink(item: ShareLinks.get(.walk),
+                                  message: Text(tr("I just walked {0} with HolySteps.").replacingOccurrences(of: "{0}", with: "\(milesText(Double(record.distanceM))) \(distanceUnitShort) · " + tr("\(record.steps.formatted()) steps")))) {
+                            Label(tr("Share my walk"), systemImage: "square.and.arrow.up").font(.hs(14, .semibold)).foregroundStyle(HS.gold).frame(maxWidth: .infinity, minHeight: 44)
+                        }
                     }
                 }
+                // Training analytics: moving vs elapsed, Effort, splits, elevation, heart-rate zones, PR badges, the finish line.
+                WalkTrainingSection(record: record)
                 if let onDone { GoldButton(title: "Done", action: onDone) }
             }
             .padding(20)
         }
+        .task(id: record.id) { if record.route.count >= 2 { secret = privacy.secretFor(record.id) } }
     }
 
     private func stat(_ v: String, _ unit: String) -> some View {
         GlassCard(padding: 10) {
             VStack(spacing: 2) {
                 D(v).font(.hs(16, .semibold)).foregroundStyle(HS.text).lineLimit(1).minimumScaleFactor(0.6)
-                T(unit).font(.hs(10)).foregroundStyle(HS.textMuted)
+                T(unit).font(.hs(10)).foregroundStyle(HS.textMuted).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
         }
     }
 }
 
-/// The route on Apple Maps, colored by pace, with no line across a pause.
+/// The route on Apple Maps, with no line across a pause. For the owner it can also show the parts never shown on
+/// shared pictures in gray (map privacy), the private zones as soft circles, and take a long-press to pick a place.
 struct WalkMapView: View {
     let route: [RoutePoint]
     let follow: Bool
+    /// One entry per route point: false where others never see the route (drawn gray, for the owner only).
+    var shownToOthers: [Bool]? = nil
+    /// Private zones, drawn as soft circles (owner only).
+    var zones: [PrivateZone] = []
+    /// Long-press on the map: the place pressed (used to add a private zone). Nothing is looked up.
+    var onLongPress: ((CLLocationCoordinate2D) -> Void)? = nil
+    var showStart = true
+    /// Where to center when there's no route to frame (the zone picker).
+    var focus: CLLocationCoordinate2D? = nil
+    /// A pressed place, marked with a dot.
+    var marker: CLLocationCoordinate2D? = nil
     @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
 
+    private struct Line { let coords: [CLLocationCoordinate2D]; let shown: Bool }
+
     var body: some View {
-        Map(position: $camera) {
-            if follow { UserAnnotation() }
-            ForEach(segments.indices, id: \.self) { i in
-                MapPolyline(coordinates: segments[i].map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) })
-                    .stroke(HS.goldButton, lineWidth: 5)
-            }
-            if let first = route.first, !follow {
-                Annotation("", coordinate: CLLocationCoordinate2D(latitude: first.lat, longitude: first.lon)) {
-                    Circle().fill(Color(hex: 0x56B892)).frame(width: 12, height: 12).overlay(Circle().stroke(.white, lineWidth: 2))
+        let lines = self.lines
+        MapReader { proxy in
+            Map(position: $camera) {
+                if follow { UserAnnotation() }
+                ForEach(zones) { z in
+                    MapCircle(center: CLLocationCoordinate2D(latitude: z.lat, longitude: z.lon), radius: CLLocationDistance(z.radiusM))
+                        .foregroundStyle(Color(hex: 0x7C3AED).opacity(0.12))
+                        .stroke(Color(hex: 0x7C3AED).opacity(0.55), lineWidth: 2)
+                }
+                ForEach(lines.indices, id: \.self) { i in
+                    MapPolyline(coordinates: lines[i].coords)
+                        .stroke(lines[i].shown ? HS.goldButton : Color(hex: 0x9CA3AF), lineWidth: 5)
+                }
+                if showStart, let first = route.first, !follow {
+                    Annotation("", coordinate: CLLocationCoordinate2D(latitude: first.lat, longitude: first.lon)) {
+                        Circle().fill(Color(hex: 0x56B892)).frame(width: 12, height: 12).overlay(Circle().stroke(.white, lineWidth: 2))
+                    }
+                }
+                if let marker {
+                    Annotation("", coordinate: marker) {
+                        Circle().fill(HS.goldButton).frame(width: 14, height: 14).overlay(Circle().stroke(.white, lineWidth: 2))
+                    }
                 }
             }
+            .mapStyle(.hybrid(pointsOfInterest: .excludingAll))
+            .simultaneousGesture(
+                LongPressGesture(minimumDuration: 0.5)
+                    .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .local))
+                    .onEnded { value in
+                        guard let onLongPress, case .second(true, let drag?) = value,
+                              let c = proxy.convert(drag.location, from: .local) else { return }
+                        onLongPress(c)
+                    },
+                including: onLongPress == nil ? .subviews : .all)
         }
-        .mapStyle(.hybrid(pointsOfInterest: .excludingAll))
-        .onAppear { if !follow { camera = .automatic } }
+        .onAppear {
+            guard !follow else { return }
+            if route.count < 2, let focus {
+                camera = .region(MKCoordinateRegion(center: focus, latitudinalMeters: 3000, longitudinalMeters: 3000))
+            } else {
+                camera = .automatic
+            }
+        }
         .accessibilityLabel(tr("Map of your walk"))
     }
 
-    private var segments: [[RoutePoint]] {
-        Dictionary(grouping: route, by: \.seg).sorted { $0.key < $1.key }.map(\.value).filter { $0.count >= 2 }
+    /// The route as lines: one per run of points in the same segment that others either see or don't.
+    private var lines: [Line] {
+        var out: [Line] = []
+        var cur: [CLLocationCoordinate2D] = []
+        var curShown = true
+        func c(_ p: RoutePoint) -> CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: p.lat, longitude: p.lon) }
+        func shown(_ i: Int) -> Bool {
+            guard let m = shownToOthers else { return true }
+            return (i < m.count ? m[i] : true) && (i - 1 < m.count ? m[i - 1] : true)
+        }
+        if route.count >= 2 {
+            for i in 1..<route.count {
+                let a = route[i - 1], b = route[i]
+                if a.seg != b.seg {
+                    if cur.count >= 2 { out.append(Line(coords: cur, shown: curShown)) }
+                    cur = []
+                    continue
+                }
+                let sh = shown(i)
+                if cur.isEmpty { cur = [c(a), c(b)]; curShown = sh }
+                else if sh == curShown { cur.append(c(b)) }
+                else { out.append(Line(coords: cur, shown: curShown)); cur = [c(a), c(b)]; curShown = sh }
+            }
+        }
+        if cur.count >= 2 { out.append(Line(coords: cur, shown: curShown)) }
+        return out
     }
 }
 

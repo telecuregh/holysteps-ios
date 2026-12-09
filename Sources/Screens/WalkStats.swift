@@ -150,6 +150,8 @@ private func minutesLabel(_ s: Int) -> String {
 /// One recorded walk, as Android's WalkRow.
 struct WalkRowView: View {
     let walk: WalkRecord
+    /// Steps unless the person chose to see pace (Statistics › Show pace).
+    @AppStorage("walkShowPace") private var showPace = false
     var body: some View {
         NavigationLink { ZStack { HSBackground(); WalkSummaryView(record: walk) } } label: {
             HStack(spacing: 12) {
@@ -162,7 +164,7 @@ struct WalkRowView: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     D("\(milesText(Double(walk.distanceM))) \(distanceUnitShort)").font(.hs(13, .bold)).foregroundStyle(HS.body)
-                    D("\(paceText(walk.avgKmh)) /\(distanceUnitShort)").font(.hs(11)).foregroundStyle(HS.textSubtle)
+                    D(showPace ? "\(paceText(walk.avgKmh)) /\(distanceUnitShort)" : "\(walk.steps.formatted()) \(tr("steps"))").font(.hs(11)).foregroundStyle(HS.textSubtle)
                 }
             }
             .padding(12)
@@ -540,7 +542,9 @@ struct WalkStatsView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
-                    bests
+                    // Training analytics, free: goals, training log, Fitness & Freshness, best efforts (in place of the
+                    // old personal bests list), Year in Steps, and the Show pace choice.
+                    WalkTrainingStats().padding(.top, 4)
                     T("Recent walks").font(.hs(16, .bold)).foregroundStyle(HS.text).padding(.top, 4)
                     if walks.walks.isEmpty {
                         T("No recorded walks yet. Tap Start a walk, or just start walking: HolySteps can record it for you.").font(.hs(13)).foregroundStyle(HS.textMuted)
@@ -567,38 +571,6 @@ struct WalkStatsView: View {
             let eps = await MotionNoticed.shared.episodes(from: Date().addingTimeInterval(-Double(min(period, 7)) * 86_400), to: Date())
             noticed = Dictionary(grouping: eps, by: \.kind).mapValues { $0.reduce(0) { $0 + $1.seconds } }
         }
-    }
-
-    @ViewBuilder private var bests: some View {
-        let longest = walks.walks.max { $0.distanceM < $1.distanceM }
-        let fastest = walks.walks.filter { $0.activeSec >= 600 && $0.avgKmh > 0 }.max { $0.avgKmh < $1.avgKmh }
-        let most = walks.walks.max { $0.steps < $1.steps }
-        if longest != nil || fastest != nil {
-            GlassCard {
-                VStack(alignment: .leading, spacing: 6) {
-                    T("Personal bests").font(.hs(16, .bold)).foregroundStyle(HS.text)
-                    if let l = longest { best("📏 Longest walk", "\(milesText(Double(l.distanceM))) \(distanceUnitShort) · \(minutesLabel(l.activeSec))", l) }
-                    if let f = fastest { best("⚡ Fastest walk (10+ min)", "\(paceText(f.avgKmh)) /\(distanceUnitShort)", f) }
-                    if let m = most { best("👟 Most steps", m.steps.formatted(), m) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-    }
-
-    private func best(_ title: String, _ value: String, _ r: WalkRecord) -> some View {
-        NavigationLink { ZStack { HSBackground(); WalkSummaryView(record: r) } } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: 1) {
-                    T(title).font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                    D(r.start.formatted(.dateTime.month(.abbreviated).day().locale(I18n.shared.locale))).font(.hs(11)).foregroundStyle(HS.textSubtle)
-                }
-                Spacer()
-                D(value).font(.hs(14, .bold)).foregroundStyle(HS.body)
-            }
-            .padding(.vertical, 6)
-        }
-        .buttonStyle(.plain)
     }
 
     private func tile(_ label: String, _ value: String, _ unit: String) -> some View {

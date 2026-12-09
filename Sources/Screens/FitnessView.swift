@@ -147,6 +147,34 @@ final class StepsModel: ObservableObject {
         return out
     }
 
+    /// Steps per day from [start] to now with one Apple Health query (plus walks logged by hand), by yyyy-MM-dd, for
+    /// walk goals and the Year in Steps recap (WalkAnalyticsViews.swift).
+    func dailySteps(from start: Date) async -> [String: Int] {
+        let from = Calendar.current.startOfDay(for: start)
+        let now = Date()
+        var out: [String: Int] = [:]
+        if available {
+            let type = stepType
+            out = await withCheckedContinuation { cont in
+                let q = HKStatisticsCollectionQuery(quantityType: type, quantitySamplePredicate: HKQuery.predicateForSamples(withStart: from, end: now),
+                                                    options: .cumulativeSum, anchorDate: from, intervalComponents: DateComponents(day: 1))
+                q.initialResultsHandler = { _, results, _ in
+                    let f = DateFormatter()
+                    f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")
+                    var m: [String: Int] = [:]
+                    results?.enumerateStatistics(from: from, to: now) { s, _ in
+                        if let v = s.sumQuantity()?.doubleValue(for: .count()), v > 0 { m[f.string(from: s.startDate)] = Int(v) }
+                    }
+                    cont.resume(returning: m)
+                }
+                health.execute(q)
+            }
+        }
+        let firstKey = AppStore.dayKey(from)
+        for (k, v) in manual where k >= firstKey { out[k, default: 0] += v }
+        return out
+    }
+
     /// Every step since [date] (Apple Health plus walks logged by hand): Bible Journeys measure the road with these.
     func stepsSince(_ date: Date) async -> Int {
         let hk = available ? await steps(from: date, to: Date()) : 0
@@ -175,6 +203,9 @@ struct FitnessView: View {
     @AppStorage("stepGoal") private var goal = 8000
     @AppStorage("distanceUnit") private var unit = "mi"
     @AppStorage("sabbathDay") private var sabbathDay = 0
+    /// Faith in Fitness (Full, Light, Fitness only): faith tools and wording here only at Full; otherwise the neutral twins.
+    @AppStorage(FitnessFaith.key) private var fitnessFaith = FitnessFaith.full.rawValue
+    private var fitFaith: Bool { FitnessFaith.isFull(ContentMode.current, FitnessFaith.fromName(fitnessFaith)) }
     @State private var tab = 0
     @State private var showManual = false
     @State private var showGoal = false
@@ -445,7 +476,9 @@ struct FitnessView: View {
             ProgramsEntryCard().padding(.horizontal, 20).padding(.bottom, 12)
             ToolSection(title: "Train", items: [
                 // Same list, in the same order, as Android's Fitness → Train.
-                ToolItem(symbol: "map", color: HS.faith, title: "Prayer Walk Map", sub: "Pray for each place you pass", destination: AnyView(PrayerWalkMapView()), locked: AccountStore.shared.canUse(.prayerWalkMap) ? nil : Feature.prayerWalkMap.lockLabel, lockedFeature: .prayerWalkMap),
+                ToolItem(symbol: "map", color: HS.faith, title: fitFaith ? "Prayer Walk Map" : "Kindness Walk Map",
+                         sub: fitFaith ? "Pray for each place you pass" : "A kind thought for each place you pass",
+                         destination: AnyView(PrayerWalkMapView(faith: fitFaith)), locked: AccountStore.shared.canUse(.prayerWalkMap) ? nil : Feature.prayerWalkMap.lockLabel, lockedFeature: .prayerWalkMap),
                 ToolItem(symbol: "camera", color: HS.peach, title: "Form Coach", sub: "Squats, push-ups, lunges and more, checked on-device",
                          destination: AnyView(FormCoachPickerView()), locked: AccountStore.shared.canUse(.formCoach) ? nil : Feature.formCoach.lockLabel, lockedFeature: .formCoach),
                 ToolItem(symbol: "figure.strengthtraining.traditional", color: HS.body, title: "Workouts", sub: "\(Coach.routines.count - 1) guided sessions with a coach's voice",
@@ -456,7 +489,7 @@ struct FitnessView: View {
                 ToolItem(symbol: "bolt", color: HS.peach, title: "Body energy", sub: "How ready your body is today",
                          destination: AnyView(Gated(feature: .bodyEnergy, legacyKey: "body") { BodyEnergyView() })),
                 ToolItem(symbol: "target", color: HS.body, title: "Step goal", sub: "\(goal.formatted()) steps a day", action: { showGoal = true }),
-                ToolItem(symbol: "music.note", color: HS.peach, title: "Walking music", sub: "Gospel songs to walk with", destination: AnyView(MusicView(tab: 0, only: true))),
+                ToolItem(symbol: "music.note", color: HS.peach, title: "Walking music", sub: fitFaith ? "Gospel songs to walk with" : "Music to walk with", destination: AnyView(MusicView(tab: 0, only: true))),
             ])
             if !pacing.on {
                 PacingInviteCard { pacing.on = true }.padding(.horizontal, 20).padding(.top, 12)
@@ -478,7 +511,7 @@ struct FitnessView: View {
     private var together: some View {
         ToolSection(title: "Together", items: [
             ToolItem(symbol: "trophy", color: HS.peach, title: "Leagues", sub: "Weekly step cohort, promotion and relegation", destination: AnyView(LeaguesView())),
-            ToolItem(symbol: "person.3", color: HS.body, title: "Habit Circles", sub: "Move and pray with friends",
+            ToolItem(symbol: "person.3", color: HS.body, title: "Habit Circles", sub: fitFaith ? "Move and pray with friends" : "Move and grow with friends",
                      destination: AnyView(ScrollView { VStack(alignment: .leading, spacing: 12) { LiveRoomsView(); CirclesView() }.padding(.top, 12) }
                         .background(HSBackground()).navigationTitle(tr("Habit Circles")))),
             ToolItem(symbol: "flag", color: HS.cycle, title: "Commitments", sub: "Pledge an amount, hit your goal", destination: AnyView(CommitmentsView())),

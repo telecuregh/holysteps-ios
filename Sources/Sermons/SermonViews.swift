@@ -291,8 +291,11 @@ private let topics: [SermonTopic] = [
     SermonTopic(name: "After having a baby", feels: "You're exhausted and don't feel like yourself", sermonId: "facing_20", group: "Body, self and new seasons", crisisNote: true),
 ]
 
+/// HolySteps is used worldwide, so it never names a hotline or gives a hotline number: it tells people to call their
+/// local emergency number or reach out to a crisis line where they live, and links an international directory of crisis
+/// lines (findahelpline.com). An iPhone can't open the dialer without a number, so there's no call button.
 enum CrisisLine {
-    static var guidance: String { CrisisWords.guidance }
+    static let guidance = CrisisWords.guidance
 }
 
 struct CrisisCard: View {
@@ -300,10 +303,12 @@ struct CrisisCard: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 8) {
                 T("Thinking about ending your life?").font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                T(CrisisLine.guidance + " You don't have to carry this alone.")
+                T(CrisisLine.guidance)
                     .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
-                if let call = CrisisWords.emergencyCallURL {
-                    Link(destination: call) { T(CrisisWords.callLocal).font(.hs(13, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44) }
+                T("You don't have to carry this alone.")
+                    .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
+                Link(destination: CrisisWords.directory) {
+                    T(CrisisWords.findHelpline).font(.hs(13, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
                 }
             }
         }

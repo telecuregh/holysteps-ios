@@ -9,6 +9,15 @@ enum FastLogic {
     static func goalAt(_ start: Date, _ hours: Int) -> Date { start.addingTimeInterval(Double(max(1, hours)) * 3600) }
     static func expired(_ start: Date, _ hours: Int, now: Date) -> Bool { now >= goalAt(start, hours).addingTimeInterval(autoCloseAfterGoal) }
     static func invalid(_ start: Date, now: Date) -> Bool { start > now.addingTimeInterval(5 * 60) }
+
+    /// Food fasts (12, 16 and 24 hours) are hidden in pregnancy (a due date saved in pregnancy mode, or the Cycle goal
+    /// "PREGNANT") and after a birth (the Cycle goal "POSTPARTUM"): only a non-food fast is suggested then.
+    static func foodFastsPaused(pregnancyMode: Bool, goal: String) -> Bool {
+        pregnancyMode || goal == "PREGNANT" || goal == "POSTPARTUM"
+    }
+    static var foodFastsPausedNow: Bool {
+        foodFastsPaused(pregnancyMode: PregnancyMode.shared.on, goal: UserDefaults.standard.string(forKey: "cycleGoal") ?? "")
+    }
 }
 
 final class FastStore: ObservableObject {
@@ -26,7 +35,7 @@ final class FastStore: ObservableObject {
     }
 
     func begin(_ hours: Int) {
-        guard AdultCommunityAccess.confirmed else { return }
+        guard AdultCommunityAccess.confirmed, !FastLogic.foodFastsPausedNow else { return }
         let now = Date()
         start = now; goalHours = hours
         d.set(now.timeIntervalSince1970, forKey: "fastStart"); d.set(hours, forKey: "fastGoalHours")
@@ -75,6 +84,8 @@ final class FastStore: ObservableObject {
 
 struct FastingView: View {
     @ObservedObject private var fast = FastStore.shared
+    @ObservedObject private var preg = PregnancyMode.shared
+    @AppStorage("cycleGoal") private var cycleGoal = "WELLNESS"
     @State private var now = Date()
     @State private var confirmEnd = false
     private let tick = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
@@ -98,7 +109,10 @@ struct FastingView: View {
                             T("Fast and pray").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                             T("\"When you fast… your Father, who sees what is done in secret, will reward you.\" — Matthew 6:17-18")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
-                            if AdultCommunityAccess.confirmed {
+                            if FastLogic.foodFastsPaused(pregnancyMode: preg.on, goal: cycleGoal) {
+                                T("Food fasts are paused during pregnancy and after a birth. You can choose a non-food fast instead: pause social media, entertainment, or another habit and use that time for prayer.")
+                                    .font(.hs(12)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
+                            } else if AdultCommunityAccess.confirmed {
                                 HStack(spacing: 10) {
                                     ForEach([12, 16, 24], id: \.self) { h in
                                         Button { fast.begin(h); now = Date() } label: {

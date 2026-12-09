@@ -6,7 +6,7 @@ import Security
 /// Android's encrypted backup (Backup.kt, Vault.kt), on the same server with the same keys: everything HolySteps keeps
 /// on this iPhone is sealed here with a key made from the person's recovery code (PBKDF2-SHA256, 120,000 rounds), and
 /// the server keeps only unreadable bytes. Without the code nobody, including us, can open it. Included: every setting
-/// and everything the person logged (all of UserDefaults but the keys in isDeviceKey), the baby log, sermon notes and
+/// and everything the person logged (all of UserDefaults but the keys in isDeviceKey), the baby log, sermon notes, map privacy and
 /// walks (files), and partner and family pairing keys (Keychain). Not included: things tied to this phone or account
 /// (sign-in, plans and purchases, step counts from Apple Health, downloads), skin journal photos, sleep recordings,
 /// and postpartum check-ins, daily moods and safety plan, which were promised never to leave the phone. After a
@@ -186,6 +186,9 @@ enum Backup {
         let keychain: [String: String] = forLink ? [:] : pairingItems()
         var out: [String: Any] = ["v": 1, "platform": "ios", "defaults": mine, "files": files, "keychain": keychain]
         for (k, v) in cycleExtra { out[k] = v }
+        // Map privacy (WalkPrivacy.swift): the private zones and each walk's stored random trim, as plain text inside
+        // this sealed snapshot, so a restored phone shares walks the same way. Never sent to HolySteps Link.
+        if !forLink, let privacy = MapPrivacyStore.backupText() { out["mapPrivacy"] = privacy }
         return out
     }
 
@@ -424,6 +427,8 @@ enum Backup {
                 if notInDeviceBackup.contains(name) { var v = URLResourceValues(); v.isExcludedFromBackup = true; try? url.setResourceValues(v) }
             }
         }
+        // Map privacy: only in backups from this version on; an older backup leaves this phone's zones as they are.
+        if let privacy = j["mapPrivacy"] as? String, !privacy.isEmpty { MapPrivacyStore.restoreText(privacy) }
         if let items = j["keychain"] as? [String: String] {
             for (a, _) in pairingItems() where items[a] == nil { Keychain.set(nil, for: a) }
             for (a, v) in items where isPairingItem(a) { Keychain.set(v, for: a) }

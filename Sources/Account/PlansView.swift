@@ -2,11 +2,10 @@ import SwiftUI
 import StoreKit
 
 /// Android's WebPlansPaywall: why this is locked, then two plans first (the one that fits what was tapped, and
-/// Complete), and "See all plans" for the rest, Couple and Family. The server-granted Complete Preview is disclosed
-/// when it is active, but it is not an App Store introductory offer and never starts billing.
+/// Complete), and "See all plans" for the rest, Couple and Family. No trial is offered or promised here: it shows just
 /// the plans, with "Save NN%" on yearly prices worked out from the real monthly and yearly prices.
-/// Every paid plan shown here is a real In-App Purchase (App Review Guideline 3.1.1): Complete, Choose 2, the four
-/// single plans, Couple and Family. The 2-year Complete term has no Apple product (Apple's longest auto-renewable term is one
+/// Every paid plan shown here is a real In-App Purchase (App Review Guideline 3.1.1): Complete, the four single plans,
+/// Couple and Family. Choose 2 isn't approved, so it shows only if StoreKitManager.chooseTwoForSale is on. The 2-year Complete term has no Apple product (Apple's longest auto-renewable term is one
 /// year), so it isn't offered in the iPhone app at all, and nothing here links out to pay on the website.
 struct PlansView: View {
     var feature: Feature? = nil
@@ -28,21 +27,11 @@ struct PlansView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         T(headline).font(.hs(24, .semibold)).foregroundStyle(HS.text)
-                        T("Choose one plan, any two, or Complete. Your home screen shows only the areas you use.")
-                            .font(.hs(14)).foregroundStyle(HS.textSecondary)
-                        T("After you pay, your plan switches on here by itself.").font(.hs(14)).foregroundStyle(HS.textSecondary)
-                        if account.trialRunning {
-                            GlassCard {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    T("7-day Complete Preview").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                                    T("No card, no charge, and it ends automatically.").font(.hs(13)).foregroundStyle(HS.textSecondary)
-                                    if let end = account.trialEnds {
-                                        D(tr("Complete access ends {0}. Free stays available.").replacingOccurrences(of: "{0}", with: end.formatted(date: .abbreviated, time: .omitted)))
-                                            .font(.hs(12)).foregroundStyle(HS.textMuted)
-                                    }
-                                }
-                            }
+                        if StoreKitManager.chooseTwoForSale {
+                            T("Choose one plan, any two, or Complete. Your home screen shows only the areas you use.")
+                                .font(.hs(14)).foregroundStyle(HS.textSecondary)
                         }
+                        T("After you pay, your plan switches on here by itself.").font(.hs(14)).foregroundStyle(HS.textSecondary)
                         if let note { D(note).font(.hs(13)).foregroundStyle(HS.peach) }
 
                         Picker("", selection: $yearly) {
@@ -50,21 +39,22 @@ struct PlansView: View {
                             D(tr("Yearly")).tag(true)
                         }.pickerStyle(.segmented)
 
-                        // The plan that fits what was tapped, then the flexible pair and Complete.
+                        // The two primary plans first: the plan that fits what was tapped (Faith otherwise) and Complete.
+                        // Choose 2 sits between them only once it's approved for sale (off now).
                         if feature?.suggestedPlan != nil {
                             planCard(primaryPlan)
-                            chooseTwoCard
+                            if StoreKitManager.chooseTwoForSale { chooseTwoCard }
                             completeCard
                         } else {
-                            chooseTwoCard
+                            if StoreKitManager.chooseTwoForSale { chooseTwoCard }
                             completeCard
                             planCard(primaryPlan)
                         }
                         compareCard
                         if showAll {
-                            T("Or choose one plan").font(.hs(15, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
+                            T("Or just the plan you use").font(.hs(15, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
                             ForEach(otherPlans) { planCard($0) }
-                            simpleCard("couple_yearly", "Couple", "All four plans for two people, with partner coaching")
+                            simpleCard("couple_yearly", "Couple", "Faith, Cycle and Wellness for two people, with partner coaching")
                             simpleCard("family_yearly", "Family", "All four plans for up to 6 people in your home, shared through Apple Family Sharing")
                         } else {
                             Button { showAll = true } label: {
@@ -78,7 +68,7 @@ struct PlansView: View {
                         Group {
                             T("Auto-renews until canceled. Cancel anytime in Settings at least 24 hours before renewal.")
                                 .font(.hs(12, .semibold)).foregroundStyle(HS.textSecondary)
-                            T("Complete, Choose 2, Faith, Fitness, Women's Health, Men's Health, Couple and Family are billed through your Apple ID at the price shown and renew automatically for the same length unless you turn off auto-renew at least 24 hours before the current period ends. Manage or cancel any time in Settings on your iPhone, under your name then Subscriptions.")
+                            T("Complete, Faith, Fitness, Cycle, Wellness, Couple and Family are billed through your Apple ID at the price shown and renew automatically for the same length unless you turn off auto-renew at least 24 hours before the current period ends. Manage or cancel any time in Settings on your iPhone, under your name then Subscriptions.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
                             T("Couple and Family can be shared with the people in your Apple Family Sharing group.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -104,7 +94,7 @@ struct PlansView: View {
 
     private var headline: String { feature?.lockMessage ?? "Choose what you need" }
 
-    /// Personal plans follow the profile: Women's Health for women, Men's Health for men. Complete still grants all
+    /// Personal plans follow the profile: Cycle for women, Wellness for men. Complete still grants all
     /// four on the server, while the app keeps the opposite personal-health area out of that person's navigation.
     private var availablePlans: [Plan] {
         switch UserDefaults.standard.string(forKey: "gender") ?? "" {
@@ -217,7 +207,7 @@ struct PlansView: View {
                 T("All four plans, working together").font(.hs(13)).foregroundStyle(HS.textSecondary)
                 ForEach(Plan.everyPlanPerks, id: \.self) { bullet($0) }
                 priceLine(id)
-                if ownsAny(["complete_monthly", "complete_yearly", "couple_yearly", "family_yearly"]) {
+                if ownsAny(["complete_monthly", "complete_yearly", "family_yearly"]) {
                     T("Active").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
                 } else if !paidSingles.isEmpty {
                     subscriptionAction(id)
@@ -233,11 +223,12 @@ struct PlansView: View {
     /// The App Store subscriptions this Apple ID holds now.
     private func ownsAny(_ items: [String]) -> Bool { !iap.ownedItems.isDisjoint(with: items) }
 
-    /// Single plans already covered by a paid bundle this person has: Complete, Couple and Family cover all four.
-    /// A bundle bought elsewhere (website, Android) shows as all four plans running outside the
+    /// Single plans already covered by a paid bundle this person has: Complete and Family cover all four, Couple covers
+    /// Faith, Cycle and Wellness. A bundle bought elsewhere (website, Android) shows as all four plans running outside the
     /// free week. The free week itself never hides a buy button.
     private func coveredByBundle(_ p: Plan) -> Bool {
-        if ownsAny(["complete_monthly", "complete_yearly", "couple_yearly", "family_yearly"]) { return true }
+        if ownsAny(["complete_monthly", "complete_yearly", "family_yearly"]) { return true }
+        if ownsAny(["couple_yearly"]) && p != .fitness { return true }
         return !account.trialRunning && account.runningPlans.isSuperset(of: Plan.allCases)
     }
 

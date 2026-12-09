@@ -16,14 +16,27 @@ import CryptoKit
 final class StoreKitManager: ObservableObject {
     static let shared = StoreKitManager()
 
+    /// "Choose 2" (any two single plans) is not an approved plan. Its code stays, but while this is false it is not
+    /// for sale: it isn't in the App Store catalog the app loads (productIdsByItem), PlansView doesn't show it, and
+    /// purchase() can't find a product for it. Only the owner turns this on, together with its approved price.
+    static let chooseTwoForSale = false
+
+    /// The Choose 2 products, kept apart from the catalog below until chooseTwoForSale is turned on.
+    static let chooseTwoProductIdsByItem: [String: String] = [
+        "choose2_monthly": "com.holysteps.app.choose2.monthly",
+        "choose2_yearly": "com.holysteps.app.choose2.yearly",
+    ]
+
     /// The product sold to new customers for each website/Android plan-item id. Every id here belongs to the
     /// canonical HolySteps Complete subscription group, so Apple can perform upgrades and downgrades without a
     /// second overlapping renewal. "faith" is the internal key and "calm" is its App Store-facing name.
-    static let productIdsByItem: [String: String] = [
+    static let productIdsByItem: [String: String] = StoreKitManager.chooseTwoForSale
+        ? StoreKitManager.forSaleProductIdsByItem.merging(StoreKitManager.chooseTwoProductIdsByItem) { current, _ in current }
+        : StoreKitManager.forSaleProductIdsByItem
+
+    private static let forSaleProductIdsByItem: [String: String] = [
         "complete_monthly": "com.holysteps.app.complete.monthly",
         "complete_yearly": "com.holysteps.app.complete.yearly",
-        "choose2_monthly": "com.holysteps.app.choose2.monthly",
-        "choose2_yearly": "com.holysteps.app.choose2.yearly",
         "faith_monthly": "com.holysteps.app.unified.calm.monthly",
         "faith_yearly": "com.holysteps.app.unified.calm.yearly",
         "fitness_monthly": "com.holysteps.app.unified.fitness.monthly",
@@ -32,7 +45,7 @@ final class StoreKitManager: ObservableObject {
         "cycle_yearly": "com.holysteps.app.unified.cycle.yearly",
         "wellness_monthly": "com.holysteps.app.unified.wellness.monthly",
         "wellness_yearly": "com.holysteps.app.unified.wellness.yearly",
-        "couple_yearly": "com.holysteps.app.unified.couple.yearly",   // 2 seats: all four plans
+        "couple_yearly": "com.holysteps.app.unified.couple.yearly",   // 2 seats: Faith, Cycle and Wellness
         "family_yearly": "com.holysteps.app.unified.family.yearly",   // up to 6 people: all four plans
     ]
 

@@ -110,6 +110,24 @@ final class WearableModel: ObservableObject {
 
     // MARK: Queries
 
+    /// Every heart-rate sample between [from] and [to] as (epoch ms, bpm), oldest first, for a walk's heart-rate zones
+    /// and Effort (WalkAnalyticsViews.swift). Empty when not connected or nothing was recorded. Read on demand; nothing
+    /// is stored and nothing leaves the phone.
+    func heartRateSamples(from: Date, to: Date) async -> [(ms: Int64, bpm: Int)] {
+        guard on, available, to > from else { return [] }
+        let unit = HKUnit.count().unitDivided(by: .minute())
+        let samples: [(ms: Int64, bpm: Int)] = await withCheckedContinuation { cont in
+            let q = HKSampleQuery(sampleType: HKQuantityType(.heartRate), predicate: HKQuery.predicateForSamples(withStart: from, end: to),
+                                  limit: 5000, sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]) { _, s, _ in
+                let out = (s as? [HKQuantitySample] ?? []).map { (ms: Int64($0.startDate.timeIntervalSince1970 * 1000), bpm: Int($0.quantity.doubleValue(for: unit).rounded())) }
+                cont.resume(returning: out)
+            }
+            health.execute(q)
+        }
+        let lo = Int64(from.timeIntervalSince1970 * 1000), hi = Int64(to.timeIntervalSince1970 * 1000)
+        return samples.filter { $0.ms >= lo && $0.ms <= hi && (30...230).contains($0.bpm) }
+    }
+
     private func latest(_ id: HKQuantityTypeIdentifier, unit: HKUnit, since: Date) async -> Double? {
         await withCheckedContinuation { cont in
             let q = HKSampleQuery(sampleType: HKQuantityType(id), predicate: HKQuery.predicateForSamples(withStart: since, end: Date()),

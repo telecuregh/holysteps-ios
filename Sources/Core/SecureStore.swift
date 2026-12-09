@@ -70,6 +70,17 @@ enum SecureStore {
         return legacy
     }
 
+    /// Seals bytes for a file with this device's own key (MapPrivacyStore's map_privacy.hs). nil if sealing fails.
+    static func sealData(_ plain: Data, context: String) -> Data? {
+        Backup.seal(Self.key, plain, context: "holysteps-local-v1:file:\(context)")
+    }
+
+    /// Opens bytes sealData sealed on this phone; nil if they aren't ours to open (another phone, or the key isn't
+    /// reachable yet before the first unlock).
+    static func openData(_ sealed: Data, context: String) -> Data? {
+        Backup.open(Self.key, sealed, context: "holysteps-local-v1:file:\(context)")
+    }
+
     /// Every UserDefaults key this file encrypts at rest. Backup.swift uses this list so its own (separately,
     /// end-to-end sealed) cloud snapshot carries each one's plaintext across devices, since this layer's key is
     /// deliberately ThisDeviceOnly and never travels — the raw ciphertext from one iPhone can't be opened on another.

@@ -9,7 +9,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from configure_subscription_group import LEVELS
+from configure_subscription_group import CHOOSE_TWO_FOR_SALE, CHOOSE_TWO_IDS, LEVELS
 from submit_review import api, make_jwt
 
 
@@ -56,26 +56,30 @@ PRODUCTS = {
         "groupLevel": 5,
     },
     "com.holysteps.app.unified.cycle.monthly": {
-        "name": "HolySteps Womens Health Monthly",
+        "name": "HolySteps Cycle Monthly",
         "subscriptionPeriod": "ONE_MONTH",
         "groupLevel": 5,
     },
     "com.holysteps.app.unified.cycle.yearly": {
-        "name": "HolySteps Womens Health Yearly",
+        "name": "HolySteps Cycle Yearly",
         "subscriptionPeriod": "ONE_YEAR",
         "groupLevel": 5,
     },
     "com.holysteps.app.unified.wellness.monthly": {
-        "name": "HolySteps Mens Health Monthly",
+        "name": "HolySteps Wellness Monthly",
         "subscriptionPeriod": "ONE_MONTH",
         "groupLevel": 5,
     },
     "com.holysteps.app.unified.wellness.yearly": {
-        "name": "HolySteps Mens Health Yearly",
+        "name": "HolySteps Wellness Yearly",
         "subscriptionPeriod": "ONE_YEAR",
         "groupLevel": 5,
     },
 }
+
+# Choose 2 isn't an approved plan: never created unless the owner sets CHOOSE_TWO_FOR_SALE=yes.
+if not CHOOSE_TWO_FOR_SALE:
+    PRODUCTS = {pid: attrs for pid, attrs in PRODUCTS.items() if pid not in CHOOSE_TWO_IDS}
 
 ANCHORS = {
     "com.holysteps.app.complete.monthly": "ONE_MONTH",

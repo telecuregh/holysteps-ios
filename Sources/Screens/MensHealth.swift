@@ -1787,7 +1787,7 @@ private struct MensMindCard: View {
                                 .padding(.horizontal, 8).padding(.vertical, 2)
                                 .background(Capsule().fill(catColor.opacity(0.12)))
                             if isLocked {
-                                T("Men's Health plan").font(.hs(11, .medium)).foregroundStyle(HS.textMuted)
+                                T("Wellness plan").font(.hs(11, .medium)).foregroundStyle(HS.textMuted)
                             } else if !isPlayed && isFreeTag {
                                 T("Free").font(.hs(11, .semibold)).foregroundStyle(HS.gold)
                             }

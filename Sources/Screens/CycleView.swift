@@ -55,13 +55,7 @@ struct WomensCycleView: View {
     private var showCircles: Bool  { showAllTools || eng.moodCheckCount >= 5 }
     private var showSkin: Bool     { showAllTools || periodCount >= 10 }
     private var hiddenToolCount: Int { [showSeverity, showPartner, showCircles, showSkin].filter { !$0 }.count }
-    private var seasonTitle: String {
-        cycleGoal == "CONCEIVE" ? "Fertility"
-            : cycleGoal == "PREGNANT" ? "Pregnancy"
-            : cycleGoal == "POSTPARTUM" ? "Postpartum"
-            : lifeStage == "PERIMENOPAUSE" ? "Perimenopause"
-            : "Cycle"
-    }
+    /// The tab and its header stay "Cycle" in every season; only the line under it follows the season.
     private var seasonSubtitle: String {
         cycleGoal == "CONCEIVE" ? "fertility & support"
             : cycleGoal == "PREGNANT" ? "your pregnancy & support"
@@ -79,7 +73,7 @@ struct WomensCycleView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         ScreenPhoto(name: "screen_cycle")
                         VStack(alignment: .leading, spacing: 0) {
-                            T(seasonTitle).font(.hs(28)).foregroundStyle(HS.text)
+                            T("Cycle").font(.hs(28)).foregroundStyle(HS.text)
                             ItalicAccent(text: seasonSubtitle, size: 19)
                         }
                         .padding(.top, 40).padding(.horizontal, 20).padding(.bottom, 12)
@@ -386,7 +380,7 @@ struct WomensCycleView: View {
         if let p = PhasePlan.forPhase(phase) {
             // Android: on a hormonal method (outside bleeding days) the phase isn't real, so the plan is just today's.
             SectionHeader(title: CycleModel.hormonal && phase != .menstrual ? "Your plan for today" : "Your \(phase.label) plan")
-            // Sold in the Women's Health plan as "Every cycle phase insight" and open to everyone until now.
+            // Sold in the Cycle plan as "Every cycle phase insight" and open to everyone until now.
             // Selling a feature the build does not enforce is the same 2.3.1 exposure as showing the wrong price,
             // and it is what blocks the yearly reprice: "forced premium subscription" is 42% of this category's
             // negative reviews, so most-expensive-and-least-gated is the worst combination to ship.
@@ -1321,7 +1315,7 @@ struct MensWellnessView: View {
                 }
                 if !full {
                     Button { paywall = true } label: {
-                        T("👑 See your whole plan: every move, meal and mindset idea, each day. Comes with Men's Health.").font(.hs(12, .semibold)).foregroundStyle(HS.text)
+                        T("👑 See your whole plan: every move, meal and mindset idea, each day. Comes with Wellness.").font(.hs(12, .semibold)).foregroundStyle(HS.text)
                             .padding(10).frame(maxWidth: .infinity, alignment: .leading).background(RoundedRectangle(cornerRadius: 10).fill(HS.goldButton.opacity(0.18)))
                     }.buttonStyle(.plain)
                 }
@@ -1457,7 +1451,7 @@ private struct FirstCycleReportCard: View {
                     HSProgressBar(progress: Double(logged) / Double(Self.days))
                 } else {
                     T("Your first report is ready").font(.hs(17, .bold)).foregroundStyle(HS.text)
-                    D(tr("You logged \(logged) days. Share a summary with your doctor, made on your phone, shared only with the app you pick.") + (hasPlan ? "" : " " + tr("The Women's Health plan adds every phase insight and a 90-day report.")))
+                    D(tr("You logged \(logged) days. Share a summary with your doctor, made on your phone, shared only with the app you pick.") + (hasPlan ? "" : " " + tr("The Cycle plan adds every phase insight and a 90-day report.")))
                         .font(.hs(13)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                     ShareLink(item: summary) {
                         T("Share my cycle summary").font(.hs(16, .semibold)).foregroundStyle(HS.onGold)
@@ -1466,7 +1460,7 @@ private struct FirstCycleReportCard: View {
                     }
                     if !hasPlan {
                         Button { paywall = true } label: {
-                            T("See every pattern with the Women's Health plan").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                            T("See every pattern with the Cycle plan").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
                                 .frame(maxWidth: .infinity).padding(.vertical, 8)
                         }
                     }

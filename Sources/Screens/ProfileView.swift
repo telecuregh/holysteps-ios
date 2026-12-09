@@ -154,6 +154,8 @@ struct ProfileView: View {
                                 T("Grace and Michael, the narrators, are computer voices.").font(.hs(11)).foregroundStyle(HS.textSubtle)
                             }
                             .sheet(isPresented: $askAI) { AIConsentSheet() }
+                            // Faith in Fitness: faith in walks and workouts only (Faith mode; Wellness already has none). Never locked.
+                            if ContentMode.isFaith { FitnessFaithRow() }
                             let now = Bible.known.first { $0.id == bible.translationId }
                             item("book", "Bible language", now.map { "\($0.language) · \($0.id)" } ?? "English", 0x0EA5E9) { sheet = .bibleLanguage }
                             let stage = Profile.faithStages.first { $0.0 == faithStage } ?? Profile.faithStages[2]
@@ -220,6 +222,7 @@ struct ProfileView: View {
                                 }
                             }
                             link("waveform.path", "Your rhythms", tr("What HolySteps has learned, and your controls"), 0x8B5CF6) { AboutYouView().environmentObject(store) }
+                            link("map", "Map privacy", tr("Hide the start, end and private places on walks you share"), 0x8B5CF6) { MapPrivacyView() }
                             AppActivityToggle()
                             Button(role: .destructive) { confirmErase = true } label: {
                                 T("Erase all my data on this phone").font(.hs(14, .semibold)).foregroundStyle(HS.ink(0xFCA5A5))
@@ -263,7 +266,7 @@ struct ProfileView: View {
                     DevotionalState.shared.eraseAll()
                     SermonWeek.shared.eraseHeard()
                     QuizLog.shared.erase()
-                    ActivityLog.shared.erase(); FirstWeek.shared.eraseAll(); CycleLog.shared.erase(); CheckInStore.shared.erase(); CoachLog.shared.erase(); WalkStore.shared.erase()
+                    ActivityLog.shared.erase(); FirstWeek.shared.eraseAll(); CycleLog.shared.erase(); CheckInStore.shared.erase(); CoachLog.shared.erase(); WalkStore.shared.erase(); MapPrivacyStore.shared.erase()
                     Task { _ = await PartnerModel.shared.leave() }
                     BabyStore.shared.erase()
                     for k in ["rewardPoints", "bodyDays", "bodyConditions", "headaches", "tempLog", "calmChecks", "breathReadings", "ppChecks", "gardenBed"] {

@@ -109,7 +109,7 @@ struct CoachTodayView: View {
 
     var body: some View {
         let plan = Coach.plan(store: store)
-        let faith = ContentMode.isFaith
+        let faith = FitnessFaith.faithFull   // the coach plan lives in Fitness: Faith in Fitness decides its word
         let options = [plan.routine, plan.gentler, plan.stronger].compactMap { $0 }
         let routine = options.first { $0.id == choiceId } ?? plan.routine
         let zoneColor = Color(hex: plan.zone.colorHex)

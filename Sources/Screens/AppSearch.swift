@@ -10,14 +10,8 @@ struct AppFeature: Identifiable {
     var id: String { title }
 
     static func all(gender: String) -> [AppFeature] {
-        let lifeStage = UserDefaults.standard.string(forKey: "lifeStage") ?? "REGULAR_CYCLES"
-        let cycleGoal = UserDefaults.standard.string(forKey: "cycleGoal") ?? "WELLNESS"
-        let cycle = gender == "male" ? "Men"
-            : lifeStage == "POSTMENOPAUSE" ? "Vitality"
-            : cycleGoal == "CONCEIVE" ? "Fertility"
-            : cycleGoal == "PREGNANT" ? "Pregnancy"
-            : cycleGoal == "POSTPARTUM" ? "Postpartum"
-            : "Cycle"
+        // The same tab names as RootTabView: the women's tab is "Cycle" in every season ("Vitality" after menopause).
+        let cycle = gender == "male" ? "Men" : UserDefaults.standard.string(forKey: "lifeStage") == "POSTMENOPAUSE" ? "Vitality" : "Cycle"
         var list: [AppFeature] = [
             AppFeature(title: "Read the Bible", symbol: "book", words: "bible scripture chapter verse translation read", target: .view { AnyView(BibleReaderView()) }),
             AppFeature(title: "Bible studies", symbol: "graduationcap", words: "bible study studies lesson tithe tithing giving melchizedek baptism salvation prayer grace faith repentance communion church heaven forgiveness worry fear grief marriage", target: .view { AnyView(BibleStudiesView()) }),

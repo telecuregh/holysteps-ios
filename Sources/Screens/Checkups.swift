@@ -162,6 +162,10 @@ struct CrisisBox: View {
                 T("You don't have to carry this alone").font(.hs(15, .bold)).foregroundStyle(HS.ink(0xF87171))
                 T(CrisisLine.guidance)
                     .font(.hs(12)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
+                // A directory of crisis lines by country: the app itself never names a hotline or a number.
+                Link(destination: CrisisWords.directory) {
+                    T(CrisisWords.findHelpline).font(.hs(13, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
+                }
             }
         }
     }
@@ -339,17 +343,33 @@ struct MoodCheckView: View {
         "Feeling tired or having little energy",
         "Poor appetite or overeating",
         "Feeling bad about yourself — or that you are a failure or have let yourself or your family down",
-        "Trouble concentrating on things, such as reading or watching TV",
-        "Moving or speaking so slowly that other people could have noticed — or being so fidgety or restless that you've been moving more than usual",
+        "Trouble concentrating on things, such as reading the newspaper or watching television",
+        "Moving or speaking so slowly that other people could have noticed. Or the opposite — being so fidgety or restless that you have been moving around a lot more than usual",
         "Thoughts that you would be better off dead, or of hurting yourself in some way",
     ]
     static let answers = ["Not at all", "Several days", "More than half the days", "Nearly every day"]
+    /// Shown in place of the score's words whenever item 9 is above "Not at all".
+    static let selfHarmAdvice = "You said you've had thoughts that you'd be better off dead, or of hurting yourself. You deserve help today. Please tell someone you trust now, and talk to a doctor or counselor today."
+
+    /// The words under a full PHQ-9 score. Any answer above "Not at all" on item 9 is never "few symptoms", whatever the
+    /// total: the crisis advice comes first (and the crisis box shows with it).
+    static func resultWords(_ sc: Int, item9: Int) -> String {
+        if item9 > 0 { return selfHarmAdvice }
+        return sc >= 20 ? "This is a lot to carry. Please see a doctor or counselor this week — depression at this level responds well to treatment."
+            : sc >= 10 ? "Scores like this are worth taking to a doctor or counselor. Book a visit, and tell someone you trust."
+            : sc >= 5 ? "Some mild symptoms. Sleep, movement, sunlight and time with people help. If it lasts or grows, talk to your doctor."
+            : "Few symptoms right now. Keep doing what's working."
+    }
+
     static func band(_ s: Int) -> String { s <= 4 ? "Minimal" : s <= 9 ? "Mild" : s <= 14 ? "Moderate" : s <= 19 ? "Moderately severe" : "Severe" }
 
     @ObservedObject private var store = CheckupStore.shared
     @State private var a: [Int?] = Array(repeating: nil, count: 9)
     @State private var full = false
     @State private var saved: Int?
+
+    /// Item 9 (thoughts of being better off dead or of self-harm) answered above "Not at all".
+    private var selfHarm: Bool { full && (a[8] ?? 0) > 0 }
 
     var body: some View {
         let shown = full ? 9 : 2
@@ -396,16 +416,13 @@ struct MoodCheckView: View {
                                     T("✓ Doing okay").font(.hs(15, .bold)).foregroundStyle(HS.gold)
                                     T("Nothing here points to depression right now. Check in again next month — or any time things feel heavy.").font(.hs(12)).foregroundStyle(HS.textSecondary)
                                 } else {
-                                    D("\(tr(Self.band(sc))) · \(sc) " + tr("of 27")).font(.hs(15, .bold)).foregroundStyle(sc >= 10 ? Color(hex: 0xF59E0B) : HS.text)
-                                    T(sc >= 20 ? "This is a lot to carry. Please see a doctor or counselor this week — depression at this level responds well to treatment."
-                                      : sc >= 10 ? "Scores like this are worth taking to a doctor or counselor. Book a visit, and tell someone you trust."
-                                      : sc >= 5 ? "Some mild symptoms. Sleep, movement, sunlight and time with people help. If it lasts or grows, talk to your doctor."
-                                      : "Few symptoms right now. Keep doing what's working.").font(.hs(12)).foregroundStyle(HS.textSecondary)
+                                    D("\(tr(Self.band(sc))) · \(sc) " + tr("of 27")).font(.hs(15, .bold)).foregroundStyle(sc >= 10 || selfHarm ? Color(hex: 0xF59E0B) : HS.text)
+                                    T(Self.resultWords(sc, item9: a[8] ?? 0)).font(.hs(12)).foregroundStyle(HS.textSecondary)
                                     T("This is a screening, not a diagnosis (PHQ-9).").font(.hs(10)).foregroundStyle(HS.textMuted)
                                 }
                             }
                         }
-                        if full && sc >= 10 && (a[8] ?? 0) == 0 { CrisisBox() }
+                        if full && (sc >= 10 || selfHarm) { CrisisBox() }
                     }
                 }.padding(20)
             }

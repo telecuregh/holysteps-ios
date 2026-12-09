@@ -132,6 +132,7 @@ final class BloodPressureStore: ObservableObject {
 struct BloodPressureView: View {
     @ObservedObject private var bp = BloodPressureStore.shared
     @ObservedObject private var baby = BabyStore.shared
+    @ObservedObject private var preg = PregnancyMode.shared
     @State private var tab = 0
     @State private var sys = ""
     @State private var dia = ""
@@ -140,6 +141,7 @@ struct BloodPressureView: View {
     private var perinatalStatus: PerinatalSafety.Status {
         PerinatalSafety.resolve(
             goal: UserDefaults.standard.string(forKey: "cycleGoal") ?? "WELLNESS",
+            pregnancyMode: preg.on,
             babyBirths: baby.data.babies.map(\.birth),
             checks: Postpartum.checks
         )

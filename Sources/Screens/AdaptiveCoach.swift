@@ -30,10 +30,8 @@ enum AIProxy {
         // Identifiers (emails, links, phone and card numbers, a full name) are stripped here too, before anything leaves.
         let msgs = turns.map { ["role": $0.mine ? "user" : "assistant", "content": AIRedact.strip(String($0.text.prefix(6000)))] }
         var payload: [String: Any] = ["system": AIRedact.strip(sys), "messages": msgs, "ageConfirmed": true, "birthYear": birthYear]
-        // Used only by the server's deterministic, reviewed crisis-resource registry; never sent to the model.
-        if let country = Locale.current.region?.identifier, country.range(of: #"^[A-Za-z]{2}$"#, options: .regularExpression) != nil {
-            payload["countryCode"] = country.uppercased()
-        }
+        // No country is sent: crisis help is the same fixed words everywhere (CrisisWords.guidance), and the app never
+        // names a hotline or a number, so there's nothing for the server to look up by country.
         let h = health.trimmingCharacters(in: .whitespacesAndNewlines)
         if AIConsent.healthContext, !h.isEmpty {
             payload["healthContext"] = AIRedact.strip(String(h.prefix(1500))); payload["healthConsent"] = true

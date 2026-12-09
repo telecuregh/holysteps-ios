@@ -38,8 +38,12 @@ enum FaithCoach {
     /// The one shared crisis list (CrisisWords, the same file as Android's).
     nonisolated static func looksLikeCrisis(_ text: String) -> Bool { CrisisWords.matches(text) }
 
+    static let crisisReply = "I'm really glad you told me. You don't have to carry this alone. If you might act on these thoughts, call your local emergency number now, or reach out to a crisis line where you live. There are people ready to listen. Find a helpline near you at findahelpline.com."
+
     static var crisisNote: String {
-        tr("I'm really glad you told me. You don't have to carry this alone. ") + CrisisWords.guidance
+        // Fixed words, the same in every country: no hotline name or number (the crisis card under the message links
+        // the directory too).
+        tr(crisisReply)
     }
 
     /// Android's buildAiSystemPrompt for the Faith flow.

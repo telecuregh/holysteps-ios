@@ -11,38 +11,6 @@ import SwiftUI
 /// is written without accents ("dano", "bebe"). Phrases that could also be everyday words ("kms" for kilometers,
 /// "can't go on the trip", "will running hurt my baby?") are narrow regexes in the file's "patterns".
 enum CrisisWords {
-    struct Contact {
-        let country: String
-        let emergencyNumber: String
-        let emergencyLabel: String
-        let crisisName: String
-        let crisisNumber: String
-    }
-
-    /// Reviewed offline resources, matching the server registry. Unknown countries never receive a guessed number.
-    private static let contacts: [String: Contact] = [
-        "US": .init(country: "United States", emergencyNumber: "911", emergencyLabel: "Emergency services", crisisName: "988 Suicide & Crisis Lifeline", crisisNumber: "988"),
-        "CA": .init(country: "Canada", emergencyNumber: "911", emergencyLabel: "Emergency services", crisisName: "9-8-8: Suicide Crisis Helpline", crisisNumber: "988"),
-        "GH": .init(country: "Ghana", emergencyNumber: "112", emergencyLabel: "National emergency / ambulance", crisisName: "", crisisNumber: ""),
-        "GB": .init(country: "United Kingdom", emergencyNumber: "999", emergencyLabel: "Emergency services", crisisName: "Samaritans", crisisNumber: "116 123"),
-        "AU": .init(country: "Australia", emergencyNumber: "000", emergencyLabel: "Emergency services", crisisName: "Lifeline Australia", crisisNumber: "13 11 14"),
-    ]
-
-    static var contact: Contact? {
-        guard let raw = Locale.current.region?.identifier.uppercased() else { return nil }
-        return contacts[raw == "UK" ? "GB" : raw]
-    }
-    static var emergencyCallURL: URL? { contact.flatMap { URL(string: "tel:\($0.emergencyNumber)") } }
-    static var callLocal: String { contact.map { "Call \($0.emergencyNumber) — \($0.emergencyLabel)" } ?? "Call your local emergency number" }
-    static var supportText: String {
-        guard let c = contact else { return "Use the country directory below to find a verified crisis service where you live." }
-        return c.crisisNumber.isEmpty ? "In \(c.country), call \(c.emergencyNumber) if you may not be safe." : "\(c.crisisName): call \(c.crisisNumber)."
-    }
-    static var guidance: String {
-        guard let c = contact else { return "If you're thinking about ending your life or you're in danger, call your local emergency number now, or reach out to a crisis line where you live." }
-        return "If you might act on thoughts of suicide or harm, call \(c.emergencyNumber) (\(c.emergencyLabel)) now, or go to the nearest emergency department. \(supportText) Reach someone you trust and ask them to stay with you."
-    }
-
     /// Android's assets/crisis_words.json, copied as is: "words" (English and Spanish together) and "patterns".
     /// An older split form ("en", "es") is read too.
     private struct File: Decodable { let words: [String]?; let en: [String]?; let es: [String]?; let patterns: [String]? }
@@ -82,11 +50,17 @@ enum CrisisWords {
         return loaded.patterns.contains { $0.firstMatch(in: t, range: range) != nil }
     }
 
-    // The crisis card's words: the same in every country, no hotline names or numbers.
+    // The crisis card's words: the same in every country, no hotline names or numbers. HolySteps is used worldwide, so
+    // the app never names a hotline or a number: it tells people to call their local emergency number or reach out to a
+    // crisis line where they live, and links an international directory. Fixed words, translated through tr() (Spanish
+    // in ios_es.json), never built from the phone's region, and no call button (no number to dial).
+    static let guidance = "If you might act on these thoughts, call your local emergency number now, or reach out to a crisis line where you live."
     /// An international directory of free, confidential crisis lines by country, so the app itself names no number.
     static let directory = URL(string: "https://findahelpline.com")!
     static let findHelpline = "Find a helpline near you"
     static let findHelplineNote = "Opens an international directory of free, confidential crisis lines where you live."
+    static let callLocal = "Call your local emergency number"
+
     // Shown when a community post or comment has crisis words, before anything is posted.
     static let communityHeld = "Nothing has been posted yet. Your words stay on this phone unless you choose to share them."
     static let communityShare = "Share it with the community"

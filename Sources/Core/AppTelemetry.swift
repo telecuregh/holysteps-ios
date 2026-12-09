@@ -86,7 +86,7 @@ enum AppTelemetry {
         "Steps": "fitness", "Statistics": "fitness", "Activity statistics": "fitness", "Auto tracking": "fitness",
         "Adaptive Coach": "fitness", "Form Coach": "form_coach", "Strength log": "workout", "Workouts": "workout",
         "Workout programs": "programs", "Challenges": "challenges", "Commitments": "challenges", "Prayer Walk": "walk",
-        "Prayer Walk Map": "walk", "Weekly league": "leagues", "Leagues": "leagues", "Faith Leagues": "leagues",
+        "Prayer Walk Map": "walk", "Kindness Walk Map": "walk", "Map privacy": "walk", "Weekly league": "leagues", "Leagues": "leagues", "Faith Leagues": "leagues",
         "Rewards": "rewards", "Rewards & Achievements": "rewards",
         // Tabs reached from search
         "Women": "cycle", "Cycle": "cycle", "Vitality": "vitality", "Men": "mens", "Men's wellness": "mens",

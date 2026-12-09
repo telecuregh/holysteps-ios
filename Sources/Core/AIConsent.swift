@@ -181,13 +181,9 @@ struct CrisisHelpCard: View {
             T("You don't have to carry this alone").font(.hs(15, .bold)).foregroundStyle(HS.ink(0xF87171))
             T(CrisisWords.guidance)
                 .font(.hs(13)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
-            if let call = CrisisWords.emergencyCallURL {
-                Link(destination: call) { T(CrisisWords.callLocal).font(.hs(13, .semibold)).foregroundStyle(HS.ink(0xF87171)).frame(minHeight: 44) }
-            } else {
-                T(CrisisWords.callLocal).font(.hs(13, .semibold)).foregroundStyle(HS.text)
-            }
-            T(CrisisWords.supportText).font(.hs(12)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
-            // The directory remains the fallback and covers countries outside the reviewed offline registry.
+            T("Reach someone you trust and tell them what's going on.")
+                .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
+            // A directory of crisis lines by country: the app itself never names a hotline or a number.
             Link(destination: CrisisWords.directory) {
                 T(CrisisWords.findHelpline).font(.hs(13, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
             }

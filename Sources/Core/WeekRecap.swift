@@ -161,8 +161,6 @@ struct WeekRecapCard: View {
                         }
                         .padding(.vertical, 2)
                     }
-                    T("Your 7-day Complete Preview ends automatically. There is no charge.")
-                        .font(.hs(12)).foregroundStyle(HS.textSecondary)
                     D(keepsLine(offer)).font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
                     GoldButton(title: "See the plans") { plans = true }
                 }

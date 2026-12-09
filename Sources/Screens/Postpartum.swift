@@ -208,6 +208,10 @@ struct PostpartumView: View {
                 ForEach(Postpartum.help, id: \.self) { line in
                     T(line).font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
                 }
+                // A directory of crisis lines by country: the app itself never names a hotline or a number.
+                Link(destination: CrisisWords.directory) {
+                    T(CrisisWords.findHelpline).font(.hs(13, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
+                }
             }
         }
     }
@@ -263,6 +267,11 @@ struct PostpartumView: View {
             D(pretty(c.date) + " · " + tr("Mood \(c.depression)/27") + " (" + tr(r.level).lowercased() + ") · " + tr("Worry \(c.anxiety)/6") + (r.anxious ? " (" + tr("high") + ")" : ""))
                 .font(.hs(11)).foregroundStyle(HS.textMuted)
             ForEach(r.advice, id: \.self) { T("• " + $0).font(.hs(13)).foregroundStyle(HS.text) }
+            if r.urgency == .crisis {
+                Link(destination: CrisisWords.directory) {
+                    T(CrisisWords.findHelpline).font(.hs(13, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
+                }
+            }
         }
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 12).fill(tone.opacity(0.14)))

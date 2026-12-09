@@ -16,7 +16,7 @@ struct DailyCoachCard: View {
     var body: some View {
         let plan = Coach.plan(store: store)
         let doneMin = CoachToday.doneMinutes()
-        let faith = ContentMode.isFaith
+        let faith = FitnessFaith.faithFull   // Faith in Fitness: the coach's word in faith wording only at Full
         let zoneColor = Color(hex: plan.zone.colorHex)
         VStack(spacing: 0) {
                 ZStack(alignment: .bottomLeading) {
@@ -342,6 +342,9 @@ struct RoutinePlayerView: View {
                 if runner.finished {
                     Image(systemName: "checkmark.circle.fill").font(.scaled(64)).foregroundStyle(HS.ink(0x56B892))
                     T("Workout complete. Well done.").font(.hs(22, .semibold)).foregroundStyle(.white)
+                    // Faith in Fitness: a verse at the finish (Full or Light), encouragement with Fitness only.
+                    FitnessFinishCard(level: FitnessFaith.current, seed: FitnessWords.stableSeed(r.id + AppStore.dayKey()))
+                        .padding(.horizontal, 24)
                     GoldButton(title: onFinish == nil ? "Done" : "Save my day") { onFinish?(); dismiss() }.frame(width: 200)
                     ShareLink(item: ShareLinks.get(.workout),
                               message: Text(tr("I just finished {0} with HolySteps.").replacingOccurrences(of: "{0}", with: tr(r.title)))) {

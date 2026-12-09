@@ -6,12 +6,12 @@ import XCTest
 final class StorePricesTests: XCTestCase {
 
     @MainActor func testBuiltInPricesAreTheUsualPrices() {
+        // The owner's prices. Choose 2 isn't approved, so it has no built-in price.
         let expected: [String: Double] = [
             "faith_monthly": 6.99, "faith_yearly": 49.99,
-            "fitness_monthly": 8.99, "fitness_yearly": 59.99,
-            "cycle_monthly": 10.99, "cycle_yearly": 44.99,
-            "wellness_monthly": 10.99, "wellness_yearly": 49.99,
-            "choose2_monthly": 12.99, "choose2_yearly": 79.99,
+            "fitness_monthly": 7.99, "fitness_yearly": 59.99,
+            "cycle_monthly": 6.99, "cycle_yearly": 29.99,
+            "wellness_monthly": 6.99, "wellness_yearly": 49.99,
             "complete_monthly": 14.99, "complete_yearly": 99.99,
             "couple_yearly": 149.99, "family_yearly": 179.99,
         ]
@@ -26,16 +26,28 @@ final class StorePricesTests: XCTestCase {
         XCTAssertEqual(StorePrices.defaults.first { $0.id == "couple_yearly" }?.priceText, "$149.99")
         XCTAssertEqual(StorePrices.defaults.first { $0.id == "family_yearly" }?.seats, 6)
         XCTAssertEqual(StorePrices.defaults.first { $0.id == "couple_yearly" }?.seats, 2)
-        XCTAssertEqual(StorePrices.defaults.first { $0.id == "choose2_yearly" }?.kind, "choose2")
-        XCTAssertEqual(Plan.wellness.name, "Men's Health")
-        XCTAssertEqual(StoreKitManager.productIdsByItem["choose2_monthly"], "com.holysteps.app.choose2.monthly")
+        // Couple is Faith, Cycle and Wellness for two; Family is all four.
+        XCTAssertEqual(Set(StorePrices.defaults.first { $0.id == "couple_yearly" }?.plans ?? []), ["faith", "cycle", "wellness"])
+        XCTAssertEqual(Set(StorePrices.defaults.first { $0.id == "family_yearly" }?.plans ?? []), ["faith", "fitness", "cycle", "wellness"])
+        // The plan names the store, the website and Android use.
+        XCTAssertEqual(Plan.allCases.map(\.name), ["Faith", "Fitness", "Cycle", "Wellness"])
         XCTAssertEqual(StoreKitManager.productIdsByItem["faith_monthly"], "com.holysteps.app.unified.calm.monthly")
         XCTAssertEqual(StoreKitManager.productIdsByItem["cycle_yearly"], "com.holysteps.app.unified.cycle.yearly")
     }
 
+    /// Choose 2 isn't approved: its code stays, but it isn't in the catalog the app loads or sells.
+    @MainActor func testChooseTwoIsNotForSale() {
+        XCTAssertFalse(StoreKitManager.chooseTwoForSale)
+        XCTAssertNil(StoreKitManager.productIdsByItem["choose2_monthly"])
+        XCTAssertNil(StoreKitManager.productIdsByItem["choose2_yearly"])
+        XCTAssertFalse(StoreKitManager.allProductIds.contains { $0.contains("choose2") })
+        XCTAssertFalse(StorePrices.defaults.contains { $0.kind == "choose2" || $0.id.hasPrefix("choose2_") })
+        XCTAssertEqual(StoreKitManager.chooseTwoProductIdsByItem["choose2_monthly"], "com.holysteps.app.choose2.monthly")
+    }
+
     @MainActor func testCanonicalProductsAreSoldAndLegacyProductsRemainRecognized() {
-        XCTAssertEqual(StoreKitManager.productIdsByItem.count, 14)
-        XCTAssertEqual(StoreKitManager.allProductIds.count, 24)
+        XCTAssertEqual(StoreKitManager.productIdsByItem.count, 12)
+        XCTAssertEqual(StoreKitManager.allProductIds.count, 22)
         XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.unified.fitness.monthly"), "fitness_monthly")
         XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.fitness.monthly"), "fitness_monthly")
         XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.complete.yearly"), "complete_yearly")
@@ -45,18 +57,18 @@ final class StorePricesTests: XCTestCase {
     }
 
     func testSetupComparesCompleteWithThePlansThatFit() {
-        // Faith and Cycle on their own ($94.98 a year): Complete is $5.01 more.
-        XCTAssertEqual(StorePrices.completeNote(completeText: "$99.99", complete: 99.99, apart: 94.98, count: 2),
-                       tr("Or all four as Complete for $99.99/yr, just $5.01 more than these 2."))
+        // Faith and Cycle on their own ($79.98 a year): Complete is $20.01 more.
+        XCTAssertEqual(StorePrices.completeNote(completeText: "$99.99", complete: 99.99, apart: 79.98, count: 2),
+                       tr("Or all four as Complete for $99.99/yr, just $20.01 more than these 2."))
         // The same price: never "$0.00 more".
         XCTAssertEqual(StorePrices.completeNote(completeText: "$99.99", complete: 99.99, apart: 99.99, count: 2),
                        tr("Or all four as Complete for $99.99/yr, the same as these 2 on their own."))
-        // Faith, Fitness and Cycle ($154.97 a year): Complete is well under them, and says by how much.
-        XCTAssertEqual(StorePrices.completeNote(completeText: "$99.99", complete: 99.99, apart: 154.97, count: 3),
-                       tr("Or all four as Complete for $99.99/yr, $54.98 less than these 3 on their own."))
-        // All four on their own ($204.96 a year).
-        XCTAssertEqual(StorePrices.completeNote(completeText: "$99.99", complete: 99.99, apart: 204.96, count: 4),
-                       "Or all four as Complete for $99.99/yr, $104.97 less than these 4 on their own.")
+        // Faith, Fitness and Cycle ($139.97 a year): Complete is well under them, and says by how much.
+        XCTAssertEqual(StorePrices.completeNote(completeText: "$99.99", complete: 99.99, apart: 139.97, count: 3),
+                       tr("Or all four as Complete for $99.99/yr, $39.98 less than these 3 on their own."))
+        // All four on their own ($189.96 a year).
+        XCTAssertEqual(StorePrices.completeNote(completeText: "$99.99", complete: 99.99, apart: 189.96, count: 4),
+                       "Or all four as Complete for $99.99/yr, $89.97 less than these 4 on their own.")
     }
 
     /// Four single-purpose apps a year (Dec 2026 US prices), the same total as Android and the website.

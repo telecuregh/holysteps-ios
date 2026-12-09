@@ -665,7 +665,7 @@ struct BodyTodayCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         T("⌚ Your body today").font(.hs(14, .bold)).foregroundStyle(HS.text)
                         if !unlocked {
-                            T("👑 Last night's sleep, your resting heart rate and what they mean for today come with the Fitness or Men's Health plan.")
+                            T("👑 Last night's sleep, your resting heart rate and what they mean for today come with the Fitness or Wellness plan.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
                         } else {
                             if let a = readiness {

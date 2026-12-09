@@ -719,7 +719,7 @@ struct WomenMindView: View {
                             D(tr(MindStories.minutesLabel(s.script))).font(.hs(11)).foregroundStyle(HS.textMuted)
                             T(MindTalks.category(s)).font(.hs(11, .medium)).foregroundStyle(tint)
                                 .padding(.horizontal, 8).padding(.vertical, 2).background(Capsule().fill(tint.opacity(0.12)))
-                            if locked { T("Women's Health plan").font(.hs(11, .medium)).foregroundStyle(HS.textMuted) }
+                            if locked { T("Cycle plan").font(.hs(11, .medium)).foregroundStyle(HS.textMuted) }
                             else if MindTalks.isFree(s) { T("Free").font(.hs(11, .semibold)).foregroundStyle(HS.gold) }
                         }
                     }
@@ -747,7 +747,7 @@ struct WomenMindView: View {
                 WomenMindToolRow(emoji: "🧠", title: "Mood check-in", sub: "A private 1-minute check, with crisis help if you need it", color: Color(hex: 0xA78BFA))
             }
             NavigationLink(destination: PostpartumView()) {
-                WomenMindToolRow(emoji: "🤱", title: "Postpartum check-in", sub: "The EPDS screening, tips, and help for you and your partner", color: Color(hex: 0xF472B6))
+                WomenMindToolRow(emoji: "🤱", title: "Postpartum check-in", sub: "The PHQ-9 and GAD-2 self-check, tips, and help for you and your partner", color: Color(hex: 0xF472B6))
             }
         }
         .padding(.bottom, 12)
@@ -821,7 +821,7 @@ private struct WomenMindCard: View {
                                 .padding(.horizontal, 8).padding(.vertical, 2)
                                 .background(Capsule().fill(catColor.opacity(0.12)))
                             if isLocked {
-                                T("Women's Health plan").font(.hs(11, .medium)).foregroundStyle(HS.textMuted)
+                                T("Cycle plan").font(.hs(11, .medium)).foregroundStyle(HS.textMuted)
                             } else if !isPlayed && isFreeTag {
                                 T("Free").font(.hs(11, .semibold)).foregroundStyle(HS.gold)
                             }

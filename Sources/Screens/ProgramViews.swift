@@ -26,12 +26,12 @@ struct ProgramsEntryCard: View {
                 HStack(spacing: 12) {
                     T(active?.emoji ?? "🏋️").font(.scaled(28))
                     VStack(alignment: .leading, spacing: 2) {
-                        T(active?.title ?? (ContentMode.isFaith ? "Faith + fitness programs" : "Fitness programs")).font(.hs(15, .bold)).foregroundStyle(HS.text)
+                        T(active?.title ?? (FitnessFaith.faithFull ? "Faith + fitness programs" : "Fitness programs")).font(.hs(15, .bold)).foregroundStyle(HS.text)
                         if let p = active {
                             let next = Programs.nextDay(p, store.done)
                             D(next > p.dayCount ? tr("Finished. Well done!") : tr("Day \(next) of \(p.dayCount) is ready")).font(.hs(12)).foregroundStyle(HS.textMuted)
                         } else {
-                            T(ContentMode.isFaith ? "Short workouts with a passage and a prayer each day" : "Short workouts that build week by week").font(.hs(12)).foregroundStyle(HS.textMuted)
+                            T(FitnessFaith.faithFull ? "Short workouts with a passage and a prayer each day" : "Short workouts that build week by week").font(.hs(12)).foregroundStyle(HS.textMuted)
                         }
                     }
                     Spacer()
@@ -51,7 +51,7 @@ struct ProgramsView: View {
             HSBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    let faith = ContentMode.isFaith
+                    let faith = FitnessFaith.faithFull   // workouts: Faith in Fitness decides
                     GlassCard(glow: HS.body, warm: true) {
                         VStack(alignment: .leading, spacing: 4) {
                             T(faith ? "FAITH + FITNESS" : "FITNESS PROGRAMS").font(.hs(11, .semibold)).tracking(1.4).foregroundStyle(HS.peach)

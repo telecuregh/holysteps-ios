@@ -5,8 +5,32 @@ import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from submit_review import make_jwt, api
 
+# The owner's US prices (the same as StorePrices.defaults in Account.swift and Tests/Unit/StorePricesTests.swift).
+# "calm" is the Faith plan's App Store name; the "unified." products carry the same prices as the originals.
+OWNER_PRICES = {
+    "calm.monthly": 6.99, "calm.yearly": 49.99,
+    "fitness.monthly": 7.99, "fitness.yearly": 59.99,
+    "cycle.monthly": 6.99, "cycle.yearly": 29.99,
+    "wellness.monthly": 6.99, "wellness.yearly": 49.99,
+    "complete.monthly": 14.99, "complete.yearly": 99.99,
+    "couple.yearly": 149.99, "family.yearly": 179.99,
+}
+
+want = dict(x.strip().split("=") for x in os.environ["PRICES"].split(",") if x.strip())
+# Checked before anything is sent to Apple: Choose 2 isn't an approved plan (no price is pushed for it), and a price
+# that differs from the owner's table needs ALLOW_PRICE_CHANGE=yes.
+refused = []
+for key, value in want.items():
+    base = key[len("unified."):] if key.startswith("unified.") else key
+    if base.startswith("choose2") and os.environ.get("CHOOSE_TWO_FOR_SALE", "no").lower() not in ("yes", "true", "1"):
+        refused.append(f"{key}: Choose 2 is not for sale; no price is set for it")
+    elif base in OWNER_PRICES and abs(float(value) - OWNER_PRICES[base]) > 0.001 \
+            and os.environ.get("ALLOW_PRICE_CHANGE", "no").lower() not in ("yes", "true", "1"):
+        refused.append(f"{key}: {value} differs from the owner's price {OWNER_PRICES[base]}")
+if refused:
+    sys.exit("Refusing to set prices:\n  " + "\n  ".join(refused))
+
 tok = make_jwt(os.environ["ASC_KEY_ID"], os.environ["ASC_ISSUER_ID"], os.environ["ASC_KEY_P8"])
-want = dict(x.split("=") for x in os.environ["PRICES"].split(",") if x.strip())
 app_id = api("GET", "/apps?filter[bundleId]=com.holysteps.app", tok)["data"][0]["id"]
 
 def all_pages(path):

@@ -9,6 +9,11 @@ import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from submit_review import make_jwt, api
 
+# Choose 2 isn't an approved plan: it is left out of the catalog these scripts create and configure unless the owner
+# sets CHOOSE_TWO_FOR_SALE=yes (the same switch as StoreKitManager.chooseTwoForSale in the app).
+CHOOSE_TWO_FOR_SALE = os.environ.get("CHOOSE_TWO_FOR_SALE", "no").lower() in ("yes", "true", "1")
+CHOOSE_TWO_IDS = {"com.holysteps.app.choose2.monthly", "com.holysteps.app.choose2.yearly"}
+
 LEVELS = {
     "com.holysteps.app.unified.family.yearly": 1,
     "com.holysteps.app.unified.couple.yearly": 2,
@@ -25,6 +30,8 @@ LEVELS = {
     "com.holysteps.app.unified.wellness.monthly": 5,
     "com.holysteps.app.unified.wellness.yearly": 5,
 }
+if not CHOOSE_TWO_FOR_SALE:
+    LEVELS = {pid: level for pid, level in LEVELS.items() if pid not in CHOOSE_TWO_IDS}
 
 PUBLIC_NAMES = {
     "com.holysteps.app.unified.family.yearly": {
@@ -33,9 +40,9 @@ PUBLIC_NAMES = {
         "es-ES": ("Familia anual", "Todos los planes hasta seis, cobro anual."),
     },
     "com.holysteps.app.unified.couple.yearly": {
-        "en-US": ("Couple Yearly", "All plans for two people, billed yearly."),
-        "es-MX": ("Pareja anual", "Todos los planes para dos, cobro anual."),
-        "es-ES": ("Pareja anual", "Todos los planes para dos, cobro anual."),
+        "en-US": ("Couple Yearly", "Faith, Cycle and Wellness for two, yearly."),
+        "es-MX": ("Pareja anual", "Fe, Ciclo y Bienestar para dos, anual."),
+        "es-ES": ("Pareja anual", "Fe, Ciclo y Bienestar para dos, anual."),
     },
     "com.holysteps.app.choose2.monthly": {
         "en-US": ("Choose 2 Monthly", "Any two personal plans, billed monthly."),
@@ -68,24 +75,24 @@ PUBLIC_NAMES = {
         "es-ES": ("Fitness anual", "Ejercicio y movimiento, cobro anual."),
     },
     "com.holysteps.app.unified.cycle.monthly": {
-        "en-US": ("Women's Health Monthly", "Cycle and women's health, billed monthly."),
-        "es-MX": ("Salud de la mujer mensual", "Ciclo y salud de la mujer, cobro mensual."),
-        "es-ES": ("Salud de la mujer mensual", "Ciclo y salud de la mujer, cobro mensual."),
+        "en-US": ("Cycle Monthly", "Cycle and women's health, billed monthly."),
+        "es-MX": ("Ciclo mensual", "Ciclo y salud de la mujer, cobro mensual."),
+        "es-ES": ("Ciclo mensual", "Ciclo y salud de la mujer, cobro mensual."),
     },
     "com.holysteps.app.unified.cycle.yearly": {
-        "en-US": ("Women's Health Yearly", "Cycle and women's health, billed yearly."),
-        "es-MX": ("Salud de la mujer anual", "Ciclo y salud de la mujer, cobro anual."),
-        "es-ES": ("Salud de la mujer anual", "Ciclo y salud de la mujer, cobro anual."),
+        "en-US": ("Cycle Yearly", "Cycle and women's health, billed yearly."),
+        "es-MX": ("Ciclo anual", "Ciclo y salud de la mujer, cobro anual."),
+        "es-ES": ("Ciclo anual", "Ciclo y salud de la mujer, cobro anual."),
     },
     "com.holysteps.app.unified.wellness.monthly": {
-        "en-US": ("Men's Health Monthly", "Men's health and strength, billed monthly."),
-        "es-MX": ("Salud masculina mensual", "Salud y fuerza masculina, cobro mensual."),
-        "es-ES": ("Salud masculina mensual", "Salud y fuerza masculina, cobro mensual."),
+        "en-US": ("Wellness Monthly", "Men's health and strength, billed monthly."),
+        "es-MX": ("Bienestar mensual", "Salud y fuerza masculina, cobro mensual."),
+        "es-ES": ("Bienestar mensual", "Salud y fuerza masculina, cobro mensual."),
     },
     "com.holysteps.app.unified.wellness.yearly": {
-        "en-US": ("Men's Health Yearly", "Men's health and strength, billed yearly."),
-        "es-MX": ("Salud masculina anual", "Salud y fuerza masculina, cobro anual."),
-        "es-ES": ("Salud masculina anual", "Salud y fuerza masculina, cobro anual."),
+        "en-US": ("Wellness Yearly", "Men's health and strength, billed yearly."),
+        "es-MX": ("Bienestar anual", "Salud y fuerza masculina, cobro anual."),
+        "es-ES": ("Bienestar anual", "Salud y fuerza masculina, cobro anual."),
     },
 }
 
@@ -136,6 +143,8 @@ def main():
     group_id = next(iter(group_ids))
     group_name = next(name for gid, name in membership.values() if gid == group_id)
     print(f"One group verified: {group_name} ({group_id}); apply={apply}")
+    if not CHOOSE_TWO_FOR_SALE:
+        print("Choose 2 is not for sale: its products are left out (CHOOSE_TWO_FOR_SALE=no).")
     for product_id, level in LEVELS.items():
         subscription = found[product_id]
         current = subscription["attributes"].get("groupLevel")

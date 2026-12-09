@@ -107,7 +107,7 @@ struct LeaguesView: View {
                     D("\(LeagueTiers.emoji[m.tier] ?? "🌱") " + tr(LeagueTiers.name(m.tier))).font(.hs(26)).foregroundStyle(HS.text)
                     T("Up to 20 walkers at your level, Monday to Sunday. Steps count, plus 1,500 for each day you reach half your step goal. The top 3 move up and the bottom 3 move down.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
-                    if ContentMode.isFaith {
+                    if FitnessFaith.faithFull {   // Faith in Fitness: the league's verse only at Full
                         T("\"The righteous shall flourish like the palm tree: he shall grow like a cedar in Lebanon.\" Psalm 92:12")
                             .font(.hs(11)).foregroundStyle(HS.textMuted)
                     }
