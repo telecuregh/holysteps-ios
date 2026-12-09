@@ -89,6 +89,8 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         return p.mapValues(SG.fs)
     }
     @Published var needsKey = false
+    /// True while an SOS or walk also goes out readable for older apps (REVIEW-2 M3, see `bridgeNeeded`).
+    @Published var legacyBridge = false
 
     func refresh() async {
         guard let uid else { return }
@@ -98,13 +100,24 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         guard let c else { members = []; walks = []; alerts = []; if sharing { stopLocal() }; return }
         let base = "safetyCircles/\(c.id)", scope = Self.scope(c.id)
         await SG.pickUpKeys(scope: scope, base: base, uid: uid)
-        // A circle from an earlier version has no key yet: its starter makes one (others get it wrapped to their card).
-        if SGKeys.get(scope)?.newest == nil, owner == uid { SGKeys.addEpoch(scope, kid: 0, secret: PairCrypto.newSecret()) }
-        needsKey = circleKey == nil
         let memberUids = c["memberUids"].array.map(\.string)
-        let cards = (try? await Firestore.query("cards", parent: base, limit: 20)) ?? []
-        if let ck = circleKey, !cards.contains(where: { $0.id == uid && Int($0["kid"].int) == ck.kid }) { await writeCard(uid: uid, kid: ck.kid) }
+        let cardsRead = try? await Firestore.query("cards", parent: base, limit: 20)
+        var cards = cardsRead ?? []
+        // A circle from an earlier version, or an owner who reinstalled without the HolySteps backup, has no key here: the
+        // owner makes one at a NEW key number, above every number on the members' cards (reusing one they already hold
+        // would fork the key, REVIEW-2 M4), and wraps it to everyone below. Cards unreadable right now: wait.
+        if SGKeys.get(scope)?.newest == nil, owner == uid, cardsRead != nil {
+            SGKeys.addEpoch(scope, kid: Self.freshKid(cards.compactMap(Self.cardKid)), secret: PairCrypto.newSecret())
+        }
+        needsKey = circleKey == nil
+        if let ck = circleKey, !cards.contains(where: { $0.id == uid && Self.cardKid($0) == ck.kid && !$0["box"].string.isEmpty }) {
+            await writeCard(uid: uid, kid: ck.kid)
+            cards = (try? await Firestore.query("cards", parent: base, limit: 20)) ?? cards
+        }
         if owner == uid { await shareKey(cards: cards, members: memberUids, uid: uid) }
+        // Safety before privacy: who in the circle can't open the sealed copy (unknown cards: assume someone can't).
+        legacyBridge = cardsRead == nil ? memberUids.count > 1 : Self.bridgeNeeded(me: uid, myKid: circleKey?.kid, members: memberUids,
+            cards: Dictionary(cards.map { ($0.id, Self.BridgeCard(kid: Self.cardKid($0), hasBox: !$0["box"].string.isEmpty)) }, uniquingKeysWith: { a, _ in a }))
         let legacyMembers = (try? await Firestore.query("members", parent: base, limit: 12)) ?? []
         members = memberUids.map { u in
             let name = cards.first { $0.id == u }.flatMap { opened($0) }?["name"]?.string
@@ -114,7 +127,8 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         let rawWalks = ((try? await Firestore.query("walks", parent: base, limit: 12)) ?? []).filter { $0.id != uid && !SGCrypto.expired($0) }
         walks = rawWalks.compactMap { w in
             if w["box"].string.isEmpty { return w }   // an older app's walk (plaintext until it updates)
-            guard var f = opened(w) else { return nil }
+            // Can't open the box here: use the readable copy beside it, if the walker sent one (REVIEW-2 M3).
+            guard var f = opened(w) else { return w["lat"] == .null ? nil : w }
             f["updatedAt"] = .int(w["at"].int)
             if (f["displayName"]?.string ?? "").isEmpty { f["displayName"] = f["name"] ?? .string("") }
             return FSDoc(path: w.path, fields: f)
@@ -126,10 +140,29 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         let ref = newestAt > 0 ? min(Firestore.nowMs, newestAt) : Firestore.nowMs
         let since = ref - 3 * 86_400_000
         var seenRids = seenAlertRids
+        let openedById = Dictionary(rawAlerts.map { ($0.id, opened($0, context: "\(base)/alerts")) }, uniquingKeysWith: { a, _ in a })
+        // Twins (the sealed copy and the readable one of one request id) show once (REVIEW-2 M3).
+        let openedRids = Set(openedById.values.compactMap { $0?["rid"]?.string }.filter { !$0.isEmpty })
+        let plainRids = Set(rawAlerts.filter { $0["box"].string.isEmpty && !$0["fromUid"].string.isEmpty }.compactMap { Self.ridOf($0.id) })
         alerts = rawAlerts
             .filter { $0["at"].int > since }.sorted { $0["at"].int < $1["at"].int }
             .compactMap { a -> FSDoc? in
-                guard let p = opened(a, context: "\(base)/alerts") else { return a }
+                let sealed = !a["box"].string.isEmpty, p = openedById[a.id] ?? nil
+                if Self.skipTwin(sealed: sealed, opened: p != nil, id: a.id, openedRids: openedRids, plainRids: plainRids) { return nil }
+                // A readable alert from a new app has only the server's generic name: use the sealed card's.
+                if !sealed {
+                    var f = a.fields
+                    if let n = members.first(where: { $0.id == a["fromUid"].string })?["displayName"].string, !n.isEmpty,
+                       ["", "Someone in your circle", "Someone", "A friend", "Member"].contains(a["name"].string) { f["name"] = .string(n) }
+                    return FSDoc(path: a.path, fields: f)
+                }
+                // Sealed but not openable here (no key yet, or a key this phone never got): never dropped. It shows as
+                // "someone in your circle" with its time, and still rings (REVIEW-2 M4).
+                guard let p else {
+                    var f = a.fields
+                    f["name"] = .string(Self.unopenedName); f["unopened"] = .bool(true); f["fromUid"] = .string("")
+                    return FSDoc(path: a.path, fields: f)
+                }
                 // The kind, time and request id are sealed inside the box: a box re-posted as a new alert, or relabeled
                 // (SAFE shown as SOS), doesn't match and is not shown (REVIEW 3.4, S2). One request id shows once.
                 // The sealed time is judged only against the server's alert time; a clock gap alone never hides it.
@@ -155,7 +188,8 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
             if Firestore.nowMs - a["at"].int < 10 * 60_000 || (previousNewest > 0 && a["at"].int > previousNewest) {
                 let who = a["name"].string.isEmpty ? tr("Someone in your circle") : a["name"].string
                 let n = UNMutableNotificationContent()
-                n.title = a["kind"].string == "SOS" ? tr("\(who) sent an SOS") : tr("\(who) hasn't checked in")
+                n.title = a["unopened"].bool && a["kind"].string == "SOS" ? tr(Self.unopenedTitle)
+                    : a["kind"].string == "SOS" ? tr("\(who) sent an SOS") : tr("\(who) hasn't checked in")
                 n.body = emergencyDigits.isEmpty ? tr("Open HolySteps to see where they are. If they may be in danger, call your local emergency number.")
                     : tr("Open HolySteps to see where they are. If they may be in danger, call \(emergency).")
                 n.sound = .default; n.interruptionLevel = .timeSensitive
@@ -178,18 +212,19 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     /// The starter wraps the circle key for every member whose card is under an older (or no) epoch, and rotates the
     /// key when someone this phone saw before has left.
     private func shareKey(cards: [FSDoc], members: [String], uid: String) async {
+        // (A new key always gets a number above every one on the cards, so it never collides with one members hold.)
         let seenKey = "safetySeen.\(circleId)"
         let seen = Set(UserDefaults.standard.stringArray(forKey: seenKey) ?? members)
         UserDefaults.standard.set(members, forKey: seenKey)
         guard var ck = SGKeys.get(Self.scope(circleId))?.newest else { return }
         if !seen.subtracting(members).isEmpty {
-            let next = ck.kid + 1, s = PairCrypto.newSecret()
+            let next = Self.freshKid(cards.compactMap(Self.cardKid) + [ck.kid]), s = PairCrypto.newSecret()
             SGKeys.addEpoch(Self.scope(circleId), kid: next, secret: s)
             ck = (next, s)
             await writeCard(uid: uid, kid: next)
         }
         var writes: [FSWrite] = []
-        for c in cards where c.id != uid && members.contains(c.id) && Int(c["kid"].int) < ck.kid {
+        for c in cards where c.id != uid && members.contains(c.id) && ((Self.cardKid(c) ?? -1) < ck.kid || c["box"].string.isEmpty) {
             if let w = SG.keyringWrite(scope: Self.scope(circleId), base: "safetyCircles/\(circleId)", kid: ck.kid, to: c.id, pub: c["pub"].string, secret: ck.secret) {
                 writes.append(w)
             }
@@ -253,6 +288,73 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
     func remove(_ uid: String) async { if await call(["action": "remove", "uid": uid]) != nil { await refresh() } }
 
+    // MARK: Readable bridge and lost keys (REVIEW-2 M3/M4; Android SafetyBridge, CONTRACT "Review 2 app fixes")
+
+    nonisolated static let bridgeNotice = "Some of your circle use an older version, so this alert is also sent in a form HolySteps could read, deleted within 72 hours."
+    nonisolated static let unopenedName = "Someone in your circle"
+    nonisolated static let unopenedTitle = "SOS from someone in your circle"
+    nonisolated static let unopenedHelp = "This phone couldn't open who or where. Open the latest version of HolySteps, or ask them to call you."
+    nonisolated static let twinKinds: Set<String> = ["SOS", "SAFE"]
+
+    struct BridgeCard: Equatable { var kid: Int?; var hasBox: Bool }
+    /// A card's key number, or nil when it has none (an older app's card, or a key-only card waiting for the key).
+    nonisolated static func cardKid(_ c: FSDoc) -> Int? { c["kid"] == .null ? nil : Int(c["kid"].int) }
+
+    /// The number for a brand-new circle key: one above every number seen, so it never reuses one members hold.
+    nonisolated static func freshKid(_ seen: [Int]) -> Int { (seen.filter { $0 >= 0 }.max() ?? -1) + 1 }
+
+    /// Whether the readable copy is needed: no key here, or another member with no card (an older app), a card with no
+    /// box (waiting for the key), or a box on an older key.
+    nonisolated static func bridgeNeeded(me: String, myKid: Int?, members: [String], cards: [String: BridgeCard]) -> Bool {
+        let others = members.filter { $0 != me && !$0.isEmpty }
+        if others.isEmpty { return false }
+        guard let myKid else { return true }
+        return others.contains { u in
+            guard let c = cards[u], c.hasBox, let k = c.kid else { return true }
+            return k < myKid
+        }
+    }
+
+    /// The readable alert an older app understands; the server keeps it with fromUid and a 72-hour exp.
+    nonisolated static func legacyAlertBody(kind: String, rid: String, name: String, lat: Double?, lng: Double?, checkin: Bool) -> [String: Any] {
+        var b: [String: Any] = ["action": "alert", "kind": kind, "rid": rid, "legacy": true,
+                                "name": name.trimmingCharacters(in: .whitespaces).isEmpty ? "A friend" : String(name.trimmingCharacters(in: .whitespaces).prefix(80))]
+        if let lat, let lng, lat.isFinite, lng.isFinite, abs(lat) <= 90, abs(lng) <= 180, !(lat == 0 && lng == 0) {
+            b["lat"] = (lat * 1e5).rounded() / 1e5; b["lng"] = (lng * 1e5).rounded() / 1e5
+        }
+        if checkin { b["checkin"] = true }
+        return b
+    }
+
+    /// The walk doc an older app shows (firestore.rules safetyWalkClean keys) plus `exp`, with the sealed fields beside
+    /// it when there is a key (rules `safetyWalkBridge`).
+    nonisolated static func bridgedWalk(name: String, lat: Double, lng: Double, accuracy: Double, speed: Double, distance: Double,
+                                        startedAt: Int64, updatedAt: Int64, shareUntil: Int64, dueAt: Int64, sos: Bool,
+                                        sealed: [String: FSValue]?, ttl: TimeInterval, now: Int64 = Firestore.nowMs) -> [String: FSValue] {
+        let n = name.trimmingCharacters(in: .whitespaces)
+        var f: [String: FSValue] = [
+            "displayName": .string(n.isEmpty ? "A friend" : String(n.prefix(80))), "activity": .string("WALK"),
+            "lat": .double((lat * 1e5).rounded() / 1e5), "lng": .double((lng * 1e5).rounded() / 1e5),
+            "accuracy": .double(min(100_000, max(0, accuracy))), "speedMps": .double(min(120, max(0, speed))),
+            "distanceM": .double(min(1_000_000, max(0, distance))), "startedAt": .int(startedAt), "updatedAt": .int(updatedAt),
+            "shareUntil": .int(shareUntil), "dueAt": .int(dueAt), "sos": .bool(sos)]
+        for (k, v) in sealed ?? [:] { f[k] = v }
+        if f["exp"] == nil { f["exp"] = .timestamp(Firestore.expMs(ttl, from: now)) }
+        return f
+    }
+
+    /// The request id at the end of an alert id (`…_rid`), or nil.
+    nonisolated static func ridOf(_ id: String) -> String? {
+        guard let us = id.lastIndex(of: "_") else { return nil }
+        let r = String(id[id.index(after: us)...]); return r.isEmpty ? nil : r
+    }
+    /// Which twin to skip: a readable alert whose rid also came sealed and opened here; a sealed one this phone can't
+    /// open when its readable twin (with the place) is there. Nothing else.
+    nonisolated static func skipTwin(sealed: Bool, opened: Bool, id: String, openedRids: Set<String>, plainRids: Set<String>) -> Bool {
+        guard let rid = ridOf(id) else { return false }
+        return sealed ? (!opened && plainRids.contains(rid)) : openedRids.contains(rid)
+    }
+
     enum AlertBinding: Equatable { case bound, timeOff, unverified, mismatch }
 
     /// How far the box's sealed time may be from the server's alert time and still count as in step. The sealed time
@@ -295,13 +397,23 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         let rid = UUID().uuidString
         var body: [String: Any] = ["action": "alert", "kind": kind, "rid": rid, "circleId": circleId]
         body.merge(extra) { $1 }
+        var sealed = false
         if let ck = circleKey {
             let p = Self.alertPayload(kind: kind, rid: rid, at: Firestore.nowMs, from: uid ?? "", name: String(myCardName.prefix(80)),
                                       lat: location?.coordinate.latitude, lng: location?.coordinate.longitude,
                                       accuracy: location?.horizontalAccuracy)
-            if let box = PairCrypto.seal(ck.key, p, context: "safetyCircles/\(circleId)/alerts") { body["kid"] = ck.kid; body["box"] = box }
+            if let box = PairCrypto.seal(ck.key, p, context: "safetyCircles/\(circleId)/alerts") { body["kid"] = ck.kid; body["box"] = box; sealed = true }
         }
-        return await call(body)
+        // Safety before privacy (REVIEW-2 M3): with no key, or someone in the circle who can't open the box, the SOS (and
+        // the "I'm safe" that ends it) also goes in the readable shape an older app shows, under the same request id.
+        // The server deletes it after 72 hours.
+        guard Self.twinKinds.contains(kind), !sealed || legacyBridge else { return await call(body) }
+        let plain = Self.legacyAlertBody(kind: kind, rid: rid, name: String(myCardName.prefix(80)),
+                                         lat: location?.coordinate.latitude, lng: location?.coordinate.longitude, checkin: extra["checkin"] as? Bool ?? false)
+        if !sealed { return await call(plain) }
+        let r = await call(body)
+        _ = await call(plain)
+        return r
     }
 
     // MARK: Live walk
@@ -361,8 +473,10 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         last = l
         guard force || now - lastSent >= 30_000 || (now - lastSent >= 8_000 && moved >= 6) else { return }
         lastSent = now
-        // Sealed with the circle key; without it nothing is shared (the location never goes out in the clear).
-        guard let ck = circleKey else { needsKey = true; return }
+        // Sealed with the circle key. With no key yet, or someone in the circle who can't open it (an older app), the
+        // readable fields go along too, with exp = the share-until time (REVIEW-2 M3): the walk always reaches everyone.
+        let ck = circleKey
+        if ck == nil { needsKey = true; legacyBridge = true }
         let name = myCardName.isEmpty ? (members.first { $0.id == uid }?["displayName"].string ?? "Me") : myCardName
         let path = "safetyCircles/\(circleId)/walks/\(uid)"
         let payload: [String: Any] = [
@@ -370,8 +484,13 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
             "accuracy": max(0, l.horizontalAccuracy), "speedMps": min(120, max(0, l.speed)), "distanceM": min(1_000_000, distance),
             "startedAt": Int64(startedAt), "shareUntil": Int64(shareUntil), "dueAt": Int64(dueAt), "sos": sosActive]
         // Expires with the sharing window (at most 25 hours ahead), so a phone that went offline doesn't leave it behind.
-        let ttl = min(max(shareUntil - now, 60_000), 25 * 3_600_000) / 1000
-        guard let f = SGCrypto.envelope(key: ck.key, kid: ck.kid, payload: payload, path: path, ttl: ttl) else { return }
+        let ttl = min(max(shareUntil - now, 60_000), 24 * 3_600_000) / 1000
+        let sealedDoc = ck.flatMap { SGCrypto.envelope(key: $0.key, kid: $0.kid, payload: payload, path: path, ttl: ttl) }
+        if ck != nil && sealedDoc == nil { return }
+        let f = sealedDoc != nil && !legacyBridge ? sealedDoc!
+            : Self.bridgedWalk(name: name, lat: l.coordinate.latitude, lng: l.coordinate.longitude, accuracy: l.horizontalAccuracy,
+                               speed: l.speed, distance: distance, startedAt: Int64(startedAt), updatedAt: Int64(now),
+                               shareUntil: Int64(shareUntil), dueAt: Int64(dueAt), sos: sosActive, sealed: sealedDoc, ttl: ttl)
         try? await Firestore.commit([.set(path, f)])
     }
 
@@ -430,6 +549,7 @@ struct SafetyCircleView: View {
                     T("A few people you trust see your live walk while you share it, get your SOS, and are told if you don't check in on time. Nothing is shared unless you start it.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
                     sosButton
+                    if s.inCircle && s.legacyBridge { T(SafetyModel.bridgeNotice).font(.hs(12)).foregroundStyle(HS.readable(0xF59E0B)) }
                     if s.sosActive {
                         GoldButton(title: "I'm safe now") { Task { await s.imSafe() } }
                     }
@@ -501,6 +621,7 @@ struct SafetyCircleView: View {
                         }
                     }
                     GoldButton(title: "I've arrived, stop sharing") { Task { await s.stop(tell: true, checkin: s.dueAt > 0) } }
+                    if s.legacyBridge { T(SafetyModel.bridgeNotice).font(.hs(12)).foregroundStyle(HS.readable(0xF59E0B)) }
                 } else {
                     T("Share a walk").font(.hs(15, .bold)).foregroundStyle(HS.text)
                     Picker(tr("Share for"), selection: $hours) { ForEach([1, 2, 4, 8], id: \.self) { Text(tr("\($0) h")).tag($0) } }.pickerStyle(.segmented)
@@ -538,6 +659,16 @@ struct SafetyCircleView: View {
             ForEach(s.alerts.prefix(10)) { a in
                 let k = a["kind"].string
                 let what = ["SOS": "sent an SOS", "SAFE": "is safe now", "OVERDUE": "didn't check in on time", "START": "started a walk", "ARRIVED": "finished their walk", "CHECKIN": "checked in", "JOINED": "joined the circle"][k] ?? k
+                if a["unopened"].bool && k == "SOS" {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack {
+                            T(SafetyModel.unopenedTitle).font(.hs(13, .bold)).foregroundStyle(Color.red)
+                            Spacer()
+                            D(Date(timeIntervalSince1970: Double(a["at"].int) / 1000).formatted(date: .omitted, time: .shortened)).font(.hs(11)).foregroundStyle(HS.textMuted)
+                        }
+                        T(SafetyModel.unopenedHelp).font(.hs(12)).foregroundStyle(HS.textSecondary)
+                    }
+                } else {
                 HStack {
                     D(tr("\(a["name"].string) \(tr(what))")).font(.hs(13, k == "SOS" || k == "OVERDUE" ? .bold : .regular)).foregroundStyle(k == "SOS" ? Color.red : HS.text)
                     if a["unverified"].bool { T("Unverified").font(.hs(11)).foregroundStyle(HS.textMuted) }
@@ -545,11 +676,11 @@ struct SafetyCircleView: View {
                     Spacer()
                     D(Date(timeIntervalSince1970: Double(a["at"].int) / 1000).formatted(date: .omitted, time: .shortened)).font(.hs(11)).foregroundStyle(HS.textMuted)
                 }
+                }
             }
         }
-        if s.needsKey {
-            T("Your circle is moving to end-to-end encryption. Your live walk is shared once the person who started the circle opens the updated HolySteps, or after you join again with a new invite.")
-                .font(.hs(12)).foregroundStyle(HS.readable(0xF59E0B))
+        if s.legacyBridge {
+            T(SafetyModel.bridgeNotice).font(.hs(12)).foregroundStyle(HS.readable(0xF59E0B))
         } else {
             T("🔒 Names and locations are end-to-end encrypted: only your circle can see them. HolySteps can't.")
                 .font(.hs(11)).foregroundStyle(HS.textMuted)

@@ -69,6 +69,7 @@ struct HolyStepsApp: App {
                 // comes back or leaves the screen, when the last one is an hour old.
                 .task { await AccountStore.shared.start(); AppTelemetry.launched(); BackupRunner.shared.autoIfDue(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store); await RestoreAftercare.launch() }
                 .task { await Account.sync() }
+                .task { await PrivacyPromise.refreshIfStale() }
                 .task { StoreKitManager.shared.start() }
                 .task { await updates.run() }
                 .task { await VoicePace.sync(); await PlanOverrides.sync(); FeatureUse.shared.appForeground() }

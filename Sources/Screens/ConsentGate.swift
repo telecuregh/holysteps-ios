@@ -55,7 +55,7 @@ struct ConsentGateView: View {
                 D(tr("Please read and accept the HolySteps Terms of Service and Privacy Policy. Updated \(Legal.lastUpdated)."))
                     .font(.hs(14)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
                 VStack(alignment: .leading, spacing: 10) {
-                    ForEach([PrivacyPromise.text,
+                    ForEach(PrivacyPromise.lines + [
                              "Your health, cycle, journal and Freedom information stays on your phone unless you choose to share it.",
                              ConsentText.activity,
                              "Account activity never includes anything you write, log, pray or listen to. Nothing is sold or used for ads.",

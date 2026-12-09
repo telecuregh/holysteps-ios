@@ -159,7 +159,7 @@ struct LinkComputerView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     T("Link a computer").font(.hs(24)).foregroundStyle(HS.text)
-                    T("See everything HolySteps keeps on this phone on a bigger screen. On your computer, open holysteps.org/app and choose to link your phone, then scan the code it shows. No sign-in on the computer: only the two devices that share the code can read what's sent.")
+                    T("See everything HolySteps keeps on this phone on a bigger screen. On your computer, open holysteps.org/app and choose to link your phone, then scan the code it shows. Only the two devices that share the code can read what's sent.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
                     // No account is needed (the relay token comes from the QR code). Signing in only matters while
                     // the server still runs the older, account-checked relay.
