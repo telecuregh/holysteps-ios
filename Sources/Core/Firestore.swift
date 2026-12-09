@@ -68,7 +68,9 @@ enum FSWrite {
     /// Create or replace the whole document. `mustNotExist` makes it a create.
     case set(String, [String: FSValue], mustNotExist: Bool = false)
     /// Change only the named fields (the document must exist), with optional counter steps.
-    case update(String, [String: FSValue], increments: [String: Int64] = [:], unions: [String: [FSValue]] = [:], removals: [String: [FSValue]] = [:])
+    /// [deleting]: fields to remove from the document (in the update mask with no value).
+    case update(String, [String: FSValue], increments: [String: Int64] = [:], unions: [String: [FSValue]] = [:], removals: [String: [FSValue]] = [:],
+                deleting: [String] = [])
     case delete(String)
     /// Change only the named fields, creating the document if it isn't there yet (Android's set(…, merge)).
     case merge(String, [String: FSValue])
@@ -150,9 +152,9 @@ enum Firestore {
                 var x: [String: Any] = ["update": ["name": "\(b)/\(p)", "fields": f.mapValues(\.json)]]
                 if mustNotExist { x["currentDocument"] = ["exists": false] }
                 return x
-            case .update(let p, let f, let inc, let uni, let rem):
+            case .update(let p, let f, let inc, let uni, let rem, let del):
                 var x: [String: Any] = ["update": ["name": "\(b)/\(p)", "fields": f.mapValues(\.json)],
-                                        "updateMask": ["fieldPaths": Array(f.keys)],
+                                        "updateMask": ["fieldPaths": Array(f.keys) + del.filter { f[$0] == nil }],
                                         "currentDocument": ["exists": true]]
                 let t: [[String: Any]] = inc.map { ["fieldPath": $0.key, "increment": ["integerValue": String($0.value)]] }
                     + uni.map { ["fieldPath": $0.key, "appendMissingElements": ["values": $0.value.map(\.json)]] }
