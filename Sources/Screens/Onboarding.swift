@@ -133,14 +133,16 @@ struct OnboardingView: View {
     @State private var signingIn = false
     /// This phone already has an email (a restored backup, or signed in to an account that has one): no email step.
     @State private var emailKnown = Recovery.hasEmail
+    /// Backup already on when onboarding started (fixed, so turning it on in the step doesn't move the steps).
+    @State private var backupWasOn = Backup.code != nil
 
     private var isFemale: Bool { gender == "female" }
     private var postMenopause: Bool { isFemale && lifeStage == "POSTMENOPAUSE" }
     private var flow: [Step] {
         let cycleSteps: [Step] = [.periodStart, .cycleDetails, .cycleGoal]
         return Step.allCases.filter {
-            // Recovery email has ended (Recovery.newEnrollmentEnded): the step is never shown.
-            if $0 == .email { return false }
+            // The email step is now the backup step (recovery email has ended); skipped when backup is already on.
+            if $0 == .email && (emailKnown || backupWasOn) { return false }
             if !isFemale { return !cycleSteps.contains($0) && $0 != .lifeStage }
             if postMenopause { return !cycleSteps.contains($0) }
             return true
@@ -293,9 +295,8 @@ struct OnboardingView: View {
                 ForEach(Profile.reminders, id: \.0) { r in option(r.1, r.2, "", reminder == r.0) { reminder = r.0 } }
             }
         case .email:
-            // Optional: an email turns on email recovery (a sealed copy of the code on our server); Skip keeps the
-            // code in iCloud Keychain only.
-            RecoveryEmailStep(onDone: next)
+            // Encrypted backup and the recovery code (owner plan, Dec 9 2026); "Not now" reminds once after 7 days.
+            BackupSetupStep(onDone: next)
         case .ready: ready
         }
     }

@@ -49,8 +49,9 @@ struct ConsentGateView: View {
                 D(tr("Please read and accept the HolySteps Terms of Service and Privacy Policy. Updated \(Legal.lastUpdated)."))
                     .font(.hs(14)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
                 VStack(alignment: .leading, spacing: 10) {
-                    ForEach(["Your health, cycle, journal and Freedom information stays on your phone unless you choose to share it.",
-                             "To protect your account, HolySteps records your device, app version, sign-ins and the city and country your connection comes from. If you turn on \"Share app activity\" in Profile, it also keeps a 90-day list of the non-health screens you open.",
+                    ForEach([PrivacyPromise.text,
+                             "Your health, cycle, journal and Freedom information stays on your phone unless you choose to share it.",
+                             "HolySteps keeps no log of when you open the app, which screens you use or where you connect from. It keeps your plan, your sign-in and anonymous usage counts.",
                              "Account activity never includes anything you write, log, pray or listen to. Nothing is sold or used for ads.",
                              "Community spaces have zero tolerance for objectionable content or abusive people. You can report or block anyone, and the HolySteps team reviews reports within 24 hours.",
                              "You can delete your account and its data from Profile at any time.",

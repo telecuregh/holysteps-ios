@@ -70,8 +70,12 @@ final class SmokeUITests: XCTestCase {
         button(app, containing: "Prayer walks, scripture cues").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "prayer life").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "No reminders").tap(); button(app, containing: "Continue").tap()
-        // Recovery email has ended (subpoena-free): no email step; reminders go straight to the ready screen.
+        // Recovery email has ended (subpoena-free): the backup step takes its place. "Not now" reminds in 7 days.
         XCTAssertFalse(app.textFields["recoveryEmailField"].exists)
+        let notNow = app.buttons["backup-not-now"]
+        XCTAssertTrue(notNow.waitForExistence(timeout: 5))
+        shot(app, "onb-03-backup")
+        notNow.tap()
         let ready = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "your plan")).firstMatch.waitForExistence(timeout: 5)
         shot(app, "onb-04-ready")
         dump(app, ready)

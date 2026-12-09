@@ -66,7 +66,7 @@ enum DailyQuestion {
 @MainActor
 final class WallModel: ObservableObject {
     static let shared = WallModel()
-    static let postTTL = SGCrypto.days(90)
+    nonisolated static let postTTL = SGCrypto.days(90)
     static let prayingKey = "wallPraying"
     @Published private(set) var posts: [WallPost] = []
     @Published private(set) var loading = true
@@ -161,17 +161,21 @@ final class WallModel: ObservableObject {
         // shows the support note, and earns no points or celebration.
         let flagged = CrisisWords.matches(t)
         let token = AuthorTokens.make(for: Self.path(id))
-        let fields: [String: FSValue] = [
-            "v": .int(2), "ah": .string(token.ah), "authorName": .string(anonymous ? "" : String(name.prefix(100))),
-            "anonymous": .bool(anonymous), "type": .string(type.rawValue), "text": .string(t), "createdAt": .int(now),
-            "exp": .timestamp(now + Int64(Self.postTTL * 1000)),
-            "prayingCount": .int(0), "commentCount": .int(0), "lastCommentId": .string(""),
-            "flagged": .bool(flagged), "answered": .bool(false), "answeredNote": .string(""), "ev": .int(0),
-        ]
+        let fields = Self.postFields(ah: token.ah, name: name, anonymous: anonymous, type: type, text: t, flagged: flagged, now: now)
         do {
             try await Firestore.commit([.set(Self.path(id), fields, mustNotExist: true)])
             await load(); return true
         } catch { AuthorTokens.forget(Self.path(id)); message = error.wallText; return false }
+    }
+
+    /// A v2 post (CONTRACT 2.5): the author's token hash, never an account id or wall key.
+    nonisolated static func postFields(ah: String, name: String, anonymous: Bool, type: WallType, text: String, flagged: Bool,
+                                       now: Int64) -> [String: FSValue] {
+        ["v": .int(2), "ah": .string(ah), "authorName": .string(anonymous ? "" : String(name.prefix(100))),
+         "anonymous": .bool(anonymous), "type": .string(type.rawValue), "text": .string(text), "createdAt": .int(now),
+         "exp": .timestamp(now + Int64(postTTL * 1000)),
+         "prayingCount": .int(0), "commentCount": .int(0), "lastCommentId": .string(""),
+         "flagged": .bool(flagged), "answered": .bool(false), "answeredNote": .string(""), "ev": .int(0)]
     }
 
     func togglePraying(_ p: WallPost) async {

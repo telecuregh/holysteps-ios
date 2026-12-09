@@ -1,0 +1,217 @@
+import XCTest
+import CryptoKit
+@testable import HolySteps
+
+/// The subpoena-free guarantees (Dec 9 2026, CONTRACT.md): the crypto matches Android byte for byte, group documents
+/// hold only ciphertext, Prayer Wall posts carry no account, the AI request carries only typed text, nothing sends a
+/// session log or a hello, personal folders stay out of device backups, and new keys travel only in the E2E backup.
+final class SubpoenaFreeTests: XCTestCase {
+    private func hex(_ k: SymmetricKey) -> String { k.withUnsafeBytes { Data($0) }.map { String(format: "%02x", $0) }.joined() }
+
+    // MARK: Crypto vectors (computed independently with Python's hashlib/hmac, the same as Android's Vault)
+
+    func testGroupKeyTagAndWrapMatchTheContract() {
+        let secret = "ABCDEFGHJKLMNPQR", gid = "AbCdEfGhIjKlMnOpQrSt"
+        XCTAssertEqual(hex(SGCrypto.groupKey(secret: secret, gid: gid, kid: 0)),
+                       "83c5c4176b9c72ea02167cc0a6580accc50b9baecf35f5c60283170285dc47dc")
+        XCTAssertEqual(hex(SGCrypto.safetyKey(secret: secret, cid: "CID123", kid: 0)),
+                       "86fee07c15cf313e8eb7d653a3c861a1f8a642e4346826c47a63e172c1002cb4")
+        XCTAssertEqual(SGCrypto.tag(tagSeed: "STUVWXYZ23456789", gid: gid, ["post"]), "7d9efb1a9e7b")
+        XCTAssertEqual(SGCrypto.tag(tagSeed: "STUVWXYZ23456789", gid: gid, ["stats", "uid123"]), "21bb7d8d8a21")
+        XCTAssertEqual(hex(SGCrypto.wrapKey(shared: Data(0..<32), scope: gid, kid: 1, uid: "uid123")),
+                       "09cb803f0ad530d5b3ca8bb155d6b671665e239e84d2ec123c00fa3088e95ca8")
+        XCTAssertEqual(SGCrypto.authorHash(String(repeating: "a", count: 43)),
+                       "66d34fba71f8f450f7e45598853e53bfc23bbd129027cbb131a2f4ffd7878cd0")
+    }
+
+    func testEnvelopeIsBoundToItsPathAndExpires() throws {
+        let k = SGCrypto.groupKey(secret: "ABCDEFGHJKLMNPQR", gid: "AbCdEfGhIjKlMnOpQrSt", kid: 0)
+        let path = "sg/AbCdEfGhIjKlMnOpQrSt/items/x1"
+        let f = try XCTUnwrap(SGCrypto.envelope(key: k, kid: 0, payload: ["text": "Pray for my mom"], path: path, ttl: 3600, now: 1_000))
+        XCTAssertEqual(Set(f.keys), ["v", "kid", "box", "at", "exp"])
+        XCTAssertFalse(f["box"]!.string.contains("Pray"), "ciphertext only")
+        XCTAssertEqual(f["exp"], .timestamp(1_000 + 3_600_000))
+        XCTAssertEqual(f["exp"]!.json["timestampValue"] as? String, "1970-01-01T01:00:01.000Z")
+        let d = FSDoc(path: path, fields: f)
+        XCTAssertEqual(SGCrypto.open(key: k, doc: d)?["text"] as? String, "Pray for my mom")
+        XCTAssertNil(SGCrypto.open(key: k, doc: FSDoc(path: "sg/AbCdEfGhIjKlMnOpQrSt/items/x2", fields: f)), "a box can't move to another doc")
+        XCTAssertTrue(SGCrypto.expired(d, now: 1_000 + 3_600_001))
+        XCTAssertFalse(SGCrypto.expired(d, now: 2_000))
+    }
+
+    func testAuthorTokenShape() {
+        let t = SGCrypto.newAuthorToken()
+        XCTAssertEqual(t.count, 43)
+        XCTAssertNil(t.rangeOfCharacter(from: CharacterSet(charactersIn: "+/=")), "base64url, no padding")
+        let ah = SGCrypto.authorHash(t)
+        XCTAssertEqual(ah.count, 64)
+        XCTAssertNotNil(ah.range(of: "^[0-9a-f]{64}$", options: .regularExpression))
+    }
+
+    func testKeyWrapWorksBothWays() throws {
+        let a = P256.KeyAgreement.PrivateKey(), b = P256.KeyAgreement.PrivateKey()
+        XCTAssertEqual(SGCrypto.publicKeyB64(a).count, 88)
+        let bPub = try XCTUnwrap(SGCrypto.publicKey(SGCrypto.publicKeyB64(b)))
+        let aPub = try XCTUnwrap(SGCrypto.publicKey(SGCrypto.publicKeyB64(a)))
+        let k1 = try XCTUnwrap(SGCrypto.wrapKey(mine: a, theirs: bPub, scope: "G", kid: 2, uid: "u"))
+        let k2 = try XCTUnwrap(SGCrypto.wrapKey(mine: b, theirs: aPub, scope: "G", kid: 2, uid: "u"))
+        XCTAssertEqual(hex(k1), hex(k2))
+        let k3 = try XCTUnwrap(SGCrypto.wrapKey(mine: b, theirs: aPub, scope: "G", kid: 2, uid: "someone-else"))
+        XCTAssertNotEqual(hex(k1), hex(k3), "bound to the member it is for")
+    }
+
+    // MARK: Invites carry the key only after "#"
+
+    func testSealedInvitesParseInEveryForm() throws {
+        let inv = SGInvite(code: "CIRCLE-ABCDEFGHJK", secret: "ABCDEFGHJKLMNPQR", gid: "AbCdEfGhIjKlMnOpQrSt", kid: 3)
+        let url = inv.url()
+        let comps = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        XCTAssertNil(comps.query, "nothing in the query: \(url)")
+        XCTAssertEqual(SGInvite.parse(url.absoluteString), inv)
+        XCTAssertEqual(SGInvite.parse("https://holysteps.org/join?c=CIRCLE-ABCDEFGHJK#g=AbCdEfGhIjKlMnOpQrSt&k=ABCDEFGHJKLMNPQR&e=3"), inv)
+        let typed = try XCTUnwrap(SGInvite.parse("circle-abcdefghjk-abcdefghjklmnpqr"))
+        XCTAssertEqual(typed.code, "CIRCLE-ABCDEFGHJK"); XCTAssertEqual(typed.secret, "ABCDEFGHJKLMNPQR"); XCTAssertNil(typed.kid)
+        XCTAssertNil(SGInvite.parse("CIRCLE-ABCDEFGHJK"), "an older code has no key")
+        XCTAssertNil(SGInvite.parse("LINK-ABCDEFGHJK-QRSTUVWXYZ234567"), "partner invites keep their own form")
+        // The invite inbox and scanned QR codes keep the key as the typed form.
+        XCTAssertEqual(InviteLinks.parts(url).code, "CIRCLE-ABCDEFGHJK-ABCDEFGHJKLMNPQR")
+        XCTAssertEqual(InviteLinks.url(code: "CIRCLE-ABCDEFGHJK-ABCDEFGHJKLMNPQR").absoluteString,
+                       "https://holysteps.org/join#c=CIRCLE-ABCDEFGHJK&k=ABCDEFGHJKLMNPQR")
+    }
+
+    func testSafetyInviteCarriesTheCircleKeyAfterTheHash() throws {
+        XCTAssertEqual(SafetyModel.splitInvite("abcd-2345-ABCDEFGHJKLMNPQR").code, "ABCD2345")
+        XCTAssertEqual(SafetyModel.splitInvite("ABCD2345ABCDEFGHJKLMNPQR").secret, "ABCDEFGHJKLMNPQR")
+        XCTAssertNil(SafetyModel.splitInvite("ABCD-2345").secret, "an older invite")
+        let url = InviteLinks.url(code: "ABCD2345-ABCDEFGHJKLMNPQR", kind: "safety")
+        XCTAssertNil(URLComponents(url: url, resolvingAgainstBaseURL: false)?.query)
+        XCTAssertTrue(url.absoluteString.contains("k=ABCDEFGHJKLMNPQR"))
+        let back = InviteLinks.parts(url)
+        XCTAssertEqual(back.kind, "safety")
+        XCTAssertEqual(SafetyModel.splitInvite(back.code ?? "").secret, "ABCDEFGHJKLMNPQR")
+    }
+
+    // MARK: Ciphertext-only group documents
+
+    @MainActor func testNewGroupDocsHoldNoNamesOrText() throws {
+        let gid = "TestGroupAbCdEfGhIjK", uid = "uid-test"
+        SGKeys.put(gid, SGKeys.Keyset(tagSeed: "STUVWXYZ23456789", epochs: ["0": "ABCDEFGHJKLMNPQR"]))
+        defer { SGKeys.remove(gid) }
+        let writes = try XCTUnwrap(SG.createWrites(gid: gid, uid: uid, code: "CIRCLE-ABCDEFGHJK", gate: 1,
+                                                   meta: ["kind": "cycle", "name": "Endo sisters", "tagSeed": "STUVWXYZ23456789"],
+                                                   card: ["name": "Ama"], now: 1_000))
+        var plain = ""
+        for w in writes {
+            guard case .set(let path, let f, _) = w else { continue }
+            plain += "\(f)"
+            if path == "sg/\(gid)" {
+                XCTAssertEqual(Set(f.keys), ["v", "memberUids", "ownerUid", "inviteCode", "gate", "keyEpoch", "meta", "at", "exp"])
+                XCTAssertNotNil(SG.open(FSDoc(path: path, fields: f)), "the meta opens with the key")
+                XCTAssertEqual(SG.open(FSDoc(path: path, fields: f))?.name, "Endo sisters")
+            }
+            if path.hasPrefix("inviteCodes/") { XCTAssertNil(f["createdBy"]); XCTAssertNotNil(f["exp"]) }
+        }
+        for secret in ["Endo sisters", "Ama", "cycle"] { XCTAssertFalse(plain.contains(secret), secret) }
+    }
+
+    // MARK: Prayer Wall
+
+    @MainActor func testWallPostsCarryNoAccountOrWallKey() {
+        let f = WallModel.postFields(ah: String(repeating: "0", count: 64), name: "Ama", anonymous: true, type: .PRAYER_REQUEST,
+                                     text: "Please pray", flagged: false, now: 1_000)
+        for banned in ["authorKey", "authorUid", "uid", "reportCount"] { XCTAssertNil(f[banned], banned) }
+        XCTAssertEqual(f["authorName"], .string(""), "anonymous: no name")
+        XCTAssertEqual(f["v"], .int(2))
+        XCTAssertEqual(f["exp"], .timestamp(1_000 + 90 * 86_400_000))
+    }
+
+    // MARK: AI
+
+    @MainActor func testAIRequestCarriesOnlyTypedText() {
+        let p = AIProxy.payload(system: "Be kind.", conversation: [(mine: true, text: "How do I pray?")], spanish: false)
+        XCTAssertEqual(Set(p.keys), ["system", "messages", "ageConfirmed", "userInitiatedChat", "privacyMode"])
+        XCTAssertEqual(p["privacyMode"] as? String, "typed_text_only_v1")
+        XCTAssertEqual(p["userInitiatedChat"] as? Bool, true)
+        XCTAssertNil(p["birthYear"]); XCTAssertNil(p["healthContext"]); XCTAssertNil(p["uid"])
+        XCTAssertFalse(FaithCoach.typedOnlySystem(question: "How do I pray?").contains("Their name is"))
+    }
+
+    // MARK: Nothing logs a session, a hello or an avatar upload
+
+    func testNoSessionLogHelloOrAvatarUploadInTheApp() throws {
+        var root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        while root.path != "/", !FileManager.default.fileExists(atPath: root.appendingPathComponent("Sources").path) { root.deleteLastPathComponent() }
+        let dir = root.appendingPathComponent("Sources")
+        guard FileManager.default.fileExists(atPath: dir.path) else { throw XCTSkip("sources not next to the tests") }
+        for path in try FileManager.default.subpathsOfDirectory(atPath: dir.path) where path.hasSuffix(".swift") {
+            let text = try String(contentsOf: dir.appendingPathComponent(path), encoding: .utf8)
+            for banned in ["\"/holysteps/api/session\"", "uploadType=media", "\"birthYear\": birthYear", "\"healthContext\"] ="] {
+                XCTAssertFalse(text.contains(banned), "\(banned) in \(path)")
+            }
+        }
+        XCTAssertFalse(AppTelemetry.shareActivity(stored: true))
+    }
+
+    // MARK: Device backups and the encrypted backup
+
+    @MainActor func testPersonalFoldersAreExcludedFromDeviceBackups() {
+        DeviceBackupExclusion.apply()
+        for dir in DeviceBackupExclusion.personalFolders() { XCTAssertTrue(DeviceBackupExclusion.isExcluded(dir), dir.path) }
+        XCTAssertTrue(Backup.backedUpFiles.contains(AvatarStore.fileName), "the photo comes back through the encrypted backup")
+    }
+
+    func testNewKeysTravelOnlyInTheEncryptedBackup() {
+        XCTAssertTrue(Backup.isPairingItem(SGKeys.prefix + "abc"))
+        XCTAssertTrue(Backup.isPairingItem(SGKeys.deviceKeyName))
+        XCTAssertTrue(Backup.isPairingItem(AuthorTokens.keyName))
+        XCTAssertFalse(Backup.isPairingItem("backupCode"))
+    }
+
+    // MARK: Recovery escrow ends
+
+    func testNoNewRecoveryEscrow() async {
+        XCTAssertTrue(Recovery.newEnrollmentEnded)
+        let err = await Recovery.enroll("someone@example.com")
+        XCTAssertEqual(err, Recovery.endedMessage)
+    }
+
+    func testEverySubpoenaFreeLineHasSpanish() throws {
+        let data = try XCTUnwrap(Bundle.main.resourceData("ios_es_subpoena.json"))
+        let table = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])
+        XCTAssertGreaterThan(table.count, 25)
+        for line in [Recovery.endedMessage, RecoveryText.sealedCopy, "Save your recovery code", "Show my recovery code"] {
+            XCTAssertNotNil(table[line], line)
+        }
+    }
+}
+
+/// "Share with support": sealed to the support key, and only the support private key opens it.
+final class SupportReportTests: XCTestCase {
+    func testReportOpensOnlyWithTheSupportKey() throws {
+        let support = P256.KeyAgreement.PrivateKey()
+        let key = SupportReport.Key(kid: "k1", pub: support.publicKey)
+        let s = try XCTUnwrap(SupportReport.seal(["app": "1.4.0", "note": "Audio stops"], to: key))
+        XCTAssertFalse(s.box.contains("Audio"))
+        XCTAssertTrue(s.qrText.hasPrefix("HSSUP1.k1."))
+        // What the admin console does with the private key.
+        let epk = try XCTUnwrap(SGCrypto.publicKey(s.epk))
+        let shared = try support.sharedSecretFromKeyAgreement(with: epk).withUnsafeBytes { Data($0) }
+        let opened = PairCrypto.open(SupportReport.key(shared: shared, kid: "k1", epk: s.epk), s.box, context: SupportReport.context)
+        XCTAssertEqual(opened?["note"] as? String, "Audio stops")
+        let other = P256.KeyAgreement.PrivateKey()
+        let wrong = try other.sharedSecretFromKeyAgreement(with: epk).withUnsafeBytes { Data($0) }
+        XCTAssertNil(PairCrypto.open(SupportReport.key(shared: wrong, kid: "k1", epk: s.epk), s.box, context: SupportReport.context))
+    }
+
+    @MainActor func testNoHealthUnlessTicked() {
+        XCTAssertNil(SupportReport.report(includeFeatures: true, includeHealth: false, note: "")["health"])
+        XCTAssertNotNil(SupportReport.report(includeFeatures: false, includeHealth: true, note: "")["health"])
+    }
+
+    func testPromiseHasSpanish() throws {
+        let data = try XCTUnwrap(Bundle.main.resourceData("ios_es_subpoena.json"))
+        let table = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])
+        XCTAssertNotNil(table[PrivacyPromise.text])
+        XCTAssertNotNil(table["Share with support"])
+    }
+}

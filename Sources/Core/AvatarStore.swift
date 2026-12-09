@@ -8,9 +8,9 @@ import SwiftUI
 @MainActor
 final class AvatarStore: ObservableObject {
     static let shared = AvatarStore()
-    static let fileName = "avatar.jpg"
+    nonisolated static let fileName = "avatar.jpg"
     /// Where earlier versions remembered the Storage download address.
-    static let legacyUrlKey = "avatarUrl"
+    nonisolated static let legacyUrlKey = "avatarUrl"
 
     @Published private(set) var image: UIImage?
     @Published var message: String?

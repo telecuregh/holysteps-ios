@@ -29,6 +29,7 @@ struct HolyStepsApp: App {
         }
         // Personal data stays out of iCloud and computer device backups; HolySteps' own encrypted backup carries it.
         DeviceBackupExclusion.apply()
+        BackupReminder.cancelIfDone()
         I18n.shared.warmUp()
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
         SelfCare.registerCategories()

@@ -70,7 +70,7 @@ final class I18n: ObservableObject {
            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: String] { exactJSON = obj }
         // iOS-only lines; ios_es_privacy.json holds the privacy and sharing lines and ios_es_patent.json the patent
         // design-around lines (kept apart so they merge cleanly).
-        for file in ["ios_es.json", "ios_es_privacy.json", "ios_es_patent.json"] {
+        for file in ["ios_es.json", "ios_es_privacy.json", "ios_es_patent.json", "ios_es_subpoena.json"] {
             if let data = Bundle.main.resourceData(file),
                let obj = try? JSONSerialization.jsonObject(with: data) as? [String: String] {
                 for (k, v) in obj { exactJSON[k] = v }

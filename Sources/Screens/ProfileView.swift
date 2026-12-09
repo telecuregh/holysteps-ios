@@ -204,6 +204,7 @@ struct ProfileView: View {
                         if profileTab == 3 {
                         group("Calling HolySteps support?") {
                             SupportCodeCard()
+                            SupportReportRow()
                         }
                         group("About") {
                             link("questionmark.circle", "How HolySteps works", "", HS.goldEdgeHex) { HowItWorksView() }
@@ -217,7 +218,8 @@ struct ProfileView: View {
                             GlassCard {
                                 VStack(alignment: .leading, spacing: 6) {
                                     T("Privacy").font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                                    T("Your prayers, journal, cycle dates, Bible highlights and notes are stored only on this iPhone, unless you turn on the encrypted backup, which only your recovery code can open. If you add a recovery email, HolySteps keeps a sealed copy of that code and uses it only to help you restore.")
+                                    T(PrivacyPromise.text).font(.hs(13, .semibold)).foregroundStyle(HS.text)
+                                    T("Your prayers, journal, cycle dates, Bible highlights and notes are stored only on this iPhone, and kept out of iCloud device backups. To keep them when you change phones, turn on the encrypted backup, which only your recovery code can open.")
                                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
                                 }
                             }

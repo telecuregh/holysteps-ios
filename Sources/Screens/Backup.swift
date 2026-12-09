@@ -543,7 +543,7 @@ struct BackupView: View {
                     // True wording: "only your recovery code" holds only while email recovery (server escrow) is off.
                     T(recState.email == nil
                       ? "Everything you keep in HolySteps and all your settings, sealed on this iPhone with a recovery code only you hold. Our server keeps unreadable bytes; only your recovery code can open them, and nobody, including us, has a copy. When you restore, your plan comes back too."
-                      : "Everything you keep in HolySteps and all your settings, sealed on this iPhone with your recovery code. Our server keeps unreadable bytes. Because you added a recovery email, HolySteps also keeps a sealed copy of the code, used only to help you restore. Turn off email recovery to remove it. When you restore, your plan comes back too.")
+                      : "Everything you keep in HolySteps and all your settings, sealed on this iPhone with your recovery code. Our server keeps unreadable bytes. HolySteps still has a sealed copy of the code from your recovery email: save your code below and we'll delete it. When you restore, your plan comes back too.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
                     if planClaim.needsRetry { planClaimCard }
                     keptCard
