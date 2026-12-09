@@ -26,6 +26,8 @@ enum FirebaseStorageClient {
         var r = URLRequest(url: url)
         r.httpMethod = "POST"
         r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+        // Firebase App Check (AppCheck.swift), monitor mode.
+        if let check = await AppCheck.shared.token() { r.setValue(check, forHTTPHeaderField: "X-Firebase-AppCheck") }
         r.setValue(contentType, forHTTPHeaderField: "Content-Type")
         r.httpBody = data
         let (respData, resp) = try await session.data(for: r)

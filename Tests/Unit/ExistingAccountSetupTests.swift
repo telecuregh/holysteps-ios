@@ -65,6 +65,8 @@ final class ExistingAccountSetupTests: XCTestCase {
         XCTAssertTrue(ExistingAccountSetup.isMadeUpName("BelieverX7Q2"))
         XCTAssertTrue(ExistingAccountSetup.isMadeUpName("Believer4821"))
         XCTAssertTrue(ExistingAccountSetup.isMadeUpName("MemberAB12"))
+        XCTAssertTrue(ExistingAccountSetup.isMadeUpName("Walker 4821"), "the neutral nickname (D4) is made up too")
+        XCTAssertFalse(ExistingAccountSetup.isMadeUpName("Walker Grace"))
         XCTAssertTrue(ExistingAccountSetup.isMadeUpName("Believer"))
         XCTAssertFalse(ExistingAccountSetup.isMadeUpName("Believer Grace"))
         XCTAssertFalse(ExistingAccountSetup.isMadeUpName("Samuel"))

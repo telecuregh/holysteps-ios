@@ -64,6 +64,8 @@ enum FSWrite {
     case merge(String, [String: FSValue])
     /// Create a new document whose named fields get the server's time (a Timestamp, for rules that compare with request.time).
     case createStamped(String, [String: FSValue], serverTime: [String])
+    /// Take values out of a list field of an existing document, changing nothing else (Firestore's arrayRemove).
+    case removeFromArray(String, field: String, values: [FSValue])
 }
 
 enum FSError: Error { case notSignedIn, denied, failed(Int) }
@@ -88,6 +90,8 @@ enum Firestore {
         var r = URLRequest(url: u)
         r.httpMethod = method
         r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+        // Firebase App Check (AppCheck.swift): monitor mode, so a request without a token still goes through.
+        if let check = await AppCheck.shared.token() { r.setValue(check, forHTTPHeaderField: "X-Firebase-AppCheck") }
         if let body {
             r.setValue("application/json", forHTTPHeaderField: "Content-Type")
             r.httpBody = try JSONSerialization.data(withJSONObject: body)
@@ -148,6 +152,10 @@ enum Firestore {
                 return ["delete": "\(b)/\(p)"]
             case .merge(let p, let f):
                 return ["update": ["name": "\(b)/\(p)", "fields": f.mapValues(\.json)], "updateMask": ["fieldPaths": Array(f.keys)]]
+            case .removeFromArray(let p, let field, let values):
+                return ["update": ["name": "\(b)/\(p)", "fields": [String: Any]()], "updateMask": ["fieldPaths": [String]()],
+                        "currentDocument": ["exists": true],
+                        "updateTransforms": [["fieldPath": field, "removeAllFromArray": ["values": values.map(\.json)]]]]
             case .createStamped(let p, let f, let st):
                 return ["update": ["name": "\(b)/\(p)", "fields": f.mapValues(\.json)], "currentDocument": ["exists": false],
                         "updateTransforms": st.map { ["fieldPath": $0, "setToServerValue": "REQUEST_TIME"] }]

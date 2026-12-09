@@ -69,7 +69,7 @@ enum Plan: String, CaseIterable, Identifiable {
                       "Every Bible journey for your walks", "Every Scripture memory verse",
                       "Every hymn and worship song, and all your own music", "Family Faith Relay"]
         // Only what the Fitness plan itself unlocks (Feature.plans): adaptiveCoach, formCoach, walkPlus, walkAiCheck, realStakes, wearableInsights.
-        case .fitness: ["Adaptive Coach that learns your week", "Camera Form Coach for your reps", "Guided walk plans, with month and year statistics",
+        case .fitness: ["Adaptive Coach that learns your week", "Camera Form Coach for your reps", "Guided walk plans",
                         "Walk check: a coaching note on every walk", "Commitment challenges with streaks and points", "Sleep and heart insights from your ring or watch"]
         case .cycle: ["The full Women's Mental Health audio library: anxiety, PMS/PMDD, postpartum, grief, burnout, self-worth", "Every cycle phase insight", "Skin journal patterns through your cycle", "Cycle report to share with your doctor", "Partner coaching",
                       "Life and Health Trends with 90-day charts", "Weekly whole-person report: what really helps you",
@@ -150,7 +150,7 @@ enum Feature: String {
         case .bibleNotes: "Verse images are part of the Faith plan.\nReading, highlights and notes stay free."
         case .adaptiveCoach: "The Adaptive Coach is part of the Fitness plan:\nit learns your sleep, stress and week."
         case .formCoach: "The Camera Form Coach is part of the Fitness plan."
-        case .walkPlus: "Guided walk plans and month and year statistics\nare part of the Fitness plan."
+        case .walkPlus: "Guided walk plans and extra walk insights\nare part of the Fitness plan."
         case .walkAiCheck: "A written check on every walk\nis part of the Fitness plan."
         case .realStakes: "Commitment challenges are part of the Fitness plan."
         case .wearableInsights: "Sleep and heart insights from your ring or watch\ncome with the Fitness or Wellness plan. Steps stay free."
@@ -418,6 +418,8 @@ final class AccountStore: ObservableObject {
         r.httpMethod = method
         r.timeoutInterval = 20
         r.setValue(Bundle.main.bundleIdentifier, forHTTPHeaderField: "X-Ios-Bundle-Identifier")
+        // Firebase App Check (AppCheck.swift), monitor mode: sent when a token is at hand, never waited for here.
+        if let check = AppCheck.latest { r.setValue(check, forHTTPHeaderField: "X-Firebase-AppCheck") }
         if let json { r.httpBody = try? JSONSerialization.data(withJSONObject: json); r.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         if let form { r.httpBody = form.data(using: .utf8); r.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type") }
         if let token { r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }

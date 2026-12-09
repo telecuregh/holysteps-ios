@@ -391,7 +391,7 @@ struct MapPrivacyView: View {
                     T("Measured along your route. It never goes under a length picked at random just for you, and each walk moves it by up to 100 m.").font(.hs(11)).foregroundStyle(HS.textSubtle)
 
                     T("Private zones").font(.hs(15, .bold)).foregroundStyle(HS.text).padding(.top, 10)
-                    T("Nothing inside a zone is ever shown. Add your home, work, church, a school or family.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                    T("Nothing inside a zone is ever shown. Add your home, work, a school, family or a place you visit often.").font(.hs(12)).foregroundStyle(HS.textMuted)
                     if s.zones.isEmpty { T("No zones yet.").font(.hs(13)).foregroundStyle(HS.textSubtle) }
                     ForEach(s.zones) { z in
                         HStack(spacing: 10) {

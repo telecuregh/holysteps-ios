@@ -455,7 +455,8 @@ struct WalkStatsView: View {
                     T("Activity statistics").font(.hs(22, .bold)).foregroundStyle(HS.text)
                     HStack(spacing: 8) {
                         ForEach([7, 30, 365], id: \.self) { p in
-                            let sel = p == period, locked = p != 7 && !canPlus
+                            // Week, month and year are all free: training statistics stay free (owner rule; FIXPLAN S10).
+                            let sel = p == period, locked = false
                             Button { if locked { paywall = true } else { period = p } } label: {
                                 D(tr(p == 7 ? "Week" : p == 30 ? "Month" : "Year") + (locked ? " 🔒" : "")).font(.hs(13, .semibold)).foregroundStyle(sel ? HS.onGold : HS.textSecondary)
                                     .padding(.horizontal, 16).padding(.vertical, 8)

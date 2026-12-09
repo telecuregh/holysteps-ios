@@ -97,7 +97,7 @@ enum ShareAudience: String, CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .onlyMe: return "Pictures stay with you. The app asks before you send one anywhere."
-        case .people: return "Family, friends or your church group, in a message you send."
+        case .people: return "Family, friends or a group you belong to, in a message you send."
         case .everyone: return "A public post. Route only, with no street map, is the safest look."
         }
     }

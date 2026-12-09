@@ -26,10 +26,11 @@ enum ExistingAccountSetup {
         defaultAnswers.filter { !isSet($0.key) }
     }
 
-    /// The name ProfileSync (and Android) gives an account that has none: "Believer" or "Member", maybe with four letters
-    /// or digits from the account id. Not a real name.
+    /// The name ProfileSync (and Android) gives an account that has none: the nickname "Walker 4821" now; "Believer" or
+    /// "Member", maybe with four letters or digits from the account id, before. Not a real name.
     static func isMadeUpName(_ s: String) -> Bool {
         s.range(of: "^(Believer|Member)([A-Z0-9]{4})?$", options: .regularExpression) != nil
+            || s.range(of: "^Walker [0-9]{4}$", options: .regularExpression) != nil
     }
 
     /// The name to greet them with: the one already on this phone, else the one typed in setup, else the account's

@@ -40,8 +40,6 @@ enum AIConsent {
         "Your first name, faith walk, practice, goals, steps, step goal and today's workout only if you also turn on \"Use my data in AI replies\" (the Adaptive Coach needs it to write a plan)",
         "Health details (cycle phase, mood, sleep, stressors, journal tone) only if you also turn on \"Use my health info in coaching\"; journal reflections need that too",
     ]
-    /// What "Use my data in AI replies" adds, shown beside its switch.
-    static let dataItems = "Your first name, faith walk, practice and goals, your steps and step goal, and today's workout"
     /// true only when smart features are on and the person agreed to share their data and health context.
     static var healthContext: Bool { scope.health }
     static let sentItems = [

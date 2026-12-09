@@ -38,11 +38,18 @@ final class FaithGroupsModel: ObservableObject {
     @Published var loading = true
     @Published var message = ""
     @AppStorage("groupsShareMine") var shareMine = false
+    /// The separate yes to sending this person's numbers to their groups at all (ShareConsent). nil: not asked yet.
+    @AppStorage(ShareConsent.groupsKey) var shareConsent: Bool?
     var uid: String? { AccountStore.shared.uid }
+    var mayShare: Bool { ShareConsent.groupsAllowed(stored: shareConsent) }
 
     func load() async {
         guard let uid else { loading = false; return }
-        groups = (try? await Firestore.query("faithLeagues", filters: [.init(field: "memberUids", op: "ARRAY_CONTAINS", value: .string(uid))], limit: 50)) ?? []
+        if let found = try? await Firestore.query("faithLeagues", filters: [.init(field: "memberUids", op: "ARRAY_CONTAINS", value: .string(uid))], limit: 50) {
+            groups = found
+            // In a group: its mission steps and prayer counts are shared with it (StepSharing, FIXPLAN S15).
+            GroupMembership.set(!found.isEmpty)
+        } else { groups = [] }
         loading = false
     }
 
@@ -69,6 +76,17 @@ final class FaithGroupsModel: ObservableObject {
         catch FSError.denied { message = tr("Joining a group needs a plan."); return }
         catch { message = error.togetherText(tr("Couldn't join. Check your connection and try again."), denied: TogetherText.codeRefused); return }
         await load()
+    }
+
+    /// "Stop sending my numbers": the separate yes is withdrawn and this person's rows are taken out of every group.
+    func stopSharing() async {
+        shareConsent = false
+        guard let uid else { return }
+        for g in groups {
+            try? await Firestore.commit([.delete("faithLeagues/\(g.id)/weeklyStats/\(uid)")])
+            try? await Firestore.commit([.delete("faithLeagues/\(g.id)/missionSteps/\(uid)")])
+        }
+        objectWillChange.send()
     }
 
     func leave(_ g: FSDoc) async {
@@ -126,18 +144,31 @@ final class FaithGroupsModel: ObservableObject {
             try? await Firestore.commit([.update("faithLeagues/\(g.id)", ["weekStart": .string(now), "mvpUid": .string(mvp)])])
         }
         let w = Self.myWeek()
+        // Nothing of this person's goes to the group without their separate yes (ShareConsent): the group's numbers
+        // are only read.
+        if mayShare {
         try? await Firestore.commit([.set("faithLeagues/\(g.id)/weeklyStats/\(uid)", [
             "displayName": .string(String(name.prefix(100))), "serviceActs": .int(Int64(w.service)), "prayerCount": .int(Int64(w.prayer)),
             "devotionalCount": .int(Int64(w.devotional)), "verseCount": .int(Int64(w.verse)), "shared": .bool(shareMine)])])
+        }
         let fresh = (try? await Firestore.query("weeklyStats", parent: "faithLeagues/\(g.id)", limit: 120)) ?? []
         stats = fresh.map { GroupStat(id: $0.id, name: $0["displayName"].string, service: Int($0["serviceActs"].int), prayer: Int($0["prayerCount"].int),
                                       devotional: Int($0["devotionalCount"].int), verse: Int($0["verseCount"].int), shared: $0["shared"].bool) }
         let start = g["missionStart"].string
-        if !start.isEmpty {
+        if !start.isEmpty && mayShare {
             let steps = await HealthSteps.since(start)
-            let since = AppStore.date(fromKey: start).map { CycleLogic.days($0, Date()) } ?? 0
-            try? await Firestore.commit([.set("faithLeagues/\(g.id)/missionSteps/\(uid)", [
-                "displayName": .string(String(name.prefix(100))), "steps": .int(Int64(min(steps, 15_000 * (since + 2)))), "start": .string(start), "shared": .bool(shareMine)])])
+            await TrustReporter.reportIfDue()
+            // Never more than the rules take from this phone (StepTrust), signed when the server gave it a key.
+            let gid = g.id, shown = String(name.prefix(100)), share = shareMine, now = TrustState.nowMs
+            try? await StepWrites.send { allowance, sign in
+                let capped = StepTrust.clip(steps, allowance: allowance, startYmd: start, maxDays: StepTrust.missionDays, nowMs: now)
+                var row: [String: FSValue] = ["displayName": .string(shown), "steps": .int(Int64(capped)), "start": .string(start), "shared": .bool(share)]
+                if let sign { row["sig"] = .string(sign(StepTrust.missionPayload(groupId: gid, start: start, steps: capped))) }
+                return [.set("faithLeagues/\(gid)/missionSteps/\(uid)", row)]
+            }
+            let ms = (try? await Firestore.query("missionSteps", parent: "faithLeagues/\(g.id)", limit: 120)) ?? []
+            mission = ms.filter { $0["start"].string == start }.map { ($0["displayName"].string, Int($0["steps"].int), $0["shared"].bool, $0.id == uid) }
+        } else if !start.isEmpty {
             let ms = (try? await Firestore.query("missionSteps", parent: "faithLeagues/\(g.id)", limit: 120)) ?? []
             mission = ms.filter { $0["start"].string == start }.map { ($0["displayName"].string, Int($0["steps"].int), $0["shared"].bool, $0.id == uid) }
         } else { mission = [] }
@@ -229,8 +260,31 @@ private struct GroupDetailView: View {
     @State private var gName = ""
     @State private var gKm = "50"
     @State private var gWhy = ""
+    /// Redraws when the separate yes changes (the model's own copy doesn't announce it).
+    @AppStorage(ShareConsent.groupsKey) private var consentFlag: Bool?
 
     private var isOwner: Bool { group["createdBy"].string == m.uid }
+
+    /// The separate yes before anything of this person's goes to their groups (ShareConsent; the consent screen
+    /// promises it). Until then the group's numbers are only read.
+    private var consentCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            T("Share your numbers with your groups?").font(.hs(15, .bold)).foregroundStyle(HS.text)
+            T("If you say yes, members of your groups can see your name, your days of prayer, acts of service, devotionals and quiz score each week, and your steps toward a group walking goal. They come from your health and activity on this phone.")
+                .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
+            T(m.shareConsent == false ? "You said not now. Nothing of yours is sent to your groups." : "Nothing of yours is sent until you say yes. You can change this here at any time.")
+                .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
+            GoldButton(title: "Yes, share with my groups") { m.shareConsent = true; Task { await m.open(group, name: store.name) } }
+            if m.shareConsent == nil {
+                Button { m.shareConsent = false; m.objectWillChange.send() } label: {
+                    T("Not now").font(.hs(14)).foregroundStyle(HS.textMuted).frame(maxWidth: .infinity).padding(.vertical, 8)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
+    }
 
     var body: some View {
         ZStack {
@@ -238,6 +292,7 @@ private struct GroupDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     D(group["name"].string).font(.hs(24)).foregroundStyle(HS.text)
+                    if !m.mayShare { consentCard }
                     HStack {
                         D(group["inviteCode"].string).font(.system(.callout, design: .monospaced)).foregroundStyle(HS.text).textSelection(.enabled)
                         ShareLink(item: group["inviteCode"].string, message: Text(tr("Join my HolySteps group. Open Faith, then Groups, tap \"Join with code\" and enter it.") + "\n" + ShareLinks.text(.invite))) { Image(systemName: "square.and.arrow.up") }
@@ -260,8 +315,14 @@ private struct GroupDetailView: View {
                             }
                         }
                     }
-                    Toggle(tr("Show my numbers to my groups"), isOn: Binding(get: { m.shareMine }, set: { m.shareMine = $0; Task { await m.open(group, name: store.name) } }))
-                        .font(.hs(13))
+                    if m.mayShare {
+                        Toggle(tr("Show my numbers to my groups"), isOn: Binding(get: { m.shareMine }, set: { m.shareMine = $0; Task { await m.open(group, name: store.name) } }))
+                            .font(.hs(13))
+                        Button { Task { await m.stopSharing(); await m.open(group, name: store.name) } } label: {
+                            T("Stop sending my numbers to my groups").font(.hs(12)).foregroundStyle(HS.textMuted)
+                        }
+                        .buttonStyle(.plain)
+                    }
                     let mvp = group["mvpUid"].string
                     ForEach(m.stats.sorted { $0.score > $1.score }) { s in
                         HStack {

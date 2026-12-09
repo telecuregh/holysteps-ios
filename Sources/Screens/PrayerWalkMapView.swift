@@ -16,7 +16,8 @@ private let prayerDeck: [PrayerPrompt] = [
     PrayerPrompt(category: "Homes", prayer: "Lord, bless every family behind these doors. Bring peace, love, and your presence into each home.", icon: "house.fill", color: 0x56B892),
     PrayerPrompt(category: "Schools", prayer: "Father, guard every child and teacher here. Give them wisdom, safety, and a hunger for truth.", icon: "book.fill", color: 0x64A5E8),
     PrayerPrompt(category: "Churches", prayer: "Unite your people here, Lord. Let this church be a light to the city and a shelter for the weary.", icon: "cross.fill", color: 0xF3D5C0),
-    PrayerPrompt(category: "Hospitals", prayer: "Heal those who suffer near here, Lord. Strengthen every doctor, nurse, and caregiver with your grace.", icon: "cross.case.fill", color: 0xE57A9E),
+    // Not tied to any place (no prayer prompts near hospitals or clinics; legal audit L-06): the sick, wherever they are.
+    PrayerPrompt(category: "The sick and those who care for them", prayer: "Lord, comfort everyone who is sick or in pain today, wherever they are, and strengthen every doctor, nurse and caregiver with your grace.", icon: "heart.text.square.fill", color: 0xE57A9E),
     PrayerPrompt(category: "Parks", prayer: "Thank you, Creator, for the beauty around me. Let this open space remind every neighbor of your goodness.", icon: "leaf.fill", color: 0x8BC34A),
     PrayerPrompt(category: "Streets", prayer: "Lord, bless the strangers I pass today. May each person sense your love through kindness they cannot explain.", icon: "figure.walk", color: 0xD8B27A),
     PrayerPrompt(category: "Businesses", prayer: "Prosper honest work here, Father. May the people who labor in this place find purpose and provision.", icon: "building.2.fill", color: 0x9F948B),
@@ -34,7 +35,7 @@ private let prayerDeck: [PrayerPrompt] = [
 private let kindDeck: [PrayerPrompt] = [
     PrayerPrompt(category: "Homes", prayer: "May every family behind these doors find rest, warmth and a little more patience with each other today.", icon: "house.fill", color: 0x56B892),
     PrayerPrompt(category: "Schools", prayer: "Wishing every child and teacher here safety, curiosity and a good day of learning.", icon: "book.fill", color: 0x64A5E8),
-    PrayerPrompt(category: "Hospitals", prayer: "Sending good wishes to everyone healing nearby, and strength to the doctors, nurses and caregivers.", icon: "cross.case.fill", color: 0xE57A9E),
+    PrayerPrompt(category: "Those who are unwell", prayer: "Sending good wishes to everyone who is unwell today, wherever they are, and strength to the doctors, nurses and caregivers.", icon: "heart.text.square.fill", color: 0xE57A9E),
     PrayerPrompt(category: "Parks", prayer: "Take a breath and notice something beautiful here. Open spaces like this are good for everyone.", icon: "leaf.fill", color: 0x8BC34A),
     PrayerPrompt(category: "Streets", prayer: "Think kindly of the strangers you pass today. A smile or a nod can lift someone's day.", icon: "figure.walk", color: 0xD8B27A),
     PrayerPrompt(category: "Businesses", prayer: "Wishing the people who work here fair pay, good colleagues and a sense of purpose.", icon: "building.2.fill", color: 0x9F948B),

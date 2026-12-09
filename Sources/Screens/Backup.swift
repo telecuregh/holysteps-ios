@@ -84,6 +84,9 @@ enum Backup {
                         "steps", "stepCache", "featureUse.",
                         // This install's id, version and session for AppTelemetry: another phone is another install.
                         "telemetry.",
+                        // What the server said about this phone's step trust, and its App Check state (TrustReporter,
+                        // AppCheck): another phone proves itself again.
+                        "trust.", "appCheck.",
                         // Freedom (its vault and older keys) is left out of backups, as its screens promise and Android does.
                         "freedom."]
         return exact.contains(k) || prefixes.contains { k.hasPrefix($0) }
