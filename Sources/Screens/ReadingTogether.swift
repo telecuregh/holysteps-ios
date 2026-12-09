@@ -62,6 +62,14 @@ final class ReadingTogetherModel: ObservableObject {
         let r = await SG.loadWithMoves(kind: "reading", col: "readingGroups", copy: Self.legacyCopy, mine: { old, uid in
             let notes = (try? await Firestore.query("notes", parent: old.path, filters: [.init(field: "uid", op: "EQUAL", value: .string(uid))], limit: 300)) ?? []
             return notes.map(\.path)
+        }, keep: { old, uid, g in
+            // This member's own notes stay on the phone and in the sealed group before the plain copies go.
+            let notes = (try? await Firestore.query("notes", parent: old.path, filters: [.init(field: "uid", op: "EQUAL", value: .string(uid))], limit: 300)) ?? []
+            return await SG.carryOwn(g, channel: ["note"], own: notes.map { n in
+                (payload: ["from": uid, "name": n["name"].string, "day": n["day"].int, "text": n["text"].string, "ot": n["createdAt"].int],
+                 archive: LegacyArchive.Entry(kind: "readingNote", path: n.path, group: old["name"].string, text: n["text"].string,
+                                              at: n["createdAt"].int, ref: String(n["day"].int)))
+            }, ttl: Self.noteTTL)
         })
         sealed = r.groups; waiting = r.waiting
         loading = false

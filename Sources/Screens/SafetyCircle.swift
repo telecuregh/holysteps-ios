@@ -116,15 +116,23 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
             return FSDoc(path: w.path, fields: f)
         }
         let since = Firestore.nowMs - 3 * 86_400_000
+        var seenRids = Set<String>()
         alerts = ((try? await Firestore.query("alerts", parent: base, limit: 40)) ?? [])
-            .filter { $0["at"].int > since }.sorted { $0["at"].int > $1["at"].int }
-            .map { a in
+            .filter { $0["at"].int > since }.sorted { $0["at"].int < $1["at"].int }
+            .compactMap { a -> FSDoc? in
                 guard let p = opened(a, context: "\(base)/alerts") else { return a }
+                // The kind, time and request id are sealed inside the box: a box re-posted as a new alert, or relabeled
+                // (SAFE shown as SOS), doesn't match and is not shown (REVIEW 3.4, S2). One request id shows once.
+                let binding = Self.alertBinding(kind: a["kind"].string, at: a["at"].int, sealed: p)
+                if binding == .mismatch { return nil }
+                if let rid = p["rid"]?.string, !rid.isEmpty, !seenRids.insert(rid).inserted { return nil }
                 var f = a.fields
-                for (k, v) in p { f[k] = v }
+                if binding == .unverified { f["unverified"] = .bool(true) }
+                for (k, v) in p where !["kind", "at", "rid"].contains(k) { f[k] = v }
                 if let from = p["from"]?.string { f["fromUid"] = .string(from) }
                 return FSDoc(path: a.path, fields: f)
             }
+            .sorted { $0["at"].int > $1["at"].int }
         // An SOS or missed check-in from someone else that arrived while HolySteps is open: say so right away.
         for a in alerts where a["fromUid"].string != uid && ["SOS", "OVERDUE"].contains(a["kind"].string) && !seenAlerts.contains(a.id) {
             seenAlerts.insert(a.id)
@@ -229,13 +237,42 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
     func remove(_ uid: String) async { if await call(["action": "remove", "uid": uid]) != nil { await refresh() } }
 
-    /// An alert for the circle: the kind in the clear (the server needs it to push), everything else sealed.
+    enum AlertBinding: Equatable { case bound, unverified, mismatch }
+
+    /// Whether an opened alert box belongs to the alert it came in (CONTRACT "Review fixes"): the same kind and a request
+    /// id (else it is dropped: a SAFE can't be turned into an SOS), and a sealed time within 10 minutes of the stored one.
+    /// A box from an older app carries none of these: it is shown, marked unverified (the alert list only holds the last
+    /// 3 days, inside the alerts' 72 h TTL).
+    nonisolated static func alertBinding(kind: String, at: Int64, sealed p: [String: FSValue]) -> AlertBinding {
+        if p["kind"] == nil && p["at"] == nil && p["rid"] == nil { return .unverified }
+        // How far the sealed time may be from the time the server stored it (phone clocks drift; the server stores it
+        // as it arrives).
+        let slackMs: Int64 = 10 * 60_000
+        guard let k = p["kind"]?.string, k == kind, let rid = p["rid"]?.string, !rid.isEmpty else { return .mismatch }
+        // A sealed time far off is shown, marked unverified, never dropped: a phone whose clock is wrong must still be
+        // able to send an SOS. Each request id shows once, so a replay never shows twice.
+        guard let t = p["at"]?.int, t > 0, abs(t - at) <= slackMs else { return .unverified }
+        return .bound
+    }
+
+    /// What goes inside an alert's box: who and where, plus the kind, time and request id it is bound to.
+    nonisolated static func alertPayload(kind: String, rid: String, at: Int64, from: String, name: String,
+                                         lat: Double? = nil, lng: Double? = nil, accuracy: Double? = nil) -> [String: Any] {
+        var p: [String: Any] = ["kind": kind, "rid": rid, "at": at, "from": from, "name": name]
+        if let lat, let lng { p["lat"] = lat; p["lng"] = lng; p["accuracy"] = max(0, accuracy ?? 0) }
+        return p
+    }
+
+    /// An alert for the circle: the kind in the clear (the server needs it to push), everything else sealed, with the
+    /// kind, time and request id repeated inside the box so the phones can check them.
     private func alert(_ kind: String, extra: [String: Any] = [:], location: CLLocation? = nil) async -> [String: Any]? {
-        var body: [String: Any] = ["action": "alert", "kind": kind, "rid": UUID().uuidString, "circleId": circleId]
+        let rid = UUID().uuidString
+        var body: [String: Any] = ["action": "alert", "kind": kind, "rid": rid, "circleId": circleId]
         body.merge(extra) { $1 }
         if let ck = circleKey {
-            var p: [String: Any] = ["from": uid ?? "", "name": String(myCardName.prefix(80))]
-            if let l = location { p["lat"] = l.coordinate.latitude; p["lng"] = l.coordinate.longitude; p["accuracy"] = max(0, l.horizontalAccuracy) }
+            let p = Self.alertPayload(kind: kind, rid: rid, at: Firestore.nowMs, from: uid ?? "", name: String(myCardName.prefix(80)),
+                                      lat: location?.coordinate.latitude, lng: location?.coordinate.longitude,
+                                      accuracy: location?.horizontalAccuracy)
             if let box = PairCrypto.seal(ck.key, p, context: "safetyCircles/\(circleId)/alerts") { body["kid"] = ck.kid; body["box"] = box }
         }
         return await call(body)
@@ -477,6 +514,7 @@ struct SafetyCircleView: View {
                 let what = ["SOS": "sent an SOS", "SAFE": "is safe now", "OVERDUE": "didn't check in on time", "START": "started a walk", "ARRIVED": "finished their walk", "CHECKIN": "checked in", "JOINED": "joined the circle"][k] ?? k
                 HStack {
                     D(tr("\(a["name"].string) \(tr(what))")).font(.hs(13, k == "SOS" || k == "OVERDUE" ? .bold : .regular)).foregroundStyle(k == "SOS" ? Color.red : HS.text)
+                    if a["unverified"].bool { T("Unverified").font(.hs(11)).foregroundStyle(HS.textMuted) }
                     Spacer()
                     D(Date(timeIntervalSince1970: Double(a["at"].int) / 1000).formatted(date: .omitted, time: .shortened)).font(.hs(11)).foregroundStyle(HS.textMuted)
                 }

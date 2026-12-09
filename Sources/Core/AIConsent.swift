@@ -50,7 +50,7 @@ enum AIConsent {
     /// AI surfaces (Faith Chat entry points) show while smart features are on or nobody has turned them off yet.
     static var offered: Bool { smartFeaturesOn || undecided }
     /// Exactly what goes to the AI providers, shown on the consent sheet.
-    static let providers = "Google (Gemini) and Groq"
+    static let providers = "OpenAI, Google (Gemini), xAI (Grok) or Groq"
     static let baseItems = [
         "Faith Chat: only the message you type and the last few messages of that chat",
         "Your first name, faith walk, practice, goals, steps, step goal and today's workout only if you also turn on \"Use my data in AI replies\" (the Adaptive Coach needs it to write a plan)",
@@ -150,12 +150,12 @@ struct AIHealthConsentView: View {
                     }
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-                    T("It goes to HolySteps' server, which passes it to Google (Gemini) and Groq, used only to write the reply. Your period dates, symptom logs and pregnancy details are never sent.")
+                    T("It goes to HolySteps' server, which passes it to one of our approved AI providers (OpenAI, Google Gemini, xAI Grok or Groq), used only to write the reply. Your period dates, symptom logs and pregnancy details are never sent.")
                         .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                     T("When it's off, nothing about your health is added.")
                         .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                     if !aiOn || !AIConsent.useMyData {
-                        T("Turning this on also turns on smart features and \"Use my data in AI replies\", which send your messages, first name, faith walk, practice and goals, step count, step goal and today's workout to Google (Gemini) and Groq to write replies.")
+                        T("Turning this on also turns on smart features and \"Use my data in AI replies\", which send your messages, first name, faith walk, practice and goals, step count, step goal and today's workout to our approved AI providers (OpenAI, Google Gemini, xAI Grok or Groq) to write replies.")
                             .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                     }
                     AILabel()
@@ -195,7 +195,7 @@ struct AIConsentSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     T("Use AI to write replies?").font(.hs(22, .semibold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
-                    T("Faith Chat, the Adaptive Coach's daily note and journal reflections are written by an AI service. To write a reply, HolySteps sends these to its server, which passes them to Google (Gemini) and Groq:")
+                    T("Faith Chat, the Adaptive Coach's daily note and journal reflections are written by an AI service. To write a reply, HolySteps sends these to its server, which passes them to one of our approved AI providers (OpenAI, Google Gemini, xAI Grok or Groq):")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(AIConsent.baseItems, id: \.self) { item in

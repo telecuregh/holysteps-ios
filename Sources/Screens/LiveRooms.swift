@@ -4,7 +4,7 @@ import LiveKit
 
 /// Live Rooms: voice rooms inside your circles, the same rooms as Android. HolySteps' server
 /// (holysteps.org/holysteps/api/rooms) hands out a voice pass for its own LiveKit server
-/// (wss://holysteps.org/holysteps/live); the room list comes from Firestore ({circle}/liveRooms, written only by
+/// (wss://holysteps.org/holysteps/live); the room list comes from Firestore (sg/{gid}/liveRooms, written only by
 /// the server). Joining is free; hosting needs a plan (the server checks).
 struct LiveRoomInfo: Identifiable, Equatable {
     let id: String
@@ -54,8 +54,14 @@ enum LiveAPI {
         return .offline
     }
 
+    /// Circles are sealed groups now (CONTRACT 2.1): the server finds the room's group as `sg/{gid}` (members from its
+    /// memberUids) and keeps the rooms under `sg/{gid}/liveRooms`. Sending "habit" with a sealed gid was refused as
+    /// "You're not in this group" (REVIEW 5, must-fix 1).
+    static let groupType = "sg"
+    static func roomsParent(_ circle: String) -> String { "sg/\(circle)" }
+
     static func body(_ action: String, circle: String, rid: String? = nil) -> [String: Any] {
-        var b: [String: Any] = ["action": action, "gt": "habit", "gid": circle]
+        var b: [String: Any] = ["action": action, "gt": groupType, "gid": circle]
         if let rid { b["rid"] = rid }
         return b
     }
@@ -201,7 +207,7 @@ final class LiveListModel: ObservableObject {
         var all: [LiveRoomInfo] = []
         await withTaskGroup(of: [LiveRoomInfo].self) { g in
             for c in circles.circles {
-                g.addTask { ((try? await Firestore.query("liveRooms", parent: "habitCircles/\(c.id)", limit: 20)) ?? []).compactMap { LiveRoomInfo($0, circle: c) } }
+                g.addTask { ((try? await Firestore.query("liveRooms", parent: LiveAPI.roomsParent(c.id), limit: 20)) ?? []).compactMap { LiveRoomInfo($0, circle: c) } }
             }
             for await r in g { all += r }
         }

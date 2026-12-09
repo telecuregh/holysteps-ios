@@ -70,23 +70,55 @@ enum SupportReport {
         return r
     }
 
-    static func fetchKey() async -> Key? {
+    /// The support key this build trusts (REVIEW 3.2, S1): the SHA-256 (64 hex) of its 32 raw bytes, or its 16-hex kid.
+    /// The server's answer is used only when it matches, so a key swapped on the server can't read anyone's report.
+    /// Empty means no key is pinned in this build yet: then nothing is sealed or sent (fails closed), and the sheet says
+    /// so. Set it from CONTRACT.md ("Support reports") when the owner publishes the key's fingerprint.
+    static let pinnedKey = ""
+
+    nonisolated static func sha256Hex(_ d: Data) -> String { SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined() }
+
+    /// Whether [pubRaw] is the key this build trusts ([pin] = pinnedKey).
+    nonisolated static func isPinned(_ pubRaw: Data, pin: String = pinnedKey) -> Bool {
+        let p = pin.lowercased()
+        switch p.count {
+        case 64: return sha256Hex(pubRaw) == p
+        case 16: return kid(of: pubRaw) == p
+        default: return false
+        }
+    }
+
+    enum KeyFetch: Equatable { case ok(Key), unpinned, offline }
+
+    static func fetchKey() async -> KeyFetch {
+        guard !pinnedKey.isEmpty else { return .unpinned }
         guard let url = URL(string: api + "/key"), let (d, resp) = try? await URLSession.shared.data(from: url),
               (resp as? HTTPURLResponse)?.statusCode == 200, let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
               let raw = (j["pub"] as? String).flatMap(HSLink.fromBase64url), raw.count == 32,
               let pub = try? Curve25519.KeyAgreement.PublicKey(rawRepresentation: raw),
-              let kid = j["kid"] as? String, kid == Self.kid(of: raw) else { return nil }   // a key must match its id
-        return Key(kid: kid, pub: pub)
+              let kid = j["kid"] as? String, kid == Self.kid(of: raw) else { return .offline }   // a key must match its id
+        guard isPinned(raw) else { return .unpinned }
+        return .ok(Key(kid: kid, pub: pub))
     }
 
-    /// Sends the sealed report with no sign-in. Returns the reference to read out, or nil.
-    static func send(_ s: Sealed) async -> String? {
-        guard let url = URL(string: api), let body = try? JSONSerialization.data(withJSONObject: s.body) else { return nil }
+    enum SendResult: Equatable { case sent(String), keyChanged, failed }
+
+    /// Sends the sealed report with no sign-in. A 409 `key_changed` means the server has a key this build doesn't trust:
+    /// the person is asked to update the app (the report is never re-sealed to an unpinned key).
+    static func send(_ s: Sealed) async -> SendResult {
+        guard let url = URL(string: api), let body = try? JSONSerialization.data(withJSONObject: s.body) else { return .failed }
         var r = URLRequest(url: url, timeoutInterval: 20)
         r.httpMethod = "POST"; r.setValue("application/json", forHTTPHeaderField: "Content-Type"); r.httpBody = body
-        guard let (d, resp) = try? await URLSession.shared.data(for: r), (200..<300).contains((resp as? HTTPURLResponse)?.statusCode ?? 0) else { return nil }
-        return ((try? JSONSerialization.jsonObject(with: d)) as? [String: Any])?["ref"] as? String ?? ""
+        guard let (d, resp) = try? await URLSession.shared.data(for: r) else { return .failed }
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        if code == 409 { return .keyChanged }
+        guard (200..<300).contains(code) else { return .failed }
+        return .sent(((try? JSONSerialization.jsonObject(with: d)) as? [String: Any])?["ref"] as? String ?? "")
     }
+
+    /// REVIEW 1.2 row 9: the support team can open a report, so it is not among the things HolySteps can't hand over.
+    static let legalNote = "Because our support team can open it, a report you send could be produced in response to legal process during those 30 days."
+    static let updateNeeded = "Share with support needs the latest HolySteps. Please update the app, then try again."
 }
 
 struct SupportReportSheet: View {
@@ -107,6 +139,7 @@ struct SupportReportSheet: View {
                         T("Share with support").font(.hs(22, .bold)).foregroundStyle(HS.text)
                         T("This report is locked on this iPhone so only the HolySteps support team can open it. Our server can't read it and deletes it within 30 days.")
                             .font(.hs(13)).foregroundStyle(HS.textSecondary)
+                        T(SupportReport.legalNote).font(.hs(12)).foregroundStyle(HS.textMuted)
                         T("Always included: app version, iPhone model, iOS version, language and recent problem codes.")
                             .font(.hs(12)).foregroundStyle(HS.textMuted)
                         Toggle(tr("Which features are on (backup, AI, safety circle)"), isOn: $features).font(.hs(14))
@@ -126,14 +159,22 @@ struct SupportReportSheet: View {
     private func go(send: Bool) async {
         busy = true; defer { busy = false }
         result = nil; qr = nil
-        guard let key = await SupportReport.fetchKey(),
-              let sealed = SupportReport.seal(SupportReport.report(includeFeatures: features, includeHealth: health, note: note), to: key) else {
+        let key: SupportReport.Key
+        switch await SupportReport.fetchKey() {
+        case .ok(let k): key = k
+        case .unpinned: result = tr(SupportReport.updateNeeded); return
+        case .offline: result = tr("Couldn't reach HolySteps. Check your connection and try again."); return
+        }
+        guard let sealed = SupportReport.seal(SupportReport.report(includeFeatures: features, includeHealth: health, note: note), to: key) else {
             result = tr("Couldn't reach HolySteps. Check your connection and try again."); return
         }
         if !send { qr = sealed.qrText; return }
-        if let ref = await SupportReport.send(sealed) {
+        switch await SupportReport.send(sealed) {
+        case .sent(let ref):
             result = ref.isEmpty ? tr("Sent. Thank you.") : tr("Sent. Your reference is {0}.").replacingOccurrences(of: "{0}", with: ref)
-        } else { result = tr("Couldn't reach HolySteps. Check your connection and try again.") }
+        case .keyChanged: result = tr(SupportReport.updateNeeded)
+        case .failed: result = tr("Couldn't reach HolySteps. Check your connection and try again.")
+        }
     }
 }
 

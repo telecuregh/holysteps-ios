@@ -28,6 +28,8 @@ struct HolyStepsApp: App {
             #endif
         }
         // Personal data stays out of iCloud and computer device backups; HolySteps' own encrypted backup carries it.
+        // Someone who used the app before this version is told once that an iCloud phone upgrade no longer carries it.
+        DeviceBackupNotice.decide()
         DeviceBackupExclusion.apply()
         BackupReminder.cancelIfDone()
         I18n.shared.warmUp()
@@ -52,7 +54,7 @@ struct HolyStepsApp: App {
                 // Setup and the Terms come first: the free week only starts once both are done (AccountStore.autoStartTrial).
                 if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version; Task { await AccountStore.shared.autoStartTrial() } } }
                 // The recovery email is optional (Backup & restore offers it); nothing stands between anyone and the app.
-                else if onboarded { RootTabView().escrowRetirePrompt() }
+                else if onboarded { RootTabView().escrowRetirePrompt().deviceBackupNotice() }
                 else { OnboardingView { withAnimation { onboarded = true }; Task { await AccountStore.shared.autoStartTrial() } } }
             }
                 // Dynamic Type and Reduce Motion for the whole app (Theme.swift).

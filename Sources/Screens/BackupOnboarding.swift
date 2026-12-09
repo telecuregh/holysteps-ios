@@ -1,10 +1,12 @@
 import SwiftUI
 import UserNotifications
 
-/// The owner's privacy promise (Dec 9 2026), shown in onboarding and Settings > Privacy. True for this version: health,
-/// faith and journal data stay on the phone, and group content is end-to-end encrypted (CONTRACT 2.1).
+/// The privacy promise shown in onboarding, the Terms screen and Settings > Privacy. It says only what is true for this
+/// version (REVIEW.md 1.1, Dec 9 2026): what stays on the phone, what is end-to-end encrypted, and, plainly, what is not
+/// and could be handed over. The earlier "We can't hand over what we don't have" was not true yet (sign-in email,
+/// purchases, church member lists, league step totals and public Prayer Wall posts are still held), so it is gone.
 enum PrivacyPromise {
-    static let text = "We can't hand over what we don't have. Your health, faith and group posts stay on your phone or are encrypted so only you and your group can read them."
+    static let text = "We keep as little as we can. Your health logs, journal and prayers stay on your phone. Posts and names in your private groups and circles, and your Walk Safety location, are encrypted so only your group can read them. Some things are not encrypted and we could be required to hand them over: your sign-in email if you use one, your purchases, church member lists, league step totals and public Prayer Wall posts."
 }
 
 /// A gentle reminder 7 days after onboarding if backup still isn't on. Never repeats; cancelled once backup is on.

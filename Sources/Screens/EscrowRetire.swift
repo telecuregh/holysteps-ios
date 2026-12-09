@@ -84,7 +84,7 @@ struct EscrowRetireCard: View {
 /// Shows EscrowRetireSheet once per launch to someone who still has a recovery email on this phone.
 struct EscrowRetirePrompt: ViewModifier {
     @State private var show = false
-    private static var shownThisLaunch = false
+    static var shownThisLaunch = false
 
     func body(content: Content) -> some View {
         content

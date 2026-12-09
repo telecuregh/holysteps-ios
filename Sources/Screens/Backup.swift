@@ -120,7 +120,7 @@ enum Backup {
 
     /// Files in Application Support that hold what the person logged. Skin journal photos and sleep recordings stay
     /// out (they never leave the phone); Bible, voice, sermon audio and trainer downloads come back by downloading.
-    static let backedUpFiles = ["baby.json", "baby_share.json", "sermon-notes.json", "walks.json", AvatarStore.fileName]
+    static let backedUpFiles = ["baby.json", "baby_share.json", "sermon-notes.json", "walks.json", AvatarStore.fileName, LegacyArchive.fileName]
     /// Files the app keeps out of iCloud and computer backups: all of them (DeviceBackupExclusion), written back the same way.
     private static let notInDeviceBackup: Set<String> = Set(backedUpFiles)
     private static var supportDir: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0] }

@@ -67,13 +67,23 @@ final class ChurchModel: ObservableObject {
             if (try? await Firestore.get("churches/\(c.id)/members/\(uid)")) != nil {
                 try? await Firestore.commit([.update("churches/\(c.id)/members/\(uid)", ["displayName": .string("")], deleting: ["sermonId", "sermonDays", "path"])])
             }
+            guard !SG.legacyCleared("churches.\(c.id)") else { break }
             var paths: [String] = []
+            var keptAll = true
             for s in (try? await Firestore.query("sermons", parent: "churches/\(c.id)", limit: 30)) ?? [] {
                 let mine = (try? await Firestore.query("comments", parent: s.path, filters: [.init(field: "uid", op: "EQUAL", value: .string(uid))], limit: 200)) ?? []
+                // Their own comments are kept on the phone and in the sealed group (a comment written after the church
+                // moved wasn't copied by the first mover) before the plain copies go (REVIEW S8).
+                let ok = await SG.carryOwn(g, channel: ["sermon:\(s.id)"], own: mine.map { x in
+                    (payload: ["from": uid, "name": x["name"].string, "text": x["text"].string, "ot": x["at"].int],
+                     archive: LegacyArchive.Entry(kind: "sermonComment", path: x.path, group: c.name, text: x["text"].string,
+                                                  at: x["at"].int, ref: s["title"].string.isEmpty ? s.id : s["title"].string))
+                }, ttl: Self.commentTTL)
+                keptAll = keptAll && ok
                 paths += mine.map(\.path)
                 paths.append("\(s.path)/reactions/\(uid)")
             }
-            await SG.deleteOwnLegacy("churches.\(c.id)", paths)
+            if keptAll { await SG.deleteOwnLegacy("churches.\(c.id)", paths) }
         case .waiting: sealedWaiting.insert(c.id)
         case .failed: break
         }

@@ -147,6 +147,37 @@ struct SGInvite: Equatable {
     }
 }
 
+/// The Keychain for sealed-group keys and author tokens. Simulator builds made without signing (CI's test runs) carry no
+/// Keychain entitlement, so nothing can be kept there: only on the simulator, and only when the Keychain refuses for that
+/// reason, the value is kept in memory for the run (as SecureStore does with its key), so sealed groups still work in
+/// tests. An iPhone always uses the Keychain and never this.
+enum SealedKeychain {
+    #if targetEnvironment(simulator)
+    private static var runOnly: [String: String] = [:]
+    private static let lock = NSLock()
+    private static var keychainWorks: Bool {
+        let probe = "sealedKeychainProbe"
+        Keychain.set("1", for: probe)
+        defer { Keychain.set(nil, for: probe) }
+        return Keychain.get(probe) == "1"
+    }
+    private static let usable = keychainWorks
+    #endif
+
+    static func get(_ key: String) -> String? {
+        #if targetEnvironment(simulator)
+        if !usable { lock.lock(); defer { lock.unlock() }; return runOnly[key] }
+        #endif
+        return Keychain.get(key)
+    }
+    static func set(_ value: String?, for key: String) {
+        #if targetEnvironment(simulator)
+        if !usable { lock.lock(); runOnly[key] = value; lock.unlock(); return }
+        #endif
+        Keychain.set(value, for: key)
+    }
+}
+
 /// The phone's own keys for sealed groups and safety circles, in the Keychain ("this device only"; Backup carries them
 /// in the encrypted backup, Backup.isPairingItem). One item per group: {tagSeed, epochs {kid: secret}}.
 enum SGKeys {
@@ -163,12 +194,12 @@ enum SGKeys {
     static let deviceKeyName = "sgDeviceKey"
 
     static func get(_ scope: String) -> Keyset? {
-        guard let s = Keychain.get(prefix + scope), let d = s.data(using: .utf8) else { return nil }
+        guard let s = SealedKeychain.get(prefix + scope), let d = s.data(using: .utf8) else { return nil }
         return try? JSONDecoder().decode(Keyset.self, from: d)
     }
     static func put(_ scope: String, _ k: Keyset) {
         guard let d = try? JSONEncoder().encode(k), let s = String(data: d, encoding: .utf8) else { return }
-        Keychain.set(s, for: prefix + scope)
+        SealedKeychain.set(s, for: prefix + scope)
     }
     static func addEpoch(_ scope: String, kid: Int, secret: String) {
         var k = get(scope) ?? Keyset()
@@ -181,14 +212,14 @@ enum SGKeys {
         k.tagSeed = seed
         put(scope, k)
     }
-    static func remove(_ scope: String) { Keychain.set(nil, for: prefix + scope) }
+    static func remove(_ scope: String) { SealedKeychain.set(nil, for: prefix + scope) }
 
     /// This phone's P-256 key for receiving new group keys after a rotation (made once, kept in the backup).
     static func deviceKey() -> P256.KeyAgreement.PrivateKey {
-        if let s = Keychain.get(deviceKeyName), let d = Data(base64Encoded: s),
+        if let s = SealedKeychain.get(deviceKeyName), let d = Data(base64Encoded: s),
            let k = try? P256.KeyAgreement.PrivateKey(rawRepresentation: d) { return k }
         let k = P256.KeyAgreement.PrivateKey()
-        Keychain.set(k.rawRepresentation.base64EncodedString(), for: deviceKeyName)
+        SealedKeychain.set(k.rawRepresentation.base64EncodedString(), for: deviceKeyName)
         return k
     }
 }
@@ -198,13 +229,13 @@ enum SGKeys {
 enum AuthorTokens {
     static let keyName = "authorTokens"
     private static func all() -> [String: String] {
-        guard let s = Keychain.get(keyName), let d = s.data(using: .utf8),
+        guard let s = SealedKeychain.get(keyName), let d = s.data(using: .utf8),
               let m = try? JSONSerialization.jsonObject(with: d) as? [String: String] else { return [:] }
         return m
     }
     private static func save(_ m: [String: String]) {
         guard let d = try? JSONSerialization.data(withJSONObject: m), let s = String(data: d, encoding: .utf8) else { return }
-        Keychain.set(s, for: keyName)
+        SealedKeychain.set(s, for: keyName)
     }
     /// A new token for [path]: returns the token and its hash (`ah`).
     static func make(for path: String) -> (token: String, ah: String) {

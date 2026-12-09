@@ -37,6 +37,12 @@ enum Legal {
     }
 }
 
+enum ConsentText {
+    /// REVIEW.md 1.2 rows 12 and 14: Google's sign-in service records when an account was created and last signed in, so
+    /// "no log of when you open the app" was more than is true.
+    static let activity = "HolySteps keeps no list of the screens you use or of where you connect from. It keeps your plan, your sign-in and anonymous usage counts; if you sign in with Google, Apple or email, Google's sign-in service also records that email and when the account was created and last signed in."
+}
+
 struct ConsentGateView: View {
     var onAccept: () -> Void
     @Environment(\.openURL) private var openURL
@@ -51,7 +57,7 @@ struct ConsentGateView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach([PrivacyPromise.text,
                              "Your health, cycle, journal and Freedom information stays on your phone unless you choose to share it.",
-                             "HolySteps keeps no log of when you open the app, which screens you use or where you connect from. It keeps your plan, your sign-in and anonymous usage counts.",
+                             ConsentText.activity,
                              "Account activity never includes anything you write, log, pray or listen to. Nothing is sold or used for ads.",
                              "Community spaces have zero tolerance for objectionable content or abusive people. You can report or block anyone, and the HolySteps team reviews reports within 24 hours.",
                              "You can delete your account and its data from Profile at any time.",

@@ -30,12 +30,15 @@ final class SubpoenaFreeTests: XCTestCase {
         let f = try XCTUnwrap(SGCrypto.envelope(key: k, kid: 0, payload: ["text": "Pray for my mom"], path: path, ttl: 3600, now: 1_000))
         XCTAssertEqual(Set(f.keys), ["v", "kid", "box", "at", "exp"])
         XCTAssertFalse(f["box"]!.string.contains("Pray"), "ciphertext only")
-        XCTAssertEqual(f["exp"], .timestamp(1_000 + 3_600_000))
-        XCTAssertEqual(f["exp"]!.json["timestampValue"] as? String, "1970-01-01T01:00:01.000Z")
+        // A tenth of the TTL (at most an hour) short of the ceiling, so a phone clock running ahead is never refused
+        // (CONTRACT section 4): 1 h - 6 min.
+        XCTAssertEqual(f["exp"], .timestamp(1_000 + 3_600_000 - 360_000))
+        XCTAssertEqual(f["exp"]!.json["timestampValue"] as? String, "1970-01-01T00:54:01.000Z")
+        XCTAssertEqual(Firestore.expMs(SGCrypto.days(90), from: 0), 90 * 86_400_000 - 3_600_000, "never more than an hour short")
         let d = FSDoc(path: path, fields: f)
         XCTAssertEqual(SGCrypto.open(key: k, doc: d)?["text"] as? String, "Pray for my mom")
         XCTAssertNil(SGCrypto.open(key: k, doc: FSDoc(path: "sg/AbCdEfGhIjKlMnOpQrSt/items/x2", fields: f)), "a box can't move to another doc")
-        XCTAssertTrue(SGCrypto.expired(d, now: 1_000 + 3_600_001))
+        XCTAssertTrue(SGCrypto.expired(d, now: 1_000 + 3_240_001))
         XCTAssertFalse(SGCrypto.expired(d, now: 2_000))
     }
 
@@ -132,7 +135,7 @@ final class SubpoenaFreeTests: XCTestCase {
         for banned in ["authorKey", "authorUid", "uid", "reportCount"] { XCTAssertNil(f[banned], banned) }
         XCTAssertEqual(f["authorName"], .string(""), "anonymous: no name")
         XCTAssertEqual(f["v"], .int(2))
-        XCTAssertEqual(f["exp"], .timestamp(1_000 + 90 * 86_400_000))
+        XCTAssertEqual(f["exp"], .timestamp(1_000 + 90 * 86_400_000 - 3_600_000), "90 days, an hour short of the rules' ceiling")
     }
 
     // MARK: AI
@@ -192,6 +195,114 @@ final class SubpoenaFreeTests: XCTestCase {
         for line in [Recovery.endedMessage, RecoveryText.sealedCopy, "Save your recovery code", "Show my recovery code"] {
             XCTAssertNotNil(table[line], line)
         }
+    }
+}
+
+/// The independent review's fixes (REVIEW.md, Dec 9 2026).
+final class SubpoenaReviewFixTests: XCTestCase {
+    /// Live rooms in a sealed circle name the sealed group, as the server's live.ts maps it (must-fix 1).
+    func testLiveRoomsNameTheSealedGroup() {
+        let b = LiveAPI.body("join", circle: "AbCdEfGhIjKlMnOpQrSt", rid: "room1")
+        XCTAssertEqual(b["gt"] as? String, "sg")
+        XCTAssertEqual(b["gid"] as? String, "AbCdEfGhIjKlMnOpQrSt")
+        XCTAssertEqual(LiveAPI.roomsParent("AbCdEfGhIjKlMnOpQrSt"), "sg/AbCdEfGhIjKlMnOpQrSt")
+    }
+
+    /// An SOS box carries its kind, time and request id; a box re-posted or relabeled doesn't match (S2).
+    @MainActor func testSafetyAlertIsBoundToItsKindAndTime() {
+        let p = SafetyModel.alertPayload(kind: "SOS", rid: "r-1", at: 1_000_000, from: "u1", name: "Ama", lat: 1, lng: 2, accuracy: 5)
+        let opened = p.mapValues(SG.fs)
+        XCTAssertEqual(Set(opened.keys), ["kind", "rid", "at", "from", "name", "lat", "lng", "accuracy"])
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: 1_000_000 + 60_000, sealed: opened), .bound)
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SAFE", at: 1_000_000, sealed: opened), .mismatch, "relabeled")
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: 1_000_000 + 11 * 60_000, sealed: opened), .unverified,
+                       "a replay (or a wrong phone clock) is marked, never silently dropped; its request id shows once")
+        var noRid = opened; noRid["rid"] = nil
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: 1_000_000, sealed: noRid), .mismatch)
+        XCTAssertEqual(SafetyModel.alertBinding(kind: "SOS", at: 1_000_000, sealed: ["from": .string("u1"), "name": .string("Ama")]),
+                       .unverified, "an older app's box is shown, marked unverified")
+    }
+
+    /// The support key is pinned in the app; with no pin the app sends nothing (S1).
+    func testSupportKeyIsPinned() async throws {
+        let raw = try XCTUnwrap(HSLink.fromBase64url("B6N8vBQgk8i3VdwbEOhstCY3StFqqFPtC9_AsrhtHHw"))
+        XCTAssertTrue(SupportReport.isPinned(raw, pin: SupportReport.sha256Hex(raw)))
+        XCTAssertTrue(SupportReport.isPinned(raw, pin: "aaa8fff703b50b22"))
+        XCTAssertFalse(SupportReport.isPinned(raw, pin: "0000000000000000"))
+        XCTAssertFalse(SupportReport.isPinned(raw, pin: ""), "fails closed")
+        XCTAssertFalse(SupportReport.isPinned(Data(repeating: 9, count: 32), pin: SupportReport.sha256Hex(raw)))
+        if SupportReport.pinnedKey.isEmpty {
+            let r = await SupportReport.fetchKey()
+            XCTAssertEqual(r, .unpinned)
+        }
+    }
+
+    /// Only the group's steward (owner, an admin, or anyone once the owner is gone) wraps keys for others (S6).
+    func testOnlyTheStewardWrapsKeys() {
+        let g = SGGroup(gid: "AbCdEfGhIjKlMnOpQrSt", memberUids: ["owner", "admin", "member"], ownerUid: "owner",
+                        inviteCode: "CHURCH-ABCDEFGHJK", keyEpoch: 0, gate: 0, meta: ["kind": .string("church")], adminUids: ["admin"])
+        XCTAssertTrue(SG.mayWrapKeys(g, me: "owner"))
+        XCTAssertTrue(SG.mayWrapKeys(g, me: "admin"))
+        XCTAssertFalse(SG.mayWrapKeys(g, me: "member"))
+        XCTAssertFalse(SG.mayWrapKeys(g, me: "outsider"))
+        let ownerGone = SGGroup(gid: g.gid, memberUids: ["member"], ownerUid: "owner", inviteCode: g.inviteCode, keyEpoch: 0, gate: 0, meta: [:])
+        XCTAssertTrue(SG.mayWrapKeys(ownerGone, me: "member"))
+    }
+
+    /// A moved group never locks its members out: without the plan, it is made free (CONTRACT "Review fixes").
+    func testMovedGroupGate() {
+        XCTAssertEqual(SG.moveGate(1, anyPlan: true, faith: false), 1)
+        XCTAssertEqual(SG.moveGate(1, anyPlan: false, faith: false), 0)
+        XCTAssertEqual(SG.moveGate(2, anyPlan: true, faith: false), 0)
+        XCTAssertEqual(SG.moveGate(2, anyPlan: true, faith: true), 2)
+        XCTAssertEqual(SG.moveGate(0, anyPlan: false, faith: false), 0)
+    }
+
+    /// The promise says only what is true now, in English and Spanish (REVIEW 1.1); the AI providers match the website.
+    func testPromiseAndAIProvidersSayOnlyWhatIsTrue() throws {
+        XCTAssertFalse(PrivacyPromise.text.contains("can't hand over"))
+        XCTAssertTrue(PrivacyPromise.text.contains("could be required to hand them over"))
+        XCTAssertFalse(ConsentText.activity.contains("no log of when you open the app"))
+        for name in ["OpenAI", "Gemini", "xAI", "Groq"] { XCTAssertTrue(AIConsent.providers.contains(name), name) }
+        let data = try XCTUnwrap(Bundle.main.resourceData("ios_es_subpoena.json"))
+        let table = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])
+        for line in [PrivacyPromise.text, ConsentText.activity, SupportReport.legalNote, SupportReport.updateNeeded,
+                     DeviceBackupNotice.title, DeviceBackupNotice.body, DeviceBackupNotice.action, DeviceBackupNotice.backupOn] {
+            XCTAssertNotNil(table[line], line)
+        }
+        XCTAssertNil(table["We can't hand over what we don't have. Your health, faith and group posts stay on your phone or are encrypted so only you and your group can read them."])
+    }
+
+    /// Own legacy words are kept on the phone (once each) and travel in the encrypted backup (S8).
+    func testLegacyArchiveKeepsOwnWordsOnce() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("legacy-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let e = LegacyArchive.Entry(kind: "sermonComment", path: "churches/c/sermons/s/comments/x", group: "Grace", text: "Amen", at: 5, ref: "s")
+        XCTAssertTrue(LegacyArchive.keep([e], at: url))
+        XCTAssertTrue(LegacyArchive.keep([e, LegacyArchive.Entry(kind: "readingNote", path: "readingGroups/r/notes/n", group: "R", text: "Day 1", at: 2)], at: url))
+        let all = LegacyArchive.all(at: url)
+        XCTAssertEqual(all.map(\.path), ["readingGroups/r/notes/n", "churches/c/sermons/s/comments/x"])
+        XCTAssertTrue(Backup.backedUpFiles.contains(LegacyArchive.fileName))
+    }
+
+    /// Someone who used HolySteps before is told once that iCloud no longer carries it; a new install isn't (S12).
+    func testDeviceBackupNoticeOnlyForEarlierUsers() throws {
+        let suite = "deviceBackupNoticeTest", d = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { d.removePersistentDomain(forName: suite) }
+        d.removePersistentDomain(forName: suite)
+        DeviceBackupNotice.decide(defaults: d, uiTest: false)
+        XCTAssertEqual(d.string(forKey: DeviceBackupNotice.stateKey), "skip")
+        d.removePersistentDomain(forName: suite)
+        d.set("Ama", forKey: "name")
+        DeviceBackupNotice.decide(defaults: d, uiTest: false)
+        XCTAssertEqual(d.string(forKey: DeviceBackupNotice.stateKey), "due")
+        DeviceBackupNotice.markSeen(defaults: d)
+        DeviceBackupNotice.decide(defaults: d, uiTest: false)
+        XCTAssertEqual(d.string(forKey: DeviceBackupNotice.stateKey), "seen", "once")
+        d.removePersistentDomain(forName: suite)
+        d.set(true, forKey: "onboarded")
+        DeviceBackupNotice.decide(defaults: d, uiTest: true)
+        XCTAssertEqual(d.string(forKey: DeviceBackupNotice.stateKey), "skip", "UI test runs never see it")
     }
 }
 
