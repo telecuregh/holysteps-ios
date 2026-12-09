@@ -107,3 +107,21 @@ final class RecoveryMarkRestoredTests: XCTestCase {
         XCTAssertTrue(other.pending)
     }
 }
+
+/// The recovery email (and every other sealed value) goes through SecureStore. On the test simulator the Keychain
+/// can't keep a key (unsigned build), so the run's own key must still seal and open; otherwise nothing is saved.
+final class SecureStoreRoundTripTests: XCTestCase {
+    private let k = "secureStoreRoundTripTest"
+
+    override func tearDown() { UserDefaults.standard.removeObject(forKey: k); super.tearDown() }
+
+    func testSealsAndOpensOnThisDevice() {
+        XCTAssertTrue(SecureStore.keyAvailable)
+        SecureStore.set("her.name@example.com", forKey: k)
+        XCTAssertNotNil(UserDefaults.standard.data(forKey: k), "stored sealed")
+        XCTAssertNil(UserDefaults.standard.string(forKey: k), "never as plain text")
+        XCTAssertEqual(SecureStore.get(String.self, forKey: k), "her.name@example.com")
+        SecureStore.set(String?.none, forKey: k)
+        XCTAssertNil(SecureStore.get(String.self, forKey: k))
+    }
+}

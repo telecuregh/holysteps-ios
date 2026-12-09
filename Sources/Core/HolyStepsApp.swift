@@ -21,6 +21,11 @@ struct HolyStepsApp: App {
         // UI tests start each run from a fresh install's data (the arguments themselves live in their own domain).
         if ProcessInfo.processInfo.arguments.contains("-uiTestReset"), let id = Bundle.main.bundleIdentifier {
             UserDefaults.standard.removePersistentDomain(forName: id)
+            #if DEBUG
+            // UI tests that start past setup accept the current Terms here, so a new Legal.version never has to be copied
+            // into the tests. Only with both test arguments, and only in Debug builds.
+            if ProcessInfo.processInfo.arguments.contains("-uiTestAcceptLegal") { Legal.accept() }
+            #endif
         }
         I18n.shared.warmUp()
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared

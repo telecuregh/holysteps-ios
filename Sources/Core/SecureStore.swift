@@ -37,14 +37,29 @@ enum SecureStore {
         }
         // Only make and keep a new key when the Keychain says there is none (a first launch). errSecInteractionNotAllowed
         // means the phone is still locked: saving a new key then would replace the real one.
-        guard keychainStatus(keychainKey) == errSecItemNotFound else { return nil }
+        guard keychainStatus(keychainKey) == errSecItemNotFound else { return simulatorRunKey() }
         let fresh = SymmetricKey(size: .bits256)
         Keychain.set(fresh.withUnsafeBytes { Data($0) }.base64EncodedString(), for: keychainKey)
         // Use it only once it is really stored, so a value is never sealed with a key that isn't kept.
-        guard let back = Keychain.get(keychainKey), let data = Data(base64Encoded: back) else { return nil }
+        guard let back = Keychain.get(keychainKey), let data = Data(base64Encoded: back) else { return simulatorRunKey() }
         let k = SymmetricKey(data: data)
         cachedKey = k
         return k
+    }
+
+    /// Simulator builds made without signing (CI's unit and UI test runs) carry no Keychain entitlement, so the Keychain
+    /// can never keep a key there. Only on the simulator, that run seals with a key of its own (kept for the run, as before
+    /// the locked-phone fix), so the app and its tests still work. An iPhone never gets one: there, no reachable key
+    /// still means nil (the phone is locked since a restart), and nothing is sealed or opened until it is unlocked.
+    /// Called with keyLock held.
+    private static func simulatorRunKey() -> SymmetricKey? {
+        #if targetEnvironment(simulator)
+        let k = SymmetricKey(size: .bits256)
+        cachedKey = k
+        return k
+        #else
+        return nil
+        #endif
     }
 
     /// Whether this phone's key can be used right now (false before the first unlock after a restart).

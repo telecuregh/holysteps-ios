@@ -19,7 +19,11 @@ final class SmokeUITests: XCTestCase {
 
     private func launch(_ args: [String]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = args + ["-uiTestReset", "-sermonAskedNotify", "YES", "-legalAcceptedVersion", "2026-12-04.1", "-hs_dayHome", "YES", "-recoveryEmailAsked", "YES"] + (args.contains("-onboarded") ? [] : ["-onboarded", "YES"])
+        // -uiTestAcceptLegal: the app accepts its current Terms version (Legal.version) at launch, so the consent screen
+        // doesn't stand in front of every test each time the Terms are updated.
+        // It goes last, so it never sits between a setting and its value.
+        app.launchArguments = args + ["-uiTestReset", "-sermonAskedNotify", "YES", "-hs_dayHome", "YES", "-recoveryEmailAsked", "YES"] + (args.contains("-onboarded") ? [] : ["-onboarded", "YES"])
+            + ["-uiTestAcceptLegal"]
         app.launch()
         return app
     }
@@ -60,6 +64,10 @@ final class SmokeUITests: XCTestCase {
         button(app, containing: "Growing").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "Scripture-first").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "Lightly active").tap(); button(app, containing: "Continue").tap()
+        // Faith in your workouts? (Full, Light or Fitness only): keep Full.
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "workouts?")).firstMatch.waitForExistence(timeout: 5))
+        shot(app, "onb-02b-fitness-faith")
+        button(app, containing: "Prayer walks, scripture cues").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "prayer life").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "No reminders").tap(); button(app, containing: "Continue").tap()
         // The recovery email is optional (no network in UI tests: it's only kept on the phone).
