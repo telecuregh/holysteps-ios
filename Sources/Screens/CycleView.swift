@@ -774,13 +774,13 @@ struct WomensCycleView: View {
         // Moving periods from another app is reached from here on the iPhone (Android has it in Profile and onboarding).
         CoverCard(emoji: "📥", title: "Bring your data", subtitle: "Move your period history from Flo, Clue or Apple Health", tint: 0xF472B6) { BringDataView().environmentObject(store) }
             .padding(.horizontal, 20).padding(.bottom, 12)
-        // ── New parents, sharing with your husband, pregnancy loss: behind one entry, as on Android; privacy stays in view ──
+        // ── New parents, sharing with your partner, pregnancy loss: behind one entry, as on Android; privacy stays in view ──
         Button { withAnimation { moreSupport.toggle() } } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     T(moreSupport ? "Show less" : "Sharing and pregnancy loss").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                     if !moreSupport {
-                        T("Share useful cycle context with your husband, or pause the tracker after a loss").font(.hs(12)).foregroundStyle(HS.textMuted)
+                        T("Share useful cycle context with your partner, or pause the tracker after a loss").font(.hs(12)).foregroundStyle(HS.textMuted)
                             .multilineTextAlignment(.leading)
                     }
                 }

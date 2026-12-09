@@ -53,7 +53,10 @@ struct NightWatchView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Image(systemName: "moon.stars").font(.title2).foregroundStyle(NavyGlass.gold)
                     Text(spanish ? "Vigilia nocturna" : "Night Watch").font(.custom("Inter-SemiBold", size: 14)).foregroundStyle(NavyGlass.ink)
-                    Text(spanish ? "Viene con el plan Fe. Toca para abrir HolySteps." : "Comes with the Faith plan. Tap to open HolySteps.")
+                    // Wellness mode: just today's steps (no verse, prayer or Faith plan).
+                    Text(SharedState.wellness
+                         ? (spanish ? "\(entry.steps.formatted()) pasos hoy" : "\(entry.steps.formatted()) steps today")
+                         : (spanish ? "Viene con el plan Fe. Toca para abrir HolySteps." : "Comes with the Faith plan. Tap to open HolySteps."))
                         .font(.custom("Inter-Medium", size: 11)).foregroundStyle(NavyGlass.ink.opacity(0.8))
                 }
             }

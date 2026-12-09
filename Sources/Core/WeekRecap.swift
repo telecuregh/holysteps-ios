@@ -17,8 +17,8 @@ enum WeekRecap {
 
     private static let body: (Bool) -> Plan? = { male in male ? .wellness : .cycle }
     static let kinds: [Kind] = [
-        Kind(key: "audio", emoji: "🎧", faithTitle: "Prayer and calm sessions", calmTitle: "Calm sessions") { _ in .faith },
-        Kind(key: "sleep", emoji: "🌙", faithTitle: "Bible sleep stories", calmTitle: "Sleep stories") { _ in .faith },
+        Kind(key: "audio", emoji: "🎧", faithTitle: "Prayer and stillness sessions", calmTitle: "Stillness sessions") { _ in .faith },
+        Kind(key: "sleep", emoji: "🌙", faithTitle: "Bible bedtime stories", calmTitle: "Bedtime stories") { _ in .faith },
         Kind(key: "journeys", emoji: "🧭", faithTitle: "Bible journeys", calmTitle: "Walking journeys") { _ in .faith },
         Kind(key: "verses", emoji: "📖", faithTitle: "Scripture memory", calmTitle: "Memory practice") { _ in .faith },
         Kind(key: "devotional", emoji: "📖", faithTitle: "Devotional plans", calmTitle: "Guided plans") { _ in .faith },
@@ -38,7 +38,7 @@ enum WeekRecap {
     /// The screen titles (tool tiles, search, Home) that count as each kind.
     static let titles: [String: String] = [
         "Audio Sanctuary": "audio", "Spatial Sanctuary": "audio", "Anxious moments": "audio",
-        "Bible Sleep Stories": "sleep", "Sleep stories": "sleep",
+        "Bible Sleep Stories": "sleep", "Sleep stories": "sleep", "Bible bedtime stories": "sleep", "Bedtime stories": "sleep",
         "Bible Journeys": "journeys", "Walk through the Bible": "journeys",
         "Verse Memory": "verses", "Devotional Plans": "devotional",
         "Hymns": "music", "Gospel songs": "music", "Walking music": "music",

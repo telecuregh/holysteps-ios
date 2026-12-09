@@ -69,9 +69,10 @@ enum HS {
     static var card: Color {
         switch mode { case .dark: Color(hex: 0x161E33); case .sea: Color(hex: 0x1F2A35); case .canvasDark: Color(hex: 0x1A2233); case .canvasLight: Color(hex: 0xFBF7F0) }
     }
-    /// Edge and gold text: the new gold on Dark, Android's CanvasDark/LightPalette.goldText on Canvas.
+    /// Edge and gold text: the new gold on Dark, Android's CanvasDark/LightPalette.goldText on Canvas. Canvas Light's gold
+    /// text is #7A572A, at least 5:1 on its pages and cards (design audit DC-09), and so is its italic accent.
     static var gold: Color {
-        switch mode { case .dark: Color(hex: 0xE8CC93); case .sea: Color(hex: 0xD4BC9E); case .canvasDark: Color(hex: 0xE8D4B0); case .canvasLight: Color(hex: 0x8A6330) }
+        switch mode { case .dark: Color(hex: 0xE8CC93); case .sea: Color(hex: 0xD4BC9E); case .canvasDark: Color(hex: 0xE8D4B0); case .canvasLight: Color(hex: 0x7A572A) }
     }
     /// Gold as one flat color (tints, toggles, icons, thin lines). Where gold fills a shape, use goldFill or GoldSatin.
     static var goldButton: Color {
@@ -82,7 +83,7 @@ enum HS {
     /// HarmonyAccent, now the new gold on Dark and Canvas Dark and a deep gold on Canvas Light (Sea keeps champagne).
     static var peach: Color { mode == .canvasLight ? Color(hex: 0x7E5A2A) : (isSea ? Color(hex: 0xECDDC4) : Color(hex: 0xE8CC93)) }
     /// The Playfair italic accent line (HarmonyItalicAccent); ItalicAccent draws it as metallic gold.
-    static var italic: Color { mode == .canvasLight ? Color(hex: 0x8A6330) : (isSea ? Color(hex: 0xECDDC4) : Color(hex: 0xE8CC93)) }
+    static var italic: Color { mode == .canvasLight ? Color(hex: 0x7A572A) : (isSea ? Color(hex: 0xECDDC4) : Color(hex: 0xE8CC93)) }
     static var text: Color {
         switch mode { case .dark: Color(hex: 0xFAF6F2); case .sea: Color(hex: 0xF3EDE4); case .canvasDark: Color(hex: 0xF5F0E8); case .canvasLight: Color(hex: 0x17140F) }
     }
@@ -92,8 +93,9 @@ enum HS {
     static var textMuted: Color {
         switch mode { case .dark: Color(hex: 0xAEB6C6); case .sea: Color(hex: 0xD2C9BC); case .canvasDark: Color(hex: 0xA89F93); case .canvasLight: Color(hex: 0x5A5348) }
     }
+    /// Canvas Dark's subtle text is #918A7E, 4.6 to 5.4:1 on its cards and page (#7A736A was 3.4:1, under WCAG AA).
     static var textSubtle: Color {
-        switch mode { case .dark: Color(hex: 0x8F98AA); case .sea: Color(hex: 0xB4BAC0); case .canvasDark: Color(hex: 0x7A736A); case .canvasLight: Color(hex: 0x6E665A) }
+        switch mode { case .dark: Color(hex: 0x8F98AA); case .sea: Color(hex: 0xB4BAC0); case .canvasDark: Color(hex: 0x918A7E); case .canvasLight: Color(hex: 0x6E665A) }
     }
     /// Card fill for flat cards, rows, pills and chips: rich navy on Dark, warm sand on Canvas Light, Android's
     /// CanvasDark palette and Sea's slate glass elsewhere.

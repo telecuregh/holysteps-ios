@@ -19,7 +19,7 @@ struct FriendStreakCard: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     D("🔥").font(.hs(18))
-                    T("Friend streaks").font(.hs(16, .bold)).foregroundStyle(HS.text)
+                    T("Two by Two").font(.hs(16, .bold)).foregroundStyle(HS.text)
                     Spacer()
                     T("Free").font(.hs(11, .bold)).foregroundStyle(HS.body)
                 }
@@ -44,7 +44,7 @@ struct FriendStreakCard: View {
                     } else {
                         NavigationLink { CircleDetailView(circle: s) } label: {
                             HStack {
-                                T("Your friend streak").font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                                T("Your Two by Two streak").font(.hs(14, .semibold)).foregroundStyle(HS.text)
                                 Spacer()
                                 Image(systemName: "chevron.right").foregroundStyle(HS.gold)
                             }
@@ -85,7 +85,7 @@ struct FriendStreakCard: View {
         }
         .padding(.horizontal, 20)
         .task { await model.load() }
-        .alert(tr("Join a friend streak"), isPresented: $joining) {
+        .alert(tr("Join a Two by Two"), isPresented: $joining) {
             TextField(tr("Code"), text: $code).textInputAutocapitalization(.characters)
             Button(tr("Join")) { let c = code; code = ""; Task { _ = await model.join(code: c, displayName: store.name) } }
             Button(tr("Cancel"), role: .cancel) { code = "" }
@@ -120,13 +120,13 @@ struct FriendStreakCard: View {
     }
     private var cancelTitle: String {
         guard let s = canceling else { return "" }
-        return tr(endedByFriend(s) ? "Remove this streak?" : s.memberUids.count < 2 ? "Delete this invite?" : "End this friend streak?")
+        return tr(endedByFriend(s) ? "Remove this streak?" : s.memberUids.count < 2 ? "Delete this invite?" : "End this Two by Two?")
     }
     private func cancelMessage(_ s: HabitCircle) -> String {
         if endedByFriend(s) { return "Your friend ended it, so it can't grow any more." }
         if s.memberUids.count < 2 { return tr("The code {0} will stop working, so nobody can join with it.").replacingOccurrences(of: "{0}", with: s.inviteCode) }
-        return s.ownerUid == model.uid ? "This ends your friend streak for both of you, and the days are cleared."
-            : "You'll leave this friend streak. Your friend can invite someone else."
+        return s.ownerUid == model.uid ? "This ends your Two by Two for both of you, and the days are cleared."
+            : "You'll leave this Two by Two. Your friend can invite someone else."
     }
 
     private func inviteFriend() async {

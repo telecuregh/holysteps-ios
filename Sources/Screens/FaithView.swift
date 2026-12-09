@@ -339,7 +339,7 @@ struct FaithView: View {
         Spacer().frame(height: 16)
         ToolSection(title: "Audio", items: [
             ToolItem(symbol: "headphones", color: HS.mind, title: "Audio Sanctuary", sub: "Guided prayer and soundscapes", destination: AnyView(AudioPrayerView())),
-            ToolItem(symbol: "moon.stars", color: HS.mind, title: "Bible Sleep Stories", sub: "Stories and night prayers for sleep", destination: AnyView(SleepView())),
+            ToolItem(symbol: "moon.stars", color: HS.mind, title: "Bible bedtime stories", sub: "Stories and night prayers for sleep", destination: AnyView(SleepView())),
             ToolItem(symbol: "music.note", color: HS.peach, title: "Hymns", sub: "Classic hymns like Amazing Grace, instrumental", destination: AnyView(MusicView(tab: 1, only: true))),
             ToolItem(symbol: "music.note", color: HS.peach, title: "Gospel songs", sub: "Songs on Bible passages, and your own music", destination: AnyView(MusicView(tab: 0, only: true))),
         ])
@@ -363,7 +363,7 @@ struct FaithView: View {
                      destination: AnyView(AudioPrayerView())),
         ])
         Spacer().frame(height: 10)
-        ToolSection(title: "Calm", items: [
+        ToolSection(title: "Stillness", items: [
             ToolItem(symbol: "hand.tap", color: HS.mind, title: "Breath prayer", sub: "Your phone breathes with you, eyes closed", destination: AnyView(BreathPrayerView())),
             ToolItem(symbol: "headphones", color: HS.faith, title: "Spatial Sanctuary", sub: "Rain, creek and chapel bell all around you", destination: AnyView(SpatialSanctuaryView())),
         ])
@@ -447,7 +447,7 @@ struct FaithYourTools: View {
         Tool(title: "Prayer Walk", symbol: "figure.walk") { AnyView(PrayerWalkView()) },
         Tool(title: "Read together", symbol: "book") { AnyView(ReadingTogetherView()) },
         Tool(title: "Sermon notes", symbol: "note.text") { AnyView(SermonNotesView()) },
-        Tool(title: "Bible Sleep Stories", symbol: "moon.stars") { AnyView(SleepView()) },
+        Tool(title: "Bible bedtime stories", symbol: "moon.stars") { AnyView(SleepView()) },
         Tool(title: "Spatial Sanctuary", symbol: "headphones") { AnyView(SpatialSanctuaryView()) },
         Tool(title: "Prayer Wall", symbol: "heart") { AnyView(PrayerWallView()) },
         Tool(title: "Your practice", symbol: "building.columns") { AnyView(TraditionPracticeView()) },
@@ -463,7 +463,8 @@ struct FaithYourTools: View {
     /// Other names the same tools are opened under (search, Home).
     private static let aliases: [String: String] = [
         "Scripture duels": "Scripture Duels", "Groups": "Faith Leagues", "Weekly league": "Faith Leagues",
-        "Reading together": "Read together", "Kids profiles": "Kids Profiles", "Sleep stories": "Bible Sleep Stories",
+        "Reading together": "Read together", "Kids profiles": "Kids Profiles", "Sleep stories": "Bible bedtime stories",
+        "Bedtime stories": "Bible bedtime stories", "Bible Sleep Stories": "Bible bedtime stories",
         "Prayer Walk Map": "Prayer Walk", "Prayer Log": "Prayer List",
     ]
 

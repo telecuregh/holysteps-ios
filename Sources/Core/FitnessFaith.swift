@@ -114,3 +114,114 @@ enum FitnessWords {
         return Int(h)
     }
 }
+
+// MARK: - The Fitness tab's own words at each level
+
+/// Every faith line the Fitness tab, its tools, the coach and the walk use, with its neutral twin. Faith wording only
+/// at Full (Fitness is "during a walk or workout"); Light and Fitness only get the twin. A line is swapped, never
+/// dropped. FitnessFaithTests runs every neutral twin here through the faith-word list, so a faith word can't come back.
+extension FitnessWords {
+    /// The Fitness tab's header line.
+    static func header(_ level: FitnessFaith) -> String {
+        live(level, faith: "Every step strengthens body and spirit", neutral: "Every step counts")
+    }
+
+    /// The step ring on the person's rest day (the Sabbath they set in Profile): no step goal today.
+    static func restDay(_ level: FitnessFaith) -> String {
+        live(level, faith: "Sabbath rest: no step goal today", neutral: "Rest day: no step goal today")
+    }
+
+    /// Train › Walking music: the gospel library at Full, the person's own music otherwise.
+    static func walkingMusic(_ level: FitnessFaith) -> String {
+        live(level, faith: "Gospel songs to walk with", neutral: "Music to walk with")
+    }
+
+    /// Together › Habit Circles.
+    static func habitCircles(_ level: FitnessFaith) -> String {
+        live(level, faith: "Move and pray with friends", neutral: "Move and grow with friends")
+    }
+
+    /// Train › programs, before one is started.
+    static func programsTitle(_ level: FitnessFaith) -> String { live(level, faith: "Faith + fitness programs", neutral: "Fitness programs") }
+    static func programsLine(_ level: FitnessFaith) -> String {
+        live(level, faith: "Short workouts with a passage and a prayer each day", neutral: "Short workouts that build week by week")
+    }
+
+    /// Start a Walk's quick switch, under "Scripture cues". The iPhone walk speaks only the coach's pace lines, so Full
+    /// promises faith wording on the walk screens and a verse at the finish, nothing more.
+    static func cuesSwitchLine(_ level: FitnessFaith) -> String {
+        switch level {
+        case .full: return "Faith words on your walk screens, and a verse at the finish."
+        case .light: return "Off while you walk. A verse at the finish."
+        case .off: return "Fitness only. Turn it back on anytime."
+        }
+    }
+
+    /// Three built-in workouts close a breathing step with a line of faith (Resources/coach.json). Below Full each is
+    /// said as its twin (Android DailyCoach.kt forMode).
+    static let cueTwins: [(faith: String, neutral: String)] = [
+        ("Thank God for this body.", "Thank your body for showing up today."),
+        ("Be still, and know that He is God.", "Be still and let your breath slow down."),
+        ("Breathe in: This is the day the Lord has made. Breathe out: I will rejoice.",
+         "Breathe in slowly, breathe out slowly. Set one intention for today."),
+    ]
+
+    /// A workout step's cue (shown and spoken) at this level.
+    static func cue(_ cue: String, _ level: FitnessFaith) -> String {
+        guard level != .full else { return cue }
+        var out = cue
+        for t in cueTwins { out = out.replacingOccurrences(of: t.faith, with: t.neutral) }
+        return out
+    }
+
+    /// Workouts whose own name is about prayer, and the name and summary they have below Full (Android: the brisk
+    /// prayer walk is the Brisk Mindful Walk).
+    static let routineTwins: [String: (title: String, summary: String)] = [
+        "brisk_prayer_walk": ("Brisk Mindful Walk", "A brisk walk with gentle mindfulness prompts. Steps count toward your goal."),
+    ]
+
+    /// Weekly league tiers: plant names from Scripture at Full, plain tiers otherwise (Android SocialModels.kt).
+    static let leagueFaithNames = [1: "Cedar of Lebanon", 2: "Olive Tree", 3: "Fig Tree", 4: "Lily of the Field", 5: "Mustard Seed", 6: "Good Soil"]
+    static let leagueFaithEmoji = [1: "🌲", 2: "🫒", 3: "🍃", 4: "🌸", 5: "🌱", 6: "🌾"]
+    static let leagueNames = [1: "Sapphire", 2: "Diamond", 3: "Gold", 4: "Silver", 5: "Bronze", 6: "Wood"]
+    static let leagueEmoji = [1: "💎", 2: "💠", 3: "🥇", 4: "🥈", 5: "🥉", 6: "🪵"]
+    static func leagueTier(_ tier: Int, faith: Bool) -> String {
+        let t = min(max(tier, 1), 6)
+        return (faith ? leagueFaithNames[t] : leagueNames[t]) ?? (faith ? "Mustard Seed" : "Bronze")
+    }
+
+    /// The season walk (Advent, Lent…) on Home: Faith mode only; promoted before it starts only at Full; once started,
+    /// Light keeps the full card and Fitness only gets a plain distance card (Android SeasonHomeCard).
+    enum SeasonCard: Equatable { case hidden, faith, neutral }
+    static func seasonCard(mode: ContentMode, level: FitnessFaith, started: Bool) -> SeasonCard {
+        guard mode == .faith else { return .hidden }
+        if !started && level != .full { return .hidden }
+        return level == .off ? .neutral : .faith
+    }
+
+    /// The Adaptive Coach's request: today's Scripture reference only at Full.
+    static func coachScripture(_ level: FitnessFaith, reference: String) -> String {
+        level == .full && !reference.isEmpty ? ", scripture \(reference)" : ""
+    }
+
+    /// The Adaptive Coach's rule for the AI below Full: plain words, no faith language.
+    static func coachRule(_ level: FitnessFaith) -> String {
+        level == .full ? ""
+            : "- This person chose fitness without faith content: use plain, everyday words only. No God, prayer, Bible verses, church, blessings or other faith language."
+    }
+
+    /// Body & energy's closing line below Full, in place of a verse and a prayer (Android BodyEnergy.REFLECTIONS).
+    static let bodyReflections = [
+        "Your body isn't failing a test. It's telling you what today can hold. Listening is strength.",
+        "Rest is part of the plan, not a break from it.",
+        "Small and steady beats big and then wiped out.",
+        "Notice one thing your body did for you today, even on a hard day.",
+        "You can't control every symptom, but you can keep showing up gently.",
+    ]
+
+    /// Together › Challenges: the kinds offered (Scripture and prayer streaks only at Full).
+    static let faithChallengeKinds: Set<String> = ["scripture", "prayer"]
+
+    /// Habit circle templates that are about prayer, Scripture or the Sanctuary, offered only with faith on.
+    static let faithCircleTemplates: Set<String> = ["friend_streak", "daily_prayer", "morning_prayer_move", "daily_word", "evening_peace"]
+}

@@ -57,7 +57,7 @@ struct HabitTemplate: Identifiable {
     let blurb: String
     var premium = false
 
-    static let friendStreak = HabitTemplate(id: "friend_streak", title: "Friend streak", emoji: "🔥", habit: "Pray or read the Bible every day, both of you",
+    static let friendStreak = HabitTemplate(id: "friend_streak", title: "Two by Two", emoji: "🔥", habit: "Pray or read the Bible every day, both of you",
                                             days: 0, proof: .PRAY_OR_READ, blurb: "Keep a streak alive together. It only grows on days you both show up.")
     static let all = [
         // One single, unmistakable thing a day — just pray — for a circle that doesn't want a combined habit.
@@ -70,6 +70,22 @@ struct HabitTemplate: Identifiable {
         HabitTemplate(id: "evening_peace", title: "Evening Peace", emoji: "🌙", habit: "Finish a Sanctuary session", days: 14, proof: .SANCTUARY, blurb: "Wind down together with guided audio."),
         HabitTemplate(id: "custom", title: "Your own habit", emoji: "✨", habit: "", days: 30, proof: .MANUAL, blurb: "Name any daily habit and invite your people.", premium: true),
     ]
+
+    /// The templates to offer. With faith on, all of them (Two by Two first). Without it (Faith in Fitness below Full
+    /// in Fitness › Together, or Wellness mode), the prayer, Scripture and Sanctuary circles are hidden and the rest
+    /// carry no faith words (Android habitTemplatesFor). Circles people already have are untouched.
+    static func offered(faith: Bool) -> [HabitTemplate] {
+        if faith { return [friendStreak] + all }
+        return all.filter { !FitnessWords.faithCircleTemplates.contains($0.id) }.map { t in
+            switch t.id {
+            case "move_every_day": return HabitTemplate(id: t.id, title: t.title, emoji: t.emoji, habit: t.habit, days: t.days, proof: t.proof,
+                                                        blurb: "Any guided workout or walk counts.", premium: t.premium)
+            case "gratitude_circle": return HabitTemplate(id: t.id, title: t.title, emoji: "🌼", habit: t.habit, days: t.days, proof: t.proof,
+                                                          blurb: t.blurb, premium: t.premium)
+            default: return t
+            }
+        }
+    }
 }
 
 struct HabitCircle: Identifiable, Equatable {
@@ -298,7 +314,7 @@ final class CirclesModel: ObservableObject {
     /// off, then they leave. The one who joined just leaves, and the sender can invite someone else with the same code.
     func endFriendStreak(_ c: HabitCircle) async {
         guard let uid else { return }
-        guard c.ownerUid == uid else { await leave(c); if message == nil { message = tr("Friend streak ended.") }; return }
+        guard c.ownerUid == uid else { await leave(c); if message == nil { message = tr("Two by Two ended.") }; return }
         do {
             try await Firestore.commit([.update("habitCircles/\(c.id)", ["inviteCode": .string(InviteCode.make("FRIEND"))])])
             if let friend = c.memberUids.first(where: { $0 != uid }) {
@@ -307,7 +323,7 @@ final class CirclesModel: ObservableObject {
             }
             try? await Firestore.commit([.delete("habitCircles/\(c.id)/members/\(uid)")])
             try await Firestore.commit([.update("habitCircles/\(c.id)", ["memberUids": .array([])])])
-            message = tr(c.memberUids.count < 2 ? "Invite canceled. That code no longer works." : "Friend streak ended.")
+            message = tr(c.memberUids.count < 2 ? "Invite canceled. That code no longer works." : "Two by Two ended.")
         } catch { message = tr("Couldn't cancel right now. Check your connection and try again.") }
         await load()
     }
@@ -362,6 +378,8 @@ final class CirclesModel: ObservableObject {
 }
 
 struct CirclesView: View {
+    /// Faith wording and faith templates (Fitness › Together passes Faith in Fitness; elsewhere the whole-app mode).
+    var faith = ContentMode.isFaith
     @EnvironmentObject var store: AppStore
     @ObservedObject private var model = CirclesModel.shared
     @ObservedObject private var account = AccountStore.shared
@@ -403,7 +421,7 @@ struct CirclesView: View {
         }
         .task { await model.load() }
         .refreshable { await model.load() }
-        .sheet(isPresented: $creating) { NewCircleSheet() }
+        .sheet(isPresented: $creating) { NewCircleSheet(faith: faith) }
         .sheet(item: $paywall) { PlansView(feature: $0) }
         .alert(tr("Join with a code"), isPresented: $joining) {
             TextField(tr("Code"), text: $code).textInputAutocapitalization(.characters)
@@ -433,6 +451,7 @@ struct CirclesView: View {
 extension Feature: Identifiable { var id: String { rawValue } }
 
 private struct NewCircleSheet: View {
+    var faith = ContentMode.isFaith
     @EnvironmentObject var store: AppStore
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var model = CirclesModel.shared
@@ -470,7 +489,7 @@ private struct NewCircleSheet: View {
                     .disabled(busy || (t.id == "custom" && habit.trimmingCharacters(in: .whitespaces).isEmpty))
                     if let m = model.message { D(m).font(.hs(12)).foregroundStyle(HS.gold) }
                 } else {
-                    ForEach([HabitTemplate.friendStreak] + HabitTemplate.all) { t in
+                    ForEach(HabitTemplate.offered(faith: faith)) { t in
                         Button { choose(t) } label: {
                             HStack(alignment: .top, spacing: 10) {
                                 Text(t.emoji).font(.scaled(24))

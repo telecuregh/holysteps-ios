@@ -121,7 +121,7 @@ struct WalkTrainingSection: View {
                         T(effort.label).font(.hs(12)).foregroundStyle(HS.textSecondary)
                     }
                 }
-                T("Effort adds up how hard and how long you moved. Your daily Effort feeds the Fitness & Freshness trend on the statistics screen.")
+                T("Effort adds up how hard and how long you moved. Your daily Effort feeds the Build & Recover trend on the statistics screen.")
                     .font(.hs(11)).foregroundStyle(HS.textSubtle).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -394,7 +394,7 @@ struct WalkTrainingStats: View {
         let now = series.last
         return GlassCard {
             VStack(alignment: .leading, spacing: 8) {
-                T("Fitness & Freshness").font(.hs(16, .bold)).foregroundStyle(HS.text)
+                T("Build & Recover").font(.hs(16, .bold)).foregroundStyle(HS.text)
                 T("The last 90 days, from each day's walking Effort.").font(.hs(11)).foregroundStyle(HS.textMuted)
                 if let now {
                     HStack {
@@ -438,7 +438,7 @@ struct WalkTrainingStats: View {
     private var bestsCard: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 4) {
-                T("Best efforts").font(.hs(16, .bold)).foregroundStyle(HS.text)
+                T("Personal bests").font(.hs(16, .bold)).foregroundStyle(HS.text)
                 T("Your personal records. A new one gets a PR badge on its walk.").font(.hs(11)).foregroundStyle(HS.textMuted)
                 ForEach(bests) { b in
                     if let id = b.walkId, let r = store.walks.first(where: { $0.id == id }) {

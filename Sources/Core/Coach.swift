@@ -53,6 +53,17 @@ struct GuidedRoutine: Decodable, Identifiable, Hashable {
         return "\(s.name). \(Self.spoken(s.seconds)). \(s.cue)"
     }
     var packId: String { "c_\(id)" }
+
+    /// The workout as someone without faith in Fitness gets it (Android DailyCoach.kt forMode): the prayer walk is the
+    /// Brisk Mindful Walk, and the three faith lines among the cues are said as their neutral twins (FitnessWords).
+    func forMode(faith: Bool) -> GuidedRoutine {
+        if faith { return self }
+        let twin = FitnessWords.routineTwins[id]
+        return GuidedRoutine(id: id, title: twin?.title ?? title, kind: kind, summary: twin?.summary ?? summary, equipment: equipment,
+                             caution: caution, venue: venue, zones: zones, externalRoute: externalRoute, nominalMinutes: nominalMinutes,
+                             steps: steps.map { RoutineStep(name: $0.name, seconds: $0.seconds, cue: FitnessWords.cue($0.cue, .off),
+                                                            rest: $0.rest, move: $0.move) })
+    }
 }
 
 struct DevotionalFocus: Decodable, Hashable {
@@ -158,7 +169,9 @@ enum Coach {
         guard let url = Bundle.main.url(forResource: "coach", withExtension: "json"), let d = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(Library.self, from: d)
     }()
-    static var routines: [GuidedRoutine] { library?.routines ?? [] }
+    /// Every workout as this person sees it: faith wording in names and cues only when Faith in Fitness is Full.
+    static var routines: [GuidedRoutine] { routines(faith: FitnessFaith.faithFull) }
+    static func routines(faith: Bool) -> [GuidedRoutine] { (library?.routines ?? []).map { $0.forMode(faith: faith) } }
     static func routine(_ id: String) -> GuidedRoutine? { routines.first { $0.id == id } }
 
     struct MensPools: Decodable { let move, nourish, mindset: [String] }
@@ -289,7 +302,13 @@ enum Coach {
         func safe(_ r: GuidedRoutine?) -> GuidedRoutine? { pregnant ? r.map(WorkoutSafety.withStopSigns) : r }
         let picked = safe(pickedRaw), gentler = safe(gentlerRaw), stronger = safe(strongerRaw)
         let pool = library?.devotionals[zone.key] ?? []
-        let devotional = pool.isEmpty ? nil : pool[((seed % pool.count) + pool.count) % pool.count]
+        // Today's word lives in Fitness: a verse and a prayer only at Full; otherwise a plain reflection with one thing
+        // to try (Android: reflectionFor(zone).asFocus()), with no reference and no prayer.
+        let devotional: DevotionalFocus? = FitnessFaith.faithFull
+            ? (pool.isEmpty ? nil : pool[((seed % pool.count) + pool.count) % pool.count])
+            : WellnessReflections.pick(zone: zone.key, daySeed: seed).map {
+                DevotionalFocus(id: $0.id, theme: $0.theme, reference: "", verse: $0.thought, reflection: $0.reflection, prayer: $0.practice)
+            }
         var reasons = [rhythmReason] + adjust
         if checkIn == nil { reasons.append("Check in (10 seconds) and today's plan adapts to how you actually feel.") }
         let nourish: String

@@ -9,6 +9,11 @@ struct AppFeature: Identifiable {
     let target: Target
     var id: String { title }
 
+    /// Titles that were renamed (trademarks: "Sleep stories" is now "Bedtime stories"), so reminders, shortcuts and
+    /// learned habits saved under the old name still open the screen.
+    static let renamedTitles = ["Sleep stories": "Bedtime stories", "Bible Sleep Stories": "Bible bedtime stories"]
+    static func renamed(_ title: String) -> String { renamedTitles[title] ?? title }
+
     static func all(gender: String) -> [AppFeature] {
         // The same tab names as RootTabView: the women's tab is "Cycle" in every season ("Vitality" after menopause).
         let cycle = gender == "male" ? "Men" : UserDefaults.standard.string(forKey: "lifeStage") == "POSTMENOPAUSE" ? "Vitality" : "Cycle"
@@ -41,11 +46,11 @@ struct AppFeature: Identifiable {
             AppFeature(title: "Morning light", symbol: "sun.max", words: "morning light sunlight daylight outside wake sleep lux circadian", target: .view { AnyView(MorningLightView()) }),
             AppFeature(title: "My reminders", symbol: "bell.badge", words: "reminders water drink move stand bed bedtime self care notification", target: .view { AnyView(MyRemindersView()) }),
             AppFeature(title: "Health helper", symbol: "cross.case", words: "health helper medicine pill taken mood take it easy doctor summary pdf headache", target: .view { AnyView(HealthHelperView()) }),
-            AppFeature(title: "Life & Health Trends", symbol: "chart.xyaxis.line", words: "trends mood energy sleep steps chart heatmap patterns insights", target: .view { AnyView(TrendsView()) }),
+            AppFeature(title: "Life & Health Trends", symbol: "chart.xyaxis.line", words: "trends mood energy sleep steps chart calendar patterns insights", target: .view { AnyView(TrendsView()) }),
             AppFeature(title: "About you", symbol: "person.text.rectangle", words: "about you learned patterns routines rhythms insights habits", target: .view { AnyView(AboutYouView()) }),
             AppFeature(title: "Hymns", symbol: "music.note", words: "hymn music song", target: .view { AnyView(MusicView(tab: 1, only: true)) }),
             AppFeature(title: "Gospel songs", symbol: "music.note", words: "gospel worship music song my music", target: .view { AnyView(MusicView(tab: 0, only: true)) }),
-            AppFeature(title: "Sleep stories", symbol: "moon.stars", words: "sleep story bedtime night kids prayer rest", target: .sleep),
+            AppFeature(title: "Bedtime stories", symbol: "moon.stars", words: "sleep story stories bedtime night kids prayer rest", target: .sleep),
             AppFeature(title: "Bedtime reminder", symbol: "bell", words: "bedtime reminder sleep notification", target: .sleep),
             AppFeature(title: "Your week", symbol: "calendar.badge.clock", words: "weekly recap week summary insights", target: .view { AnyView(WeeklyRecapView()) }),
             AppFeature(title: "Steps", symbol: "figure.walk", words: "steps walk walking fitness goal", target: .tab(2, faith: nil)),

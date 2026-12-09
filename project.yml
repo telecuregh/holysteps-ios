@@ -154,6 +154,7 @@ targets:
     sources:
       - path: Watch
       - path: Sources/Shared/DailyVerses.swift
+      - path: Sources/Shared/WatchWords.swift
     info:
       path: Watch/Info.plist
       properties:
@@ -161,8 +162,8 @@ targets:
         WKApplication: true
         WKCompanionAppBundleIdentifier: com.holysteps.app
         WKBackgroundModes: [workout-processing]
-        NSHealthShareUsageDescription: HolySteps reads your steps, heart rate and distance during a prayer walk. It stays on your devices.
-        NSHealthUpdateUsageDescription: HolySteps saves your prayer walks to Apple Health as workouts.
+        NSHealthShareUsageDescription: HolySteps reads your steps, heart rate and distance during a walk. It stays on your devices.
+        NSHealthUpdateUsageDescription: HolySteps saves your walks to Apple Health as workouts.
     entitlements:
       path: Watch/HolyStepsWatch.entitlements
       properties:

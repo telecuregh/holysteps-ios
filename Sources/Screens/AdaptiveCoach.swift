@@ -144,7 +144,7 @@ final class AdaptiveCoachModel: ObservableObject {
         if health { h += "- Body rhythm: \(rhythm.zone.reason)\n" }
         s += "- Steps so far: \(StepsModel.shared.today) of a \(goal) daily goal\n"
         if health { h += "- Today's energy plan: \(plan.zone.label)\n" }
-        s += "- Today's coach plan: \(plan.routine.map { "workout \"\($0.title)\" (\($0.nominalMinutes) min)" } ?? "no workout picked")\(plan.devotional.map { ", scripture \($0.reference)" } ?? "")\n"
+        s += "- Today's coach plan: \(plan.routine.map { "workout \"\($0.title)\" (\($0.nominalMinutes) min)" } ?? "no workout picked")\(FitnessWords.coachScripture(FitnessFaith.current, reference: plan.devotional?.reference ?? ""))\n"
         if health {
             if let c = check {
                 h += "- Today's check-in (1-5): mood \(c.mood), energy \(c.energy), mental clarity \(c.clarity), spiritual peace \(c.peace)\(c.sleep.isEmpty ? "" : ", sleep \(c.sleep)")\n"
@@ -181,6 +181,7 @@ final class AdaptiveCoachModel: ObservableObject {
         - Never quote journal text back to them verbatim; let it inform tone only.
         - End with one concrete, doable action for today.
         - Never claim to be a human, a licensed professional or a therapist; if asked, say plainly that you are an AI.
+        \(FitnessWords.coachRule(FitnessFaith.current))
         Tone: direct, warm, competent, specific to the signals you were given, not a push notification.
 
         \(AIProxy.accuracy)

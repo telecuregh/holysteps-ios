@@ -4,8 +4,18 @@ import SwiftUI
 /// either is updated ([Legal.version] changes). Same version string and the same Firestore record (consents/{uid}) as the
 /// Android app, so an account's acceptance is one fact on both phones.
 enum Legal {
-    static let version = "2026-12-04.1"
-    static let lastUpdated = "December 4, 2026"
+    /// Dec 8: 18+ everywhere, and health-data consent no longer bundled into "I agree" (everyone accepts again).
+    static let version = "2026-12-08.1"
+    static let lastUpdated = "December 8, 2026"
+    /// The website is the full, binding text; the app shows a short summary and links to it.
+    static let termsURL = URL(string: "https://holysteps.org/terms")!
+    static let privacyURL = URL(string: "https://holysteps.org/privacy")!
+    static let healthDataURL = URL(string: "https://holysteps.org/privacy#consumer-health-data")!
+    /// The one line under "I agree": age and the two documents only. Health data has its own separate consent.
+    static let agreeLine = "By tapping “I agree” you confirm you are at least 18 years old and accept the Terms of Service and Privacy Policy."
+    /// Health data, kept apart from accepting the Terms (Washington's My Health My Data Act: agreeing to general terms
+    /// isn't consent). Nothing health-related leaves the phone without its own yes, asked right when it's needed.
+    static let healthDataNote = "Your health information (such as cycle, pregnancy, mood, sleep and activity) stays on this phone. Agreeing to the Terms doesn't give consent to share it: before any of it leaves your phone, for example a step total for a group, HolySteps asks you separately, and you can say no."
     private static let acceptedKey = "legalAcceptedVersion"
     private static let syncedKey = "legalSyncedVersion"
 
@@ -51,16 +61,28 @@ struct ConsentGateView: View {
                         }
                     }
                 }.padding(.vertical, 8)
-                Button { openURL(URL(string: AppLinks.site + "/terms")!) } label: {
+                Button { openURL(Legal.termsURL) } label: {
                     T("Read the Terms of Service").font(.hs(15, .semibold)).frame(maxWidth: .infinity).padding(12)
                 }.buttonStyle(.bordered)
-                Button { openURL(URL(string: AppLinks.site + "/privacy")!) } label: {
+                Button { openURL(Legal.privacyURL) } label: {
                     T("Read the Privacy Policy").font(.hs(15, .semibold)).frame(maxWidth: .infinity).padding(12)
                 }.buttonStyle(.bordered)
+                // Health data on its own, apart from "I agree".
+                VStack(alignment: .leading, spacing: 6) {
+                    T("Your health information").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                    T(Legal.healthDataNote).font(.hs(13)).foregroundStyle(HS.textMuted)
+                    Button { openURL(Legal.healthDataURL) } label: {
+                        T("Read the Consumer Health Data Policy").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
                 Button { Legal.accept(); onAccept(); Task { await Legal.syncIfNeeded() } } label: {
                     T("I agree").font(.hs(16, .bold)).frame(maxWidth: .infinity).padding(14)
                 }.buttonStyle(.borderedProminent).padding(.top, 8)
-                T("By tapping “I agree” you confirm you are at least 13 years old, accept both documents, and agree that HolySteps may collect the health information you choose to log (such as cycle, pregnancy, mood and activity) to run the features you use, as described in the Consumer Health Data section of the Privacy Policy. You can withdraw this at any time by deleting the data or your account.")
+                T(Legal.agreeLine)
                     .font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
             }
             .padding(.horizontal, 24).padding(.bottom, 40)

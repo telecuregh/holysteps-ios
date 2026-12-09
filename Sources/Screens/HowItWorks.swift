@@ -91,7 +91,7 @@ enum Explainers {
               why: "Remembering and recording answers builds faith.",
               how: ["Add a request.", "Mark it answered and add a note.", "Pray through your list each day."],
               privacy: "Stays on your phone. Today's open requests may be sent to our AI provider if you use the personalized devotional (see Privacy Policy)."),
-        .init(id: "chat", emoji: "💬", title: "Faith Companion",
+        .init(id: "chat", emoji: "💬", title: "Faith Chat",
               what: "An AI chat for questions about the Bible, prayer and Christian living.",
               why: "Get a thoughtful answer at any hour, in your tradition.",
               how: ["Ask a question in your own words.", "Answers are scripture-based and short.", "Free accounts have a daily allowance."],

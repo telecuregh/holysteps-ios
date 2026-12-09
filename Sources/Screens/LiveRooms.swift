@@ -211,6 +211,8 @@ final class LiveListModel: ObservableObject {
 }
 
 struct LiveRoomsView: View {
+    /// Faith wording (Fitness › Habit Circles passes Faith in Fitness; elsewhere the whole-app mode).
+    var faith = ContentMode.isFaith
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var list = LiveListModel.shared
     @ObservedObject private var session = LiveRoomSession.shared
@@ -286,7 +288,7 @@ struct LiveRoomsView: View {
                             IconBadge(symbol: "mic", size: 32, tint: 0x9D7FEA)
                             VStack(alignment: .leading, spacing: 2) {
                                 T("Start a live room").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                                T("Pray and talk together in one of your circles").font(.hs(12)).foregroundStyle(HS.textMuted)
+                                T(faith ? "Pray and talk together in one of your circles" : "Talk and walk together in one of your circles").font(.hs(12)).foregroundStyle(HS.textMuted)
                             }
                             Spacer()
                         }

@@ -389,12 +389,19 @@ struct BodyEnergyView: View {
         }
         let h = BodyEnergy.javaHash(AppStore.dayKey())
         let verse = BodyEnergy.pick(BodyEnergy.verses, h)
+        // A Fitness tool: Faith in Fitness decides (Android BodyEnergyScreen): a verse and a prayer only at Full,
+        // otherwise a plain line for the day.
         GlassCard {
             VStack(alignment: .leading, spacing: 6) {
-                D(verse.1).font(.hs(16)).foregroundStyle(HS.italic)
-                D("— " + verse.0 + " (KJV)").font(.hs(12)).foregroundStyle(HS.textMuted)
-                D("🙏 " + tr(BodyEnergy.pick(BodyEnergy.prayers, h / 7))).font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 4)
+                if FitnessFaith.faithFull {
+                    D(verse.1).font(.hs(16)).foregroundStyle(HS.italic)
+                    D("— " + verse.0 + " (KJV)").font(.hs(12)).foregroundStyle(HS.textMuted)
+                    D("🙏 " + tr(BodyEnergy.pick(BodyEnergy.prayers, h / 7))).font(.hs(13)).foregroundStyle(HS.textSecondary).padding(.top, 4)
+                } else {
+                    T(BodyEnergy.pick(FitnessWords.bodyReflections, h)).font(.hs(15)).foregroundStyle(HS.italic)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         HStack(spacing: 8) {
             Button { editing = true } label: { T("Change conditions").font(.hs(13, .semibold)).foregroundStyle(teal).frame(maxWidth: .infinity).padding(.vertical, 11).overlay(Capsule().strokeBorder(teal.opacity(0.5))) }

@@ -1,7 +1,9 @@
 import Foundation
 import WatchConnectivity
 
-/// Tells the Apple Watch app which plans are on (prayer walks and breath prayer come with Fitness).
+/// Tells the Apple Watch app which plans are on (walks and breath prayer come with Fitness) and the Faith in Fitness
+/// level that applies ("FULL", "LIGHT", "OFF"; "OFF" in Wellness mode), so the watch names the walk, the Apple Health
+/// workout and its tools the same way (WatchWords).
 final class WatchLink: NSObject, WCSessionDelegate {
     static let shared = WatchLink()
     private var pending: [String: Any]?
@@ -9,7 +11,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
     func send(fitness: Bool) {
         guard WCSession.isSupported() else { return }
         let s = WCSession.default
-        pending = ["fitness": fitness]
+        pending = ["fitness": fitness, "faith": FitnessFaith.current.rawValue]
         if s.delegate == nil { s.delegate = self; s.activate() } else { flush() }
     }
 
