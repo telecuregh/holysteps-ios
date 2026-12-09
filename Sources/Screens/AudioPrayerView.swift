@@ -505,6 +505,11 @@ struct AudioPlayerView: View {
 
                 Spacer()
 
+                if tts.lineUnrecorded {
+                    T("Not read aloud yet: audio for this line isn't available").font(.hs(12)).foregroundStyle(HS.textMuted)
+                        .multilineTextAlignment(.center).padding(.horizontal, 32).padding(.bottom, 8)
+                }
+
                 // Script preview (first 2 lines)
                 let preview = session.script.components(separatedBy: "\n").prefix(2).joined(separator: " ")
                 T(preview).font(.hs(13)).foregroundStyle(HS.textMuted)
@@ -516,6 +521,9 @@ struct AudioPlayerView: View {
         .toolbar(.hidden, for: .navigationBar)
         .onDisappear { tts.stop() }
         .onChange(of: tts.failed) { _, failed in if failed { isPlaying = false } }
+        .onChange(of: tts.notReady) { _, notReady in if notReady { isPlaying = false; elapsed = 0 } }
+        .alert(tr("Audio not available yet. Grace is still recording this one, and we've let the team know. Try again later."),
+               isPresented: Binding(get: { tts.notReady }, set: { if !$0 { tts.notReady = false } })) { Button(tr("OK")) {} }
         .alert(tr("Grace's recording couldn't be loaded. Check your connection and try again."), isPresented: Binding(get: { tts.failed }, set: { if !$0 { tts.failed = false } })) { Button(tr("OK")) {} }
         .onChange(of: tts.didFinish) { _, done in
             if done && !finished {
@@ -559,7 +567,26 @@ struct AudioPlayerView: View {
 final class GraceSessionReader: ObservableObject {
     @Published var didFinish = false
     @Published var failed = false
+    /// Grace's recording is here but doesn't cover this script (rewritten after she recorded it): nothing plays and
+    /// the listener is told "audio not available yet", never a progress bar moving in silence.
+    @Published var notReady = false
+    /// The line now due has no recording (or one that wouldn't play, even on a second try): shown, not hidden.
+    @Published var lineUnrecorded = false
     enum Item { case say(String), pause(Int) }
+    /// More than this share of a session's lines unrecorded and it isn't played at all.
+    nonisolated static let maxUnrecordedShare = 0.05
+
+    /// Pure: the spoken lines of [items] that [has] says aren't recorded.
+    nonisolated static func unrecorded(_ items: [Item], has: (String) -> Bool) -> [String] {
+        var seen = Set<String>(); var out: [String] = []
+        for case .say(let t) in items where seen.insert(t).inserted && !has(t) { out.append(t) }
+        return out
+    }
+    nonisolated static func spokenLines(_ items: [Item]) -> Int {
+        var seen = Set<String>()
+        for case .say(let t) in items { seen.insert(t) }
+        return seen.count
+    }
     private var items: [Item] = []
     private var index = 0
     private var packId = ""
@@ -598,7 +625,7 @@ final class GraceSessionReader: ObservableObject {
     func speak(id: String, script: String) {
         stop()
         FeatureUse.shared.use("listen_session")
-        didFinish = false; failed = false
+        didFinish = false; failed = false; notReady = false; lineUnrecorded = false
         items = Self.items(script); index = 0; packId = "j_" + id
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [])
         try? AVAudioSession.sharedInstance().setActive(true)
@@ -614,17 +641,51 @@ final class GraceSessionReader: ObservableObject {
         run()
     }
 
+    /// Before the first line: is Grace's recording of this session here, and does it cover the script?
+    private func preflight() async -> Bool {
+        let es = I18n.shared.spanish
+        let en = await VoicePacks.shared.ensure(voice: "af_heart", packId: packId)
+        let spanish = es ? await VoicePacks.shared.ensure(voice: "es_heart", packId: packId) : nil
+        guard en != nil || spanish != nil else { return true }   // nothing at all: the first line reports it (offline)
+        let missing = Self.unrecorded(items) { t in
+            (en?.has(t) ?? false) || (spanish.map { $0.has(tr(t)) || $0.has(t) } ?? false)
+        }
+        let total = Self.spokenLines(items)
+        guard !missing.isEmpty else { return true }
+        let tooMany = Double(missing.count) > Double(total) * Self.maxUnrecordedShare
+        FeatureUse.shared.problem(tooMany ? "voice_lines_missing" : "voice_line_missing", "af_heart/\(packId) \(missing.count)/\(total)")
+        if tooMany { notReady = true; return false }
+        return true
+    }
+
     private func run() {
         task = Task { [weak self] in
             guard let self else { return }
+            if self.index == 0, !(await self.preflight()) { self.task = nil; return }
             while self.index < self.items.count {
                 if Task.isCancelled { return }
                 switch self.items[self.index] {
                 case .say(let text):
-                    let ok = await GraceVoice.say(text, pack: self.packId)
+                    var ok = await GraceVoice.say(text, pack: self.packId)
                     if Task.isCancelled { return }
+                    // A recording that wouldn't play gets one more try before it counts as missing.
+                    if !ok, await VoicePacks.shared.ensure(voice: "af_heart", packId: self.packId)?.has(text) == true {
+                        try? await Task.sleep(nanoseconds: 250_000_000)
+                        if Task.isCancelled { return }
+                        ok = await GraceVoice.say(text, pack: self.packId)
+                        if Task.isCancelled { return }
+                    }
                     // Nothing could be played at all (offline and not downloaded yet): say so instead of sitting silent.
                     if !ok && self.index == 0 { self.failed = true; self.task = nil; return }
+                    if !ok {
+                        // No recording of this line: say so on screen and give it reading time, never fake speech.
+                        FeatureUse.shared.problem("voice_line_missing", "af_heart/\(self.packId) \(Narration.key(text))")
+                        self.lineUnrecorded = true
+                        let words = text.split(whereSeparator: \.isWhitespace).count
+                        try? await Task.sleep(nanoseconds: UInt64(max(1, words * 60 / 135)) * 1_000_000_000)
+                        if Task.isCancelled { return }
+                        self.lineUnrecorded = false
+                    }
                 case .pause(let n):
                     try? await Task.sleep(nanoseconds: UInt64(max(1, n)) * 1_000_000_000)
                     if Task.isCancelled { return }
