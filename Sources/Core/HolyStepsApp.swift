@@ -32,6 +32,8 @@ struct HolyStepsApp: App {
         CrashReports.start()
         // Patent design-around P2: walking-streak badges and step challenges already earned stay earned (noted once).
         RewardsView.keepWhatWasEarned()
+        // AI stays on for someone who already used it; "Use my data" starts off and they are told once (FaithCoachView).
+        AIConsent.noteEarlierUse()
         // People who already added a recovery email never see the one-time "Add your email" step.
         if Recovery.hasEmail { UserDefaults.standard.set(true, forKey: Recovery.askedKey) }
     }

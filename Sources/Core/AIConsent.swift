@@ -23,6 +23,22 @@ enum AIConsent {
         // Health info rides on top of it: turning "Use my data" off turns that off too.
         if !on { UserDefaults.standard.set(false, forKey: key) }
     }
+    /// Owner rule (Dec 8): someone who already used AI keeps it on; only "Use my data" starts off, and they are told
+    /// once. Run at launch (HolyStepsApp.init): notes, the first time only, whether this person had AI on before.
+    static func noteEarlierUse(_ d: UserDefaults = .standard) {
+        guard !d.bool(forKey: "aiDefaultsSorted_2026_12") else { return }
+        if d.object(forKey: "aiFeaturesOn") as? Bool == true, d.object(forKey: useMyDataKey) == nil, !scope.personal {
+            d.set(true, forKey: "aiDataNoticePending")
+        }
+        d.set(true, forKey: "aiDefaultsSorted_2026_12")
+    }
+    /// The one-time notice for that person (nil once shown, or for anyone else).
+    static func keptOnNoticeOnce(_ d: UserDefaults = .standard) -> String? {
+        guard d.bool(forKey: "aiDataNoticePending") else { return nil }
+        d.set(false, forKey: "aiDataNoticePending")
+        return tr("AI chat is still on. It now sends only what you type. To include your name, goals, steps and workouts, turn on \"Use my data in AI replies\" in Profile.")
+    }
+
     /// Shown on every AI chat surface: the person must always know they are talking to an AI.
     static let label = "AI, not a person. Not therapy or medical advice."
     /// Off until the person taps Allow on the AI consent sheet (AIConsentSheet) or turns it on in Profile: nothing is sent

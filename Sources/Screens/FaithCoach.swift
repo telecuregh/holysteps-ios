@@ -242,6 +242,7 @@ struct FaithCoachView: View {
             // Until smart features are allowed, the chat is shown and asks on the first send; turned off in Profile, it says so.
             if aiOn || AIConsent.undecided { chat } else { turnedOff }
         }
+        .onAppear { if aiOn, let n = AIConsent.keptOnNoticeOnce() { notice = n } }
         .sheet(isPresented: $askAI, onDismiss: { if !aiOn { pending = nil } }) {
             AIConsentSheet { if let p = pending { pending = nil; send(p) } }
         }
