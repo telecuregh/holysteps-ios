@@ -39,10 +39,13 @@ final class LivingHomeTests: XCTestCase {
         XCTAssertEqual(LivingHome.heroLine(t), "Perfect Day yesterday. Keep it going.")
         t.perfectYesterday = false
         XCTAssertEqual(LivingHome.heroLine(t), "7 days of prayer in a row.")
-        t.prayerStreak = 8; t.walkStreak = 14
-        XCTAssertEqual(LivingHome.heroLine(t), "14 days of walking in a row.")
-        t.walkStreak = 15; t.walkGoalMetYesterday = true
+        // A walking-streak "milestone" gets no line at all (patent design-around P2): the next rule speaks.
+        t.prayerStreak = 8; t.walkStreak = 14; t.walkGoalMetYesterday = true
         XCTAssertEqual(LivingHome.heroLine(t), "You hit your step goal yesterday.")
+        for n in LivingHome.milestones {
+            var m = afternoon(); m.walkStreak = n
+            XCTAssertFalse(LivingHome.heroLine(m).contains("walking in a row"), "walk streak \(n)")
+        }
         // Wellness mode: no prayer milestones.
         var w = afternoon(); w.faith = false; w.prayerStreak = 7
         XCTAssertFalse(LivingHome.heroLine(w).lowercased().contains("pray"))
@@ -90,7 +93,7 @@ final class LivingHomeTests: XCTestCase {
     func testEveryHeroLineFitsOneLine() {
         var lines = ["Short night. Today's goal is gentler.", "Your heart is working harder today. Go easy.",
                      "A heavy start. Be gentle with yourself.", "A rest day. Your streak is safe.",
-                     "Perfect Day yesterday. Keep it going.", "100 days of prayer in a row.", "100 days of walking in a row.",
+                     "Perfect Day yesterday. Keep it going.", "100 days of prayer in a row.",
                      "You hit your step goal yesterday.", "Your period is about 3 days away.", "Period day 10. Go gently.",
                      "Begin today with one short prayer", "Your first walk starts here", "4 of 4 done today"]
         lines += LivingHome.mensLine.values

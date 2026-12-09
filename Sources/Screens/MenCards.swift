@@ -35,9 +35,11 @@ extension ComfortWords {
     }
 }
 
-/// Android's Readiness (BodyBasics.kt): one morning number from sleep, resting heart rate, yesterday's load,
+/// Android's Readiness (BodyBasics.kt): one morning word from sleep, resting heart rate, yesterday's load,
 /// last night's drinks and today's check-in, with the reasons and what to do.
 enum Readiness {
+    /// `score` only picks one of the four bands and is never shown, sent or stored: readiness is a word, never a number
+    /// (patent guardrail P4, audit report 11 §3.1). No heart-rate effort score, no sleep-need or time-in-bed target, no cycle.
     struct Result { let score: Int; let label, advice: String; let reasons: [String] }
 
     @MainActor static func today(goal: Int) -> Result? {
@@ -109,13 +111,10 @@ struct ReadinessCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 T("Readiness today").font(.hs(12, .bold)).foregroundStyle(HS.goldText)
                 if let r {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            T(r.label).font(.hs(22, .bold)).foregroundStyle(HS.text)
-                            T(r.advice).font(.hs(14)).foregroundStyle(HS.textSecondary)
-                        }
-                        Spacer(minLength: 12)
-                        D("\(r.score)").font(.hs(34, .bold)).foregroundStyle(HS.goldText)
+                    // A word and advice only, never a number (patent guardrail P4: no numeric readiness or recovery score).
+                    VStack(alignment: .leading, spacing: 2) {
+                        T(r.label).font(.hs(22, .bold)).foregroundStyle(HS.text)
+                        T(r.advice).font(.hs(14)).foregroundStyle(HS.textSecondary)
                     }
                     if !r.reasons.isEmpty {
                         Button { open.toggle() } label: { T(open ? "Hide why" : "Why ›").font(.hs(13, .semibold)).foregroundStyle(HS.faith) }
@@ -123,7 +122,7 @@ struct ReadinessCard: View {
                         if open { ForEach(r.reasons, id: \.self) { D("• " + tr($0)).font(.hs(13)).foregroundStyle(HS.textSecondary) } }
                     }
                 } else {
-                    T("Check in, or connect a ring or watch, and you'll get a readiness number each morning.").font(.hs(14)).foregroundStyle(HS.textSecondary)
+                    T("Check in, or connect a ring or watch, and each morning you'll see how ready your body is.").font(.hs(14)).foregroundStyle(HS.textSecondary)
                     GoldButton(title: "Check in") { checkIn = true }.padding(.top, 4)
                 }
             }

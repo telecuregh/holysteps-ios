@@ -650,8 +650,10 @@ struct BodyTodayCard: View {
         if postMeno { return "Good sleep and steady movement do more for energy than any single workout." }
         switch phase {
         case .menstrual: return "Sleep can be lighter around a period. An earlier night and something warm may help."
-        case .follicular: return "Many women recover faster this week, so a good night is a green light for a stronger walk."
-        case .ovulation: return "Energy often peaks around now. If you slept well, it's a good day to push a little."
+        // The phase comes from logged dates and never sets the effort higher (patent guardrail P4, audit report 11 §3.1;
+        // the same wording as Android's Daily Coach): how she feels decides.
+        case .follicular: return "Some women feel more energetic this week and others notice no change. Go by how you feel."
+        case .ovulation: return "Some women feel more energetic around now and others notice no change. Go by how you feel."
         case .luteal: return "Resting heart rate often runs a few beats higher in the second half of the cycle, so a small rise this week is common."
         default: return nil
         }

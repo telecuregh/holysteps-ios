@@ -2,9 +2,14 @@ import SwiftUI
 import AVFoundation
 import Vision
 
-/// The Form Coach's eyes: Vision finds your body in the front camera, counts each rep from the angle of the joint
-/// that moves (knees for squats and lunges, elbows for push-ups, arms for jacks), and gives one plain cue when form
-/// slips. On iOS 17 a 3D body pose checks how far your chest leans in squats. Every frame stays on the phone.
+/// The Form Coach's eyes: Vision finds your body in the front camera and reads the angle of the joint that moves
+/// (knees for squats and lunges, elbows for push-ups, arms for jacks), and gives one plain cue when form slips. On
+/// iOS 17 a 3D body pose checks how far your chest leans in squats. Every frame stays on the phone.
+///
+/// Coach-paced reps (Core/CoachPacedReps.swift, patent design-around P1): each frame only reports whether you are in
+/// view and the joint's value (`onReading`); the coach calls the reps and checks that reading at each "Hold.". The
+/// automatic counting in `track` is kept but unreachable while FormCoachMode.autoCountEnabled is false (PENDING
+/// ATTORNEY REVIEW, Kaia/Sword US 11,282,298 and 11,328,534).
 enum PoseMove {
     case knees, elbows, arms, curl, situp
     static func from(_ name: String) -> PoseMove {
@@ -19,14 +24,41 @@ enum PoseMove {
     /// Curls and sit-ups use Android's FormCoachAnalyzer thresholds (elbow 70°/150°, hip 130°/160°).
     var down: Double { switch self { case .arms: 0.35; case .curl: 70; case .situp: 130; default: 100 } }
     var up: Double { switch self { case .arms: 0.65; case .situp: 160; default: 150 } }
+
+    /// Coach-paced reps: the position checked at each hold, the same point the old counter took as a rep's bottom
+    /// (arms: raised past `up`).
+    var pacedTarget: CoachPacedSet.Target {
+        self == .arms ? CoachPacedSet.Target(threshold: up, atOrAbove: true) : CoachPacedSet.Target(threshold: down)
+    }
+    /// The move the coach calls as each rep starts, and the one shown while coming back.
+    var moveWord: String {
+        switch self { case .knees, .elbows: "Go down"; case .curl: "Curl up"; case .situp: "Sit up"; case .arms: "Arms up" }
+    }
+    var returnWord: String {
+        switch self { case .knees, .elbows: "Come up"; case .curl: "Lower down"; case .situp: "Lie back"; case .arms: "Arms down" }
+    }
+    /// The short correction for a rep short of the target: the lines Grace recorded with each rep number (Android's
+    /// TrainingCues.shallowCorrection).
+    var correction: String? {
+        switch self {
+        case .knees: "Go a little deeper."
+        case .elbows: "Lower your chest a bit more."
+        case .curl: "Curl a bit higher."
+        case .situp: "Come up a bit higher."
+        case .arms: nil
+        }
+    }
 }
 
 final class PoseTracker: NSObject, ObservableObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     @Published private(set) var joints: [VNHumanBodyPoseObservation.JointName: CGPoint] = [:]
     @Published private(set) var cue: String?
     @Published private(set) var seen = false
+    /// Automatic counting only; it never runs while FormCoachMode.autoCountEnabled is false.
     var counting = false
     var onRep: (() -> Void)?
+    /// Coach-paced reps: every checked frame, on the main thread: whether you are in view, and the joint's value.
+    var onReading: ((Bool, Double?) -> Void)?
 
     let session = AVCaptureSession()
     private let queue = DispatchQueue(label: "pose")
@@ -62,7 +94,7 @@ final class PoseTracker: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         let handler = VNImageRequestHandler(cmSampleBuffer: sample, orientation: .leftMirrored)
         try? handler.perform([request])
         guard let body = request.results?.first, let points = try? body.recognizedPoints(.all) else {
-            DispatchQueue.main.async { self.seen = false; self.joints = [:] }
+            DispatchQueue.main.async { self.seen = false; self.joints = [:]; self.onReading?(false, nil) }
             return
         }
         let good = points.filter { $0.value.confidence > 0.3 }.mapValues { $0.location }
@@ -73,7 +105,8 @@ final class PoseTracker: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
             self.joints = good
             if let lean, lean > 50 { self.cue = "Keep your chest up" }
             else if let formCue { self.cue = formCue }
-            if let value, self.counting { self.track(value) }
+            self.onReading?(value != nil, value)
+            if let value, self.counting, FormCoachMode.autoCountEnabled { self.track(value) }
         }
     }
 
@@ -113,6 +146,8 @@ final class PoseTracker: NSObject, ObservableObject, AVCaptureVideoDataOutputSam
         }
     }
 
+    /// Automatic camera rep counting. NOT REACHABLE: FormCoachMode.autoCountEnabled is false, pending attorney review
+    /// (Kaia/Sword US 11,282,298 and 11,328,534). Kept unchanged so the feature isn't lost.
     private func track(_ v: Double) {
         if move == .arms {
             if !atBottom, v > move.up { atBottom = true }

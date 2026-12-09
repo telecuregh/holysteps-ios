@@ -58,6 +58,7 @@ enum LivingHome {
         var takeItEasy: Bool { shortNight || heartUp || hrvLow }
     }
 
+    /// Prayer (or practice) streak lengths worth a word on Home. Never used for the walking streak (P2).
     static let milestones: Set<Int> = [3, 7, 14, 21, 30, 40, 50, 100]
     static let heroMax = 44
 
@@ -73,7 +74,8 @@ enum LivingHome {
         // 2. A win.
         if t.perfectYesterday { return "Perfect Day yesterday. Keep it going." }
         if t.faith && milestones.contains(t.prayerStreak) { return "\(t.prayerStreak) days of prayer in a row." }
-        if milestones.contains(t.walkStreak) { return "\(t.walkStreak) days of walking in a row." }
+        // No line for walking-streak milestones (patent design-around P2, Nike US 9,375,608 family): the walking streak
+        // is a plain counter, and yesterday's goal is said as a daily fact.
         if t.walkGoalMetYesterday { return "You hit your step goal yesterday." }
         // 3. A pattern from their own days.
         if let id = t.findingID, let line = patternLine(id, faith: t.faith) { return line }
@@ -347,7 +349,7 @@ enum LivingHome {
         if t.flareOrPain || t.bodyRest { return .strength }
         if t.periodDay != nil { return .gentleness }
         if t.sabbath { return .worship }
-        if t.perfectYesterday || milestones.contains(t.prayerStreak) || milestones.contains(t.walkStreak) { return .joy }
+        if t.perfectYesterday || milestones.contains(t.prayerStreak) { return .joy }   // not walking-streak milestones (P2)
         return nil
     }
 

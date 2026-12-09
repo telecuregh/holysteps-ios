@@ -30,6 +30,8 @@ struct HolyStepsApp: App {
         AppIntegrity.check()
         ReviewPrompt.noteLaunch()
         CrashReports.start()
+        // Patent design-around P2: walking-streak badges and step challenges already earned stay earned (noted once).
+        RewardsView.keepWhatWasEarned()
         // People who already added a recovery email never see the one-time "Add your email" step.
         if Recovery.hasEmail { UserDefaults.standard.set(true, forKey: Recovery.askedKey) }
     }

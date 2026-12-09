@@ -148,7 +148,7 @@ struct CommitmentsView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 4) {
                     D(tr("Challenges")).font(.hs(28)).foregroundStyle(HS.text)
-                    ItalicAccent(text: "Commit to a streak. Earn points when you finish.", size: 15)
+                    ItalicAccent(text: "Commit to a streak. Earn points each day you check in.", size: 15)
                 }
                         .padding(.horizontal, 20).padding(.top, 58)
                     if store.commitments.isEmpty {
@@ -173,7 +173,7 @@ struct CommitmentsView: View {
             VStack(spacing: 12) {
                 Image(systemName: "flag.checkered").font(.scaled(32)).foregroundStyle(HS.peach)
                 T("No active challenges").font(.hs(16, .semibold)).foregroundStyle(HS.text)
-                T("Pick a challenge below and commit to it. Finish it to earn 100 points.")
+                T("Pick a challenge below and commit to it. Each day you check in earns points.")
                     .font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
             }
         }

@@ -95,17 +95,34 @@ struct RewardsView: View {
     private var badges: [(String, String, Bool)] {
         let streak = store.prayerStreak
         let memorized = (UserDefaults.standard.stringArray(forKey: "memorizedVerses") ?? []).count
-        let won = commitments.commitments.filter(\.isComplete).count
-        let walkDays = Set(log.days.filter { $0.value.contains(ActivityLog.Event.walk.rawValue) }.keys)
+        // Patent design-around P2 (StreakRewards.swift): a step challenge finished from now on earns no badge, and the
+        // walking-day run earns none; what was earned before the change stays (LegacyStreakBadges).
+        let legacy = LegacyStreakBadges.load()
+        let won = LegacyStreakBadges.won(commitments.commitments.filter(\.isComplete).map { (id: $0.id, kind: $0.kind.rawValue) }, legacy)
+        let walks = WalkStore.shared.walks.count
         let setDays = log.days.filter { $0.value.contains(ActivityLog.Event.workoutSet.rawValue) }.count
-        return [
+        var out: [(String, String, Bool)] = [
             ("🔥", "7-Day Streak", streak >= 7), ("💎", "30-Day Streak", streak >= 30), ("👑", "100-Day Streak", streak >= 100),
             ("🧠", "5 Verses", memorized >= 5), ("🙌", "Answered Prayer", store.prayers.contains(where: \.answered)),
             ("📓", "10 Journal Entries", store.journal.count >= 10), ("✍️", "25 Journal Entries", store.journal.count >= 25),
-            ("🚶", "7-Day Walk Streak", Self.run(walkDays) >= 7), ("🏅", "30-Day Walk Streak", Self.run(walkDays) >= 30),
+            ("🚶", "10 Walks", walks >= 10), ("🏅", "50 Walks", walks >= 50),
             ("🏋️", "First Form Coach Set", setDays >= 1),
             ("🎯", "First Challenge Won", won >= 1), ("🥇", "3 Challenges Won", won >= 3), ("🔥", "5 Challenges Won", won >= 5),
         ]
+        // Earned before the change: kept for good, never earned anew from the walking-day run.
+        if legacy.walk7 { out.append(("🚶", "7-Day Walk Streak", true)) }
+        if legacy.walk30 { out.append(("🏅", "30-Day Walk Streak", true)) }
+        return out
+    }
+
+    /// The first time this version opens: notes the walking-streak badges already earned and the step challenges
+    /// already finished, so they stay (owner rule: nothing earned is taken back). Later calls change nothing.
+    static func keepWhatWasEarned() {
+        LegacyStreakBadges.saveOnce {
+            let walkDays = Set(ActivityLog.shared.days.filter { $0.value.contains(ActivityLog.Event.walk.rawValue) }.keys)
+            let steps = CommitmentStore.shared.commitments.filter { $0.isComplete && $0.kind == .steps }.map(\.id)
+            return LegacyStreakBadges.take(walkRun: run(walkDays), finishedStepIds: Set(steps))
+        }
     }
 
     /// The longest run of consecutive days in `days` (dayKey strings).

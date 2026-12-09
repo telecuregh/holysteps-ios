@@ -1,10 +1,11 @@
 import SwiftUI
 import AVFoundation
 
-/// Android's Form Coach: camera-based rep counter using the front camera to watch posture
-/// during bodyweight exercises (data/FormCoach.kt, ui/screens/FormCoachScreen.kt).
-/// Vision body pose (PoseCoach.swift) counts the reps from the front camera and gives form cues;
-/// the Rep button still counts by hand. Premium feature (.formCoach).
+/// Android's Form Coach: the front camera watches posture during bodyweight exercises
+/// (data/FormCoach.kt, ui/screens/FormCoachScreen.kt). Coach-paced reps (Core/CoachPacedReps.swift, patent
+/// design-around P1): the coach sets the pace and calls each rep, and Vision body pose (PoseCoach.swift) only checks
+/// your position at each "Hold.". The Rep button still counts by hand. Automatic camera counting is off and
+/// unreachable (FormCoachMode.autoCountEnabled, pending attorney review). Premium feature (.formCoach).
 
 struct FormCoachView: View {
     let routineName: String
@@ -20,6 +21,17 @@ struct FormCoachView: View {
     @State private var done = false
     /// The reps of the set just saved, so "Undo last set" can take it back (nil once undone or none saved yet).
     @State private var lastSetReps: Int?
+    // Coach-paced reps: the coach's set, what it shows, and what the camera saw at each called rep.
+    @State private var paced: CoachPacedSet?
+    @State private var voice: PacedVoice?
+    @State private var tempo: CoachPacedSet.Tempo = .steady
+    @State private var coachWord = ""
+    @State private var coachPhase: CoachPacedSet.Phase = .idle
+    @State private var checks: [CoachPacedSet.Check] = []
+    @State private var lostPause = false
+    @AppStorage("formCoachVoice") private var voiceOn = true
+    /// The coach's clock (kept, not rebuilt each time the camera redraws the view).
+    private let clock = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
     @ObservedObject private var account = AccountStore.shared
     @Environment(\.dismiss) private var dismiss
 
@@ -50,10 +62,19 @@ struct FormCoachView: View {
         // The pre-exercise safety check before the first set (and yearly after).
         .readinessGate(onLeave: { dismiss() })
         .onAppear {
-            tracker.onRep = { manualRep() }
+            // Automatic counting stays off (FormCoachMode.autoCountEnabled); the camera only feeds the coach's checks.
+            if FormCoachMode.autoCountEnabled { tracker.onRep = { manualRep() } }
+            let move = PoseMove.from(routineName)
+            if voice == nil { voice = PacedVoice(move: move.moveWord, correction: move.correction) }
+            tracker.onReading = { seen, value in
+                paced?.onReading(seen: seen, value: value, Self.nowMs())
+                if coachPhase == .idle, voiceOn, let line = voice?.onSeen(seen) { say(line) }
+            }
             checkCamera()
         }
-        .onDisappear { stopTimer(); tracker.stop() }
+        .onDisappear { stopTimer(); tracker.stop(); tracker.onReading = nil }
+        // The coach's clock: every tenth of a second it says, shows and counts whatever is due. A timer, not an animation.
+        .onReceive(clock) { _ in tickCoach() }
     }
 
     // MARK: Header
@@ -72,7 +93,12 @@ struct FormCoachView: View {
                     T("Set \(currentSet) of \(sets)").font(.hs(12)).foregroundStyle(HS.textMuted)
                 }
                 Spacer()
-                Color.clear.frame(width: 44, height: 44)
+                Button { voiceOn.toggle(); if !voiceOn { GraceVoice.stop() } } label: {
+                    Image(systemName: voiceOn ? "speaker.wave.2" : "speaker.slash").font(.scaled(17)).foregroundStyle(HS.text)
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tr(voiceOn ? "Spoken coaching on" : "Spoken coaching off"))
             }
             .padding(.horizontal, 16)
             Divider().opacity(0.3)
@@ -112,17 +138,24 @@ struct FormCoachView: View {
                     }
             }
             VStack {
-                if showCamera && cameraGranted && running && !tracker.seen {
+                if showCamera && cameraGranted && (running || lostPause) && !tracker.seen {
                     T("Step back so your whole body is in view").font(.hs(13, .semibold)).foregroundStyle(.white)
                         .padding(.horizontal, 12).padding(.vertical, 6).background(Capsule().fill(.black.opacity(0.5))).padding(.top, 12)
                 }
                 Spacer()
-                // Rep counter overlay
+                // Rep counter overlay, with the coach's call above it, big enough to follow from across the room.
                 VStack(spacing: 2) {
+                    if !coachWord.isEmpty {
+                        T(coachWord).font(.hs(28, .bold)).foregroundStyle(.white).shadow(color: .black.opacity(0.5), radius: 3)
+                    }
                     D("\(repCount)").font(.hs(56, .bold)).foregroundStyle(.white).monospacedDigit()
                         .shadow(color: .black.opacity(0.5), radius: 4)
                     T("of \(reps) reps").font(.hs(14)).foregroundStyle(.white.opacity(0.85))
                         .shadow(color: .black.opacity(0.5), radius: 2)
+                    if !checks.isEmpty {
+                        T("\(checks.filter { $0 == .pass }.count) in position").font(.hs(13, .semibold)).foregroundStyle(.white.opacity(0.85))
+                            .shadow(color: .black.opacity(0.5), radius: 2)
+                    }
                 }
                 .padding(.bottom, 20)
             }
@@ -138,10 +171,38 @@ struct FormCoachView: View {
             GlassCard {
                 HStack(spacing: 8) {
                     Image(systemName: "lightbulb").font(.scaled(14)).foregroundStyle(HS.gold)
-                    T(tracker.cue ?? tips[tipIndex % tips.count]).font(.hs(13)).foregroundStyle(tracker.cue == nil ? HS.textSecondary : HS.gold)
+                    T(coachNote ?? tracker.cue ?? tips[tipIndex % tips.count]).font(.hs(13))
+                        .foregroundStyle(coachNote == nil && tracker.cue == nil ? HS.textSecondary : HS.gold)
                 }
             }
             .padding(.horizontal, 20).padding(.top, 20)
+
+            // What the camera saw at each rep the coach called: in position, not quite, or not seen (the last ten).
+            if let last = checks.last {
+                HStack(spacing: 6) {
+                    ForEach(Array(checks.suffix(10).enumerated()), id: \.offset) { _, c in
+                        Circle().fill(c == .pass ? HS.gold : c == .tryAgain ? HS.peach : HS.overlay(0.2)).frame(width: 12, height: 12)
+                    }
+                    T(last == .pass ? "In position" : last == .tryAgain ? "Not quite" : "Couldn't see you")
+                        .font(.hs(13)).foregroundStyle(last == .tryAgain ? HS.peach : HS.textMuted).padding(.leading, 4)
+                }
+                .padding(.horizontal, 20)
+                .accessibilityElement(children: .combine)
+            }
+
+            // The pace, chosen before the coach starts.
+            if coachPhase == .idle && checks.isEmpty {
+                HStack(spacing: 8) {
+                    ForEach(CoachPacedSet.Tempo.allCases, id: \.self) { t in
+                        Button { tempo = t; paced = nil } label: {
+                            T(t.label).font(.hs(13, .semibold)).foregroundStyle(tempo == t ? HS.onGold : HS.text)
+                                .padding(.horizontal, 12).padding(.vertical, 8)
+                                .background(Capsule().fill(tempo == t ? HS.goldFill : AnyShapeStyle(HS.overlay(0.08))))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
 
             HStack(spacing: 12) {
                 Button { removeRep() } label: {
@@ -170,7 +231,7 @@ struct FormCoachView: View {
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: running ? "pause.fill" : "play.fill").font(.scaled(15))
-                        T(running ? "Pause" : "Auto count").font(.hs(14))
+                        T(running ? "Pause" : coachPhase == .done ? "Set complete" : coachPhase == .paused ? "Resume" : "Start coach").font(.hs(14))
                     }
                     .foregroundStyle(HS.text)
                     .frame(maxWidth: .infinity).padding(.vertical, 14)
@@ -178,6 +239,8 @@ struct FormCoachView: View {
                     .overlay(Capsule().strokeBorder(HS.overlay(0.14), lineWidth: 1))
                 }
                 .buttonStyle(.plain)
+                // The coach's set is done: "Done with set" saves it; the next set gets a fresh coach.
+                .disabled(coachPhase == .done && !running)
             }
             .padding(.horizontal, 20)
 
@@ -227,9 +290,55 @@ struct FormCoachView: View {
         }
     }
 
-    private func startTimer() { running = true; tracker.counting = true }
+    /// Starts (or resumes) the coach. Automatic counting stays off: `tracker.counting` only matters if the attorney
+    /// ever clears FormCoachMode.autoCountEnabled.
+    private func startTimer() {
+        let p = paced ?? CoachPacedSet(target: PoseMove.from(routineName).pacedTarget, tempo: tempo, targetReps: max(1, reps - repCount))
+        paced = p
+        p.resume(Self.nowMs())
+        lostPause = false
+        running = true
+        tracker.counting = FormCoachMode.autoCountEnabled
+        coachPhase = p.phase
+    }
 
-    private func stopTimer() { running = false; tracker.counting = false }
+    private func stopTimer() {
+        paced?.pause(Self.nowMs())
+        running = false
+        tracker.counting = false
+        if let p = paced { coachPhase = p.phase }
+    }
+
+    private static func nowMs() -> Int64 { Int64(ProcessInfo.processInfo.systemUptime * 1000) }
+
+    private func say(_ line: String) { Task { await GraceVoice.sayOrTone(line, pack: "coach_cues") } }
+
+    /// Before the coach starts it explains itself; paused because nobody was in view, it says how to go on.
+    private var coachNote: String? {
+        if lostPause && coachPhase == .paused { return "Paused: step back into the picture, then tap Resume." }
+        if coachPhase == .idle && checks.isEmpty && repCount == 0 { return "The coach sets the pace and calls each rep. At each hold, the camera checks your position." }
+        return nil
+    }
+
+    /// Runs the coach's clock: each call is shown, spoken (Grace, or a short tone) and, for a rep, counted.
+    private func tickCoach() {
+        guard let p = paced else { return }
+        let now = Self.nowMs()
+        let move = PoseMove.from(routineName)
+        for call in p.tick(now) {
+            switch call {
+            case .getReady(let n): coachWord = "Get ready · \(n)"; CueTone.play()
+            case .down: coachWord = move.moveWord
+            case .hold: coachWord = "Hold"
+            case .rep: coachWord = move.returnWord; manualRep()
+            case .paused(let lost): coachWord = ""; lostPause = lost; running = false
+            case .setDone: coachWord = "Set complete"; running = false
+            }
+            if let line = voice?.line(call, now), voiceOn { say(line) }
+        }
+        checks = p.results
+        coachPhase = p.phase
+    }
 
     private func manualRep() {
         if repCount < reps { repCount += 1 }
@@ -250,6 +359,12 @@ struct FormCoachView: View {
         currentSet -= 1
         repCount = last
         lastSetReps = nil
+        newCoachSet()
+    }
+
+    /// A fresh coach for the next set: a new count, no checks yet, the same pace.
+    private func newCoachSet() {
+        paced = nil; checks = []; coachWord = ""; coachPhase = .idle; lostPause = false
     }
 
     private func finishSet() {
@@ -266,6 +381,7 @@ struct FormCoachView: View {
             currentSet += 1
             repCount = 0
         }
+        newCoachSet()
     }
 }
 
@@ -312,6 +428,8 @@ struct FormCoachPickerView: View {
     @AppStorage("formCoachSets") private var sets = 0
     @AppStorage("formCoachReps") private var reps = 0
     @State private var paywall = false
+    /// The one-time note about coach-paced reps for people who have Form Coach (FormCoachMode.whatChanged).
+    @AppStorage(FormCoachMode.whatChangedSeenKey) private var pacedNoteSeen = false
 
     var body: some View {
         ScrollView {
@@ -327,13 +445,25 @@ struct FormCoachPickerView: View {
                     GlassCard(warm: true) {
                         VStack(spacing: 12) {
                             Image(systemName: "camera").font(.scaled(40, weight: .light)).foregroundStyle(HS.gold)
-                            T("Your phone's camera counts reps and checks your depth on squats and push-ups — entirely on your device.")
+                            T("The coach sets the pace and calls each rep, and your phone's camera checks your position at each hold — entirely on your device.")
                                 .font(.hs(14)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
                             GoldButton(title: "Get the Fitness plan") { paywall = true }
                         }
                         .frame(maxWidth: .infinity)
                     }
                 } else {
+                    if !pacedNoteSeen {
+                        // Their saved sets, history and badge progress are untouched and keep counting.
+                        GlassCard(warm: true) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                T(FormCoachMode.whatChangedTitle).font(.hs(16, .bold)).foregroundStyle(HS.text)
+                                T(FormCoachMode.whatChanged).font(.hs(13)).foregroundStyle(HS.textSecondary)
+                                Button { pacedNoteSeen = true } label: { T("Got it").font(.hs(14, .semibold)).foregroundStyle(HS.gold) }
+                                    .buttonStyle(.plain).padding(.top, 4)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
                     ForEach(Self.exercises) { ex in
                         NavigationLink {
                             FormCoachView(routineName: ex.id, sets: 3, reps: 10)

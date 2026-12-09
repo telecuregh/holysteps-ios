@@ -61,6 +61,26 @@ enum SleepSounds {
 
     static func noiseKind(_ peakOverFloorDb: Double) -> Kind { peakOverFloorDb >= loudDb ? .LOUD : .NOISE }
 
+    /// A cough lasts this long at most (the whole event, from rising over the floor to fading back).
+    static let coughMaxMs = 1_000
+    /// A cough reaches its loudest within this time of starting: a sudden burst.
+    static let coughAttackMs = 200
+    static let coughPeakDb = 15.0
+    /// A cough's average zero-crossing rate is at least this. Snoring is only ever below it, so the shapes can't overlap.
+    static let coughMinZcr = 0.10
+
+    /// Whether a finished sound event is a cough, from its time-domain shape only: how long the whole event lasted (it
+    /// ends when the sound fades, so its length varies), how fast it rose to its peak, how loud the peak was, and its
+    /// zero-crossing rate. Same rule as Android's SleepSounds.isCough.
+    ///
+    /// Patent design-around P3 (Hyfe US 12,004,851, audit report 11 §3.5): the cough decision never looks at how the
+    /// sound's energy is spread across frequencies (the "share below 500 Hz" test it used to have is gone), and it never
+    /// cuts a fixed-length snippet to classify. Don't add a spectral, spectrogram or learned cough classifier without a
+    /// new patent check. Nights saved before the change keep their counts; the rule applies to new nights.
+    static func isCough(durationMs: Int, attackMs: Int, peakOverFloorDb: Double, zcr: Double) -> Bool {
+        (100...coughMaxMs).contains(durationMs) && attackMs <= coughAttackMs && peakOverFloorDb >= coughPeakDb && zcr >= coughMinZcr
+    }
+
     /// One detected sound. floorDb is the room's level (dBFS) at the time; peakOverFloorDb how far above it it rose.
     struct Event: Codable, Equatable, Hashable {
         var kind: Kind; var atMs: Int64; var durationMs: Int; var peakOverFloorDb: Double; var floorDb: Double = 0
@@ -82,7 +102,7 @@ enum SleepSounds {
     }
 
     /// Listens frame by frame. Loud stretches stand out from a slowly rising noise floor; each one is sorted by its
-    /// shape: a cough is short, sudden and broadband; a snore is low and comes back in a rhythm every few seconds;
+    /// shape: a cough is short, sudden and hissy (see isCough); a snore is low and comes back in a rhythm every few seconds;
     /// talking is mid-pitched, rises and falls with syllables, and runs on for a second or more; anything else is a
     /// noise (a loud one when it is far above the floor). Frames heard while the app's own story is speaking are
     /// skipped, and so are the gaps when the listener rests to save battery (pause).
@@ -162,7 +182,7 @@ enum SleepSounds {
             // Average change in loudness from one tenth of a second to the next: speech rises and falls with
             // syllables (several dB), while a fan, rain or a passing car changes smoothly.
             let swing = evFrames > 1 ? evSwing / Double(evFrames - 1) : 0
-            let cough = (100...1000).contains(dur) && attackMs <= 200 && evPeak >= 15 && zcr >= 0.08 && low < 0.7
+            let cough = SleepSounds.isCough(durationMs: dur, attackMs: attackMs, peakOverFloorDb: evPeak, zcr: zcr)
             let snoreLike = !cough && (300...3000).contains(dur) && low >= 0.6 && zcr < 0.1
             let speechy = !cough && !snoreLike && (300...8_000).contains(dur) && (0.2...0.75).contains(low) && (0.03...0.3).contains(zcr) && swing >= 2.5
             if !speechy { flushTalk() }
