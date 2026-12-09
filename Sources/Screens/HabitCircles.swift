@@ -103,7 +103,7 @@ struct HabitCircle: Identifiable, Equatable {
     var isFriendStreak: Bool { templateId == "friend_streak" }
 }
 
-struct HabitCheckin: Hashable { let uid, name, date: String; let verified: Bool; let note: String }
+struct HabitCheckin: Hashable { let uid, name, date: String; let verified: Bool; let note: String; var path = "" }
 struct HabitCheer: Hashable { let fromUid, fromName, toUid, emoji, date: String }
 
 enum InviteCode {
@@ -230,20 +230,58 @@ enum CircleMath {
     }
 }
 
+/// Habit circles and friend streaks as sealed groups (CONTRACT 2.1, kind "habit"): the name, the habit, members' names,
+/// check-ins (with their notes) and cheers are sealed with the circle's key, which travels only in the invite.
+/// Check-ins expire 30 days after the circle ends (at most 400 days), cheers after 7 days. Circles from an earlier
+/// version move over the first time a member opens them here.
 @MainActor
 final class CirclesModel: ObservableObject {
     static let shared = CirclesModel()
     @Published private(set) var circles: [HabitCircle] = []
+    @Published private(set) var waiting: [FSDoc] = []
     @Published private(set) var loading = true
     @Published var message: String?
+    private var groups: [String: SGGroup] = [:]
+    private var checkinItems: [String: SGItem] = [:]
 
     var uid: String? { AccountStore.shared.uid }
+    static let cheerTTL = SGCrypto.days(7)
+
+    static func checkinTTL(_ c: HabitCircle) -> TimeInterval {
+        let left = c.days > 0 ? max(0, c.days - (CircleMath.dayNumber(c.startDate, AppStore.dayKey()) ?? 0)) : 365
+        return SGCrypto.days(Double(min(400, left + 30)))
+    }
 
     func load() async {
-        guard let uid else { loading = false; return }
-        let docs = (try? await Firestore.query("habitCircles", filters: [.init(field: "memberUids", op: "ARRAY_CONTAINS", value: .string(uid))], limit: 50)) ?? []
-        circles = docs.map(HabitCircle.init).sorted { $0.name < $1.name }
+        let r = await SG.loadWithMoves(kind: "habit", col: "habitCircles", copy: Self.legacyCopy, mine: { old, uid in
+            let mine = (try? await Firestore.query("checkins", parent: old.path, filters: [.init(field: "uid", op: "EQUAL", value: .string(uid))], limit: 500)) ?? []
+            let cheers = (try? await Firestore.query("cheers", parent: old.path, filters: [.init(field: "fromUid", op: "EQUAL", value: .string(uid))], limit: 500)) ?? []
+            return mine.map(\.path) + cheers.map(\.path)
+        })
+        groups = Dictionary(uniqueKeysWithValues: r.groups.map { ($0.gid, $0) })
+        circles = r.groups.map { HabitCircle($0.doc) }.sorted { $0.name < $1.name }
+        waiting = r.waiting
         loading = false
+    }
+
+    private static func legacyCopy(_ old: FSDoc, _ uid: String) async -> SG.LegacyCopy {
+        let mems = (try? await Firestore.query("members", parent: old.path, limit: 25)) ?? []
+        let since = CircleMath.shift(AppStore.dayKey(), -120)
+        let cks = (try? await Firestore.query("checkins", parent: old.path, filters: [.init(field: "date", op: "GREATER_THAN_OR_EQUAL", value: .string(since))], limit: 3000)) ?? []
+        let me = mems.first { $0.id == uid }
+        var meta: [String: Any] = [:]
+        for k in ["name", "templateId", "habit", "emoji", "proof", "startDate"] { meta[k] = old[k].string }
+        meta["days"] = old["days"].int
+        let prefix = old["templateId"].string == "friend_streak" ? "FRIEND" : "HABIT"
+        var c = SG.LegacyCopy(meta: meta, kind: "habit", prefix: prefix, gate: 0,
+                              card: ["name": me?["displayName"].string ?? "", "figure": me?["figure"].int ?? 0])
+        let circle = HabitCircle(FSDoc(path: old.path, fields: old.fields))
+        for d in cks {
+            c.items.append((channel: ["checkin"], payload: ["from": d["uid"].string, "name": d["name"].string, "date": d["date"].string,
+                                                            "verified": d["verified"].bool, "note": d["note"].string, "ot": d["createdAt"].int],
+                            ttl: checkinTTL(circle)))
+        }
+        return c
     }
 
     private var creating = false
@@ -259,63 +297,56 @@ final class CirclesModel: ObservableObject {
         guard !creating else { return nil }
         creating = true
         defer { creating = false }
-        let id = Firestore.newId(), code = InviteCode.make(t.id == "friend_streak" ? "FRIEND" : "HABIT"), now = Firestore.nowMs
-        let fields: [String: FSValue] = [
-            "name": .string(String((name.isEmpty ? tr(t.title) : name).prefix(240))), "templateId": .string(t.id),
-            "habit": .string(String((habit.isEmpty ? tr(t.habit) : habit).prefix(320))), "emoji": .string(t.emoji),
-            "proof": .string(t.proof.rawValue), "days": .int(Int64(t.days)), "startDate": .string(AppStore.dayKey()),
-            "memberUids": .array([.string(uid)]), "inviteCode": .string(code), "ownerUid": .string(uid), "createdAt": .int(now),
+        let meta: [String: Any] = [
+            "name": String((name.isEmpty ? tr(t.title) : name).prefix(240)), "templateId": t.id,
+            "habit": String((habit.isEmpty ? tr(t.habit) : habit).prefix(320)), "emoji": t.emoji,
+            "proof": t.proof.rawValue, "days": t.days, "startDate": AppStore.dayKey(),
         ]
+        let g: SGGroup
         do {
-            try await Firestore.commit([.set("habitCircles/\(id)", fields, mustNotExist: true)])
-            try await Firestore.commit([.set("habitCircles/\(id)/members/\(uid)", ["displayName": .string(member(displayName)), "joinedAt": .int(now), "figure": .int(Int64.random(in: 0...7))])])
-            try await InviteCode.register(code, type: "habitCircle", target: id, uid: uid)
+            g = try await SG.create(kind: "habit", prefix: t.id == "friend_streak" ? "FRIEND" : "HABIT", gate: 0, meta: meta,
+                                    card: ["name": member(displayName), "figure": Int.random(in: 0...7)])
         } catch { message = error.wallText; return nil }
         await load()
-        return circles.first { $0.id == id }
+        return circles.first { $0.id == g.gid }
     }
 
     private func member(_ n: String) -> String { String((n.isEmpty ? tr("A friend") : n).prefix(160)) }
 
     func join(code: String, displayName: String) async -> Bool {
-        guard let uid else { return false }
         if let why = ContentFilter.problem(displayName) { message = why; return false }
-        guard let inv = await InviteCode.resolve(code), inv.type == "habitCircle" else { message = tr("That code wasn't found. Check it and try again."); return false }
-        let already = (try? await Firestore.get("habitCircles/\(inv.target)"))?.fields["memberUids"]?.array.map(\.string).contains(uid) ?? false
-        do {
-            if !already {
-                try await Firestore.commit([.update("habitCircles/\(inv.target)", ["joinCode": .string(InviteCode.clean(code))], unions: ["memberUids": [.string(uid)]])])
-            }
-            try await Firestore.commit([.set("habitCircles/\(inv.target)/members/\(uid)", ["displayName": .string(member(displayName)), "joinedAt": .int(Firestore.nowMs), "figure": .int(Int64.random(in: 0...7))])])
-        } catch FSError.denied { message = tr("That circle is full, or joining it needs a plan."); return false }
-        catch { message = error.wallText; return false }
+        switch await SG.join(code, card: ["name": member(displayName), "figure": Int.random(in: 0...7)]) {
+        case .joined: break
+        case .full: message = tr("That circle is full, or joining it needs a plan."); return false
+        case .notFound: message = tr("That code wasn't found. Check it and try again."); return false
+        case .failed(let why): message = why; return false
+        case .notSealed:
+            // An invite from an earlier version: join the old circle; it moves to a sealed circle on load.
+            guard let uid = await AccountStore.shared.ensureUid() else { return false }
+            guard let inv = await InviteCode.resolve(code), inv.type == "habitCircle" else { message = tr("That code wasn't found. Check it and try again."); return false }
+            do { try await Firestore.commit([.update("habitCircles/\(inv.target)", ["joinCode": .string(InviteCode.clean(code))], unions: ["memberUids": [.string(uid)]])]) }
+            catch FSError.denied { message = tr("That circle is full, or joining it needs a plan."); return false }
+            catch { message = error.wallText; return false }
+        }
         await load()
         return true
     }
 
     func leave(_ c: HabitCircle) async {
-        guard let uid else { return }
-        do {
-            try? await Firestore.commit([.delete("habitCircles/\(c.id)/members/\(uid)")])
-            try await Firestore.commit([.update("habitCircles/\(c.id)", ["memberUids": .array(c.memberUids.filter { $0 != uid }.map { .string($0) })])])
-        } catch { message = error.wallText }
+        guard let g = groups[c.id] else { return }
+        do { try await SG.leave(g) } catch { message = error.wallText }
         await load()
     }
 
     /// Cancels a friend streak from either side (Android's cancelFriendStreak). The one who sent the invite ends it for
-    /// both: the code is replaced with one that was never registered, so the old link can't join, the friend is taken
-    /// off, then they leave. The one who joined just leaves, and the sender can invite someone else with the same code.
+    /// both: the friend is taken off (which makes a new key and a new code, so the old link can't join), then they
+    /// leave. The one who joined just leaves.
     func endFriendStreak(_ c: HabitCircle) async {
-        guard let uid else { return }
+        guard let uid, let g = groups[c.id] else { return }
         guard c.ownerUid == uid else { await leave(c); if message == nil { message = tr("Two by Two ended.") }; return }
         do {
-            try await Firestore.commit([.update("habitCircles/\(c.id)", ["inviteCode": .string(InviteCode.make("FRIEND"))])])
-            if let friend = c.memberUids.first(where: { $0 != uid }) {
-                try? await Firestore.commit([.delete("habitCircles/\(c.id)/members/\(friend)")])
-                try await Firestore.commit([.update("habitCircles/\(c.id)", ["memberUids": .array([.string(uid)])])])
-            }
-            try? await Firestore.commit([.delete("habitCircles/\(c.id)/members/\(uid)")])
-            try await Firestore.commit([.update("habitCircles/\(c.id)", ["memberUids": .array([])])])
+            if let friend = c.memberUids.first(where: { $0 != uid }) { try await SG.remove(friend, from: g) }
+            if let fresh = await SG.refresh(g.gid) { try await SG.leave(fresh) } else { try await SG.leave(g) }
             message = tr(c.memberUids.count < 2 ? "Invite canceled. That code no longer works." : "Two by Two ended.")
         } catch { message = tr("Couldn't cancel right now. Check your connection and try again.") }
         await load()
@@ -324,49 +355,59 @@ final class CirclesModel: ObservableObject {
     // Detail
 
     func members(_ c: HabitCircle) async -> [String: String] {
-        let d = (try? await Firestore.query("members", parent: "habitCircles/\(c.id)", limit: 25)) ?? []
-        return Dictionary(uniqueKeysWithValues: d.map { ($0.id, $0["displayName"].string) })
+        guard let g0 = groups[c.id] else { return [:] }
+        let g = await SG.refresh(g0.gid) ?? g0
+        groups[c.id] = g
+        return (await SG.cards(g)).mapValues { $0["name"]?.string ?? "" }
     }
 
     func checkins(_ c: HabitCircle) async -> [HabitCheckin] {
+        guard let g = groups[c.id] else { return [] }
         let since = CircleMath.shift(AppStore.dayKey(), -120)
-        let d = (try? await Firestore.query("checkins", parent: "habitCircles/\(c.id)", filters: [.init(field: "date", op: "GREATER_THAN_OR_EQUAL", value: .string(since))], limit: 3000)) ?? []
-        return d.map { HabitCheckin(uid: $0["uid"].string, name: $0["name"].string, date: $0["date"].string, verified: $0["verified"].bool, note: $0["note"].string) }
+        let items = await SG.items(g, channel: ["checkin"], limit: 1000)
+        for it in items { checkinItems[it.path] = it }
+        return items.filter { $0["date"].string >= since }.map {
+            HabitCheckin(uid: $0.from, name: $0["name"].string, date: $0["date"].string, verified: $0["verified"].bool, note: $0["note"].string, path: $0.path)
+        }
     }
 
     func cheers(_ c: HabitCircle) async -> [HabitCheer] {
-        let d = (try? await Firestore.query("cheers", parent: "habitCircles/\(c.id)", filters: [.init(field: "date", op: "EQUAL", value: .string(AppStore.dayKey()))], limit: 400)) ?? []
-        return d.map { HabitCheer(fromUid: $0["fromUid"].string, fromName: $0["fromName"].string, toUid: $0["toUid"].string, emoji: $0["emoji"].string, date: $0["date"].string) }
+        guard let g = groups[c.id] else { return [] }
+        let today = AppStore.dayKey()
+        return await SG.items(g, channel: ["cheer", today], limit: 400).map {
+            HabitCheer(fromUid: $0.from, fromName: $0["fromName"].string, toUid: $0["to"].string, emoji: $0["emoji"].string, date: today)
+        }
     }
 
     func checkIn(_ c: HabitCircle, name: String, note: String) async -> Bool {
-        guard let uid else { return false }
+        guard let uid, let g = groups[c.id] else { return false }
         if let why = ContentFilter.problem(note) ?? ContentFilter.problem(name) { message = why; return false }
         let today = AppStore.dayKey()
         let verified = CircleMath.proofMet(c.proofType) == true
-        do {
-            try await Firestore.commit([.set("habitCircles/\(c.id)/checkins/\(today)_\(uid)", [
-                "uid": .string(uid), "name": .string(member(name)), "date": .string(today), "verified": .bool(verified),
-                "note": .string(String(note.prefix(600))), "createdAt": .int(Firestore.nowMs)], mustNotExist: true)])
-            return true
-        } catch { message = error.wallText; return false }
+        // One check-in a day: the id is an opaque tag of the day and the member, so a second one is refused.
+        let id = g.tag("ci", today, uid)
+        guard let w = SG.itemWrite(g, channel: ["checkin"], payload: ["from": uid, "name": member(name), "date": today, "verified": verified,
+                                                                      "note": String(note.prefix(600))], ttl: Self.checkinTTL(c), id: id) else { return false }
+        do { try await Firestore.commit([w.write]); return true }
+        catch { AuthorTokens.forget(w.path); message = error.wallText; return false }
     }
 
-    /// Takes back today's check-in: deletes the same document checkIn wrote, so the circle sees it gone too.
+    /// Takes back today's check-in: deletes it (with this phone's author token), so the circle sees it gone too.
     func undoCheckIn(_ c: HabitCircle) async -> Bool {
-        guard let uid else { return false }
-        do {
-            try await Firestore.commit([.delete("habitCircles/\(c.id)/checkins/\(AppStore.dayKey())_\(uid)")])
-            return true
-        } catch { message = error.wallText; return false }
+        guard let uid, let g = groups[c.id] else { return false }
+        let path = "\(g.path)/items/\(g.tag("ci", AppStore.dayKey(), uid))"
+        let item = checkinItems[path] ?? SGItem(id: (path as NSString).lastPathComponent, at: 0,
+                                                ah: AuthorTokens.token(for: path).map(SGCrypto.authorHash) ?? "", payload: [:], path: path)
+        do { try await SG.delete(g, item); return true } catch { message = error.wallText; return false }
     }
 
     func cheer(_ c: HabitCircle, to: String, emoji: String, name: String) async {
-        guard let uid, to != uid else { return }
+        guard let uid, to != uid, let g = groups[c.id] else { return }
         let today = AppStore.dayKey()
-        try? await Firestore.commit([.set("habitCircles/\(c.id)/cheers/\(today)_\(uid)_\(to)", [
-            "fromUid": .string(uid), "fromName": .string(member(name)), "toUid": .string(to), "emoji": .string(emoji),
-            "date": .string(today), "createdAt": .int(Firestore.nowMs)])])
+        if let w = SG.itemWrite(g, channel: ["cheer", today], payload: ["from": uid, "fromName": member(name), "to": to, "emoji": emoji, "date": today],
+                                ttl: Self.cheerTTL, id: g.tag("cheer", today, uid, to), withToken: false) {
+            try? await Firestore.commit([w.write])
+        }
     }
 }
 
@@ -386,6 +427,7 @@ struct CirclesView: View {
         VStack(spacing: 10) {
             if let m = model.message { D(m).font(.hs(12)).foregroundStyle(HS.gold).padding(.horizontal, 20).onTapGesture { model.message = nil } }
             if model.loading { ProgressView().tint(HS.gold).padding(20) }
+            ForEach(model.waiting) { w in SGWaitingCard(name: w["name"].string).padding(.horizontal, 20) }
             ForEach(model.circles) { c in
                 NavigationLink { CircleDetailView(circle: c) } label: {
                     GlassCard {
@@ -654,8 +696,8 @@ struct CircleDetailView: View {
 
     /// What a report about a member points at: today's check-in (with its note) when there is one, else their member entry.
     private func reportPath(_ uid: String, _ done: HabitCheckin?) -> String {
-        if let done { return "habitCircles/\(circle.id)/checkins/\(done.date)_\(uid)" }
-        return "habitCircles/\(circle.id)/members/\(uid)"
+        if let done, !done.path.isEmpty { return done.path }
+        return "sg/\(circle.id)/members/\(uid)"
     }
 
     private func stat(_ v: String, _ label: String) -> some View {

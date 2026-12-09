@@ -28,49 +28,91 @@ struct FamilyRelay: Identifiable {
 
 struct BatonPass: Identifiable { let id, name: String; let steps: Int64; let at: Int64 }
 
+/// Family relays as sealed groups (CONTRACT 2.1, kind "family"): the family's name, members' names, the baton and
+/// streak, and the baton log are sealed with the family's key, which travels only in the invite. Log entries expire
+/// after 30 days. Relays from an earlier version move over the first time a member opens them here.
 @MainActor
 final class RelayModel: ObservableObject {
     static let shared = RelayModel()
     @Published private(set) var relays: [FamilyRelay] = []
+    @Published private(set) var waiting: [FSDoc] = []
     @Published private(set) var log: [BatonPass] = []
     @Published private(set) var loading = true
     @Published var message: String?
+    private var groups: [String: SGGroup] = [:]
     var uid: String? { AccountStore.shared.uid }
+    static let logTTL = SGCrypto.days(30)
+    static let batonTTL = SGCrypto.days(400)
 
     func load() async {
-        guard let uid else { loading = false; return }
-        relays = ((try? await Firestore.query("familyRelays", filters: [.init(field: "memberUids", op: "ARRAY_CONTAINS", value: .string(uid))], limit: 5)) ?? []).map(FamilyRelay.init)
-        if let r = relays.first {
-            log = ((try? await Firestore.query("batonLog", parent: "familyRelays/\(r.id)", orderBy: "passedAt", limit: 14)) ?? []).map {
-                BatonPass(id: $0.id, name: $0["displayName"].string, steps: $0["stepsContributed"].int, at: $0["passedAt"].int)
-            }
+        let r = await SG.loadWithMoves(kind: "family", col: "familyRelays", copy: Self.legacyCopy, mine: { old, uid in
+            let mine = (try? await Firestore.query("batonLog", parent: old.path, filters: [.init(field: "uid", op: "EQUAL", value: .string(uid))], limit: 300)) ?? []
+            return mine.map(\.path)
+        })
+        waiting = r.waiting
+        var out: [FamilyRelay] = []
+        for g0 in r.groups.prefix(5) {
+            let g = await SG.refresh(g0.gid) ?? g0
+            groups[g.gid] = g
+            let cards = await SG.cards(g)
+            let baton = (await SG.states(g))[SG.stateId(g, ["baton"])] ?? [:]
+            var f = g.doc.fields
+            f["memberNames"] = .array(g.memberUids.map { .string(cards[$0]?["name"]?.string ?? "") })
+            for k in ["currentHolderIndex", "streakDays", "lastBatonPassAt"] { f[k] = .int(baton[k]?.int ?? 0) }
+            f["lastBatonPassDate"] = .string(baton["lastBatonPassDate"]?.string ?? "")
+            out.append(FamilyRelay(FSDoc(path: g.path, fields: f)))
         }
+        relays = out
+        if let r = relays.first, let g = groups[r.id] {
+            let cards = r.memberUids.reduce(into: [String: String]()) { $0[$1] = r.name($1) }
+            log = await SG.items(g, channel: ["baton"], limit: 14).map {
+                BatonPass(id: $0.id, name: cards[$0.from] ?? $0["displayName"].string, steps: $0["stepsContributed"].int, at: $0.time)
+            }
+        } else { log = [] }
         loading = false
     }
 
+    private static func legacyCopy(_ old: FSDoc, _ uid: String) async -> SG.LegacyCopy {
+        let uids = old["memberUids"].array.map(\.string), names = old["memberNames"].array.map(\.string)
+        let mine = uids.firstIndex(of: uid).flatMap { names.indices.contains($0) ? names[$0] : nil } ?? ""
+        var c = SG.LegacyCopy(meta: ["name": old["name"].string], kind: "family", prefix: "RELAY", gate: 2, card: ["name": mine])
+        c.states.append((labels: ["baton"], payload: ["currentHolderIndex": old["currentHolderIndex"].int, "streakDays": old["streakDays"].int,
+                                                      "lastBatonPassAt": old["lastBatonPassAt"].int, "lastBatonPassDate": old["lastBatonPassDate"].string],
+                         ttl: batonTTL))
+        let entries = (try? await Firestore.query("batonLog", parent: old.path, orderBy: "passedAt", limit: 30)) ?? []
+        for e in entries {
+            c.items.append((channel: ["baton"], payload: ["from": e["uid"].string, "displayName": e["displayName"].string,
+                                                          "stepsContributed": e["stepsContributed"].int, "faithComplete": e["faithComplete"].bool,
+                                                          "ot": e["passedAt"].int], ttl: logTTL))
+        }
+        return c
+    }
+
     func create(name: String, me: String) async {
-        guard let uid else { return }
         if let why = ContentFilter.problem(name) ?? ContentFilter.problem(me) { message = why; return }
-        let id = Firestore.newId(), code = InviteCode.make("RELAY")
         do {
-            try await Firestore.commit([.set("familyRelays/\(id)", [
-                "name": .string(String((name.isEmpty ? tr("Our family") : name).prefix(100))), "memberUids": .array([.string(uid)]),
-                "memberNames": .array([.string(String((me.isEmpty ? tr("A family member") : me).prefix(100)))]), "inviteCode": .string(code),
-                "createdBy": .string(uid), "currentHolderIndex": .int(0), "streakDays": .int(0), "lastBatonPassAt": .int(0),
-                "lastBatonPassDate": .string(""), "createdAt": .int(Firestore.nowMs)], mustNotExist: true)])
-            try await InviteCode.register(code, type: "familyRelay", target: id, uid: uid)
+            let g = try await SG.create(kind: "family", prefix: "RELAY", gate: 2, meta: ["name": String((name.isEmpty ? tr("Our family") : name).prefix(100))],
+                                        card: ["name": String((me.isEmpty ? tr("A family member") : me).prefix(100))])
+            try? await SG.setState(g, labels: ["baton"], payload: ["currentHolderIndex": 0, "streakDays": 0, "lastBatonPassAt": 0, "lastBatonPassDate": ""],
+                                   ttl: Self.batonTTL)
         } catch { message = error.wallText }
         await load()
     }
 
     func join(code: String, me: String) async {
-        guard let uid else { return }
         if let why = ContentFilter.problem(me) { message = why; return }
-        guard let inv = await InviteCode.resolve(code), inv.type == "familyRelay" else { message = tr("That code wasn't found. Check it and try again."); return }
-        do {
-            try await Firestore.commit([.update("familyRelays/\(inv.target)", ["joinCode": .string(InviteCode.clean(code))],
-                                                unions: ["memberUids": [.string(uid)], "memberNames": [.string(String((me.isEmpty ? tr("A family member") : me).prefix(100)))]])])
-        } catch { message = error.wallText }
+        switch await SG.join(code, card: ["name": String((me.isEmpty ? tr("A family member") : me).prefix(100))]) {
+        case .joined: break
+        case .full, .notFound: message = tr("That code wasn't found. Check it and try again.")
+        case .failed(let why): message = why
+        case .notSealed:
+            guard let uid = await AccountStore.shared.ensureUid() else { return }
+            guard let inv = await InviteCode.resolve(code), inv.type == "familyRelay" else { message = tr("That code wasn't found. Check it and try again."); return }
+            do {
+                try await Firestore.commit([.update("familyRelays/\(inv.target)", ["joinCode": .string(InviteCode.clean(code))],
+                                                    unions: ["memberUids": [.string(uid)], "memberNames": [.string("")]])])
+            } catch { message = error.wallText }
+        }
         await load()
     }
 
@@ -87,32 +129,28 @@ final class RelayModel: ObservableObject {
     }
 
     func pass(_ r: FamilyRelay, me: String) async {
-        guard let uid else { return }
+        guard let uid, let g = groups[r.id] else { return }
         guard Self.checklist.allSatisfy(\.1) else { message = tr("Finish today's prayer, Bible reading and a few steps first."); return }
         let today = AppStore.dayKey()
         let consecutive = r.lastBatonPassDate.isEmpty || r.lastBatonPassDate == today || r.lastBatonPassDate == CircleMath.shift(today, -1)
         let streak = consecutive ? r.streakDays + 1 : 1
         let now = Firestore.nowMs
+        guard let entry = SG.itemWrite(g, channel: ["baton"], payload: ["from": uid, "displayName": String(me.prefix(100)),
+                                                                       "stepsContributed": StepsModel.shared.stepsByDay[today] ?? 0, "faithComplete": true],
+                                       ttl: Self.logTTL),
+              let baton = SG.stateWrite(g, labels: ["baton"], payload: ["currentHolderIndex": (r.currentHolderIndex + 1) % max(1, r.memberUids.count),
+                                                                         "streakDays": streak, "lastBatonPassAt": now, "lastBatonPassDate": today],
+                                        ttl: Self.batonTTL) else { return }
         do {
-            try await Firestore.commit([
-                .set("familyRelays/\(r.id)/batonLog/\(Firestore.newId())", ["uid": .string(uid), "displayName": .string(String(me.prefix(100))),
-                     "stepsContributed": .int(Int64(StepsModel.shared.stepsByDay[today] ?? 0)), "faithComplete": .bool(true), "passedAt": .int(now)]),
-                .update("familyRelays/\(r.id)", ["currentHolderIndex": .int(Int64((r.currentHolderIndex + 1) % max(1, r.memberUids.count))),
-                     "streakDays": .int(Int64(streak)), "lastBatonPassAt": .int(now), "lastBatonPassDate": .string(today)]),
-            ])
+            try await Firestore.commit([entry.write, baton])
             Points.award(15)
-        } catch { message = error.wallText }
+        } catch { AuthorTokens.forget(entry.path); message = error.wallText }
         await load()
     }
 
     func leave(_ r: FamilyRelay) async {
-        guard let uid, let i = r.memberUids.firstIndex(of: uid) else { return }
-        var uids = r.memberUids, names = r.memberNames
-        uids.remove(at: i); if i < names.count { names.remove(at: i) }
-        do {
-            try await Firestore.commit([.update("familyRelays/\(r.id)", ["memberUids": .array(uids.map { .string($0) }), "memberNames": .array(names.map { .string($0) }),
-                                                                          "currentHolderIndex": .int(Int64(min(r.currentHolderIndex, max(0, uids.count - 1))))])])
-        } catch { message = error.wallText }
+        guard let g = groups[r.id] else { return }
+        do { try await SG.leave(g) } catch { message = error.wallText }
         await load()
     }
 }
@@ -149,6 +187,7 @@ struct FamilyRelayView: View {
                     if let m = model.message { D(m).font(.hs(12)).foregroundStyle(HS.gold).padding(.horizontal, 20).padding(.top, 10).onTapGesture { model.message = nil } }
                     if model.loading { ProgressView().tint(Self.orange).frame(maxWidth: .infinity).padding(30) }
                     else if let r = model.relays.first { relay(r) }
+                    else if let w = model.waiting.first { SGWaitingCard(name: w["name"].string).padding(.horizontal, 20) }
                     else { empty }
                     Spacer().frame(height: 100)
                 }

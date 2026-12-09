@@ -96,7 +96,7 @@ struct SGInvite: Equatable {
     var typed: String { PairCrypto.invite(code, secret) }
 
     /// Only sealed-group prefixes (partner and accountability invites keep their own PairCrypto form).
-    static let prefixes = ["CIRCLE", "HABIT", "READ", "FAITH", "RELAY", "CHURCH"]
+    static let prefixes = ["CIRCLE", "HABIT", "FRIEND", "READ", "FAITH", "RELAY", "CHURCH"]
     static let pattern = "^((?:" + prefixes.joined(separator: "|") + ")-[A-Z2-9]{10})-?([A-Z2-9]{16})$"
 
     /// From a link or a typed code. Nil for a code without a secret (an older group's invite).

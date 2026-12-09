@@ -287,6 +287,17 @@ enum SG {
         }
     }
 
+    /// Changes fields inside `meta` (re-sealed under the current epoch, the same tagSeed). The rules decide who may.
+    static func updateMeta(_ g: SGGroup, _ changes: [String: Any]) async throws {
+        guard let k = key(g.gid, g.keyEpoch) else { throw SGError.noKey }
+        var m = g.meta.mapValues(\.any)
+        for (key, v) in changes { m[key] = v }
+        m["tagSeed"] = g.tagSeed
+        guard let box = PairCrypto.seal(k, m, context: "sg/\(g.gid)#meta") else { throw SGError.sealFailed }
+        try await Firestore.commit([.update(g.path, ["meta": .map(["v": .int(2), "kid": .int(Int64(g.keyEpoch)), "box": .string(box)]),
+                                                     "at": .int(Firestore.nowMs)])])
+    }
+
     // MARK: Member cards
 
     /// Each member's opened card ({name, figure?, role?, joinedAt}), by uid.
