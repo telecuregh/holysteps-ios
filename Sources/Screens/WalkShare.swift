@@ -378,7 +378,15 @@ struct MapPrivacyView: View {
                     T("Walk pictures you share never show where you start or finish. Hidden parts are left off the picture and out of its numbers, on old walks too.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
 
-                    if privacy.readable, !s.hasHomeZone, let tip = HomeZoneSuggestion.current(s), tip.count >= WalkPrivacy.clusterMinWalks {
+                    if !privacy.readable {
+                        HStack(alignment: .top) {
+                            T("Unlock your iPhone to load your private zones. Until then, only the numbers can be shared.")
+                                .font(.hs(13)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
+                            Spacer()
+                            Button { privacy.retry() } label: { T("Try again").font(.hs(13, .bold)).foregroundStyle(HS.gold) }.buttonStyle(.plain)
+                        }
+                        .padding(12).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
+                    } else if !s.hasHomeZone, let tip = HomeZoneSuggestion.current(s), tip.count >= WalkPrivacy.clusterMinWalks {
                         HomeZoneSuggestionCard(count: tip.count) { suggestHome = true }
                     }
 

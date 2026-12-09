@@ -61,7 +61,7 @@ actor AppCheck {
         if let got {
             let expires = Date().addingTimeInterval(got.ttl)
             cached = (got.token, expires)
-            Self.latestLock.lock(); Self.latestToken = (got.token, expires); Self.latestLock.unlock()
+            Self.latestLock.withLock { Self.latestToken = (got.token, expires) }
         } else { nextTry = Date().addingTimeInterval(30 * 60) }   // don't keep asking while it isn't set up
     }
 
@@ -70,7 +70,7 @@ actor AppCheck {
     nonisolated(unsafe) private static var latestToken: (token: String, expires: Date)?
     private static let latestLock = NSLock()
     static var latest: String? {
-        latestLock.lock(); let t = latestToken; latestLock.unlock()
+        let t = latestLock.withLock { latestToken }
         if t == nil || t!.expires.timeIntervalSinceNow < 5 * 60 { Task { _ = await AppCheck.shared.token(waitAtMost: 0) } }
         guard let t, t.expires.timeIntervalSinceNow > 60 else { return nil }
         return t.token
