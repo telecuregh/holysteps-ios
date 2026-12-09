@@ -18,7 +18,7 @@ enum PrivacyPromise {
     static let fullKey = "privacyPromiseFull", checkedKey = "privacyPromiseCheckedAt"
 
     /// Pure (tested): the lines to show. `full`: the server's flag, fresh.
-    static func lines(full: Bool) -> [String] { full ? [text] : [text, caveat] }
+    static func lines(full: Bool) -> [String] { full ? [text] : [text, caveat, SafetyModel.switchOverPolicy] }
     /// What to show now, from the cached answer.
     static var lines: [String] { lines(full: isFull) }
     /// Pure (tested): only a JSON answer whose `full` is exactly `true` counts.

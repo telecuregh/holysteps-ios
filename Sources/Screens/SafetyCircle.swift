@@ -158,7 +158,9 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
                 }
                 // Sealed but not openable here (no key yet, or a key this phone never got): never dropped. It shows as
                 // "someone in your circle" with its time, and still rings (REVIEW-2 M4).
+                // (A switch-over alert carries the readable name and place beside the box: shown from those instead.)
                 guard let p else {
+                    if !a["fromUid"].string.isEmpty { return a }
                     var f = a.fields
                     f["name"] = .string(Self.unopenedName); f["unopened"] = .bool(true); f["fromUid"] = .string("")
                     return FSDoc(path: a.path, fields: f)
@@ -294,7 +296,8 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     nonisolated static let unopenedName = "Someone in your circle"
     nonisolated static let unopenedTitle = "SOS from someone in your circle"
     nonisolated static let unopenedHelp = "This phone couldn't open who or where. Open the latest version of HolySteps, or ask them to call you."
-    nonisolated static let twinKinds: Set<String> = ["SOS", "SAFE"]
+    /// The server's policy sentence (privacy.html, store answers), word for word.
+    nonisolated static let switchOverPolicy = "During the switch-over, an SOS or live walk shared with someone on an older version of the app is also sent in a form HolySteps could read; it is deleted within 72 hours (walks: when sharing ends)."
 
     struct BridgeCard: Equatable { var kid: Int?; var hasBox: Bool }
     /// A card's key number, or nil when it has none (an older app's card, or a key-only card waiting for the key).
@@ -315,14 +318,14 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
     }
 
-    /// The readable alert an older app understands; the server keeps it with fromUid and a 72-hour exp.
-    nonisolated static func legacyAlertBody(kind: String, rid: String, name: String, lat: Double?, lng: Double?, checkin: Bool) -> [String: Any] {
-        var b: [String: Any] = ["action": "alert", "kind": kind, "rid": rid, "legacy": true,
-                                "name": name.trimmingCharacters(in: .whitespaces).isEmpty ? "A friend" : String(name.trimmingCharacters(in: .whitespaces).prefix(80))]
+    /// The switch-over fields on an alert request (server safety.ts): `legacy: true`, the place rounded to about a
+    /// meter, and the name (at most 40 characters). Beside a box the server stores them on the same doc; exp 72 h.
+    nonisolated static func legacyFields(name: String, lat: Double?, lng: Double?) -> [String: Any] {
+        let n = name.trimmingCharacters(in: .whitespaces)
+        var b: [String: Any] = ["legacy": true, "name": n.isEmpty ? "A friend" : String(n.prefix(40))]
         if let lat, let lng, lat.isFinite, lng.isFinite, abs(lat) <= 90, abs(lng) <= 180, !(lat == 0 && lng == 0) {
             b["lat"] = (lat * 1e5).rounded() / 1e5; b["lng"] = (lng * 1e5).rounded() / 1e5
         }
-        if checkin { b["checkin"] = true }
         return b
     }
 
@@ -337,7 +340,7 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
             "lat": .double((lat * 1e5).rounded() / 1e5), "lng": .double((lng * 1e5).rounded() / 1e5),
             "accuracy": .double(min(100_000, max(0, accuracy))), "speedMps": .double(min(120, max(0, speed))),
             "distanceM": .double(min(1_000_000, max(0, distance))), "startedAt": .int(startedAt), "updatedAt": .int(updatedAt),
-            "shareUntil": .int(shareUntil), "dueAt": .int(dueAt), "sos": .bool(sos)]
+            "shareUntil": .int(shareUntil), "dueAt": .int(dueAt), "sos": .bool(sos), "legacy": .bool(true)]
         for (k, v) in sealed ?? [:] { f[k] = v }
         if f["exp"] == nil { f["exp"] = .timestamp(Firestore.expMs(ttl, from: now)) }
         return f
@@ -404,16 +407,13 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
                                       accuracy: location?.horizontalAccuracy)
             if let box = PairCrypto.seal(ck.key, p, context: "safetyCircles/\(circleId)/alerts") { body["kid"] = ck.kid; body["box"] = box; sealed = true }
         }
-        // Safety before privacy (REVIEW-2 M3): with no key, or someone in the circle who can't open the box, the SOS (and
-        // the "I'm safe" that ends it) also goes in the readable shape an older app shows, under the same request id.
-        // The server deletes it after 72 hours.
-        guard Self.twinKinds.contains(kind), !sealed || legacyBridge else { return await call(body) }
-        let plain = Self.legacyAlertBody(kind: kind, rid: rid, name: String(myCardName.prefix(80)),
-                                         lat: location?.coordinate.latitude, lng: location?.coordinate.longitude, checkin: extra["checkin"] as? Bool ?? false)
-        if !sealed { return await call(plain) }
-        let r = await call(body)
-        _ = await call(plain)
-        return r
+        // Safety before privacy (REVIEW-2 M3; CONTRACT "Server agent answers, REVIEW-2"): with no key, or someone in the
+        // circle who can't open the box, the same request also carries `legacy: true` with the name and place an older
+        // app reads; the server keeps them on that one alert doc (beside the box) and deletes it after 72 hours.
+        if !sealed || legacyBridge {
+            body.merge(Self.legacyFields(name: myCardName, lat: location?.coordinate.latitude, lng: location?.coordinate.longitude)) { $1 }
+        }
+        return await call(body)
     }
 
     // MARK: Live walk

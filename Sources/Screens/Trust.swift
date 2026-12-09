@@ -18,6 +18,7 @@ struct TrustView: View {
                         "Your mood check-ins, journal and prayers stay on your phone. We never collect anything you write, log, pray or listen to.",
                         "We don't keep your network address, your city or a list of the screens you open. Usage figures are anonymous counts.",
                         "What you write in circles, groups, reading groups and your church, and your Walk Safety location, is end-to-end encrypted: only the people in it can read it, not HolySteps. Groups made before this update switch over when a member opens them.",
+                        SafetyModel.switchOverPolicy,
                         "Prayer Wall posts and comments you make now carry nothing that says who wrote them, and what you pray for stays on your phone. AI chat gets only what you type in the chat, never your account, birth year or health details.",
                         "Sharing your cycle with your partner sends only your phase dates, never symptoms, notes or moods. You choose how long the code works.",
                     ], link: "Read the Privacy Policy") { openURL(URL(string: AppLinks.site + "/privacy")!) }
