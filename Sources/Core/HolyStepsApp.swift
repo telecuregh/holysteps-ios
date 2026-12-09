@@ -27,6 +27,8 @@ struct HolyStepsApp: App {
             if ProcessInfo.processInfo.arguments.contains("-uiTestAcceptLegal") { Legal.accept() }
             #endif
         }
+        // Personal data stays out of iCloud and computer device backups; HolySteps' own encrypted backup carries it.
+        DeviceBackupExclusion.apply()
         I18n.shared.warmUp()
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
         SelfCare.registerCategories()
@@ -49,7 +51,7 @@ struct HolyStepsApp: App {
                 // Setup and the Terms come first: the free week only starts once both are done (AccountStore.autoStartTrial).
                 if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version; Task { await AccountStore.shared.autoStartTrial() } } }
                 // The recovery email is optional (Backup & restore offers it); nothing stands between anyone and the app.
-                else if onboarded { RootTabView() }
+                else if onboarded { RootTabView().escrowRetirePrompt() }
                 else { OnboardingView { withAnimation { onboarded = true }; Task { await AccountStore.shared.autoStartTrial() } } }
             }
                 // Dynamic Type and Reduce Motion for the whole app (Theme.swift).
@@ -59,14 +61,14 @@ struct HolyStepsApp: App {
                 .environmentObject(appearance)
                 .preferredColorScheme(appearance.mode.isLight ? .light : .dark)
                 // RestoreAftercare: once signed in, finish a restore from the last run (reminders) and retry a plan claim.
-                // AppTelemetry: the cold start's hello, once the account has a token to send with it.
+                // AppTelemetry: notes the version on this phone (nothing is sent any more).
                 // Backup runs by itself about every hour while it's on (AutoBackup.swift): at launch, and each time the app
                 // comes back or leaves the screen, when the last one is an hour old.
                 .task { await AccountStore.shared.start(); AppTelemetry.launched(); BackupRunner.shared.autoIfDue(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store); await RestoreAftercare.launch() }
                 .task { await Account.sync() }
                 .task { StoreKitManager.shared.start() }
                 .task { await updates.run() }
-                .task { SecurityLog.opened(); await VoicePace.sync(); await PlanOverrides.sync(); FeatureUse.shared.appForeground() }
+                .task { await VoicePace.sync(); await PlanOverrides.sync(); FeatureUse.shared.appForeground() }
                 // Day/night nudges (#544): recomputed fresh at launch, same as every later foreground.
                 .task {
                     await MorningStretch.check()
@@ -90,9 +92,9 @@ struct HolyStepsApp: App {
                 .fullScreenCover(isPresented: $notifications.ringing) { WakeRingView { notifications.ringing = false }.environmentObject(i18n) }
                 .onChange(of: phase) { _, p in
                     if p != .active { shareWithWidgets() }
-                    if p == .background { BackupRunner.shared.autoIfDue(); BackupSchedule.schedule(); FeatureUse.shared.appBackground(); AppTelemetry.background(); SecurityLog.closed(); DailyCheck.schedule() }
+                    if p == .background { BackupRunner.shared.autoIfDue(); BackupSchedule.schedule(); FeatureUse.shared.appBackground(); AppTelemetry.background(); DailyCheck.schedule() }
                     if p == .active {
-                        FeatureUse.shared.appForeground(); AppTelemetry.foreground(); SecurityLog.opened(); BackupRunner.shared.autoIfDue()
+                        FeatureUse.shared.appForeground(); AppTelemetry.foreground(); BackupRunner.shared.autoIfDue()
                         // The account as it is now, then the free week starts by itself if it still can (AccountStore.autoStartTrial).
                         Task { await AccountStore.shared.refreshAccount(); await AccountStore.shared.autoStartTrial() }
                         Task {

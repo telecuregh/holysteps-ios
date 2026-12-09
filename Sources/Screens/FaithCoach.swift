@@ -47,23 +47,24 @@ enum FaithCoach {
     }
 
     /// Android's buildAiSystemPrompt for the Faith flow.
-    static func companionPrompt(store: AppStore) -> String {
-        // Name, gender, faith walk, practice and goals are the person's own data: only with "Use my data" (AIConsent).
-        let personal = AIConsent.useMyData
+    static func companionPrompt(store: AppStore?) -> String {
+        // Name, gender, faith walk, practice and goals are the person's own data: only with "Use my data" (AIConsent),
+        // and never for the chat itself (typedOnlySystem passes no store).
+        let personal = store != nil && AIConsent.useMyData
         let stage = switch (personal ? Profile.faithStage : "") {
         case "NEW": "They are new to faith: explain simply, avoid church jargon, be welcoming."
         case "RETURNING": "They are returning to God after time away: emphasize grace and welcome, never guilt."
         case "ROOTED": "Faith is central to their life: you can go deeper into scripture and context."
         default: "They are growing in faith and want practical depth."
         }
-        let name = store.name.isEmpty || !personal ? "" : "Their name is \(store.name)."
+        let name = (store?.name ?? "").isEmpty || !personal ? "" : "Their name is \(store?.name ?? "")."
         // Freedom is private: its onboarding goal never reaches the AI.
         let goals = personal ? Profile.goals.filter { $0 != Profile.freedomGoal } : []
         let goalsLine = goals.isEmpty ? "" : "Their goals: \(goals.joined(separator: "; "))."
         // Life stage (perimenopause, menopause) is health context: it goes only in AIProxy's healthContext field
         // (FaithCoach.health), never in this prompt.
         let who: String
-        switch (personal ? store.gender : "") {
+        switch (personal ? (store?.gender ?? "") : "") {
         case "female":
             who = "The user is a woman seeking faith-based guidance on her spiritual walk, women's health, and Christian living."
         case "male": who = "The user is a man seeking faith-based guidance on his spiritual walk, men's health, purpose, and Christian living."
@@ -123,6 +124,11 @@ enum FaithCoach {
             if !named.isEmpty { lines.append("What they've said is weighing on them: \(named.joined(separator: "; ")).") }
         }
         return "- " + lines.joined(separator: "\n- ")
+    }
+
+    /// The chat's instructions with nothing about the person in them (no name, gender, practice, goals or steps).
+    static func typedOnlySystem(question: String) -> String {
+        companionPrompt(store: nil) + "\n\n" + Experts.forQuestion(question)
     }
 
     static func system(store: AppStore, question: String) -> String {
@@ -403,10 +409,11 @@ struct FaithCoachView: View {
         }
         thinking = true
         Task {
-            let system = FaithCoach.system(store: store, question: text)
+            // Only what the person typed goes out: no name, steps, goals or health details (subpoena-free).
+            let system = FaithCoach.typedOnlySystem(question: text)
             let convo: [(mine: Bool, text: String)] = history.suffix(9).map { (mine: $0.mine, text: $0.text) } + [(mine: true, text: text)]
             do {
-                if let reply = try await AIProxy.chat(system: system, conversation: convo, health: FaithCoach.health(store: store)) {
+                if let reply = try await AIProxy.chat(system: system, conversation: convo) {
                     messages.append(.init(mine: false, text: reply))
                     if !crisis && !unlimited { FreeAiQuota.consume(); queriesLeft = FreeAiQuota.queriesLeft }
                 } else {

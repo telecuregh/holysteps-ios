@@ -8,9 +8,8 @@ import SwiftUI
 /// Then, as the privacy policy says:
 ///  - Everyone: counts and problem codes are sent with no sign-in and no device id, so they can't be tied to anyone; and
 ///    while the app is open, which screen is showing, with a random code made at each launch (the console's live view).
-///  - Only if the person turned on sharing (Profile → Your data, now "Share app activity with HolySteps", which also
-///    controls AppTelemetry's screen timeline): sent with their sign-in, with the time of each screen opened
-///    (a timeline), so the team can see what that person uses and fix problems for them. Off deletes what was shared.
+///  - The per-account timeline that people could share with their sign-in was removed on Dec 9 2026 ("subpoena-free"):
+///    nothing here is ever sent with a sign-in, and a timeline shared before is deleted on the server once.
 /// Never anything a person writes, prays or logs: only screen names, times, counts and problem codes.
 ///
 /// Called from anywhere (views, actors, players), so it keeps its own lock instead of living on the main actor.
@@ -40,13 +39,18 @@ final class FeatureUse: @unchecked Sendable {
             guard let k = e["k"] as? String, let t = (e["t"] as? NSNumber)?.int64Value else { return nil }
             return (k: k, t: t)
         }
+        // Anyone who shared their timeline with their account before: ask the server once to delete it, and keep only
+        // anonymous counts from now on.
+        if d.bool(forKey: "featureUse.share") { d.set(false, forKey: "featureUse.share"); d.set(true, forKey: "featureUse.forgetPending") }
+        events = []
         if d.bool(forKey: "featureUse.forgetPending") { Task { await self.forget() } }
     }
 
     var flagOn: Bool { d.bool(forKey: "featureUse.flag") }
 
-    /// true = share with my account (Profile → Your data), false or nil = anonymous only.
-    var shareChoice: Bool? { d.object(forKey: "featureUse.share") == nil ? nil : d.bool(forKey: "featureUse.share") }
+    /// Always anonymous now (Dec 9 2026, "subpoena-free"): nothing is ever sent with a sign-in, so there is no
+    /// per-account timeline to keep. Someone who shared before has it deleted on the server once (see init).
+    var shareChoice: Bool? { false }
 
     private static func nowMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
@@ -58,11 +62,11 @@ final class FeatureUse: @unchecked Sendable {
         save()
     }
 
+    /// Sharing with an account no longer exists; kept for callers. Always stays anonymous.
     func setShare(_ on: Bool) {
-        let was = shareChoice
-        d.set(on, forKey: "featureUse.share")
-        if !on { lock.withLock { events = [] }; save() }
-        if !on && was == true { Task { await forget() } }
+        d.set(false, forKey: "featureUse.share")
+        lock.withLock { events = [] }
+        save()
     }
 
     /// One use of a feature: a screen by its name ("Bible Quiz" counts as bible_quiz), a tab, or a kind of listening.

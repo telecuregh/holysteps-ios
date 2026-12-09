@@ -120,9 +120,9 @@ enum Backup {
 
     /// Files in Application Support that hold what the person logged. Skin journal photos and sleep recordings stay
     /// out (they never leave the phone); Bible, voice, sermon audio and trainer downloads come back by downloading.
-    static let backedUpFiles = ["baby.json", "baby_share.json", "sermon-notes.json", "walks.json"]
-    /// Files the app itself keeps out of iCloud and computer backups: written back the same way.
-    private static let notInDeviceBackup: Set<String> = ["sermon-notes.json"]
+    static let backedUpFiles = ["baby.json", "baby_share.json", "sermon-notes.json", "walks.json", AvatarStore.fileName]
+    /// Files the app keeps out of iCloud and computer backups: all of them (DeviceBackupExclusion), written back the same way.
+    private static let notInDeviceBackup: Set<String> = Set(backedUpFiles)
     private static var supportDir: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0] }
 
     /// Keychain items that pair this person with a partner or family (AccountabilityPartner.swift "freedomPartner",
@@ -473,6 +473,7 @@ enum Backup {
         if legalAccepted { Legal.accept() }
         // Bring the person's plan back to the account now on this phone, re-arm reminders, refresh widgets, and ask
         // for a fresh start so every screen reads the restored data.
+        await MainActor.run { AvatarStore.shared.reload() }
         await RestoreAftercare.didRestore(lookup: k.lookup, auth: k.secret)
     }
 }
@@ -676,22 +677,10 @@ struct BackupView: View {
     }
 
     @ViewBuilder private var recoveryCard: some View {
-        if recState.on {
-            GlassCard {
-                VStack(alignment: .leading, spacing: 8) {
-                    T("Email recovery is on").font(.hs(14, .bold)).foregroundStyle(HS.text)
-                    D(tr("If you lose this phone and your recovery code, enter \(recState.email ?? "") on a new phone and we'll help you restore.")).font(.hs(12)).foregroundStyle(HS.textSecondary)
-                    T(RecoveryText.sealedCopy).font(.hs(11)).foregroundStyle(HS.textMuted)
-                    Button(tr("Turn off email recovery"), role: .destructive) { confirmRecOff = true }.buttonStyle(.bordered).disabled(busy)
-                }
-            }
-        } else {
-            RecoveryReminderCard(refresh: recState.email.hashValue ^ (recState.verified ? 1 : 0)) { email, autoSend, resume in
-                emailSheet = RecoveryEmailRequest(email: email, autoSend: autoSend, resumeCode: resume)
-            }
-            T("Leave it off to keep the strongest privacy: then only your recovery code can ever open your backup.")
-                .font(.hs(11)).foregroundStyle(HS.textMuted)
-        }
+        // Recovery email has ended: someone who still has it saves their code, then HolySteps' copy is deleted.
+        EscrowRetireCard { recState = Recovery.state }
+        T("Only your recovery code can open your backup. HolySteps keeps no copy of it.")
+            .font(.hs(11)).foregroundStyle(HS.textMuted)
     }
 
     private func run(_ f: @escaping () async -> Void) { busy = true; Task { await f(); busy = false } }

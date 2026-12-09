@@ -17,7 +17,18 @@ import CryptoKit
 ///   POST /recovery/request { email }                        → always { ok } (no hint whether the email is enrolled)
 ///   POST /recovery/redeem  { email, code: 6 digits }        → { recoveryCode }
 /// Every call needs a Firebase ID token (any identity, the anonymous one on a fresh install too).
+///
+/// Ending (owner decision, Dec 9 2026, "subpoena-free"): the server must not be able to open anyone's backup, so no new
+/// email recovery starts (`enroll` refuses). Someone who already has it is shown their recovery code once
+/// (EscrowRetireSheet), confirms they saved it, and only then `retireEscrow()` deletes the server's copy and the email.
+/// Restoring with the email (request/redeem) keeps working until the server's copy is gone (60 days at most).
 enum Recovery {
+    /// No new recovery emails: the server would hold a copy of the code that opens the backup.
+    static let newEnrollmentEnded = true
+    /// The message shown where a recovery email used to be offered.
+    static let endedMessage = "Recovery email has ended: HolySteps no longer keeps a copy of anyone's recovery code, so only your code can open your backup. Keep your code somewhere safe."
+    /// When this phone last showed the person their code in the retire sheet (ms), so a later launch knows it was seen.
+    static let codeShownKey = "recoveryCodeShownAt"
     /// [email] is the address this phone enrolled (confirmed or not). [verified]: the 6-digit code was entered.
     /// [stale]: the recovery code changed after enrolling (backup turned off and on, or another backup restored),
     /// so the copy HolySteps keeps no longer opens this phone's backup: the email needs confirming again.
@@ -137,6 +148,7 @@ enum Recovery {
     /// Enroll this phone's recovery code under the email; the server emails a 6-digit code. Also "Resend": enrolling
     /// again sends a fresh code. Returns an error, or nil on success.
     static func enroll(_ emailInput: String) async -> String? {
+        if newEnrollmentEnded { return endedMessage }
         let email = cleanEmail(emailInput)
         guard validEmail(email) else { return "Enter a valid email address." }
         guard let code = Backup.code else { return "Turn on backup first, so there's a code to protect." }
@@ -221,6 +233,28 @@ enum Recovery {
     static func carryOver(email: String, old: String, new: String) {
         setLocal(cleanEmail(email), verified: true, code: old)
         rotateLater(email: email, old: old, new: new)
+    }
+
+    /// Whether the person must still be shown their code before the server's copy can go: an email is on this phone.
+    static var needsRetire: Bool { hasEmail }
+
+    /// The person saw their recovery code and confirmed they saved it: delete the server's copy of the code and the
+    /// email (POST /recovery/disable, proof is the code; then /recovery/escrow/delete for anything this account still
+    /// has pending). Only called from EscrowRetireSheet after the confirmation. Returns an error, or nil once it's gone.
+    static func retireEscrow() async -> String? {
+        guard UserDefaults.standard.object(forKey: codeShownKey) != nil else { return "Save your recovery code first." }
+        let email = storedEmail.map(cleanEmail) ?? ""
+        var ok = false
+        if let code = Backup.code, !email.isEmpty {
+            let (st, o) = await call("POST", "/recovery/disable", ["email": email, "code": code])
+            ok = (200..<300).contains(st) && o["ok"] is Bool
+        }
+        // Whatever else the server holds for this account (a pending copy, an older code): the account is the proof.
+        let (st2, _) = await call("POST", "/recovery/escrow/delete", email.isEmpty ? [:] : ["email": email])
+        ok = ok || (200..<300).contains(st2)
+        guard ok else { return "Couldn't reach HolySteps. Check your connection and try again." }
+        setLocal(nil, verified: false, code: nil)
+        return nil
     }
 
     /// Forget this phone's enrollment without asking the server (used when backup itself is turned off).

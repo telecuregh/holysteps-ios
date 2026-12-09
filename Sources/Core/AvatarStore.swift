@@ -1,103 +1,89 @@
 import Foundation
 import SwiftUI
 
-/// Profile pictures. No Firebase SDK here (same as Firestore.swift) — a small Storage REST client on the
-/// account's own ID token, plus one field (`avatarUrl`) on `publicProfiles/{uid}` — NOT `users/{uid}`, which
-/// firestore.rules keeps private to its own owner (`allow read: if isSelf(uid)`). `publicProfiles` is already
-/// the one place other people's basic profile info (today just `displayName`/`duelRating`) is readable by any
-/// signed-in user, one uid at a time, never listed — exactly what a circle-mate or partner needs to see a photo.
-enum FirebaseStorageClient {
-    enum StorageError: Error { case notSignedIn, failed(Int) }
-    private static let session: URLSession = {
-        let c = URLSessionConfiguration.default; c.timeoutIntervalForRequest = 30
-        return URLSession(configuration: c)
-    }()
-    private static var bucket: String? {
-        (FirebaseConfig.values?["STORAGE_BUCKET"] as? String) ?? FirebaseConfig.projectId.map { "\($0).appspot.com" }
-    }
-
-    /// Uploads `data` at `path` (overwriting anything already there) and returns a URL anyone signed in can fetch.
-    static func upload(_ data: Data, path: String, contentType: String) async throws -> URL {
-        guard let tok = await AccountStore.shared.token(), let bucket else { throw StorageError.notSignedIn }
-        let name = path.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? path
-        guard let url = URL(string: "https://firebasestorage.googleapis.com/v0/b/\(bucket)/o?uploadType=media&name=\(name)") else {
-            throw StorageError.failed(0)
-        }
-        var r = URLRequest(url: url)
-        r.httpMethod = "POST"
-        r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
-        // Firebase App Check (AppCheck.swift), monitor mode.
-        if let check = await AppCheck.shared.token() { r.setValue(check, forHTTPHeaderField: "X-Firebase-AppCheck") }
-        r.setValue(contentType, forHTTPHeaderField: "Content-Type")
-        r.httpBody = data
-        let (respData, resp) = try await session.data(for: r)
-        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200..<300).contains(code),
-              let j = try? JSONSerialization.jsonObject(with: respData) as? [String: Any],
-              let token = j["downloadTokens"] as? String,
-              let url = URL(string: "https://firebasestorage.googleapis.com/v0/b/\(bucket)/o/\(name)?alt=media&token=\(token)")
-        else { throw StorageError.failed(code) }
-        return url
-    }
-}
-
+/// Profile pictures stay on this iPhone (owner decision, Dec 9 2026, "subpoena-free"). Nothing is uploaded: the photo is
+/// one small file in Application Support, kept out of iCloud device backups and carried by the encrypted HolySteps
+/// backup instead (Backup.backedUpFiles). Other people see initials. Earlier versions uploaded the photo to Firebase
+/// Storage (`avatars/{uid}.jpg`); `migrateLegacy()` brings that copy down to the phone once and deletes it there.
 @MainActor
 final class AvatarStore: ObservableObject {
     static let shared = AvatarStore()
-    @Published private(set) var url: URL? {
-        didSet { UserDefaults.standard.set(url?.absoluteString, forKey: "avatarUrl") }
-    }
+    static let fileName = "avatar.jpg"
+    /// Where earlier versions remembered the Storage download address.
+    static let legacyUrlKey = "avatarUrl"
+
+    @Published private(set) var image: UIImage?
     @Published var message: String?
     @Published var uploading = false
-    /// Other members' photos, fetched once per session and kept around (a circle can ask for the same uid many times).
-    private var cache: [String: URL?] = [:]
 
-    private init() {
-        url = UserDefaults.standard.string(forKey: "avatarUrl").flatMap(URL.init)
+    static var fileURL: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(fileName)
     }
 
-    /// Picks a photo, makes it safe, uploads it, and saves it to this account's profile. Returns whether it worked.
+    private init() {
+        image = (try? Data(contentsOf: Self.fileURL)).flatMap(UIImage.init(data:))
+        Task { await migrateLegacy() }
+    }
+
+    /// Picks a photo, makes it safe and keeps it on this phone. Returns whether it worked.
     ///
-    /// Safety, in order: `UIImage(data:)` only succeeds for bytes that really decode as a supported image format —
-    /// anything else (a renamed script, a polyglot file, a corrupt stream) is refused outright, before a single byte
-    /// of it is ever stored or shown to anyone. A sane pixel-count cap catches a small file that would decode into
-    /// a huge bitmap (a decompression-bomb shape) before that decode is drawn anywhere. Then the image is redrawn
-    /// from scratch into a fixed 512×512 square and re-encoded as a fresh JPEG: since the output is a brand new
-    /// bitmap built from pixel data alone, nothing from the original file — EXIF, GPS, ICC profiles, or any
-    /// trailing/embedded bytes a crafted file might carry after its image data — survives into what gets uploaded.
-    /// Storage's own rules (see storage.rules) double-check the type and size server-side too, in case a modified
-    /// client ever skips this step.
+    /// Safety, in order: `UIImage(data:)` only succeeds for bytes that really decode as an image; a pixel-count cap
+    /// catches a decompression bomb; then the image is redrawn into a fresh 512×512 JPEG, so nothing from the original
+    /// file (EXIF, GPS, ICC profiles, trailing bytes) is kept.
     func setPhoto(_ raw: Data) async -> Bool {
         uploading = true
         defer { uploading = false }
-        guard raw.count < 20_000_000, let image = UIImage(data: raw) else {
+        guard raw.count < 20_000_000, let picked = UIImage(data: raw) else {
             message = tr("That doesn't look like a photo. Try another one."); return false
         }
-        guard image.size.width * image.size.height < 60_000_000 else {
+        guard picked.size.width * picked.size.height < 60_000_000 else {
             message = tr("That photo's too large. Try another one."); return false
         }
-        guard let clean = Self.resafe(image), let jpg = clean.jpegData(compressionQuality: 0.85), jpg.count < 2_000_000 else {
+        guard let clean = Self.resafe(picked), let jpg = clean.jpegData(compressionQuality: 0.85), jpg.count < 2_000_000 else {
             message = tr("Couldn't process that photo. Try another one."); return false
         }
-        guard let uid = await AccountStore.shared.ensureUid() else {
-            message = AccountStore.shared.notConnectedMessage; return false
-        }
-        do {
-            let downloadUrl = try await FirebaseStorageClient.upload(jpg, path: "avatars/\(uid).jpg", contentType: "image/jpeg")
-            try await Firestore.commit([.merge("publicProfiles/\(uid)", ["avatarUrl": .string(downloadUrl.absoluteString)])])
-            url = downloadUrl
-            cache[uid] = downloadUrl
-            return true
-        } catch {
-            message = error.togetherText(tr("Couldn't upload your photo. Check your connection and try again."))
-            return false
-        }
+        guard Self.save(jpg) else { message = tr("Couldn't process that photo. Try another one."); return false }
+        image = UIImage(data: jpg)
+        return true
     }
 
-    /// Redraws `image` into a clean, fixed-size square JPEG — the same treatment regardless of what the original
-    /// carried. `UIImage.draw(in:)` still honors the source's EXIF orientation (so a sideways photo still comes out
-    /// upright); what's thrown away is everything that wasn't pixel data.
-    private static func resafe(_ image: UIImage) -> UIImage? {
+    func removePhoto() {
+        try? FileManager.default.removeItem(at: Self.fileURL)
+        image = nil
+    }
+
+    /// Reloads the photo after a restore wrote the file back.
+    func reload() { image = (try? Data(contentsOf: Self.fileURL)).flatMap(UIImage.init(data:)) }
+
+    @discardableResult
+    static func save(_ jpg: Data) -> Bool {
+        let dir = fileURL.deletingLastPathComponent()
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        do { try jpg.write(to: fileURL, options: [.atomic, .completeFileProtection]) } catch { return false }
+        DeviceBackupExclusion.exclude(fileURL)
+        return true
+    }
+
+    /// Earlier versions uploaded the photo to Firebase Storage. Download it once (if this phone doesn't have a photo
+    /// yet), keep it here, then delete the uploaded copy. Retried at every launch until the delete succeeds.
+    func migrateLegacy() async {
+        let d = UserDefaults.standard
+        guard let old = d.string(forKey: Self.legacyUrlKey), let url = URL(string: old), url.scheme == "https" else { return }
+        if image == nil, let (data, resp) = try? await URLSession.shared.data(from: url),
+           (resp as? HTTPURLResponse)?.statusCode == 200, let picked = UIImage(data: data),
+           let clean = Self.resafe(picked), let jpg = clean.jpegData(compressionQuality: 0.85), Self.save(jpg) {
+            image = UIImage(data: jpg)
+        }
+        if image == nil {
+            // Not saved here yet: keep the address for the next launch unless the uploaded copy is already gone.
+            let stillThere = await LegacyAvatarDeletion.reachable(url)
+            if stillThere { return }
+        }
+        if await LegacyAvatarDeletion.delete() { d.removeObject(forKey: Self.legacyUrlKey) }
+    }
+
+    /// Redraws `image` into a clean, fixed-size square JPEG.
+    static func resafe(_ image: UIImage) -> UIImage? {
         let size = CGSize(width: 512, height: 512)
         let format = UIGraphicsImageRendererFormat(); format.opaque = true
         return UIGraphicsImageRenderer(size: size, format: format).image { _ in
@@ -106,37 +92,47 @@ final class AvatarStore: ObservableObject {
             image.draw(in: CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h))
         }
     }
+}
 
-    /// Another member's photo (a circle-mate, a partner), fetched once and cached for the rest of this session.
-    func photo(for uid: String) async -> URL? {
-        if let cached = cache[uid] { return cached }
-        let found = (try? await Firestore.get("users/\(uid)"))?.fields["avatarUrl"]?.string
-        let u = found.flatMap { $0.isEmpty ? nil : URL(string: $0) }
-        cache[uid] = u
-        return u
+/// Deletes the photo an earlier version uploaded to Firebase Storage (`avatars/{uid}.jpg`), with the account's own
+/// sign-in. A missing file counts as deleted.
+enum LegacyAvatarDeletion {
+    private static var bucket: String? {
+        (FirebaseConfig.values?["STORAGE_BUCKET"] as? String) ?? FirebaseConfig.projectId.map { "\($0).appspot.com" }
+    }
+
+    static func reachable(_ url: URL) async -> Bool {
+        var r = URLRequest(url: url, timeoutInterval: 15); r.httpMethod = "HEAD"
+        guard let (_, resp) = try? await URLSession.shared.data(for: r) else { return true }
+        return (resp as? HTTPURLResponse)?.statusCode == 200
+    }
+
+    static func delete() async -> Bool {
+        guard let uid = await AccountStore.shared.ensureUid(), let tok = await AccountStore.shared.token(), let bucket else { return false }
+        let name = "avatars/\(uid).jpg".addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+        guard let url = URL(string: "https://firebasestorage.googleapis.com/v0/b/\(bucket)/o/\(name)") else { return false }
+        var r = URLRequest(url: url, timeoutInterval: 20)
+        r.httpMethod = "DELETE"
+        r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+        if let check = await AppCheck.shared.token() { r.setValue(check, forHTTPHeaderField: "X-Firebase-AppCheck") }
+        guard let (_, resp) = try? await URLSession.shared.data(for: r) else { return false }
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        return (200..<300).contains(code) || code == 404
     }
 }
 
-/// A small circular photo, or initials/an emoji when there isn't one yet — used anywhere a member's picture shows.
+/// A small circle with a member's initial or emoji. Other people's photos are never fetched from HolySteps.
 struct AvatarView: View {
     let uid: String
-    let fallback: String   // an initial, or an emoji, shown until (or instead of) a real photo
+    let fallback: String
     var size: CGFloat = 36
-    @State private var url: URL?
 
     var body: some View {
         ZStack {
             Circle().fill(HS.cardFill)
-            if let url {
-                AsyncImage(url: url) { phase in
-                    if let img = phase.image { img.resizable().scaledToFill() } else { T(fallback).font(.scaled(size * 0.42)) }
-                }
-            } else {
-                T(fallback).font(.scaled(size * 0.42))
-            }
+            T(fallback).font(.scaled(size * 0.42))
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
-        .task(id: uid) { url = await AvatarStore.shared.photo(for: uid) }
     }
 }

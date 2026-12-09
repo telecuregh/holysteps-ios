@@ -12,37 +12,23 @@ enum AIProxy {
     }
 
     /// One reply to a conversation (mine = the person's turns), the last 10 turns at most, as Android's AiProxy.chat.
-    /// [health]: health details (cycle phase, life stage, check-ins, sleep, stressors, journal tone). Sent only in its
-    /// own `healthContext` field with `healthConsent: true`, and only when the person turned on "Use my health info in
-    /// coaching" (AIConsent); the server drops it otherwise. Never put health details in [system] or the conversation.
+    ///
+    /// Subpoena-free (Dec 9 2026): only what the person typed in this chat goes out. No account id in the request
+    /// (an anonymous chat pass, AIPass, stands in for the sign-in), no birth year (just "18 or older, confirmed"), and
+    /// no health details: [health] is accepted for older callers and never sent. The server keeps no prompts or replies.
     static func chat(system: String, conversation: [(mine: Bool, text: String)], health: String = "") async throws -> String? {
         // Nothing goes to an AI service before the person taps Allow on the consent sheet (AIConsentSheet).
         guard AIConsent.smartFeaturesOn else { return nil }
-        // AI is for adults: the server refuses without ageConfirmed (AIAge). Until the person answers, callers use
-        // their phone-written fallback, as when smart features are off.
-        guard AIAge.confirmed, let birthYear = AIAge.birthYear else { return nil }
-        let turns = conversation.suffix(10).filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        guard !turns.isEmpty else { return nil }
-        let spanish = I18n.shared.spanish
-        let sys = String(system.prefix(8000 - 300)) + (spanish
-            ? "\n\nIMPORTANT: The user reads this app in Spanish. Always reply in natural, warm Latin American Spanish (tú form), whatever language the instructions above are written in. Quote Scripture from the Reina-Valera 1909 wording when you quote it."
-            : "")
-        // Identifiers (emails, links, phone and card numbers, a full name) are stripped here too, before anything leaves.
-        let msgs = turns.map { ["role": $0.mine ? "user" : "assistant", "content": AIRedact.strip(String($0.text.prefix(6000)))] }
-        var payload: [String: Any] = ["system": AIRedact.strip(sys), "messages": msgs, "ageConfirmed": true, "birthYear": birthYear]
-        // No country is sent: crisis help is the same fixed words everywhere (CrisisWords.guidance), and the app never
-        // names a hotline or a number, so there's nothing for the server to look up by country.
-        let h = health.trimmingCharacters(in: .whitespacesAndNewlines)
-        if AIConsent.healthContext, !h.isEmpty {
-            payload["healthContext"] = AIRedact.strip(String(h.prefix(1500))); payload["healthConsent"] = true
-        }
+        // AI is for adults: the server refuses without ageConfirmed (AIAge). The year itself stays on this phone.
+        guard AIAge.confirmed else { return nil }
+        let payload = payload(system: system, conversation: conversation, spanish: I18n.shared.spanish)
+        guard (payload["messages"] as? [Any])?.isEmpty == false else { return nil }
         let body = try JSONSerialization.data(withJSONObject: payload)
         for attempt in 0..<2 {
-            guard let tok = await AccountStore.shared.token(force: attempt == 1) else { return nil }
             var req = URLRequest(url: url, timeoutInterval: 60)
             req.httpMethod = "POST"
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            req.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+            guard await AIPass.authorize(&req, fresh: attempt == 1) else { return nil }
             req.httpBody = body
             guard let (data, resp) = try? await URLSession.shared.data(for: req) else { return nil }
             let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
@@ -58,6 +44,22 @@ enum AIProxy {
         }
         return nil
     }
+
+    /// What /ai/chat receives: a fixed system prompt (no name, steps or anything else from the app), the typed turns
+    /// with identifiers stripped, the 18+ confirmation, and the typed-text-only privacy mode the server requires.
+    /// Never a birth year, an account id or health details.
+    nonisolated static func payload(system: String, conversation: [(mine: Bool, text: String)], spanish: Bool) -> [String: Any] {
+        let turns = conversation.suffix(10).filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        let sys = String(system.prefix(8000 - 300)) + (spanish
+            ? "\n\nIMPORTANT: The user reads this app in Spanish. Always reply in natural, warm Latin American Spanish (tú form), whatever language the instructions above are written in. Quote Scripture from the Reina-Valera 1909 wording when you quote it."
+            : "")
+        // Identifiers (emails, links, phone and card numbers, a full name) are stripped here too, before anything leaves.
+        let msgs = turns.map { ["role": $0.mine ? "user" : "assistant", "content": AIRedact.strip(String($0.text.prefix(6000)))] }
+        // No country is sent: crisis help is the same fixed words everywhere (CrisisWords.guidance).
+        return ["system": AIRedact.strip(sys), "messages": msgs, "ageConfirmed": true,
+                "userInitiatedChat": true, "privacyMode": typedTextOnly]
+    }
+    nonisolated static let typedTextOnly = "typed_text_only_v1"
 
     /// The English translations the app carries: the only ones the AI may quote word for word (Android's SCRIPTURE_SOURCES).
     static var scriptureSources: String { Bible.known.filter { $0.lang == "en" }.map(\.id).joined(separator: ", ") }
@@ -188,15 +190,10 @@ final class AdaptiveCoachModel: ObservableObject {
         """
         // Smart features off, or "Use my data" off (the coach has nothing typed to go on, and steps and today's
         // workout are the person's data): nothing leaves the phone, so the plain note is shown.
-        guard AIConsent.scope.adaptiveCoach else { note = fallback; return }
-        loading = true
-        defer { loading = false }
-        if let reply = try? await AIProxy.chat(system: system, user: s, health: h) {
-            note = reply; noteDate = today
-            SecureStore.set(reply, forKey: "coachNote"); UserDefaults.standard.set(today, forKey: "coachNoteDate")
-        } else {
-            note = fallback   // not cached, so the next visit tries again
-        }
+        // Subpoena-free (Dec 9 2026): the AI only ever gets what the person typed in a chat. Today's plan is built from
+        // steps, check-ins and health signals nobody typed, so it's written on this phone and nothing leaves it.
+        _ = (system, s, h)
+        note = fallback
     }
 
     private static func fallback(_ zone: EnergyZone, _ reason: String) -> String {
@@ -327,5 +324,46 @@ struct AdaptiveCoachView: View {
         .sheet(isPresented: $askAI) {
             AIConsentSheet { Task { await coach.refresh(store: store, force: true) } }
         }
+    }
+}
+
+/// The chat's stand-in for the sign-in (subpoena-free, Dec 9 2026): a short-lived pass from the server that says
+/// "a HolySteps account with this tier" and holds no account id. The chat request carries only the pass; the ID token
+/// goes once to /ai/pass. An older server without /ai/pass gets the ID token as before.
+@MainActor
+enum AIPass {
+    private static var pass: String?
+    private static var expires = Date.distantPast
+    private static var unsupported = false
+    private static let url = URL(string: "https://holysteps.org/holysteps/api/ai/pass")!
+
+    /// Puts the pass (or, on an older server, the sign-in) on [req]. False when neither can be had.
+    static func authorize(_ req: inout URLRequest, fresh: Bool) async -> Bool {
+        if fresh { pass = nil }
+        if !unsupported, let p = await current() {
+            req.setValue(p, forHTTPHeaderField: "X-HS-AI-Pass")
+            return true
+        }
+        guard unsupported, let tok = await AccountStore.shared.token(force: fresh) else { return false }
+        req.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+        return true
+    }
+
+    private static func current() async -> String? {
+        if let pass, Date() < expires.addingTimeInterval(-60) { return pass }
+        guard let tok = await AccountStore.shared.token() else { return nil }
+        var r = URLRequest(url: url, timeoutInterval: 20)
+        r.httpMethod = "POST"
+        r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        r.httpBody = Data("{}".utf8)
+        guard let (data, resp) = try? await URLSession.shared.data(for: r) else { return nil }
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        if code == 404 { unsupported = true; return nil }
+        guard (200..<300).contains(code), let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let p = j["pass"] as? String, !p.isEmpty else { return nil }
+        let exp = (j["exp"] as? NSNumber)?.doubleValue ?? (Date().timeIntervalSince1970 + 600) * 1000
+        pass = p; expires = Date(timeIntervalSince1970: exp / 1000)
+        return p
     }
 }

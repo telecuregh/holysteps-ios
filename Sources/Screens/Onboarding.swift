@@ -139,7 +139,8 @@ struct OnboardingView: View {
     private var flow: [Step] {
         let cycleSteps: [Step] = [.periodStart, .cycleDetails, .cycleGoal]
         return Step.allCases.filter {
-            if $0 == .email && emailKnown { return false }
+            // Recovery email has ended (Recovery.newEnrollmentEnded): the step is never shown.
+            if $0 == .email { return false }
             if !isFemale { return !cycleSteps.contains($0) && $0 != .lifeStage }
             if postMenopause { return !cycleSteps.contains($0) }
             return true

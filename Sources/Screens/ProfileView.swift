@@ -223,7 +223,6 @@ struct ProfileView: View {
                             }
                             link("waveform.path", "Your rhythms", tr("What HolySteps has learned, and your controls"), 0x8B5CF6) { AboutYouView().environmentObject(store) }
                             link("map", "Map privacy", tr("Hide the start, end and private places on walks you share"), 0x8B5CF6) { MapPrivacyView() }
-                            AppActivityToggle()
                             Button(role: .destructive) { confirmErase = true } label: {
                                 T("Erase all my data on this phone").font(.hs(14, .semibold)).foregroundStyle(HS.ink(0xFCA5A5))
                                     .frame(maxWidth: .infinity).padding(.vertical, 12)
@@ -523,11 +522,8 @@ struct ProfileHeaderCard: View {
                         GoldSatin(shape: Circle())
                         Circle().strokeBorder(HS.goldFrame, lineWidth: 1.5)
                     }
-                    if let url = avatar.url {
-                        AsyncImage(url: url) { phase in
-                            if let img = phase.image { img.resizable().scaledToFill().frame(width: 80, height: 80).clipShape(Circle()) }
-                            else { fallback(initials) }
-                        }
+                    if let img = avatar.image {
+                        Image(uiImage: img).resizable().scaledToFill().frame(width: 80, height: 80).clipShape(Circle())
                     } else {
                         fallback(initials)
                     }

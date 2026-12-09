@@ -139,12 +139,6 @@ struct AccountScreen: View {
                 field("Username", text: $cUsername, autocap: false)
                     .textContentType(.username)
                 if let p = cUsername.isEmpty ? nil : AccountRules.usernameProblem(cUsername) { D(tr(p)).font(.hs(11)).foregroundStyle(HS.readable(0xF43F5E)) }
-                TextField(tr("Email"), text: $cEmail)
-                    .keyboardType(.emailAddress).textContentType(.emailAddress)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .textFieldStyle()
-                if !cEmail.isEmpty && !Recovery.validEmail(cEmail) { T("Enter a valid email address.").font(.hs(11)).foregroundStyle(HS.readable(0xF43F5E)) }
-                T(RecoveryText.emailNote).font(.hs(11)).foregroundStyle(HS.textSecondary)
                 SecureField(tr("Password"), text: $cPassword).textContentType(.newPassword).textFieldStyle()
                 StrengthBar(score: AccountRules.strength(cPassword))
                 SecureField(tr("Confirm password"), text: $cConfirm).textContentType(.newPassword).textFieldStyle()
@@ -165,8 +159,6 @@ struct AccountScreen: View {
         let username = AccountRules.normalizeUsername(cUsername)
         if username.isEmpty { message = tr("Choose a username."); isError = true; return }
         if let p = AccountRules.usernameProblem(username) { message = tr(p); isError = true; return }
-        if Recovery.cleanEmail(cEmail).isEmpty { message = tr("Enter your email."); isError = true; return }
-        if !Recovery.validEmail(cEmail) { message = tr("Enter a valid email address."); isError = true; return }
         if cPassword.isEmpty { message = tr("Choose a password."); isError = true; return }
         if let p = AccountRules.passwordProblem(cPassword, username) { message = tr(p); isError = true; return }
         guard cPassword == cConfirm else { message = tr("Type the same password again to confirm it."); isError = true; return }
@@ -186,13 +178,7 @@ struct AccountScreen: View {
         } else {
             message = tr("Account created. Your subscription and backup will follow you to any iPhone you sign in on.")
             isError = false; mode = .intro; cPassword = ""; cConfirm = ""; cAgreed = false
-            // The recovery code exists now: confirm the sign-up email right away (sign-up never waits on it).
-            let email = Recovery.cleanEmail(cEmail)
-            // Kept on this phone first, so a bad connection can't lose it; the reminder sends the code if this can't.
-            Recovery.saveEmail(email)
-            if Backup.code != nil, Recovery.validEmail(email) {
-                emailSheet = RecoveryEmailRequest(email: email, autoSend: true, resumeCode: false)
-            }
+            // No email is asked for: recovery email has ended (Recovery.newEnrollmentEnded).
         }
     }
 

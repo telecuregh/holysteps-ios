@@ -9,7 +9,7 @@ enum RecoveryText {
     /// Under every field where a recovery code is typed (Backup.normalize reads it with or without dashes, any case).
     static let codeHelp = "No need to type the dashes. Just enter the letters and numbers."
     /// Honest about escrow (the same wording as privacy.html): while email recovery is on, the server can open the backup.
-    static let sealedCopy = "Adding a recovery email means HolySteps keeps a sealed copy of your recovery code, so while email recovery is on, HolySteps can open your backup. We use it only to help you restore, and restoring with your email takes 24 hours, with an email you can use to stop it. Turn email recovery off any time to go back to code-only."
+    static let sealedCopy = "Recovery email is ending. HolySteps keeps no copy of your recovery code, so only your code can open your backup."
 }
 
 /// The code was right, but the email already protects another backup (server 409 email_in_use), most often this
@@ -382,37 +382,10 @@ struct RecoveryReminderCard: View {
     var onOpen: (_ email: String?, _ autoSend: Bool, _ resumeCode: Bool) -> Void
 
     var body: some View {
-        let s = Recovery.state
+        // Recovery email has ended (Recovery.swift): nothing new is offered. Someone who still has one saves their
+        // code and HolySteps' copy is deleted.
         let _ = refresh
-        if Backup.code != nil, !s.on {
-            GlassCard(glow: HS.readable(0xF59E0B)) {
-                VStack(alignment: .leading, spacing: 8) {
-                    if let e = s.email, s.stale {
-                        T("Confirm your recovery email again").font(.hs(14, .bold)).foregroundStyle(HS.text)
-                        D(tr("Your recovery code changed, so the copy kept for \(e) no longer opens your backup. Confirm the email again to keep email recovery working."))
-                            .font(.hs(12)).foregroundStyle(HS.textSecondary)
-                        GoldButton(title: "Confirm email") { onOpen(e, true, false) }
-                    } else if let e = s.email, !s.sent {
-                        T("Confirm your recovery email").font(.hs(14, .bold)).foregroundStyle(HS.text)
-                        D(tr("We haven't been able to send the 6-digit code to \(e) yet. Send it now so we can help you get back into your account if you lose your phone, password or recovery code."))
-                            .font(.hs(12)).foregroundStyle(HS.textSecondary)
-                        GoldButton(title: "Send code") { onOpen(e, true, false) }
-                        Button(tr("Use a different email")) { onOpen(nil, false, false) }.buttonStyle(.bordered)
-                    } else if let e = s.email {
-                        T("Verify your recovery email").font(.hs(14, .bold)).foregroundStyle(HS.text)
-                        D(tr("We sent a 6-digit code to \(e). Enter it so we can help you get back into your account if you lose your phone, password or recovery code."))
-                            .font(.hs(12)).foregroundStyle(HS.textSecondary)
-                        GoldButton(title: "Enter code") { onOpen(e, false, true) }
-                        Button(tr("Use a different email")) { onOpen(nil, false, false) }.buttonStyle(.bordered)
-                    } else {
-                        T("Add a recovery email").font(.hs(14, .bold)).foregroundStyle(HS.text)
-                        T(RecoveryText.emailNote).font(.hs(12)).foregroundStyle(HS.textSecondary)
-                        T(RecoveryText.sealedCopy).font(.hs(11)).foregroundStyle(HS.textMuted)
-                        GoldButton(title: "Add email") { onOpen(nil, false, false) }
-                    }
-                }
-            }
-        }
+        EscrowRetireCard()
     }
 }
 

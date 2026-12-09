@@ -2,18 +2,12 @@ import Foundation
 import StoreKit
 import SwiftUI
 
-/// HolySteps user monitoring, iPhone side of the contract the admin server and Android share (monitoring-spec.md).
-/// Two calls, both fire-and-forget: nothing waits on them, a failed call is tried again a few times with growing gaps
-/// and then dropped.
-///  - POST /api/app/hello: this install (a random id made once), the device model, iOS and app version, locale, time
-///    zone, when HolySteps was installed and updated, and where it came from (App Store, TestFlight or Xcode). Sent on
-///    every cold start, on coming back after 30+ minutes away, right after signing in or up, and on the first start of
-///    a new version (as "update"). Always sent: device, version and sign-ins protect the account.
-///  - POST /api/app/screens: which screen was opened and when, in batches of up to 100, at most once a minute and on
-///    leaving the app, under the session id the hello gave back. Only while "Share app activity with HolySteps" is on;
-///    the hello carries that switch ("activity", "activitySetAt"), and the server deletes the kept screens when it's off.
-/// Never anything a person writes, logs, prays or listens to: a screen is sent as a key from the spec's allowlist,
-/// every health-area screen (and everything opened from the Cycle or Vitality tab) as "health", anything else as "other".
+/// What HolySteps used to send about this install (owner decision, Dec 9 2026: "subpoena-free"). The app no longer
+/// sends anything here: no "hello" on launch (device, version, time zone, which the server turned into a city from the
+/// network address) and no per-account screen timeline. A subpoena to HolySteps finds no list of when an account opened
+/// the app or from where. The only usage figures left are FeatureUse's anonymous counts (no sign-in, no device id).
+/// The screen naming and masking below stays because FeatureUse and the tests still use it, and version tracking stays
+/// on this phone for the "what's new" and update checks.
 enum AppTelemetry {
     // MARK: The contract
 
@@ -201,8 +195,9 @@ enum AppTelemetry {
     /// privacy policy and the store answers say (owner decision, legal audit L-01). Device, version, sign-ins and the
     /// city and country of the connection are kept either way, for account security.
     static var shareActivity: Bool { shareActivity(stored: UserDefaults.standard.object(forKey: K.share) as? Bool) }
-    /// The rule on its own: only an explicit yes turns the timeline on.
-    static func shareActivity(stored: Bool?) -> Bool { stored ?? false }
+    /// The per-account timeline is gone: nothing about which screens a person opens is ever tied to their account,
+    /// whatever they chose before.
+    static func shareActivity(stored: Bool?) -> Bool { false }
 
     static func setShareActivity(_ on: Bool) {
         FeatureUse.shared.setShare(on)
@@ -275,91 +270,18 @@ enum AppTelemetry {
 
     // MARK: Sending
 
+    /// Nothing is sent any more (no device, version, time zone or sign-in event goes to HolySteps). Kept so the
+    /// callers stay as they are; the screens noted for the old timeline are dropped.
     private static func hello(_ event: String, method: String? = nil, newSession: Bool) {
-        let generation = newSession ? recorder.newSession() : recorder.generation
-        Task {
-            let body = await helloBody(event: event, method: method)
-            for attempt in 0..<3 {
-                if attempt > 0 { try? await Task.sleep(nanoseconds: UInt64(attempt == 1 ? 10 : 60) * 1_000_000_000) }
-                let token = await AccountStore.shared.token()
-                guard let (status, data) = await post(helloPath, body, token: token) else { continue }   // offline: later
-                if (200..<300).contains(status) {
-                    if let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                       let sid = j["sessionId"] as? String, !sid.isEmpty {
-                        recorder.setSession(sid, generation: generation)
-                        flush(force: false)
-                    }
-                    return
-                }
-                if status != 429 && status < 500 { return }   // refused: trying again won't help
-            }
-        }
+        if newSession { _ = recorder.newSession() }
+        recorder.dropScreens()
     }
 
     /// Sends what's waiting, one session and up to 100 events per post. A failure waits longer each time (2, 4, 8
     /// minutes) and the events are dropped after the fourth.
     static func flush(force: Bool) {
-        // Screens noted before the timeline became opt-in (or before it was turned off) never go out.
-        if !shareActivity { recorder.dropScreens() }
-        guard running, let batches = recorder.takeBatches(now: Date().timeIntervalSince1970, force: force) else { return }
-        let install = installId
-        Task {
-            let token = await AccountStore.shared.token()
-            var sent: Set<Int> = []
-            var ok = true
-            for b in batches {
-                let events: [[String: Any]] = b.events.map { ["s": $0.s, "t": NSNumber(value: $0.t)] }
-                let body: [String: Any] = ["installId": install, "sessionId": b.sessionId, "events": events]
-                guard let (status, _) = await post(screensPath, body, token: token), (200..<300).contains(status) else { ok = false; break }
-                sent.formUnion(b.events.map(\.n))
-            }
-            recorder.finished(sent: sent, ok: ok, now: Date().timeIntervalSince1970)
-        }
-    }
-
-    private static func post(_ path: String, _ body: [String: Any], token: String?) async -> (Int, Data)? {
-        guard let url = URL(string: AppLinks.site + path), let json = try? JSONSerialization.data(withJSONObject: body) else { return nil }
-        var req = URLRequest(url: url, timeoutInterval: 15)
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        if let token { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        req.httpBody = json
-        guard let (data, resp) = try? await URLSession.shared.data(for: req) else { return nil }
-        return ((resp as? HTTPURLResponse)?.statusCode ?? 0, data)
-    }
-
-    // MARK: The hello
-
-    private static func helloBody(event: String, method: String?) async -> [String: Any] {
-        let d = UserDefaults.standard
-        let model = machine
-        let env = await storeEnv()
-        #if targetEnvironment(simulator)
-        let simulator = true
-        #else
-        let simulator = false
-        #endif
-        #if DEBUG
-        let debuggable = true
-        #else
-        let debuggable = false
-        #endif
-        let updated = d.object(forKey: K.updatedAt) as? Double ?? Double(nowMs())
-        var body: [String: Any] = [
-            "installId": installId, "event": event, "platform": "ios",
-            "appVersion": appVersion, "build": build, "os": "iOS", "osVersion": osVersion,
-            "manufacturer": "Apple", "model": model, "deviceClass": model.hasPrefix("iPad") ? "tablet" : "phone",
-            "locale": Locale.current.identifier(.bcp47), "timezone": TimeZone.current.identifier,
-            "installedAt": NSNumber(value: nowMs(installedAt())), "updatedAt": NSNumber(value: Int64(updated)),
-            "installer": installer(env),
-            "env": ["emulator": false, "testLab": false, "debuggable": debuggable, "simulator": simulator, "storeEnv": env] as [String: Any],
-        ]
-        if let name = friendlyName(model) { body["deviceName"] = name }
-        // The switch, so the server keeps (or stops and deletes) the screen timeline for this device and account.
-        body["activity"] = shareActivity
-        if let at = d.object(forKey: K.shareSetAt) as? Double { body["activitySetAt"] = NSNumber(value: Int64(at)) }
-        if let method, event == "signin" || event == "signup" { body["signinMethod"] = method }
-        return body
+        // The per-account screen timeline no longer exists: nothing waits and nothing is posted.
+        recorder.dropScreens()
     }
 
     /// "iPhone15,3" and the like (the simulated model on the simulator).
@@ -594,27 +516,4 @@ final class TelemetryRecorder: @unchecked Sendable {
 extension View {
     /// Notes this screen on the activity timeline when it appears (AppTelemetry.screen: masked and allowlisted).
     func appScreen(_ name: String) -> some View { onAppear { AppTelemetry.screen(name) } }
-}
-
-/// "Share app activity with HolySteps" in Profile → Your data. Default OFF: only someone who turns it on (here, or the
-/// older "Share how I use HolySteps") shares the screen timeline. Device, version and sign-ins are kept either way,
-/// for account security.
-struct AppActivityToggle: View {
-    @State private var on = AppTelemetry.shareActivity
-
-    var body: some View {
-        Toggle(isOn: Binding(get: { on }, set: { on = $0; AppTelemetry.setShareActivity($0) })) {
-            VStack(alignment: .leading, spacing: 2) {
-                T("Share app activity with HolySteps").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                T("Which screens you open and when, kept for 90 days, so we can fix problems and improve the app. Never health areas, and never anything you write, log, pray or listen to.")
-                    .font(.hs(12)).foregroundStyle(HS.textMuted)
-                T("Your device, app version, sign-ins and the city, region and country your connection comes from are always kept to protect your account.")
-                    .font(.hs(12)).foregroundStyle(HS.textMuted)
-            }
-        }
-        .tint(HS.goldButton)
-        .padding(.horizontal, 16).padding(.vertical, 14)
-        .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.goldEdge.opacity(on ? 0.55 : 0.22), lineWidth: 1))
-    }
 }

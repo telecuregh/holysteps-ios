@@ -70,12 +70,8 @@ final class SmokeUITests: XCTestCase {
         button(app, containing: "Prayer walks, scripture cues").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "prayer life").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "No reminders").tap(); button(app, containing: "Continue").tap()
-        // The recovery email is optional (no network in UI tests: it's only kept on the phone).
-        let emailField = app.textFields["recoveryEmailField"]
-        XCTAssertTrue(emailField.waitForExistence(timeout: 5))
-        shot(app, "onb-03-email")
-        emailField.tap(); emailField.typeText("ama@example.com")
-        button(app, containing: "Add email recovery").tap()
+        // Recovery email has ended (subpoena-free): no email step; reminders go straight to the ready screen.
+        XCTAssertFalse(app.textFields["recoveryEmailField"].exists)
         let ready = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "your plan")).firstMatch.waitForExistence(timeout: 5)
         shot(app, "onb-04-ready")
         dump(app, ready)

@@ -11,9 +11,8 @@ import UIKit
 /// SSLKillSwitch and the like) attached to a legitimate install to patch around paywall checks at runtime.
 ///
 /// This is one layer, same as Android's: what really protects paid features is the server (plans live on the
-/// account in Firestore; the server, not the phone, decides what a plan unlocks). This only feeds the fraud/session
-/// log (SecurityLog.swift) so the server can see which opens come from a compromised device, matching what Android
-/// already reports.
+/// account in Firestore; the server, not the phone, decides what a plan unlocks). The open/close session log that used to
+/// carried this flag is gone (Dec 9 2026, "subpoena-free"); the flag is kept on this phone only.
 enum AppIntegrity {
     /// True once a check found this device/process compromised. Computed once per launch; cheap to read anywhere.
     private(set) static var tampered: Bool = false

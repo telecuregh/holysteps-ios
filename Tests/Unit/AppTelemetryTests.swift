@@ -7,11 +7,12 @@ final class AppTelemetryTests: XCTestCase {
 
     // MARK: Opt-in
 
-    /// The screen timeline is OFF until the person turns it on (the privacy policy and store answers say so; L-01).
-    func testScreenTimelineIsOffUntilTurnedOn() {
-        XCTAssertFalse(AppTelemetry.shareActivity(stored: nil), "nobody asked: off")
+    /// Subpoena-free (Dec 9 2026): there is no per-account screen timeline any more, whatever was chosen before.
+    func testScreenTimelineIsGoneForEveryone() {
+        XCTAssertFalse(AppTelemetry.shareActivity(stored: nil))
         XCTAssertFalse(AppTelemetry.shareActivity(stored: false))
-        XCTAssertTrue(AppTelemetry.shareActivity(stored: true), "only an explicit yes")
+        XCTAssertFalse(AppTelemetry.shareActivity(stored: true), "an earlier yes no longer ties screens to the account")
+        XCTAssertNotEqual(FeatureUse.shared.shareChoice, true)
     }
 
     // MARK: Masking
