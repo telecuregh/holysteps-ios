@@ -190,7 +190,7 @@ final class WallModel: ObservableObject {
         let path = Self.path(p.id)
         if let t = AuthorTokens.token(for: path), SGCrypto.authorHash(t) == p.ah {
             do {
-                try await Firestore.commit([.set("wallAuth/\(p.id)_d", ["t": .string(t)], mustNotExist: true), .delete(path)])
+                try await Firestore.commit([.set("wallAuth/\(p.id)/p/d", ["t": .string(t)], mustNotExist: true), .delete(path)])
                 AuthorTokens.forget(path)
             } catch { message = error.wallText }
         } else {
@@ -208,7 +208,7 @@ final class WallModel: ObservableObject {
             if let t = AuthorTokens.token(for: path), SGCrypto.authorHash(t) == p.ah {
                 let ev = p.ev + 1
                 var f = fields; f["ev"] = .int(ev)
-                try await Firestore.commit([.update(path, f), .set("wallAuth/\(p.id)_\(ev)", ["t": .string(t)], mustNotExist: true)])
+                try await Firestore.commit([.update(path, f), .set("wallAuth/\(p.id)/p/\(ev)", ["t": .string(t)], mustNotExist: true)])
             } else {
                 try await Firestore.commit([.update(path, fields)])
             }
@@ -272,7 +272,7 @@ final class WallModel: ObservableObject {
         let path = Self.commentPath(postId, cid)
         var w: [FSWrite] = []
         if let t = AuthorTokens.token(for: path) {
-            w.append(.set("wallAuth/\(cid)_d", ["t": .string(t), "p": .string(postId)], mustNotExist: true))
+            w.append(.set("wallAuth/\(postId)/c/\(cid)", ["t": .string(t)], mustNotExist: true))
         }
         w.append(.delete(path))
         if mineComment && AuthorTokens.token(for: path) == nil { w.append(.delete("commentOwners/\(cid)")) }

@@ -104,6 +104,11 @@ enum SG {
         if SGKeys.get(gid)?.secret(Int(d["keyEpoch"].int)) == nil { await pickUpKeys(gid, uid: uid) }
         guard let g = open(d) else { return nil }
         await touch(g)
+        // Let in by a member after waiting with a key-only card: now write the full (sealed) card.
+        if let mine = try? await Firestore.get("\(g.path)/members/\(uid)"), mine["box"].string.isEmpty,
+           let w = cardWrite(gid: g.gid, uid: uid, kid: g.keyEpoch, card: ["name": UserDefaults.standard.string(forKey: "name") ?? ""]) {
+            try? await Firestore.commit([w])
+        }
         if g.ownerUid == uid { await rotateIfSomeoneLeft(g, me: uid) }
         await admitWaiting(g)
         return g
@@ -248,10 +253,15 @@ enum SG {
                                          "exp": .timestamp(now + Int64(inviteTTL * 1000))], mustNotExist: true),
         ]
         let cards = (try? await Firestore.query("members", parent: g.path, limit: 100)) ?? []
-        for c in cards where c.id != uid && g.memberUids.contains(c.id) {
+        // Only members who already held the key (a sealed card); a key-only card waits for admitWaiting's check.
+        for c in cards where c.id != uid && g.memberUids.contains(c.id) && !c["box"].string.isEmpty {
             if let w = keyringWrite(scope: g.gid, base: g.path, kid: next, to: c.id, pub: c["pub"].string, secret: secret) { writes.append(w) }
         }
         try await Firestore.commit(writes)
+        let legacy = g.meta["legacy"]?.map ?? [:]
+        if let col = legacy["col"]?.string, let lid = legacy["id"]?.string, !col.isEmpty {
+            try? await Firestore.commit([.update("sgMove/\(col)/groups/\(lid)", ["code": .string(code), "at": .int(now)])])
+        }
         // My own card under the new epoch, so others can still read my name.
         if let mineDoc = cards.first(where: { $0.id == uid }), let oldK = key(g.gid, Int(mineDoc["kid"].int)),
            let card = SGCrypto.open(key: oldK, doc: mineDoc), let w = cardWrite(gid: g.gid, uid: uid, kid: next, card: card) {
@@ -398,8 +408,11 @@ enum SG {
         var states: [(labels: [String], payload: [String: Any], ttl: TimeInterval)] = []
     }
 
-    /// The legacy group [legacyId] in [col] as a sealed group: the one another member already made (if this phone is
-    /// in it), or a new one made from [copy]. Not yet let in: asks to be (pubs) and answers `.waiting`.
+    static let moveTTL = SGCrypto.days(120)
+
+    /// The legacy group [legacyId] in [col] as a sealed group (CONTRACT 5): the one another member already made, or a
+    /// new one made from [copy]. Not let in yet: this phone joins with the code from `sgMove`, puts its public key on
+    /// its member card, and answers `.waiting` until a member who holds the key wraps it for this phone.
     static func move(col: String, legacyId: String, copy: () async -> LegacyCopy) async -> MoveResult {
         guard let uid = await AccountStore.shared.ensureUid() else { return .failed }
         let movePath = "sgMove/\(col)/groups/\(legacyId)"
@@ -408,10 +421,17 @@ enum SG {
         if let mv = existing {
             let gid = mv["to"].string
             if let g = await refresh(gid) { return .moved(g) }
-            // Not in it yet, or no key yet: ask to be let in (a member with the key adds this account).
+            // Not in it yet: join with the code from sgMove and publish a key-only card.
+            let code = mv["code"].string
+            if !code.isEmpty {
+                _ = try? await Firestore.commit([.update("sg/\(gid)", ["joinCode": .string(code), "at": .int(Firestore.nowMs)],
+                                                         unions: ["memberUids": [.string(uid)]])])
+            }
             let now = Firestore.nowMs
-            try? await Firestore.commit([.set("\(movePath)/pubs/\(uid)", ["pub": .string(SGCrypto.publicKeyB64(SGKeys.deviceKey())),
-                                                                       "at": .int(now), "exp": .timestamp(now + Int64(SGCrypto.days(120) * 1000))])])
+            try? await Firestore.commit([.set("sg/\(gid)/members/\(uid)", ["v": .int(2), "pub": .string(SGCrypto.publicKeyB64(SGKeys.deviceKey())),
+                                                                          "at": .int(now), "exp": .timestamp(now + Int64(cardTTL * 1000))])])
+            await pickUpKeys(gid, uid: uid)
+            if let g = await refresh(gid) { return .moved(g) }
             return .waiting
         }
         var c = await copy()
@@ -421,7 +441,8 @@ enum SG {
         let code = InviteCode.make(c.prefix)
         guard var writes = createWrites(gid: gid, uid: uid, code: code, gate: c.gate, meta: c.meta, card: c.card) else { return .failed }
         let now = Firestore.nowMs
-        writes.append(.set(movePath, ["to": .string(gid), "at": .int(now), "exp": .timestamp(now + Int64(groupTTL * 1000))], mustNotExist: true))
+        writes.append(.set(movePath, ["to": .string(gid), "code": .string(code), "at": .int(now), "exp": .timestamp(now + Int64(moveTTL * 1000))],
+                           mustNotExist: true))
         do { try await Firestore.commit(writes) } catch {
             SGKeys.remove(gid)
             // Another member moved it at the same moment: use theirs.
@@ -437,17 +458,27 @@ enum SG {
         return .moved(g)
     }
 
-    /// Lets in legacy members who asked (`sgMove/{col}/groups/{id}/pubs/{uid}`): adds them and wraps the key for them.
+    /// Lets in members of the legacy group who joined with the sgMove code and published only a public key: a member
+    /// holding the key wraps it for them, but only for uids in the legacy doc's member list (checked here, on the phone;
+    /// someone who only has the code must not get the key). Also keeps sgMove's code current after a rotation.
     static func admitWaiting(_ g: SGGroup) async {
         let legacy = g.meta["legacy"]?.map ?? [:]
         let col = legacy["col"]?.string ?? "", lid = legacy["id"]?.string ?? ""
         guard !col.isEmpty, !lid.isEmpty, let s = SGKeys.get(g.gid)?.secret(g.keyEpoch) else { return }
-        let base = "sgMove/\(col)/groups/\(lid)"
-        let pubs = (try? await Firestore.query("pubs", parent: base, limit: 50)) ?? []
-        for p in pubs where !g.memberUids.contains(p.id) && g.memberUids.count < maxMembers {
-            guard let kw = keyringWrite(scope: g.gid, base: g.path, kid: g.keyEpoch, to: p.id, pub: p["pub"].string, secret: s) else { continue }
-            try? await Firestore.commit([.update(g.path, ["at": .int(Firestore.nowMs)], unions: ["memberUids": [.string(p.id)]]), kw, .delete(p.path)])
+        let movePath = "sgMove/\(col)/groups/\(lid)"
+        if let mv = try? await Firestore.get(movePath), mv["code"].string != g.inviteCode {
+            try? await Firestore.commit([.update(movePath, ["code": .string(g.inviteCode), "at": .int(Firestore.nowMs)])])
         }
+        let cards = (try? await Firestore.query("members", parent: g.path, limit: 100)) ?? []
+        let keyless = cards.filter { $0["box"].string.isEmpty && !$0["pub"].string.isEmpty && g.memberUids.contains($0.id) }
+        guard !keyless.isEmpty, let legacyDoc = try? await Firestore.get("\(col)/\(lid)") else { return }
+        let allowed = Set(legacyDoc["memberUids"].array.map(\.string))
+        let have = Set(((try? await Firestore.query("keyring", parent: g.path, limit: 100)) ?? []).map(\.id))
+        var writes: [FSWrite] = []
+        for c in keyless where allowed.contains(c.id) && !have.contains("\(g.keyEpoch)_\(c.id)") {
+            if let w = keyringWrite(scope: g.gid, base: g.path, kid: g.keyEpoch, to: c.id, pub: c["pub"].string, secret: s) { writes.append(w) }
+        }
+        if !writes.isEmpty { try? await Firestore.commit(writes) }
     }
 
     // MARK: Legacy clean-up

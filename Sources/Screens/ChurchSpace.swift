@@ -62,8 +62,12 @@ final class ChurchModel: ObservableObject {
         switch r {
         case .moved(let g):
             sealed[c.id] = g; sealedWaiting.remove(c.id)
-            // This member's own plain documents go once the sealed copy exists: the member row's name, comments, reactions.
-            var paths = ["churches/\(c.id)/members/\(uid)"]
+            // This member's own plain documents go once the sealed copy exists: comments and reactions. The member row
+            // stays (seats, step challenge) without the name or sermon follow-along (CONTRACT 2.8b).
+            if (try? await Firestore.get("churches/\(c.id)/members/\(uid)")) != nil {
+                try? await Firestore.commit([.update("churches/\(c.id)/members/\(uid)", ["displayName": .string("")], deleting: ["sermonId", "sermonDays", "path"])])
+            }
+            var paths: [String] = []
             for s in (try? await Firestore.query("sermons", parent: "churches/\(c.id)", limit: 30)) ?? [] {
                 let mine = (try? await Firestore.query("comments", parent: s.path, filters: [.init(field: "uid", op: "EQUAL", value: .string(uid))], limit: 200)) ?? []
                 paths += mine.map(\.path)
@@ -81,6 +85,8 @@ final class ChurchModel: ObservableObject {
         guard let inv = await InviteCode.resolve(code), inv.type == "church" else { message = tr("That code wasn't found. Check it and try again."); return }
         do {
             try await Firestore.commit([.update("churches/\(inv.target)", ["joinCode": .string(InviteCode.clean(code))], unions: ["memberUids": [.string(uid)]])])
+            // The member row carries no name (CONTRACT 2.8b): the name is on the sealed card in the church's group.
+            try await Firestore.commit([.set("churches/\(inv.target)/members/\(uid)", ["displayName": .string(""), "joinedAt": .int(Firestore.nowMs)])])
             message = nil
         } catch FSError.denied { message = tr("Your church comes with Complete,\nor a seat on your church's own plan.") }
         catch { message = error.wallText }
