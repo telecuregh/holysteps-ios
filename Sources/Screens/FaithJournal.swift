@@ -175,8 +175,8 @@ struct NewJournalEntryView: View {
                 .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
                 .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(focused ? PrayerJournalView.purple.opacity(0.5) : HS.overlay(0.08), lineWidth: 1))
                 if FaithCoach.looksLikeCrisis(text) { CrisisHelpCard() }
-                T(AIConsent.healthContext ? "A personalized scripture reflection will be generated after you save."
-                  : "A scripture reflection is added after you save. For one written to your entry, turn on \"Use my health info in coaching\" in Profile.")
+                T(AIConsent.healthContext ? "When you save, this entry is sent to our AI service to write a scripture reflection for it."
+                  : "A scripture reflection is added after you save. This entry stays on this phone. For a reflection written to your entry, turn on \"Use my health info in coaching\" in Profile, which sends the entry to our AI service.")
                     .font(.hs(12)).foregroundStyle(HS.textMuted)
                 Button { save() } label: {
                     HStack(spacing: 8) {

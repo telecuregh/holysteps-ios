@@ -296,7 +296,11 @@ final class SubpoenaReviewFixTests: XCTestCase {
         XCTAssertFalse(PrivacyPromise.text.contains("can't hand over"))
         XCTAssertTrue(PrivacyPromise.text.contains("could be required to hand them over"))
         XCTAssertFalse(ConsentText.activity.contains("no log of when you open the app"))
-        for name in ["OpenAI", "Gemini", "xAI", "Groq"] { XCTAssertTrue(AIConsent.providers.contains(name), name) }
+        // The consent names who really writes the replies today: Gemini (free tier) with Groq as the backup.
+        for name in ["Gemini", "Groq"] { XCTAssertTrue(AIConsent.providers.contains(name), name) }
+        for name in ["OpenAI", "xAI", "Grok)"] { XCTAssertFalse(AIConsent.providers.contains(name), name) }
+        XCTAssertTrue(AIConsent.freeTierNote.contains("improve its services"))
+        XCTAssertTrue(AIConsent.baseItems.contains { $0.hasPrefix("Journal reflections:") })
         let data = try XCTUnwrap(Bundle.main.resourceData("ios_es_subpoena.json"))
         let table = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])
         for line in [PrivacyPromise.text, ConsentText.activity, SupportReport.legalNote, SupportReport.updateNeeded,

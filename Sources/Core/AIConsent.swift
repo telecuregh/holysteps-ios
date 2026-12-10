@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// What HolySteps' AI may know about the person (AIDataScope has the rule). Smart features ("aiFeaturesOn") are off
-/// until the person allows them; when on, the AI gets only what the person types into it. Name, faith walk, practice,
-/// goals, steps and today's workout are added only with "Use my data" ("aiUseMyData"), and cycle phase and day,
-/// perimenopause or menopause, mood and energy check-ins, sleep ratings, named stressors, journal text and ring or
-/// watch numbers only with "Use my health info" as well (the consent screen below). All can be turned off at any
-/// time (Profile > Faith and content). Off by default, as on Android.
+/// What HolySteps' AI may get (AIDataScope has the rule). Smart features ("aiFeaturesOn") are off until the person
+/// allows them; when on, Faith Chat sends only what the person types in it (AIProxy, subpoena-free). A saved journal
+/// entry's text goes out, to write its reflection, only with "Use my data" ("aiUseMyData") and "Use my health info"
+/// as well (the consent screen below). Nothing else from the app is sent. The replies come from Google's Gemini API
+/// (its free tier for now) with Groq as the backup. All can be turned off at any time (Profile > Faith and content).
+/// Off by default, as on Android.
 enum AIConsent {
     static let key = "aiHealthContext"
     /// "Use my data in AI replies".
@@ -36,7 +36,7 @@ enum AIConsent {
     static func keptOnNoticeOnce(_ d: UserDefaults = .standard) -> String? {
         guard d.bool(forKey: "aiDataNoticePending") else { return nil }
         d.set(false, forKey: "aiDataNoticePending")
-        return tr("AI chat is still on. It now sends only what you type. To include your name, goals, steps and workouts, turn on \"Use my data in AI replies\" in Profile.")
+        return tr("AI chat is still on. It sends only what you type in the chat.")
     }
 
     /// Shown on every AI chat surface: the person must always know they are talking to an AI.
@@ -49,22 +49,22 @@ enum AIConsent {
     static var undecided: Bool { UserDefaults.standard.object(forKey: "aiFeaturesOn") == nil }
     /// AI surfaces (Faith Chat entry points) show while smart features are on or nobody has turned them off yet.
     static var offered: Bool { smartFeaturesOn || undecided }
-    /// Exactly what goes to the AI providers, shown on the consent sheet.
-    static let providers = "OpenAI, Google (Gemini), xAI (Grok) or Groq"
+    /// Who writes the replies today (the server's order, ai.ts): Google's Gemini API, on its free tier for now, with Groq
+    /// as the backup when Gemini is busy. The consent sheet, Profile and the privacy policy name the same two.
+    static let providers = "Google (Gemini) and Groq"
+    /// Exactly what is sent (AIProxy sends only these; Faith Chat's request carries no name, steps or health details).
     static let baseItems = [
         "Faith Chat: only the message you type and the last few messages of that chat",
-        "Your first name, faith walk, practice, goals, steps, step goal and today's workout only if you also turn on \"Use my data in AI replies\" (the Adaptive Coach needs it to write a plan)",
-        "Health details (cycle phase, mood, sleep, stressors, journal tone) only if you also turn on \"Use my health info in coaching\"; journal reflections need that too",
+        "Journal reflections: the text of each journal entry you save, only if you also turn on \"Use my health info in coaching\"",
+        "Nothing else from the app: not your account ID, name, steps, cycle or other health logs",
     ]
+    /// The free-tier line: true while the server runs on Gemini's free tier (aiProviderPolicy.ts, owner switch).
+    static let freeTierNote = "Right now HolySteps uses Gemini's free tier, so Google may keep what is sent and use it to improve its services, and people at Google may read it. Groq may keep it under its own terms. Don't send anything you want to keep private."
     /// true only when smart features are on and the person agreed to share their data and health context.
     static var healthContext: Bool { scope.health }
+    /// What "Use my health info in coaching" adds to what is sent: the journal entry, for its reflection. Nothing else.
     static let sentItems = [
-        "Your cycle phase and cycle day (never your dates or logged symptoms)",
-        "Your life stage, such as perimenopause or menopause",
-        "Today's check-in: mood, energy, clarity and peace (1 to 5) and how you slept",
-        "Things you told the coach are weighing on you",
-        "The tone of your latest journal entry, and the journal entry you ask a reflection for",
-        "Numbers from your ring or watch",
+        "The text of each journal entry you save, so the AI can write a reflection on it",
     ]
 }
 
@@ -88,8 +88,8 @@ struct AIUseMyDataRow: View {
         Toggle(isOn: Binding(get: { on }, set: { v in on = v; AIConsent.setUseMyData(v); if v { aiOn = true } })) {
             VStack(alignment: .leading, spacing: 2) {
                 T("Use my data in AI replies").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                T(on ? "On: AI replies can use your first name, faith walk, practice and goals, your steps and step goal, and today's workout."
-                     : "Off: the AI gets only what you type. The Adaptive Coach shows its plain note.")
+                T(on ? "On: you can turn on journal reflections below. Faith Chat still sends only what you type."
+                     : "Off: the AI gets only what you type in Faith Chat, and journal reflections stay off.")
                     .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -112,8 +112,8 @@ struct AIHealthConsentRow: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     T("Use my health info in coaching").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                    T(on ? "On: coaching can use your cycle, mood, sleep and journal tone. Tap to see or change."
-                         : "Off: no health info is sent to the AI. Tap to see what turning it on would share.")
+                    T(on ? "On: each journal entry you save is sent to write its reflection. Tap to see or change."
+                         : "Off: no journal text or health info is sent to the AI. Tap to see what turning it on would send.")
                         .font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.leading)
                 }
                 Spacer()
@@ -138,7 +138,7 @@ struct AIHealthConsentView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     T("Use my health info in coaching").font(.hs(22, .semibold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
-                    T("Off unless you turn it on. When it's on, HolySteps adds these to what it sends the AI service that writes your coach notes, chat answers and journal reflections:")
+                    T("Off unless you turn it on. When it's on, HolySteps also sends this to the AI service:")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(AIConsent.sentItems, id: \.self) { item in
@@ -150,12 +150,14 @@ struct AIHealthConsentView: View {
                     }
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-                    T("It goes to HolySteps' server, which passes it to one of our approved AI providers (OpenAI, Google Gemini, xAI Grok or Groq), used only to write the reply. Your period dates, symptom logs and pregnancy details are never sent.")
+                    T("It goes through HolySteps' server, without your account ID, to Google's Gemini service, or to Groq when Gemini is busy. Your cycle, mood, sleep, pregnancy details and ring or watch numbers are never sent.")
                         .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
-                    T("When it's off, nothing about your health is added.")
+                    T(AIConsent.freeTierNote)
+                        .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
+                    T("When it's off, no journal text is sent, and each entry gets a scripture reflection made on this phone.")
                         .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                     if !aiOn || !AIConsent.useMyData {
-                        T("Turning this on also turns on smart features and \"Use my data in AI replies\", which send your messages, first name, faith walk, practice and goals, step count, step goal and today's workout to our approved AI providers (OpenAI, Google Gemini, xAI Grok or Groq) to write replies.")
+                        T("Turning this on also turns on smart features (Faith Chat sends the messages you type) and \"Use my data in AI replies\".")
                             .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                     }
                     AILabel()
@@ -195,7 +197,7 @@ struct AIConsentSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     T("Use AI to write replies?").font(.hs(22, .semibold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
-                    T("Faith Chat, the Adaptive Coach's daily note and journal reflections are written by an AI service. To write a reply, HolySteps sends these to its server, which passes them to one of our approved AI providers (OpenAI, Google Gemini, xAI Grok or Groq):")
+                    T("Faith Chat and journal reflections are written by an AI service. To write a reply, HolySteps sends what's listed below through its server, without your account ID, to Google's Gemini service, or to Groq when Gemini is busy:")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(AIConsent.baseItems, id: \.self) { item in
@@ -207,7 +209,9 @@ struct AIConsentSheet: View {
                     }
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-                    T("It's used only to write the reply. Nothing is sent until you tap Allow, and you can turn this off any time in Profile, under Faith and content.")
+                    T(AIConsent.freeTierNote)
+                        .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
+                    T("Nothing is sent until you tap Allow, and you can turn this off any time in Profile, under Faith and content.")
                         .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                     AILabel()
                     if adult {
