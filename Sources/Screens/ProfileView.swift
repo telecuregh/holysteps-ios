@@ -51,7 +51,7 @@ struct ProfileView: View {
                         if profileTab == 0 {
                         group("Your plan") {
                             // While the free week is all they have: "Free week · ends Dec 17" (FreeWeekStatus), never a plan name.
-                            link("crown", "Your plan", AccountStore.shared.freeWeekEnd.map { FreeWeekStatus.badge(end: $0, spanish: i18n.spanish) }
+                            link("crown", "Your plan", AccountStore.shared.freeWeekEnd.map { (end: Date) -> String in FreeWeekStatus.badge(end: end, spanish: i18n.spanish) }
                                  ?? tr(AccountStore.shared.planName), HS.goldEdgeHex) { AccountView() }
                             if let d = AccountStore.shared.doc, d.hasAdminGrant {
                                 AdminGrantBadge(expiry: d.adminGrantExpiry)

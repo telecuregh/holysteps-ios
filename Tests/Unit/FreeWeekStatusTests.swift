@@ -70,7 +70,8 @@ final class FreeWeekStatusTests: XCTestCase {
         // US clocks spring forward on Mar 14, 2027: the reminder is still 10 AM on the wall clock.
         let end: Date = date(2027, 3, 16, 12, 0)
         let at: Date = try XCTUnwrap(FreeWeekStatus.reminderDate(end: end, now: date(2027, 3, 9, 12, 0), calendar: cal))
-        XCTAssertEqual(cal.dateComponents([.month, .day, .hour, .minute], from: at), DateComponents(month: 3, day: 13, hour: 10, minute: 0))
+        let c = cal.dateComponents([.month, .day, .hour, .minute], from: at)
+        XCTAssertEqual([c.month, c.day, c.hour, c.minute], [3, 13, 10, 0])
     }
 
     func testNoReminderOnceItsMomentHasPassed() {
