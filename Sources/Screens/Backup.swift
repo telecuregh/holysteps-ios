@@ -537,7 +537,9 @@ struct BackupView: View {
     /// The backup on its way (by itself every hour, or "Back up now"), and the last one's time or problem.
     @ObservedObject private var runner = BackupRunner.shared
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "BackupView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             ScrollView {

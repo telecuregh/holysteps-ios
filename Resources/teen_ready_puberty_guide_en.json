@@ -331,11 +331,12 @@
    "for": "girls",
    "free": true,
    "review": "awaiting_medical_review",
-   "body": "Some bleeding is heavier than normal. Tell a parent or your doctor if:\n\nYou soak through a pad or tampon every 1 to 2 hours.\nYou need to change in the middle of the night, every night.\nYou pass clots about the size of a quarter or bigger.\nYour period lasts longer than 7 days.\nYou feel dizzy, very tired, or short of breath during your period.\n\nHeavy periods can be treated. A doctor can help, so don't just put up with it.",
+   "body": "Some bleeding is heavier than normal. Tell a parent or your doctor if:\n\nYou soak through a pad or tampon every 1 to 2 hours.\nYou bleed through your clothes or sheets, or it feels like flooding or gushing.\nYou pass clots about the size of a quarter or bigger.\nYour period lasts longer than 7 days.\nYou often feel very tired, weak, or get headaches around your periods.\n\nHeavy periods can be treated. A doctor can help, so don't just put up with it.",
    "sources": [
     "ACOG-CO651",
     "AAP-HC-MD",
-    "KH-PROBLEMS"
+    "KH-PROBLEMS",
+    "AAFP-HMB"
    ]
   },
   {

@@ -1,0 +1,490 @@
+{
+ "pack": "walk_and_pray",
+ "lang": "es",
+ "audience": "teen",
+ "title": "Camina y ora: 14 días",
+ "about": "Camina de 15 a 30 minutos y ora mientras caminas. Cada día tiene un tema, un versículo y frases cortas para el inicio, el camino y el final. Los 14 días son gratis. Camina en un lugar seguro y conocido, de día si puedes, y avísale a tu mamá o tu papá a dónde vas. Tu caminata se queda en tu celular, y la tarjeta para compartir no muestra mapa.",
+ "format": "daily_prompts_v1",
+ "free_days": 14,
+ "plan_when_locked": "none",
+ "review": "awaiting_medical_review",
+ "faith_in_fitness_off": "Con Fe en el ejercicio apagada, mostrar solo la caminata: ocultar el versículo, las frases de oración y el versículo de la tarjeta para compartir.",
+ "days": [
+  {
+   "id": "walk_01",
+   "day": 1,
+   "title": "Alza los ojos",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Salmos 121:1-2",
+   "theme": "Empezar",
+   "walk": "15 minutos",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "¡Bienvenido a Camina y ora! Guarda el celular en el bolsillo y empieza a caminar. Respira hondo unas veces. Mira el cielo."
+    },
+    {
+     "kind": "verse",
+     "text": "\"Alzaré mis ojos a los montes, de donde vendrá mi socorro. Mi socorro viene de Jehová, que hizo los cielos y la tierra.\" Eso es Salmos 121:1-2. En otras palabras, mi ayuda viene de Dios, que hizo todo."
+    },
+    {
+     "kind": "middle",
+     "text": "Mira hacia arriba mientras caminas. Árboles, techos, nubes. Dale gracias a Dios por una cosa que veas."
+    },
+    {
+     "kind": "middle",
+     "text": "Dile a Dios una cosa con la que necesitas ayuda esta semana."
+    },
+    {
+     "kind": "end",
+     "text": "Ve más despacio el último minuto. Di, gracias, Dios, por caminar conmigo. Amén."
+    }
+   ]
+  },
+  {
+   "id": "walk_02",
+   "day": 2,
+   "title": "Ora por tus amigos",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Proverbios 17:17",
+   "theme": "Amigos",
+   "walk": "15 minutos",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Hoy vas a orar por tus amigos. Mientras caminas, imagina sus caras una por una."
+    },
+    {
+     "kind": "verse",
+     "text": "\"En todo tiempo ama el amigo; y el hermano para la angustia es nacido.\" Eso es Proverbios 17:17. En otras palabras, los amigos de verdad te quieren en los días buenos y en los difíciles."
+    },
+    {
+     "kind": "middle",
+     "text": "Por cada amigo, ora algo cortito. Dios, bendícela. Ayúdalo con su examen. Quédate cerca de ellos."
+    },
+    {
+     "kind": "middle",
+     "text": "¿Algún amigo está pasando por algo difícil? Ora un poquito más por él."
+    },
+    {
+     "kind": "end",
+     "text": "Pídele a Dios que te ayude a ser un buen amigo esta semana. Tal vez mándale un mensaje bonito a alguien al llegar a casa."
+    }
+   ]
+  },
+  {
+   "id": "walk_03",
+   "day": 3,
+   "title": "Ora por tu familia",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Éxodo 20:12",
+   "theme": "Familia",
+   "walk": "15 minutos",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "La caminata de hoy es por tu familia. Papás, tutores, hermanos, hermanas, abuelos, primos."
+    },
+    {
+     "kind": "verse",
+     "text": "\"Honra a tu padre y a tu madre, porque tus días se alarguen en la tierra que Jehová tu Dios te da.\" Eso es Éxodo 20:12. En otras palabras, trata a tus papás con respeto, y Dios va a bendecir tu vida."
+    },
+    {
+     "kind": "middle",
+     "text": "Ora por cada persona de tu familia por su nombre. ¿Qué podrían necesitar hoy?"
+    },
+    {
+     "kind": "middle",
+     "text": "¿Hay alguien en casa con quien te ha costado llevarte? Pídele a Dios que te ayude a amarlo bien."
+    },
+    {
+     "kind": "end",
+     "text": "Dale gracias a Dios por una cosa de tu familia. Luego dile algo bonito a alguien en casa hoy."
+    }
+   ]
+  },
+  {
+   "id": "walk_04",
+   "day": 4,
+   "title": "Ora por la escuela",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Santiago 1:5",
+   "theme": "Escuela",
+   "walk": "20 minutos",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Hoy vas a orar por la escuela. Tus clases, maestros, compañeros y tú."
+    },
+    {
+     "kind": "verse",
+     "text": "\"Y si alguno de vosotros tiene falta de sabiduría, demándela a Dios, el cual da a todos abundantemente, y no zahiere; y le será dada.\" Eso es Santiago 1:5. En otras palabras, si necesitas sabiduría, pídesela a Dios. Él la da sin medida y no te hace sentir tonto."
+    },
+    {
+     "kind": "middle",
+     "text": "Recorre tu horario en tu mente. Ora por cada clase mientras caminas."
+    },
+    {
+     "kind": "middle",
+     "text": "Ora por un maestro que trabaja duro, y por un compañero que parece estar batallando."
+    },
+    {
+     "kind": "end",
+     "text": "Pídele a Dios sabiduría para lo que más te cuesta en la escuela ahorita."
+    }
+   ]
+  },
+  {
+   "id": "walk_05",
+   "day": 5,
+   "title": "Ora por tu futuro",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Jeremías 29:11",
+   "theme": "Mi futuro",
+   "walk": "20 minutos",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "La caminata de hoy es sobre tu futuro. No te preocupes si no lo tienes resuelto. ¡Nadie lo tiene a tu edad!"
+    },
+    {
+     "kind": "verse",
+     "text": "\"Porque yo sé los pensamientos que tengo acerca de vosotros, dice Jehová, pensamientos de paz, y no de mal, para daros el fin que esperáis.\" Eso es Jeremías 29:11. En otras palabras, Dios tiene buenos planes para ti, planes de paz y esperanza."
+    },
+    {
+     "kind": "middle",
+     "text": "Cuéntale a Dios lo que sueñas. ¿Qué te encanta hacer?"
+    },
+    {
+     "kind": "middle",
+     "text": "Cuéntale a Dios lo que te preocupa del futuro. Entrégaselo paso a paso."
+    },
+    {
+     "kind": "end",
+     "text": "Dale gracias a Dios porque él conoce el camino, aunque tú no."
+    }
+   ]
+  },
+  {
+   "id": "walk_06",
+   "day": 6,
+   "title": "Ora por los que sufren",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Salmos 34:18",
+   "theme": "Gente que sufre",
+   "walk": "20 minutos",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Hoy, ora por la gente que está sufriendo. Alguien enfermo. Alguien solo. Alguien de luto. Alguien que la está pasando mal en casa."
+    },
+    {
+     "kind": "verse",
+     "text": "\"Cercano está Jehová a los quebrantados de corazón; y salvará a los contritos de espíritu.\" Eso es Salmos 34:18. En otras palabras, Dios está cerca de la gente con el corazón roto."
+    },
+    {
+     "kind": "middle",
+     "text": "Ora por alguien que conoces que está sufriendo. Pídele a Dios que esté cerca."
+    },
+    {
+     "kind": "middle",
+     "text": "Ora por gente de todo el mundo que nunca vas a conocer y que hoy está sufriendo."
+    },
+    {
+     "kind": "end",
+     "text": "Pregúntale a Dios si hay una manera pequeña de ayudar a alguien esta semana."
+    }
+   ]
+  },
+  {
+   "id": "walk_07",
+   "day": 7,
+   "title": "Gracias",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "1 Tesalonicenses 5:17-18",
+   "theme": "Gratitud",
+   "walk": "20 minutos",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Hoy es una caminata de gracias. Vas a tratar de darle gracias a Dios por todas las cosas que puedas."
+    },
+    {
+     "kind": "verse",
+     "text": "\"Orad sin cesar. Dad gracias en todo; porque esta es la voluntad de Dios para con vosotros en Cristo Jesús.\" Eso es 1 Tesalonicenses 5:17-18. En otras palabras, sigue hablando con Dios todo el día, y dale gracias en toda situación."
+    },
+    {
+     "kind": "middle",
+     "text": "Por cada cuadra, o cada minuto, dale gracias a Dios por una cosa. Tus tenis. Tu respiración. Tu comida favorita. Un amigo."
+    },
+    {
+     "kind": "middle",
+     "text": "Dale gracias a Dios por algo difícil que te enseñó algo."
+    },
+    {
+     "kind": "end",
+     "text": "¡Terminaste la primera semana! Dale gracias a Dios por caminar contigo toda la semana."
+    }
+   ]
+  },
+  {
+   "id": "walk_08",
+   "day": 8,
+   "title": "Ora por tu ciudad",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Jeremías 29:7",
+   "theme": "Mi ciudad",
+   "walk": "20 minutos",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Hoy, ora por el lugar donde vives. Tu calle, tu colonia, tu ciudad."
+    },
+    {
+     "kind": "verse",
+     "text": "\"Y procurad la paz de la ciudad a la cual os hice traspasar, y rogad por ella a Jehová; porque en su paz tendréis vosotros paz.\" Eso es Jeremías 29:7. En otras palabras, ora por el bien del lugar donde vives, porque cuando le va bien, a ti también."
+    },
+    {
+     "kind": "middle",
+     "text": "Ora por las casas por las que pasas. Por las familias que viven adentro."
+    },
+    {
+     "kind": "middle",
+     "text": "Ora por la gente que sirve a tu ciudad: bomberos, enfermeras, maestros, choferes."
+    },
+    {
+     "kind": "end",
+     "text": "Pídele a Dios que traiga paz a tu ciudad, y que te muestre una manera de ayudar."
+    }
+   ]
+  },
+  {
+   "id": "walk_09",
+   "day": 9,
+   "title": "Ora por los líderes",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "1 Timoteo 2:1-2",
+   "theme": "Líderes",
+   "walk": "20 minutos",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Hoy vas a orar por los líderes. Entrenadores, directores, alcaldes, presidentes y cualquiera que esté a cargo."
+    },
+    {
+     "kind": "verse",
+     "text": "\"Amonesto pues, ante todas cosas, que se hagan rogativas, oraciones, peticiones, hacimientos de gracias, por todos los hombres; Por los reyes y por todos los que están en eminencia, para que vivamos quieta y reposadamente en toda piedad y honestidad.\" Eso es 1 Timoteo 2:1-2. En otras palabras, oren por todos, también por los líderes, para que podamos vivir vidas tranquilas y buenas."
+    },
+    {
+     "kind": "middle",
+     "text": "Ora por un entrenador, un director o un líder de jóvenes que conozcas."
+    },
+    {
+     "kind": "middle",
+     "text": "Ora por los líderes de tu ciudad y tu país, para que sean sabios y justos."
+    },
+    {
+     "kind": "end",
+     "text": "Dale gracias a Dios porque él es el líder de todos los líderes."
+    }
+   ]
+  },
+  {
+   "id": "walk_10",
+   "day": 10,
+   "title": "Ora por alguien difícil",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "San Mateo 5:44",
+   "theme": "Gente con la que no me llevo",
+   "walk": "25 minutos",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "La caminata de hoy puede ser la más difícil. Vas a orar por alguien con quien no te llevas bien."
+    },
+    {
+     "kind": "verse",
+     "text": "\"Mas yo os digo: Amad a vuestros enemigos, bendecid a los que os maldicen, haced bien a los que os aborrecen, y orad por los que os ultrajan y os persiguen;\" Eso es San Mateo 5:44. En otras palabras, Jesús dice que ames y ores por la gente que no es amable contigo."
+    },
+    {
+     "kind": "middle",
+     "text": "Piensa en una persona con la que ha sido difícil estar. Pídele a Dios que la bendiga. ¡Sí, en serio!"
+    },
+    {
+     "kind": "middle",
+     "text": "Dile a Dios con honestidad cómo te hace sentir esa persona. Él puede con eso."
+    },
+    {
+     "kind": "end",
+     "text": "Pídele a Dios que te ayude a verla como él la ve. Si alguien te está lastimando, díselo a tu mamá, tu papá o un adulto de confianza. Orar por esa persona y estar a salvo van juntos."
+    }
+   ]
+  },
+  {
+   "id": "walk_11",
+   "day": 11,
+   "title": "Mira a tu alrededor",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Salmos 19:1",
+   "theme": "La creación",
+   "walk": "25 minutos",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Hoy, camina más despacio de lo normal. Fíjate en todo."
+    },
+    {
+     "kind": "verse",
+     "text": "\"Los cielos cuentan la gloria de Dios, y la expansión denuncia la obra de sus manos.\" Eso es Salmos 19:1. En otras palabras, el cielo muestra lo grande que es Dios. La expansión es el cielo que vemos arriba."
+    },
+    {
+     "kind": "middle",
+     "text": "Encuentra cinco cosas que Dios hizo. Una hoja, un pájaro, una nube, una flor, un bichito. Dale gracias por cada una."
+    },
+    {
+     "kind": "middle",
+     "text": "Respira despacio unas veces. Siente el aire. Fíjate en los sonidos a tu alrededor."
+    },
+    {
+     "kind": "end",
+     "text": "Dale gracias a Dios por hacer un mundo tan bonito, y por hacerte parte de él."
+    }
+   ]
+  },
+  {
+   "id": "walk_12",
+   "day": 12,
+   "title": "Examina mi corazón",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Salmos 139:23-24",
+   "theme": "Mi propio corazón",
+   "walk": "25 minutos",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Hoy vas a dejar que Dios mire tu propio corazón. Es una caminata tranquila y honesta."
+    },
+    {
+     "kind": "verse",
+     "text": "\"Examíname, oh Dios, y conoce mi corazón: pruébame y reconoce mis pensamientos: Y ve si hay en mí camino de perversidad, y guíame en el camino eterno.\" Eso es Salmos 139:23-24. En otras palabras, Dios, mira dentro de mi corazón. Muéstrame lo que esté mal, y guíame por el buen camino."
+    },
+    {
+     "kind": "middle",
+     "text": "Pídele a Dios que te muestre una cosa que quiere cambiar en ti. Escucha."
+    },
+    {
+     "kind": "middle",
+     "text": "¿Hay alguien a quien le tengas que pedir perdón? Pídele valor a Dios."
+    },
+    {
+     "kind": "end",
+     "text": "Dale gracias a Dios porque te perdona y te ama, aun sabiéndolo todo."
+    }
+   ]
+  },
+  {
+   "id": "walk_13",
+   "day": 13,
+   "title": "Que alumbre tu luz",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "San Mateo 5:16",
+   "theme": "Ser luz",
+   "walk": "30 minutos",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Hoy, ora por cómo puedes ser luz para Dios en la escuela, en casa y en línea."
+    },
+    {
+     "kind": "verse",
+     "text": "\"Así alumbre vuestra luz delante de los hombres, para que vean vuestras obras buenas, y glorifiquen a vuestro Padre que está en los cielos.\" Eso es San Mateo 5:16. En otras palabras, vive de una manera que le muestre a la gente lo bueno que es Dios."
+    },
+    {
+     "kind": "middle",
+     "text": "Pídele a Dios que te muestre a una persona que necesita bondad esta semana."
+    },
+    {
+     "kind": "middle",
+     "text": "Ora por cómo puedes ser luz en línea. En tus comentarios, publicaciones y mensajes."
+    },
+    {
+     "kind": "end",
+     "text": "Pídele a Dios que te ayude a brillar, no para presumir, sino para que la gente lo vea a él."
+    }
+   ]
+  },
+  {
+   "id": "walk_14",
+   "day": 14,
+   "title": "Caminata de alabanza",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Salmos 150:6",
+   "theme": "Alabanza",
+   "walk": "30 minutos",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "¡Último día! Hoy es una caminata de alabanza. Celebra todo lo que Dios hizo en estas dos semanas."
+    },
+    {
+     "kind": "verse",
+     "text": "\"Todo lo que respira alabe a JAH. Aleluya.\" Eso es Salmos 150:6. En otras palabras, ¡todo el que está vivo debería alabar a Dios! JAH es una forma corta del nombre de Dios."
+    },
+    {
+     "kind": "middle",
+     "text": "Recuerda las oraciones de las últimas dos semanas. ¿Dios ha contestado alguna? ¡Dale gracias!"
+    },
+    {
+     "kind": "middle",
+     "text": "Si te sabes una canción de alabanza, cántala o tarareála mientras caminas. Nadie te está juzgando. Bueno, tal vez una ardilla."
+    },
+    {
+     "kind": "end",
+     "text": "¡Lo lograste! Catorce días caminando y orando. Dale gracias a Dios por cada paso. Sigue caminando con él."
+    }
+   ]
+  }
+ ]
+}

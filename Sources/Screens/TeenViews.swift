@@ -663,7 +663,7 @@ final class TeenReader: NSObject, ObservableObject, AVSpeechSynthesizerDelegate 
     func toggle(_ text: String) {
         if speaking { stop(); return }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-        let u = AVSpeechUtterance(string: text)
+        let u = AVSpeechUtterance(string: TeenContent.spoken(text))
         u.voice = AVSpeechSynthesisVoice(language: I18n.shared.speechLanguage)
         u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.95
         synth.speak(u)

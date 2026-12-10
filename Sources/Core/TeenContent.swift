@@ -158,7 +158,11 @@ enum TeenContent {
     static func cardsFor(gender: String, in pack: CardPack) -> [Card] { pack.cards }
 
     /// The script split into paragraphs to read or show.
+    /// Grace's pause tags ("[PAUSE 5]") are timing for the narration, never shown or read out as words.
     static func paragraphs(_ script: String) -> [String] {
-        script.components(separatedBy: "\n\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        spoken(script).components(separatedBy: "\n\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    }
+    static func spoken(_ script: String) -> String {
+        script.replacingOccurrences(of: #"\[PAUSE \d+\]"#, with: "", options: [.regularExpression, .caseInsensitive])
     }
 }

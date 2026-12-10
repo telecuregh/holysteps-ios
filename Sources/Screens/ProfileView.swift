@@ -290,8 +290,11 @@ struct ProfileView: View {
         Button(action: action) { SettingsRow(symbol: symbol, title: title, value: value, hex: hex) }.buttonStyle(.plain)
     }
 
-    private func link<Dest: View>(_ symbol: String, _ title: String, _ value: String, _ hex: UInt32, @ViewBuilder destination: @escaping () -> Dest) -> some View {
-        NavigationLink { destination().onAppear { AppTelemetry.screen(title: title) } } label: { SettingsRow(symbol: symbol, title: title, value: value, hex: hex) }.buttonStyle(.plain)
+    /// Teen Mode: rows for what it leaves out (account, sign-in, backup, sharing and people) aren't listed.
+    @ViewBuilder private func link<Dest: View>(_ symbol: String, _ title: String, _ value: String, _ hex: UInt32, @ViewBuilder destination: @escaping () -> Dest) -> some View {
+        if TeenProfile.showsTool(title) {
+            NavigationLink { destination().onAppear { AppTelemetry.screen(title: title) } } label: { SettingsRow(symbol: symbol, title: title, value: value, hex: hex) }.buttonStyle(.plain)
+        }
     }
 
     @ViewBuilder private func sheetView(_ s: Sheet) -> some View {

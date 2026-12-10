@@ -96,7 +96,7 @@ final class TeenProfileTests: XCTestCase {
             "Morning light", "My reminders", "Health helper", "Life & Health Trends", "About you", "Hymns", "Gospel songs",
             "Bedtime stories", "Bedtime reminder", "Your week", "Steps", "Profile and settings", "Crisis help", "Walk through the Bible",
             "How HolySteps works", "Headache diary", "Prayer Walk", "Verse Memory", "Prayer garden", "Audio Sanctuary",
-            "Spatial Sanctuary", "Breath prayer", "Wake-up alarm", "Breathing Pace", "Rewards", "Backup & restore", "Rings & watches",
+            "Spatial Sanctuary", "Breath prayer", "Wake-up alarm", "Breathing Pace", "Rewards", "Rings & watches",
             "Freedom", "Workout programs", "Workouts", "Activity statistics", "Body & energy", "Trust and privacy", "Skin journal",
             "Bring your data", "Symptom severity",
         ]
@@ -105,6 +105,17 @@ final class TeenProfileTests: XCTestCase {
                 XCTAssertTrue(allowed.contains(f.title) || TeenProfile.hiddenFeatures.contains(f.title), "decide \"\(f.title)\" for Teen Mode")
             }
         }
+    }
+
+    /// Lists on the tabs and in Profile leave out what Teen Mode hides (not a tap that leads nowhere).
+    func testAdultTilesAreLeftOutOfLists() {
+        for t in ["Prayer Wall", "Faith Leagues", "Scripture Duels", "My church", "Faith Chat", "Kids Profiles", "Fasting", "Account",
+                  "Backup & restore", "Invite a friend", "Safety circle", "Mood check-in"] {
+            XCTAssertFalse(TeenProfile.showsTool(t, teen: true), t)
+            XCTAssertTrue(TeenProfile.showsTool(t, teen: false), t)
+        }
+        for t in ["Read the Bible", "Prayer Walk", "Freedom", "Verse Memory", "Hymns"] { XCTAssertTrue(TeenProfile.showsTool(t, teen: true), t) }
+        XCTAssertEqual(TeenContent.paragraphs("One.\n\n[PAUSE 5]\n\nTwo."), ["One.", "Two."])
     }
 
     /// Links, Siri shortcuts and reminders: a hidden screen can't be opened that way.

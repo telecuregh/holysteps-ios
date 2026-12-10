@@ -1,0 +1,596 @@
+{
+ "pack": "teen_sermon_topics",
+ "lang": "es",
+ "audience": "teen",
+ "title": "Sermones para jóvenes: temas",
+ "about": "Veinte temas para una serie de sermones para jóvenes (13 a 17 años). Cada uno tiene título, un resumen de dos líneas, historias bíblicas, versículos clave, ejemplos de la vida real y las enseñanzas para cerrar. El proceso de sermones escribe los sermones completos después. Todos los temas son para jóvenes y necesitan la revisión de siempre antes de publicarse.",
+ "format": "sermon_topics_v1",
+ "sermon_style": "Citar la Biblia directamente (Reina-Valera 1909 en español, KJV en inglés). Contar las historias bíblicas como escenas. Conectarlas con la vida real de los jóvenes (escuela, amigos, celulares, familia, deportes). Terminar, después de la predicación, con enseñanzas, lecciones de vida relacionadas y consejos prácticos.",
+ "topics": [
+  {
+   "id": "teen_sermon_01",
+   "title": "¿Quién dices que eres?",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Todos tienen una opinión sobre quién eres: compañeros, seguidores, hasta el espejo.",
+    "Este sermón muestra cómo Dios nombró a David y a Gedeón antes de que nadie más lo viera, y cómo su palabra sobre ti es la que permanece."
+   ],
+   "bible_stories": [
+    "David ungido mientras cuidaba ovejas (1 Samuel 16)",
+    "Gedeón llamado varón esforzado mientras se escondía (Jueces 6)"
+   ],
+   "key_verses": [
+    "Salmos 139:14",
+    "1 Samuel 16:7",
+    "Efesios 2:10"
+   ],
+   "real_life": [
+    "Lo mejor de los demás en redes contra tu vida real",
+    "Etiquetas de compañeros que se te pegan",
+    "Sentirte el hermano olvidado"
+   ],
+   "takeaways": [
+    "Tu identidad viene de Dios, no de likes ni etiquetas",
+    "Dios ve en quién te estás convirtiendo, no solo quién fuiste",
+    "Háblate como Dios habla de ti"
+   ]
+  },
+  {
+   "id": "teen_sermon_02",
+   "title": "Por nada estéis afanosos",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "La preocupación sigue a los jóvenes a la cama, al salón y a cada notificación.",
+    "Este sermón recorre la carta de Pablo desde la cárcel y la tormenta en el lago para mostrar dónde poner la ansiedad y cómo la paz de Dios hace guardia."
+   ],
+   "bible_stories": [
+    "Pablo y Silas cantando en la cárcel (Hechos 16)",
+    "Jesús dormido en la tormenta (Marcos 4)"
+   ],
+   "key_verses": [
+    "Filipenses 4:6-7",
+    "1 Pedro 5:7",
+    "Isaías 26:3"
+   ],
+   "real_life": [
+    "La noche antes de un examen grande",
+    "Esperar un mensaje que nunca llega",
+    "Preocuparte por problemas en la familia"
+   ],
+   "takeaways": [
+    "Lleva cada preocupación a Dios con gratitud",
+    "La paz de Dios cuida tu corazón y tu mente",
+    "Pedir ayuda a un adulto de confianza o a un consejero es sabio, no débil"
+   ],
+   "review": "awaiting_medical_review"
+  },
+  {
+   "id": "teen_sermon_03",
+   "title": "Amigos que te hacen mejor",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "La gente con la que pasas tiempo forma en quién te conviertes, para bien o para mal.",
+    "Este sermón compara la lealtad de Jonatán con los malos consejeros de Roboam y ayuda a los jóvenes a escoger y ser el tipo correcto de amigo."
+   ],
+   "bible_stories": [
+    "David y Jonatán (1 Samuel 18-20)",
+    "Roboam escuchando a sus amigos (1 Reyes 12)"
+   ],
+   "key_verses": [
+    "Proverbios 13:20",
+    "Proverbios 17:17",
+    "Eclesiastés 4:9-10"
+   ],
+   "real_life": [
+    "El grupo de amigos que te aleja de Dios",
+    "El amigo que siempre pregunta cómo estás",
+    "Escoger con quién sentarte"
+   ],
+   "takeaways": [
+    "Te pareces a la gente con la que andas",
+    "Sé amable con todos, pero escoge amigos cercanos sabios",
+    "La mejor manera de encontrar un amigo leal es ser uno"
+   ]
+  },
+  {
+   "id": "teen_sermon_04",
+   "title": "Firmes bajo presión",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "La presión de grupo grita más fuerte cuando no has decidido de antemano.",
+    "Este sermón sigue a cuatro adolescentes en Babilonia que propusieron en su corazón, y muestra cómo decir que no sin drama."
+   ],
+   "bible_stories": [
+    "La decisión de Daniel en Babilonia (Daniel 1)",
+    "Sadrac, Mesac y Abed-nego y el horno (Daniel 3)"
+   ],
+   "key_verses": [
+    "Daniel 1:8",
+    "Romanos 12:2",
+    "1 Corintios 10:13"
+   ],
+   "real_life": [
+    "Que te ofrezcan un vapeador en una fiesta",
+    "El chat de grupo que se vuelve cruel",
+    "Presión para copiar en un examen"
+   ],
+   "takeaways": [
+    "Decide quién eres antes de que llegue la presión",
+    "Puedes decir que no con respeto",
+    "El valor es más fácil con amigos que comparten tus convicciones"
+   ]
+  },
+  {
+   "id": "teen_sermon_05",
+   "title": "Honra a tus padres (aunque cueste)",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Honrar a los padres se siente difícil cuando no estás de acuerdo, pero Dios le puso una promesa.",
+    "Este sermón muestra a Jesús a los doce años, sabiendo más que los maestros, y aun así volviendo a casa a obedecer."
+   ],
+   "bible_stories": [
+    "Jesús a los doce años en el templo, y luego volviendo a casa a obedecer (Lucas 2)",
+    "Rut honrando a Noemí (Rut 1)"
+   ],
+   "key_verses": [
+    "Efesios 6:1-3",
+    "Éxodo 20:12",
+    "Lucas 2:51-52"
+   ],
+   "real_life": [
+    "Discutir por la hora de llegada",
+    "Voltear los ojos mientras haces quehaceres",
+    "Agradecerle a un papá algo específico"
+   ],
+   "takeaways": [
+    "Honrar tiene que ver con la actitud, no solo con las acciones",
+    "Hasta Jesús honró a sus padres terrenales",
+    "Honrar nunca significa callar si te hacen daño; díselo a un adulto de confianza"
+   ]
+  },
+  {
+   "id": "teen_sermon_06",
+   "title": "Cuando la casa es difícil",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "No todos los jóvenes llegan a una casa en paz, y Dios no finge que sí.",
+    "Este sermón muestra a Dios oyendo a un muchacho que llora en el desierto y prometiendo recoger a los que su familia les falló."
+   ],
+   "bible_stories": [
+    "Agar e Ismael en el desierto (Génesis 21)",
+    "José y sus hermanos (Génesis 37-50)"
+   ],
+   "key_verses": [
+    "Salmos 27:10",
+    "Génesis 21:17",
+    "Salmos 68:5-6"
+   ],
+   "real_life": [
+    "Dos casas y dos juegos de reglas",
+    "Un papá o una mamá que no está",
+    "Oír discusiones a través de la pared"
+   ],
+   "takeaways": [
+    "Dios te oye justo donde estás",
+    "Aunque la familia falle, Dios te recoge",
+    "Si tu casa no es segura, díselo a un adulto de confianza"
+   ],
+   "review": "awaiting_medical_review"
+  },
+  {
+   "id": "teen_sermon_07",
+   "title": "Pantallas, scroll y estar quietos",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Los celulares no son malos, pero pueden desplazar a Dios, el sueño y a la gente real.",
+    "Este sermón muestra cómo Jesús hacía espacio para la calma y cómo Elías oyó a Dios en un susurro, no en el ruido."
+   ],
+   "bible_stories": [
+    "Jesús apartándose a orar (Marcos 1:35)",
+    "Elías oyendo el silbo apacible (1 Reyes 19)"
+   ],
+   "key_verses": [
+    "Salmos 46:10",
+    "Filipenses 4:8",
+    "Efesios 5:15-16"
+   ],
+   "real_life": [
+    "Revisar el celular apenas despiertas",
+    "Hacer scroll hasta la una de la mañana",
+    "Sentirte peor después de una hora en línea"
+   ],
+   "takeaways": [
+    "Lo que le das a tu mente forma en quién te conviertes",
+    "Dios muchas veces habla en lo callado",
+    "Pequeños hábitos sin celular le hacen espacio"
+   ]
+  },
+  {
+   "id": "teen_sermon_08",
+   "title": "Palabras que edifican",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Unas cuantas palabras pueden empezar un pleito o detenerlo, y las palabras en línea duran para siempre.",
+    "Este sermón cuenta cómo la sabiduría suave de Abigail detuvo a cuatrocientos hombres enojados, y cómo los jóvenes pueden usar palabras para levantar a otros."
+   ],
+   "bible_stories": [
+    "Las palabras sabias de Abigail deteniendo a David (1 Samuel 25)",
+    "Santiago sobre domar la lengua (Santiago 3)"
+   ],
+   "key_verses": [
+    "Efesios 4:29",
+    "Proverbios 15:1",
+    "Proverbios 18:21"
+   ],
+   "real_life": [
+    "Escribir algo que nunca dirías en persona",
+    "Un chisme que se riega en un día",
+    "Defender a alguien en un chat de grupo"
+   ],
+   "takeaways": [
+    "Las palabras tienen poder de verdad, en línea y fuera de línea",
+    "Pregunta: ¿es verdad, es amable, hace falta?",
+    "Una respuesta suave puede calmar una tormenta"
+   ]
+  },
+  {
+   "id": "teen_sermon_09",
+   "title": "Hecho con propósito: tu cuerpo y tu imagen",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Los jóvenes están rodeados de cuerpos editados y comparación constante.",
+    "Este sermón, sin hablar de peso ni de comida, muestra que Dios hizo los cuerpos a propósito, mira el corazón y nos llama a cuidar, no a controlar."
+   ],
+   "bible_stories": [
+    "Dios llamando a la creación buena en gran manera (Génesis 1)",
+    "Samuel escogiendo a David por el corazón (1 Samuel 16)"
+   ],
+   "key_verses": [
+    "Génesis 1:27",
+    "Génesis 1:31",
+    "1 Corintios 6:19-20"
+   ],
+   "real_life": [
+    "Filtros y fotos editadas",
+    "Compararte en el vestidor",
+    "Crecer antes o después que tus amigos"
+   ],
+   "takeaways": [
+    "Estás hecho a imagen de Dios, y él dijo que era bueno en gran manera",
+    "Cuida tu cuerpo como un regalo, no como un proyecto",
+    "Si las preocupaciones por tu cuerpo ocupan tu día, habla con tu mamá, tu papá o tu doctor"
+   ],
+   "review": "awaiting_medical_review"
+  },
+  {
+   "id": "teen_sermon_10",
+   "title": "Levantarse otra vez",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Todos se caen, pero no todos se levantan.",
+    "Este sermón sigue a Pedro desde la fogata donde negó a Jesús hasta la playa donde Jesús lo restauró, y a Jonás desde su huida hasta su segunda oportunidad."
+   ],
+   "bible_stories": [
+    "Pedro niega a Jesús y es restaurado (Lucas 22, Juan 21)",
+    "Jonás huyendo y recibiendo otra oportunidad (Jonás 1-3)"
+   ],
+   "key_verses": [
+    "Proverbios 24:16",
+    "Miqueas 7:8",
+    "1 Juan 1:9"
+   ],
+   "real_life": [
+    "Reprobar un examen para el que estudiaste",
+    "El error que costó el partido",
+    "Una decisión de la que te arrepientes"
+   ],
+   "takeaways": [
+    "El fracaso es algo que pasó, no quién eres",
+    "Jesús te busca con un nuevo comienzo",
+    "Sé honesto, arregla las cosas, aprende y levántate"
+   ]
+  },
+  {
+   "id": "teen_sermon_11",
+   "title": "¿Muy joven? No para Dios",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "A los jóvenes muchas veces les dicen que son muy chicos para importar, pero la Biblia está llena de jóvenes que Dios usó.",
+    "Este sermón muestra a Jeremías, a Josías y a un muchacho con su almuerzo, e invita a los jóvenes a ser ejemplo ahora mismo."
+   ],
+   "bible_stories": [
+    "Jeremías llamado siendo joven (Jeremías 1)",
+    "Josías rey a los ocho años (2 Reyes 22)",
+    "El muchacho de los panes y los peces (Juan 6)"
+   ],
+   "key_verses": [
+    "1 Timoteo 4:12",
+    "Jeremías 1:7",
+    "1 Pedro 4:10"
+   ],
+   "real_life": [
+    "Ser el más joven en un trabajo de verano",
+    "Pensar que tus dones no importan",
+    "Servir en tu grupo de jóvenes"
+   ],
+   "takeaways": [
+    "Dios usa a los jóvenes ahora, no algún día",
+    "Sé ejemplo en palabra, conducta, amor, fe y pureza",
+    "Los dones pequeños en manos de Jesús se vuelven grandes bendiciones"
+   ]
+  },
+  {
+   "id": "teen_sermon_12",
+   "title": "Para esta hora",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "A veces el valor significa meterse cuando todos los demás pasan de largo.",
+    "Este sermón cuenta la historia de Ester y la del buen samaritano, y ayuda a los jóvenes a ver su escuela y su colonia como lugares donde Dios los puso a propósito."
+   ],
+   "bible_stories": [
+    "Ester ante el rey (Ester 4-7)",
+    "El buen samaritano (Lucas 10)"
+   ],
+   "key_verses": [
+    "Ester 4:14",
+    "Ester 4:16",
+    "Lucas 10:36-37"
+   ],
+   "real_life": [
+    "Ver que molestan a alguien en la parada del autobús",
+    "Un amigo tomando una decisión peligrosa",
+    "Hablar cuando es más fácil callar"
+   ],
+   "takeaways": [
+    "Dios te pone donde estás por una razón",
+    "Ora primero, busca ayuda sabia y luego actúa",
+    "Decírselo a un adulto de confianza muchas veces es el paso más valiente"
+   ]
+  },
+  {
+   "id": "teen_sermon_13",
+   "title": "Pureza sin vergüenza",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Muchas veces se enseña la pureza con miedo y vergüenza, pero Jesús ofrece un camino mejor.",
+    "Este sermón, apropiado para la edad y sin vergüenza, muestra los límites sabios de José y el perdón tierno de Jesús, e invita a los jóvenes a cuidar su corazón y su mente."
+   ],
+   "bible_stories": [
+    "José alejándose de la tentación (Génesis 39)",
+    "Jesús y la mujer perdonada (Juan 8)"
+   ],
+   "key_verses": [
+    "Salmos 119:9",
+    "Filipenses 4:8",
+    "1 Juan 1:9"
+   ],
+   "real_life": [
+    "Lo que ves y lo que pasas en el feed",
+    "Poner límites de antemano",
+    "Sentirte atrapado en la vergüenza después de un error"
+   ],
+   "takeaways": [
+    "La pureza empieza con lo que dejas entrar a tu mente",
+    "El camino de Dios es bueno, no solo una lista de prohibiciones",
+    "Jesús ofrece perdón y un nuevo comienzo, no vergüenza"
+   ]
+  },
+  {
+   "id": "teen_sermon_14",
+   "title": "Perdonar al amigo que te lastimó",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "La traición de un amigo puede doler más que casi cualquier cosa a esta edad.",
+    "Este sermón cuenta cómo José perdonó a los hermanos que lo vendieron y cómo Jesús perdonó desde la cruz, y cómo los jóvenes pueden soltar sin fingir."
+   ],
+   "bible_stories": [
+    "José perdonando a sus hermanos (Génesis 45, 50)",
+    "Jesús perdonando desde la cruz (Lucas 23:34)"
+   ],
+   "key_verses": [
+    "Génesis 50:20",
+    "Efesios 4:32",
+    "Mateo 18:21-22"
+   ],
+   "real_life": [
+    "Un amigo que contó tu secreto",
+    "Que te dejen fuera a propósito",
+    "Un hermano que siempre te busca pleito"
+   ],
+   "takeaways": [
+    "Perdonar no dice que no importó",
+    "Dios puede sacar bien de lo que otros hicieron para mal",
+    "Puedes perdonar y aun así ser sabio con la confianza"
+   ]
+  },
+  {
+   "id": "teen_sermon_15",
+   "title": "Solo entre la multitud",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Puedes estar rodeado de gente y aun así sentirte completamente solo.",
+    "Este sermón sigue el cuidado tierno de Dios por un Elías agotado y el deseo del mismo Jesús de tener amigos cerca en su hora más difícil."
+   ],
+   "bible_stories": [
+    "Elías debajo del enebro (1 Reyes 19)",
+    "Jesús en Getsemaní pidiendo a sus amigos que se quedaran (Mateo 26)"
+   ],
+   "key_verses": [
+    "Hebreos 13:5",
+    "Salmos 34:18",
+    "Deuteronomio 31:8"
+   ],
+   "real_life": [
+    "Comer solo en el almuerzo",
+    "Cientos de seguidores y nadie a quien llamar",
+    "Sentirte fuera de los planes"
+   ],
+   "takeaways": [
+    "Hasta los creyentes fuertes se sienten solos",
+    "A Dios le importa todo tu ser: descanso, comida y amigos",
+    "Si alguna vez sientes que quieres rendirte, díselo a alguien enseguida"
+   ],
+   "review": "awaiting_medical_review"
+  },
+  {
+   "id": "teen_sermon_16",
+   "title": "Tu futuro está en buenas manos",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Los jóvenes sienten presión por tener todo su futuro resuelto.",
+    "Este sermón muestra la promesa de Dios a gente en una espera larga y el camino de Abraham hacia lo desconocido, y les da permiso de dar un paso fiel a la vez."
+   ],
+   "bible_stories": [
+    "Los exiliados que debían construir y esperar en Babilonia (Jeremías 29)",
+    "Abraham saliendo sin saber a dónde (Génesis 12, Hebreos 11)"
+   ],
+   "key_verses": [
+    "Jeremías 29:11-13",
+    "Proverbios 3:5-6",
+    "Salmos 37:23"
+   ],
+   "real_life": [
+    "Todos preguntando qué vas a hacer después de la prepa",
+    "Escoger clases o universidad",
+    "Sentirte atrasado respecto a tus amigos"
+   ],
+   "takeaways": [
+    "Dios tiene buenos planes, aunque sean lentos",
+    "No necesitas todo el mapa, solo el siguiente paso",
+    "Busca a Dios primero y el camino se aclara"
+   ]
+  },
+  {
+   "id": "teen_sermon_17",
+   "title": "Corre tu propia carrera",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Compararte convierte a los amigos en rivales y la alegría en envidia.",
+    "Este sermón contrasta la envidia de Saúl con las palabras de Jesús a Pedro, y muestra cómo correr la carrera que tenemos por delante."
+   ],
+   "bible_stories": [
+    "Pedro preguntando por Juan (Juan 21:20-22)",
+    "La envidia de Saúl hacia David (1 Samuel 18)"
+   ],
+   "key_verses": [
+    "Gálatas 6:4",
+    "Hebreos 12:1-2",
+    "2 Corintios 10:12"
+   ],
+   "real_life": [
+    "Un compañero que se lleva toda la atención",
+    "Comparar calificaciones y planes de universidad",
+    "Las vacaciones perfectas de tus amigos en redes"
+   ],
+   "takeaways": [
+    "Compararte te roba la alegría",
+    "Jesús dice, tú sígueme",
+    "Cambia la envidia por gratitud"
+   ]
+  },
+  {
+   "id": "teen_sermon_18",
+   "title": "Jugar para un público de uno",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "El deporte puede enseñar fe, pero también puede hacer sentir a los jóvenes que su valor está en el marcador.",
+    "Este sermón usa el valor de David y las imágenes de carrera de Pablo para mostrar cómo competir con el corazón y poner el marcador en su lugar."
+   ],
+   "bible_stories": [
+    "David frente a Goliat (1 Samuel 17)",
+    "La carrera y el premio de Pablo (1 Corintios 9, Filipenses 3)"
+   ],
+   "key_verses": [
+    "Colosenses 3:23",
+    "1 Corintios 10:31",
+    "Filipenses 3:13-14"
+   ],
+   "real_life": [
+    "Los nervios del día de partido",
+    "Un papá gritando desde las gradas",
+    "Perder la final"
+   ],
+   "takeaways": [
+    "Da tu esfuerzo real y juega limpio",
+    "Gana con humildad y pierde bien",
+    "Juegas desde el amor de Dios, no para ganártelo"
+   ]
+  },
+  {
+   "id": "teen_sermon_19",
+   "title": "Volver a casa con Dios",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Muchos jóvenes se alejan de Dios y creen que él ya se cansó de ellos.",
+    "Este sermón cuenta la historia de Jesús del padre que corrió y del cobrador de impuestos que Jesús llamó por su nombre, e invita a los jóvenes a volver a casa."
+   ],
+   "bible_stories": [
+    "El hijo pródigo y el padre que corre (Lucas 15)",
+    "Zaqueo en el árbol (Lucas 19)"
+   ],
+   "key_verses": [
+    "Lucas 15:20",
+    "1 Juan 1:9",
+    "Romanos 8:38-39"
+   ],
+   "real_life": [
+    "Alejarte de la fe después de un año ocupado",
+    "Sentirte falso en el grupo de jóvenes",
+    "Pensar que fuiste demasiado lejos"
+   ],
+   "takeaways": [
+    "Nadie está demasiado lejos para volver",
+    "Dios corre hacia ti con amor, no con un regaño",
+    "Confiesa, recibe el perdón y sigue adelante"
+   ]
+  },
+  {
+   "id": "teen_sermon_20",
+   "title": "Nada te puede separar",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Los jóvenes viven con cambios constantes: amigos, escuelas, familias y sentimientos.",
+    "Este sermón cierra la serie con la promesa de Pablo de que nada en toda la creación nos puede separar del amor de Dios, e historias de Dios sosteniendo cuando todo lo demás soltó."
+   ],
+   "bible_stories": [
+    "El naufragio de Pablo y la protección de Dios (Hechos 27)",
+    "El ladrón en la cruz (Lucas 23)"
+   ],
+   "key_verses": [
+    "Romanos 8:38-39",
+    "Isaías 43:1",
+    "Juan 10:28"
+   ],
+   "real_life": [
+    "Un año de amistades que cambian",
+    "Una mala boleta de calificaciones",
+    "Problemas familiares que no se van"
+   ],
+   "takeaways": [
+    "Todo lo demás puede cambiar; el amor de Dios no",
+    "Dios conoce tu nombre",
+    "La fe es una amistad para toda la vida, no un reto de treinta días"
+   ]
+  }
+ ]
+}

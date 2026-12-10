@@ -1,0 +1,384 @@
+{
+ "pack": "ready_puberty_guide",
+ "lang": "es",
+ "audience": "teen",
+ "title": "Lista: tu cuerpo, tu periodo, tus preguntas",
+ "about": "Tarjetas cortas sobre la pubertad y el primer periodo para jóvenes de 13 a 17 años. Todo se queda en tu celular. Esto es información general de salud, no un consejo médico. Si algo te preocupa, habla con tu mamá o tu papá, un adulto de confianza, la enfermera de la escuela o tu doctor.",
+ "format": "cards_v1",
+ "review": "awaiting_medical_review",
+ "reviewed_by": null,
+ "reviewed_on": null,
+ "sections": [
+  "whats_normal",
+  "cycle_basics",
+  "products",
+  "pms_and_cramps",
+  "school_and_sports",
+  "first_years",
+  "when_to_talk"
+ ],
+ "cards": [
+  {
+   "id": "ready_normal_01",
+   "section": "whats_normal",
+   "title": "La pubertad es tu cuerpo creciendo",
+   "audience": "teen",
+   "for": "all",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "La pubertad es cuando tu cuerpo empieza a cambiar de cuerpo de niño a cuerpo de adulto. Normalmente empieza entre los 8 y los 14 años más o menos. Las muchachas suelen empezar un poco antes que los muchachos. Dura algunos años.\n\nCada quien empieza a su tiempo. Unos empiezan temprano, otros más tarde. Las dos cosas son normales.\n\nCambios comunes: creces, muchas veces rápido. Sale vello en las axilas y en la zona púbica. La piel se pone más grasosa, y los granitos son comunes. Sudas más, así que bañarte cada día y usar desodorante ayuda.\n\nTus emociones también pueden cambiar. Algunos días te sientes arriba, otros abajo. Es parte del proceso.",
+   "sources": [
+    "KH-PUBERTY",
+    "KH-PERIODS"
+   ]
+  },
+  {
+   "id": "ready_normal_02",
+   "section": "whats_normal",
+   "title": "Señales de que viene tu primer periodo",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "La mayoría de las muchachas tienen su primer periodo alrededor de los 12 años. Puede llegar un par de años antes o después. Entre los 10 y los 15 años es común.\n\nTu cuerpo da pistas. Los senos suelen empezar a crecer unos 2 años antes del primer periodo. Aparece vello púbico y en las axilas. Muchas muchachas notan un flujo transparente o blanco en su ropa interior entre 6 meses y un año antes de que empiece el periodo. Eso es normal y sano.\n\nNo puedes saber el día exacto. Por eso ayuda estar lista con tiempo.",
+   "sources": [
+    "KH-PERIODS",
+    "AAP-HC-MD"
+   ]
+  },
+  {
+   "id": "ready_normal_03",
+   "section": "whats_normal",
+   "title": "Tu primer periodo: qué esperar",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "El primer periodo muchas veces es ligero. Puede verse rojo, rosado o café. El café es sangre más vieja.\n\nLos periodos suelen durar de 2 a 7 días. Muchos duran unos 5.\n\nPuede parecer mucho, pero la mayoría de las personas pierde solo unas cuantas cucharadas de sangre en todo un periodo.\n\nPuedes sentir un poco de cólicos, hinchazón o cansancio. O puedes no sentir nada.\n\nSi empieza en la escuela, está bien. Ve al baño, usa una toalla de tu kit o pídele ayuda a la enfermera de la escuela. Las enfermeras ayudan con esto todo el tiempo.",
+   "sources": [
+    "KH-PERIODS",
+    "ACOG-CO651"
+   ]
+  },
+  {
+   "id": "ready_normal_04",
+   "section": "whats_normal",
+   "title": "Para muchachos: qué le pasa a tu cuerpo",
+   "audience": "teen",
+   "for": "boys",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "La pubertad en los muchachos muchas veces empieza un poco después que en las muchachas, y dura algunos años.\n\nVas a crecer, a veces muy rápido. Los hombros se ensanchan y los músculos se hacen más fuertes. Sale vello en la cara, en las axilas y en la zona púbica. La voz se hace más grave. Puede quebrarse por un tiempo. Es normal, y se pasa.\n\nLa piel se pone más grasosa, así que los granitos son comunes. Lávate la cara con suavidad y báñate todos los días. El desodorante ayuda con el sudor.\n\nAlgunos muchachos notan una pequeña hinchazón debajo de los pezones por un tiempo. Es común y normalmente se quita sola en un año o algo así.\n\nCrecer rápido te puede dar hambre y cansancio. Dormir ayuda a tu cuerpo a crecer.",
+   "sources": [
+    "KH-PUBERTY"
+   ]
+  },
+  {
+   "id": "ready_normal_05",
+   "section": "whats_normal",
+   "title": "Para todos: qué es el periodo",
+   "audience": "teen",
+   "for": "all",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "La mayoría de las muchachas empiezan a tener periodos durante la pubertad. Esto es lo que es un periodo, para que todos entiendan.\n\nCada mes, el revestimiento dentro del útero se hace más grueso. Si no se necesita, el cuerpo lo suelta. Ese revestimiento y un poco de sangre salen del cuerpo durante unos días. Eso es un periodo.\n\nLos periodos son una parte normal y sana de crecer. No son para burlarse ni para dar asco.\n\nSi una amiga o tu hermana tiene su periodo en la escuela, sé amable. Préstale una sudadera. No lo hagas un gran asunto. Eso es ser un buen amigo.",
+   "sources": [
+    "NICHD",
+    "KH-PERIODS"
+   ]
+  },
+  {
+   "id": "ready_normal_06",
+   "section": "whats_normal",
+   "title": "Tu cuerpo, diseño de Dios",
+   "audience": "teen",
+   "for": "all",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Que tu cuerpo cambie se puede sentir raro. Tal vez emocionante. Tal vez vergonzoso. Tal vez las dos cosas.\n\nEsto es lo que es verdad. Dios hizo tu cuerpo, y no se equivocó. David escribió, \"Te alabaré; porque formidables, maravillosas son tus obras: estoy maravillado, y mi alma lo conoce mucho.\" Eso es Salmos 139:14. En otras palabras, Dios te hizo con cuidado y asombro.\n\nCrecer no es algo que esconder ni de qué avergonzarse. Es parte de cómo él te hizo.\n\nY nunca tienes que entenderlo todo solo. Las preguntas son buenas. Pregúntale a tu mamá o tu papá, a un adulto de confianza, a la enfermera de la escuela o a tu doctor.",
+   "sources": [
+    "none"
+   ]
+  },
+  {
+   "id": "ready_cycle_01",
+   "section": "cycle_basics",
+   "title": "Qué es un ciclo",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Tu ciclo se cuenta desde el primer día de un periodo hasta el primer día del siguiente.\n\nEn los adultos, un ciclo suele durar entre 21 y 35 días. En las adolescentes, en los primeros años, los ciclos muchas veces son más largos y menos regulares. Entre 21 y 45 días más o menos es común.\n\nEso quiere decir que tu periodo puede llegar cada 4 semanas una vez, y cada 6 semanas la siguiente. En los primeros años, eso es normal.\n\nAnotar tu periodo en la app te ayuda a ver tu propio patrón con el tiempo.",
+   "sources": [
+    "NICHD",
+    "ACOG-CO651"
+   ]
+  },
+  {
+   "id": "ready_cycle_02",
+   "section": "cycle_basics",
+   "title": "Las cuatro fases, fácil",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Un ciclo tiene cuatro partes. Aquí están, de forma sencilla.\n\nPeriodo: el revestimiento del útero sale. Es la parte del sangrado.\n\nDespués del periodo: tu cuerpo se prepara otra vez, y el revestimiento empieza a crecer de nuevo. Muchas personas sienten más energía aquí.\n\nA la mitad: un ovario puede soltar un óvulo muy pequeño. En los primeros años, esto no siempre pasa cada mes.\n\nAntes del periodo: el cuerpo espera. Algunas personas se sienten de mal humor, cansadas, hinchadas o les salen granitos. Luego empieza el siguiente periodo.\n\nCada cuerpo es un poco diferente, y está bien.",
+   "sources": [
+    "NICHD"
+   ]
+  },
+  {
+   "id": "ready_cycle_03",
+   "section": "cycle_basics",
+   "title": "Anotar tu periodo",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Anotar te ayuda a conocer tu cuerpo. Escribe el día que empieza y termina tu periodo. También puedes anotar qué tan abundante es, los cólicos, el ánimo, el sueño y la energía.\n\nDespués de unos meses, vas a empezar a ver tu patrón. También ayuda si alguna vez necesitas hablar con un doctor. Te va a preguntar cosas como cuándo fue tu último periodo y cuánto duró.\n\nEn esta app, tu registro del ciclo se queda solo en tu celular. Lo puedes proteger con un PIN o con Face ID.\n\nLa app no adivina fechas hasta que hayas anotado por lo menos dos periodos. Aun así, te muestra un rango, porque los ciclos de las adolescentes cambian mucho.",
+   "sources": [
+    "KH-PROBLEMS",
+    "OWH-PMS"
+   ]
+  },
+  {
+   "id": "ready_products_01",
+   "section": "products",
+   "title": "Tus opciones",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Hay varios tipos de productos para el periodo. No hay una opción equivocada. Escoge lo que te resulte cómodo.\n\nLas toallas sanitarias se pegan a tu ropa interior y absorben la sangre. Muchas muchachas empiezan con toallas. Vienen delgadas, regulares y nocturnas.\n\nLos tampones se ponen dentro de la vagina y absorben la sangre ahí. Son prácticos para nadar y hacer deporte.\n\nLas copas menstruales son copas suaves de silicona que se colocan adentro y recogen la sangre. Las vacías y las lavas.\n\nLa ropa interior para el periodo absorbe la sangre como una toalla y se lava y se vuelve a usar.\n\nLa mayoría de las personas cambia toallas, tampones o copas unas 3 a 6 veces al día.",
+   "sources": [
+    "KH-PERIODS",
+    "FDA-TAMPON",
+    "AAP-HC-TSS"
+   ]
+  },
+  {
+   "id": "ready_products_02",
+   "section": "products",
+   "title": "Usar tampones con seguridad",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Si usas tampones, estas reglas te mantienen segura.\n\nCambia tu tampón cada 4 a 8 horas. Nunca te dejes uno puesto más de 8 horas.\n\nUsa la absorción más baja que funcione para tu flujo. Si puedes pasar 8 horas y casi no se usó, prueba uno más ligero.\n\nUsa tampones solo mientras estás sangrando.\n\nMuchas personas usan una toalla en la noche, para no pasar de las 8 horas.\n\nEstas reglas ayudan a prevenir una enfermedad rara pero grave llamada síndrome de shock tóxico. Revisa la tarjeta de señales de alerta para saber qué vigilar.",
+   "sources": [
+    "FDA-TAMPON",
+    "AAP-HC-TSS"
+   ]
+  },
+  {
+   "id": "ready_products_03",
+   "section": "products",
+   "title": "Toallas, copas y ropa interior para el periodo",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Toallas: cámbialas cada pocas horas, o cuando se sientan llenas o húmedas. Las nocturnas son más largas para dormir.\n\nCopas menstruales: vacíalas y enjuágalas por lo menos cada 12 horas. Lávalas con agua y jabón, y sigue las instrucciones que vienen con tu copa. Muchas personas hierven su copa entre periodos para limpiarla.\n\nRopa interior para el periodo: enjuágala con agua fría, y luego lávala como dice la etiqueta. En los días abundantes, algunas personas la usan junto con otro producto.\n\nSiempre lávate las manos antes y después de cambiar cualquier producto.",
+   "sources": [
+    "AAP-HC-TSS",
+    "KH-PERIODS"
+   ]
+  },
+  {
+   "id": "ready_products_04",
+   "section": "products",
+   "title": "Tu kit para la mochila",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Como no siempre puedes saber cuándo va a empezar tu periodo, ten un kit pequeño en tu mochila o casillero.\n\nIdeas para tu kit: dos o tres toallas o tampones, un calzón de repuesto, una bolsita con cierre para lo que se manche y unas toallitas húmedas.\n\nUna sudadera o chamarra oscura que puedas amarrarte a la cintura también ayuda.\n\nSi se te olvida tu kit, la enfermera de la escuela o la oficina casi siempre tienen toallas. Pide. Han ayudado a muchas alumnas antes que tú.",
+   "sources": [
+    "KH-PERIODS"
+   ]
+  },
+  {
+   "id": "ready_products_05",
+   "section": "products",
+   "title": "Las manchas pasan",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Casi a todas se les mancha la ropa alguna vez. No es gran cosa, aunque en el momento se sienta así.\n\nSi pasa, amárrate una sudadera a la cintura, ve al baño y cambia tu producto. Pídele ayuda a la enfermera de la escuela si la necesitas.\n\nEn casa, enjuaga las manchas con agua fría lo antes posible. El agua caliente puede fijar la mancha.\n\nLa próxima vez, puedes cambiar tu producto un poco antes, o probar uno más absorbente en los días abundantes.",
+   "sources": [
+    "KH-PERIODS"
+   ]
+  },
+  {
+   "id": "ready_pms_01",
+   "section": "pms_and_cramps",
+   "title": "SPM: los días antes del periodo",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "SPM quiere decir síndrome premenstrual. Son los cambios que algunas personas sienten en los días antes del periodo. Cosas como sentirse de mal humor, triste, preocupada o irritable. Algunas se sienten hinchadas, cansadas o les salen granitos.\n\nEstos sentimientos suelen mejorar en los primeros días del periodo.\n\nCosas que pueden ayudar: mover tu cuerpo seguido, como caminar o hacer deporte. Dormir lo suficiente. Buscar maneras sanas de manejar el estrés, como platicar con una amiga, escribir en un diario, orar o salir a caminar.\n\nSi el SPM te hace difícil vivir tu día normal, habla con tu mamá, tu papá o tu doctor.",
+   "sources": [
+    "KH-PERIODS",
+    "OWH-PMS"
+   ]
+  },
+  {
+   "id": "ready_pms_02",
+   "section": "pms_and_cramps",
+   "title": "Cólicos: qué ayuda",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Los cólicos son un dolor en la parte baja del vientre o en la espalda. Muchas veces empiezan un día o dos antes del periodo o durante el periodo. Pasan porque el útero se aprieta.\n\nCosas que ayudan a muchas personas:\nCalor, como una almohadilla térmica o una bolsa de agua tibia sobre el vientre.\nMovimiento suave, como caminar o estirarte un poco.\nDescansar y darte un baño calientito.\n\nAlgunas personas toman un analgésico como ibuprofeno o naproxeno. Funciona mejor si lo empiezas apenas sientes los cólicos. Solo toma medicina con el permiso de tu mamá o tu papá, y sigue la etiqueta exactamente.",
+   "sources": [
+    "KH-PROBLEMS",
+    "AAFP-DYS",
+    "AAP-HC-MD"
+   ]
+  },
+  {
+   "id": "ready_pms_03",
+   "section": "pms_and_cramps",
+   "title": "El ánimo y tu ciclo",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Es normal que el ánimo cambie un poco con tu ciclo. Algunos días puedes sentirte más cansada o con ganas de llorar.\n\nSé amable contigo esos días. Descansa más. Sal afuera. Habla con alguien de confianza. Ora.\n\nPero algunos sentimientos necesitan más ayuda. Si te sientes muy triste o sin esperanza, o te sientes así casi todos los días, díselo a tu mamá o tu papá, a un adulto de confianza, al consejero de la escuela o a tu doctor.\n\nSi alguna vez tienes pensamientos de hacerte daño, díselo a alguien enseguida. Si estás en peligro ahora, comunícate con los servicios de emergencia de tu zona. Puedes buscar una línea de ayuda cerca de ti en findahelpline.com.",
+   "sources": [
+    "KH-PROBLEMS",
+    "OWH-PMS"
+   ]
+  },
+  {
+   "id": "ready_school_01",
+   "section": "school_and_sports",
+   "title": "El deporte y tu periodo",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Puedes hacer deporte, correr, bailar y nadar con tu periodo. Muchas atletas dicen que moverse hasta les ayuda con los cólicos.\n\nPara nadar, funciona mejor un tampón o una copa menstrual. Las toallas absorben el agua, así que no sirven en la alberca.\n\nPara otros deportes, usa lo que te dé seguridad. Algunas usan una toalla más ropa interior para el periodo, o shorts oscuros en los días abundantes.\n\nLleva un producto de repuesto en tu maleta deportiva. Y sigue la regla del tampón aun en los torneos: cámbialo por lo menos cada 8 horas.\n\nSi los cólicos o el sangrado abundante no te dejan jugar, díselo a tu mamá, tu papá o tu doctor. Vale la pena revisarlo.",
+   "sources": [
+    "KH-PERIODS",
+    "AAP-HC-TSS"
+   ]
+  },
+  {
+   "id": "ready_school_02",
+   "section": "school_and_sports",
+   "title": "Cómo pasar el día de escuela",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Unos consejos para los días de escuela:\n\nCambia tu producto entre clases o en el almuerzo, para no andar con prisa.\n\nSi necesitas salir de clase, está bien pedir permiso para ir al baño o con la enfermera. No tienes que explicarle a todo el salón.\n\nLa enfermera te puede ayudar con productos, un pantalón de repuesto o un lugar tranquilo si los cólicos están fuertes.\n\nToma agua y muévete si puedes. Las dos cosas te pueden ayudar a sentirte mejor.\n\nSi por los periodos faltas seguido a la escuela, habla con tu mamá, tu papá o tu doctor. No tendrías que perdértelo.",
+   "sources": [
+    "KH-PERIODS"
+   ]
+  },
+  {
+   "id": "ready_first_01",
+   "section": "first_years",
+   "title": "Irregular es normal al principio",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "En los primeros 2 a 3 años después de tu primer periodo, es muy común que los periodos sean irregulares.\n\nEso quiere decir que te puedes saltar un mes. O tener dos muy seguidos. O tener uno ligero y otro abundante.\n\nPasa porque tu cuerpo todavía está aprendiendo su ritmo.\n\nCon el tiempo, la mayoría de los ciclos se acomodan en un patrón más regular. Anotar tus periodos te ayuda a verlo.\n\nSi tus ciclos siguen muy irregulares después de unos años, o algo cambia de repente, habla con tu mamá, tu papá o tu doctor.",
+   "sources": [
+    "AAP-HC-MD",
+    "ACOG-CO651",
+    "KH-PROBLEMS"
+   ]
+  },
+  {
+   "id": "ready_first_02",
+   "section": "first_years",
+   "title": "Por qué la app muestra un rango",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Algunas apps prometen adivinar tu próximo periodo al día exacto. En las adolescentes, eso casi nunca es posible.\n\nComo los ciclos en la adolescencia pueden durar entre 21 y 45 días más o menos, y cambian mucho en los primeros años, esta app muestra un rango en lugar de una sola fecha.\n\nEntre más periodos anotes, mejor se vuelve el rango.\n\nAsí que si tu periodo llega antes o después del rango, no te asustes. Muchas veces es solo tu cuerpo acomodándose.",
+   "sources": [
+    "ACOG-CO651"
+   ]
+  },
+  {
+   "id": "ready_talk_01",
+   "section": "when_to_talk",
+   "title": "Cuándo hablar con tu mamá, tu papá o el doctor",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "La mayoría de las veces, los periodos son normales, aunque sean irregulares. Pero díselo a tu mamá o tu papá, a un adulto de confianza, a la enfermera de la escuela o a tu doctor si:\n\nTienes 15 años y todavía no te ha bajado.\nPasaron 3 años desde que te empezaron a crecer los senos, y todavía no tienes periodo.\nTienes 13 años y tus senos no han empezado a crecer.\nTu periodo dura más de 7 días.\nTus periodos llegan con más de 3 meses de diferencia, o con menos de 3 semanas.\nTus periodos ya eran regulares y de repente cambiaron.\n\nNada de esto quiere decir que algo esté mal seguro. Solo quiere decir que vale la pena revisarlo.",
+   "sources": [
+    "ACOG-CO651",
+    "AAP-HC-MD",
+    "KH-PROBLEMS"
+   ]
+  },
+  {
+   "id": "ready_talk_02",
+   "section": "when_to_talk",
+   "title": "Sangrado muy abundante",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "A veces el sangrado es más abundante de lo normal. Díselo a tu mamá, tu papá o tu doctor si:\n\nEmpapas una toalla o un tampón cada 1 a 2 horas.\nManchas tu ropa o las sábanas, o sientes que sale mucha sangre de golpe.\nTe salen coágulos del tamaño de una moneda de 25 centavos o más grandes.\nTu periodo dura más de 7 días.\nSeguido te sientes muy cansada, débil o con dolores de cabeza cerca de tus periodos.\n\nLos periodos abundantes se pueden tratar. Un doctor te puede ayudar, así que no lo aguantes sola.",
+   "sources": [
+    "ACOG-CO651",
+    "AAP-HC-MD",
+    "KH-PROBLEMS",
+    "AAFP-HMB"
+   ]
+  },
+  {
+   "id": "ready_talk_03",
+   "section": "when_to_talk",
+   "title": "Dolor muy fuerte",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Algo de cólico es normal. Pero el dolor no debería apoderarse de tu vida.\n\nHabla con tu mamá, tu papá o tu doctor si:\n\nLos cólicos no te dejan ir a la escuela o hacer cosas normales.\nLos cólicos no mejoran con calor, descanso o un analgésico que tu mamá o tu papá aprueben.\nEl dolor se siente diferente, o mucho peor que de costumbre.\n\nHay tratamientos que ayudan. No tienes que solo aguantarte.",
+   "sources": [
+    "AAP-HC-MD",
+    "KH-PROBLEMS"
+   ]
+  },
+  {
+   "id": "ready_talk_04",
+   "section": "when_to_talk",
+   "title": "Señales de alerta: pide ayuda enseguida",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Son raras, pero es importante conocerlas.\n\nSi estás usando un tampón o una copa y de repente te da fiebre alta, vomitas, tienes diarrea, te sientes mareada o como que te vas a desmayar, o te sale un sarpullido que parece quemadura de sol, quítate el tampón o la copa enseguida. Díselo a tu mamá, tu papá o un adulto de confianza, y busca atención médica enseguida. Pueden ser señales del síndrome de shock tóxico.\n\nSi te sientes muy mal o como que te vas a desmayar, o algo se siente muy mal, comunícate con los servicios de emergencia de tu zona.\n\nSiempre está bien pedir ayuda. Los adultos prefieren revisar antes que dejarte esperar.",
+   "sources": [
+    "FDA-TAMPON",
+    "AAP-HC-TSS"
+   ]
+  },
+  {
+   "id": "ready_talk_05",
+   "section": "when_to_talk",
+   "title": "Cómo empezar la plática",
+   "audience": "teen",
+   "for": "all",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Hablar de tu cuerpo puede sentirse incómodo. Es normal. Aquí hay maneras fáciles de empezar.\n\n¿Te puedo preguntar algo un poco privado?\nTengo una pregunta sobre mi periodo.\nHay algo de mi cuerpo que me tiene preocupada.\n\nTambién lo puedes escribir en una nota o un mensaje si decirlo en voz alta es muy difícil.\n\nSi tu mamá o tu papá no son personas con las que puedas hablar, busca a otro adulto de confianza: un familiar, la enfermera de la escuela, el consejero de la escuela o tu doctor.\n\nPedir ayuda es algo muy maduro.",
+   "sources": [
+    "none"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,278 @@
+{
+ "pack": "phone_fast",
+ "lang": "es",
+ "audience": "teen",
+ "title": "Ayuno de celular: recupera tus noches",
+ "about": "Un plan de 7 días para soltar un poco el celular y acercarte un poco más a Dios. Tú escoges tu ayuno. Los días 1 a 3 son gratis; los días 4 a 7 están en el plan Bienestar. Nada sobre cómo usas tu celular sale de tu celular. Si fallas, no hay racha que perder. Solo empieza otra vez.",
+ "format": "daily_prompts_v1",
+ "free_days": 3,
+ "plan_when_locked": "wellness",
+ "review": "awaiting_medical_review",
+ "days": [
+  {
+   "id": "phonefast_01",
+   "day": 1,
+   "title": "Escoge tu ayuno",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Salmos 46:10",
+   "theme": "Hacer espacio",
+   "challenge": "Escoge un ayuno para esta semana: una app que no vas a abrir, nada de celular después de las 9 de la noche, o una noche sin celular.",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "text",
+     "text": "¡Bienvenido al Ayuno de celular! No se trata de odiar tu celular. Los celulares son útiles. Se trata de hacer espacio. Para Dios, para dormir, para la gente y para ti."
+    },
+    {
+     "kind": "text",
+     "text": "Hoy, escoge tu ayuno. Aquí hay tres ideas. No abrir una app que se come tu tiempo. O mandar tu celular a dormir a las 9 de la noche. O escoger una noche de esta semana sin celular. Escoge el que se sienta un poquito difícil, pero posible."
+    },
+    {
+     "kind": "text",
+     "text": "Dios dice, \"Estad quietos, y conoced que yo soy Dios:\" Eso es Salmos 46:10. En otras palabras, ve más despacio y recuerda quién está a cargo. No puedes estar quieto con un celular vibrando en la mano."
+    },
+    {
+     "kind": "prayer",
+     "label": "Oración en lugar del celular",
+     "text": "cuando quieras agarrar el celular, ora así. Dios, te estoy haciendo espacio. Llena este momento. Amén."
+    },
+    {
+     "kind": "text",
+     "text": "Esta noche, pregúntate: ¿Cuándo agarro mi celular sin siquiera pensarlo?"
+    }
+   ]
+  },
+  {
+   "id": "phonefast_02",
+   "day": 2,
+   "title": "Nota cuándo lo agarras",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Filipenses 4:8",
+   "theme": "Darte cuenta",
+   "challenge": "Cuenta cuántas veces agarras tu celular hoy sin una razón. Sin juzgarte, solo nótalo.",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "text",
+     "text": "Hoy, solo nota. ¿Cuántas veces agarras tu celular sin una razón? Esperando en la fila. Durante un programa. A la mitad de la tarea. Apenas te despiertas."
+    },
+    {
+     "kind": "text",
+     "text": "No te sientas culpable. Solo cuenta. Darte cuenta es el primer paso para escoger."
+    },
+    {
+     "kind": "text",
+     "text": "Pablo escribió, \"todo lo puro, todo lo amable, todo lo que es de buen nombre; si hay virtud alguna, si alguna alabanza, en esto pensad.\" Eso es Filipenses 4:8. En otras palabras, llena tu mente de cosas buenas."
+    },
+    {
+     "kind": "text",
+     "text": "Cuando agarres tu celular hoy, detente y pregúntate: ¿Esto le hace bien a mi mente ahorita?"
+    },
+    {
+     "kind": "prayer",
+     "label": "Oración en lugar del celular",
+     "text": "Dios, ayúdame a escoger con qué lleno mi mente. Amén."
+    },
+    {
+     "kind": "text",
+     "text": "Esta noche, pregúntate: ¿Qué noté hoy de mis hábitos con el celular?"
+    }
+   ]
+  },
+  {
+   "id": "phonefast_03",
+   "day": 3,
+   "title": "Los cinco de la mañana",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "San Marcos 1:35",
+   "theme": "Empezar con Dios",
+   "challenge": "Deja el celular en el cargador los primeros cinco minutos después de despertar. Dale los buenos días a Dios primero.",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "text",
+     "text": "Hoy, prueba los cinco de la mañana. Cuando despiertes, deja tu celular en paz cinco minutos. Siéntate. Respira. Dale los buenos días a Dios."
+    },
+    {
+     "kind": "text",
+     "text": "Jesús lo hacía. \"Y levantándose muy de mañana, aun muy de noche, salió y se fue a un lugar desierto, y allí oraba.\" Eso es San Marcos 1:35. En otras palabras, Jesús empezaba su día pasando un rato tranquilo con su Padre."
+    },
+    {
+     "kind": "text",
+     "text": "Lo primero que ves en la mañana puede marcar el tono de todo tu día. Que sea Dios, no un feed."
+    },
+    {
+     "kind": "prayer",
+     "label": "Oración en lugar del celular",
+     "text": "Buenos días, Dios. Este día es tuyo. Camina conmigo. Amén."
+    },
+    {
+     "kind": "text",
+     "text": "¡Terminaste los primeros tres días! Muy bien. Esta noche, pregúntate: ¿Cómo se sintió diferente mi mañana?"
+    }
+   ]
+  },
+  {
+   "id": "phonefast_04",
+   "day": 4,
+   "title": "Acuesta al celular",
+   "audience": "teen",
+   "free": false,
+   "plan": "wellness",
+   "verse": "Salmos 4:8",
+   "theme": "Descanso",
+   "challenge": "Carga tu celular fuera de tu cuarto esta noche, o al otro lado del cuarto, por lo menos 30 minutos antes de dormir.",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "text",
+     "text": "Esta noche, tu celular se va a dormir antes que tú. Cárgalo fuera de tu cuarto, o al otro lado. Déjalo por lo menos 30 minutos antes de la hora en que quieres dormirte."
+    },
+    {
+     "kind": "text",
+     "text": "Las pantallas antes de dormir pueden mantener despierto a tu cerebro. Los adolescentes necesitan dormir mucho, unas 8 a 10 horas cada noche. Muchos duermen mucho menos."
+    },
+    {
+     "kind": "text",
+     "text": "David oró, \"En paz me acostaré, y asimismo dormiré; porque solo tú, Jehová, me harás estar confiado.\" Eso es Salmos 4:8. En otras palabras, puedo descansar porque Dios me cuida."
+    },
+    {
+     "kind": "text",
+     "text": "Usa esos 30 minutos extra para algo tranquilo. Leer. Estirarte. Platicar con tu familia. Orar."
+    },
+    {
+     "kind": "prayer",
+     "label": "Oración en lugar del celular",
+     "text": "Dios, suelto mi celular y descanso en ti. Dame un buen sueño. Amén."
+    },
+    {
+     "kind": "text",
+     "text": "Mañana, pregúntate: ¿Dormí un poco mejor?"
+    }
+   ]
+  },
+  {
+   "id": "phonefast_05",
+   "day": 5,
+   "title": "Ojos arriba",
+   "audience": "teen",
+   "free": false,
+   "plan": "wellness",
+   "verse": "Proverbios 4:25",
+   "theme": "Concentración",
+   "challenge": "Haz una tarea hoy, como la tarea de la escuela o un quehacer, con el celular en otro cuarto.",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "text",
+     "text": "Hoy, haz una tarea con el celular en otro cuarto. La tarea de la escuela. El entrenamiento. Arreglar tu cuarto. Solo una."
+    },
+    {
+     "kind": "text",
+     "text": "Salomón escribió, \"Tus ojos miren lo recto, y tus párpados en derechura delante de ti.\" Eso es Proverbios 4:25. En otras palabras, mantén los ojos en lo que tienes enfrente."
+    },
+    {
+     "kind": "text",
+     "text": "Cada notificación te jala la atención, y cuesta recuperarla. Cuando el celular está en otro cuarto, tu cerebro por fin se puede concentrar."
+    },
+    {
+     "kind": "text",
+     "text": "Tal vez termines más rápido de lo que esperas. ¡Y te va a quedar más tiempo para lo que te gusta!"
+    },
+    {
+     "kind": "prayer",
+     "label": "Oración en lugar del celular",
+     "text": "Dios, ayúdame a concentrarme en lo que tengo enfrente. Amén."
+    },
+    {
+     "kind": "text",
+     "text": "Esta noche, pregúntate: ¿Cuánto me tardé en esa tarea sin el celular cerca?"
+    }
+   ]
+  },
+  {
+   "id": "phonefast_06",
+   "day": 6,
+   "title": "La gente que tienes enfrente",
+   "audience": "teen",
+   "free": false,
+   "plan": "wellness",
+   "verse": "Salmos 133:1",
+   "theme": "Conexión",
+   "challenge": "En una comida o un rato con amigos hoy, guarden los celulares y solo platiquen.",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "text",
+     "text": "Hoy se trata de la gente. En una comida o un rato juntos, guarda tu celular. No boca abajo en la mesa. Guardado. Y solo está ahí."
+    },
+    {
+     "kind": "text",
+     "text": "Hazle a alguien una pregunta de verdad. ¿Cómo te fue hoy, de verdad? ¿Qué es algo que te emociona?"
+    },
+    {
+     "kind": "text",
+     "text": "El salmo dice, \"¡Mirad cuán bueno y cuán delicioso es habitar los hermanos igualmente en uno!\" Eso es Salmos 133:1. En otras palabras, es muy bueno cuando la gente que se quiere pasa tiempo junta y se lleva bien."
+    },
+    {
+     "kind": "text",
+     "text": "La gente que tienes enfrente es un regalo. Una pantalla puede esperar. Ellos están aquí ahora."
+    },
+    {
+     "kind": "prayer",
+     "label": "Oración en lugar del celular",
+     "text": "Dios, gracias por la gente en mi vida. Ayúdame a verla de verdad. Amén."
+    },
+    {
+     "kind": "text",
+     "text": "Esta noche, pregúntate: ¿Qué aprendí hoy de alguien que no sabía antes?"
+    }
+   ]
+  },
+  {
+   "id": "phonefast_07",
+   "day": 7,
+   "title": "Tu ritmo",
+   "audience": "teen",
+   "free": false,
+   "plan": "wellness",
+   "verse": "San Mateo 11:28",
+   "theme": "Seguir adelante",
+   "challenge": "Escoge un hábito sin celular de esta semana para mantenerlo el próximo mes.",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "text",
+     "text": "¡Lo lograste! Siete días haciendo espacio. Ya sea que cumpliste cada ayuno o fallaste algunas veces, estás aprendiendo. Eso es lo que importa."
+    },
+    {
+     "kind": "text",
+     "text": "Jesús dijo, \"Venid a mí todos los que estáis trabajados y cargados, que yo os haré descansar.\" Eso es San Mateo 11:28. En otras palabras, cuando estás cansado y cargado, ven a Jesús para descansar."
+    },
+    {
+     "kind": "text",
+     "text": "Un ayuno de celular no se trata de reglas. Se trata de descanso. De hacerle espacio al que da el descanso de verdad."
+    },
+    {
+     "kind": "text",
+     "text": "Así que hoy, escoge un hábito para quedártelo. Los cinco de la mañana. El celular a dormir en la noche. Comidas sin celular. O una noche a la semana sin celular, como un pequeño día de reposo del scroll."
+    },
+    {
+     "kind": "prayer",
+     "label": "Oración en lugar del celular",
+     "text": "Jesús, gracias por darme descanso. Ayúdame a seguir haciéndote espacio. Amén."
+    },
+    {
+     "kind": "text",
+     "text": "Escribe tu hábito, y cuéntaselo a alguien de confianza. ¡Y sigue adelante!"
+    }
+   ]
+  }
+ ]
+}

@@ -335,7 +335,11 @@ struct ToolSection: View {
     var visible = 6
     @State private var all = false
 
+    /// Teen Mode: tiles for screens it hides aren't listed at all (TeenProfile.hiddenTools).
+    private var listed: [ToolItem] { items.filter { TeenProfile.showsTool($0.title) } }
+
     var body: some View {
+        let items = listed
         if !items.isEmpty {
             let shown = all || items.count <= visible ? items : Array(items.prefix(visible - visible % 2))
             VStack(alignment: .leading, spacing: 10) {

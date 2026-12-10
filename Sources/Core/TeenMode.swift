@@ -153,7 +153,7 @@ enum TeenProfile {
         "BloodPressureView": "adult", "BodyBasicsView": "adult", "CheckupsView": "adult", "FastingView": "adult",
         "WomensCycleView": "adult", "MensWellnessView": "adult",
         // Accounts and linking (Phase 1 teens have no registered account; their cycle never leaves the phone)
-        "AccountScreen": "account", "LinkFromURLView": "account", "LinkComputerView": "account",
+        "AccountScreen": "account", "LinkFromURLView": "account", "LinkComputerView": "account", "BackupView": "account",
     ]
 
     /// The views in that list that are cards inside other screens: they simply aren't drawn.
@@ -169,13 +169,24 @@ enum TeenProfile {
         "Reading together", "Weekly league", "Scripture duels", "Safety circle", "Partner coaching", "Prayer Wall", "Habit Circles",
         "Family Faith Relay", "My church", "Live rooms", "Calm Check", "Temperature & fever", "Baby tracker", "Challenges", "Fasting",
         "Body basics", "Checkups & self-checks", "Cycle Circles", "Mood and tests", "Pregnancy tools", "New parents",
-        "Men's wellness", "Support your partner's cycle", "Vitality", "Cycle", "Men",
+        "Men's wellness", "Support your partner's cycle", "Vitality", "Cycle", "Men", "Backup & restore",
     ]
 
     /// Search words that point at adult topics: a teen's search for them finds nothing.
     static let adultWords = ["pregnan", "fertil", "ovulat", "menopaus", "postpartum", "baby", "newborn", "conceive", "ttc",
                              "contracept", "birth control", "libido", "sex", "husband", "wife", "spouse", "marriage", "divorce",
                              "dating", "alcohol", "drink", "weight loss", "calorie", "kcal", "prostate", "mammogram"]
+
+    /// Tiles on the tabs (ToolSection) that point at a hidden screen: in Teen Mode they're left out of the list, not
+    /// redirected (same as Android's Teen Mode lists). Matched by the tile's English title.
+    static let hiddenTools: Set<String> = hiddenFeatures.union([
+        "Faith Leagues", "Scripture Duels", "Read together", "Kids Profiles", "Leagues", "Commitments", "Partner Coaching",
+        "Know your numbers", "Checkups", "Preconception checkups", "New-parent support", "Help list", "Safety plan",
+        "Body energy", "Food & water",
+        // Profile rows: no account, sign-in or backup in Phase 1 (legal package §0), and no people features.
+        "Invite a friend", "Account", "Backup & restore", "Link a computer", "Family Relay", "Blocked people",
+    ])
+    static func showsTool(_ title: String, teen: Bool = isTeen) -> Bool { !teen || !hiddenTools.contains(title) }
 
     static func filter(_ list: [AppFeature]) -> [AppFeature] {
         list.filter { !hiddenFeatures.contains($0.title) }
