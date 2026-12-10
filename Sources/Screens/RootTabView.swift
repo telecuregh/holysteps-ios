@@ -201,7 +201,9 @@ final class TabRouter: ObservableObject {
     @Published var faithTab = 0 { didSet { if faithTab != oldValue && tab == 1 { AppTelemetry.faithSection(faithTab) } } }
     /// A screen a Siri shortcut, the Action button, a link or a tapped reminder asked for. In Teen Mode a screen Teen
     /// Mode hides is never opened this way (TeenProfile.allows).
-    @Published var quick: QuickRoute? { didSet { if let q = quick, !TeenProfile.allows(q) { quick = nil } } }
+    /// A link, Siri shortcut or tapped reminder opens nothing while a child's space (Kids mode) is open: it would go over
+    /// it, or under it into the grown-up app, without the parent PIN.
+    @Published var quick: QuickRoute? { didSet { if let q = quick, KidsMode.active || !TeenProfile.allows(q) { quick = nil } } }
 
     func open(tab: Int, faith: Int? = nil) { if let faith { faithTab = faith }; self.tab = tab }
 

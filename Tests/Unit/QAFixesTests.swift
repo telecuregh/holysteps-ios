@@ -53,4 +53,17 @@ final class QAFixesTests: XCTestCase {
         }
         XCTAssertFalse(Backup.isDeviceKey("prayers"), "ordinary data still travels")
     }
+
+    // MARK: Nothing opens over Kids mode (QA-KIDS-3)
+
+    func testLinksOpenNothingWhileKidsModeIsOpen() {
+        let router = TabRouter.shared
+        KidsMode.active = true
+        defer { KidsMode.active = false; router.quick = nil }
+        router.quick = .feature("Read the Bible")
+        XCTAssertNil(router.quick, "a link or reminder can't open the grown-up app over a child's space")
+        KidsMode.active = false
+        router.quick = .feature("Read the Bible")
+        XCTAssertNotNil(router.quick)
+    }
 }
