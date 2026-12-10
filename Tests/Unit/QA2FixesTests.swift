@@ -65,4 +65,15 @@ final class QA2FixesTests: XCTestCase {
         XCTAssertEqual(before.sections.first?.lines.first, "Steps: about 6,000 a day.")
     }
 
+    // MARK: Bible (QA2-BIB-1)
+
+    /// When the server lists a newer file for a translation and it can't be downloaded, the one on the phone still opens.
+    func testBibleFindsTheCopyAlreadyDownloaded() {
+        let files = ["kjv.0123456789ab.json.gz", "rves.aaaaaaaaaaaa.json.gz", "index.json", "kjvx.bbbbbbbbbbbb.json.gz"]
+        XCTAssertEqual(BibleRepository.olderCopy(id: "KJV", files: files, newest: "kjv.ffffffffffff.json.gz"), "kjv.0123456789ab.json.gz")
+        XCTAssertNil(BibleRepository.olderCopy(id: "KJV", files: files, newest: "kjv.0123456789ab.json.gz"), "that is the newest itself")
+        XCTAssertNil(BibleRepository.olderCopy(id: "ASV", files: files, newest: "asv.ffffffffffff.json.gz"))
+        XCTAssertNil(BibleRepository.olderCopy(id: "KJV", files: ["kjv.partial"], newest: "kjv.ffffffffffff.json.gz"), "only a real Bible file")
+    }
+
 }
