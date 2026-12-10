@@ -1,0 +1,277 @@
+{
+ "pack": "phone_fast",
+ "lang": "en",
+ "audience": "teen",
+ "title": "Phone Fast: Take Your Evenings Back",
+ "about": "A 7-day plan to put your phone down a little and pick God up a little. You choose your fast. Days 1 to 3 are free; days 4 to 7 are in the Wellness plan. Nothing about your phone use leaves your phone. If you slip, there's no streak to lose. Just start again.",
+ "format": "daily_prompts_v1",
+ "free_days": 3,
+ "plan_when_locked": "wellness",
+ "review": "awaiting_medical_review",
+ "days": [
+  {
+   "id": "phonefast_01",
+   "day": 1,
+   "title": "Pick Your Fast",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Psalm 46:10",
+   "theme": "Making room",
+   "challenge": "Choose one fast for this week: one app you'll skip, no phone after 9 pm, or one phone-free evening.",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "text",
+     "text": "Welcome to Phone Fast! This isn't about hating your phone. Phones are useful. It's about making room. For God, for sleep, for people, and for you."
+    },
+    {
+     "kind": "text",
+     "text": "Today, pick your fast. Here are three ideas. Skip one app that eats your time. Or put your phone to bed at 9 pm. Or pick one evening this week to go phone-free. Choose the one that feels a little hard, but doable."
+    },
+    {
+     "kind": "text",
+     "text": "God says, \"Be still, and know that I am God:\" That's Psalm 46:10. In other words, slow down and remember who's in charge. You can't be still with a buzzing phone in your hand."
+    },
+    {
+     "kind": "text",
+     "text": "Instead prayer, for when you reach for the phone: God, I'm making room for you. Fill this moment. Amen."
+    },
+    {
+     "kind": "text",
+     "text": "Tonight, ask yourself: When do I reach for my phone without even thinking?"
+    }
+   ]
+  },
+  {
+   "id": "phonefast_02",
+   "day": 2,
+   "title": "Notice the Reach",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Philippians 4:8",
+   "theme": "Awareness",
+   "challenge": "Count how many times you reach for your phone today without a reason. No judgment, just notice.",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "text",
+     "text": "Today, just notice. How many times do you pick up your phone without a reason? Waiting in line. During a show. In the middle of homework. Right when you wake up."
+    },
+    {
+     "kind": "text",
+     "text": "Don't feel guilty. Just count. Noticing is the first step to choosing."
+    },
+    {
+     "kind": "text",
+     "text": "Paul wrote, \"whatsoever things are pure, whatsoever things are lovely, whatsoever things are of good report; if there be any virtue, and if there be any praise, think on these things.\" That's Philippians 4:8. In other words, fill your mind with good things."
+    },
+    {
+     "kind": "text",
+     "text": "When you reach for your phone today, pause and ask: Is this something good for my mind right now?"
+    },
+    {
+     "kind": "prayer",
+     "label": "Instead prayer",
+     "text": "God, help me choose what fills my mind. Amen."
+    },
+    {
+     "kind": "text",
+     "text": "Tonight, ask yourself: What did I notice about my phone habits today?"
+    }
+   ]
+  },
+  {
+   "id": "phonefast_03",
+   "day": 3,
+   "title": "The Morning Five",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Mark 1:35",
+   "theme": "Starting with God",
+   "challenge": "Keep your phone on the charger for the first five minutes after you wake up. Say good morning to God first.",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "text",
+     "text": "Today, try the morning five. When you wake up, leave your phone alone for five minutes. Sit up. Breathe. Say good morning to God."
+    },
+    {
+     "kind": "text",
+     "text": "Jesus did this. \"And in the morning, rising up a great while before day, he went out, and departed into a solitary place, and there prayed.\" That's Mark 1:35. In other words, Jesus started his day by spending quiet time with his Father."
+    },
+    {
+     "kind": "text",
+     "text": "The first thing you see in the morning can set the tone for your whole day. Let it be God, not a feed."
+    },
+    {
+     "kind": "prayer",
+     "label": "Instead prayer",
+     "text": "Good morning, God. This day is yours. Walk with me through it. Amen."
+    },
+    {
+     "kind": "text",
+     "text": "You've finished the first three days. Well done! Tonight, ask yourself: How did my morning feel different?"
+    }
+   ]
+  },
+  {
+   "id": "phonefast_04",
+   "day": 4,
+   "title": "Put the Phone to Bed",
+   "audience": "teen",
+   "free": false,
+   "plan": "wellness",
+   "verse": "Psalm 4:8",
+   "theme": "Rest",
+   "challenge": "Charge your phone outside your bedroom tonight, or across the room, at least 30 minutes before sleep.",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "text",
+     "text": "Tonight, your phone goes to bed before you do. Charge it outside your room, or across the room. Set it down at least 30 minutes before you want to sleep."
+    },
+    {
+     "kind": "text",
+     "text": "Screens before bed can keep your brain awake. Teens need a lot of sleep, about 8 to 10 hours a night. Many get much less."
+    },
+    {
+     "kind": "text",
+     "text": "David prayed, \"I will both lay me down in peace, and sleep: for thou, LORD, only makest me dwell in safety.\" That's Psalm 4:8. In other words, I can rest because God is keeping me safe."
+    },
+    {
+     "kind": "text",
+     "text": "Use the extra 30 minutes for something calm. Read. Stretch. Talk with your family. Pray."
+    },
+    {
+     "kind": "prayer",
+     "label": "Instead prayer",
+     "text": "God, I'm putting my phone down and resting in you. Give me good sleep. Amen."
+    },
+    {
+     "kind": "text",
+     "text": "Tomorrow, ask yourself: Did I sleep any better?"
+    }
+   ]
+  },
+  {
+   "id": "phonefast_05",
+   "day": 5,
+   "title": "Eyes Up",
+   "audience": "teen",
+   "free": false,
+   "plan": "wellness",
+   "verse": "Proverbs 4:25",
+   "theme": "Focus",
+   "challenge": "Do one task today, like homework or a chore, with your phone in another room.",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "text",
+     "text": "Today, try one task with your phone in another room. Homework. Practice. Cleaning your room. Just one."
+    },
+    {
+     "kind": "text",
+     "text": "Solomon wrote, \"Let thine eyes look right on, and let thine eyelids look straight before thee.\" That's Proverbs 4:25. In other words, keep your eyes on what's in front of you."
+    },
+    {
+     "kind": "text",
+     "text": "Every notification pulls your attention away, and it takes time to get it back. When the phone is in another room, your brain can finally focus."
+    },
+    {
+     "kind": "text",
+     "text": "You might finish faster than you expect. Then you'll have more time for things you love!"
+    },
+    {
+     "kind": "prayer",
+     "label": "Instead prayer",
+     "text": "God, help me focus on what's in front of me. Amen."
+    },
+    {
+     "kind": "text",
+     "text": "Tonight, ask yourself: How long did that task take without my phone nearby?"
+    }
+   ]
+  },
+  {
+   "id": "phonefast_06",
+   "day": 6,
+   "title": "The People in Front of You",
+   "audience": "teen",
+   "free": false,
+   "plan": "wellness",
+   "verse": "Psalm 133:1",
+   "theme": "Connection",
+   "challenge": "At one meal or hangout today, keep phones away and just talk.",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "text",
+     "text": "Today is about people. At one meal or one hangout, put your phone away. Not face down on the table. Away. Then just be there."
+    },
+    {
+     "kind": "text",
+     "text": "Ask someone a real question. How was your day, really? What's something you're excited about?"
+    },
+    {
+     "kind": "text",
+     "text": "The psalm says, \"Behold, how good and how pleasant it is for brethren to dwell together in unity!\" That's Psalm 133:1. In other words, it's so good when people who love each other spend time together and get along."
+    },
+    {
+     "kind": "text",
+     "text": "The people in front of you are a gift. A screen can wait. They're here now."
+    },
+    {
+     "kind": "prayer",
+     "label": "Instead prayer",
+     "text": "God, thank you for the people in my life. Help me really see them. Amen."
+    },
+    {
+     "kind": "text",
+     "text": "Tonight, ask yourself: What did I learn about someone today that I didn't know before?"
+    }
+   ]
+  },
+  {
+   "id": "phonefast_07",
+   "day": 7,
+   "title": "Your Rhythm",
+   "audience": "teen",
+   "free": false,
+   "plan": "wellness",
+   "verse": "Matthew 11:28",
+   "theme": "Keeping it going",
+   "challenge": "Pick one phone-free habit from this week to keep for the next month.",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "text",
+     "text": "You did it! Seven days of making room. Whether you kept every fast or slipped a few times, you're learning. That's what matters."
+    },
+    {
+     "kind": "text",
+     "text": "Jesus said, \"Come unto me, all ye that labour and are heavy laden, and I will give you rest.\" That's Matthew 11:28. In other words, when you're tired and loaded down, come to Jesus for rest."
+    },
+    {
+     "kind": "text",
+     "text": "A phone fast isn't about rules. It's about rest. It's about making room for the One who gives real rest."
+    },
+    {
+     "kind": "text",
+     "text": "So today, pick one habit to keep. The morning five. Phone to bed at night. Phone-free meals. Or a weekly phone-free evening, like a little Sabbath from scrolling."
+    },
+    {
+     "kind": "prayer",
+     "label": "Instead prayer",
+     "text": "Jesus, thank you for giving me rest. Help me keep making room for you. Amen."
+    },
+    {
+     "kind": "text",
+     "text": "Write down your habit, and tell someone you trust. Then keep going!"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,84 @@
+{
+ "pack": "season_finals_week",
+ "lang": "es",
+ "audience": "teen",
+ "title": "Semana de exámenes finales",
+ "about": "Temporada escolar, 5 sesiones. Sesiones 1 y 2 gratis; luego plan Fe.",
+ "format": "narrated_script_v2",
+ "plan_when_locked": "faith",
+ "kind": "session",
+ "studies": [
+  {
+   "id": "teen_finals_01",
+   "title": "Haz un plan",
+   "subtitle": "Encomienda tu trabajo a Dios",
+   "series": "Semana de exámenes finales",
+   "minutes": 3,
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verses": [
+    "Proverbios 16:3"
+   ],
+   "script": "La sesión de hoy es sobre prepararte para los exámenes finales. Tal vez tienes cinco exámenes en cuatro días. Tal vez un proyecto que no has empezado. Tal vez sientes ese pánico lento que se va acercando. Respira hondo. ¡No eres la primera persona que se siente así, y no vas a ser la última!\n\nSalomón escribió esto. \"Encomienda a Jehová tus obras, y tus pensamientos serán afirmados.\" Eso es Proverbios, capítulo dieciséis, versículo tres. En otras palabras, entrégale tu trabajo a Dios, y él te va a ayudar a pensar con claridad y a hacer buenos planes. Afirmados quiere decir firmes.\n\nFíjate en el orden. Primero, entrégale tu trabajo a Dios. Luego tus pensamientos se ponen firmes. Muchos tratamos de calmarnos primero y luego orar. Dios dice, tráemelo primero.\n\nY luego, haz un plan. Planear no es falta de fe. Es sabiduría. Escribe cada examen y cada fecha de entrega. Parte las cosas grandes en pedazos pequeños. Decide qué vas a estudiar cada día. Es increíble cómo una lista da mucho menos miedo que una nube de preocupación en tu cabeza.\n\nImagínate a una muchacha mirando su calendario de exámenes, con el estómago revuelto. Así que agarra una hoja. Escribe cada clase y cada examen. Divide el estudio en pedacitos. Treinta minutos de historia el lunes. Tarjetas de biología el martes. Luego ora sobre la hoja. Dios, te entrego esto. Ayúdame a hacer mi parte. Todavía tiene mucho que hacer. Pero ya sabe por dónde empezar.\n\nAsí que déjame preguntarte. ¿Cuál es el examen o la tarea que más te preocupa?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, entrégale tu trabajo a Dios antes que nada. Segundo, haz un plan sencillo con pedazos pequeños. Y tercero, empieza hoy con el primer pedacito.\n\nMi consejo es este. Esta noche, escribe tu plan para la semana. Ponle también un descanso y una buena hora de dormir. Luego ora sobre él y haz el primer pedacito.\n\n[PAUSE 3]\n\nOremos. Dios, te entrego mis exámenes finales. Ayúdame a planear bien y trabajar duro. Calma mi mente. Ayúdame a recordar lo que aprendí. Y recuérdame que mi valor no viene de una calificación. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  },
+  {
+   "id": "teen_finals_02",
+   "title": "Los ojos al frente",
+   "subtitle": "Concentrarte en un mundo distraído",
+   "series": "Semana de exámenes finales",
+   "minutes": 3,
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verses": [
+    "Proverbios 4:25"
+   ],
+   "script": "La sesión de hoy es sobre la concentración. Te sientas a estudiar. Abres el libro. Y de alguna manera, cuarenta y cinco minutos después, estás viendo un video de cómo estornudan los pandas. ¿Cómo pasó eso? ¡La distracción es real, y es tramposa!\n\nSalomón le dio un consejo a su hijo sobre la vida. Y también funciona muy bien para estudiar. \"Tus ojos miren lo recto, y tus párpados en derechura delante de ti.\" Eso es Proverbios, capítulo cuatro, versículo veinticinco. En otras palabras, mantén los ojos en lo que tienes enfrente. No andes mirando para los lados. Enfócate en el camino.\n\nSalomón hablaba de vivir con sabiduría. Pero también es verdad para un rato de estudio. Cuando tus ojos andan de un lado a otro, no avanzas.\n\nAsí que aquí hay maneras de mantener los ojos al frente. Deja tu celular en otro cuarto mientras estudias. No boca abajo en el escritorio. ¡En otro cuarto! Estudia en bloques cortos, como veinticinco minutos, y luego toma cinco minutos de descanso. Párate. Estírate. Toma agua. Luego otra vez. Y empieza cada bloque con una oración rápida. Dios, ayúdame a concentrarme los próximos minutos.\n\nImagínate a un muchacho que siempre estudia con el celular al lado. Cada vibración lo distrae. Se frustra porque estudiar le toma una eternidad. Así que hace un experimento. El celular se va a la cocina. Pone un temporizador de veinticinco minutos. No lo puede creer. Avanza más en una hora que en toda una noche. Y todavía le queda tiempo para salir después.\n\nAsí que déjame preguntarte. ¿Qué es lo que más te distrae cuando estudias?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, mantén los ojos en lo que tienes enfrente. Segundo, los bloques cortos y enfocados funcionan mejor que los largos y distraídos. Y tercero, invitar a Dios a tu rato de estudio te ayuda a mantenerte firme.\n\nMi consejo es este. Prueba hoy un bloque de estudio con el celular en otro cuarto. Solo uno. ¡A ver cómo te sientes!\n\n[PAUSE 3]\n\nOremos. Dios, ayúdame a concentrarme. Cuando mi mente se vaya, tráela de vuelta. Ayúdame a usar bien mi tiempo. Dame energía y claridad. Y ayúdame a recordar que tú también estás conmigo en mi escritorio. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  },
+  {
+   "id": "teen_finals_03",
+   "title": "Descansar está permitido",
+   "subtitle": "A su amado dará Dios el sueño",
+   "series": "Semana de exámenes finales",
+   "minutes": 3,
+   "audience": "teen",
+   "free": false,
+   "plan": "faith",
+   "verses": [
+    "Salmos 127:2"
+   ],
+   "review": "awaiting_medical_review",
+   "script": "La sesión de hoy es sobre descansar en semana de exámenes. Hay quien piensa que la mejor manera de estudiar es desvelarse toda la noche. Bebidas energéticas. Botanas. Estudiar a lo loco hasta las dos de la mañana. Se siente productivo. Pero aquí está el detalle. Casi siempre sale al revés.\n\nSalomón escribió esto. \"Por demás os es el madrugar a levantaros, el veniros tarde a reposar, el comer pan de dolores: pues que a su amado dará Dios el sueño.\" Eso es el Salmo ciento veintisiete, versículo dos. En otras palabras, no sirve de nada agotarte, desvelándote y madrugando, estresado todo el tiempo. Dios les da descanso a los que ama.\n\nA su amado dará Dios el sueño. Dormir es un regalo de Dios, no una pérdida de tiempo. Tú eres su amado. Él quiere que descanses.\n\nY aquí está el lado de la ciencia. Tu cerebro guarda lo que aprendiste mientras duermes. Desvelarte puede hacer más difícil recordar lo que estudiaste. Los expertos en sueño dicen que los adolescentes necesitan unas ocho a diez horas cada noche. ¡Así que irte a dormir puede ser la jugada de estudio más inteligente de la semana!\n\nImagínate a una muchacha que siempre se desvelaba antes de los exámenes. Llegaba agotada y se le olvidaban preguntas que sí sabía. Esta vez, estudia más temprano y se acuesta a una hora normal. Le da nervios. Pero en la mañana se siente clara. Las respuestas salen más fácil. Se da cuenta de que el descanso no era el enemigo. Era la pieza que faltaba.\n\nAsí que déjame preguntarte. ¿A qué hora necesitas acostarte esta semana para dormir lo suficiente?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, dormir es un regalo de Dios, no una pérdida de tiempo. Segundo, descansar ayuda a tu cerebro a recordar lo que estudiaste. Y tercero, confiar en Dios quiere decir que no tienes que estudiar hasta el amanecer.\n\nMi consejo es este. Escoge una hora de dormir para la semana de exámenes y respétala. Guarda el celular treinta minutos antes. Ora. Y luego duerme, sabiendo que Dios está despierto y a cargo.\n\n[PAUSE 3]\n\nOremos. Dios, gracias porque soy tu amado. Ayúdame a confiar en ti lo suficiente para descansar. Ayúdame a estudiar bien en el día y dormir bien en la noche. Dale paz a mi mente. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  },
+  {
+   "id": "teen_finals_04",
+   "title": "La mañana del examen",
+   "subtitle": "Fortaleza, amor y templanza",
+   "series": "Semana de exámenes finales",
+   "minutes": 3,
+   "audience": "teen",
+   "free": false,
+   "plan": "faith",
+   "verses": [
+    "2 Timoteo 1:7"
+   ],
+   "review": "awaiting_medical_review",
+   "script": "La sesión de hoy es para la mañana de un examen importante. Tal vez tienes el estómago dando vueltas. Tal vez te tiemblan un poquito las manos. Tal vez estás repasando tus apuntes en la cabeza una vez más. Está bien. Vamos a tomar un minuto con Dios antes de que entres.\n\nPablo le escribió esto a su amigo joven Timoteo, que a veces se sentía nervioso y tímido. \"Porque no nos ha dado Dios el espíritu de temor, sino el de fortaleza, y de amor, y de templanza.\" Eso es Segunda de Timoteo, capítulo uno, versículo siete. En otras palabras, Dios no te dio un espíritu de miedo. Te dio fuerza, amor y una mente tranquila y en control. Templanza quiere decir dominio propio, calma.\n\nTemplanza. Una cabeza tranquila. Eso es lo que Dios te da. ¡Así que cuando el miedo te diga, se te va a olvidar todo, le puedes contestar, Dios me dio una mente en calma!\n\nVamos a probar algo juntos. Respira despacio por la nariz. Aguanta un momento. Ahora suelta el aire despacio, más largo que cuando lo tomaste. Hagámoslo dos veces más. Adentro. Y afuera, despacio. Adentro. Y afuera.\n\n¿Lo sientes? Tu cuerpo se calmó un poquito. Puedes hacer eso durante el examen también, si tu mente empieza a correr.\n\nImagínate a un muchacho sentado en su pupitre mientras reparten los exámenes. El corazón le late fuerte. Lee la primera pregunta y se le pone la mente en blanco. En vez de entrar en pánico, deja el lápiz. Respira despacio tres veces. Susurra, fortaleza, amor y templanza. Se salta a una pregunta que sí sabe. Luego otra. Para cuando regresa a la primera, la respuesta ya está ahí.\n\nAsí que déjame preguntarte. ¿Qué te vas a decir si el miedo aparece durante el examen?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, Dios te da fortaleza, amor y una mente en calma. Segundo, respirar despacio calma tu cuerpo. Y tercero, si te atoras, sáltatela y regresa después. Tu cerebro muchas veces encuentra la respuesta más tarde.\n\nMi consejo es este. Desayuna algo antes del examen, lleva agua si puedes y llega un poquito temprano. Luego respira despacio tres veces antes de empezar.\n\n[PAUSE 3]\n\nOremos. Dios, gracias por darme una mente en calma. Tranquiliza mi cuerpo y aclara mi cabeza. Ayúdame a recordar lo que aprendí. Pase lo que pase, recuérdame que soy tuyo. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  },
+  {
+   "id": "teen_finals_05",
+   "title": "Después de las calificaciones",
+   "subtitle": "Eres más que un número",
+   "series": "Semana de exámenes finales",
+   "minutes": 3,
+   "audience": "teen",
+   "free": false,
+   "plan": "faith",
+   "verses": [
+    "Isaías 43:1"
+   ],
+   "script": "La sesión de hoy es sobre lo que pasa después de los exámenes finales. Llegan las calificaciones. Tal vez estás feliz. Tal vez aliviado. Tal vez muy decepcionado. Saques lo que hayas sacado, quiero que oigas esto. Una calificación mide un examen. No te mide a ti.\n\nDios le dijo estas palabras a su pueblo por medio del profeta Isaías. \"Y ahora, así dice Jehová Criador tuyo, oh Jacob, y Formador tuyo, oh Israel: No temas, porque yo te redimí; te puse nombre, mío eres tú.\" Eso es Isaías, capítulo cuarenta y tres, versículo uno. En otras palabras, Dios dice, yo te hice. No tengas miedo. Yo te rescaté. Sé tu nombre. Me perteneces.\n\nMío eres tú. No, eres mío si sacas diez. Solo, eres mío. Dios conoce tu nombre, y no está escrito junto a tu promedio.\n\nAhora, las calificaciones sí importan. Te muestran dónde crecer. Si no te fue bien, eso es información, no una sentencia. Puedes hablar con tu maestro, entender qué salió mal y hacer un plan para la próxima. Eso es sabiduría.\n\nImagínate a una muchacha que saca un seis en un final para el que estudió mucho. Llora en el carro. Se siente un fracaso. Su papá no la regaña. Le dice, estoy orgulloso de lo mucho que trabajaste. Vamos a ver juntos qué pasó. Esa noche, lee este versículo. Mío eres tú. Y se da cuenta de que Dios no está decepcionado de ella. Puede aprender de esto y seguir adelante.\n\nAsí que déjame preguntarte. ¿Cómo te hablas a ti mismo cuando sacas una calificación que no querías?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, una calificación mide un examen, no tu valor. Segundo, Dios conoce tu nombre y dice que eres suyo. Y tercero, las calificaciones decepcionantes son una oportunidad para aprender, no una razón para rendirte.\n\nMi consejo es este. ¡Celebra que terminaste! Sobreviviste a la semana de finales. Haz algo divertido y que te descanse. Luego, cuando estés listo, mira qué puedes aprender para la próxima. Y si te sientes muy decaído por mucho tiempo, habla con tu mamá, tu papá, un adulto de confianza o el consejero de la escuela.\n\n[PAUSE 3]\n\nOremos. Dios, gracias porque soy tuyo, digan lo que digan mis calificaciones. Ayúdame a aprender de esto. Ayúdame a celebrar lo que salió bien. Y dame descanso después de una semana larga. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nTerminaste la serie de Semana de exámenes finales. Este es el final de la sesión de hoy."
+  }
+ ]
+}

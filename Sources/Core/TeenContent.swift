@@ -58,7 +58,14 @@ enum TeenContent {
         var challenge: String? = nil
         var walk: String? = nil
         var review: String? = nil
-        let prompts: [String]
+        let prompts: [Prompt]
+    }
+    /// One prompt of a day: "start", "verse", "middle", "end" (Walk & Pray) or "text", "prayer" (Phone Fast).
+    struct Prompt: Decodable, Hashable {
+        let kind: String
+        let text: String
+        /// Faith content, left out when Faith in Fitness is Off.
+        var isFaith: Bool { kind == "verse" || kind == "prayer" }
     }
     struct DayPack: Decodable {
         let pack: String
@@ -126,6 +133,14 @@ enum TeenContent {
         let d = lang.map { data(sermonTopicsPack, lang: $0) } ?? data(sermonTopicsPack)
         return d.flatMap { try? JSONDecoder().decode(TopicPack.self, from: $0) }
     }
+
+    /// The Ready guide's sections by their ids, as people read them.
+    static let sectionTitles: [String: String] = [
+        "whats_normal": "What's normal", "cycle_basics": "Cycle basics", "products": "Period products",
+        "pms_and_cramps": "PMS and cramps", "school_and_sports": "School and sports", "first_years": "The first years",
+        "when_to_talk": "When to talk to someone",
+    ]
+    static func sectionTitle(_ id: String) -> String { sectionTitles[id] ?? id.replacingOccurrences(of: "_", with: " ").capitalized }
 
     /// Which plan a locked item needs (Faith, Fitness, Wellness), from the content's own "plan" field.
     static func plan(_ raw: String?) -> Plan? { raw.flatMap { Plan(rawValue: $0) } }

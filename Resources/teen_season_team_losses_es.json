@@ -1,0 +1,82 @@
+{
+ "pack": "season_team_losses",
+ "lang": "es",
+ "audience": "teen",
+ "title": "Cuando el equipo pierde",
+ "about": "Temporada deportiva, 5 sesiones. Sesiones 1 a 3 gratis; luego plan Fitness. Con Fe en el ejercicio apagada, ocultar.",
+ "format": "narrated_script_v2",
+ "plan_when_locked": "fitness",
+ "kind": "session",
+ "studies": [
+  {
+   "id": "teen_loss_01",
+   "title": "El vestidor después",
+   "subtitle": "Dios está cerca de los quebrantados",
+   "series": "Cuando el equipo pierde",
+   "minutes": 3,
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verses": [
+    "Salmos 34:18"
+   ],
+   "script": "La sesión de hoy es para después de una derrota difícil. Tal vez fue cerrada. Tal vez no. Tal vez era el partido grande, el que esperaste toda la temporada. El vestidor está callado. Nadie sabe qué decir. Ese sentimiento pesa.\n\nDavid escribió esto. \"Cercano está Jehová a los quebrantados de corazón; y salvará a los contritos de espíritu.\" Eso es el Salmo treinta y cuatro, versículo dieciocho. En otras palabras, Dios está cerca de la gente con el corazón roto. Rescata a los que se sienten aplastados.\n\nDios no se aleja de la gente triste. ¡Se acerca! Está cerca de ti ahorita, en tu desilusión.\n\nY está bien sentirlo. Trabajaste duro. Te importaba. Perder duele porque importaba. Jesús mismo lloró cuando estaba triste. No tienes que esconder lo que sientes ni fingir que estás bien.\n\nImagínate a un muchacho sentado en la banca después de que su equipo perdió en las eliminatorias. Todos se cambian en silencio. Él mira el piso. Tiene un nudo en la garganta. No tiene ganas de orar. Así que solo piensa, Dios, esto duele. Es todo lo que puede decir. Pero en ese momento, se siente un poquito menos solo. Dios ya estaba sentado ahí con él.\n\nAsí que déjame preguntarte. ¿Qué estás sintiendo ahorita por esta derrota?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, Dios está cerca de los quebrantados de corazón. Segundo, está bien estar triste. Quiere decir que te importaba. Y tercero, no necesitas las palabras correctas. Dios está ahí de todos modos.\n\nMi consejo es este. No tomes decisiones grandes esta noche. Come algo, descansa y habla con alguien de confianza. En unos días, las cosas se van a ver diferentes.\n\n[PAUSE 3]\n\nOremos. Dios, esta derrota duele. Gracias por estar cerca de mí ahorita. Consuélame a mí y a mi equipo. Ayúdanos a descansar esta noche. Y ayúdanos a levantarnos cuando estemos listos. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  },
+  {
+   "id": "teen_loss_02",
+   "title": "Aunque caí, he de levantarme",
+   "subtitle": "Cuando la derrota fue por tu error",
+   "series": "Cuando el equipo pierde",
+   "minutes": 3,
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verses": [
+    "Miqueas 7:8"
+   ],
+   "script": "La sesión de hoy es para cuando sientes que la derrota fue tu culpa. Fallaste el tiro. Se te cayó el pase. Cometiste el error. Y ahora no puedes dejar de repetirlo en tu cabeza. Es uno de los peores sentimientos en el deporte.\n\nEl profeta Miqueas escribió esto. \"Tú, enemiga mía, no te huelgues de mí: porque aunque caí, he de levantarme; aunque more en tinieblas, Jehová será mi luz.\" Eso es Miqueas, capítulo siete, versículo ocho. En otras palabras, no celebres mi caída. Me caí, pero me voy a levantar. Aunque todo se sienta oscuro, Dios va a ser mi luz. Holgarse quiere decir alegrarse del mal de otro.\n\nAunque caí, he de levantarme. Todos se caen. Todo gran atleta ha cometido un error grande en un momento grande. Los que recuerdas son los que se levantaron.\n\nY algo importante. Una jugada no pierde un partido entero. Hubo docenas de momentos en ese partido. Estás cargando toda la derrota en una sola jugada. Eso es demasiado pesado. Y no es cierto.\n\nImagínate a una muchacha que falló un penal que hubiera empatado el partido. Sale de la cancha llorando. Piensa que todo el equipo la culpa. Pero luego la capitana se acerca, la abraza y le dice, ganamos juntas, perdemos juntas. En el siguiente entrenamiento, está de vuelta en la cancha, tirando penales. ¡No va a dejar que un fallo la defina!\n\nAsí que déjame preguntarte. ¿Qué le dirías a un compañero que cometió el mismo error que tú?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, todos se caen. Segundo, te puedes levantar. Y tercero, sé tan amable contigo como lo serías con un compañero.\n\nMi consejo es este. Date una noche para sentirlo. Luego habla con tu entrenador sobre qué puedes mejorar. Convierte el error en práctica. Así crecen los grandes jugadores.\n\n[PAUSE 3]\n\nOremos. Dios, cometí un error, y duele. Ayúdame a no cargar más de lo que debo. Sé mi luz cuando me sienta mal. Ayúdame a levantarme y seguir creciendo. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  },
+  {
+   "id": "teen_loss_03",
+   "title": "Cargarnos unos a otros",
+   "subtitle": "Sin culpas, con amor",
+   "series": "Cuando el equipo pierde",
+   "minutes": 3,
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verses": [
+    "Gálatas 6:2"
+   ],
+   "script": "La sesión de hoy es sobre lo que hace un equipo después de perder. Es fácil empezar a señalar. Si él no hubiera fallado ese bloqueo. Si ella hubiera pasado el balón. El chat de grupo se pone feo. Y de repente, el equipo que jugó junto se está desmoronando.\n\nPablo escribió esto. \"Sobrellevad los unos las cargas de los otros; y cumplid así la ley de Cristo.\" Eso es Gálatas, capítulo seis, versículo dos. En otras palabras, ayúdense a cargar lo que les pesa. Cuando hacen eso, están viviendo como Jesús enseñó.\n\nSobrellevad las cargas. Después de perder, tus compañeros están cargando algo pesado. Sobre todo los que se equivocaron. Puedes hacer esa carga más pesada culpándolos. O puedes ayudar a cargarla.\n\nCulpar nunca gana partidos. Solo pierde amistades. Piensa en los amigos de Jesús. Le fallaron más de una vez. Pedro, Santiago, Juan, todos. Pero Jesús nunca los culpó ni los humilló. Los perdonó y siguió formando su equipo. ¡Los grandes equipos aceptan la derrota juntos y regresan juntos!\n\nImagínate a un muchacho del equipo de fútbol americano. Después de perder, un compañero empieza a publicar quién tuvo la culpa. Él podría unirse. En vez de eso, escribe en el chat del grupo, somos un equipo. Lo vamos a arreglar juntos en el entrenamiento. Unos cuantos están de acuerdo. Luego el entrenador lo ve y le da las gracias. El equipo llega el lunes listo para trabajar, no para pelear.\n\nAsí que déjame preguntarte. ¿Quién de tu equipo podría necesitar ánimo ahorita?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, ayúdense a cargar sus cargas. Segundo, culpar rompe equipos. Animar los construye. Y tercero, tú puedes ser quien marque el tono.\n\nMi consejo es este. Mándale hoy un mensaje de ánimo a un compañero. Algo como, me da gusto jugar contigo. Puede ser justo lo que necesita.\n\n[PAUSE 3]\n\nOremos. Jesús, ayúdame a cargar las cargas de mis compañeros, no a hacerlas más pesadas. Líbranos de culparnos unos a otros. Únenos como equipo. Y ayúdanos a regresar más fuertes juntos. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  },
+  {
+   "id": "teen_loss_04",
+   "title": "Saber perder",
+   "subtitle": "Honrar al equipo que te ganó",
+   "series": "Cuando el equipo pierde",
+   "minutes": 3,
+   "audience": "teen",
+   "free": false,
+   "plan": "fitness",
+   "verses": [
+    "Romanos 12:15"
+   ],
+   "script": "La sesión de hoy es sobre saber perder. Es fácil ser buen ganador. Es mucho más difícil ser buen perdedor. Dar la mano cuando estás enojado. Decir buen partido cuando todavía no lo sientes. Pero cómo pierdes dice mucho de quién eres.\n\nPablo escribió esto. \"Gozaos con los que se gozan: llorad con los que lloran.\" Eso es Romanos, capítulo doce, versículo quince. En otras palabras, alégrate con la gente que está feliz. Llora con la gente que está triste.\n\nGozaos con los que se gozan. ¿Hasta con el otro equipo? ¡Sí! Eso es difícil. Pero el otro equipo también trabajó duro. También entrenó. Y hoy jugaron mejor. Puedes estar decepcionado y aun así respetar lo que hicieron.\n\nSaber perder se ve así. Das la mano y miras a la gente a los ojos. No pones excusas ni culpas a los árbitros. No te burlas en redes después. Dices buen partido, aunque sea bajito. Y regresas al entrenamiento listo para aprender.\n\nImagínate a una muchacha cuyo equipo de básquetbol acaba de perder contra sus mayores rivales. Está furiosa. Pero en la fila del saludo, se obliga a mirar a cada jugadora a los ojos y decir buen partido. Una de las otras muchachas le dice, ustedes jugaron muy duro. Fue un partido difícil. Y por un segundo, no son rivales. Son dos atletas a las que les encanta el mismo deporte.\n\nAsí que déjame preguntarte. ¿Qué es lo más difícil de saber perder para ti?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, cómo pierdes muestra quién eres. Segundo, puedes respetar al otro equipo aunque estés decepcionado. Y tercero, el buen espíritu deportivo honra a Dios.\n\nMi consejo es este. En el próximo partido, ganes o pierdas, mira a cada jugador a los ojos en la fila del saludo. Y nada de burlas en redes, nunca. ¡Que tu carácter hable más fuerte que el marcador!\n\n[PAUSE 3]\n\nOremos. Dios, ayúdame a saber perder. Dame un corazón humilde. Ayúdame a respetar a la gente contra la que compito. Y que mi actitud le muestre a la gente cómo eres tú. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  },
+  {
+   "id": "teen_loss_05",
+   "title": "De vuelta al entrenamiento",
+   "subtitle": "Olvidar lo de atrás, seguir adelante",
+   "series": "Cuando el equipo pierde",
+   "minutes": 3,
+   "audience": "teen",
+   "free": false,
+   "plan": "fitness",
+   "verses": [
+    "Filipenses 3:13-14"
+   ],
+   "script": "La sesión de hoy es sobre volver al entrenamiento. La derrota ya quedó atrás. Bueno, casi. Todavía piensas en ella. Pero la temporada no ha terminado, o siempre hay otra temporada. Es hora de mirar hacia adelante.\n\nPablo escribió esto. ¡Y le encantaban las imágenes deportivas! \"Hermanos, yo mismo no hago cuenta de haber lo ya alcanzado; pero una cosa hago: olvidando ciertamente lo que queda atrás, y extendiéndome a lo que está delante, Prosigo al blanco, al premio de la soberana vocación de Dios en Cristo Jesús.\" Eso es Filipenses, capítulo tres, versículos trece y catorce. En otras palabras, todavía no he llegado. Pero estoy enfocado en una cosa. Suelto el pasado y me estiro hacia lo que viene, corriendo hacia la meta que Dios tiene para mí en Jesús. El blanco es la meta.\n\nOlvidando lo que queda atrás. Eso no quiere decir fingir que la derrota no pasó. Quiere decir no dejar que te detenga. Aprende de ella, y luego suéltala.\n\nPiensa en un corredor que voltea a ver hacia atrás todo el tiempo. ¿Qué pasa? Se hace más lento. Tal vez se tropieza. No puedes correr hacia adelante mirando hacia atrás.\n\nImagínate a un muchacho cuyo equipo perdió los primeros tres partidos de la temporada. Todos están desanimados. En el entrenamiento, el entrenador dice, no podemos cambiar esos partidos. Solo podemos cambiar el siguiente. Así que trabajan lo básico. Pases. Comunicación. Esfuerzo. Ganan el siguiente partido. Y el siguiente. No terminan en primer lugar. Pero terminan orgullosos.\n\nAsí que déjame preguntarte. ¿Qué cosa quieres trabajar en el entrenamiento esta semana?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, aprende de la derrota, y luego suéltala. Segundo, enfócate en lo que viene. Y tercero, sigue adelante, en tu deporte y en tu fe.\n\nMi consejo es este. Llega al próximo entrenamiento con tu mejor actitud. Trabaja una cosa. Anima a un compañero. ¡Así empiezan las remontadas!\n\n[PAUSE 3]\n\nOremos. Dios, ayúdame a soltar lo que quedó atrás. Dame un nuevo comienzo en el entrenamiento. Ayuda a nuestro equipo a crecer junto. Y ayúdame a seguir hacia ti en todo lo que hago. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nTerminaste la serie de Cuando el equipo pierde. Este es el final de la sesión de hoy."
+  }
+ ]
+}

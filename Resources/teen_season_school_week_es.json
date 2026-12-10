@@ -1,0 +1,82 @@
+{
+ "pack": "season_school_week",
+ "lang": "es",
+ "audience": "teen",
+ "title": "La primera semana de clases",
+ "about": "Temporada escolar, 5 sesiones. Sesiones 1 a 3 gratis; luego plan Fe.",
+ "format": "narrated_script_v2",
+ "plan_when_locked": "faith",
+ "kind": "session",
+ "studies": [
+  {
+   "id": "teen_school_01",
+   "title": "Pasillos nuevos",
+   "subtitle": "Dios va delante de ti",
+   "series": "La primera semana de clases",
+   "minutes": 3,
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verses": [
+    "Josué 1:9"
+   ],
+   "script": "La sesión de hoy es sobre el primer día de clases. Horario nuevo. Maestros nuevos. Tal vez hasta un edificio nuevo. Tal vez estás emocionado. Tal vez nervioso. ¡Lo más seguro es que las dos cosas! Y si eres como yo, vas a revisar tu horario como cuarenta veces antes del almuerzo.\n\nCuando Josué tuvo que guiar al pueblo de Dios a una tierra nueva, Dios le dijo esto. \"Mira que te mando que te esfuerces y seas valiente: no temas ni desmayes, porque Jehová tu Dios será contigo en donde quiera que fueres.\" Eso es Josué, capítulo uno, versículo nueve. En otras palabras, sé fuerte y valiente. No tengas miedo ni te desanimes. Dios está contigo a donde vayas.\n\nEn donde quiera que fueres. Al salón. Al gimnasio. A la fila de la cafetería. Al pasillo donde no encuentras el salón doscientos catorce. Dios ya está ahí.\n\nImagínate a un muchacho en su primer día en una prepa nueva. El edificio es enorme. Se pierde dos veces. Entra al salón equivocado y tiene que salirse mientras todos lo miran. Se pone rojo. Pero en el almuerzo, se sienta y ora calladito, Dios, aquí estás. Ayúdame. Esa tarde, alguien en ciencias le pregunta si quiere ser su compañero de laboratorio. Es algo pequeño. Pero es un comienzo.\n\nAsí que déjame preguntarte. ¿Qué parte de esta semana te pone más nervioso?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, Dios va contigo a cada lugar nuevo. Segundo, estar nervioso es normal. Ser valiente es ir de todos modos. Y tercero, las victorias pequeñas cuentan. ¡Encontrar tu casillero es una victoria!\n\nMi consejo es este. Antes de entrar a la escuela mañana, respira hondo en la puerta y di, Dios, tú estás conmigo. Luego entra.\n\n[PAUSE 3]\n\nOremos. Dios, gracias porque vas conmigo a donde vaya. Calma mis nervios. Ayúdame a encontrar mi camino, y a encontrar buena gente. Hazme valiente esta semana. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  },
+  {
+   "id": "teen_school_02",
+   "title": "La mesa del almuerzo",
+   "subtitle": "Encontrar dónde perteneces",
+   "series": "La primera semana de clases",
+   "minutes": 3,
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verses": [
+    "Romanos 15:7"
+   ],
+   "script": "La sesión de hoy es sobre pertenecer. Seamos honestos. Lo que más miedo da de un año escolar nuevo no son las clases. ¡Es el almuerzo! Entrar con tu charola. Mirar todo el comedor. ¿Dónde me siento? ¿Quién me va a hacer espacio? Se siente como un examen sin respuesta correcta.\n\nPablo le escribió esto a una iglesia donde gente muy diferente trataba de llevarse bien. \"Por tanto, sobrellevaos los unos a los otros, como también Cristo nos sobrellevó, para gloria de Dios.\" Eso es Romanos, capítulo quince, versículo siete. En otras palabras, recíbanse unos a otros y ténganse paciencia, como Jesús los recibió a ustedes. Cuando lo hacen, la gente ve lo bueno que es Dios.\n\nPiensa en cómo recibía Jesús a la gente. Comía con gente con la que nadie se sentaba. Cobradores de impuestos. Pescadores. Gente de la que otros murmuraban. Hacía espacio en su mesa para todos. Y te hizo espacio a ti.\n\nAsí que esto es lo importante. Ya perteneces a Dios. Eso no depende de una mesa del almuerzo. Y cuando sabes eso, puedes ser quien le hace espacio a alguien más.\n\nImagínate a una muchacha que se acaba de mudar. El segundo día, ve a otra muchacha comiendo sola en una esquina. Ella misma está nerviosa. Pero se acerca y le pregunta, ¿me puedo sentar aquí? La otra muchacha se ve tan aliviada. Las dos tenían miedo. Ahora no están solas. Para el viernes, ya son cuatro en esa mesa.\n\nAsí que déjame preguntarte. ¿A quién le podrías hacer espacio esta semana, en el almuerzo o en cualquier lugar?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, Jesús ya te recibió. Le perteneces. Segundo, puedes recibir a otros como él te recibió a ti. Y tercero, a veces la persona que invitas está igual de nerviosa que tú.\n\nMi consejo es este. Esta semana, busca a una persona que esté sentada sola. Siéntate con ella, o invítala a tu mesa. ¡Puede ser el comienzo de una gran amistad!\n\n[PAUSE 3]\n\nOremos. Jesús, gracias por recibirme. Cuando sienta que no pertenezco, recuérdame que soy tuyo. Dame valor para hacerles espacio a otros. Ayúdame a encontrar buenos amigos este año. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  },
+  {
+   "id": "teen_school_03",
+   "title": "Un nuevo comienzo",
+   "subtitle": "Misericordias nuevas cada mañana",
+   "series": "La primera semana de clases",
+   "minutes": 3,
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verses": [
+    "Lamentaciones 3:22-23"
+   ],
+   "script": "La sesión de hoy es sobre los nuevos comienzos. Un año escolar nuevo es como un cuaderno nuevo. Sin rayones todavía. Sin manchas. Las calificaciones, los errores y los momentos incómodos del año pasado no tienen que venir contigo. Y a Dios le gustan los nuevos comienzos todavía más que a nosotros.\n\nJeremías escribió un libro triste llamado Lamentaciones. Su ciudad estaba destruida. Todo se estaba cayendo. Y justo en medio de esa tristeza, escribió esto. \"Es por la misericordia de Jehová que no somos consumidos, porque nunca decayeron sus misericordias. Nuevas son cada mañana; grande es tu fidelidad.\" Eso es Lamentaciones, capítulo tres, versículos veintidós y veintitrés. En otras palabras, la bondad de Dios nos sostiene. Su amor nunca se acaba. Es nuevo cada mañana. ¡Dios es muy fiel!\n\nNuevas cada mañana. No cada año. ¡Cada mañana! Así que aunque este año escolar se ponga complicado, cada día recibes misericordia fresquecita de Dios.\n\nImagínate a un muchacho que tuvo un año pasado difícil. Se descuidó, se metió en problemas algunas veces y sus calificaciones bajaron. Empieza el año nuevo esperando que los maestros lo traten como el de antes. Pero decidió intentarlo. Se sienta más adelante. Entrega su primera tarea a tiempo. Hasta hace una pregunta en clase. Un maestro lo nota y le dice, buen comienzo. Es la primera vez en mucho tiempo que siente esperanza por la escuela.\n\nAsí que déjame preguntarte. ¿Qué es algo del año pasado que quieres dejar atrás?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, las misericordias de Dios son nuevas cada mañana. Segundo, tu pasado no tiene que decidir tu año nuevo. Y tercero, los nuevos comienzos pasan un día a la vez.\n\nMi consejo es este. Escribe una meta para este año escolar. Solo una. Luego cada mañana de esta semana, pídele a Dios que te ayude a dar un paso hacia ella.\n\n[PAUSE 3]\n\nOremos. Dios, gracias por tus misericordias nuevas cada mañana. Ayúdame a dejar atrás lo que tenga que dejar. Dame un nuevo comienzo este año. Ayúdame a crecer, un día a la vez. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  },
+  {
+   "id": "teen_school_04",
+   "title": "Sé amable con el nuevo",
+   "subtitle": "La regla de oro en el pasillo",
+   "series": "La primera semana de clases",
+   "minutes": 3,
+   "audience": "teen",
+   "free": false,
+   "plan": "faith",
+   "verses": [
+    "San Lucas 6:31"
+   ],
+   "script": "La sesión de hoy es sobre la bondad. La primera semana de clases es cuando la gente decide quién está dentro y quién está fuera. Y pasa rápido. Pero tú tienes la oportunidad de cambiar eso para alguien. ¡Tal vez para muchos!\n\nJesús dijo esto. \"Y como queréis que os hagan los hombres, así hacedles también vosotros:\" Eso es San Lucas, capítulo seis, versículo treinta y uno. En otras palabras, trata a los demás como te gustaría que te trataran a ti. Mucha gente le dice la regla de oro.\n\nPiensa en tu peor primer día. ¿Quién te hubiera gustado que te hablara? ¿Qué te hubiera gustado que alguien te dijera? Ahora tú puedes ser esa persona para alguien más.\n\nJesús contó una historia sobre esto. A un hombre lo golpearon y lo dejaron tirado en el camino. Dos líderes religiosos pasaron de largo. Estaban muy ocupados. Luego pasó un hombre de Samaria. La gente de su pueblo no era bien vista donde vivía aquel hombre. Pero le limpió las heridas, lo llevó en su animal y pagó para que lo cuidaran. Jesús dijo, ve y haz tú lo mismo.\n\nImagínate a una muchacha que nota que hay una alumna nueva que todavía no habla mucho inglés. Los demás la ignoran. Así que empieza con algo pequeño. Le sonríe. La ayuda a encontrar su siguiente clase. Aprende a decir buenos días en el idioma de la nueva. A la nueva le da risa. Y se siente vista.\n\nAsí que déjame preguntarte. ¿Quién en tu escuela podría necesitar que lo traten como te gustaría que te trataran a ti?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, trata a la gente como quieres que te traten. Segundo, la primera semana es cuando la bondad más importa. Y tercero, una bondad pequeña, como una sonrisa o ayudar a encontrar un salón, puede cambiar todo el año de alguien.\n\nMi consejo es este. Escoge a una persona esta semana que sea nueva o parezca estar sola. Aprende su nombre. Úsalo. ¡A la gente se le ilumina la cara cuando te acuerdas de su nombre!\n\n[PAUSE 3]\n\nOremos. Jesús, gracias por ser bueno conmigo. Ayúdame a notar a la gente que los demás no ven. Dame valor para ser amable, aunque no sea popular. Hazme un buen prójimo este año. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  },
+  {
+   "id": "teen_school_05",
+   "title": "Encuentra tu ritmo",
+   "subtitle": "Empezar el año con Dios",
+   "series": "La primera semana de clases",
+   "minutes": 3,
+   "audience": "teen",
+   "free": false,
+   "plan": "faith",
+   "verses": [
+    "Proverbios 16:3"
+   ],
+   "script": "La sesión de hoy es sobre armar un buen ritmo para el año. La primera semana ya pasó, o casi. Ahora empieza la rutina de verdad. Tareas. Entrenamientos. Despertadores temprano. ¡Y si tú no planeas tus días, tus días te van a planear a ti!\n\nSalomón escribió esto. \"Encomienda a Jehová tus obras, y tus pensamientos serán afirmados.\" Eso es Proverbios, capítulo dieciséis, versículo tres. En otras palabras, entrégale a Dios tus planes y tu trabajo, y él te va a ayudar a pensar con claridad y a hacer planes que se sostengan. Afirmados quiere decir firmes, como una casa sobre buenos cimientos.\n\nEncomienda tus obras. Eso quiere decir darle a Dios tu horario, tus metas, tu tarea, tus entrenamientos. No solo los domingos. Todos los días.\n\n¿Cómo se ve un buen ritmo? Unas ideas. Unos minutos con Dios en la mañana, aunque sea un versículo y una oración corta. Una hora para la tarea que sea casi siempre la misma. Una hora de dormir que te deje descansar de verdad. Los adolescentes necesitan dormir mucho, más de lo que la gente cree. Y algo de tiempo para descansar y divertirte, porque eso también importa.\n\nImagínate a un muchacho que empezó el año pasado sin ningún plan. Para octubre iba atrasado en todo y agotado. Este año prueba algo diferente. Lee un versículo mientras desayuna. Hace la tarea justo después del entrenamiento, antes de tocar sus videojuegos. Le pone hora de dormir a su celular. Dos semanas después, todavía se cansa a veces. Pero no se está ahogando. Y se siente más cerca de Dios.\n\nAsí que déjame preguntarte. ¿Qué hábito quieres meter en tu ritmo este año escolar?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, entrégale a Dios tu trabajo y tus planes. Segundo, un ritmo diario sencillo ayuda más que un plan perfecto. Y tercero, el descanso y el sueño son parte de un buen ritmo, no un premio por terminar todo.\n\nMi consejo es este. Esta noche, escribe un plan sencillo para un día normal de escuela. Mañana, después de clases, tarde, hora de dormir. Pon unos minutos con Dios en algún lugar. Pruébalo una semana.\n\n[PAUSE 3]\n\nOremos. Dios, te encomiendo este año escolar. Ayúdame a crear buenos hábitos. Dame sabiduría con mi tiempo. Ayúdame a descansar bien y trabajar bien. Y sé el centro de mis días. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nTerminaste la serie de La primera semana de clases. Este es el final de la sesión de hoy."
+  }
+ ]
+}

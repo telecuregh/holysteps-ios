@@ -1,0 +1,83 @@
+{
+ "pack": "exam_week_calm",
+ "lang": "es",
+ "audience": "teen",
+ "title": "Calma en semana de exámenes",
+ "about": "Paquete Bienestar, 5 sesiones. La sesión 1 es la muestra gratis.",
+ "format": "narrated_script_v2",
+ "plan_when_locked": "wellness",
+ "kind": "session",
+ "review": "awaiting_medical_review",
+ "studies": [
+  {
+   "id": "teen_exam_01",
+   "title": "Respira antes de empezar",
+   "subtitle": "Completa paz para una mente ocupada",
+   "minutes": 3,
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verses": [
+    "Isaías 26:3"
+   ],
+   "review": "awaiting_medical_review",
+   "script": "La sesión de hoy es un momento para calmarte antes de estudiar o de presentar un examen. Busca un lugar cómodo. Siéntate derecho, sin tensión. Pon tu celular boca abajo, o mejor, en no molestar. Esto solo toma un par de minutos. Tus apuntes van a seguir ahí cuando terminemos. ¡Te lo prometo!\n\nEmpecemos con la respiración. Toma aire despacio por la nariz, como en cuatro tiempos. Uno, dos, tres, cuatro. Ahora suéltalo por la boca, despacio, como en seis tiempos. Deja caer los hombros. Otra vez. Adentro, despacio. Y afuera, todavía más despacio. Una vez más. Adentro. Y afuera.\n\nCuando sueltas el aire más largo de lo que lo tomas, le ayudas a tu cuerpo a sentir que está a salvo. Tu corazón puede ir un poco más despacio.\n\nAhora, aquí hay un versículo para sostenerte. \"Tú le guardarás en completa paz, cuyo pensamiento en ti persevera; porque en ti se ha confiado.\" Eso es Isaías, capítulo veintiséis, versículo tres. En otras palabras, Dios te va a guardar en completa paz cuando tu mente se queda en él, porque estás confiando en él. Perseverar aquí quiere decir quedarse firme, como un barco amarrado al muelle.\n\nImagina tus pensamientos como barquitos en un lago con viento. Se mueven para todos lados. Ahora imagina amarrar tu mente a Dios, como un barco amarrado a un muelle fuerte. El viento sigue soplando. Pero ya no vas a la deriva.\n\nAsí que déjame preguntarte. ¿Qué preocupación le puedes entregar a Dios ahorita, antes de empezar?\n\n[PAUSE 5]\n\nRespiremos una vez más juntos. Adentro. Y afuera.\n\nEsto es lo que te llevas. Primero, respirar despacio ayuda a tu cuerpo a calmarse. Segundo, pon tu mente en Dios, y él te guarda en paz. Y tercero, puedes volver a esto cuando quieras, hasta en medio de un examen.\n\nSi la preocupación por la escuela te está haciendo difícil dormir, comer o ir a clases casi todos los días, por favor habla con tu mamá, tu papá, un adulto de confianza, el consejero de la escuela o tu doctor. No tienes que cargarlo solo.\n\n[PAUSE 3]\n\nOremos. Dios, mi mente está muy ocupada. La pongo en ti ahora mismo. Guárdame en tu paz. Ayúdame a concentrarme y dar lo mejor. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  },
+  {
+   "id": "teen_exam_02",
+   "title": "Cuando se te pone la mente en blanco",
+   "subtitle": "Paz en medio del examen",
+   "minutes": 3,
+   "audience": "teen",
+   "free": false,
+   "plan": "wellness",
+   "verses": [
+    "San Juan 14:27"
+   ],
+   "review": "awaiting_medical_review",
+   "script": "La sesión de hoy es para ese momento en que ves una pregunta del examen y tu mente se pone completamente en blanco. El corazón se acelera. La cara se te calienta. Todo lo que estudiaste parece desaparecer. Es horrible. Pero también es muy común, y hay manera de salir.\n\nPrimero, sabe esto. Quedarte en blanco no quiere decir que no lo aprendiste. Quiere decir que tu cuerpo cree que está en peligro y está soltando estrés. La información sigue ahí. Solo necesitas calmarte lo suficiente para alcanzarla.\n\nEsto es lo que puedes hacer. Deja el lápiz un momento. Toma aire despacio por la nariz. Suéltalo despacio, más largo que cuando lo tomaste. Hazlo tres veces. Presiona los pies contra el piso. Siente la silla debajo de ti. Estás aquí. Estás a salvo.\n\nLuego sáltate esa pregunta. Ve a una que sí sepas. Contestar algunas bien ayuda a que tu cerebro se relaje. Regresa a la difícil al final.\n\nY recuerda lo que dijo Jesús. \"La paz os dejo, mi paz os doy: no como el mundo la da, yo os la doy. No se turbe vuestro corazón, ni tenga miedo.\" Eso es San Juan, capítulo catorce, versículo veintisiete. En otras palabras, Jesús te da su propia paz. No es como la paz del mundo, que viene y se va. Así que no dejes que tu corazón se angustie ni tenga miedo.\n\nImagínate a una muchacha en su examen final de química. Lee la primera pregunta y se congela. En vez de entrar en pánico, respira despacio tres veces y susurra, mi paz os doy. Se salta a la siguiente. ¡Esa sí la sabe! Luego la otra. Para cuando regresa a la primera, se acuerda de la fórmula. Estaba ahí todo el tiempo.\n\nAsí que déjame preguntarte. ¿Cuál va a ser tu plan la próxima vez que se te ponga la mente en blanco?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, quedarte en blanco es estrés de tu cuerpo, no prueba de que no lo sabes. Segundo, respira despacio, siente tus pies y sáltate a una pregunta que sepas. Y tercero, Jesús da una paz que el mundo no puede dar.\n\n[PAUSE 3]\n\nOremos. Jesús, dame tu paz. Cuando mi mente se ponga en blanco, calma mi cuerpo. Ayúdame a recordar lo que aprendí. Y recuérdame que estás conmigo en cada examen. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  },
+  {
+   "id": "teen_exam_03",
+   "title": "Caminata para descansar del estudio",
+   "subtitle": "Ven y descansa",
+   "minutes": 3,
+   "audience": "teen",
+   "free": false,
+   "plan": "wellness",
+   "verses": [
+    "San Mateo 11:28"
+   ],
+   "review": "awaiting_medical_review",
+   "script": "La sesión de hoy es para un descanso del estudio. Llevas un buen rato sentado. Tienes los ojos cansados. El cerebro se siente como puré. Así que vamos a levantarnos y movernos. Si puedes, sal a caminar un rato. Hasta cinco o diez minutos ayudan. Si no puedes salir, camina por tu casa, o estírate donde estás.\n\nCuando empieces a caminar, respira un poco más profundo. Siente el aire. Fíjate en lo que hay a tu alrededor. El cielo. Los árboles. El sonido de tus pasos. Deja que tu mente descanse de los libros un ratito.\n\nJesús dijo esto. \"Venid a mí todos los que estáis trabajados y cargados, que yo os haré descansar.\" Eso es San Mateo, capítulo once, versículo veintiocho. En otras palabras, si estás cansado y cargando algo pesado, ven a Jesús. Él te va a dar descanso. Cargados quiere decir con mucho peso encima, como una mochila llenísima.\n\nTal vez así estás ahorita. Demasiados exámenes. Demasiadas tareas. Una mochila, y un corazón, que pesan demasiado. Jesús dice, ven a mí. No tienes que cargarlo todo.\n\nMover tu cuerpo es una buena manera de reiniciarte. Los doctores dicen que el movimiento puede mejorar tu ánimo y ayudarte a concentrarte. Y una caminata con Dios es una gran manera de despejar la cabeza. Hasta puedes orar mientras caminas. Un paso, algo por lo que das gracias. Otro paso, algo que te preocupa. Entrégaselo a Dios y sigue caminando.\n\nImagínate a un muchacho que lleva tres horas estudiando. Está leyendo el mismo párrafo por quinta vez. Así que le da la vuelta a la cuadra. Ve el atardecer. Le dice a Dios que está estresado. Cuando regresa, no es mágicamente más inteligente. ¡Pero está más tranquilo, y por fin el párrafo tiene sentido!\n\nAsí que déjame preguntarte. ¿Qué cosa pesada le puedes entregar a Jesús en esta caminata?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, los descansos te ayudan a aprender mejor. Segundo, una caminata corta puede reiniciar tu mente. Y tercero, Jesús ofrece descanso a cualquiera que esté cansado.\n\n[PAUSE 3]\n\nOremos. Jesús, estoy cansado. Gracias por ofrecerme descanso. Mientras camino, despeja mi cabeza. Toma lo pesado que cargo. Y ayúdame a volver a estudiar con el corazón tranquilo. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  },
+  {
+   "id": "teen_exam_04",
+   "title": "La noche antes",
+   "subtitle": "En paz me acostaré",
+   "minutes": 3,
+   "audience": "teen",
+   "free": false,
+   "plan": "wellness",
+   "verses": [
+    "Salmos 4:8"
+   ],
+   "review": "awaiting_medical_review",
+   "script": "La sesión de esta noche es para la noche antes de un examen importante. Ya estudiaste. Tal vez no tanto como querías, pero hiciste lo que pudiste. Ahora lo que más te ayuda es descansar. ¡Sí, de verdad!\n\nAquí hay algo que sorprende a la gente. Mientras duermes, tu cerebro ordena y guarda lo que aprendiste hoy. Dormir no es tiempo perdido antes de un examen. Es parte de estudiar. Los expertos en sueño dicen que los adolescentes necesitan unas ocho a diez horas cada noche. Así que cierra los libros, guarda el celular, y vamos a prepararnos para descansar.\n\nDavid escribió esto. \"En paz me acostaré, y asimismo dormiré; porque solo tú, Jehová, me harás estar confiado.\" Eso es el Salmo cuatro, versículo ocho. En otras palabras, me voy a acostar y voy a dormir en paz, porque Dios me cuida.\n\nDavid escribió eso cuando tenía enemigos de verdad. Pero aun así escogió dormir en paz, porque confiaba en Dios. Tu examen no es un enemigo. Pero de noche se puede sentir como uno. También le puedes confiar eso a Dios.\n\nRespiremos juntos. Toma aire despacio. Y suéltalo despacio. Otra vez. Adentro. Y afuera. Ahora, si aparecen preocupaciones, imagina que escribes cada una en una notita y se la das a Dios. Él las guarda hasta mañana. ¡Total, él está despierto toda la noche!\n\nImagínate a una muchacha acostada en su cama, repasando tarjetas de estudio en su cabeza. El corazón le late rápido. Así que se detiene. Dice, Dios, ya hice mi parte. Lo demás te lo entrego. Respira despacio. Dice el versículo. En paz me acostaré, y asimismo dormiré. Se queda dormida antes de darse cuenta.\n\nAsí que déjame preguntarte. ¿Qué le tienes que entregar a Dios antes de dormir esta noche?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, dormir te ayuda a recordar lo que estudiaste. Segundo, Dios te cuida, así que puedes descansar. Y tercero, ya hiciste tu parte. Deja que él se encargue de lo demás.\n\n[PAUSE 3]\n\nOremos. Dios, ya hice lo que pude. Te entrego el día de mañana. Dame un sueño tranquilo. Ayúdame a despertar descansado y con la mente clara. Y acompáñame en el examen. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de esta noche."
+  },
+  {
+   "id": "teen_exam_05",
+   "title": "Esperando los resultados",
+   "subtitle": "Confía de todo corazón",
+   "minutes": 3,
+   "audience": "teen",
+   "free": false,
+   "plan": "wellness",
+   "verses": [
+    "Proverbios 3:5-6"
+   ],
+   "review": "awaiting_medical_review",
+   "script": "La sesión de hoy es para cuando esperas resultados. El examen ya pasó. Ya no puedes cambiar tus respuestas. Pero tu mente sigue regresando. ¿Contesté bien esa? ¿Y si reprobé? ¡Esperar se puede sentir peor que el examen mismo!\n\nSalomón escribió esto. \"Fíate de Jehová de todo tu corazón, y no estribes en tu prudencia. Reconócelo en todos tus caminos, y él enderezará tus veredas.\" Eso es Proverbios, capítulo tres, versículos cinco y seis. En otras palabras, confía en Dios con todo tu corazón. No te apoyes solo en lo que tú puedes entender. En todo lo que hagas, acuérdate de él, y él te va a guiar por el camino. Estribar quiere decir apoyarse. Veredas son caminos.\n\nNo estribes en tu prudencia. Tu mente quiere adivinar todos los resultados posibles. Pero ya no lo puedes controlar. Así que te apoyas en Dios. Como recargarte en una pared fuerte cuando estás cansado.\n\nY esta es la verdad. Sea cual sea el resultado, los planes de Dios para ti son más grandes que un examen. Una gran calificación no te hace más amado. Una mala no te hace menos amado. Tu camino está en sus manos.\n\nMientras esperas, prueba esto. Cuando llegue un pensamiento de preocupación, nótalo. Luego di, Dios, te confío esto. Y pon tu atención en algo que tengas enfrente. Una plática. Una canción. Una caminata. La tarea de otra clase. Tal vez tengas que hacerlo cien veces. Está bien. Cada vez es un pequeño acto de confianza.\n\nImagínate a un muchacho que espera el resultado de su examen de admisión a la universidad. Revisa su correo a cada rato. Les contesta feo a todos en casa. Su abuela se da cuenta y le dice, vamos a orar por eso, y luego vamos a hornear algo. Lo hacen. Él se ríe por primera vez en días. El resultado llega el mismo día de todos modos. Pero la espera se siente diferente.\n\nAsí que déjame preguntarte. ¿Qué puedes hacer hoy para apoyarte en Dios en vez de en tu preocupación?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, confía en Dios con todo tu corazón. Segundo, ya no puedes controlar los resultados, así que los puedes soltar. Y tercero, tu camino es más grande que un examen.\n\nSi la espera te tiene tan ansioso que no puedes dormir, comer ni disfrutar nada, habla con tu mamá, tu papá, un adulto de confianza, el consejero de la escuela o tu doctor.\n\n[PAUSE 3]\n\nOremos. Dios, te confío estos resultados. Ayúdame a soltar lo que no puedo controlar. Endereza mis caminos. Y pase lo que pase, recuérdame que soy tuyo. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  }
+ ]
+}

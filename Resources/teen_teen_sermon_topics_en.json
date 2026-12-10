@@ -1,0 +1,593 @@
+{
+ "pack": "teen_sermon_topics",
+ "lang": "en",
+ "audience": "teen",
+ "title": "Teen Sermon Track: Topics",
+ "about": "Twenty topics for a teen sermon track (ages 13 to 17). Each has a title, a two-line summary, Bible stories, key verses (KJV), real-life examples, and the takeaways to end on. The sermon pipeline writes the full sermons later. All topics are audience teen and need the usual teen review before release.",
+ "format": "sermon_topics_v1",
+ "sermon_style": "Quote the Bible directly (KJV). Tell the Bible stories as scenes. Connect them to real teen life (school, friends, phones, family, sports). End, after the preaching, with takeaways, related life lessons, and practical advice.",
+ "topics": [
+  {
+   "id": "teen_sermon_01",
+   "title": "Who Do You Say You Are?",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Everyone has an opinion about who you are: classmates, followers, even the mirror.",
+    "This sermon shows how God named David and Gideon before anyone else saw it, and how his word about you is the one that lasts."
+   ],
+   "bible_stories": [
+    "David anointed while tending sheep (1 Samuel 16)",
+    "Gideon called a mighty man while hiding (Judges 6)"
+   ],
+   "key_verses": [
+    "Psalm 139:14",
+    "1 Samuel 16:7",
+    "Ephesians 2:10"
+   ],
+   "real_life": [
+    "The highlight reel online versus your real life",
+    "Labels from classmates that stick",
+    "Feeling like the forgotten sibling"
+   ],
+   "takeaways": [
+    "Your identity comes from God, not likes or labels",
+    "God sees who you're becoming, not just who you were",
+    "Speak to yourself the way God speaks about you"
+   ]
+  },
+  {
+   "id": "teen_sermon_02",
+   "title": "Anxious for Nothing",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Worry follows teens into bed, into class, and into every notification.",
+    "This sermon walks through Paul's prison letter and the storm on the lake to show where to put anxiety and how God's peace stands guard."
+   ],
+   "bible_stories": [
+    "Paul and Silas singing in prison (Acts 16)",
+    "Jesus asleep in the storm (Mark 4)"
+   ],
+   "key_verses": [
+    "Philippians 4:6-7",
+    "1 Peter 5:7",
+    "Isaiah 26:3"
+   ],
+   "real_life": [
+    "The night before a big test",
+    "Waiting on a message that never comes",
+    "Worrying about family problems"
+   ],
+   "takeaways": [
+    "Bring every worry to God with thanksgiving",
+    "God's peace guards your heart and mind",
+    "Asking a trusted adult or counselor for help is wise, not weak"
+   ]
+  },
+  {
+   "id": "teen_sermon_03",
+   "title": "Friends Who Make You Better",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "The people you spend time with shape who you become, for good or bad.",
+    "This sermon contrasts Jonathan's loyalty with Rehoboam's foolish advisers and helps teens choose and be the right kind of friend."
+   ],
+   "bible_stories": [
+    "David and Jonathan (1 Samuel 18-20)",
+    "Rehoboam listening to his friends (1 Kings 12)"
+   ],
+   "key_verses": [
+    "Proverbs 13:20",
+    "Proverbs 17:17",
+    "Ecclesiastes 4:9-10"
+   ],
+   "real_life": [
+    "The friend group that pulls you away from God",
+    "The one friend who always checks on you",
+    "Choosing who to sit with"
+   ],
+   "takeaways": [
+    "You become like the people you walk with",
+    "Be kind to everyone, but choose wise close friends",
+    "The best way to find a loyal friend is to be one"
+   ]
+  },
+  {
+   "id": "teen_sermon_04",
+   "title": "Standing Firm Under Pressure",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Peer pressure is loudest when you haven't decided ahead of time.",
+    "This sermon follows four teenagers in Babylon who purposed in their hearts, and shows how to say no without drama."
+   ],
+   "bible_stories": [
+    "Daniel's choice in Babylon (Daniel 1)",
+    "Shadrach, Meshach, and Abednego and the furnace (Daniel 3)"
+   ],
+   "key_verses": [
+    "Daniel 1:8",
+    "Romans 12:2",
+    "1 Corinthians 10:13"
+   ],
+   "real_life": [
+    "Being offered a vape at a party",
+    "The group chat that turns cruel",
+    "Pressure to cheat on a test"
+   ],
+   "takeaways": [
+    "Decide who you are before the pressure comes",
+    "You can say no with respect",
+    "Courage is easier with friends who share your convictions"
+   ]
+  },
+  {
+   "id": "teen_sermon_05",
+   "title": "Honor Your Parents (Even When It's Hard)",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Honoring parents feels hard when you disagree, but God attaches a promise to it.",
+    "This sermon shows Jesus as a twelve-year-old who knew more than the teachers and still went home and obeyed."
+   ],
+   "bible_stories": [
+    "Jesus at twelve in the temple, then going home and obeying (Luke 2)",
+    "Ruth honoring Naomi (Ruth 1)"
+   ],
+   "key_verses": [
+    "Ephesians 6:1-3",
+    "Exodus 20:12",
+    "Luke 2:51-52"
+   ],
+   "real_life": [
+    "Arguing about curfew",
+    "Rolling your eyes while doing chores",
+    "Thanking a parent for something specific"
+   ],
+   "takeaways": [
+    "Honor is about attitude, not just actions",
+    "Even Jesus honored his earthly parents",
+    "Honoring parents never means keeping quiet about harm; tell a trusted adult"
+   ]
+  },
+  {
+   "id": "teen_sermon_06",
+   "title": "When Home Is Hard",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Not every teen goes home to a peaceful house, and God doesn't pretend otherwise.",
+    "This sermon shows God hearing a crying boy in the desert and promising to take up those whose families let them down."
+   ],
+   "bible_stories": [
+    "Hagar and Ishmael in the desert (Genesis 21)",
+    "Joseph and his brothers (Genesis 37-50)"
+   ],
+   "key_verses": [
+    "Psalm 27:10",
+    "Genesis 21:17",
+    "Psalm 68:5-6"
+   ],
+   "real_life": [
+    "Two houses and two sets of rules",
+    "A parent who isn't around",
+    "Hearing arguments through the wall"
+   ],
+   "takeaways": [
+    "God hears you right where you are",
+    "Even when family fails, God takes you up",
+    "If home isn't safe, tell a trusted adult"
+   ]
+  },
+  {
+   "id": "teen_sermon_07",
+   "title": "Screens, Scrolling, and Being Still",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Phones aren't evil, but they can crowd out God, sleep, and real people.",
+    "This sermon looks at how Jesus made space for quiet and how Elijah heard God in a whisper, not the noise."
+   ],
+   "bible_stories": [
+    "Jesus withdrawing to pray (Mark 1:35)",
+    "Elijah hearing the still small voice (1 Kings 19)"
+   ],
+   "key_verses": [
+    "Psalm 46:10",
+    "Philippians 4:8",
+    "Ephesians 5:15-16"
+   ],
+   "real_life": [
+    "Checking the phone first thing in the morning",
+    "Scrolling until 1 a.m.",
+    "Feeling worse after an hour online"
+   ],
+   "takeaways": [
+    "What you feed your mind shapes who you become",
+    "God often speaks in the quiet",
+    "Small phone-free habits make room for him"
+   ]
+  },
+  {
+   "id": "teen_sermon_08",
+   "title": "Words That Build Up",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "A few words can start a fight or stop one, and online words last forever.",
+    "This sermon tells how Abigail's gentle wisdom turned back four hundred angry men, and how teens can use words to build people up."
+   ],
+   "bible_stories": [
+    "Abigail's wise words stopping David (1 Samuel 25)",
+    "James on taming the tongue (James 3)"
+   ],
+   "key_verses": [
+    "Ephesians 4:29",
+    "Proverbs 15:1",
+    "Proverbs 18:21"
+   ],
+   "real_life": [
+    "Typing something you'd never say in person",
+    "A rumor that spreads in a day",
+    "Standing up for someone in a group chat"
+   ],
+   "takeaways": [
+    "Words have real power, online and off",
+    "Ask: is it true, is it kind, is it needed?",
+    "A gentle answer can calm a storm"
+   ]
+  },
+  {
+   "id": "teen_sermon_09",
+   "title": "Made on Purpose: Body Image",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Teens are surrounded by edited bodies and constant comparison.",
+    "This sermon, with no weight or food talk, shows that God made bodies on purpose, looks at the heart, and calls us to care, not control."
+   ],
+   "bible_stories": [
+    "God calling creation very good (Genesis 1)",
+    "Samuel choosing David by the heart (1 Samuel 16)"
+   ],
+   "key_verses": [
+    "Genesis 1:27",
+    "Genesis 1:31",
+    "1 Corinthians 6:19-20"
+   ],
+   "real_life": [
+    "Filters and edited photos",
+    "Comparing yourself in the locker room",
+    "Growing earlier or later than friends"
+   ],
+   "takeaways": [
+    "You're made in God's image, and he called it very good",
+    "Care for your body as a gift, not a project",
+    "If body worries take over your day, talk to a parent or doctor"
+   ],
+   "review": "awaiting_medical_review"
+  },
+  {
+   "id": "teen_sermon_10",
+   "title": "Getting Back Up",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Everyone falls, but not everyone gets back up.",
+    "This sermon follows Peter from the fire where he denied Jesus to the beach where Jesus restored him, and Jonah from running away to a second chance."
+   ],
+   "bible_stories": [
+    "Peter's denial and restoration (Luke 22, John 21)",
+    "Jonah running and being given a second chance (Jonah 1-3)"
+   ],
+   "key_verses": [
+    "Proverbs 24:16",
+    "Micah 7:8",
+    "1 John 1:9"
+   ],
+   "real_life": [
+    "Failing a test you studied for",
+    "The mistake that cost the game",
+    "A choice you regret"
+   ],
+   "takeaways": [
+    "Failure is an event, not your identity",
+    "Jesus comes looking for you with a fresh start",
+    "Be honest, make it right, learn, and get up"
+   ]
+  },
+  {
+   "id": "teen_sermon_11",
+   "title": "Too Young? Not to God",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Teens often hear they're too young to matter, but the Bible is full of young people God used.",
+    "This sermon shows Jeremiah, Josiah, and a boy with a lunch, and invites teens to be an example right now."
+   ],
+   "bible_stories": [
+    "Jeremiah called as a youth (Jeremiah 1)",
+    "Josiah becoming king at eight (2 Kings 22)",
+    "The boy with the loaves and fish (John 6)"
+   ],
+   "key_verses": [
+    "1 Timothy 4:12",
+    "Jeremiah 1:7",
+    "1 Peter 4:10"
+   ],
+   "real_life": [
+    "Being the youngest at a summer job",
+    "Thinking your gifts don't matter",
+    "Serving in your youth group"
+   ],
+   "takeaways": [
+    "God uses young people now, not someday",
+    "Be an example in word, conduct, love, faith, and purity",
+    "Small gifts in Jesus' hands become big blessings"
+   ]
+  },
+  {
+   "id": "teen_sermon_12",
+   "title": "For Such a Time as This",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Sometimes courage means stepping in when everyone else walks past.",
+    "This sermon tells Esther's story and the good Samaritan's, and helps teens see their school and neighborhood as places God put them on purpose."
+   ],
+   "bible_stories": [
+    "Esther before the king (Esther 4-7)",
+    "The good Samaritan (Luke 10)"
+   ],
+   "key_verses": [
+    "Esther 4:14",
+    "Esther 4:16",
+    "Luke 10:36-37"
+   ],
+   "real_life": [
+    "Seeing someone bullied at the bus stop",
+    "A friend making a dangerous choice",
+    "Speaking up when it's easier to stay quiet"
+   ],
+   "takeaways": [
+    "God places you where you are for a reason",
+    "Pray first, get wise help, then act",
+    "Telling a trusted adult is often the bravest step"
+   ]
+  },
+  {
+   "id": "teen_sermon_13",
+   "title": "Purity Without Shame",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Purity is often taught with fear and shame, but Jesus offers a better way.",
+    "This sermon, written age-appropriately and without shame, shows Joseph's wise boundaries and Jesus' gentle forgiveness, and invites teens to guard their hearts and minds."
+   ],
+   "bible_stories": [
+    "Joseph walking away from temptation (Genesis 39)",
+    "Jesus and the woman who was forgiven (John 8)"
+   ],
+   "key_verses": [
+    "Psalm 119:9",
+    "Philippians 4:8",
+    "1 John 1:9"
+   ],
+   "real_life": [
+    "What you watch and scroll past",
+    "Setting boundaries ahead of time",
+    "Feeling stuck in shame after a mistake"
+   ],
+   "takeaways": [
+    "Purity starts with what you let into your mind",
+    "God's way is good, not just a list of no's",
+    "Jesus offers forgiveness and a fresh start, not shame"
+   ]
+  },
+  {
+   "id": "teen_sermon_14",
+   "title": "Forgiving the Friend Who Hurt You",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Betrayal by a friend can hurt more than almost anything at this age.",
+    "This sermon tells how Joseph forgave the brothers who sold him and how Jesus forgave from the cross, and how teens can let go without pretending."
+   ],
+   "bible_stories": [
+    "Joseph forgiving his brothers (Genesis 45, 50)",
+    "Jesus forgiving from the cross (Luke 23:34)"
+   ],
+   "key_verses": [
+    "Genesis 50:20",
+    "Ephesians 4:32",
+    "Matthew 18:21-22"
+   ],
+   "real_life": [
+    "A friend who shared your secret",
+    "Being left out on purpose",
+    "A sibling who keeps pushing your buttons"
+   ],
+   "takeaways": [
+    "Forgiveness doesn't say it didn't matter",
+    "God can bring good out of what people meant for evil",
+    "You can forgive and still be wise about trust"
+   ]
+  },
+  {
+   "id": "teen_sermon_15",
+   "title": "Lonely in a Crowd",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "You can be surrounded by people and still feel completely alone.",
+    "This sermon follows God's gentle care for a worn-out Elijah and Jesus' own longing for friends in his hardest hour."
+   ],
+   "bible_stories": [
+    "Elijah under the juniper tree (1 Kings 19)",
+    "Jesus in Gethsemane asking friends to stay (Matthew 26)"
+   ],
+   "key_verses": [
+    "Hebrews 13:5",
+    "Psalm 34:18",
+    "Deuteronomy 31:8"
+   ],
+   "real_life": [
+    "Eating lunch alone",
+    "Hundreds of followers but no one to call",
+    "Feeling left out of plans"
+   ],
+   "takeaways": [
+    "Even strong believers feel alone",
+    "God cares for your whole self: rest, food, and friends",
+    "If you ever feel like giving up, tell someone right away"
+   ]
+  },
+  {
+   "id": "teen_sermon_16",
+   "title": "Your Future Is in Good Hands",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Teens feel pressure to have their whole future figured out.",
+    "This sermon shows God's promise to people in a long wait and Abraham's walk into the unknown, and gives teens permission to take one faithful step at a time."
+   ],
+   "bible_stories": [
+    "The exiles told to build and wait in Babylon (Jeremiah 29)",
+    "Abraham setting out not knowing where (Genesis 12, Hebrews 11)"
+   ],
+   "key_verses": [
+    "Jeremiah 29:11-13",
+    "Proverbs 3:5-6",
+    "Psalm 37:23"
+   ],
+   "real_life": [
+    "Everyone asking what you'll do after high school",
+    "Choosing classes or a college",
+    "Feeling behind your friends"
+   ],
+   "takeaways": [
+    "God has good plans, even when they're slow",
+    "You don't need the whole map, just the next step",
+    "Seek God first and the path becomes clearer"
+   ]
+  },
+  {
+   "id": "teen_sermon_17",
+   "title": "Running Your Own Race",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Comparison turns friends into rivals and joy into jealousy.",
+    "This sermon contrasts Saul's jealousy with Jesus' words to Peter, and shows teens how to run the race set before them."
+   ],
+   "bible_stories": [
+    "Peter asking about John (John 21:20-22)",
+    "Saul's jealousy of David (1 Samuel 18)"
+   ],
+   "key_verses": [
+    "Galatians 6:4",
+    "Hebrews 12:1-2",
+    "2 Corinthians 10:12"
+   ],
+   "real_life": [
+    "A teammate who gets all the attention",
+    "Comparing grades and college plans",
+    "The highlight reels of friends on vacation"
+   ],
+   "takeaways": [
+    "Comparison steals joy",
+    "Jesus says, you follow me",
+    "Turn envy into thanks"
+   ]
+  },
+  {
+   "id": "teen_sermon_18",
+   "title": "Playing for an Audience of One",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Sports can teach faith, but they can also make teens feel their worth is on the scoreboard.",
+    "This sermon uses David's courage and Paul's race imagery to show how to compete with heart and keep the score in its place."
+   ],
+   "bible_stories": [
+    "David facing Goliath (1 Samuel 17)",
+    "Paul's race and prize (1 Corinthians 9, Philippians 3)"
+   ],
+   "key_verses": [
+    "Colossians 3:23",
+    "1 Corinthians 10:31",
+    "Philippians 3:13-14"
+   ],
+   "real_life": [
+    "Game-day nerves",
+    "A parent yelling from the stands",
+    "Losing the championship"
+   ],
+   "takeaways": [
+    "Give your real effort and play fair",
+    "Win humbly and lose well",
+    "You play from God's love, not for it"
+   ]
+  },
+  {
+   "id": "teen_sermon_19",
+   "title": "Coming Home to God",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Many teens drift from God and assume he's done with them.",
+    "This sermon tells Jesus' story of the father who ran and the tax collector Jesus called by name, and invites teens to come home."
+   ],
+   "bible_stories": [
+    "The prodigal son and the running father (Luke 15)",
+    "Zacchaeus up the tree (Luke 19)"
+   ],
+   "key_verses": [
+    "Luke 15:20",
+    "1 John 1:9",
+    "Romans 8:38-39"
+   ],
+   "real_life": [
+    "Drifting from faith after a busy year",
+    "Feeling like a fake at youth group",
+    "Thinking you've gone too far"
+   ],
+   "takeaways": [
+    "No one is too far to come home",
+    "God runs toward you with love, not a lecture",
+    "Confess, receive forgiveness, and walk forward"
+   ]
+  },
+  {
+   "id": "teen_sermon_20",
+   "title": "Nothing Can Separate You",
+   "audience": "teen",
+   "status": "topic_only",
+   "summary": [
+    "Teens live with constant change: friends, schools, families, and feelings.",
+    "This sermon closes the track with Paul's promise that nothing in all creation can separate us from God's love, and stories of God holding on when everything else let go."
+   ],
+   "bible_stories": [
+    "Paul's shipwreck and God's protection (Acts 27)",
+    "The thief on the cross (Luke 23)"
+   ],
+   "key_verses": [
+    "Romans 8:38-39",
+    "Isaiah 43:1",
+    "John 10:28"
+   ],
+   "real_life": [
+    "A year of changing friendships",
+    "A bad report card",
+    "Family struggles that won't go away"
+   ],
+   "takeaways": [
+    "Everything else may change; God's love won't",
+    "Your name is known by God",
+    "Faith is a lifelong friendship, not a thirty-day challenge"
+   ]
+  }
+ ]
+}

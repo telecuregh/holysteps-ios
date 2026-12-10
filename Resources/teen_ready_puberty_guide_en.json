@@ -1,0 +1,383 @@
+{
+ "pack": "ready_puberty_guide",
+ "lang": "en",
+ "audience": "teen",
+ "title": "Ready: Your Body, Your Period, Your Questions",
+ "about": "Short cards on puberty and first periods for ages 13 to 17. Everything here stays on your phone. This is general health information, not medical advice. If something worries you, talk to a parent, a trusted adult, a school nurse, or your doctor.",
+ "format": "cards_v1",
+ "review": "awaiting_medical_review",
+ "reviewed_by": null,
+ "reviewed_on": null,
+ "sections": [
+  "whats_normal",
+  "cycle_basics",
+  "products",
+  "pms_and_cramps",
+  "school_and_sports",
+  "first_years",
+  "when_to_talk"
+ ],
+ "cards": [
+  {
+   "id": "ready_normal_01",
+   "section": "whats_normal",
+   "title": "Puberty is your body growing up",
+   "audience": "teen",
+   "for": "all",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Puberty is when your body starts changing from a kid's body to an adult's body. It usually starts somewhere between about 8 and 14 years old. Girls often start a little earlier than boys. It takes a few years.\n\nEveryone starts at a different time. Some people start early, some later. Both are normal.\n\nCommon changes: you grow taller, often fast. Hair grows under your arms and in the pubic area. Skin gets oilier, and pimples are common. You sweat more, so daily showers and deodorant help.\n\nYour feelings can change too. Some days you feel up, some days down. That's part of it.",
+   "sources": [
+    "KH-PUBERTY",
+    "KH-PERIODS"
+   ]
+  },
+  {
+   "id": "ready_normal_02",
+   "section": "whats_normal",
+   "title": "Signs your first period is coming",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Most girls get their first period around age 12. It can come a couple of years earlier or later. Anywhere from about 10 to 15 is common.\n\nYour body gives clues. Breasts usually start growing about 2 years before the first period. Pubic and underarm hair show up. Many girls notice a clear or white discharge in their underwear about 6 months to a year before their period starts. That's normal and healthy.\n\nYou can't know the exact day. That's why it helps to be ready ahead of time.",
+   "sources": [
+    "KH-PERIODS",
+    "AAP-HC-MD"
+   ]
+  },
+  {
+   "id": "ready_normal_03",
+   "section": "whats_normal",
+   "title": "Your first period: what to expect",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "A first period is often light. It might look red, pink, or brown. Brown is just older blood.\n\nPeriods usually last somewhere from 2 to 7 days. Many last about 5.\n\nIt might look like a lot, but most people lose only a few tablespoons of blood over a whole period.\n\nYou might feel a little crampy, bloated, or tired. Or you might feel nothing at all.\n\nIf it starts at school, it's okay. Go to the restroom, use a pad from your kit or ask the school nurse. Nurses help with this all the time.",
+   "sources": [
+    "KH-PERIODS",
+    "ACOG-CO651"
+   ]
+  },
+  {
+   "id": "ready_normal_04",
+   "section": "whats_normal",
+   "title": "For guys: what's happening to your body",
+   "audience": "teen",
+   "for": "boys",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Puberty for boys often starts a little later than for girls, and it lasts a few years.\n\nYou'll grow taller, sometimes really fast. Your shoulders get wider and muscles get stronger. Hair grows on your face, under your arms, and in the pubic area. Your voice gets deeper. It may crack for a while. That's normal, and it passes.\n\nSkin gets oilier, so pimples are common. Wash your face gently and shower every day. Deodorant helps with sweat.\n\nSome guys notice a little swelling under the nipples for a while. That's common and usually goes away on its own within a year or so.\n\nGrowing fast can make you hungry and tired. Sleep helps your body grow.",
+   "sources": [
+    "KH-PUBERTY"
+   ]
+  },
+  {
+   "id": "ready_normal_05",
+   "section": "whats_normal",
+   "title": "For everyone: what periods are",
+   "audience": "teen",
+   "for": "all",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Most girls start having periods during puberty. Here's what a period is, so everyone understands.\n\nEach month, the lining inside the uterus gets thicker. If it isn't needed, the body lets it go. That lining and some blood flow out of the body for a few days. That's a period.\n\nPeriods are a normal, healthy part of growing up. They're nothing to joke about or be grossed out by.\n\nIf a friend or sister has a period at school, be kind. Lend a sweatshirt. Don't make it a big deal. That's being a good friend.",
+   "sources": [
+    "NICHD",
+    "KH-PERIODS"
+   ]
+  },
+  {
+   "id": "ready_normal_06",
+   "section": "whats_normal",
+   "title": "Your body, God's design",
+   "audience": "teen",
+   "for": "all",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Your body changing can feel strange. Maybe exciting. Maybe embarrassing. Maybe both.\n\nHere's what's true. God made your body, and he didn't make a mistake. David wrote, \"I will praise thee; for I am fearfully and wonderfully made: marvellous are thy works; and that my soul knoweth right well.\" That's Psalm 139:14. In other words, God made you with care and wonder.\n\nGrowing up isn't something to hide or be ashamed of. It's part of how he made you.\n\nAnd you never have to figure it out alone. Questions are good. Ask a parent, a trusted adult, a school nurse, or your doctor.",
+   "sources": [
+    "none"
+   ]
+  },
+  {
+   "id": "ready_cycle_01",
+   "section": "cycle_basics",
+   "title": "What a cycle is",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Your cycle is counted from the first day of one period to the first day of the next.\n\nFor adults, a cycle is often about 21 to 35 days. For teens in the first few years, cycles are often longer and less regular. Anywhere from about 21 to 45 days is common.\n\nThat means your period might come every 4 weeks one time, and every 6 weeks the next. In the first few years, that's normal.\n\nLogging your period in the app helps you see your own pattern over time.",
+   "sources": [
+    "NICHD",
+    "ACOG-CO651"
+   ]
+  },
+  {
+   "id": "ready_cycle_02",
+   "section": "cycle_basics",
+   "title": "The four phases, simply",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "A cycle has four parts. Here they are, simply.\n\nPeriod: the lining of the uterus comes out. This is the bleeding part.\n\nAfter your period: your body gets ready again, and the lining starts to build back up. Many people feel more energy here.\n\nMiddle: an ovary may release a tiny egg. In the first years, this doesn't always happen every month.\n\nBefore your period: the body waits. Some people feel moody, tired, bloated, or get pimples. Then the next period starts.\n\nEveryone's body is a little different, and that's okay.",
+   "sources": [
+    "NICHD"
+   ]
+  },
+  {
+   "id": "ready_cycle_03",
+   "section": "cycle_basics",
+   "title": "Logging your period",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Tracking helps you learn your body. Write down the day your period starts and stops. You can also note how heavy it is, cramps, mood, sleep, and energy.\n\nAfter a few months, you'll start to see your pattern. It also helps if you ever need to talk to a doctor. They'll ask questions like when your last period was and how long it lasted.\n\nIn this app, your cycle log stays only on your phone. You can lock it with a PIN or Face ID.\n\nThe app won't guess dates until you've logged at least two periods. Even then, it shows a range, because teen cycles change a lot.",
+   "sources": [
+    "KH-PROBLEMS",
+    "OWH-PMS"
+   ]
+  },
+  {
+   "id": "ready_products_01",
+   "section": "products",
+   "title": "Your options",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "There are a few kinds of period products. There's no wrong choice. Pick what feels comfortable for you.\n\nPads stick to your underwear and soak up blood. Many girls start with pads. They come in thin, regular, and overnight sizes.\n\nTampons go inside the vagina and soak up blood there. They're handy for swimming and sports.\n\nMenstrual cups are soft silicone cups that sit inside and collect blood. You empty and wash them.\n\nPeriod underwear soaks up blood like a pad and gets washed and reused.\n\nMost people change pads, tampons, or cups about 3 to 6 times a day.",
+   "sources": [
+    "KH-PERIODS",
+    "FDA-TAMPON",
+    "AAP-HC-TSS"
+   ]
+  },
+  {
+   "id": "ready_products_02",
+   "section": "products",
+   "title": "Using tampons safely",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "If you use tampons, these rules keep you safe.\n\nChange your tampon every 4 to 8 hours. Never leave one in longer than 8 hours.\n\nUse the lowest absorbency that works for your flow. If you can go 8 hours and it's barely used, try a lighter one.\n\nOnly use tampons while you're bleeding.\n\nMany people use a pad at night instead, so they don't go past 8 hours.\n\nThese rules help prevent a rare but serious illness called toxic shock syndrome. Check the card on warning signs so you know what to watch for.",
+   "sources": [
+    "FDA-TAMPON",
+    "AAP-HC-TSS"
+   ]
+  },
+  {
+   "id": "ready_products_03",
+   "section": "products",
+   "title": "Pads, cups, and period underwear",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Pads: change them every few hours, or when they feel full or wet. Overnight pads are longer for sleep.\n\nMenstrual cups: empty and rinse at least every 12 hours. Wash with soap and water, and follow the instructions that come with your cup. Many people boil their cup between periods to clean it.\n\nPeriod underwear: rinse in cold water, then wash as the label says. On heavy days, some people wear them along with another product.\n\nAlways wash your hands before and after changing any product.",
+   "sources": [
+    "AAP-HC-TSS",
+    "KH-PERIODS"
+   ]
+  },
+  {
+   "id": "ready_products_04",
+   "section": "products",
+   "title": "Your school-bag kit",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Since you can't always know when your period will start, keep a small kit in your backpack or locker.\n\nIdeas for your kit: two or three pads or tampons, a spare pair of underwear, a small zip bag for anything that gets stained, and a few wipes.\n\nA dark sweatshirt or jacket you can tie around your waist helps too.\n\nIf you forget your kit, the school nurse or front office almost always has pads. Ask. They've helped lots of students before you.",
+   "sources": [
+    "KH-PERIODS"
+   ]
+  },
+  {
+   "id": "ready_products_05",
+   "section": "products",
+   "title": "Leaks happen",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Almost everyone has a leak at some point. It's not a big deal, even though it might feel like one in the moment.\n\nIf it happens, tie a sweatshirt around your waist, go to the restroom, and change your product. Ask the school nurse for help if you need it.\n\nAt home, rinse stains in cold water as soon as you can. Hot water can set the stain.\n\nNext time, you might change your product a little sooner, or try a heavier one on heavy days.",
+   "sources": [
+    "KH-PERIODS"
+   ]
+  },
+  {
+   "id": "ready_pms_01",
+   "section": "pms_and_cramps",
+   "title": "PMS: the days before your period",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "PMS means the changes some people feel in the days before a period. Things like feeling moody, sad, worried, or easily annoyed. Some people feel bloated, tired, or get pimples.\n\nThese feelings usually get better in the first few days of your period.\n\nThings that can help: moving your body regularly, like walking or playing a sport. Getting enough sleep. Finding healthy ways to handle stress, like talking with a friend, writing in a journal, praying, or taking a walk.\n\nIf PMS makes it hard to do your normal day, talk to a parent or your doctor.",
+   "sources": [
+    "KH-PERIODS",
+    "OWH-PMS"
+   ]
+  },
+  {
+   "id": "ready_pms_02",
+   "section": "pms_and_cramps",
+   "title": "Cramps: what helps",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Cramps are an ache in your lower belly or back. They often start a day or two before or during your period. They're caused by the uterus squeezing.\n\nThings that help many people:\nWarmth, like a heating pad or warm water bottle on your belly.\nGentle movement, like a walk or light stretching.\nRest and a warm shower.\n\nSome people take a pain reliever like ibuprofen or naproxen. It works best when you start at the first sign of cramps. Only take medicine with a parent's OK, and follow the label exactly.",
+   "sources": [
+    "KH-PROBLEMS",
+    "AAFP-DYS",
+    "AAP-HC-MD"
+   ]
+  },
+  {
+   "id": "ready_pms_03",
+   "section": "pms_and_cramps",
+   "title": "Mood and your cycle",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "It's normal for mood to shift a little with your cycle. You might feel more tired or teary some days.\n\nBe kind to yourself on those days. Rest more. Go outside. Talk to someone you trust. Pray.\n\nBut some feelings need more help. If you feel very sad or hopeless, or you feel this way most days, tell a parent, a trusted adult, a school counselor, or your doctor.\n\nIf you ever have thoughts of hurting yourself, tell someone right away. If you're in danger now, contact local emergency services. You can find a helpline near you at findahelpline.com.",
+   "sources": [
+    "KH-PROBLEMS",
+    "OWH-PMS"
+   ]
+  },
+  {
+   "id": "ready_school_01",
+   "section": "school_and_sports",
+   "title": "Sports and your period",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "You can play sports, run, dance, and swim on your period. Many athletes say moving actually helps with cramps.\n\nFor swimming, a tampon or menstrual cup works best. Pads soak up water, so they don't work in the pool.\n\nFor other sports, use whatever feels secure. Some people wear a pad plus period underwear, or wear dark shorts on heavy days.\n\nBring a spare product in your sports bag. And keep the tampon rule even at tournaments: change at least every 8 hours.\n\nIf cramps or heavy bleeding keep you from playing, tell a parent or your doctor. That's worth checking.",
+   "sources": [
+    "KH-PERIODS",
+    "AAP-HC-TSS"
+   ]
+  },
+  {
+   "id": "ready_school_02",
+   "section": "school_and_sports",
+   "title": "Getting through the school day",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "A few tips for school days:\n\nChange your product between classes or at lunch, so you don't have to rush.\n\nIf you need to leave class, it's okay to ask to go to the restroom or the nurse. You don't have to explain to the whole room.\n\nThe nurse can help with supplies, a spare pair of pants, or a quiet place if cramps are bad.\n\nDrink water and keep moving if you can. Both can help you feel better.\n\nIf periods often make you miss school, talk to a parent or your doctor. You shouldn't have to miss out.",
+   "sources": [
+    "KH-PERIODS"
+   ]
+  },
+  {
+   "id": "ready_first_01",
+   "section": "first_years",
+   "title": "Irregular is normal at first",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "In the first 2 to 3 years after your first period, it's really common for periods to be irregular.\n\nThat means you might skip a month. Or have two close together. Or have one light period and one heavy one.\n\nThis happens because your body is still learning its rhythm.\n\nOver time, most cycles settle into a more regular pattern. Logging your periods helps you see it happening.\n\nIf your cycles are still very irregular a few years in, or something changes suddenly, talk to a parent or your doctor.",
+   "sources": [
+    "AAP-HC-MD",
+    "ACOG-CO651",
+    "KH-PROBLEMS"
+   ]
+  },
+  {
+   "id": "ready_first_02",
+   "section": "first_years",
+   "title": "Why the app shows a range",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Some apps promise to predict your next period to the day. For teens, that's usually not possible.\n\nBecause teen cycles can be anywhere from about 21 to 45 days, and they change a lot in the first years, this app shows a range instead of one date.\n\nThe more periods you log, the better the range gets.\n\nSo if your period comes earlier or later than the range, don't panic. That's often just your body still settling in.",
+   "sources": [
+    "ACOG-CO651"
+   ]
+  },
+  {
+   "id": "ready_talk_01",
+   "section": "when_to_talk",
+   "title": "When to talk to a parent or doctor",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Most of the time, periods are normal, even when they're irregular. But tell a parent or trusted adult, a school nurse, or your doctor if:\n\nYou're 15 and haven't had a period yet.\nIt's been 3 years since your breasts started growing, and no period yet.\nYou're 13 and your breasts haven't started growing.\nYour period lasts more than 7 days.\nYour periods come more than 3 months apart, or less than 3 weeks apart.\nYour periods had become regular and then suddenly changed.\n\nNone of these mean something is wrong for sure. They just mean it's worth checking.",
+   "sources": [
+    "ACOG-CO651",
+    "AAP-HC-MD",
+    "KH-PROBLEMS"
+   ]
+  },
+  {
+   "id": "ready_talk_02",
+   "section": "when_to_talk",
+   "title": "Very heavy bleeding",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Some bleeding is heavier than normal. Tell a parent or your doctor if:\n\nYou soak through a pad or tampon every 1 to 2 hours.\nYou need to change in the middle of the night, every night.\nYou pass clots about the size of a quarter or bigger.\nYour period lasts longer than 7 days.\nYou feel dizzy, very tired, or short of breath during your period.\n\nHeavy periods can be treated. A doctor can help, so don't just put up with it.",
+   "sources": [
+    "ACOG-CO651",
+    "AAP-HC-MD",
+    "KH-PROBLEMS"
+   ]
+  },
+  {
+   "id": "ready_talk_03",
+   "section": "when_to_talk",
+   "title": "Severe pain",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Some cramping is normal. But pain shouldn't take over your life.\n\nTalk to a parent or your doctor if:\n\nCramps keep you home from school or stop you from doing normal things.\nCramps don't get better with heat, rest, or a pain reliever your parent says is okay.\nThe pain feels different, or much worse than usual.\n\nThere are treatments that help. You don't have to just push through.",
+   "sources": [
+    "AAP-HC-MD",
+    "KH-PROBLEMS"
+   ]
+  },
+  {
+   "id": "ready_talk_04",
+   "section": "when_to_talk",
+   "title": "Warning signs: get help right away",
+   "audience": "teen",
+   "for": "girls",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "These are rare, but important to know.\n\nIf you're using a tampon or cup and you suddenly get a high fever, throw up, have diarrhea, feel dizzy or faint, or get a rash that looks like a sunburn, take the tampon or cup out right away. Tell a parent or trusted adult, and get medical help right away. These can be signs of toxic shock syndrome.\n\nIf you feel very sick or faint, or something feels really wrong, contact local emergency services.\n\nIt's always okay to ask for help. Adults would much rather check than have you wait.",
+   "sources": [
+    "FDA-TAMPON",
+    "AAP-HC-TSS"
+   ]
+  },
+  {
+   "id": "ready_talk_05",
+   "section": "when_to_talk",
+   "title": "How to start the conversation",
+   "audience": "teen",
+   "for": "all",
+   "free": true,
+   "review": "awaiting_medical_review",
+   "body": "Talking about your body can feel awkward. That's normal. Here are some easy ways to start.\n\nCan I ask you something kind of private?\nI have a question about my period.\nSomething's been bothering me about my body.\n\nYou can also write it in a note or a text if saying it out loud is too hard.\n\nIf a parent isn't someone you can talk to, try another trusted adult: a relative, a school nurse, a school counselor, or your doctor.\n\nAsking for help is a grown-up thing to do.",
+   "sources": [
+    "none"
+   ]
+  }
+ ]
+}

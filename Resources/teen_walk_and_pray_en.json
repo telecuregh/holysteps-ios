@@ -1,0 +1,490 @@
+{
+ "pack": "walk_and_pray",
+ "lang": "en",
+ "audience": "teen",
+ "title": "Walk & Pray: 14 Days",
+ "about": "Walk 15 to 30 minutes and pray as you go. Each day has a theme, a verse, and short prompts for the start, middle, and end of your walk. All 14 days are free. Walk somewhere safe and familiar, in daylight if you can, and let a parent know where you're going. Your walk stays on your phone, and the share card shows no map.",
+ "format": "daily_prompts_v1",
+ "free_days": 14,
+ "plan_when_locked": "none",
+ "review": "awaiting_medical_review",
+ "faith_in_fitness_off": "With Faith in Fitness Off, show the walk only: hide the verse and prayer prompts and the verse on the share card.",
+ "days": [
+  {
+   "id": "walk_01",
+   "day": 1,
+   "title": "Lift Your Eyes",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Psalm 121:1-2",
+   "theme": "Getting started",
+   "walk": "15 minutes",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Welcome to Walk & Pray! Put your phone in your pocket and start walking. Take a few deep breaths. Notice the sky."
+    },
+    {
+     "kind": "verse",
+     "text": "\"I will lift up mine eyes unto the hills, from whence cometh my help. My help cometh from the LORD, which made heaven and earth.\" That's Psalm 121:1-2. In other words, my help comes from God, who made everything."
+    },
+    {
+     "kind": "middle",
+     "text": "Look up as you walk. At trees, rooftops, clouds. Thank God for one thing you see."
+    },
+    {
+     "kind": "middle",
+     "text": "Tell God one thing you need help with this week."
+    },
+    {
+     "kind": "end",
+     "text": "Slow down for the last minute. Say, thank you, God, for walking with me. Amen."
+    }
+   ]
+  },
+  {
+   "id": "walk_02",
+   "day": 2,
+   "title": "Pray for Your Friends",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Proverbs 17:17",
+   "theme": "Friends",
+   "walk": "15 minutes",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Today you'll pray for your friends. As you walk, picture their faces one at a time."
+    },
+    {
+     "kind": "verse",
+     "text": "\"A friend loveth at all times, and a brother is born for adversity.\" That's Proverbs 17:17. In other words, real friends love you on good days and hard days."
+    },
+    {
+     "kind": "middle",
+     "text": "For each friend, pray one short thing. God, bless her. Help him with his test. Be close to them."
+    },
+    {
+     "kind": "middle",
+     "text": "Is a friend going through something hard? Pray a little longer for them."
+    },
+    {
+     "kind": "end",
+     "text": "Ask God to help you be a good friend this week. Maybe send someone a kind message when you get home."
+    }
+   ]
+  },
+  {
+   "id": "walk_03",
+   "day": 3,
+   "title": "Pray for Your Family",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Exodus 20:12",
+   "theme": "Family",
+   "walk": "15 minutes",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Today's walk is for your family. Parents, guardians, brothers, sisters, grandparents, cousins."
+    },
+    {
+     "kind": "verse",
+     "text": "\"Honour thy father and thy mother: that thy days may be long upon the land which the LORD thy God giveth thee.\" That's Exodus 20:12. In other words, treat your parents with respect, and God will bless your life."
+    },
+    {
+     "kind": "middle",
+     "text": "Pray for each family member by name. What might they need today?"
+    },
+    {
+     "kind": "middle",
+     "text": "Is there someone at home you've had a hard time with? Ask God to help you love them well."
+    },
+    {
+     "kind": "end",
+     "text": "Thank God for one thing about your family. Then say one kind thing to someone at home today."
+    }
+   ]
+  },
+  {
+   "id": "walk_04",
+   "day": 4,
+   "title": "Pray for School",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "James 1:5",
+   "theme": "School",
+   "walk": "20 minutes",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Today you'll pray for school. Your classes, teachers, classmates, and you."
+    },
+    {
+     "kind": "verse",
+     "text": "\"If any of you lack wisdom, let him ask of God, that giveth to all men liberally, and upbraideth not; and it shall be given him.\" That's James 1:5. In other words, if you need wisdom, ask God. He gives it freely and won't make you feel dumb."
+    },
+    {
+     "kind": "middle",
+     "text": "Walk through your schedule in your mind. Pray for each class as you go."
+    },
+    {
+     "kind": "middle",
+     "text": "Pray for a teacher who works hard, and a classmate who seems to be struggling."
+    },
+    {
+     "kind": "end",
+     "text": "Ask God for wisdom for whatever is hardest at school right now."
+    }
+   ]
+  },
+  {
+   "id": "walk_05",
+   "day": 5,
+   "title": "Pray for Your Future",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Jeremiah 29:11",
+   "theme": "My future",
+   "walk": "20 minutes",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Today's walk is about your future. Don't worry if you don't have it figured out. Nobody does at your age!"
+    },
+    {
+     "kind": "verse",
+     "text": "\"For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil, to give you an expected end.\" That's Jeremiah 29:11. In other words, God has good plans for you, plans for peace and hope."
+    },
+    {
+     "kind": "middle",
+     "text": "Tell God what you dream about. What do you love doing?"
+    },
+    {
+     "kind": "middle",
+     "text": "Tell God what worries you about the future. Hand it to him one step at a time."
+    },
+    {
+     "kind": "end",
+     "text": "Thank God that he knows the way, even when you don't."
+    }
+   ]
+  },
+  {
+   "id": "walk_06",
+   "day": 6,
+   "title": "Pray for People Who Are Hurting",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Psalm 34:18",
+   "theme": "People who are hurting",
+   "walk": "20 minutes",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Today, pray for people who are hurting. Someone sick. Someone lonely. Someone grieving. Someone having a hard time at home."
+    },
+    {
+     "kind": "verse",
+     "text": "\"The LORD is nigh unto them that are of a broken heart; and saveth such as be of a contrite spirit.\" That's Psalm 34:18. In other words, God is close to people whose hearts are broken."
+    },
+    {
+     "kind": "middle",
+     "text": "Pray for someone you know who's hurting. Ask God to be near them."
+    },
+    {
+     "kind": "middle",
+     "text": "Pray for people around the world you'll never meet who are suffering today."
+    },
+    {
+     "kind": "end",
+     "text": "Ask God if there's a small way you can help someone this week."
+    }
+   ]
+  },
+  {
+   "id": "walk_07",
+   "day": 7,
+   "title": "Thank You",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "1 Thessalonians 5:17-18",
+   "theme": "Gratitude",
+   "walk": "20 minutes",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Today is a thank-you walk. You'll try to thank God for as many things as you can."
+    },
+    {
+     "kind": "verse",
+     "text": "\"Pray without ceasing. In every thing give thanks: for this is the will of God in Christ Jesus concerning you.\" That's 1 Thessalonians 5:17-18. In other words, keep talking to God all day, and thank him in every situation."
+    },
+    {
+     "kind": "middle",
+     "text": "For every block, or every minute, thank God for one thing. Your shoes. Your breath. Your favorite food. A friend."
+    },
+    {
+     "kind": "middle",
+     "text": "Thank God for something hard that taught you something."
+    },
+    {
+     "kind": "end",
+     "text": "You've finished week one! Thank God for walking with you all week."
+    }
+   ]
+  },
+  {
+   "id": "walk_08",
+   "day": 8,
+   "title": "Pray for Your Town",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Jeremiah 29:7",
+   "theme": "My town",
+   "walk": "20 minutes",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Today, pray for the place you live. Your street, your neighborhood, your town."
+    },
+    {
+     "kind": "verse",
+     "text": "\"And seek the peace of the city whither I have caused you to be carried away captives, and pray unto the LORD for it: for in the peace thereof shall ye have peace.\" That's Jeremiah 29:7. In other words, pray for the good of the place where you live, because when it does well, you do well too."
+    },
+    {
+     "kind": "middle",
+     "text": "Pray for the homes you walk past. For the families inside."
+    },
+    {
+     "kind": "middle",
+     "text": "Pray for the people who serve your town: firefighters, nurses, teachers, bus drivers."
+    },
+    {
+     "kind": "end",
+     "text": "Ask God to bring peace to your town, and to show you one way you can help it."
+    }
+   ]
+  },
+  {
+   "id": "walk_09",
+   "day": 9,
+   "title": "Pray for Leaders",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "1 Timothy 2:1-2",
+   "theme": "Leaders",
+   "walk": "20 minutes",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Today you'll pray for leaders. Coaches, principals, mayors, presidents, and anyone in charge."
+    },
+    {
+     "kind": "verse",
+     "text": "\"I exhort therefore, that, first of all, supplications, prayers, intercessions, and giving of thanks, be made for all men; For kings, and for all that are in authority; that we may lead a quiet and peaceable life in all godliness and honesty.\" That's 1 Timothy 2:1-2. In other words, pray for everyone, including leaders, so we can live peaceful, good lives."
+    },
+    {
+     "kind": "middle",
+     "text": "Pray for a coach, a principal, or a youth leader you know."
+    },
+    {
+     "kind": "middle",
+     "text": "Pray for the leaders of your town and country, that they'd be wise and fair."
+    },
+    {
+     "kind": "end",
+     "text": "Thank God that he's the leader over every leader."
+    }
+   ]
+  },
+  {
+   "id": "walk_10",
+   "day": 10,
+   "title": "Pray for Someone Difficult",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Matthew 5:44",
+   "theme": "People I don't get along with",
+   "walk": "25 minutes",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Today's walk might be the hardest. You'll pray for someone you don't get along with."
+    },
+    {
+     "kind": "verse",
+     "text": "\"But I say unto you, Love your enemies, bless them that curse you, do good to them that hate you, and pray for them which despitefully use you, and persecute you;\" That's Matthew 5:44. In other words, Jesus says to love and pray for people who are unkind to you."
+    },
+    {
+     "kind": "middle",
+     "text": "Think of one person who's been hard to be around. Ask God to bless them. Yes, really!"
+    },
+    {
+     "kind": "middle",
+     "text": "Tell God honestly how that person makes you feel. He can handle it."
+    },
+    {
+     "kind": "end",
+     "text": "Ask God to help you see them the way he does. If someone is hurting you, tell a parent or trusted adult. Praying for them and staying safe go together."
+    }
+   ]
+  },
+  {
+   "id": "walk_11",
+   "day": 11,
+   "title": "Look Around",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Psalm 19:1",
+   "theme": "Creation",
+   "walk": "25 minutes",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Today, walk slower than usual. Notice everything."
+    },
+    {
+     "kind": "verse",
+     "text": "\"The heavens declare the glory of God; and the firmament sheweth his handywork.\" That's Psalm 19:1. In other words, the sky shows off how great God is. Firmament is an old word for sky."
+    },
+    {
+     "kind": "middle",
+     "text": "Find five things God made. A leaf, a bird, a cloud, a flower, a bug. Thank him for each."
+    },
+    {
+     "kind": "middle",
+     "text": "Take a few slow breaths. Feel the air. Notice the sounds around you."
+    },
+    {
+     "kind": "end",
+     "text": "Thank God for making such a beautiful world, and for making you part of it."
+    }
+   ]
+  },
+  {
+   "id": "walk_12",
+   "day": 12,
+   "title": "Search My Heart",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Psalm 139:23-24",
+   "theme": "My own heart",
+   "walk": "25 minutes",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Today, you'll let God look at your own heart. This is a quiet, honest walk."
+    },
+    {
+     "kind": "verse",
+     "text": "\"Search me, O God, and know my heart: try me, and know my thoughts: And see if there be any wicked way in me, and lead me in the way everlasting.\" That's Psalm 139:23-24. In other words, God, look into my heart. Show me anything that's wrong, and lead me the right way."
+    },
+    {
+     "kind": "middle",
+     "text": "Ask God to show you one thing he wants to change in you. Listen."
+    },
+    {
+     "kind": "middle",
+     "text": "Is there someone you need to say sorry to? Ask God for courage."
+    },
+    {
+     "kind": "end",
+     "text": "Thank God that he forgives you and loves you, even knowing everything."
+    }
+   ]
+  },
+  {
+   "id": "walk_13",
+   "day": 13,
+   "title": "Let Your Light Shine",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Matthew 5:16",
+   "theme": "Being a light",
+   "walk": "30 minutes",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Today, pray about how you can be a light for God at school, at home, and online."
+    },
+    {
+     "kind": "verse",
+     "text": "\"Let your light so shine before men, that they may see your good works, and glorify your Father which is in heaven.\" That's Matthew 5:16. In other words, live in a way that shows people how good God is."
+    },
+    {
+     "kind": "middle",
+     "text": "Ask God to show you one person who needs kindness this week."
+    },
+    {
+     "kind": "middle",
+     "text": "Pray about how you can be a light online. In your comments, posts, and messages."
+    },
+    {
+     "kind": "end",
+     "text": "Ask God to help you shine, not to show off, but so people see him."
+    }
+   ]
+  },
+  {
+   "id": "walk_14",
+   "day": 14,
+   "title": "Praise Walk",
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verse": "Psalm 150:6",
+   "theme": "Praise",
+   "walk": "30 minutes",
+   "review": "awaiting_medical_review",
+   "prompts": [
+    {
+     "kind": "start",
+     "text": "Final day! Today is a praise walk. Celebrate everything God has done these two weeks."
+    },
+    {
+     "kind": "verse",
+     "text": "\"Let every thing that hath breath praise the LORD. Praise ye the LORD.\" That's Psalm 150:6. In other words, everyone who's alive should praise God!"
+    },
+    {
+     "kind": "middle",
+     "text": "Remember the prayers from the past two weeks. Has God answered any? Thank him!"
+    },
+    {
+     "kind": "middle",
+     "text": "If you know a worship song, sing or hum it as you walk. Nobody's judging. Okay, maybe a squirrel."
+    },
+    {
+     "kind": "end",
+     "text": "You did it! Fourteen days of walking and praying. Thank God for every step. Keep walking with him."
+    }
+   ]
+  }
+ ]
+}

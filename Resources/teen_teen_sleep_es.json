@@ -1,0 +1,84 @@
+{
+ "pack": "teen_sleep",
+ "lang": "es",
+ "audience": "teen",
+ "title": "Dormir bien",
+ "about": "Paquete Bienestar, 5 sesiones para dormir. La sesión 1 es la muestra gratis.",
+ "format": "narrated_script_v2",
+ "plan_when_locked": "wellness",
+ "kind": "session",
+ "review": "awaiting_medical_review",
+ "studies": [
+  {
+   "id": "teen_sleep_01",
+   "title": "Acuesta al celular",
+   "subtitle": "Dormir es un regalo",
+   "minutes": 3,
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verses": [
+    "Salmos 127:2"
+   ],
+   "review": "awaiting_medical_review",
+   "script": "La sesión de esta noche es para prepararte para dormir. Antes de empezar, hagamos algo valiente. Pon tu celular a cargar, al otro lado del cuarto si puedes. Ya sé, ya sé. Solo por esta noche. Esta sesión se va a reproducir sola, y luego puedes dejar que todo quede en silencio.\n\nEsto es por qué importa. La luz de las pantallas puede engañar a tu cerebro y hacerle creer que todavía es de día. Y cuesta dormirse cuando tu mente sigue haciendo scroll. Los expertos en sueño dicen que los adolescentes necesitan unas ocho a diez horas de sueño cada noche. ¡Es mucho más de lo que duermen la mayoría!\n\nSalomón escribió esto. \"Por demás os es el madrugar a levantaros, el veniros tarde a reposar, el comer pan de dolores: pues que a su amado dará Dios el sueño.\" Eso es el Salmo ciento veintisiete, versículo dos. En otras palabras, no sirve de nada agotarte, desvelarte y preocuparte. Dios les da el sueño a los que ama.\n\nSu amado. Ese eres tú. Dormir no es flojera. Es un regalo de un Dios que te ama. Él hizo tu cuerpo para necesitar descanso, y hizo la noche para eso.\n\nVamos a acomodarnos. Acuéstate, o ponte cómodo. Deja descansar los brazos a los lados. Toma aire despacio por la nariz. Y suéltalo despacio. Relaja la quijada. Deja que los hombros se hundan en la cama. Adentro. Y afuera.\n\nImagínate a un muchacho que siempre se dormía con el celular en el pecho, haciendo scroll hasta que se le cerraban los ojos. Despertaba cansado todos los días. Así que probó dejar el celular en la cocina. La primera noche se sintió raro. La segunda, se durmió más rápido. Para el final de la semana, despertaba sintiéndose más él mismo.\n\nAsí que déjame preguntarte. ¿Qué es lo que te mantiene despierto más tarde de lo que quieres?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, dormir es un regalo de Dios. Segundo, guardar el celular ayuda a tu cerebro a prepararse para descansar. Y tercero, eres su amado, aun mientras duermes.\n\n[PAUSE 3]\n\nOremos. Dios, gracias por el regalo del sueño. Ayúdame a soltar el celular y descansar. Calma mi mente. Cuídame esta noche. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de esta noche."
+  },
+  {
+   "id": "teen_sleep_02",
+   "title": "Cuando tu mente no para",
+   "subtitle": "Consuelo para los pensamientos acelerados",
+   "minutes": 3,
+   "audience": "teen",
+   "free": false,
+   "plan": "wellness",
+   "verses": [
+    "Salmos 94:19"
+   ],
+   "review": "awaiting_medical_review",
+   "script": "La sesión de esta noche es para cuando tu cuerpo está cansado, pero tu mente no para. Te acuestas, y de repente aparece cada pensamiento que has tenido. Algo que dijiste en tercero de primaria. El examen de mañana. Lo que quiso decir tu amigo con ese mensaje. ¡Tu cerebro decide que la hora de dormir es perfecta para una junta!\n\nEl salmista conocía este sentimiento. \"En la multitud de mis pensamientos dentro de mí, tus consolaciones alegraban mi alma.\" Eso es el Salmo noventa y cuatro, versículo diecinueve. En otras palabras, cuando mi mente está llena de pensamientos ansiosos, el consuelo de Dios le da alegría a mi alma. Multitud quiere decir un montón enorme.\n\nUna multitud de pensamientos. Así se siente. Pero el consuelo de Dios puede calmar a la multitud.\n\nProbemos algo. Toma aire despacio. Y suéltalo despacio. Ahora imagina cada pensamiento como una hoja flotando en un río tranquilo. No tienes que agarrarla. No tienes que pelear con ella. Solo nótala, y déjala pasar. Ahí viene el examen. Déjalo flotar. Ahí viene ese mensaje. Déjalo flotar. Puedes pensar en eso mañana.\n\nSi un pensamiento sigue regresando, prueba dárselo a Dios. Di, Dios, te entrego este. Tú guárdalo esta noche. Luego respira otra vez.\n\nA algunas personas les ayuda tener un cuaderno junto a la cama. Escribes el pensamiento, cierras el cuaderno y te dices, está seguro en el papel hasta mañana.\n\nImagínate a una muchacha que no puede dormir porque está repasando una discusión con su amiga. ¡No deja de pensar en lo que debió haber dicho! Al final, lo escribe en su cuaderno. Luego ora, Dios, ayúdanos a arreglarlo mañana. Respira despacio. Los pensamientos se calman. Y se queda dormida.\n\nAsí que déjame preguntarte. ¿Cuál es el pensamiento que sigue regresando esta noche?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, una mente ocupada en la noche es normal. Segundo, puedes dejar pasar los pensamientos, o entregárselos a Dios. Y tercero, su consuelo puede calmar a la multitud en tu cabeza.\n\nSi los pensamientos acelerados no te dejan dormir casi todas las noches, habla con tu mamá, tu papá o tu doctor. Dormir importa, y hay ayuda.\n\n[PAUSE 3]\n\nOremos. Dios, mi mente está muy llena. Gracias por tu consuelo. Te entrego mis pensamientos esta noche. Calma mi mente y dame descanso. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de esta noche."
+  },
+  {
+   "id": "teen_sleep_03",
+   "title": "Dormido en la tormenta",
+   "subtitle": "Una historia bíblica para dormir",
+   "minutes": 3,
+   "audience": "teen",
+   "free": false,
+   "plan": "wellness",
+   "verses": [
+    "San Marcos 4:38-39"
+   ],
+   "review": "awaiting_medical_review",
+   "script": "La sesión de esta noche es una historia de la Biblia para dormir. Así que ponte cómodo. Jala tu cobija. Deja que tu respiración vaya más despacio. Y vamos a una noche en el mar de Galilea.\n\nEra de tarde. Jesús había estado enseñando a las multitudes todo el día. Estaba cansado. Así que les dijo a sus amigos, crucemos al otro lado del lago. Se subieron a una barca de pescadores y se alejaron de la orilla.\n\nAl principio el agua estaba tranquila. El cielo se estaba poniendo naranja y morado. Jesús se fue a la parte de atrás de la barca, recostó la cabeza en un cojín y se quedó dormido. El vaivén suave. El sonido del agua. Debió ser muy tranquilo.\n\nPero luego el viento empezó a soplar. Llegaron las nubes. Las olas empezaron a entrar por los lados. El agua llenaba la barca. Ellos eran pescadores. Conocían las barcas. ¡Y estaban aterrados! ¿Y Jesús? Seguía dormido.\n\nEsto fue lo que pasó. \"Y él estaba en la popa, durmiendo sobre un cabezal, y le despertaron, y le dicen: ¿Maestro, no tienes cuidado que perecemos? Y levantándose, increpó al viento, y dijo a la mar: Calla, enmudece. Y cesó el viento, y fue hecha grande bonanza.\" Eso es San Marcos, capítulo cuatro, versículos treinta y ocho y treinta y nueve. En otras palabras, Jesús estaba durmiendo en la parte de atrás de la barca. Sus amigos lo despertaron y le dijeron, ¿no te importa que nos vamos a morir? Jesús se levantó, le ordenó al viento que se detuviera, y le dijo al mar, calla, quédate quieto. Y todo quedó en completa calma. La popa es la parte de atrás de la barca. Un cabezal es una almohada. Bonanza quiere decir calma.\n\nCalla, enmudece. Solo dos palabras. Y la tormenta obedeció.\n\nPiénsalo. Jesús podía dormir en una tormenta porque sabía quién estaba a cargo. Y el mismo Jesús que calmó ese mar está contigo esta noche. Sea cual sea la tormenta en tu vida, él le puede decir, calla, enmudece.\n\nRespiremos despacio juntos. Adentro. Y afuera. Paz. Calma. Adentro. Y afuera.\n\nAsí que déjame preguntarte. ¿Qué tormenta te gustaría que Jesús calmara esta noche?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, Jesús estaba tranquilo porque sabía quién estaba a cargo. Segundo, le importas en tus tormentas. Y tercero, él puede traer una gran calma, aun esta noche.\n\n[PAUSE 3]\n\nOremos. Jesús, gracias por estar conmigo en las tormentas. Háblale paz a mi corazón esta noche. Calla, enmudece. Ayúdame a dormir como tú dormiste, seguro en el cuidado del Padre. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de esta noche."
+  },
+  {
+   "id": "teen_sleep_04",
+   "title": "Habla, Señor",
+   "subtitle": "Samuel oye a Dios en la noche",
+   "minutes": 3,
+   "audience": "teen",
+   "free": false,
+   "plan": "wellness",
+   "verses": [
+    "1 Samuel 3:10"
+   ],
+   "review": "awaiting_medical_review",
+   "script": "La sesión de esta noche es otra historia para dormir. Esta es sobre un niño que oyó la voz de Dios en la noche. Así que acomódate. Baja las luces. Y vamos a un templo tranquilo de hace mucho tiempo.\n\nHabía un niño llamado Samuel. Vivía en el templo con un sacerdote ya viejito llamado Elí. Samuel le ayudaba a cuidar las cosas. Una noche, la lámpara del templo todavía estaba encendida, bajita. Todos estaban dormidos. Entonces Samuel oyó que alguien lo llamaba. ¡Samuel!\n\nSe levantó de un brinco y corrió con Elí. ¡Aquí estoy! Me llamaste. Pero Elí le dijo, yo no te llamé. Vuelve a acostarte. Así que Samuel se acostó otra vez. Luego lo volvió a oír. ¡Samuel! Corrió otra vez con Elí. ¡Aquí estoy! Elí le dijo, yo no te llamé, hijo. Vuelve a dormir.\n\n¡Pasó una tercera vez! Y esta vez, Elí entendió. Era Dios llamando al niño. Así que Elí le dijo, ve y acuéstate. Si te vuelve a llamar, di, habla, Señor, que tu siervo escucha.\n\nSamuel regresó y se acostó en el silencio. Y entonces, \"vino Jehová, y paróse, y llamó como las otras veces: ¡Samuel, Samuel! Entonces Samuel dijo: Habla, que tu siervo oye.\" Eso es Primera de Samuel, capítulo tres, versículo diez. En otras palabras, Dios vino y llamó a Samuel por su nombre otra vez, como antes. Y Samuel contestó, habla, estoy escuchando.\n\nDios llamó a un niño, de noche, por su nombre. ¡Quería hablar con él! Y Samuel creció y llegó a ser un gran profeta que escuchó a Dios toda su vida.\n\nDios también sabe tu nombre. Y la calma de la noche puede ser un buen momento para escuchar. No tienes que oír una voz en voz alta. Muchas veces Dios habla por un versículo que recuerdas, un pensamiento de paz o una sensación de su amor.\n\nRespiremos despacio. Adentro. Y afuera. Oremos bajito las palabras de Samuel. Habla, Señor. Estoy escuchando.\n\nAsí que déjame preguntarte. ¿Qué te gustaría decirle a Dios esta noche, o escuchar de él?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, Dios sabe tu nombre. Segundo, los momentos tranquilos son buenos para escucharlo. Y tercero, puedes orar, habla, Señor, estoy escuchando.\n\n[PAUSE 3]\n\nOremos. Dios, gracias porque sabes mi nombre. Ayúdame a escucharte. Háblale a mi corazón esta noche. Dame un sueño tranquilo, y despiértame listo para seguirte. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de esta noche."
+  },
+  {
+   "id": "teen_sleep_05",
+   "title": "Mañana puede esperar",
+   "subtitle": "Dios nunca duerme, así que tú sí puedes",
+   "minutes": 3,
+   "audience": "teen",
+   "free": false,
+   "plan": "wellness",
+   "verses": [
+    "San Mateo 6:34",
+    "Salmos 121:4"
+   ],
+   "review": "awaiting_medical_review",
+   "script": "La sesión de esta noche es para cuando estás preocupado por mañana. Un examen. Un partido. Una plática difícil. Un día que se siente demasiado grande. Cuesta dormir cuando el día de mañana ya está sentado en tu pecho.\n\nJesús dijo esto. \"Así que, no os congojéis por el día de mañana; que el día de mañana traerá su fatiga: basta al día su afán.\" Eso es San Mateo, capítulo seis, versículo treinta y cuatro. En otras palabras, no te preocupes por mañana. Mañana va a traer sus propias cosas. Hoy ya tiene suficiente. Congojarse quiere decir angustiarse.\n\nJesús no está diciendo que no planees. Está diciendo que no cargues esta noche el peso de mañana. Solo puedes vivir un día a la vez. Y hoy ya casi se acaba.\n\nY aquí hay algo que consuela mucho. \"He aquí, no se adormecerá ni dormirá el que guarda a Israel.\" Eso es el Salmo ciento veintiuno, versículo cuatro. En otras palabras, el Dios que cuida a su pueblo nunca se pone soñoliento y nunca se queda dormido.\n\n¡Piénsalo! Dios no necesita dormir. Está despierto toda la noche. Así que tú no tienes que estarlo. ¡Él tiene cubierto el turno de noche!\n\nVamos a prepararnos para descansar. Toma aire despacio. Y suéltalo despacio. Abre las manos sobre la cobija, como si estuvieras soltando el día de mañana. Adentro. Y afuera. Dile a Dios, tú te encargas de mañana. Yo me voy a dormir.\n\nImagínate a una muchacha la noche antes de su primer día en un trabajo nuevo. Está nerviosa por todo. ¿Y si se equivoca con la caja? ¿Y si no le cae bien a nadie? Se acuesta y abre las manos. Dios, tú estás despierto. Tú te encargas de mañana. Yo voy a descansar. Respira despacio. La preocupación no desaparece, pero se hace más pequeña. Y se duerme.\n\nAsí que déjame preguntarte. ¿Qué parte de mañana le puedes entregar a Dios ahorita?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, no cargues esta noche el peso de mañana. Segundo, Dios nunca duerme, así que tú sí puedes. Y tercero, un día a la vez es suficiente.\n\n[PAUSE 3]\n\nOremos. Dios, gracias porque nunca duermes. Te entrego el día de mañana. Encárgate de lo que me preocupa. Dame un descanso profundo y tranquilo. Y despiértame listo para lo que venga. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de esta noche."
+  }
+ ]
+}

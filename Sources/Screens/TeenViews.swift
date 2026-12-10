@@ -513,7 +513,7 @@ struct TeenBodyMindView: View {
                     if let pack {
                         if let about = pack.about { D(about).font(.hs(14)).foregroundStyle(HS.textSecondary) }
                         ForEach(sections(pack), id: \.self) { sec in
-                            T(sec).font(.hs(13, .semibold)).foregroundStyle(HS.gold).padding(.top, 4)
+                            T(TeenContent.sectionTitle(sec)).font(.hs(13, .semibold)).foregroundStyle(HS.gold).padding(.top, 4)
                             ForEach(pack.cards.filter { $0.section == sec }) { c in
                                 Button { openCard = c } label: {
                                     HStack {
@@ -746,10 +746,10 @@ struct TeenDaysView: View {
                 if open {
                     if let w = d.walk { D(w).font(.hs(13)).foregroundStyle(HS.textSecondary) }
                     if let c = d.challenge { D(c).font(.hs(13)).foregroundStyle(HS.textSecondary) }
-                    // Faith in Fitness Off: the walk only, with no prayer or verse.
+                    // Faith in Fitness Off: the walk only, with no prayer, verse or prompts that pray.
                     if !(isWalk && faithOff) {
-                        if let v = d.verse { D(v).font(.hs(13)).foregroundStyle(HS.gold) }
-                        ForEach(d.prompts, id: \.self) { D($0).font(.hs(14)).foregroundStyle(HS.text) }
+                        if let v = d.verse { D(tr(v)).font(.hs(13)).foregroundStyle(HS.gold) }
+                        ForEach(d.prompts, id: \.self) { p in D(p.text).font(.hs(14)).foregroundStyle(p.isFaith ? HS.textSecondary : HS.text) }
                     }
                     let done = (isWalk ? teen.walkPrayDays : teen.fastDays).contains(AppStore.dayKey())
                     if !done {

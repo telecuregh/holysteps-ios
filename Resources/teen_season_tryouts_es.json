@@ -1,0 +1,94 @@
+{
+ "pack": "season_tryouts",
+ "lang": "es",
+ "audience": "teen",
+ "title": "Las pruebas para el equipo",
+ "about": "Temporada deportiva, 5 sesiones. Sesiones 1 a 3 gratis; luego plan Fitness. Con Fe en el ejercicio apagada, ocultar.",
+ "format": "narrated_script_v2",
+ "plan_when_locked": "fitness",
+ "kind": "session",
+ "review": "awaiting_medical_review",
+ "studies": [
+  {
+   "id": "teen_tryout_01",
+   "title": "Prepárate",
+   "subtitle": "Haz tu parte y confía a Dios lo demás",
+   "series": "Las pruebas para el equipo",
+   "minutes": 3,
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verses": [
+    "Proverbios 21:31"
+   ],
+   "review": "awaiting_medical_review",
+   "script": "La sesión de hoy es sobre prepararte para las pruebas. Tal vez es para un deporte. Tal vez para una obra de teatro, la banda o un equipo de baile. De cualquier manera, viene una lista, y quieres que tu nombre esté ahí. ¡Eso emociona! Y da un poquito de terror.\n\nSalomón escribió esto. \"El caballo se apareja para el día de la batalla: mas de Jehová es el salvar.\" Eso es Proverbios, capítulo veintiuno, versículo treinta y uno. En otras palabras, tú preparas el caballo para la batalla, pero la victoria viene de Dios. Haz tu parte, y confíale a Dios el resultado. Aparejar quiere decir preparar.\n\nLas dos mitades importan. Preparar el caballo. Eso eres tú practicando, presentándote y trabajando en tus habilidades. Y de Jehová es el salvar. Eso eres tú confiando en Dios con lo que pase después.\n\nHay gente que solo hace la primera parte. Trabaja durísimo pero siente que todo depende de ella. Otros solo hacen la segunda. Oran pero no practican. ¡Dios quiere las dos!\n\n¿Cómo te preparas bien? Practica seguido en las semanas antes. Duerme bien, sobre todo la noche anterior. Come bien y toma agua. Calienta para no lastimarte. Y si vas a empezar un tipo de entrenamiento nuevo, pregúntale primero a tu entrenador o a tu doctor.\n\nImagínate a un muchacho preparándose para las pruebas de básquetbol. Tira tiros libres en la entrada de su casa cada noche después de la tarea. Antes de cada práctica, ora, Dios, ayúdame a hacer mi parte. El día de la prueba está nervioso. Pero sabe que está listo. Y sabe que pase lo que pase, está en las manos de Dios.\n\nAsí que déjame preguntarte. ¿Qué cosa puedes hacer esta semana para prepararte?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, prepárate bien. Practica, descansa y cuida tu cuerpo. Segundo, confíale a Dios el resultado. Y tercero, hacer las dos cosas trae paz.\n\nMi consejo es este. Haz un plan sencillo de práctica para los días antes de las pruebas. Luego ora sobre él cada vez que empieces.\n\n[PAUSE 3]\n\nOremos. Dios, gracias por esta oportunidad. Ayúdame a prepararme bien y a trabajar duro. Mantenme sano. Y ayúdame a confiar en ti con lo que pase. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  },
+  {
+   "id": "teen_tryout_02",
+   "title": "Con todas tus fuerzas",
+   "subtitle": "Déjalo todo",
+   "series": "Las pruebas para el equipo",
+   "minutes": 3,
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verses": [
+    "Eclesiastés 9:10"
+   ],
+   "review": "awaiting_medical_review",
+   "script": "La sesión de hoy es para el día de las pruebas. Llegó. Toda la práctica se resume en hoy. Tal vez estás emocionado. Tal vez aterrado. Probablemente las dos cosas. ¡Y tal vez ya te cambiaste de ropa tres veces, como si el entrenador fuera a calificar los calcetines!\n\nSalomón escribió esto. \"Todo lo que te viniere a la mano para hacer, hazlo según tus fuerzas;\" Eso es Eclesiastés, capítulo nueve, versículo diez. En otras palabras, hagas lo que hagas, dale todo lo que tienes.\n\nSegún tus fuerzas. No a medias. No guardándote algo para tener una excusa si no sale. A veces nos guardamos porque tenemos miedo. Si no me esfuerzo de verdad, y no quedo, por lo menos puedo decir que no me importaba. Pero Dios te hizo para dar tu esfuerzo completo.\n\nY aquí está la libertad. Cuando das todo, puedes irte con la cabeza en alto, diga lo que diga la lista. Vas a saber que hiciste tu parte.\n\nImagínate a una muchacha que hace audición para el musical de la escuela. Es tímida. Casi canta bajito para que nadie note si se equivoca. Luego se acuerda. Según tus fuerzas. Así que respira y canta con todo. Se le quiebra la voz una vez. Pero sigue y termina fuerte. Le den un papel o no, está orgullosa de sí misma. No se guardó nada.\n\nAsí que déjame preguntarte. ¿Hay alguna parte de ti que quiere guardarse algo hoy? ¿Por qué?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, da todo lo que tienes. Segundo, no te guardes nada por miedo. Y tercero, el esfuerzo completo te deja irte orgulloso, sea cual sea el resultado.\n\nMi consejo es este. Antes de empezar, respira despacio y di, Dios, voy a dar todo. ¡Y luego hazlo!\n\n[PAUSE 3]\n\nOremos. Dios, hoy es el día. Ayúdame a dar todo. Calma mis nervios. Ayúdame a ser amable con los demás que están en la prueba. Y pase lo que pase, ayúdame a recordar que soy tuyo. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  },
+  {
+   "id": "teen_tryout_03",
+   "title": "Esperando la lista",
+   "subtitle": "Valor en la espera",
+   "series": "Las pruebas para el equipo",
+   "minutes": 3,
+   "audience": "teen",
+   "free": true,
+   "plan": null,
+   "verses": [
+    "Salmos 27:14"
+   ],
+   "review": "awaiting_medical_review",
+   "script": "La sesión de hoy es sobre esperar. Las pruebas ya pasaron. Ahora esperas la lista. ¡Y esperar puede ser lo más difícil! Actualizas la página. Revisas tus mensajes. Repasas cada error que cometiste.\n\nDavid escribió esto. \"Aguarda a Jehová; esfuérzate, y aliéntese tu corazón: sí, espera a Jehová.\" Eso es el Salmo veintisiete, versículo catorce. En otras palabras, espera a Dios. Sé valiente. Él va a fortalecer tu corazón. Sí, espera al Señor.\n\nDavid dice esperar dos veces. Tal vez porque sabía que esperar es difícil. Necesitas oírlo más de una vez.\n\nDavid sabía de esperar. Lo escogieron como próximo rey cuando era adolescente. Pero esperó años antes de ser rey de verdad. ¡Años! Pasó parte de ese tiempo escondido en cuevas. Pero Dios fortaleció su corazón todo el tiempo, y al final, Dios cumplió su promesa.\n\n¿Qué haces mientras esperas? Sigues viviendo. Haces tu tarea. Sales con tus amigos. Ayudas en casa. Oras. No dejes que la espera se trague toda tu vida. Dios está trabajando mientras esperas.\n\nImagínate a un muchacho que revisa la página del equipo cada diez minutos. No se puede concentrar en nada. Al final, su mamá le dice, vamos a caminar. Caminan y platican de cualquier cosa menos de las pruebas. Cuando regresan, está más tranquilo. La lista todavía no sale. Pero ya no está paralizado.\n\nAsí que déjame preguntarte. ¿Qué puedes hacer para mantenerte tranquilo mientras esperas?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, esperar es difícil, y está bien admitirlo. Segundo, Dios fortalece tu corazón mientras esperas. Y tercero, sigue viviendo tu vida mientras llega la respuesta.\n\nMi consejo es este. Escoge una hora para revisar los resultados, y no revises antes. Mientras tanto, ve y haz algo bueno por ti o por alguien más.\n\n[PAUSE 3]\n\nOremos. Dios, esperar es difícil. Fortalece mi corazón. Ayúdame a confiarte los resultados. Llena este tiempo de paz. Y diga lo que diga la lista, ayúdame a saber que soy tuyo. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  },
+  {
+   "id": "teen_tryout_04",
+   "title": "Quedaste",
+   "subtitle": "Humilde y agradecido",
+   "series": "Las pruebas para el equipo",
+   "minutes": 3,
+   "audience": "teen",
+   "free": false,
+   "plan": "fitness",
+   "verses": [
+    "1 Pedro 5:6"
+   ],
+   "review": "awaiting_medical_review",
+   "script": "La sesión de hoy es para cuando quedaste. ¡Tu nombre está en la lista! ¡Felicidades! En serio, celebra. Trabajaste duro, y Dios te dio esto. ¡Disfrútalo!\n\nAhora pensemos en cómo llevarlo bien. Pedro escribió esto. \"Humillaos pues bajo la poderosa mano de Dios, para que él os ensalce cuando fuere tiempo;\" Eso es Primera de Pedro, capítulo cinco, versículo seis. En otras palabras, mantente humilde delante de Dios, y él te va a levantar en el momento justo. Ensalzar quiere decir levantar, honrar.\n\nSer humilde no quiere decir fingir que no eres bueno. Quiere decir recordar de dónde vienen tus dones. Dios te dio tu cuerpo, tu talento y esta oportunidad. Así que le das gracias. Y no menosprecias a nadie.\n\nPiensa en la gente que no quedó. Tal vez algunos son tus amigos. Hoy están dolidos. Un corazón humilde los nota. No tienes que esconder tu alegría. Pero puedes ser delicado. Tal vez mandarles un mensaje. Siento mucho que no se diera. Trabajaste muy duro.\n\nImagínate a una muchacha que quedó en el equipo de voleibol, pero su mejor amiga no. Está feliz y triste al mismo tiempo. No publica una gran celebración enseguida. Primero le llama a su amiga. Lloran un poquito juntas. Después, su amiga le dice, estoy muy feliz por ti. Y lo dice en serio. Su amistad se hizo más fuerte ese día.\n\nAsí que déjame preguntarte. ¿Quién podría estar dolido hoy, y cómo podrías animarlo?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, celebra y dale gracias a Dios. Segundo, mantente humilde. Tus dones vienen de él. Y tercero, sé delicado con los que no quedaron.\n\nMi consejo es este. Escríbele esta noche una nota de agradecimiento a Dios. Luego piensa en una persona que te ayudó a llegar aquí, como tu mamá, tu papá, un entrenador o un amigo, y dale las gracias también.\n\n[PAUSE 3]\n\nOremos. Dios, ¡gracias! Estoy muy agradecido por esto. Ayúdame a mantenerme humilde y trabajar duro. Ayúdame a ser un gran compañero. Y consuela a los que no quedaron hoy. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nEste es el final de la sesión de hoy."
+  },
+  {
+   "id": "teen_tryout_05",
+   "title": "No quedaste",
+   "subtitle": "Cuando la respuesta es no",
+   "series": "Las pruebas para el equipo",
+   "minutes": 3,
+   "audience": "teen",
+   "free": false,
+   "plan": "fitness",
+   "verses": [
+    "Romanos 8:28",
+    "2 Corintios 12:9"
+   ],
+   "review": "awaiting_medical_review",
+   "expression": {
+    "soft": [
+     "Está bien estar triste."
+    ]
+   },
+   "script": "La sesión de hoy es para cuando no quedaste. Buscaste tu nombre, y no estaba. Eso duele. Duele de verdad. Está bien estar triste. No tienes que fingir que no importa.\n\nPablo sabía de desilusiones. Le pidió a Dios que le quitara algo doloroso en su vida. Lo pidió tres veces. Y Dios dijo que no. Pero Dios también dijo esto. \"Bástate mi gracia; porque mi potencia en la flaqueza se perfecciona.\" Eso es Segunda de Corintios, capítulo doce, versículo nueve. En otras palabras, mi gracia es suficiente para ti. Mi fuerza se ve mejor cuando tú te sientes débil.\n\nDios no le dio a Pablo lo que pidió. Pero le dio algo mejor. Su gracia, y su fuerza, justo en medio de la desilusión.\n\nY aquí hay otra promesa que escribió Pablo. \"Y sabemos que a los que a Dios aman, todas las cosas les ayudan a bien, es a saber, a los que conforme al propósito son llamados.\" Eso es Romanos, capítulo ocho, versículo veintiocho. En otras palabras, Dios puede tomar todo, hasta lo doloroso, y convertirlo en algo bueno para la gente que lo ama.\n\nEso no quiere decir que no quedar en el equipo sea bueno. Quiere decir que Dios puede sacar algo bueno de eso. Tal vez lo intentes otra vez el próximo año, más fuerte. Tal vez encuentres algo que te guste todavía más. Tal vez aprendas algo de ti que nunca habrías aprendido de otra forma.\n\nImagínate a un muchacho al que cortaron del equipo de béisbol. Quedó destrozado. Esa primavera, con las tardes libres, se metió al equipo de atletismo, nomás para mantenerse en forma. Resultó que era rápido. ¡Rapidísimo! Dos años después, estaba corriendo en la competencia estatal. Todavía se acuerda del día que lo cortaron. Pero ahora lo ve diferente.\n\nAsí que déjame preguntarte. ¿Cómo te sientes de verdad ahorita?\n\n[PAUSE 5]\n\nEsto es lo que te llevas. Primero, está bien estar triste. Segundo, la gracia de Dios es suficiente, aun ahora. Y tercero, Dios puede sacar algo bueno de esto, aunque todavía no lo veas.\n\nMi consejo es este. Habla con alguien hoy. Tu mamá, tu papá, un amigo, un entrenador. Diles cómo te sientes. Y si quieres intentarlo otra vez, pregúntale al entrenador en qué puedes mejorar.\n\n[PAUSE 3]\n\nOremos. Dios, esto duele. Gracias por estar cerca de mí ahorita. Ayúdame a sentir tu gracia. Saca algo bueno de esta desilusión. Muéstrame lo que sigue. En el nombre de Jesús, amén.\n\n[PAUSE 2]\n\nTerminaste la serie de Las pruebas para el equipo. Este es el final de la sesión de hoy."
+  }
+ ]
+}
