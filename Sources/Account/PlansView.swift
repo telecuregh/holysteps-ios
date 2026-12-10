@@ -2,8 +2,8 @@ import SwiftUI
 import StoreKit
 
 /// Android's WebPlansPaywall: why this is locked, then two plans first (the one that fits what was tapped, and
-/// Complete), and "See all plans" for the rest, Couple and Family. No trial is offered or promised here: it shows just
-/// the plans, with "Save NN%" on yearly prices worked out from the real monthly and yearly prices.
+/// Complete), and "See all plans" for the rest, Couple and Family. The free week is never offered here; someone already
+/// in it sees "Free week · ends Dec 17" and nothing more. Yearly prices carry "Save NN%" from the real prices.
 /// Every paid plan shown here is a real In-App Purchase (App Review Guideline 3.1.1): Complete, the four single plans,
 /// Couple and Family. Choose 2 isn't approved, so it shows only if StoreKitManager.chooseTwoForSale is on. The 2-year Complete term has no Apple product (Apple's longest auto-renewable term is one
 /// year), so it isn't offered in the iPhone app at all, and nothing here links out to pay on the website.
@@ -32,6 +32,8 @@ struct PlansView: View {
                                 .font(.hs(14)).foregroundStyle(HS.textSecondary)
                         }
                         T("After you pay, your plan switches on here by itself.").font(.hs(14)).foregroundStyle(HS.textSecondary)
+                        // The free week, told to the person who has it: what it is and when it ends. Never an offer or a button.
+                        if let end = account.freeWeekEnd { FreeWeekLine(end: end) }
                         if let note { D(note).font(.hs(13)).foregroundStyle(HS.peach) }
 
                         Picker("", selection: $yearly) {
@@ -421,14 +423,21 @@ struct AccountView: View {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 6) {
                             T("Your plan").font(.hs(13)).foregroundStyle(HS.textSecondary)
-                            D(tr(account.planName)).font(.hs(24, .semibold)).foregroundStyle(HS.text)
-                            if let end = account.latestEnd {
-                                D(tr("Renews or ends on") + " " + end.formatted(date: .long, time: .omitted)).font(.hs(13)).foregroundStyle(HS.textSecondary)
+                            if let end = account.freeWeekEnd {
+                                // The free week: no plan name and no renewal date, because nothing renews.
+                                D(FreeWeekStatus.badge(end: end, spanish: I18n.shared.spanish)).font(.hs(22, .semibold)).foregroundStyle(HS.text)
+                                D(FreeWeekStatus.note(spanish: I18n.shared.spanish)).font(.hs(13)).foregroundStyle(HS.textSecondary)
+                            } else {
+                                D(tr(account.planName)).font(.hs(24, .semibold)).foregroundStyle(HS.text)
+                                if let end = account.latestEnd {
+                                    D(tr("Renews or ends on") + " " + end.formatted(date: .long, time: .omitted)).font(.hs(13)).foregroundStyle(HS.textSecondary)
+                                }
                             }
                         }
                     }
-                    GoldButton(title: account.hasAnyPlan ? "Change plan" : "See plans") { showPlans = true }
-                    if account.hasAnyPlan {
+                    let paying = account.hasAnyPlan && account.freeWeekEnd == nil
+                    GoldButton(title: paying ? "Change plan" : "See plans") { showPlans = true }
+                    if paying {
                         Button {
                             Task { await StoreKitManager.shared.showManageSubscriptions() }
                         } label: {
@@ -461,6 +470,23 @@ struct AccountView: View {
         .navigationTitle(tr("Plan and account"))
         .sheet(isPresented: $showPlans) { PlansView() }
         .task { await account.refreshAccount() }
+    }
+}
+
+/// "Free week · ends Dec 17" and what it means, on the plans screen while the free week is all someone has. Words only.
+struct FreeWeekLine: View {
+    let end: Date
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            D(FreeWeekStatus.badge(end: end, spanish: I18n.shared.spanish)).font(.hs(15, .semibold)).foregroundStyle(HS.text)
+            D(FreeWeekStatus.note(spanish: I18n.shared.spanish)).font(.hs(13)).foregroundStyle(HS.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.goldEdge.opacity(0.35), lineWidth: 1))
+        .accessibilityElement(children: .combine)
     }
 }
 

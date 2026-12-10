@@ -318,12 +318,20 @@ final class AccountStore: ObservableObject {
         Date(timeIntervalSince1970: Double(trialUsedAt) / 1000 + 7 * 86400)
     }
 
-    /// The free week is on right now (it was started, and its plans haven't ended yet). Nothing in the app names the free
-    /// week, says when it ends or says "trial"; the first-week path and the day-6 "Your week" card show only while this is
-    /// true, and once it has ended nothing about it shows.
+    /// The free week is on right now (it was started, and its plans haven't ended yet). Nothing in the app offers it; the
+    /// person who has it is told it's their free week and when it ends (freeWeekEnd), and never sees the word "trial". The
+    /// first-week path and the day-6 "Your week" card show only while this is true.
     var trialRunning: Bool {
         guard let end = trialEnds else { return false }
         return end > Date() && hasAnyPlan
+    }
+
+    /// When the free week ends, while it's all this account has (nothing bought): Profile's plan row, Plan and account and
+    /// the plans screen show "Free week · ends Dec 17" (FreeWeekStatus). nil otherwise.
+    var freeWeekEnd: Date? {
+        guard configured, let doc, let end = trialEnds,
+              FreeWeekStatus.onlyFreeWeek(doc: doc, now: now, ownsStoreItems: !StoreKitManager.shared.ownedItems.isEmpty) else { return nil }
+        return end
     }
 
     var planName: String {
@@ -523,13 +531,16 @@ final class AccountStore: ObservableObject {
     }
 
     /// Two plan notices for the soonest end, at 10 AM: three days before ("Your plan ends in 3 days") and on the day
-    /// ("Your plan has ended"). The words are the same for every plan.
+    /// ("Your plan has ended"). The words are the same for every plan. Plans that end with the free week get its own
+    /// reminder instead, three days before (FreeWeekStatus).
     func scheduleEndingNotice() {
         let c = UNUserNotificationCenter.current()
-        c.removePendingNotificationRequests(withIdentifiers: ["planEnding", "planEnded"])
+        c.removePendingNotificationRequests(withIdentifiers: ["planEnding", "planEnded", FreeWeekStatus.reminderId])
         guard let end = soonestEnd else { return }
-        // The free week is never advertised and nothing is said when it ends: no notice for plans that end with it.
-        if let t = trialEnds, abs(end.timeIntervalSince(t)) < 3600 { return }
+        if let t = trialEnds, abs(end.timeIntervalSince(t)) < 3600 {
+            scheduleFreeWeekReminder(end: t)
+            return
+        }
         let cal = Calendar.current
         let endDay = cal.startOfDay(for: end)
         let notes: [(String, Date, String, String)] = [
@@ -549,6 +560,29 @@ final class AccountStore: ObservableObject {
                 c.add(UNNotificationRequest(identifier: id, content: n,
                                             trigger: UNCalendarNotificationTrigger(dateMatching: Notify.components(day, minute: 600), repeats: false)))
             }
+            NotificationBudget.trimSoon()
+        }
+    }
+
+    /// "Your free week ends in 3 days", once, at 10 AM three days before it ends (outside quiet hours), in the app's
+    /// language. Only when notifications are already allowed: the free week never brings up the permission question.
+    private func scheduleFreeWeekReminder(end: Date) {
+        guard let at = FreeWeekStatus.reminderDate(end: end, now: Date()) else { return }
+        let words = FreeWeekStatus.reminder(end: end, spanish: I18n.shared.spanish)
+        let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: at)
+        Task {
+            let c = UNUserNotificationCenter.current()
+            switch await c.notificationSettings().authorizationStatus {
+            case .authorized, .provisional, .ephemeral: break
+            default: return
+            }
+            let n = UNMutableNotificationContent()
+            n.title = words.title
+            n.body = words.body
+            n.sound = .default
+            n.userInfo = ["route": "tab:4"]
+            try? await c.add(UNNotificationRequest(identifier: FreeWeekStatus.reminderId, content: n,
+                                                   trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
             NotificationBudget.trimSoon()
         }
     }
