@@ -148,12 +148,15 @@ struct TeenCardSheet: View {
     }
 }
 
-/// "Awaiting medical review" line under health content.
+/// "Reviewed by {name}, {credential}" under a teen health guide, once the clinician sign-off is recorded. Nothing before
+/// that (the guides themselves are hidden until then, TeenContent.healthGuidesSignedOff).
 struct TeenReviewBadge: View {
     let id: String
     var body: some View {
-        Label { D(TeenServer.reviewLine(for: id)).font(.hs(11)) } icon: { Image(systemName: "stethoscope") }
-            .foregroundStyle(HS.textMuted)
+        if let line = TeenServer.reviewLine(for: id) {
+            Label { D(line).font(.hs(11)) } icon: { Image(systemName: "stethoscope") }
+                .foregroundStyle(HS.textMuted)
+        }
     }
 }
 

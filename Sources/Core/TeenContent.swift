@@ -107,6 +107,28 @@ enum TeenContent {
     static let walkPrayPack = "walk_and_pray"
     static let sermonTopicsPack = "teen_sermon_topics"
 
+    /// The teen health guides a clinician signs off in the console (teenCore.ts TEEN_HEALTH_ITEMS: the Ready puberty and
+    /// first-period guide, body image, teen sleep). Until that sign-off is recorded they are left out of Teen Mode
+    /// altogether: no screen, row, tile or search result leads to them, and no "Awaiting medical review" line is shown.
+    static let healthGuidePacks: Set<String> = [readyPack, bodyImagePack, sleepPack]
+
+    /// THE switch for those guides: on only once the console records the clinician sign-off, that is, the teen content
+    /// profile (GET /teen/content, cached by TeenServer.refreshContentProfile) names a reviewer and marks every teen
+    /// health item reviewed. Nothing cached (first launch, offline) keeps them hidden. No build is needed to flip it.
+    static var healthGuidesSignedOff: Bool { signedOff(UserDefaults.standard.data(forKey: TeenServer.reviewKey)) }
+
+    /// Pure (TeenHealthGuideTests): the cached profile shows a named reviewer and every listed item "reviewed".
+    static func signedOff(_ data: Data?) -> Bool {
+        guard let data, let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let h = j["health"] as? [String: Any], let r = h["reviewer"] as? [String: Any],
+              let name = r["name"] as? String, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let items = h["items"] as? [[String: Any]], !items.isEmpty else { return false }
+        return items.allSatisfy { (item: [String: Any]) -> Bool in (item["status"] as? String) == "reviewed" }
+    }
+
+    /// Whether Teen Mode may show [pack] now: everything except the health guides, and those once signed off.
+    static func shows(_ pack: String) -> Bool { !healthGuidePacks.contains(pack) || healthGuidesSignedOff }
+
     static var allPackNames: [String] {
         [gracePack, bodyImagePack] + seasonPacks + [examPack, sleepPack, readyPack, phoneFastPack, walkPrayPack, sermonTopicsPack]
     }

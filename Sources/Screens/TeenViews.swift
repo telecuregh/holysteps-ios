@@ -63,14 +63,19 @@ enum TeenFeatures {
             AppFeature(title: "Phone Fast", symbol: "iphone.slash", words: "phone fast scroll sabbath screen time social", target: .view { AnyView(TeenDaysView(pack: TeenContent.phoneFastPack)) }),
             AppFeature(title: "School and sports seasons", symbol: "calendar", words: "school sports season finals tryouts game day", target: .view { AnyView(TeenSeasonsView()) }),
             AppFeature(title: "Exam Week Calm", symbol: "pencil.and.list.clipboard", words: "exam test finals study calm", target: .view { AnyView(TeenPackView(pack: TeenContent.examPack)) }),
-            AppFeature(title: "Teen Sleep", symbol: "moon.stars", words: "sleep bedtime rest wind down", target: .view { AnyView(TeenPackView(pack: TeenContent.sleepPack)) }),
             AppFeature(title: "Youth group code", symbol: "qrcode", words: "youth group code leader plan join", target: .view { AnyView(TeenYouthCodeView()) }),
-            AppFeature(title: "Teen Body & Mind", symbol: "figure.mind.and.body", words: "puberty body mind period first image school stress sleep friends", target: .view { AnyView(TeenBodyMindView()) }),
+            AppFeature(title: "Teen Body & Mind", symbol: "figure.mind.and.body",
+                       words: TeenContent.healthGuidesSignedOff ? "puberty body mind period first image school stress sleep friends" : "body mind school stress exam calm help",
+                       target: .view { AnyView(TeenBodyMindView()) }),
             AppFeature(title: "Family plan for teens", symbol: "person.3", words: "family plan seat parent ask buy", target: .view { AnyView(TeenFamilySeatView()) }),
             AppFeature(title: "Share with a parent", symbol: "square.and.arrow.up", words: "parent share mom dad guardian", target: .view { AnyView(TeenShareWithParentView()) }),
             AppFeature(title: "Teen sermon topics", symbol: "mic", words: "sermon topics teen identity friendship", target: .view { AnyView(TeenSermonTopicsView()) }),
             AppFeature(title: "What's in Teen Mode?", symbol: "lock.shield", words: "teen mode privacy what help", target: .view { AnyView(TeenModeExplainerView()) }),
         ]
+        // The health guides (Teen Sleep here) only once a clinician's sign-off is recorded (TeenContent.healthGuidesSignedOff).
+        if TeenContent.shows(TeenContent.sleepPack) {
+            list.append(AppFeature(title: "Teen Sleep", symbol: "moon.stars", words: "sleep bedtime rest wind down", target: .view { AnyView(TeenPackView(pack: TeenContent.sleepPack)) }))
+        }
         list.append(gender == "female"
                     ? AppFeature(title: "My Cycle", symbol: "arrow.triangle.2.circlepath", words: "cycle period first ready cramps", target: .tab(3, faith: nil))
                     : AppFeature(title: "Body & Mind", symbol: "figure.mind.and.body", words: "body mind puberty", target: .tab(3, faith: nil)))
@@ -189,12 +194,14 @@ struct TeenHubView: View {
             if store.gender == "female" {
                 row("My Cycle", "arrow.triangle.2.circlepath", "Your period, your symptoms, and what's normal.") { CycleLockGate { TeenCycleView() } }
             }
-            row("Teen Body & Mind", "figure.mind.and.body", "Puberty, your first period, body image, school stress and sleep.") { TeenBodyMindView() }
+            row("Teen Body & Mind", "figure.mind.and.body", TeenContent.healthGuidesSignedOff ? "Puberty, your first period, body image, school stress and sleep." : TeenBodyMindView.shortLine) { TeenBodyMindView() }
             row("Walk & Pray", "figure.walk", "Seven days: walk, and pray for one thing each day.") { TeenDaysView(pack: TeenContent.walkPrayPack) }
             row("Phone Fast", "iphone.slash", "Take your evenings back, three days free.") { TeenDaysView(pack: TeenContent.phoneFastPack) }
             row("School and sports seasons", "calendar", "First week of school, finals, tryouts and game day.") { TeenSeasonsView() }
             row("Exam Week Calm", "pencil.and.list.clipboard", "Calm before a test, in three minutes.") { TeenPackView(pack: TeenContent.examPack) }
-            row("Teen Sleep", "moon.stars", "Wind down and rest.") { TeenPackView(pack: TeenContent.sleepPack) }
+            if TeenContent.shows(TeenContent.sleepPack) {
+                row("Teen Sleep", "moon.stars", "Wind down and rest.") { TeenPackView(pack: TeenContent.sleepPack) }
+            }
             row("Teen sermon topics", "mic", "Identity, friendships, pressure and purpose.") { TeenSermonTopicsView() }
             row("Youth group code", "qrcode", "Got a code from your youth group? Enter it here.") { TeenYouthCodeView() }
             row("Family plan for teens", "person.3", "Your parent's Family plan can include you.") { TeenFamilySeatView() }
@@ -249,8 +256,10 @@ struct TeenModeExplainerView: View {
                     section("What you get", "checkmark.circle", [
                         "Bible, reading plans, devotionals, prayer and teen sermons",
                         "Walks, steps, workouts and Form Coach",
-                        "My Cycle: log your period and symptoms, learn what's normal, and get tips for cramps and PMS",
-                        "Teen Body & Mind: puberty, your first period, body image, school stress, sleep and friendships",
+                        TeenContent.healthGuidesSignedOff ? "My Cycle: log your period and symptoms, learn what's normal, and get tips for cramps and PMS"
+                            : "My Cycle: log your period and symptoms, and see a range for your next one",
+                        TeenContent.healthGuidesSignedOff ? "Teen Body & Mind: puberty, your first period, body image, school stress, sleep and friendships"
+                            : "Teen Body & Mind: calm for exam week, and who to talk to",
                         "Sleep sounds, music and calm breathing"])
                     section("How we keep it private", "lock.shield", [
                         "Your cycle, journal and health notes stay on this phone. We never see them.",
@@ -390,10 +399,14 @@ struct TeenCycleView: View {
             TeenIconBadge(symbol: "drop", size: 64)
             T("Before your first period").font(.hs(12, .semibold)).foregroundStyle(HS.gold).padding(.top, 6)
             T("Waiting for your first period").font(.hs(20, .bold)).foregroundStyle(HS.text).multilineTextAlignment(.center)
-            T("Most people get their first period between 12 and 13, and almost everyone by 15. Here's what to expect and what to keep in your school bag.")
+            T(TeenContent.healthGuidesSignedOff ? "Most people get their first period between 12 and 13, and almost everyone by 15. Here's what to expect and what to keep in your school bag."
+              : "Most people get their first period between 12 and 13, and almost everyone by 15.")
                 .font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            NavigationLink { TeenGuideSectionView(section: "whats_normal") } label: {
-                T("Read the guide").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
+            // The Ready guide only once a clinician's sign-off is recorded (TeenContent.healthGuidesSignedOff).
+            if TeenContent.shows(TeenContent.readyPack) {
+                NavigationLink { TeenGuideSectionView(section: "whats_normal") } label: {
+                    T("Read the guide").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
+                }
             }
             GoldButton(title: "Log my first period") { startDate = Date(); picking = true }
             Button { teen.setNoFirstPeriod(false) } label: {
@@ -497,17 +510,20 @@ struct TeenCycleView: View {
 
     private var learnMore: some View {
         VStack(spacing: 12) {
-            NavigationLink { TeenGuideSectionView(section: "products") } label: {
-                TeenRowCard(symbol: TeenGuideIcon.symbol("products"), title: TeenContent.sectionTitle("products"),
-                            subtitle: "Pads, tampons, cups, and your school-bag kit.")
-            }.buttonStyle(.plain)
-            NavigationLink { TeenGuideSectionView(section: "pms_and_cramps") } label: {
-                TeenRowCard(symbol: TeenGuideIcon.symbol("pms_and_cramps"), title: TeenContent.sectionTitle("pms_and_cramps"),
-                            subtitle: "What helps before and during your period.")
-            }.buttonStyle(.plain)
+            // The Ready guide's sections only once a clinician's sign-off is recorded (TeenContent.healthGuidesSignedOff).
+            if TeenContent.shows(TeenContent.readyPack) {
+                NavigationLink { TeenGuideSectionView(section: "products") } label: {
+                    TeenRowCard(symbol: TeenGuideIcon.symbol("products"), title: TeenContent.sectionTitle("products"),
+                                subtitle: "Pads, tampons, cups, and your school-bag kit.")
+                }.buttonStyle(.plain)
+                NavigationLink { TeenGuideSectionView(section: "pms_and_cramps") } label: {
+                    TeenRowCard(symbol: TeenGuideIcon.symbol("pms_and_cramps"), title: TeenContent.sectionTitle("pms_and_cramps"),
+                                subtitle: "What helps before and during your period.")
+                }.buttonStyle(.plain)
+            }
             NavigationLink { TeenBodyMindView() } label: {
                 TeenRowCard(symbol: "figure.mind.and.body", title: "Teen Body & Mind",
-                            subtitle: "Your first period, cramps, PMS, products, and what's normal.")
+                            subtitle: TeenContent.healthGuidesSignedOff ? "Your first period, cramps, PMS, products, and what's normal." : TeenBodyMindView.shortLine)
             }.buttonStyle(.plain)
         }
     }
@@ -568,9 +584,14 @@ enum TeenCycleRange {
 struct TeenBodyMindView: View {
     @State private var openCard: TeenContent.Card?
     var body: some View {
-        let pack = TeenContent.cards()
+        // The Ready guide, body image and Teen Sleep only once a clinician's sign-off is recorded; until then this screen
+        // has Exam Week Calm and who to talk to (TeenContent.healthGuidesSignedOff).
+        let guides = TeenContent.healthGuidesSignedOff
+        let pack = guides ? TeenContent.cards() : nil
         TeenScreen("teen_body_mind", title: "Teen Body & Mind") {
-            if let pack {
+            if !guides {
+                T(Self.shortLine).font(.hs(13)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
+            } else if let pack {
                 if let about = pack.about { D(about).font(.hs(13)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true) }
                 ForEach(sections(pack), id: \.self) { sec in
                     TeenSectionTitle(text: TeenContent.sectionTitle(sec))
@@ -583,9 +604,13 @@ struct TeenBodyMindView: View {
                 T("The guide is on its way in the next update.").font(.hs(14)).foregroundStyle(HS.textMuted)
             }
             TeenSectionTitle(text: "More for you")
-            NavigationLink { TeenPackView(pack: TeenContent.bodyImagePack) } label: { TeenRowCard(symbol: "person.crop.circle", title: "Made on Purpose: Body Image") }.buttonStyle(.plain)
+            if guides {
+                NavigationLink { TeenPackView(pack: TeenContent.bodyImagePack) } label: { TeenRowCard(symbol: "person.crop.circle", title: "Made on Purpose: Body Image") }.buttonStyle(.plain)
+            }
             NavigationLink { TeenPackView(pack: TeenContent.examPack) } label: { TeenRowCard(symbol: "pencil.and.list.clipboard", title: "Exam Week Calm") }.buttonStyle(.plain)
-            NavigationLink { TeenPackView(pack: TeenContent.sleepPack) } label: { TeenRowCard(symbol: "moon.stars", title: "Teen Sleep") }.buttonStyle(.plain)
+            if guides {
+                NavigationLink { TeenPackView(pack: TeenContent.sleepPack) } label: { TeenRowCard(symbol: "moon.stars", title: "Teen Sleep") }.buttonStyle(.plain)
+            }
             GlassCard {
                 HStack(alignment: .top, spacing: 12) {
                     TeenIconBadge(symbol: "person.2", size: 36)
@@ -599,6 +624,9 @@ struct TeenBodyMindView: View {
         }
         .sheet(item: $openCard) { TeenCardSheet(card: $0) }
     }
+
+    /// The screen's line while the health guides wait for a clinician's sign-off.
+    static let shortLine = "Calm for exam week, and who to talk to when things feel hard."
 
     private func sections(_ p: TeenContent.CardPack) -> [String] {
         var seen: [String] = p.sections ?? []
@@ -664,7 +692,8 @@ struct TeenSessionView: View {
                 Label { D(v.joined(separator: " · ")).font(.hs(13)) } icon: { Image(systemName: "book.closed").font(.scaled(12)) }
                     .foregroundStyle(HS.gold)
             }
-            if session.review != nil { TeenReviewBadge(id: session.id) }
+            // The sign-off line, on the health guides' sessions only (body image, Teen Sleep).
+            if session.review != nil && (session.id.hasPrefix("teen_body_") || session.id.hasPrefix("teen_sleep_")) { TeenReviewBadge(id: session.id) }
             // Grace's recording (TEEN-CONTRACT §6): the Sanctuary player, pack "j_<item id>", af_heart in English and
             // es_heart in Spanish, lines cut and keyed as for the Bible studies. Access was checked before this page.
             if TeenNarration.isNarrated(session.id) {

@@ -17,12 +17,14 @@ enum TeenHomeLayout {
     }
 
     /// Four tiles, always: My Cycle (girls), Teen Body & Mind, Teen Sleep and Teen Sermons (Faith mode). Where a boy
-    /// or Wellness mode leaves a gap, the walk challenge and then Phone Fast fill it, so the grid stays full.
-    static func tiles(female: Bool, faith: Bool) -> [Place] {
+    /// or Wellness mode leaves a gap, the walk challenge, then Phone Fast, then Exam Week Calm fill it, so the grid stays
+    /// full. Teen Sleep is a health guide: it shows only once a clinician's sign-off is recorded ([guides],
+    /// TeenContent.healthGuidesSignedOff).
+    static func tiles(female: Bool, faith: Bool, guides: Bool = true) -> [Place] {
         var list: [Place] = female ? [.cycle] : []
-        list += [.bodyMind, .sleep]
+        list += guides ? [.bodyMind, .sleep] : [.bodyMind]
         if faith { list.append(.sermons) }
-        for fill in [Place.walk, Place.phoneFast] where list.count < 4 { list.append(fill) }
+        for fill in [Place.walk, Place.phoneFast, Place.exam] where list.count < 4 { list.append(fill) }
         return list
     }
 
@@ -53,15 +55,16 @@ enum TeenHomeLayout {
         }
     }
 
-    /// The muted line under a tile's title.
-    static func subtitle(_ p: Place) -> String? {
+    /// The muted line under a tile's title ([guides]: the health guides are shown, see tiles).
+    static func subtitle(_ p: Place, guides: Bool = true) -> String? {
         switch p {
         case .cycle: return "Log period & mood • On-device"
-        case .bodyMind: return "Puberty, stress, sleep & friends"
+        case .bodyMind: return guides ? "Puberty, stress, sleep & friends" : "Exam calm & who to talk to"
         case .sleep: return "Wind down for 8–10 hours"
         case .sermons: return "Identity, anxiety & purpose"
         case .walk: return "14 days, 15–30 minutes"
         case .phoneFast: return "Take your evenings back"
+        case .exam: return "Calm before a test"
         default: return nil
         }
     }
@@ -136,6 +139,7 @@ enum TeenHomeLayout {
             out.append(title(p, faith: true))
             out.append(title(p, faith: false))
             if let s = subtitle(p) { out.append(s) }
+            if let s = subtitle(p, guides: false), !out.contains(s) { out.append(s) }
         }
         return out + resetLines
     }
@@ -343,14 +347,15 @@ struct TeenHomeView: View {
     // MARK: Tiles
 
     private var tileGrid: some View {
-        let tiles: [TeenHomeLayout.Place] = TeenHomeLayout.tiles(female: female, faith: faith)
+        let guides: Bool = TeenContent.healthGuidesSignedOff
+        let tiles: [TeenHomeLayout.Place] = TeenHomeLayout.tiles(female: female, faith: faith, guides: guides)
         return VStack(spacing: 12) {
             ForEach(0..<((tiles.count + 1) / 2), id: \.self) { (row: Int) in
                 HStack(spacing: 12) {
                     ForEach(Array(tiles[(row * 2)..<min(row * 2 + 2, tiles.count)]), id: \.self) { (p: TeenHomeLayout.Place) in
                         NavigationLink { destination(p) } label: {
                             TeenHomeTile(symbol: TeenHomeLayout.symbol(p), title: TeenHomeLayout.title(p, faith: faith),
-                                         subtitle: TeenHomeLayout.subtitle(p) ?? "")
+                                         subtitle: TeenHomeLayout.subtitle(p, guides: guides) ?? "")
                         }
                         .buttonStyle(.plain)
                     }
@@ -400,7 +405,7 @@ struct TeenHomeView: View {
     // MARK: More for you
 
     private var moreForYou: some View {
-        let chips: [TeenHomeLayout.Place] = TeenHomeLayout.chips(tiles: TeenHomeLayout.tiles(female: female, faith: faith))
+        let chips: [TeenHomeLayout.Place] = TeenHomeLayout.chips(tiles: TeenHomeLayout.tiles(female: female, faith: faith, guides: TeenContent.healthGuidesSignedOff))
         return VStack(alignment: .leading, spacing: 6) {
             T("More for you").font(.hs(13, .semibold)).foregroundStyle(HS.textMuted).accessibilityAddTraits(.isHeader)
             ChipLayout(spacing: 8) {

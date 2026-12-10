@@ -126,7 +126,8 @@ enum TeenServer {
         return .failed
     }
 
-    /// §2.3: the health review status. Until the owner names a reviewer every item says "Awaiting medical review".
+    /// §2.3: the health review status. Until the owner records the clinician sign-off, the guides it covers are hidden
+    /// (TeenContent.healthGuidesSignedOff) and no review line is shown anywhere.
     struct ContentProfile: Decodable {
         struct Reviewer: Decodable { let name: String; let credential: String }
         struct Item: Decodable { let id: String; let status: String; let reviewedOn: String? }
@@ -142,11 +143,12 @@ enum TeenServer {
         UserDefaults.standard.set(data, forKey: reviewKey)
     }
 
-    /// "Awaiting medical review", or "Reviewed by {name}, {credential} on {date}" once the console marks it reviewed.
-    static func reviewLine(for id: String) -> String {
-        guard let data = UserDefaults.standard.data(forKey: reviewKey),
-              let p = try? JSONDecoder().decode(ContentProfile.self, from: data), let h = p.health, let r = h.reviewer,
-              let item = h.items.first(where: { $0.id == id }), item.status == "reviewed" else { return tr("Awaiting medical review") }
-        return tr("Reviewed by \(r.name), \(r.credential)") + (item.reviewedOn.map { " · " + $0 } ?? "")
+    /// "Reviewed by {name}, {credential} · {date}" once the clinician sign-off is recorded (TeenContent.healthGuidesSignedOff),
+    /// otherwise nil: an "Awaiting medical review" line is never shown (App Review 1.4.1; the guides are hidden until then).
+    static func reviewLine(for id: String) -> String? {
+        guard TeenContent.healthGuidesSignedOff, let data = UserDefaults.standard.data(forKey: reviewKey),
+              let p = try? JSONDecoder().decode(ContentProfile.self, from: data), let h = p.health, let r = h.reviewer else { return nil }
+        let on = h.items.first(where: { $0.id == id })?.reviewedOn ?? h.items.compactMap(\.reviewedOn).max()
+        return tr("Reviewed by \(r.name), \(r.credential)") + (on.map { " · " + $0 } ?? "")
     }
 }
