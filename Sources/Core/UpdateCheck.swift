@@ -23,6 +23,13 @@ import SwiftUI
         #endif
     }
 
+    /// Whether the "A new version is ready" question shows. Never over a child's space (Kids mode): its Update button
+    /// leads to the App Store, out of the space the parent PIN keeps a child in (iOS QA2-KIDS-6). It waits until the PIN
+    /// closes it. A version too old to work still shows its own screen.
+    nonisolated static func asksToUpdate(offered: String?, required: Bool, kidsOpen: Bool) -> Bool {
+        offered != nil && !required && !kidsOpen
+    }
+
     /// True when version a is older than b ("1.4.9" is older than "1.4.10").
     static func older(_ a: String, than b: String) -> Bool {
         let x = a.split(separator: ".").map { Int($0) ?? 0 }, y = b.split(separator: ".").map { Int($0) ?? 0 }

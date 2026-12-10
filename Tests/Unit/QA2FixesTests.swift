@@ -189,4 +189,14 @@ final class QA2FixesTests: XCTestCase {
         XCTAssertTrue(src.contains("if KidsStore.deviceLock {"))
         XCTAssertTrue(src.contains("guard ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { done(false); return }"))
     }
+
+    // MARK: Kids mode and the update question (QA2-KIDS-6)
+
+    /// "A new version is ready · Update" never shows over a child's space (Update opens the App Store).
+    func testUpdateQuestionWaitsUntilKidsModeCloses() {
+        XCTAssertTrue(UpdateCheck.asksToUpdate(offered: "1.4.200", required: false, kidsOpen: false))
+        XCTAssertFalse(UpdateCheck.asksToUpdate(offered: "1.4.200", required: false, kidsOpen: true))
+        XCTAssertFalse(UpdateCheck.asksToUpdate(offered: nil, required: false, kidsOpen: false))
+        XCTAssertFalse(UpdateCheck.asksToUpdate(offered: "1.4.200", required: true, kidsOpen: false), "the required screen shows instead")
+    }
 }
