@@ -18,6 +18,12 @@ struct HolyStepsApp: App {
     @AppStorage("legalAcceptedVersion") private var legalAccepted = ""
     /// The neutral age gate (Teen Mode, AgeGateView) comes before everything else, once; under 13 it stays.
     @State private var gateOpen = true
+    /// Kids mode (Kids.swift) was open when the app last closed: the child's space opens first, above the age gate and the
+    /// tabs, and only the parent PIN leaves it. Kids mode opened later from Profile keeps its own full-screen cover.
+    @StateObject private var kids = KidsStore.shared
+    @State private var kidsFromLaunch = false
+    /// Launch work that may reach the server waits for the age gate and for a reopened child's space to close.
+    private var held: Bool { gateOpen || kidsFromLaunch }
 
     init() {
         // UI tests start each run from a fresh install's data (the arguments themselves live in their own domain).
@@ -58,6 +64,8 @@ struct HolyStepsApp: App {
         if Recovery.hasEmail { UserDefaults.standard.set(true, forKey: Recovery.askedKey) }
         // Read after the test arguments and the earlier-answer check above.
         _gateOpen = State(initialValue: AgeGate.needsCheck || AgeGate.blocked)
+        // Read after "-uiTestReset" cleared the saved data, so UI tests never start inside a child's space.
+        _kidsFromLaunch = State(initialValue: KidsStore.shared.active != nil)
     }
 
     var body: some Scene {
@@ -65,7 +73,8 @@ struct HolyStepsApp: App {
             Group {
                 // The age gate first (under 13: nothing else, and no account is made), then setup and the Terms: the free
                 // week only starts once both are done (AccountStore.autoStartTrial).
-                if gateOpen { AgeGateView { withAnimation { gateOpen = false } } }
+                if kidsFromLaunch, let k = kids.active { KidsModeView(kid: k) }
+                else if gateOpen { AgeGateView { withAnimation { gateOpen = false } } }
                 else if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version; Task { await AccountStore.shared.autoStartTrial() } } }
                 // The recovery email is optional (Backup & restore offers it); nothing stands between anyone and the app.
                 else if onboarded { RootTabView().escrowRetirePrompt().deviceBackupNotice().duelChallengeFirstLaunch().faithFamilyOffers() }
@@ -81,21 +90,24 @@ struct HolyStepsApp: App {
                 // AppTelemetry: notes the version on this phone (nothing is sent any more).
                 // Backup runs by itself about every hour while it's on (AutoBackup.swift): at launch, and each time the app
                 // comes back or leaves the screen, when the last one is an hour old.
-                .task(id: gateOpen) {
-                    // Nothing reaches the server before the age gate is answered (under 13: never).
-                    guard !gateOpen else { return }
+                .task(id: held) {
+                    // Nothing reaches the server before the age gate is answered (under 13: never), or while a child's
+                    // space reopened at launch is still open.
+                    guard !held else { return }
                     await AccountStore.shared.start(); AppTelemetry.launched(); BackupRunner.shared.autoIfDue(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store); await RestoreAftercare.launch()
                     await TeenServer.sendBandIfNeeded()
                     if TeenProfile.isTeen { await TeenServer.refreshContentProfile() }
                     // My Faith Family: its state is made once (first-open day), then the sealed counts sync if due.
                     if !KidsMode.active { FaithFamilyRunner.shared.appForeground() }
                 }
-                .task(id: gateOpen) { guard !gateOpen else { return }; await Account.sync() }
-                .task { await PrivacyPromise.refreshIfStale() }
-                .task(id: gateOpen) { guard !gateOpen else { return }; await AppActive.sendIfDue() }
+                .task(id: held) { guard !held else { return }; await Account.sync() }
+                .task(id: kidsFromLaunch) { guard !kidsFromLaunch else { return }; await PrivacyPromise.refreshIfStale() }
+                .task(id: held) { guard !held else { return }; await AppActive.sendIfDue() }
                 .task { StoreKitManager.shared.start() }
                 .task { await updates.run() }
-                .task { await VoicePace.sync(); await PlanOverrides.sync(); FeatureUse.shared.appForeground() }
+                .task(id: kidsFromLaunch) { guard !kidsFromLaunch else { return }; await VoicePace.sync(); await PlanOverrides.sync(); FeatureUse.shared.appForeground() }
+                // The parent's PIN closed the child's space: the grown-up app takes its place.
+                .onChange(of: kids.active) { _, k in if k == nil { kidsFromLaunch = false } }
                 // Day/night nudges (#544): recomputed fresh at launch, same as every later foreground.
                 .task {
                     await MorningStretch.check()

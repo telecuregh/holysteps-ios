@@ -70,7 +70,7 @@ enum Backup {
             "ppChecks", "npMoods", "npPlan",
             // Kids Profiles: a child's first name and age and the parent PIN. The Kids screen says everything stays on
             // this phone, so they're never in a backup or a Link copy (Android Backup.DEVICE_KEYS does the same).
-            "kidsProfiles", "kidsPinHash", "kidsPinSalt",
+            "kidsProfiles", "kidsPinHash", "kidsPinSalt", KidsMode.activeKey,
             // The age gate's answer belongs to the person holding this phone (Android keeps it in its own file, outside
             // backups). A restore used to overwrite it: a phone that answered 13-17 could become 18+ from someone else's
             // backup, and a backup from before the gate removed it, so the gate asked again. "ageBandSent" is what this
