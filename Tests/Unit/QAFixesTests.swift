@@ -13,4 +13,18 @@ final class QAFixesTests: XCTestCase {
         // Cancelled, then SOS tapped again within the second: the new run's countdown must not keep the old one alive.
         XCTAssertFalse(SafetyModel.sosStillOn(run: 3, current: 5, countdown: 5), "an older run")
     }
+
+    // MARK: Duel first-launch question (QA-DUEL-2)
+
+    @MainActor func testDuelLinkAnswersTheFirstLaunchQuestion() {
+        let d = UserDefaults.standard, k = DuelChallengeFirstLaunch.shownKey
+        let was = d.object(forKey: k)
+        d.removeObject(forKey: k)
+        defer {
+            if let was { d.set(was, forKey: k) } else { d.removeObject(forKey: k) }
+            TabRouter.shared.quick = nil
+        }
+        XCTAssertTrue(DeepLinks.open(URL(string: "https://holysteps.org/duel#d=K7M2QX9HTW4P")!))
+        XCTAssertTrue(d.bool(forKey: k), "a new install opened from a duel link is never asked to paste one")
+    }
 }

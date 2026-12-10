@@ -28,7 +28,11 @@ enum DeepLinks {
         // HolySteps Link: the computer's code opened as a link. Nothing is sent until Send is tapped.
         // Teen Mode: a link opens only what Teen Mode shows (no invites, computer links or adult screens).
         if HSLink.isLinkURL(url) { if !TeenProfile.isTeen { TabRouter.shared.quick = .link(HSLink.parse(url: url)) }; return true }
-        if let r = route(url), TeenProfile.allows(r) { TabRouter.shared.quick = r }
+        if let r = route(url), TeenProfile.allows(r) {
+            // A duel link answers the new-install "Did a friend send you a challenge?" question: it never shows over it.
+            if case .duelChallenge = r { DuelChallengeFirstLaunch.dismissForever() }
+            TabRouter.shared.quick = r
+        }
         // My Faith Family: a token on a group invite or a duel link waits until that screen is closed (FaithFamilyOffers
         // drops it for teens, Kids Mode, a phone that can't choose who brought it, or one it already asked about).
         if let first = firstPart(url), first == "join" || first == "duel" { FaithFamilyOffers.shared.offer(FaithFamily.offeredToken(in: url)) }

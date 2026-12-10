@@ -787,6 +787,10 @@ struct DuelChallengeEntryButtons: View {
     @State private var haveLink = false
     @State private var mine = false
     @State private var open: DCCodeItem?
+    /// The challenge to open once the sheet that chose it has gone: a full-screen cover set while that sheet is still
+    /// closing is dropped by SwiftUI ("already presenting"), so Create, Open and My challenges seemed to do nothing.
+    @State private var pending: DCCodeItem?
+    private func openPending() { if let p = pending { pending = nil; open = p } }
 
     var body: some View {
         if DuelChallengeFlag.isOn, DuelChallenge.pool != nil, !TeenProfile.isTeen {
@@ -806,14 +810,14 @@ struct DuelChallengeEntryButtons: View {
                 }
             }
             .padding(.top, 12)
-            .sheet(isPresented: $creating) {
-                DCCreateSheet(modeId: modeId) { code in creating = false; open = DCCodeItem(code: code) }
+            .sheet(isPresented: $creating, onDismiss: openPending) {
+                DCCreateSheet(modeId: modeId) { code in pending = DCCodeItem(code: code); creating = false }
             }
-            .sheet(isPresented: $haveLink) {
-                DCCodeSheet(title: "Have a challenge link?") { code in haveLink = false; open = DCCodeItem(code: code) }
+            .sheet(isPresented: $haveLink, onDismiss: openPending) {
+                DCCodeSheet(title: "Have a challenge link?") { code in pending = DCCodeItem(code: code); haveLink = false }
             }
-            .sheet(isPresented: $mine) {
-                DCMineSheet { code in mine = false; open = DCCodeItem(code: code) }
+            .sheet(isPresented: $mine, onDismiss: openPending) {
+                DCMineSheet { code in pending = DCCodeItem(code: code); mine = false }
             }
             .fullScreenCover(item: $open) { item in
                 NavigationStack { DuelChallengeScreen(code: item.code) }
@@ -1002,16 +1006,21 @@ struct DCFirstLaunchSheet: View {
 private struct DuelChallengeFirstLaunchModifier: ViewModifier {
     @State private var show = false
     @State private var open: DCCodeItem?
+    @State private var pending: DCCodeItem?
 
     func body(content: Content) -> some View {
         content
             .task {
+                guard !KidsMode.active, !ProcessInfo.processInfo.arguments.contains("-uiTestReset"), DuelChallenge.pool != nil else { return }
+                // A moment first, so a link the app was opened with (a duel link, an invite) is on screen already: the
+                // question never goes over it, and a duel link answers it (DeepLinks marks it shown).
+                try? await Task.sleep(nanoseconds: 1_200_000_000)
                 let age = Date().timeIntervalSince(AppTelemetry.installedAt()) / 86_400
-                if !KidsMode.active, !ProcessInfo.processInfo.arguments.contains("-uiTestReset"), DuelChallenge.pool != nil,
+                if TabRouter.shared.quick == nil,
                    DuelChallengeFirstLaunch.shouldShow(teen: TeenProfile.isTeen, flagOn: DuelChallengeFlag.isOn, installAgeDays: age) { show = true }
             }
-            .sheet(isPresented: $show) {
-                DCFirstLaunchSheet(onOpen: { code in show = false; open = DCCodeItem(code: code) }, onClose: { DuelChallengeFirstLaunch.dismissForever() })
+            .sheet(isPresented: $show, onDismiss: { if let p = pending { pending = nil; open = p } }) {
+                DCFirstLaunchSheet(onOpen: { code in pending = DCCodeItem(code: code); show = false }, onClose: { DuelChallengeFirstLaunch.dismissForever() })
             }
             .fullScreenCover(item: $open) { item in NavigationStack { DuelChallengeScreen(code: item.code) } }
     }
