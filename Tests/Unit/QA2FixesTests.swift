@@ -138,4 +138,28 @@ final class QA2FixesTests: XCTestCase {
         XCTAssertEqual(e.myPid.count, 24)
         XCTAssertEqual(DuelChallenge.authorHash(try XCTUnwrap(e.creatorToken)).count, 64)
     }
+
+    // MARK: VoiceOver (QA2-A11Y-1)
+
+    /// A button that shows only an icon says what it does to VoiceOver, in the app's language (an SF Symbol's own name,
+    /// such as "xmark" or "pencil", is English and often meaningless).
+    func testIconOnlyButtonsHaveAVoiceOverLabel() throws {
+        let iconOnly = try NSRegularExpression(pattern: #"label:\s*\{\s*Image\(systemName:\s*"[^"]+"\)[^}]*\}"#)
+        let words = try NSRegularExpression(pattern: #"\b(?:T|D|Text|Label)\("#)
+        let dir = Self.repoRoot.appendingPathComponent("Sources")
+        var found: [String] = []
+        for path in try FileManager.default.subpathsOfDirectory(atPath: dir.path) where path.hasSuffix(".swift") {
+            let lines = try String(contentsOf: dir.appendingPathComponent(path), encoding: .utf8).components(separatedBy: "\n")
+            for (i, line) in lines.enumerated() {
+                let ns = line as NSString
+                guard let m = iconOnly.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)) else { continue }
+                let label = ns.substring(with: m.range)
+                if words.firstMatch(in: label, range: NSRange(location: 0, length: (label as NSString).length)) != nil { continue }
+                let near = lines[max(0, i - 2)..<min(lines.count, i + 4)].joined(separator: "\n")
+                if near.contains("accessibilityLabel") || near.contains("accessibilityHidden") { continue }
+                found.append("Sources/\(path):\(i + 1) \(label)")
+            }
+        }
+        XCTAssertTrue(found.isEmpty, "Add .accessibilityLabel(tr(\"…\")) to:\n" + found.sorted().joined(separator: "\n"))
+    }
 }

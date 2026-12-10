@@ -381,6 +381,7 @@ struct LiveRoomScreen: View {
             VStack(spacing: 16) {
                 HStack {
                     Button { dismiss() } label: { Image(systemName: "chevron.down").font(.scaled(18)).foregroundStyle(HS.text).frame(width: 44, height: 44) }
+                        .accessibilityLabel(tr("Close"))
                     Spacer()
                     D(s.title).font(.hs(17, .semibold)).foregroundStyle(HS.text)
                     Spacer()

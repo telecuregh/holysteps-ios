@@ -294,6 +294,7 @@ struct BodyBasicsView: View {
                                             D("\(r.first ?? "") · \(tr(k.label)): \(k == .bp ? "\(Int(x))/\(Int(y ?? 0))" : String(format: x.rounded() == x ? "%.0f" : "%.1f", x)) \(k.unit)").font(.hs(12, .semibold)).foregroundStyle(HS.text)
                                             Spacer()
                                             Button { b.removeReading(i) } label: { Image(systemName: "xmark").font(.caption).foregroundStyle(HS.textMuted) }
+                                                .accessibilityLabel(tr("Remove"))
                                         }
                                         if let v { T(v.words).font(.hs(11)).foregroundStyle(v.band == .urgent ? Color(hex: 0xF87171) : v.band == .high ? Color(hex: 0xF59E0B) : HS.textSecondary) }
                                     }
@@ -332,6 +333,7 @@ struct BodyBasicsView: View {
                                 T("💊 Medicine and vitamin reminders").font(.hs(15, .bold)).foregroundStyle(HS.text)
                                 Spacer()
                                 Button { editing = Medicines.Med(name: "", minutes: [9 * 60]) } label: { Image(systemName: "plus.circle").foregroundStyle(HS.gold) }
+                                    .accessibilityLabel(tr("Add"))
                             }
                             NotificationsOffNote()
                             if meds.meds.isEmpty { T("Add a medicine or vitamin to get a private reminder at the times you take it.").font(.hs(12)).foregroundStyle(HS.textMuted) }
@@ -354,6 +356,7 @@ struct BodyBasicsView: View {
                                         Button { meds.markTaken(m.id) } label: { D(tr("Taken") + (m.minutes.count > 1 ? " \(n + 1)/\(m.minutes.count)" : "")).font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
                                     }
                                     Button { editing = m } label: { Image(systemName: "pencil").foregroundStyle(HS.textMuted) }
+                                        .accessibilityLabel(tr("Edit"))
                                 }
                             }
                             T("Reminders never show the medicine's name on the lock screen. Ask your pharmacist before changing how you take a medicine.").font(.hs(10)).foregroundStyle(HS.textSubtle)
@@ -392,9 +395,9 @@ struct BodyBasicsView: View {
         HStack {
             D(label).font(.hs(13, .semibold)).foregroundStyle(HS.text)
             Spacer()
-            Button { change(-1) } label: { Image(systemName: "minus.circle").foregroundStyle(HS.textMuted) }
+            Button { change(-1) } label: { Image(systemName: "minus.circle").foregroundStyle(HS.textMuted) }.accessibilityLabel(tr("Less"))
             D("\(v) \(unit)").font(.hs(13)).foregroundStyle(HS.textSecondary).frame(minWidth: 70)
-            Button { change(1) } label: { Image(systemName: "plus.circle.fill").foregroundStyle(HS.gold) }
+            Button { change(1) } label: { Image(systemName: "plus.circle.fill").foregroundStyle(HS.gold) }.accessibilityLabel(tr("More"))
         }
     }
 }

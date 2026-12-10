@@ -429,6 +429,7 @@ struct PrayerWallView: View {
                             Button(tr("Block this person")) { blocking = p }
                         }
                     } label: { Image(systemName: "ellipsis").foregroundStyle(HS.textMuted).frame(width: 28, height: 28) }
+                    .accessibilityLabel(tr("More options"))
                 }
                 if p.type == "DISCUSSION" {
                     D("Q: " + tr(DailyQuestion.forDay(DailyQuestion.dayOf(p.createdAt)))).font(.hs(12, .semibold)).foregroundStyle(HS.gold)
@@ -605,6 +606,7 @@ private struct WallCommentsSheet: View {
                     Button {
                         if CrisisWords.matches(draft) { crisisHold = true } else { sendComment() }
                     } label: { Image(systemName: "arrow.up.circle.fill").font(.scaled(28)).foregroundStyle(HS.gold) }
+                    .accessibilityLabel(tr("Send"))
                     .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 Toggle(isOn: $anonymous) { T("Comment anonymously").font(.hs(12)).foregroundStyle(HS.textSecondary) }.tint(HS.gold)

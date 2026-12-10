@@ -202,6 +202,7 @@ struct KidsProfilesView: View {
                                 }
                                 Spacer()
                                 Button { removing = k } label: { Image(systemName: "xmark").foregroundStyle(HS.textMuted) }.buttonStyle(.plain)
+                                    .accessibilityLabel(tr("Remove"))
                             }.contentShape(Rectangle())
                             .onTapGesture { if s.hasPin { s.active = k } else { openAfterPin = k; settingPin = true } }
                         }
