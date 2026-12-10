@@ -467,6 +467,18 @@ final class AccountStore: ObservableObject {
         UserDefaults.standard.set(newUid, forKey: "accountUid")
     }
 
+    /// After "Delete my account" (AccountDeletion): this phone forgets the deleted account's sign-in, id and cached plan.
+    /// The next launch (or the next thing that needs an account, ensureUid) starts a new one, as on a first install.
+    func forgetDeletedAccount() {
+        Keychain.set(nil, for: "refreshToken")
+        idToken = nil
+        idTokenExpires = Date.distantPast
+        uid = nil
+        UserDefaults.standard.removeObject(forKey: "accountUid")
+        doc = nil
+        status = ""
+    }
+
     /// A fresh ID token for HolySteps' server and Firestore (refreshed a couple of minutes before it runs out).
     func token(force: Bool = false) async -> String? {
         if !force, let idToken, Date() < idTokenExpires { return idToken }

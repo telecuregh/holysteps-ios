@@ -244,7 +244,7 @@ struct ProfileView: View {
                                     .frame(maxWidth: .infinity).padding(.vertical, 12)
                                     .background(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: 0xFCA5A5).opacity(0.5), lineWidth: 1))
                             }
-                            DeleteAccountRow()
+                            DeleteAccountRow(onDeleted: { () -> Void in eraseThisPhone() })
                         }
                         }
                         D("HolySteps \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")")
@@ -274,24 +274,27 @@ struct ProfileView: View {
                 Text(tr("This can't be changed in the app. If it was set by mistake, email support@holysteps.org and we'll fix it."))
             }
             .alert(tr("Erase all data?"), isPresented: $confirmErase) {
-                Button(tr("Erase"), role: .destructive) {
-                    store.prayers = []; store.journal = []; store.eraseCycleData()
-                    store.readDays = []; store.name = ""
-                    BibleState.shared.eraseAll()
-                    DevotionalState.shared.eraseAll()
-                    SermonWeek.shared.eraseHeard()
-                    QuizLog.shared.erase()
-                    ActivityLog.shared.erase(); FirstWeek.shared.eraseAll(); CycleLog.shared.erase(); CheckInStore.shared.erase(); CoachLog.shared.erase(); WalkStore.shared.erase(); MapPrivacyStore.shared.erase()
-                    Task { _ = await PartnerModel.shared.leave() }
-                    // My Faith Family: leave the tree of whoever brought this phone (best effort), then forget it.
-                    Task { await FaithFamilySync.leaveAndForget() }
-                    BabyStore.shared.erase()
-                    for k in ["rewardPoints", "bodyDays", "bodyConditions", "headaches", "tempLog", "calmChecks", "breathReadings", "ppChecks", "gardenBed", PastorCare.storeKey] {
-                        UserDefaults.standard.removeObject(forKey: k)
-                    }
-                }
+                Button(tr("Erase"), role: .destructive) { eraseThisPhone() }
                 Button(tr("Cancel"), role: .cancel) {}
             } message: { T("This removes your prayers, journal, cycle dates, reading streak, Bible highlights and notes from this phone.") }
+        }
+    }
+
+    /// "Erase all my data on this phone", and the last step of "Delete my account" (DeleteAccountRow).
+    private func eraseThisPhone() {
+        store.prayers = []; store.journal = []; store.eraseCycleData()
+        store.readDays = []; store.name = ""
+        BibleState.shared.eraseAll()
+        DevotionalState.shared.eraseAll()
+        SermonWeek.shared.eraseHeard()
+        QuizLog.shared.erase()
+        ActivityLog.shared.erase(); FirstWeek.shared.eraseAll(); CycleLog.shared.erase(); CheckInStore.shared.erase(); CoachLog.shared.erase(); WalkStore.shared.erase(); MapPrivacyStore.shared.erase()
+        Task { _ = await PartnerModel.shared.leave() }
+        // My Faith Family: leave the tree of whoever brought this phone (best effort), then forget it.
+        Task { await FaithFamilySync.leaveAndForget() }
+        BabyStore.shared.erase()
+        for k in ["rewardPoints", "bodyDays", "bodyConditions", "headaches", "tempLog", "calmChecks", "breathReadings", "ppChecks", "gardenBed", PastorCare.storeKey] {
+            UserDefaults.standard.removeObject(forKey: k)
         }
     }
 
@@ -590,59 +593,57 @@ struct ProfileHeaderCard: View {
     }
 }
 
-/// "Delete my account" (Android: AccountDeletion): files a deletion request that the HolySteps team carries out
-/// within 30 days, as the Privacy Policy says. Data on this phone is a separate choice ("Erase all my data").
+/// "Delete my account" (Android: AccountDeletion): deletes the account right away, for good (AccountDeletion.swift). There
+/// is no waiting period and nothing to undo. Before it's confirmed, the person is reminded that an App Store subscription
+/// must be canceled in Settings (Apple bills it until then), with Apple's Manage Subscriptions sheet a tap away. Once the
+/// request is on record this iPhone is signed out and its HolySteps data erased (onDeleted).
 struct DeleteAccountRow: View {
-    enum Status { case idle, sending, requested, failed }
+    enum Status: Equatable { case idle, sending, done(AccountDeletion.Outcome), failed }
+    var onDeleted: () -> Void = {}
     @State private var status = Status.idle
     @State private var confirm = false
+
+    private var doneOutcome: AccountDeletion.Outcome? {
+        if case .done(let o) = status { return o }
+        return nil
+    }
+    private var finished: Bool { doneOutcome != nil }
 
     var body: some View {
         VStack(spacing: 6) {
             Button(role: .destructive) { confirm = true } label: {
-                T(status == .requested ? "Account deletion requested" : status == .sending ? "Sending your request…" : "Delete my account")
+                T(finished ? "Account deleted" : status == .sending ? "Deleting your account…" : "Delete my account")
                     .font(.hs(14, .semibold)).foregroundStyle(HS.ink(0xFCA5A5))
                     .frame(maxWidth: .infinity).padding(.vertical, 12)
                     .background(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: 0xFCA5A5).opacity(0.5), lineWidth: 1))
             }
-            .disabled(status == .sending || status == .requested)
+            .disabled(status == .sending || finished)
             .accessibilityIdentifier("delete-account")
-            if status == .requested {
-                T("We'll erase your account and the data linked to it from our servers within 30 days.")
+            if let o = doneOutcome {
+                T(AccountDeletion.message(o))
                     .font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
             } else if status == .failed {
-                T("Couldn't send the request. Check your connection and try again, or email support@holysteps.org.")
+                T(AccountDeletion.message(.failed))
                     .font(.hs(12)).foregroundStyle(HS.ink(0xF59E0B)).multilineTextAlignment(.center)
             }
         }
-        .task { await check() }
         .alert(tr("Delete my account?"), isPresented: $confirm) {
-            Button(tr("Request deletion"), role: .destructive) { Task { await request() } }
+            Button(tr("Manage subscriptions")) { Task { await StoreKitManager.shared.showManageSubscriptions() } }
+            Button(tr("Delete now"), role: .destructive) { Task { await delete() } }
             Button(tr("Cancel"), role: .cancel) {}
         } message: {
-            T("This asks us to permanently erase your profile, your posts and group memberships, and your redeemed-code links from our servers within 30 days. It can't be undone once processed. Data on this phone stays until you erase it here or delete the app, and an App Store subscription must be canceled in Settings, under your name then Subscriptions.")
+            T("Your account is deleted right away and this can't be undone: your profile, posts, group memberships, encrypted backups and redeemed-code links are erased from our servers, and this iPhone is signed out and its HolySteps data erased. Payment records the law requires us to keep stay, without your name or email.\n\nDeleting your account doesn't cancel an App Store subscription. Cancel it first in your iPhone's Settings, under your name then Subscriptions, or tap Manage subscriptions.")
         }
     }
 
-    /// Shows "requested" instead of the button when a request was already filed.
-    private func check() async {
-        guard status == .idle, let uid = AccountStore.shared.uid else { return }
-        if (try? await Firestore.get("deletionRequests/\(uid)")) != nil { status = .requested }
-    }
-
-    private func request() async {
+    private func delete() async {
         status = .sending
-        guard let uid = await AccountStore.shared.ensureUid() else { status = .failed; return }
-        let version = "iOS " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
-        do {
-            try await Firestore.commit([.set("deletionRequests/\(uid)", ["uid": .string(uid), "requestedAt": .int(Firestore.nowMs),
-                                                                         "appVersion": .string(String(version.prefix(32)))], mustNotExist: true)])
-            status = .requested
-            // My Faith Family: this phone's slot in its parent's box is deleted (best effort, 5 s), then the tree is forgotten.
-            await FaithFamilySync.leaveAndForget()
-        } catch {
-            // Already filed counts as done; anything else is a failure the person can retry.
-            status = (try? await Firestore.get("deletionRequests/\(uid)")) != nil ? .requested : .failed
+        let outcome = await AccountDeletion.run()
+        if AccountDeletion.signsOut(outcome) {
+            onDeleted()
+            status = .done(outcome)
+        } else {
+            status = .failed
         }
     }
 }
