@@ -496,14 +496,32 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     // MARK: SOS
 
+    /// Each SOS countdown's own number. Cancel moves it on, so a countdown that was cancelled can never send, even when a
+    /// new one is started within the same second (before, the old countdown woke up, saw the new one's number and sent
+    /// a second SOS).
+    private var sosRun = 0
+    nonisolated static func sosStillOn(run: Int, current: Int, countdown: Int?) -> Bool { run == current && countdown != nil }
+
     func beginSos() {
         guard inCircle, sosCountdown == nil else { if !inCircle { message = tr("Make or join a circle first, so someone gets your SOS.") }; return }
+        sosRun += 1
+        let run = sosRun
+        // Not sharing a walk: the phone may have no recent fix at all (loc.location was nil, so the SOS went out with no
+        // place). It starts looking now, during the 5-second countdown, and stops again after the SOS.
+        let lookingUp = !sharing
+        if lookingUp { loc.requestWhenInUseAuthorization(); loc.startUpdatingLocation() }
         Task {
-            for s in stride(from: 5, through: 1, by: -1) { sosCountdown = s; try? await Task.sleep(nanoseconds: 1_000_000_000); if sosCountdown == nil { return } }
+            for s in stride(from: 5, through: 1, by: -1) {
+                guard sosRun == run else { return }
+                sosCountdown = s
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                if !Self.sosStillOn(run: run, current: sosRun, countdown: sosCountdown) { return }
+            }
             sosCountdown = nil; sosActive = true
             if dueAt > 0 { dueAt = 0; UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["safetyCheckIn"]) }
             loc.requestWhenInUseAuthorization()
             let p = loc.location
+            if lookingUp && !sharing { loc.stopUpdatingLocation() }
             // The location goes inside the sealed box only (the server relays it without being able to read it).
             if let r = await alert("SOS", location: p) {
                 let n = r["members"] as? Int ?? 0
@@ -517,7 +535,11 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
             if let p { await publish(p, force: true) }
         }
     }
-    func cancelSos() { sosCountdown = nil }
+    func cancelSos() {
+        sosCountdown = nil
+        sosRun += 1
+        if !sharing { loc.stopUpdatingLocation() }
+    }
     func imSafe() async {
         sosActive = false
         _ = await alert("SAFE", extra: ["checkin": true])
