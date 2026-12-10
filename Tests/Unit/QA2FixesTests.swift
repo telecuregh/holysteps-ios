@@ -162,4 +162,31 @@ final class QA2FixesTests: XCTestCase {
         }
         XCTAssertTrue(found.isEmpty, "Add .accessibilityLabel(tr(\"…\")) to:\n" + found.sorted().joined(separator: "\n"))
     }
+
+    // MARK: Kids mode, forgotten PIN (QA2-KIDS-5)
+
+    /// Kids mode reopens at every launch, so a forgotten PIN locked the parent out of the whole app. After the phone's own
+    /// lock proves a grown-up, the child's space closes, the PIN is cleared and the next launch opens the grown-up app.
+    @MainActor func testForgotPinClosesKidsModeAndClearsThePin() {
+        let store = KidsStore.shared, d = UserDefaults.standard
+        let hash = d.string(forKey: "kidsPinHash"), salt = d.string(forKey: "kidsPinSalt"), was = store.active
+        defer {
+            store.active = was
+            if let hash { d.set(hash, forKey: "kidsPinHash") } else { d.removeObject(forKey: "kidsPinHash") }
+            if let salt { d.set(salt, forKey: "kidsPinSalt") } else { d.removeObject(forKey: "kidsPinSalt") }
+        }
+        let child = Kids.Profile(id: "qa2", name: "Ava", age: 6, emoji: "🦁")
+        store.setPin("4321")
+        store.active = child
+        XCTAssertEqual(KidsStore.resume(savedId: d.string(forKey: KidsMode.activeKey), kids: [child], pinSet: store.hasPin), child)
+        store.forgotPin()
+        XCTAssertNil(store.active)
+        XCTAssertFalse(KidsMode.active)
+        XCTAssertFalse(store.hasPin, "a new PIN is set before a child's space opens again")
+        XCTAssertNil(KidsStore.resume(savedId: d.string(forKey: KidsMode.activeKey), kids: [child], pinSet: store.hasPin))
+        // The way out is offered only with the phone's own lock, never by default.
+        let src = (try? String(contentsOf: Self.repoRoot.appendingPathComponent("Sources/Screens/Kids.swift"), encoding: .utf8)) ?? ""
+        XCTAssertTrue(src.contains("if KidsStore.deviceLock {"))
+        XCTAssertTrue(src.contains("guard ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { done(false); return }"))
+    }
 }

@@ -1,5 +1,6 @@
 import SwiftUI
 import CryptoKit
+import LocalAuthentication
 
 /// Android's kids profiles (Kids.kt, KidsScreens.kt): a child's own space with only age-appropriate content (bedtime
 /// stories read aloud, short prayers, a verse for the week, gentle Bible-story summaries). No social features, chat or
@@ -118,6 +119,25 @@ final class KidsStore: ObservableObject {
         guard Kids.validPin(new) else { return .badNew }
         setPin(new)
         return .changed
+    }
+    /// "Forgot PIN?" (iOS QA2-KIDS-5): Kids mode now reopens at every launch, so a forgotten PIN would lock the parent out
+    /// of the whole app. Once the phone's own lock (Face ID, Touch ID or its passcode) has proved a grown-up, the child's
+    /// space closes and the PIN is cleared: a new one is set before a child's space opens again.
+    func forgotPin() {
+        UserDefaults.standard.removeObject(forKey: "kidsPinHash"); UserDefaults.standard.removeObject(forKey: "kidsPinSalt")
+        active = nil
+        objectWillChange.send()
+    }
+    /// Whether this phone has its own lock to prove a grown-up with. Without one, "Forgot PIN?" isn't offered (a child
+    /// could pass it).
+    static var deviceLock: Bool { LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) }
+    /// Asks for the phone's own lock; false when it failed, was cancelled or the phone has no lock.
+    static func proveGrownUp(_ done: @escaping (Bool) -> Void) {
+        let ctx = LAContext()
+        guard ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { done(false); return }
+        ctx.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: tr("Leave kids mode")) { ok, _ in
+            DispatchQueue.main.async { done(ok) }
+        }
     }
     func add(name: String, age: Int) {
         let n = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(24))
@@ -325,6 +345,10 @@ struct KidsModeView: View {
         .alert(tr(wrong ? "That PIN isn't right." : "Parent PIN"), isPresented: $askPin) {
             SecureField(tr("4 digits"), text: $pin).keyboardType(.numberPad)
             Button(tr("OK")) { let ok = s.check(pin); pin = ""; if ok { wrong = false; s.active = nil } else { wrong = true; DispatchQueue.main.async { askPin = true } } }
+            // Only with the phone's own lock, never on a phone without a passcode.
+            if KidsStore.deviceLock {
+                Button(tr("Forgot PIN?")) { pin = ""; wrong = false; KidsStore.proveGrownUp { ok in if ok { s.forgotPin() } } }
+            }
             Button(tr("Cancel"), role: .cancel) { pin = ""; wrong = false }
         }
     }
