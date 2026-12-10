@@ -6,7 +6,7 @@ AGE GATE AND TEEN MODE: First launch asks for birth month and year (Apple's Decl
 
 APPLE HEALTH: Read only for features the user turns on (steps, workouts, sleep, heart rate, HRV, blood oxygen, temperature, and, on tap, period and basal temperature history). The only write is a State of Mind entry logged in Spirit & stress. Health data is never used for ads, sold or stored in iCloud.
 
-AI: Faith Chat (and, with a second opt-in, journal reflections) use an AI provider through our server: OpenAI, Google Gemini, xAI Grok or Groq, as the consent screen names them. Off by default, 18+ only; nothing is sent until the user taps Allow. Every AI chat is labeled "AI, not a person. Not therapy or medical advice." Crisis words show local-emergency guidance on the device.
+AI: Faith Chat (and, with a second opt-in, journal reflections) use Google Gemini (free tier), with Groq as backup, through our server; the consent screen says what is sent and that Google may use it. Off by default, 18+ only; nothing is sent until the user taps Allow. Every AI chat is labeled "AI, not a person. Not therapy or medical advice." Crisis words show local-emergency guidance on the device.
 
 SCREEN TIME / DNS: Freedom's site blocking (FamilyControls, ManagedSettings, NetworkExtension DNS) is switched off in this build by a build setting (Info.plist HSScreenTimeEnabled = NO): no screen, prompt or call to those APIs is reachable, and the build has no Family Controls or NetworkExtension entitlement.
 
