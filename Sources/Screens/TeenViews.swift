@@ -623,6 +623,7 @@ struct TeenSessionView: View {
     @StateObject private var reader = TeenReader()
     @ObservedObject private var teen = TeenStore.shared
     @State private var finished = false
+    @State private var listening = false
 
     var body: some View {
         ZStack {
@@ -632,6 +633,14 @@ struct TeenSessionView: View {
                     D(session.title).font(.hs(24, .semibold)).foregroundStyle(HS.text)
                     if let v = session.verses, !v.isEmpty { D(v.joined(separator: " · ")).font(.hs(13)).foregroundStyle(HS.gold) }
                     if session.review != nil { ReviewBadge(id: session.id) }
+                    // Grace's recording (TEEN-CONTRACT §6): the Sanctuary player, pack "j_<item id>", af_heart in English and
+                    // es_heart in Spanish, lines cut and keyed as for the Bible studies. Access was checked before this page.
+                    if TeenNarration.isNarrated(session.id) {
+                        Button { reader.stop(); listening = true } label: {
+                            Label { T("Listen with Grace").font(.hs(15, .semibold)) } icon: { Image(systemName: "headphones") }
+                                .foregroundStyle(HS.gold)
+                        }.buttonStyle(.plain)
+                    }
                     Button { reader.toggle(session.script) } label: {
                         Label { T(reader.speaking ? "Stop reading" : "Read it to me").font(.hs(14, .semibold)) } icon: {
                             Image(systemName: reader.speaking ? "stop.circle" : "play.circle")
@@ -651,6 +660,20 @@ struct TeenSessionView: View {
             }
         }
         .onDisappear { reader.stop() }
+        .fullScreenCover(isPresented: $listening) {
+            AudioPlayerView(session: TeenNarration.session(session), isCompleted: teen.doneToday,
+                            onComplete: { teen.markDone(); finished = true }, onClose: { listening = false })
+        }
+    }
+}
+
+/// The teen packs Grace narrates (TEEN-CONTRACT §6): every narrated_script_v2 item, played by its own id.
+enum TeenNarration {
+    static let idPattern = #"^teen_(dev|body|school|finals|game|tryout|loss|exam|sleep)_\d{2}$"#
+    static func isNarrated(_ id: String) -> Bool { id.range(of: idPattern, options: .regularExpression) != nil }
+    static func packId(_ id: String) -> String { "j_" + id }
+    static func session(_ s: TeenContent.Session) -> AudioPrayerSession {
+        AudioPrayerSession(id: s.id, title: s.title, durationSeconds: max(60, s.minutes * 60), category: "Teen", script: s.script, premium: !s.free)
     }
 }
 

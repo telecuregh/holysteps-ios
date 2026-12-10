@@ -131,4 +131,38 @@ final class TeenQuietHoursTests: XCTestCase {
             for s in g.studies { if let d = s.day { XCTAssertEqual(s.free, d <= 7, "Grace day \(d): days 1–7 free, then Faith") } }
         }
     }
+
+    /// Grace's teen narration (TEEN-CONTRACT §6): the same items, pack ids, line cuts and keys as the recorder and
+    /// Android's TeenPacksTest, or her clips are never found.
+    func testTeenNarrationKeysMatchTheRecorder() throws {
+        let pinned: [(String, String)] = [
+            ("Today's devotional is on one of the most famous lines in the whole Bible.", "8e7548276f437bd7"),
+            ("You're done for today. This is the end of today's devotional.", "168a2041ad51ffda"),
+            ("But God said this. \"for the Lord seeth not as man seeth; for man looketh on the outward appearance, but the LORD looketh on the heart.\"", "ca46632a9d004d6f"),
+            ("Tonight's session is a Bible story for bedtime.", "79d4eb790684d8b3"),
+            ("El devocional de hoy es sobre una de las frases más famosas de toda la Biblia.", "2b9dc8e548821a2a"),
+            ("El devocional de hoy es el último de esta serie. ¡Treinta días! ¿Lo puedes creer?", "93fd5d94f251782c"),
+            ("La sesión de hoy es sobre para quién juegas.", "66296fd92b257446"),
+        ]
+        for (line, key) in pinned { XCTAssertEqual(Narration.key(line), key, line) }
+        // The lines come out of the scripts exactly so (sentence groups, never whole paragraphs).
+        func lines(_ pack: String, _ lang: String, _ id: String) throws -> [String] {
+            let p = try XCTUnwrap(TeenContent.narrated(pack, lang: lang), "\(pack) \(lang)")
+            let s = try XCTUnwrap(p.studies.first { $0.id == id }, id)
+            return GraceSessionReader.items(s.script).compactMap { if case .say(let t) = $0 { return t } else { return nil } }
+        }
+        XCTAssertTrue(try lines(TeenContent.gracePack, "en", "teen_dev_01").contains(pinned[0].0))
+        XCTAssertTrue(try lines(TeenContent.gracePack, "en", "teen_dev_01").contains(pinned[1].0))
+        XCTAssertTrue(try lines(TeenContent.sleepPack, "en", "teen_sleep_03").contains(pinned[3].0))
+        XCTAssertTrue(try lines(TeenContent.gracePack, "es", "teen_dev_01").contains(pinned[4].0))
+        // 70 narrated items per language, each its own pack j_<id>.
+        for lang in ["en", "es"] {
+            let ids = ([TeenContent.gracePack, TeenContent.bodyImagePack, TeenContent.examPack, TeenContent.sleepPack] + TeenContent.seasonPacks)
+                .flatMap { TeenContent.narrated($0, lang: lang)?.studies.map(\.id) ?? [] }
+            XCTAssertEqual(ids.count, 70, lang)
+            for id in ids { XCTAssertTrue(TeenNarration.isNarrated(id), id) }
+        }
+        XCTAssertEqual(TeenNarration.packId("teen_dev_01"), "j_teen_dev_01")
+        XCTAssertFalse(TeenNarration.isNarrated("walk_01"))
+    }
 }
