@@ -171,6 +171,8 @@ struct WalkRecord: Codable, Identifiable, Hashable {
     let avgKmh: Double
     let kcal: Int
     let route: [RoutePoint]
+    /// Started as a Prayer Walk (from the Prayer Walk screen's "record your route"). Nil on older walks.
+    var prayer: Bool? = nil
     var activeMinutes: Int { (bandSec.enumerated().reduce(0) { $0 + ($1.offset >= 2 ? $1.element * ($1.offset == 4 ? 2 : 1) : 0) }) / 60 }
 }
 
@@ -212,6 +214,8 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
     @Published var paused = false
     @Published private(set) var outdoor = true
     @Published private(set) var plan = WalkPlan.free
+    /// This walk was started from the Prayer Walk screen (its share card can say "Prayer walk" at Full).
+    @Published private(set) var prayer = false
     @Published private(set) var activeSec = 0
     @Published private(set) var distanceM = 0.0
     @Published private(set) var steps = 0
@@ -246,10 +250,10 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
 
     var cursor: (Int, WalkPhase?, Int, Bool) { plan.cursor(activeSec) }
 
-    func start(outdoor o: Bool, plan p: WalkPlan) {
+    func start(outdoor o: Bool, plan p: WalkPlan, prayer pr: Bool = false) {
         guard !started else { return }
         SermonPlayer.shared.stop(); BibleListening.shared.stop()
-        outdoor = o; plan = p; started = true; paused = false
+        outdoor = o; plan = p; prayer = pr; started = true; paused = false
         activeSec = 0; distanceM = 0; steps = 0; speedKmh = nil; band = nil; route = []; kcal = 0; bandSec = [0, 0, 0, 0, 0]; stillSec = 0
         samples = []; lastFix = nil; segment = 0; pedometerSteps = 0; pedometerBase = 0; pedometerDistance = 0; pedometerBaseDistance = 0
         startDate = Date(); finished = nil
@@ -355,7 +359,7 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         let avg = activeSec > 0 ? distanceM / Double(activeSec) * 3.6 : 0
         let r = WalkRecord(id: UUID().uuidString, start: startDate, end: Date(), outdoor: outdoor, planId: plan.id, activeSec: activeSec,
                            stillSec: stillSec, distanceM: Int(distanceM.rounded()), steps: steps, bandSec: bandSec, avgKmh: avg,
-                           kcal: Int(kcal.rounded()), route: route)
+                           kcal: Int(kcal.rounded()), route: route, prayer: prayer ? true : nil)
         if activeSec >= 60 { WalkStore.shared.add(r); ActivityLog.shared.add(.walk) }
         finished = r
         LiveActivities.end(.init(headline: tr("Walk complete"), detail: "\(milesText(Double(r.distanceM))) \(distanceUnitShort) · " + tr("\(r.steps.formatted()) steps"),
@@ -365,6 +369,8 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
     func discard() { stop(); finished = nil; LiveActivities.end() }
 
     private func stop() {
+        // A walk that ends or is cancelled takes any ambient sound (rain, white noise) with it.
+        AmbientAudio.shared.sessionEnded()
         started = false
         timer?.invalidate(); timer = nil
         location.stopUpdatingLocation()
@@ -390,6 +396,8 @@ func paceText(_ kmh: Double?) -> String {
 
 /// Start a Walk: outdoor or indoor, a plan, warm-up and cool-down, then the live screen.
 struct WalkSetupView: View {
+    /// Opened from the Prayer Walk screen ("record your route for a map card").
+    var prayer = false
     @ObservedObject private var rec = WalkRecorder.shared
     @Environment(\.dismiss) private var dismiss
     @State private var outdoor = true
@@ -457,7 +465,7 @@ struct WalkSetupView: View {
                 }
                 GoldButton(title: "Start walking") {
                     let p = WalkPlan.byId(planId)
-                    rec.start(outdoor: outdoor, plan: warmCool ? p : p.withoutWarmCool())
+                    rec.start(outdoor: outdoor, plan: warmCool ? p : p.withoutWarmCool(), prayer: prayer)
                 }
                 .padding(.top, 6)
             }
@@ -580,13 +588,15 @@ struct WalkSummaryView: View {
                 }
                 if record.activeSec >= 60 {
                     if record.route.count >= 2 {
-                        // A walk with a route opens the privacy-safe share sheet (trimmed route, numbers from the visible part only).
+                        // A walk with a route opens the privacy-safe share sheet (trimmed route on the label-free map,
+                        // numbers from the visible part only).
                         WalkShareButton(record: record)
                     } else {
-                        // Share the walk, with a holysteps.org/get link (App Store on iPhone, Google Play on Android).
-                        ShareLink(item: ShareLinks.get(.walk),
-                                  message: Text(tr("I just walked {0} with HolySteps.").replacingOccurrences(of: "{0}", with: "\(milesText(Double(record.distanceM))) \(distanceUnitShort) · " + tr("\(record.steps.formatted()) steps")))) {
-                            Label(tr("Share my walk"), systemImage: "square.and.arrow.up").font(.hs(14, .semibold)).foregroundStyle(HS.gold).frame(maxWidth: .infinity, minHeight: 44)
+                        // No route (indoors): the same branded card with the emblem where the map would be.
+                        WalkStatsShareButton {
+                            WalkSharePicture.noRoute(sec: record.activeSec, steps: record.steps, km: Double(record.distanceM) / 1000,
+                                                     unit: DistanceUnit.current, showPace: showPace, level: FitnessFaith.current,
+                                                     prayed: record.prayer == true, start: record.start)
                         }
                     }
                 }

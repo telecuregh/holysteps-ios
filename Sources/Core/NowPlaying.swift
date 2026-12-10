@@ -11,7 +11,7 @@ final class NowPlaying {
 
     /// What is playing, for the card's subtitle and artwork.
     enum Kind {
-        case sermon, sleepStory, story, bible, song
+        case sermon, sleepStory, story, bible, song, ambience
 
         var label: String {
             switch self {
@@ -20,6 +20,7 @@ final class NowPlaying {
             case .story: tr("Story")
             case .bible: tr("Bible")
             case .song: tr("Worship")
+            case .ambience: tr("Ambient sound")
             }
         }
 
@@ -31,6 +32,7 @@ final class NowPlaying {
             case .story: "screen_calm"
             case .bible: "screen_faith"
             case .song: "screen_calm_2"
+            case .ambience: "screen_calm_3"
             }
         }
     }
@@ -46,6 +48,8 @@ final class NowPlaying {
         var seek: (@MainActor (Double) -> Void)? = nil
         /// Seconds to move forward (positive) or back (negative), for the 15-second skip buttons.
         var skip: (@MainActor (Double) -> Void)? = nil
+        /// The Stop control (ambient sounds: stopping ends them and takes the card away).
+        var stop: (@MainActor () -> Void)? = nil
     }
 
     private var owner: ObjectIdentifier?
@@ -59,6 +63,7 @@ final class NowPlaying {
         rc.togglePlayPauseCommand.addTarget { [weak self] _ in Task { @MainActor in self?.handlers?.toggle() }; return .success }
         rc.nextTrackCommand.addTarget { [weak self] _ in Task { @MainActor in self?.handlers?.next?() }; return .success }
         rc.previousTrackCommand.addTarget { [weak self] _ in Task { @MainActor in self?.handlers?.previous?() }; return .success }
+        rc.stopCommand.addTarget { [weak self] _ in Task { @MainActor in self?.handlers?.stop?() }; return .success }
         rc.changePlaybackPositionCommand.addTarget { [weak self] e in
             guard let e = e as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
             let t = e.positionTime
@@ -140,5 +145,6 @@ final class NowPlaying {
         rc.changePlaybackPositionCommand.isEnabled = h?.seek != nil
         rc.skipForwardCommand.isEnabled = h?.skip != nil
         rc.skipBackwardCommand.isEnabled = h?.skip != nil
+        rc.stopCommand.isEnabled = h?.stop != nil
     }
 }

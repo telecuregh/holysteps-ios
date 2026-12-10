@@ -192,6 +192,13 @@ struct SharedWalkStats: Equatable {
     let paceSecPerUnit: Int?
     let coarse: Bool
     let unit: DistanceUnit
+    /// The time shown on the card (the visible part's share of the walk, or rounded down to 5 minutes when coarse).
+    var seconds: Int
+
+    init(distanceTenths: Int, minutes: Int, steps: Int, paceSecPerUnit: Int?, coarse: Bool, unit: DistanceUnit, seconds: Int? = nil) {
+        self.distanceTenths = distanceTenths; self.minutes = minutes; self.steps = steps; self.paceSecPerUnit = paceSecPerUnit
+        self.coarse = coarse; self.unit = unit; self.seconds = seconds ?? minutes * 60
+    }
 
     var distanceText: String { coarse && distanceTenths < 5 ? "Under 0.5" : "\(distanceTenths / 10).\(distanceTenths % 10)" }
     var paceText: String? { paceSecPerUnit.map { String(format: "%d:%02d", $0 / 60, $0 % 60) } }
@@ -486,7 +493,8 @@ enum WalkPrivacy {
             let p = Int(sec / units)
             if (120...3600).contains(p) { pace = p }
         }
-        return SharedWalkStats(distanceTenths: tenths, minutes: minutes, steps: steps, paceSecPerUnit: pace, coarse: false, unit: unit)
+        return SharedWalkStats(distanceTenths: tenths, minutes: minutes, steps: steps, paceSecPerUnit: pace, coarse: false, unit: unit,
+                               seconds: Int(floor(sec)))
     }
 
     /// Numbers for a card with no map at all: the whole walk, rounded down coarsely (half a unit, 500 steps, 5 minutes), no pace.

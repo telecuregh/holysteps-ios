@@ -28,8 +28,12 @@ final class PrivacyStringsTests: XCTestCase {
         XCTAssertTrue(ShareLinks.carriesReferral(.verse))
     }
 
-    func testMapStyleWithStreetNamesIsNotOffered() {
-        XCTAssertFalse(WalkShareStyle.offered.contains(.map))
-        XCTAssertEqual(WalkShareStyle.offered.first, .route, "Route only stays the default")
+    /// "Map" came back on Dec 9 2026 as the label-free map (LabelFreeMap.swift: no street, place or business names),
+    /// and it is the default, as on Android. WalkCardTests checks that no label layer can be drawn.
+    func testMapStyleIsTheLabelFreeMapAndTheDefault() {
+        XCTAssertEqual(WalkShareStyle.offered.first, .map)
+        XCTAssertEqual(WalkShareStyle.default, .map)
+        XCTAssertEqual(WalkShareStyle.map.detail, "Your route on a quiet map with no street names")
+        XCTAssertTrue(WalkShareStyle.offered.contains(.route))
     }
 }

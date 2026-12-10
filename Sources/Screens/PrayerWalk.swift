@@ -34,6 +34,7 @@ struct PrayerWalkView: View {
     @State private var autoPrompts = 0
     @State private var startSteps = 0
     @State private var askLeave = false
+    @State private var startedAt = Date()
     private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     private let prompts = PrayerWalkCount.prompts
 
@@ -82,6 +83,8 @@ struct PrayerWalkView: View {
             if seconds % 15 == 0 { Task { await steps.refresh() } }
         }
         .task { await steps.refresh() }
+        // Leaving the walk (Back, Discard, Done) ends any ambient sound with it.
+        .onDisappear { AmbientAudio.shared.sessionEnded() }
     }
 
     @ViewBuilder private var walking: some View {
@@ -103,6 +106,13 @@ struct PrayerWalkView: View {
                     .overlay(Capsule().strokeBorder(HS.gold.opacity(0.35), lineWidth: 1))
             }
             .buttonStyle(.plain).padding(.horizontal, 24).padding(.top, 12)
+        } else {
+            // A walk outside can record its route, for a share card with the (label-free) map.
+            NavigationLink { WalkSetupView(prayer: true) } label: {
+                T("Walking outside? Record your route for a map card →").font(.hs(13)).foregroundStyle(HS.gold)
+                    .multilineTextAlignment(.center).frame(minHeight: 44)
+            }
+            .buttonStyle(.plain).padding(.top, 8)
         }
         Spacer()
         HStack(spacing: 12) {
@@ -152,6 +162,13 @@ struct PrayerWalkView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        Spacer().frame(height: 20)
+        // A card to send: time, steps (distance estimated from them, as no route was recorded) and, at Full (Faith in
+        // Fitness), the prayer minutes and a verse. Made on the phone; nothing is uploaded.
+        WalkStatsShareButton {
+            WalkSharePicture.noRoute(sec: seconds, steps: shown, km: nil, unit: DistanceUnit.current, showPace: false,
+                                     level: FitnessFaith.current, prayed: true, start: startedAt)
+        }
         Spacer()
         Button { dismiss() } label: {
             T("Done").font(.hs(16, .bold)).foregroundStyle(HS.onGold)
@@ -162,7 +179,7 @@ struct PrayerWalkView: View {
 
     private func toggle() {
         now = Date()
-        if !started { started = true; startSteps = steps.today }
+        if !started { started = true; startSteps = steps.today; startedAt = now }
         if running { banked += max(0, now.timeIntervalSince(spanStart)); running = false }
         else { spanStart = now; running = true }
     }
@@ -171,6 +188,7 @@ struct PrayerWalkView: View {
     private func finish() {
         if running { banked += max(0, Date().timeIntervalSince(spanStart)) }
         running = false; finished = true
+        AmbientAudio.shared.sessionEnded()
         let mins = max(1, minutes)
         let first = !ActivityLog.shared.did(.walk, on: AppStore.dayKey())
         if !sensor { steps.logWalk(minutes: mins) }

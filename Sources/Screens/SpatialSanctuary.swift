@@ -103,10 +103,10 @@ final class SoundVoice {
 }
 
 @MainActor
-final class SanctuaryEngine: ObservableObject {
+final class SanctuaryEngine: ObservableObject, AmbientPlayer {
     static let shared = SanctuaryEngine()
     @Published private(set) var playing = false
-    @Published var mix: [SoundLayer: Double] = [.rain: 0.7, .creek: 0.5, .wind: 0.3, .crickets: 0, .bells: 0.4, .choir: 0.3] { didSet { push() } }
+    @Published var mix: [SoundLayer: Double] = [.rain: 0.7, .creek: 0.5, .wind: 0.3, .crickets: 0, .bells: 0.4, .choir: 0.3] { didSet { push(); AmbientAudio.shared.renamed(self) } }
     @Published private(set) var headTracking = false
 
     private let engine = AVAudioEngine()
@@ -155,26 +155,51 @@ final class SanctuaryEngine: ObservableObject {
     func toggle() { playing ? stop() : start() }
 
     func start() {
+        guard run() else { return }
+        // Shown on the Lock Screen and in the app's "Now playing" chip, so it can always be stopped.
+        AmbientAudio.shared.started(self)
+    }
+
+    /// Starts the engine, the moving wind and head tracking. False when the engine can't start.
+    private func run() -> Bool {
         build()
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
         try? AVAudioSession.sharedInstance().setActive(true)
         push()
-        do { try engine.start() } catch { return }
+        do { try engine.start() } catch { return false }
         playing = true
         startHeadTracking()
+        drift?.invalidate()
         drift = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             let a = Date().timeIntervalSinceReferenceDate * 0.04
             let p = AVAudio3DPoint(x: Float(4 * cos(a)), y: 1, z: Float(4 * sin(a)))
             Task { @MainActor in self?.nodes[.wind]?.position = p }
         }
+        return true
     }
 
-    func stop() {
+    private func silence() {
         drift?.invalidate(); drift = nil
         motion.stopDeviceMotionUpdates()
         engine.pause()
         playing = false; headTracking = false
     }
+
+    func stop() {
+        silence()
+        AmbientAudio.shared.stopped(self)
+    }
+
+    // MARK: AmbientPlayer
+
+    /// The loudest layer names the room ("Rain" with the usual mix).
+    var ambientName: String {
+        let top = SoundLayer.allCases.max { (mix[$0] ?? 0) < (mix[$1] ?? 0) } ?? .rain
+        return tr(top.title)
+    }
+    func ambientPause() { silence() }
+    func ambientResume() -> Bool { run() }
+    func ambientStop() { stop() }
 
     private func push() { for (l, v) in voices { v.gain = Float(mix[l] ?? 0) * 0.9 } }
 
@@ -234,5 +259,7 @@ struct SpatialSanctuaryView: View {
         .toolbar(.hidden, for: .navigationBar)
         .hsBackButton()
         .sheet(isPresented: $paywall) { PlansView(feature: .sanctuaryFull) }
+        // Leaving the room ends it: the rain never keeps playing behind another screen.
+        .onDisappear { if room.playing || AmbientAudio.shared.now != nil { room.stop() } }
     }
 }

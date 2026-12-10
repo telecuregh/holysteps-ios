@@ -125,7 +125,7 @@ private final class BabySoundVoice {
 }
 
 @MainActor
-final class BabyNoise: ObservableObject {
+final class BabyNoise: ObservableObject, AmbientPlayer {
     static let shared = BabyNoise()
 
     /// Kept low: AAP advice is a machine under 50 dB, at least 2 m (7 ft) from the crib.
@@ -135,7 +135,7 @@ final class BabyNoise: ObservableObject {
     static let allNightMinutes = 12 * 60
 
     @Published private(set) var playing = false
-    @Published var sound: BabySound = .whiteNoise { didSet { if playing { voice(for: sound).gain = level } } }
+    @Published var sound: BabySound = .whiteNoise { didSet { if playing { voice(for: sound).gain = level }; AmbientAudio.shared.renamed(self) } }
     @Published var volume: Float = defaultVolume { didSet { volume = volume.clamped(0.05, Self.maxVolume); level = volume; if playing { voice(for: sound).gain = level } } }
     @Published private(set) var endsAt: Date?
 
@@ -146,6 +146,8 @@ final class BabyNoise: ObservableObject {
     private var nodes: [BabySound: AVAudioSourceNode] = [:]
     private var built = false
     private var endTask: Task<Void, Never>?
+    /// Silenced by an interruption or the Lock Screen's Pause; the timer still ends it.
+    private var paused = false
 
     private func voice(for s: BabySound) -> BabySoundVoice {
         if let v = voices[s] { return v }
@@ -187,7 +189,8 @@ final class BabyNoise: ObservableObject {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
         try? AVAudioSession.sharedInstance().setActive(true)
         guard (try? engine.start()) != nil else { return }
-        playing = true
+        playing = true; paused = false
+        AmbientAudio.shared.started(self)
         let mins = minutes.clamped(1, Self.allNightMinutes)
         let ends = Date().addingTimeInterval(TimeInterval(mins * 60))
         endsAt = ends
@@ -211,6 +214,7 @@ final class BabyNoise: ObservableObject {
     /// Stops now, or fades out over [fadeSeconds] first (used when the timer ends, so the change doesn't wake the baby).
     func stop(fade fadeSeconds: Double = 0) {
         endTask?.cancel(); endTask = nil
+        if paused { finish(); return }   // silent already
         guard playing else { return }
         if fadeSeconds > 0 {
             let steps = 20
@@ -232,10 +236,28 @@ final class BabyNoise: ObservableObject {
     private func finish() {
         for v in voices.values { v.gain = 0 }
         engine.pause()
-        playing = false
+        playing = false; paused = false
         endsAt = nil
+        AmbientAudio.shared.stopped(self)
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
+
+    // MARK: AmbientPlayer
+
+    var ambientName: String { tr(sound.label) }
+    func ambientPause() {
+        guard playing else { return }
+        engine.pause()
+        playing = false; paused = true
+    }
+    func ambientResume() -> Bool {
+        guard playing || paused else { return false }
+        try? AVAudioSession.sharedInstance().setActive(true)
+        guard (try? engine.start()) != nil else { return false }
+        playing = true; paused = false
+        return true
+    }
+    func ambientStop() { stop() }
 }
 
 private extension Float {

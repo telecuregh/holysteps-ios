@@ -53,6 +53,7 @@ struct RootTabView: View {
             .listStyle(.sidebar)
         } detail: {
             page(router.tab)
+                .safeAreaInset(edge: .bottom, spacing: 0) { AmbientChip() }
         }
         .environment(\.locale, i18n.locale)
         .environment(\.font, .hs(16))
@@ -87,6 +88,8 @@ struct RootTabView: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
+            // An ambient sound (rain, white noise) always shows here with Stop, so it never plays unseen.
+            AmbientChip()
             NowPlayingBar()
             bar
         }

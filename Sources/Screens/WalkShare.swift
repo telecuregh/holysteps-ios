@@ -10,12 +10,13 @@ import CoreLocation
 // ═════════════════════════════════════════════════════════════════════════════
 
 enum WalkShareStyle: String, CaseIterable, Identifiable, Equatable {
-    case route, map, sticker, stats
+    case map, route, sticker, stats
     var id: String { rawValue }
-    /// The styles the share sheet offers. "Map" (Apple's street map, with street names) is hidden until a map style
-    /// without labels exists (owner decision): street names near the hidden ends could point at home. Route only
-    /// stays the default.
-    static let offered: [WalkShareStyle] = [.route, .sticker, .stats]
+    /// The styles the share sheet offers. "Map" is the label-free map (LabelFreeMap.swift): no street, place or business
+    /// names, so nothing near the hidden ends can point at home. It is the default (owner, Dec 9 2026), as on Android.
+    static let offered: [WalkShareStyle] = [.map, .route, .sticker, .stats]
+    /// The style a share opens with: the label-free map with the route.
+    static let `default`: WalkShareStyle = .map
     var label: String {
         switch self {
         case .route: return "Route only"
@@ -27,7 +28,7 @@ enum WalkShareStyle: String, CaseIterable, Identifiable, Equatable {
     var detail: String {
         switch self {
         case .route: return "The line of your walk, no streets or names"
-        case .map: return "Your route on the street map"
+        case .map: return "Your route on a quiet map with no street names"
         case .sticker: return "See-through route and numbers for stories"
         case .stats: return "Just the numbers, no route"
         }
@@ -45,21 +46,59 @@ func zoneLabel(_ k: ZoneKind) -> String {
     return t.hasPrefix("Zone: ") ? tr(k.label) : t
 }
 
-/// The "Share this walk" button on a walk with a GPS route: opens the share sheet.
+/// The gold "Share card" button on a finished walk (summary screens).
+struct ShareCardButton: View {
+    var busy = false
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: "square.and.arrow.up").font(.scaled(16, weight: .semibold)).accessibilityHidden(true)
+                T(busy ? "Getting the picture ready…" : "Share card").font(.hs(16, .bold))
+            }
+            .foregroundStyle(HS.onGold).frame(maxWidth: .infinity, minHeight: 52).background(GoldSatin(shape: Capsule()))
+        }
+        .buttonStyle(.plain).disabled(busy)
+    }
+}
+
+/// "Share card" on a walk with a GPS route: opens the share sheet (privacy trims, the label-free map by default).
 struct WalkShareButton: View {
     let record: WalkRecord
     @State private var open = false
     var body: some View {
-        Button { open = true } label: {
-            Label(tr("Share this walk"), systemImage: "square.and.arrow.up").font(.hs(14, .semibold)).foregroundStyle(HS.gold)
-                .frame(maxWidth: .infinity, minHeight: 44)
+        ShareCardButton { open = true }
+            .sheet(isPresented: $open) { WalkShareSheet(record: record) }
+    }
+}
+
+/// "Share card" for a walk with no GPS route (a timed Prayer Walk, an indoor walk): the same branded card with the
+/// HolySteps emblem where the map would be. Made on the phone and handed to the share sheet; nothing is uploaded.
+struct WalkStatsShareButton: View {
+    let picture: () -> WalkSharePicture
+    @State private var busy = false
+    @State private var items: [Any]?
+    var body: some View {
+        ShareCardButton(busy: busy) {
+            let p = picture()
+            busy = true
+            Task { @MainActor in
+                let img = await WalkShareCard.render(p)
+                busy = false
+                guard let img, let url = WalkShareCard.writePNG(img) else { return }
+                items = [url, p.message + "\n" + ShareLinks.text(.walk)]
+            }
         }
-        .sheet(isPresented: $open) { WalkShareSheet(record: record) }
+        .sheet(isPresented: Binding(get: { items != nil }, set: { if !$0 { items = nil } })) {
+            if let items { ActivitySheet(items: items).presentationDetents([.medium, .large]) }
+        }
     }
 }
 
 struct WalkShareSheet: View {
     let record: WalkRecord
+    /// Faith in Fitness, read when the sheet opens: the card's faith words follow it.
+    private let level = FitnessFaith.current
     @ObservedObject private var privacy = MapPrivacyStore.shared
     @State private var secret: WalkShareSecret?
     @State private var firstShare = false
@@ -68,7 +107,7 @@ struct WalkShareSheet: View {
     @State private var hidePace = true
     @State private var hideTime = true
     @State private var othersView = true
-    @State private var style = WalkShareStyle.route
+    @State private var style = WalkShareStyle.default
     @State private var confirmOnlyMe = false
     @State private var busy = false
     @State private var preview: UIImage?
@@ -92,7 +131,7 @@ struct WalkShareSheet: View {
         let gate = WalkPrivacy.mapShareGate(settings, readable: privacy.readable)
         // No route at all while the zones can't be read: a picture must never go out without them.
         let mapAllowed = trimmed.map { !$0.tooShort } == true && !settings.hideMap && gate != .zonesUnreadable
-        let effStyle = mapAllowed ? (WalkShareStyle.offered.contains(style) ? style : .route) : .stats
+        let effStyle = mapAllowed ? (WalkShareStyle.offered.contains(style) ? style : .default) : .stats
         let stats = trimmed.map { t in mapAllowed ? WalkPrivacy.sharedStats(record, t, unit: unit, hidePace: hidePace) : WalkPrivacy.coarseStats(record, unit: unit) }
         let picture = trimmed.flatMap { t in stats.map { s in makePicture(effStyle, t, s) } }
         return HSSheet(title: tr("Share this walk")) {
@@ -171,7 +210,7 @@ struct WalkShareSheet: View {
                         Button { style = st } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    D(tr(st.label) + (st == .route ? " · " + tr("recommended") : "")).font(.hs(14, .semibold))
+                                    D(tr(st.label) + (st == .default ? " · " + tr("recommended") : "")).font(.hs(14, .semibold))
                                         .foregroundStyle(enabled ? HS.text : HS.textSubtle)
                                     T(st.detail).font(.hs(12)).foregroundStyle(HS.textMuted)
                                 }
@@ -321,9 +360,14 @@ struct WalkShareSheet: View {
         let when = record.start.addingTimeInterval(shift)
         let fmt: Date.FormatStyle = hideTime ? .dateTime.weekday(.abbreviated).month(.abbreviated).day()
                                              : .dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()
+        // "Prayer walk", the prayer minutes and a verse only for a prayer walk at Full (Faith in Fitness), as on Android.
+        let prayerWalk = WalkShareWords.isPrayerWalk(level, prayed: record.prayer == true)
+        let day = Calendar(identifier: .gregorian).ordinality(of: .day, in: .year, for: record.start) ?? 1
+        let extras = WalkSharePicture.faithExtras(prayerWalk: prayerWalk, faith: level != .off, prayerMinutes: s.minutes, dayOfYear: day)
         return WalkSharePicture(style: style, pieces: style == .stats ? [] : t.pieces, stats: s,
-                                line: FitnessWords.shareLine(FitnessFaith.current),
-                                dateLine: when.formatted(fmt.locale(I18n.shared.locale)))
+                                line: FitnessWords.shareLine(level),
+                                dateLine: when.formatted(fmt.locale(I18n.shared.locale)),
+                                prayerWalk: prayerWalk, faith: level != .off, prayerLine: extras.line, verse: extras.verse)
     }
 
     private func share(_ picture: WalkSharePicture?) {
@@ -599,6 +643,23 @@ final class OneShotLocation: NSObject, CLLocationManagerDelegate {
 
 // MARK: - The picture
 
+/// A verse on a Prayer Walk card (English; drawn with tr).
+struct WalkVerse: Equatable {
+    let text: String
+    let ref: String
+}
+
+/// Faith in Fitness on walk shares (Android's WalkShareWords): "Prayer walk" only at Full, for a walk the person
+/// prayed on; everything else is shared as a plain walk.
+enum WalkShareWords {
+    static func isPrayerWalk(_ level: FitnessFaith, prayed: Bool) -> Bool { level == .full && prayed }
+    static func kicker(_ prayerWalk: Bool) -> String { prayerWalk ? "Prayer walk" : "Walk done" }
+    static func message(_ prayerWalk: Bool, distance: String) -> String {
+        tr(prayerWalk ? "I just finished a {0} prayer walk on HolySteps." : "I just walked {0} with HolySteps.")
+            .replacingOccurrences(of: "{0}", with: distance)
+    }
+}
+
 /// Everything the share picture shows. [pieces] are already trimmed; nothing else about the route is passed in.
 struct WalkSharePicture: Equatable {
     let style: WalkShareStyle
@@ -607,41 +668,82 @@ struct WalkSharePicture: Equatable {
     /// The closing line: faith at Full or Light (Faith in Fitness), the neutral twin otherwise.
     let line: String
     let dateLine: String
+    var prayerWalk = false
+    /// Faith in Fitness is Full or Light: the HolySteps emblem (it has a cross) is on the card only then.
+    var faith = false
+    /// "22 minutes in prayer": Prayer Walks with faith on only (nil otherwise).
+    var prayerLine: String? = nil
+    /// A verse for a Prayer Walk, faith on only.
+    var verse: WalkVerse? = nil
 
-    var kicker: String { "Walk done" }
+    var kicker: String { WalkShareWords.kicker(prayerWalk) }
     var distance: String { "\(tr(stats.distanceText)) \(stats.unit.short)" }
     var detail: String {
         (stats.coarse ? tr("\(stats.minutes)+ min") : "\(stats.minutes) min") + " · "
             + (stats.coarse ? tr("\(stats.steps.formatted())+ steps") : tr("\(stats.steps.formatted()) steps"))
     }
     /// The share sheet's words (the link names only the kind of share, never a place).
-    var message: String { tr("I just walked {0} with HolySteps.").replacingOccurrences(of: "{0}", with: distance) }
+    var message: String { WalkShareWords.message(prayerWalk, distance: distance) }
+    /// The card shows the route (so the privacy line is printed under it).
+    var showsRoute: Bool { style != .stats && pieces.flatMap { $0 }.count >= 2 }
+
+    /// Faith content on the card follows Faith in Fitness: with it Off there is no prayer line and no verse.
+    static func faithExtras(prayerWalk: Bool, faith: Bool, prayerMinutes: Int, dayOfYear: Int) -> (line: String?, verse: WalkVerse?) {
+        guard faith && prayerWalk else { return (nil, nil) }
+        let v = WalkCardFormat.verse(dayOfYear: dayOfYear)
+        return (WalkCardFormat.prayerLine(placesPrayed: 0, prayerMinutes: prayerMinutes), WalkVerse(text: v.text, ref: v.ref))
+    }
+
+    /// A card for a walk with no route: exact numbers (nothing about a place is on it). [km] nil estimates the distance
+    /// from the steps and the person's stride. Pace only when [showPace].
+    static func noRoute(sec: Int, steps: Int, km: Double?, unit: DistanceUnit, showPace: Bool, level: FitnessFaith,
+                        prayed: Bool, start: Date) -> WalkSharePicture {
+        let dist = km ?? Double(max(0, steps)) * WalkBody.current.strideM / 1000
+        let tenths = max(0, Int(floor(unit.fromKm(dist) * 10 + 1e-9)))
+        var pace: Int? = nil
+        if showPace, WalkCardFormat.pace(sec: sec, km: dist, unit: unit) != nil { pace = Int(Double(sec) / unit.fromKm(dist)) }
+        let stats = SharedWalkStats(distanceTenths: tenths, minutes: max(0, sec) / 60, steps: max(0, steps), paceSecPerUnit: pace,
+                                    coarse: false, unit: unit, seconds: max(0, sec))
+        let prayerWalk = WalkShareWords.isPrayerWalk(level, prayed: prayed)
+        let day = Calendar(identifier: .gregorian).ordinality(of: .day, in: .year, for: start) ?? 1
+        let extras = faithExtras(prayerWalk: prayerWalk, faith: level != .off, prayerMinutes: max(0, sec) / 60, dayOfYear: day)
+        return WalkSharePicture(style: .stats, pieces: [], stats: stats, line: FitnessWords.shareLine(level),
+                                dateLine: start.formatted(Date.FormatStyle.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()
+                                    .locale(I18n.shared.locale)),
+                                prayerWalk: prayerWalk, faith: level != .off, prayerLine: extras.line, verse: extras.verse)
+    }
 }
 
-/// Draws the share picture on the phone, from trimmed points only. The PNG is made from pixels (no EXIF, no GPS).
+/// Draws the share picture on the phone (HolySteps night navy with the gold accent, the logo, no sparkle icons). The
+/// default is the route on a label-free map (LabelFreeMapRender). The PNG is made from pixels (no EXIF, no GPS) and
+/// handed to the share sheet: nothing is uploaded.
 enum WalkShareCard {
     static let cardSize = CGSize(width: 1080, height: 1920)
     static let stickerSize = CGSize(width: 1080, height: 1350)
-    static let box = CGRect(x: 70, y: 250, width: 940, height: 1000)
+    /// The map panel.
+    static let box = CGRect(x: 60, y: 214, width: 960, height: 886)
     static let gold = Color(hex: 0xDEBE82)
     static let ink = Color(hex: 0xF4ECDD)
+    static let navy = Color(hex: 0x0B1530)
 
     @MainActor static func render(_ p: WalkSharePicture) async -> UIImage? {
-        switch p.style {
-        case .sticker:
+        if p.style == .sticker {
             let r = ImageRenderer(content: WalkStickerArt(p: p).frame(width: stickerSize.width, height: stickerSize.height))
             r.scale = 1; r.isOpaque = false
             return r.uiImage
-        case .map:
-            let shot = await snapshot(p.pieces, size: box.size)
-            let r = ImageRenderer(content: WalkCardArt(p: p, mapImage: shot?.image, mapPoints: shot?.points).frame(width: cardSize.width, height: cardSize.height))
-            r.scale = 1
-            return r.uiImage
-        case .route, .stats:
-            let r = ImageRenderer(content: WalkCardArt(p: p, mapImage: nil, mapPoints: nil).frame(width: cardSize.width, height: cardSize.height))
-            r.scale = 1
-            return r.uiImage
         }
+        var mapImage: UIImage? = nil
+        var points: [[CGPoint]]? = nil
+        if p.showsRoute {
+            if p.style == .map, let shot = await LabelFreeMapRender.shot(p.pieces, size: box.size, pad: 110) {
+                mapImage = shot.image; points = shot.points
+            } else {
+                points = fit(p.pieces, in: CGRect(origin: .zero, size: box.size), pad: 90)
+            }
+        }
+        let r = ImageRenderer(content: WalkCardArt(p: p, mapImage: mapImage, routePoints: points).frame(width: cardSize.width, height: cardSize.height))
+        r.scale = 1
+        return r.uiImage
     }
 
     /// A PNG in the app's temporary folder (the last one is replaced), for the share sheet. Pixels only.
@@ -671,42 +773,22 @@ enum WalkShareCard {
         return pieces.map { $0.map { let m = mercator($0); return CGPoint(x: (m.x - minX) * s + ox, y: (m.y - minY) * s + oy) } }
     }
 
-    /// The street map behind the trimmed route only (its bounds come from the visible points), and where each point
-    /// falls on it. Waits at most 6 seconds; nil when the map can't load (the picture is drawn without streets).
-    @MainActor static func snapshot(_ pieces: [[RoutePoint]], size: CGSize) async -> (image: UIImage, points: [[CGPoint]])? {
-        let pts = pieces.flatMap { $0 }
-        guard pts.count >= 2 else { return nil }
-        var rect = MKMapRect.null
-        for p in pts { rect = rect.union(MKMapRect(origin: MKMapPoint(CLLocationCoordinate2D(latitude: p.lat, longitude: p.lon)), size: MKMapSize(width: 1, height: 1))) }
-        let padX = max(rect.size.width * 0.12, 200), padY = max(rect.size.height * 0.12, 200)
-        rect = rect.insetBy(dx: -padX, dy: -padY)
-        let o = MKMapSnapshotter.Options()
-        o.mapRect = rect
-        o.size = size
-        o.mapType = .standard
-        o.pointOfInterestFilter = .excludingAll
-        o.showsBuildings = false
-        o.traitCollection = UITraitCollection(displayScale: 2)
-        let snapshotter = MKMapSnapshotter(options: o)
-        let shot: MKMapSnapshotter.Snapshot? = await withCheckedContinuation { cont in
-            let once = ResumeOnce(cont)
-            snapshotter.start(with: .main) { s, _ in once.resume(s) }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 6) { snapshotter.cancel(); once.resume(nil) }
-        }
-        guard let shot else { return nil }
-        let points = pieces.map { $0.map { shot.point(for: CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon)) } }
-        return (shot.image, points)
+    /// A column label in the app's language. "TIME" means a clock time elsewhere, so the card's words have their own
+    /// Spanish lines ("Walk card: TIME" → "TIEMPO").
+    static func word(_ en: String) -> String {
+        let key = "Walk card: " + en
+        let t = tr(key)
+        return t == key ? tr(en) : t
     }
 
-    /// Resumes a continuation once, whichever comes first (the map or the time limit).
-    private final class ResumeOnce {
-        private var cont: CheckedContinuation<MKMapSnapshotter.Snapshot?, Never>?
-        private let lock = NSLock()
-        init(_ c: CheckedContinuation<MKMapSnapshotter.Snapshot?, Never>) { cont = c }
-        func resume(_ v: MKMapSnapshotter.Snapshot?) {
-            lock.lock(); let c = cont; cont = nil; lock.unlock()
-            c?.resume(returning: v)
-        }
+    /// The card's three columns: time, steps and (when shown) pace. Labels are English (drawn with word()).
+    static func columns(_ s: SharedWalkStats) -> [(value: String, label: String)] {
+        var c: [(value: String, label: String)] = [
+            (value: s.coarse ? WalkCardFormat.durationWords(s.seconds) + "+" : WalkCardFormat.duration(s.seconds), label: "TIME"),
+            (value: WalkCardFormat.steps(s.steps) + (s.coarse ? "+" : ""), label: "STEPS"),
+        ]
+        if let pace = s.paceText { c.append((value: pace, label: "PACE /" + s.unit.short.uppercased())) }
+        return c
     }
 }
 
@@ -750,88 +832,159 @@ struct WalkRouteLines: View {
     }
 }
 
-/// The story-sized card: Route only, Map or Stats only. Drawn at 1080 × 1920.
+/// The story-sized card (Map, Route only or Stats only), drawn at 1080 × 1920 like Android's WalkShareCard.card:
+/// logo and wordmark, the kind of walk in a gold pill, the map panel, the distance large, then time, steps and pace.
 struct WalkCardArt: View {
     let p: WalkSharePicture
     let mapImage: UIImage?
-    let mapPoints: [[CGPoint]]?
+    /// The route's points inside the panel (nil: no route on this card).
+    let routePoints: [[CGPoint]]?
+
+    private let m: CGFloat = 72
+    /// The width inside the side margins (1080 − 2 × 72).
+    private let inner: CGFloat = 936
+    private var gold: Color { WalkShareCard.gold }
+    private var ink: Color { WalkShareCard.ink }
 
     var body: some View {
         let box = WalkShareCard.box
-        let gold = WalkShareCard.gold, ink = WalkShareCard.ink
         ZStack(alignment: .topLeading) {
             LinearGradient(colors: [Color(hex: 0x0B1530), Color(hex: 0x1E2F5C)], startPoint: .top, endPoint: .bottom)
-            Text(verbatim: tr(p.kicker).uppercased()).font(.system(size: 30, weight: .bold)).tracking(9).foregroundStyle(gold)
-                .frame(width: 1080).position(x: 540, y: 140)
-            Text(verbatim: p.dateLine).font(.system(size: 30)).foregroundStyle(ink.opacity(0.75))
-                .frame(width: 1080).position(x: 540, y: 195)
-            if p.style == .stats {
-                VStack(spacing: 24) {
-                    Text(verbatim: p.distance).font(.system(size: 150, weight: .bold, design: .serif)).foregroundStyle(ink)
-                        .lineLimit(1).minimumScaleFactor(0.5)
-                    Text(verbatim: p.detail).font(.system(size: 46)).foregroundStyle(ink.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.5)
-                    Text(verbatim: tr(p.line)).font(.system(size: 40, design: .serif)).italic().foregroundStyle(gold)
-                        .multilineTextAlignment(.center).padding(.top, 30)
-                }
-                .frame(width: 940).position(x: 540, y: 820)
-            } else {
-                ZStack {
-                    if let mapImage, let mapPoints {
-                        Image(uiImage: mapImage).resizable().frame(width: box.width, height: box.height)
-                        WalkRouteLines(lines: mapPoints, casing: .white, ink: Color(hex: 0x7C3AED), casingWidth: 20, lineWidth: 11)
-                        Text(verbatim: "Apple Maps").font(.system(size: 20)).foregroundStyle(Color(hex: 0x374151))
-                            .padding(.horizontal, 10).padding(.vertical, 4).background(Color.white.opacity(0.75))
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    } else {
-                        Color.white.opacity(0.13)
-                        WalkRouteLines(lines: WalkShareCard.fit(p.pieces, in: CGRect(origin: .zero, size: box.size), pad: 70),
-                                       casing: Color(hex: 0x0B1530).opacity(0.8), ink: gold, casingWidth: 22, lineWidth: 12)
-                    }
-                }
-                .frame(width: box.width, height: box.height)
-                .clipShape(RoundedRectangle(cornerRadius: 36))
-                .overlay(RoundedRectangle(cornerRadius: 36).strokeBorder(gold.opacity(0.35), lineWidth: 2))
+            RadialGradient(colors: [gold.opacity(0.180), gold.opacity(0)], center: UnitPoint(x: 0.5, y: 1.02), startRadius: 0, endRadius: 810)
+
+            header
+
+            panel.frame(width: box.width, height: box.height)
+                .clipShape(RoundedRectangle(cornerRadius: 44))
+                .overlay(RoundedRectangle(cornerRadius: 44).strokeBorder(gold.opacity(0.431), lineWidth: 2.5))
                 .position(x: box.midX, y: box.midY)
-                let cols = numberColumns
-                HStack(spacing: 0) {
-                    ForEach(Array(cols.enumerated()), id: \.offset) { _, c in
-                        VStack(spacing: 8) {
-                            Text(verbatim: c.0).font(.system(size: cols.count > 3 ? 64 : 76, weight: .bold, design: .serif)).foregroundStyle(ink)
-                                .lineLimit(1).minimumScaleFactor(0.5)
-                            Text(verbatim: tr(c.1)).font(.system(size: 30)).foregroundStyle(ink.opacity(0.8))
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                }
-                .frame(width: 940).position(x: 540, y: 1370)
-                Text(verbatim: tr(p.line)).font(.system(size: 36, design: .serif)).foregroundStyle(gold)
-                    .frame(width: 1000).position(x: 540, y: 1505)
-                Text(verbatim: tr("Start and end hidden for privacy")).font(.system(size: 24)).foregroundStyle(ink.opacity(0.6))
-                    .frame(width: 1000).position(x: 540, y: 1560)
+            if p.showsRoute {
+                Text(verbatim: tr("Start and end hidden for privacy")).font(.system(size: 23)).foregroundStyle(ink.opacity(0.549))
+                    .frame(width: 1000).position(x: 540, y: box.maxY + 32)
             }
-            footer.frame(width: 900, height: 200).position(x: 540, y: 1920 - 90 - 100)
+
+            // The distance, large, in the person's unit.
+            (Text(verbatim: tr(p.stats.distanceText)).font(.system(size: 168, weight: .bold, design: .serif)).foregroundColor(ink)
+             + Text(verbatim: " " + p.stats.unit.short).font(.system(size: 60, weight: .bold)).foregroundColor(gold))
+                .lineLimit(1).minimumScaleFactor(0.5).frame(width: 936).position(x: 540, y: 1244)
+
+            columns.frame(width: inner, height: 120).position(x: 540, y: 1418)
+
+            faithOrLine.frame(width: inner).position(x: 540, y: 1600)
+
+            footer.frame(width: inner, height: 140).position(x: 540, y: 1794)
         }
         .frame(width: 1080, height: 1920)
     }
 
-    private var numberColumns: [(String, String)] {
-        var c: [(String, String)] = [(tr(p.stats.distanceText), p.stats.unit.short), ("\(p.stats.minutes)", "min"), (p.stats.steps.formatted(), "steps")]
-        if let pace = p.stats.paceText { c.append((pace, "/" + p.stats.unit.short)) }
-        return c
+    private var header: some View {
+        ZStack(alignment: .topLeading) {
+            WalkCardMark(faith: p.faith).frame(width: 92, height: 92).position(x: 118, y: 118)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(verbatim: "HOLYSTEPS").font(.system(size: 34, weight: .bold)).tracking(7.5).foregroundStyle(ink)
+                Text(verbatim: p.dateLine).font(.system(size: 26)).foregroundStyle(ink.opacity(0.725)).lineLimit(1)
+            }
+            .frame(width: 560, alignment: .leading).position(x: 468, y: 120)
+            Text(verbatim: tr(p.kicker).uppercased()).font(.system(size: 24, weight: .bold)).tracking(5.3).foregroundStyle(gold)
+                .lineLimit(1).padding(.horizontal, 24).frame(height: 52)
+                .background(Capsule().fill(gold.opacity(0.118)))
+                .overlay(Capsule().strokeBorder(gold.opacity(0.588), lineWidth: 2))
+                .frame(width: inner, alignment: .trailing).position(x: 540, y: 118)
+        }
+        .frame(width: 1080, height: 214)
+    }
+
+    @ViewBuilder private var panel: some View {
+        let size = WalkShareCard.box.size
+        ZStack {
+            Color(hex: LabelFreeStyle.land)
+            if let routePoints, !routePoints.isEmpty {
+                if let mapImage { Image(uiImage: mapImage).resizable().frame(width: size.width, height: size.height) }
+                // A soft gold glow, a navy casing and the gold line (ends fade, no start or finish dots).
+                WalkRouteLines(lines: routePoints, casing: gold.opacity(0.188), ink: .clear, casingWidth: 38, lineWidth: 0)
+                WalkRouteLines(lines: routePoints, casing: WalkShareCard.navy.opacity(0.9), ink: gold, casingWidth: 24, lineWidth: 12)
+                if mapImage != nil {
+                    Text(verbatim: LabelFreeMap.attribution).font(.system(size: 19)).foregroundStyle(ink.opacity(0.745))
+                        .padding(.horizontal, 13).padding(.vertical, 6)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(WalkShareCard.navy.opacity(0.6)))
+                        .padding(14)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                }
+            } else {
+                // No route on the picture: a quiet panel with the HolySteps emblem and soft gold rings.
+                ForEach(0..<3, id: \.self) { i in
+                    let r: CGFloat = [380, 300, 220][i], a: Double = [0.102, 0.157, 0.235][i]
+                    Circle().stroke(gold.opacity(a), lineWidth: 2).frame(width: r * 2, height: r * 2)
+                }
+                WalkCardMark(faith: p.faith).frame(width: 300, height: 300)
+            }
+        }
+    }
+
+    private var columns: some View {
+        let cols = WalkShareCard.columns(p.stats)
+        return HStack(spacing: 0) {
+            ForEach(Array(cols.enumerated()), id: \.offset) { i, c in
+                HStack(spacing: 0) {
+                    if i > 0 { Rectangle().fill(gold.opacity(0.235)).frame(width: 2, height: 102) }
+                    VStack(spacing: 10) {
+                        Text(verbatim: c.value).font(.system(size: 62, weight: .bold)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.4)
+                        Text(verbatim: WalkShareCard.word(c.label)).font(.system(size: 23, weight: .bold)).tracking(4).foregroundStyle(gold.opacity(0.863))
+                            .lineLimit(1).minimumScaleFactor(0.6)
+                    }
+                    .padding(.horizontal, 12).frame(maxWidth: .infinity)
+                }
+            }
+        }
+    }
+
+    /// Faith (Faith in Fitness on, Prayer Walks): prayer and a verse. Otherwise the card's quiet line.
+    private var faithOrLine: some View {
+        VStack(spacing: 14) {
+            if let line = p.prayerLine {
+                Text(verbatim: tr(line)).font(.system(size: 38, weight: .bold, design: .serif)).foregroundStyle(gold).lineLimit(1).minimumScaleFactor(0.5)
+            }
+            if let v = p.verse {
+                Text(verbatim: "\u{201C}" + tr(v.text) + "\u{201D}").font(.system(size: 31, design: .serif)).italic().foregroundStyle(ink.opacity(0.882))
+                    .multilineTextAlignment(.center).lineLimit(3).lineSpacing(4).padding(.horizontal, 20)
+                Text(verbatim: tr(v.ref)).font(.system(size: 25, weight: .bold)).tracking(2.5).foregroundStyle(gold)
+            } else if p.prayerLine == nil {
+                Text(verbatim: tr(p.line)).font(.system(size: 36, design: .serif)).foregroundStyle(gold).multilineTextAlignment(.center)
+            }
+        }
     }
 
     private var footer: some View {
-        let ink = WalkShareCard.ink, gold = WalkShareCard.gold
-        return HStack(alignment: .center) {
+        HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 10) {
-                Text(verbatim: tr("Get HolySteps free:")).font(.system(size: 28)).foregroundStyle(ink.opacity(0.8))
+                Text(verbatim: tr("Get HolySteps free:")).font(.system(size: 26)).foregroundStyle(ink.opacity(0.784))
                 Text(verbatim: "holysteps.org/get").font(.system(size: 30, weight: .bold)).foregroundStyle(gold)
-                Text(verbatim: "HOLYSTEPS").font(.system(size: 26, weight: .bold)).tracking(6).foregroundStyle(ink.opacity(0.65))
             }
             Spacer()
             if let qr = QR.image(ShareLinks.text(.walk)) {
-                Image(uiImage: qr).interpolation(.none).resizable().frame(width: 200, height: 200)
-                    .padding(10).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 12))
+                Image(uiImage: qr).interpolation(.none).resizable().frame(width: 124, height: 124)
+                    .padding(8).background(Color.white).clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+        }
+    }
+}
+
+/// The HolySteps emblem on a card. The emblem carries a cross, so with Faith in Fitness Off (and in Wellness) the card
+/// shows a plain gold walking mark instead (S2: no crosses on a Fitness share card).
+struct WalkCardMark: View {
+    let faith: Bool
+    var body: some View {
+        GeometryReader { g in
+            let d = min(g.size.width, g.size.height)
+            if faith, let logo = UIImage(named: "brand_logo") {
+                Image(uiImage: logo).resizable().interpolation(.high).frame(width: d, height: d)
+            } else {
+                ZStack {
+                    Circle().fill(Color(hex: 0x1E2F5C))
+                    Circle().strokeBorder(WalkShareCard.gold, lineWidth: max(2, d * 0.04))
+                    Image(systemName: "figure.walk").resizable().scaledToFit().foregroundStyle(WalkShareCard.gold).frame(width: d * 0.48, height: d * 0.48)
+                }
+                .frame(width: d, height: d)
             }
         }
     }

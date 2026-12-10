@@ -109,7 +109,7 @@ struct QuickRouteScreen: View {
     var body: some View {
         NavigationStack {
             switch route {
-            case .prayerWalk: WalkSetupView()
+            case .prayerWalk: WalkSetupView(prayer: true)
             case .breathPrayer: BreathPrayerView()
             case .faithCoach: FaithCoachView()
             case .sanctuary: SpatialSanctuaryView()
@@ -145,6 +145,8 @@ struct QuickRouteScreen: View {
                 }
             }
         }
+        // This screen covers the tab bar's chip: an ambient sound still shows here, with Stop.
+        .safeAreaInset(edge: .bottom, spacing: 0) { AmbientChip() }
         .onAppear {
             // The activity timeline (AppTelemetry): a screen key for where this opened, masked in the health area.
             switch route {

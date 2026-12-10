@@ -301,7 +301,7 @@ private final class AmbientVoice {
 }
 
 @MainActor
-final class FallAsleepSounds: ObservableObject {
+final class FallAsleepSounds: ObservableObject, AmbientPlayer {
     static let shared = FallAsleepSounds()
     static let maxVolume: Float = 1.0
     static let allNightMinutes = 12 * 60
@@ -314,9 +314,14 @@ final class FallAsleepSounds: ObservableObject {
     private let voice = AmbientVoice()
     private var engine: AVAudioEngine?
     private var endTask: Task<Void, Never>?
+    /// The sound now (for the "Now playing" chip and the Lock Screen).
+    private var current: AdultSound = .rain
+    /// Silenced by an interruption or the Lock Screen's Pause; the timer still ends it.
+    private var paused = false
 
     func start(_ sound: AdultSound, volume: Float, minutes: Int) {
         BabyNoise.shared.stop()
+        current = sound
         voice.reset(sound: sound, volume: min(Self.maxVolume, max(0.05, volume)))
         if engine == nil {
             let e = AVAudioEngine()
@@ -333,7 +338,8 @@ final class FallAsleepSounds: ObservableObject {
             try? AVAudioSession.sharedInstance().setActive(true)
         }
         guard (try? engine?.start()) != nil else { return }
-        playing = true; fading = false
+        playing = true; fading = false; paused = false
+        AmbientAudio.shared.started(self)
         let mins = min(Self.allNightMinutes, max(1, minutes))
         let ends = Date().addingTimeInterval(TimeInterval(mins * 60))
         endsAt = ends
@@ -355,10 +361,15 @@ final class FallAsleepSounds: ObservableObject {
         }
     }
 
-    func setSound(_ s: AdultSound) { if playing { voice.set(sound: s) } }
+    func setSound(_ s: AdultSound) {
+        guard playing || paused else { return }
+        voice.set(sound: s); current = s
+        AmbientAudio.shared.renamed(self)
+    }
     func setVolume(_ v: Float) { if playing { voice.set(volume: min(Self.maxVolume, max(0.05, v))) } }
 
     private func fadeAndStop(seconds: Double) {
+        if paused { stop(); return }     // silent already: the timer just ends it
         guard playing else { return }
         fading = true
         voice.fadeOut(seconds: seconds)
@@ -370,13 +381,31 @@ final class FallAsleepSounds: ObservableObject {
 
     func stop() {
         endTask?.cancel(); endTask = nil
-        guard playing else { return }
+        guard playing || paused else { return }
         engine?.pause()
-        playing = false; fading = false; endsAt = nil
+        playing = false; fading = false; endsAt = nil; paused = false
+        AmbientAudio.shared.stopped(self)
         if !SermonPlayer.shared.active && !SleepSoundsListener.shared.running {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
     }
+
+    // MARK: AmbientPlayer
+
+    var ambientName: String { tr(current.label) }
+    func ambientPause() {
+        guard playing else { return }
+        engine?.pause()
+        playing = false; paused = true
+    }
+    func ambientResume() -> Bool {
+        guard playing || paused, let engine else { return false }
+        try? AVAudioSession.sharedInstance().setActive(true)
+        guard (try? engine.start()) != nil else { return false }
+        playing = true; paused = false
+        return true
+    }
+    func ambientStop() { stop() }
 }
 
 /// Android's FallAsleepSoundsCard: pick a sound, how long, how loud; plays with the screen off and fades out.
