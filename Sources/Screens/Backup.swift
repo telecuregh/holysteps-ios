@@ -68,6 +68,14 @@ enum Backup {
             hashKey, offKey,
             // Promised never to leave this phone.
             "ppChecks", "npMoods", "npPlan",
+            // Kids Profiles: a child's first name and age and the parent PIN. The Kids screen says everything stays on
+            // this phone, so they're never in a backup or a Link copy (Android Backup.DEVICE_KEYS does the same).
+            "kidsProfiles", "kidsPinHash", "kidsPinSalt",
+            // The age gate's answer belongs to the person holding this phone (Android keeps it in its own file, outside
+            // backups). A restore used to overwrite it: a phone that answered 13-17 could become 18+ from someone else's
+            // backup, and a backup from before the gate removed it, so the gate asked again. "ageBandSent" is what this
+            // phone's account told the server, so a restore onto another account must not mark it as already sent.
+            AgeGate.bandKey, AgeGate.checkedKey, AgeGate.sourceKey, AgeGate.blockedUntilKey, TeenServer.sentKey,
             // The account's plan state (re-read from the server for the account now on this phone) and its caches.
             "accountDocCache", "legacyTrackers", "freeAiQueriesLeft", "profileSyncAt", "profileSyncName",
             // Apple Health: permission prompts and step histories it fills in again by itself.

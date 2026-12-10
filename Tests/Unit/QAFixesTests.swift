@@ -43,4 +43,14 @@ final class QAFixesTests: XCTestCase {
             XCTAssertNotEqual(es, en, en)
         }
     }
+
+    // MARK: Backup leaves out the age gate and Kids Profiles (QA-BK-1, QA-KIDS-2)
+
+    func testAgeGateAndKidsProfilesStayOnThisPhone() {
+        for k in ["ageBand", "ageGateDay", "ageBandSource", "ageGateBlockedUntil", "ageBandSent",
+                  "kidsProfiles", "kidsPinHash", "kidsPinSalt"] {
+            XCTAssertTrue(Backup.isDeviceKey(k), k)
+        }
+        XCTAssertFalse(Backup.isDeviceKey("prayers"), "ordinary data still travels")
+    }
 }
