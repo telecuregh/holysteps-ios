@@ -50,6 +50,16 @@ enum ConsentText {
 struct ConsentGateView: View {
     var onAccept: () -> Void
     @Environment(\.openURL) private var openURL
+    /// The full privacy words, open once "Read more" is tapped.
+    @State private var more = false
+
+    /// The privacy lines behind "Read more": the whole promise as it stands now, then what stays on the phone and what
+    /// the account keeps.
+    static func privacyLines(_ promise: [String]) -> [String] {
+        promise + ["Your health, cycle, journal and Freedom information stays on your phone unless you choose to share it.",
+                   ConsentText.activity,
+                   "Account activity never includes anything you write, log, pray or listen to. Nothing is sold or used for ads."]
+    }
 
     var body: some View {
         ScrollView {
@@ -59,11 +69,23 @@ struct ConsentGateView: View {
                 D(tr("Please read and accept the HolySteps Terms of Service and Privacy Policy. Updated \(Legal.lastUpdated)."))
                     .font(.hs(14)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
                 VStack(alignment: .leading, spacing: 10) {
-                    ForEach(PrivacyPromise.lines + [
-                             "Your health, cycle, journal and Freedom information stays on your phone unless you choose to share it.",
-                             ConsentText.activity,
-                             "Account activity never includes anything you write, log, pray or listen to. Nothing is sold or used for ads.",
-                             TeenProfile.isTeen ? "Teen Mode has no community features, AI chat, location sharing or website purchases, and you don't need an account."
+                    // The first privacy words a new person reads: a warm summary, and the full words one tap away.
+                    HStack(alignment: .top, spacing: 10) {
+                        Text("•").foregroundStyle(HS.textMuted)
+                        VStack(alignment: .leading, spacing: 8) {
+                            T(PrivacyPromise.summary).font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                            if more {
+                                ForEach(Self.privacyLines(PrivacyPromise.lines), id: \.self) { (line: String) in
+                                    T(line).font(.hs(13)).foregroundStyle(HS.textSecondary)
+                                }
+                            }
+                            Button { more.toggle() } label: {
+                                T(more ? "Show less" : "Read more").font(.hs(13, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    ForEach([TeenProfile.isTeen ? "Teen Mode has no community features, AI chat, location sharing or website purchases, and you don't need an account."
                                 : "Community spaces have zero tolerance for objectionable content or abusive people. You can report or block anyone, and the HolySteps team reviews reports within 24 hours.",
                              "You can delete your account and its data from Profile at any time.",
                              "HolySteps is a wellness companion with optional faith content, not medical care or a crisis service."], id: \.self) { line in
