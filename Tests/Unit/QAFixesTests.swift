@@ -27,4 +27,20 @@ final class QAFixesTests: XCTestCase {
         XCTAssertTrue(DeepLinks.open(URL(string: "https://holysteps.org/duel#d=K7M2QX9HTW4P")!))
         XCTAssertTrue(d.bool(forKey: k), "a new install opened from a duel link is never asked to paste one")
     }
+
+    // MARK: Spanish for the paywall, SOS and duels (QA-ES-1)
+
+    func testPaywallAndSosLinesHaveSpanish() throws {
+        let data = try XCTUnwrap(Bundle.main.resourceData("ios_es.json"))
+        let table = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])
+        for en in ["Subscribe", "Restore purchases", "Manage subscriptions", "Loading the App Store price…",
+                   "Auto-renews until canceled. Cancel anytime in Settings at least 24 hours before renewal.",
+                   "No HolySteps purchases were found for this Apple ID.", "Sending SOS in {0}… tap to cancel",
+                   "I'm safe now", "I've arrived, stop sharing", "Make or join a circle first, so someone gets your SOS.",
+                   "Tell me when someone wants a duel"] {
+            let es = try XCTUnwrap(table[en], en)
+            XCTAssertFalse(es.isEmpty, en)
+            XCTAssertNotEqual(es, en, en)
+        }
+    }
 }
