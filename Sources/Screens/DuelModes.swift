@@ -50,8 +50,11 @@ struct DuelVerse: Decodable { let id, ref, esRef, en, es: String }
 
 enum DuelContent {
     static let seconds = 15
-    /// Written in the queue: apps that know the duel kinds and the bigger verse list.
-    static let version: Int64 = 2
+    /// Written in the queue ("v"), and the least an opponent needs for verse rounds (Duels: `bigPool = p["v"].int >=
+    /// DuelContent.version`), the same rule and number as Android's DuelContent.VERSION. 3: Android apps that carry the
+    /// duel verse list now write 3, so an Android phone that sets up a duel makes verse rounds for this iPhone too. An
+    /// opponent still at 2 (older Android, which can't show verse rounds, and older iPhones) gets quiz rounds instead.
+    static let version: Int64 = 3
     static let choiceKinds = ["where", "finish", "quiz", "books"]
 
     static let books = [
