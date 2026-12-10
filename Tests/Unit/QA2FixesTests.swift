@@ -44,4 +44,25 @@ final class QA2FixesTests: XCTestCase {
         XCTAssertEqual([c.year, c.month, c.day, c.hour], [2026, 1, 1, 0])
     }
 
+    // MARK: Weekly report (QA2-WR-1)
+
+    /// Last week's steps come from the days the phone kept, so "up … on last week" can show (Health gives 7 days).
+    func testWeeklyReportComparesWithLastWeekFromKeptDays() {
+        let today = "2026-12-10"
+        let d = { (n: Int) in WeeklyReport.plusDays(today, -n) }
+        let recent = Dictionary(uniqueKeysWithValues: (0..<7).map { (d($0), 6000) })
+        var kept = Dictionary(uniqueKeysWithValues: (7..<14).map { (d($0), 4000) })
+        kept[d(2)] = 1000   // an older reading of a day Health has again: Health's wins
+        let history = WeeklyReport.withKept(recent, kept: kept)
+        XCTAssertEqual(history[d(2)], 6000)
+        XCTAssertEqual(history[d(10)], 4000)
+        let r = WeeklyReport.build(WeeklyReport.Input(today: today, faith: true, stepGoal: 8000, stepHistory: history, checkIns: [], coachDays: []))
+        let body = r.sections.first { $0.title == "Body" }?.lines ?? []
+        XCTAssertTrue(body.contains("Steps: about 6,000 a day, up 2,000 on last week."), "\(body)")
+
+        // With only Health's 7 days (before the fix) there was no comparison at all.
+        let before = WeeklyReport.build(WeeklyReport.Input(today: today, faith: true, stepGoal: 8000, stepHistory: recent, checkIns: [], coachDays: []))
+        XCTAssertEqual(before.sections.first?.lines.first, "Steps: about 6,000 a day.")
+    }
+
 }
