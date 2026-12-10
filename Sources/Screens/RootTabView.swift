@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The five tabs with Android's Harmony tab bar (navigation/Navigation.kt HolyStepsTabBar): icons only, on a plum
 /// gradient with a hairline gold edge; the chosen tab glows violet behind a peach icon, with a gold line above it.
-/// Each tab keeps its own navigation, and the bar stays on every screen, as on Android.
+/// Each tab has its own navigation, and the bar stays on every screen, as on Android.
 struct RootTabView: View {
     @ObservedObject private var nightChoice = NightChoice.shared
     @EnvironmentObject var i18n: I18n
@@ -32,7 +32,7 @@ struct RootTabView: View {
                 phoneView
             }
         }
-        // The activity timeline starts on the tab showing (every tab's page is built at once, so they can't say it).
+        // The activity timeline starts on the tab showing (TabRouter.tab's didSet only notes the later switches).
         .onAppear { AppTelemetry.tab(router.tab, faithSection: router.faithTab) }
     }
 
@@ -66,17 +66,17 @@ struct RootTabView: View {
         VStack(spacing: 0) {
             ZStack {
                 HSBackground()
-                ForEach(0..<5, id: \.self) { i in
-                    page(i)
-                        .opacity(tab == i ? 1 : 0)
-                        // The shown tab sits on top, so its own navigation (pushing a screen) works.
-                        .zIndex(tab == i ? 1 : 0)
-                        .allowsHitTesting(tab == i)
-                        .accessibilityHidden(tab != i)
-                }
-                // Pearl used to mute the page's colors; it's retired, and every current look draws at full saturation
-                // (Android's isHarmony — which now includes the Canvas looks — always returns full saturation too).
-                .saturation(1)
+                // Only the chosen tab's page is built and drawn, as on iPad. All five used to be kept alive here at
+                // opacity 0, and on the owner's iPhone (TestFlight 124, an older install, in the evening) every tab that
+                // started hidden — Faith, Fitness, Men, Profile — showed only this dark background when chosen; Home,
+                // the one page on screen at launch, drew. A NavigationStack revealed by opacity alone doesn't reliably
+                // draw or redraw its root (Home's own root didn't redraw for "Show everything" at night, which is why
+                // it's rebuilt by id). One stack in the window at a time is plain SwiftUI. What should outlive a tab
+                // switch lives outside the page: Faith's section in TabRouter.faithTab, Profile's in @SceneStorage.
+                // No .saturation here any more: retired Pearl was the only look that muted the page.
+                page(tab)
+                    .id(tab)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .frame(maxHeight: .infinity)
             // A soft scrim behind the clock and battery, so text scrolling up doesn't run under them.

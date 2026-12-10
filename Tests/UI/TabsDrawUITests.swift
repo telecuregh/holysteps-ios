@@ -1,0 +1,158 @@
+import XCTest
+import CoreGraphics
+import UIKit
+
+/// The owner's iPhone (TestFlight 124): a man who set HolySteps up on an older build, with a look saved from then, in
+/// the evening. Tapping Faith, Fitness, Men or Profile showed a fully dark page there; only Home drew. The smoke tests
+/// never caught it: they start as a brand-new install at 9 AM on Home, and they only ask whether a button exists, which
+/// the accessibility tree answers even when nothing is drawn.
+///
+/// Here each tab must draw its page: a known element of that page is on screen and hittable, the tab is selected, and
+/// the screen between the clock and the tab bar isn't one flat color (a blank page is only the background gradient).
+final class TabsDrawUITests: XCTestCase {
+    override func setUp() { continueAfterFailure = true }
+
+    /// An earlier install's state, without "-hs_dayHome": Home runs at the hour given (or the clock), as on a phone.
+    private func launchAsOwner(_ extra: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestReset", "-hs_lang", "en", "-AppleLanguages", "(en)",
+                               // Set up on an older build: onboarded, a name, a man (so the fourth tab is Men).
+                               "-onboarded", "YES", "-name", "Daniel", "-gender", "male",
+                               // An earlier user is due the one-time "no longer moves with iCloud" sheet over the tabs.
+                               "-deviceBackupNotice.v1", "due",
+                               "-sermonAskedNotify", "YES", "-recoveryEmailAsked", "YES"]
+            + extra + ["-uiTestAcceptLegal"]
+        app.launch()
+        return app
+    }
+
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        let s = app.screenshot()
+        let a = XCTAttachment(screenshot: s)
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+        if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"], !dir.isEmpty {
+            try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+            try? s.pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+        }
+    }
+
+    /// The system's notification question can cover the screen on a fresh install: answer it if it's there.
+    private func answerSystemAlert() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for label in ["Don\u{2019}t Allow", "Don't Allow", "Allow"] {
+            let b = springboard.buttons[label]
+            if b.waitForExistence(timeout: 1) { b.tap(); return }
+        }
+    }
+
+    /// Closes the one-time device backup notice an earlier user sees shortly after launch.
+    private func closeBackupNotice(_ app: XCUIApplication) {
+        let title = app.staticTexts["HolySteps no longer moves with iCloud"]
+        guard title.waitForExistence(timeout: 6) else { print("TABS: backup notice not shown"); return }
+        shot(app, "TD-backup-notice")
+        let close = app.navigationBars.buttons["Close"]
+        if close.waitForExistence(timeout: 3) { close.tap() } else { app.buttons["Close"].firstMatch.tap() }
+        XCTAssertTrue(waitGone(title, 5), "The backup notice should close")
+    }
+
+    /// The tab bar's button (the visible one, if a page has a button of the same name).
+    private func tabButton(_ app: XCUIApplication, _ label: String) -> XCUIElement {
+        let all = app.buttons.matching(NSPredicate(format: "label == %@", label))
+        _ = all.firstMatch.waitForExistence(timeout: 10)
+        return all.allElementsBoundByIndex.last(where: { $0.isHittable }) ?? all.firstMatch
+    }
+
+    private func waitHittable(_ e: XCUIElement, _ seconds: Double) -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        repeat { if e.exists && e.isHittable { return true }; usleep(250_000) } while Date() < end
+        return false
+    }
+
+    private func waitGone(_ e: XCUIElement, _ seconds: Double) -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        repeat { if !e.exists { return true }; usleep(250_000) } while Date() < end
+        return false
+    }
+
+    /// How much the screen varies between the clock and the tab bar: the spread (standard deviation) of brightness on a
+    /// small copy of the screenshot. Every drawn tab measured 0.07 to 0.25 on CI's pictures in all four looks; a page that
+    /// draws nothing is the background gradient alone, under 0.01.
+    private func pageContrast(_ app: XCUIApplication) -> Double {
+        guard let cg = app.screenshot().image.cgImage else { return 0 }
+        let w = 60, h = 130
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        let drawn = px.withUnsafeMutableBytes { (buf: UnsafeMutableRawBufferPointer) -> Bool in
+            guard let ctx = CGContext(data: buf.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            ctx.interpolationQuality = .medium
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        guard drawn else { return 0 }
+        // Rows in memory run top to bottom: from just under the clock to well above the tab bar.
+        var lum: [Double] = []
+        for y in Int(Double(h) * 0.12)..<Int(Double(h) * 0.78) {
+            for x in 0..<w {
+                let i = (y * w + x) * 4
+                lum.append((0.2126 * Double(px[i]) + 0.7152 * Double(px[i + 1]) + 0.0722 * Double(px[i + 2])) / 255)
+            }
+        }
+        guard !lum.isEmpty else { return 0 }
+        let mean = lum.reduce(0, +) / Double(lum.count)
+        return (lum.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Double(lum.count)).squareRoot()
+    }
+
+    /// Taps each tab and checks it drew: (tab label, the page's element, what it is).
+    private func walkTabs(_ app: XCUIApplication, _ prefix: String, home: @escaping (XCUIApplication) -> XCUIElement) {
+        let steps: [(String, (XCUIApplication) -> XCUIElement, String)] = [
+            ("Faith", { $0.staticTexts["Daily Devotion"] }, "the Faith header"),
+            ("Fitness", { $0.staticTexts["Move with Purpose"] }, "the Fitness header"),
+            ("Men", { $0.staticTexts["your rhythm & strength"] }, "the Men header"),
+            ("Profile", { $0.buttons["Plan & account"] }, "Profile's first section tab"),
+            // Back again: a tab shown before must draw a second time, and Home after the others.
+            ("Faith", { $0.staticTexts["Daily Devotion"] }, "the Faith header (second visit)"),
+            ("Home", home, "Home"),
+        ]
+        for (n, (label, element, what)) in steps.enumerated() {
+            let b = tabButton(app, label)
+            guard b.waitForExistence(timeout: 10) else { XCTFail("No \(label) tab"); continue }
+            b.tap()
+            let e = element(app)
+            let found = e.waitForExistence(timeout: 8)
+            let hittable = found && waitHittable(e, 5)
+            // A page can take a moment to draw its picture: measure up to three times.
+            var contrast = pageContrast(app)
+            for _ in 0..<2 where contrast <= 0.04 { sleep(1); contrast = pageContrast(app) }
+            shot(app, "\(prefix)-\(n)-\(label.lowercased())")
+            print("TABS \(prefix) \(label): found=\(found) hittable=\(hittable) selected=\(b.isSelected) contrast=\(String(format: "%.3f", contrast))")
+            if !hittable { print("UI TREE:\n" + app.debugDescription) }
+            XCTAssertTrue(found, "\(label): \(what) should be there")
+            XCTAssertTrue(hittable, "\(label): \(what) should be on screen and hittable")
+            XCTAssertTrue(tabButton(app, label).isSelected, "\(label) should be the selected tab")
+            XCTAssertGreaterThan(contrast, 0.04, "\(label) drew nothing but the background (contrast \(contrast))")
+        }
+    }
+
+    /// 6 PM, a retired look ("pearl", which opens as Canvas Light), an earlier user's backup notice closed first.
+    func testOwnerEveningEveryTabDraws() {
+        let app = launchAsOwner(["-hs_hour", "18", "-themeMode", "pearl"])
+        XCTAssertTrue(tabButton(app, "Home").waitForExistence(timeout: 30))
+        answerSystemAlert()
+        closeBackupNotice(app)
+        answerSystemAlert()
+        walkTabs(app, "TD-evening") { $0.buttons["Search"] }
+    }
+
+    /// 10 PM: Home shows its night screen (outside its navigation), and every other tab must still draw.
+    func testOwnerNightEveryTabDraws() {
+        let app = launchAsOwner(["-hs_hour", "22", "-themeMode", "dark"])
+        XCTAssertTrue(tabButton(app, "Home").waitForExistence(timeout: 30))
+        answerSystemAlert()
+        closeBackupNotice(app)
+        answerSystemAlert()
+        walkTabs(app, "TD-night") { $0.staticTexts["Good night, Daniel"] }
+    }
+}

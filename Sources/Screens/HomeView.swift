@@ -242,7 +242,16 @@ struct HomeView: View {
     /// (Android's forced hour), so their buttons are where the tests look for them.
     private var homeHour: Int {
         if UserDefaults.standard.bool(forKey: "hs_dayHome") { return 9 }
+        if let h = Self.testHour { return h }
         return Calendar.current.component(.hour, from: clock)
+    }
+
+    /// "-hs_hour 18" (UI tests only): Home runs as if it were that hour on the phone's clock, e.g. the evening a tester
+    /// saw a bug in. The night screen follows it too (21 to 4).
+    static var testHour: Int? {
+        guard UserDefaults.standard.object(forKey: "hs_hour") != nil else { return nil }
+        let h = UserDefaults.standard.integer(forKey: "hs_hour")
+        return (0...23).contains(h) ? h : nil
     }
 
     @ViewBuilder
@@ -741,7 +750,7 @@ struct HomeView: View {
         // "-hs_nightHome YES" (UI tests only) shows the night screen at any hour.
         if UserDefaults.standard.bool(forKey: "hs_nightHome") { return true }
         if UserDefaults.standard.bool(forKey: "hs_dayHome") { return false }
-        let h = Calendar.current.component(.hour, from: clock)
+        let h = Self.testHour ?? Calendar.current.component(.hour, from: clock)
         return h >= 21 || h < 5
     }
 
