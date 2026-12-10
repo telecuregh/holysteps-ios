@@ -395,9 +395,9 @@ struct BodyBasicsView: View {
         HStack {
             D(label).font(.hs(13, .semibold)).foregroundStyle(HS.text)
             Spacer()
-            Button { change(-1) } label: { Image(systemName: "minus.circle").foregroundStyle(HS.textMuted) }.accessibilityLabel(tr("Less"))
+            Button { change(-1) } label: { Image(systemName: "minus.circle").foregroundStyle(HS.textMuted) }.accessibilityLabel(tr("Decrease"))
             D("\(v) \(unit)").font(.hs(13)).foregroundStyle(HS.textSecondary).frame(minWidth: 70)
-            Button { change(1) } label: { Image(systemName: "plus.circle.fill").foregroundStyle(HS.gold) }.accessibilityLabel(tr("More"))
+            Button { change(1) } label: { Image(systemName: "plus.circle.fill").foregroundStyle(HS.gold) }.accessibilityLabel(tr("Increase"))
         }
     }
 }
