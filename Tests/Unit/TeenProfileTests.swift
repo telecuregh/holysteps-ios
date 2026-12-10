@@ -98,7 +98,7 @@ final class TeenProfileTests: XCTestCase {
             "How HolySteps works", "Headache diary", "Prayer Walk", "Verse Memory", "Prayer garden", "Audio Sanctuary",
             "Spatial Sanctuary", "Breath prayer", "Wake-up alarm", "Breathing Pace", "Rewards", "Rings & watches",
             "Freedom", "Workout programs", "Workouts", "Activity statistics", "Body & energy", "Trust and privacy", "Skin journal",
-            "Bring your data", "Symptom severity",
+            "Bring your data", "Symptom severity", "Weekly report",
         ]
         for gender in ["female", "male", ""] {
             for f in AppFeature.all(gender: gender, teen: false) {

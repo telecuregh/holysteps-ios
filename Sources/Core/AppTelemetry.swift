@@ -99,7 +99,7 @@ enum AppTelemetry {
         "Blood pressure": "blood_pressure", "Mind tracks": "mind_tracks", "Accountability partner": "freedom", "Freedom": "freedom",
         "Health helper": "medications", "Medicines & supplements": "medications", "Life & Health Trends": "trends",
         "Life & health trends": "trends", "About you": "about_you", "Your rhythms": "about_you", "Your week": "your_week",
-        "Weekly recap": "your_week", "Crisis help": "crisis", "Body basics": "body", "Body & energy": "body",
+        "Weekly recap": "your_week", "Weekly report": "your_week", "Crisis help": "crisis", "Body basics": "body", "Body & energy": "body",
         "Body energy": "body", "Checkups & self-checks": "checkups", "Know your numbers": "checkups", "Mood check-in": "mood",
         "Mood and tests": "mood", "Calm Check": "calm_check", "Temperature & fever": "temperature", "Temperature": "temperature",
         "Headache diary": "headache", "Headaches": "headache", "Rings & watches": "wearables", "Wearables": "wearables",

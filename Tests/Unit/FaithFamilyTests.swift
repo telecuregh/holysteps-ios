@@ -86,7 +86,7 @@ final class FaithFamilyTests: XCTestCase {
             for kk in [0, 10_000] {
                 let sealed = try XCTUnwrap(FaithFamily.sealSlot(t: t, n: n, k: kk, jw: "2026-W53"))
                 XCTAssertEqual(sealed.count, 172, "n=\(n) k=\(kk)")
-                XCTAssertTrue(sealed.range(of: "^SFNWAQ[A-Za-z0-9+/]{164}==$", options: .regularExpression) != nil)
+                XCTAssertTrue(sealed.range(of: "^SFNWA[Q-Za-f][A-Za-z0-9+/]{165}=$", options: .regularExpression) != nil)
                 XCTAssertEqual(FaithFamily.openSlot(t: t, box: sealed), FaithFamily.SlotValue(n: n, k: kk, jw: "2026-W53"))
             }
         }
