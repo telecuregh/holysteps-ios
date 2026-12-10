@@ -69,4 +69,19 @@ for s in subs:
                 break
     print(f"{key}: US {target} set in {ok} territories, {err} errors")
     if err: failed += 1
+    # Availability: every country or region, plus new ones as Apple adds them (like the earlier plans).
+    try:
+        has = api("GET", f"/subscriptions/{s['id']}/subscriptionAvailability", tok).get("data")
+    except Exception:
+        has = None
+    if not has:
+        terrs = [t["id"] for t in all_pages("/territories?limit=200")]
+        try:
+            api("POST", "/subscriptionAvailabilities", tok, {"data": {
+                "type": "subscriptionAvailabilities", "attributes": {"availableInNewTerritories": True},
+                "relationships": {"subscription": {"data": {"type": "subscriptions", "id": s["id"]}},
+                                  "availableTerritories": {"data": [{"type": "territories", "id": t} for t in terrs]}}}})
+            print(f"{key}: available in {len(terrs)} countries or regions")
+        except Exception as e:
+            print(f"{key}: could not set availability: {e}"); failed += 1
 sys.exit(1 if failed else 0)
