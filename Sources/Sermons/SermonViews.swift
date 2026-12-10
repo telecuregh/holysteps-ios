@@ -537,7 +537,8 @@ enum SermonReminder {
         let ids = (0..<8).map { "sermon-week-\($0)" }
         center.removePendingNotificationRequests(withIdentifiers: ids)
         let week = SermonWeek.shared
-        guard week.remind else { return }
+        // Wellness mode: no sermon reminder (it comes back if faith content is turned on again).
+        guard week.remind, ContentMode.isFaith else { return }
         let cal = Calendar.current
         var date = cal.startOfDay(for: Date())
         var made = 0

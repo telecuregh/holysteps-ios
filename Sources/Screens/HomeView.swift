@@ -249,11 +249,14 @@ struct HomeView: View {
     private func homeSection(_ section: HomeOrder.Section, live: (today: LivingHome.Today, steps: [LivingHome.Step]), cards: [String]) -> some View {
         switch section {
         case .verse:
-            let v = todaysVerse(live.today)
-            verseCard(v).padding(.horizontal, 16)
-                .task(id: v.ref + "|" + BibleState.shared.translationId) {
-                    verseInTranslation = await VerseInTranslation.find(ref: v.ref, translationId: BibleState.shared.translationId).map { (ref: v.ref, text: $0, id: BibleState.shared.translationId) }
-                }
+            // Wellness mode: no Bible verse on Home (the Mind tab has today's plain reflection).
+            if ContentMode.isFaith {
+                let v = todaysVerse(live.today)
+                verseCard(v).padding(.horizontal, 16)
+                    .task(id: v.ref + "|" + BibleState.shared.translationId) {
+                        verseInTranslation = await VerseInTranslation.find(ref: v.ref, translationId: BibleState.shared.translationId).map { (ref: v.ref, text: $0, id: BibleState.shared.translationId) }
+                    }
+            }
         case .steps:
             dailyPlanCard(live.steps).padding(.horizontal, 16)
         case .rightNow:
@@ -504,7 +507,7 @@ struct HomeView: View {
     /// Which smart cards Home shows now: reflection waiting, session due, season walk, then next-up and for-you; three at most.
     private var smartCards: [String] {
         var out: [String] = []
-        if let s = SermonWeek.shared.current(), SermonReflection.followUp(current: s.id) != nil || SermonReflection.shouldInvite(s.id) { out.append("reflection") }
+        if ContentMode.isFaith, let s = SermonWeek.shared.current(), SermonReflection.followUp(current: s.id) != nil || SermonReflection.shouldInvite(s.id) { out.append("reflection") }
         // The due listening session, or else due declarations: one card, in the session's place.
         if listenDue || DeclarationPlanner.due() != nil { out.append("session") }
         // Android's HomeRanking order: reflection, session, first week, season walk, right now, for you; three at most.

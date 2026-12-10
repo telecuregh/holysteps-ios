@@ -128,6 +128,8 @@ struct ProfileView: View {
                         if profileTab == 2 {
                         // Same rows, in the same order, as Android's Faith and content.
                         group("Faith and content") {
+                            // Android's FaithContentSwitch: Faith or Wellness, the choice setup asks first.
+                            FaithContentRow()
                             // Android's AiFeaturesSwitch: one switch for everything an AI writes.
                             VStack(alignment: .leading, spacing: 6) {
                                 // Turning it on goes through the consent sheet, which names what is sent and to whom.

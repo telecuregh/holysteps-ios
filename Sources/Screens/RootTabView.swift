@@ -106,7 +106,9 @@ struct RootTabView: View {
         switch i {
         // Rebuilt when "Show everything" is tapped on the night Home: Home didn't redraw itself for that tap.
         case 0: HomeView().id(nightChoice.night)
-        case 1: FaithView()
+        // Wellness mode: the Mind tab (no Bible, prayer or church content); Faith mode: the Faith tab.
+        case 1:
+            if contentMode == ContentMode.wellness.rawValue { MindView() } else { FaithView() }
         case 2: FitnessView()
         case 3: CycleView()
         default: ProfileView()

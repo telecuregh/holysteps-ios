@@ -33,8 +33,13 @@ enum Profile {
         ("EVENING", "🌙", "Evening · 8:00 PM", 20, 0), ("OFF", "🔕", "No reminders", -1, 0),
     ]
     static let freedomGoal = "🔓 Break free from a habit"
-    static func goals(male: Bool) -> [String] {
-        male ? ["🙏 Deepen my prayer life", "📖 Read the Bible consistently", "💪 Build discipline in faith and fitness",
+    /// Wellness mode's goals have no faith words (Android GoalsOptions).
+    static func goals(male: Bool, faith: Bool = true) -> [String] {
+        if !faith {
+            return ["👣 Walk more every day", "💪 Get stronger and fitter", male ? "🧠 Build discipline and focus" : "🌸 Understand my body and wellness",
+                    "😴 Sleep better", "🕊️ Feel calmer and less anxious", "🎯 Build habits that last", freedomGoal]
+        }
+        return male ? ["🙏 Deepen my prayer life", "📖 Read the Bible consistently", "💪 Build discipline in faith and fitness",
                 "👨‍👩‍👧 Lead my family with faith", "🤝 Find accountability with other men", "⚔️ Become the man God called me to be", freedomGoal]
              : ["🙏 Deepen my prayer life", "📖 Read the Bible consistently", "🌸 Understand my body and wellness",
                 "💪 Build daily faith habits", "🕊️ Find peace from anxiety", "✨ Walk in my God-given purpose", freedomGoal]
@@ -75,14 +80,16 @@ enum Profile {
     /// The daily verse/streak reminder chosen in onboarding (Profile.reminders' key); changeable later in Profile.
     static var reminderTime: String { UserDefaults.standard.string(forKey: "reminderTime") ?? "MORNING" }
 
-    /// Plans.kt fittingPlans: their body plan, Faith, and Fitness when the goals or step goal point there.
-    static func fittingPlans(male: Bool?, goals: [String], stepGoal: Int) -> [Plan] {
+    /// Plans.kt fittingPlans: their body plan, Faith (only in Faith mode: Wellness mode never suggests a faith plan), and
+    /// Fitness when the goals or step goal point there; Fitness when nothing else fits.
+    static func fittingPlans(male: Bool?, goals: [String], stepGoal: Int, faith: Bool = true) -> [Plan] {
         let g = goals.joined(separator: " ").lowercased()
         func has(_ w: String...) -> Bool { w.contains { g.contains($0) } }
         var out: [Plan] = []
         if male == false { out.append(.cycle) } else if male == true { out.append(.wellness) }
-        out.append(.faith)
+        if faith { out.append(.faith) }
         if has("walk", "stronger", "fitter", "discipline", "fitness") || stepGoal >= 10_000 { out.append(.fitness) }
+        if out.isEmpty { out.append(.fitness) }
         return out
     }
 
@@ -94,13 +101,65 @@ enum Profile {
         guard await Notify.authorized() else { return }
         let content = UNMutableNotificationContent()
         // Wellness mode: the same reminder without faith words.
-        content.title = ContentMode.isFaith ? tr("Time with God") : tr("Your moment for you")
-        content.body = ContentMode.isFaith ? tr("Your verse and today's prayer are ready.") : tr("Today's check-in and your plan are ready.")
+        let words = SetupCopy.dailyReminder(faith: ContentMode.isFaith)
+        content.title = tr(words.title)
+        content.body = tr(words.body)
         content.userInfo = ["route": "tab:1"]
         content.sound = .default
         let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: r.3, minute: r.4), repeats: true)
         try? await c.add(UNNotificationRequest(identifier: "daily", content: content, trigger: trigger))
     }
+}
+
+/// Setup's words for Faith and for Wellness (Android OnboardingScreen's `faith` branches). Wellness mode's lines carry no
+/// Bible, prayer, God or church wording, and no "brother" or "sister" (SetupCopyTests).
+enum SetupCopy {
+    static let modeQuestion = "How would you like HolySteps?"
+    static let modeSubtitle = "Both have the same walking, fitness and wellness tools. You can switch any time in Profile."
+
+    static func tagline(faith: Bool) -> String {
+        faith ? "Walk in faith, track your wellness,\ngrow in God every day." : "Walk more, feel better,\nbuild habits that last."
+    }
+    static func features(faith: Bool) -> [String] {
+        faith ? ["🎧  A new sermon every week, through the whole Bible", "🙏  Guided prayer, morning to night",
+                 "📝  Prayer list, watch God answer", "📓  Faith Journal", "🌸  Cycle-synced faith & wellness"]
+              : ["🧭  A daily coach for workouts and calm", "👣  Steps and walks, with your week, month and year",
+                 "🌸  Cycle-synced fitness & wellness"]
+    }
+    static func genderSubtitle(faith: Bool) -> String {
+        faith ? "We'll personalize your devotionals, wellness tracking, and prayer content just for you."
+              : "We'll personalize your fitness, wellness tracking and coaching just for you."
+    }
+    static func womanBlurb(faith: Bool) -> String {
+        faith ? "Women's devotionals, cycle wellness tracking, and faith for every phase of life."
+              : "Cycle tracking, fitness and wellness coaching for every phase of life."
+    }
+    static func manBlurb(faith: Bool) -> String {
+        faith ? "Men's devotionals, purpose-driven wellness, and faith for the man God called you to be."
+              : "Strength, focus and purpose-driven wellness coaching for men."
+    }
+    static func nameSubtitle(faith: Bool, male: Bool) -> String {
+        faith ? "We'll use it to greet you each day, \(male ? "brother" : "sister")." : "We'll use it to greet you each day."
+    }
+    /// The name used when none is typed.
+    static func defaultName(faith: Bool, male: Bool) -> String { faith ? (male ? "Brother" : "Sister") : "Friend" }
+    static func fitnessPersonaBlurb(faith: Bool) -> String {
+        faith ? "Walking goals, workouts, and faith on the move." : "Walking goals, workouts, and moving more every day."
+    }
+    static func reminderTitle(faith: Bool) -> String { faith ? "When should we\nnudge you to pray?" : "When should we\nremind you to move?" }
+    static func reminderSubtitle(faith: Bool) -> String {
+        faith ? "A gentle daily reminder with your verse and streak. People with a reminder are far more likely to build the habit."
+              : "A gentle daily reminder with your steps and today's check-in. People with a reminder are far more likely to build the habit."
+    }
+    /// The daily reminder itself (Profile.scheduleDaily).
+    static func dailyReminder(faith: Bool) -> (title: String, body: String) {
+        faith ? ("Time with God", "Your verse and today's prayer are ready.") : ("Your moment for you", "Today's check-in and your plan are ready.")
+    }
+    static func coachRow(faith: Bool) -> String {
+        faith ? "A workout, a word and a moment of calm, tuned to how you feel each day"
+              : "A workout, a reflection and a moment of calm, tuned to how you feel each day"
+    }
+    static func startButton(faith: Bool) -> String { faith ? "Start My Journey 🙏" : "Start My Journey 🌿" }
 }
 
 struct OnboardingView: View {
@@ -111,6 +170,8 @@ struct OnboardingView: View {
 
     @State private var step = Step.welcome
     @State private var forward = true
+    /// Faith or Wellness, asked on the first page (Android's first question). Faith is chosen until they pick Wellness.
+    @State private var contentMode: ContentMode = ContentMode.current
     @State private var gender: String?
     /// Everything they came for, in the order they picked it. The first pick decides which tab opens first.
     @State private var personas: [EngagementStore.Persona] = []
@@ -137,16 +198,24 @@ struct OnboardingView: View {
     @State private var backupWasOn = Backup.code != nil
 
     private var isFemale: Bool { gender == "female" }
+    private var faith: Bool { contentMode == .faith }
     private var postMenopause: Bool { isFemale && lifeStage == "POSTMENOPAUSE" }
     private var flow: [Step] {
+        Self.flow(faith: faith, teen: TeenProfile.isTeen, female: isFemale, postMenopause: postMenopause, skipBackup: emailKnown || backupWasOn)
+    }
+
+    /// The steps for these answers (pure, tested).
+    static func flow(faith: Bool, teen: Bool, female: Bool, postMenopause: Bool, skipBackup: Bool) -> [Step] {
         let cycleSteps: [Step] = [.periodStart, .cycleDetails, .cycleGoal]
-        return Step.allCases.filter {
+        return Step.allCases.filter { (s: Step) -> Bool in
             // The email step is now the backup step (recovery email has ended); skipped when backup is already on.
-            if $0 == .email && (emailKnown || backupWasOn) { return false }
+            if s == .email && skipBackup { return false }
+            // Wellness mode: no faith-walk, tradition or faith-in-workouts questions.
+            if !faith && [.faith, .tradition, .fitnessFaith].contains(s) { return false }
             // Teen Mode: no life-stage or goal questions (always cycling; never "conceive" or "pregnant"), and no email.
-            if TeenProfile.isTeen && [.lifeStage, .cycleGoal, .email].contains($0) { return false }
-            if !isFemale { return !cycleSteps.contains($0) && $0 != .lifeStage }
-            if postMenopause { return !cycleSteps.contains($0) }
+            if teen && [.lifeStage, .cycleGoal, .email].contains(s) { return false }
+            if !female { return !cycleSteps.contains(s) && s != .lifeStage }
+            if postMenopause { return !cycleSteps.contains(s) }
             return true
         }
     }
@@ -207,16 +276,18 @@ struct OnboardingView: View {
             Scaffold(title: "What brings you\nhere?", subtitle: "Choose all that apply. We'll open the app at your first choice; everything else is one tap away.",
                      enabled: !personas.isEmpty, next: next) {
                 // Only the real choices: "not answered" (.unset) is never a card (on Android it showed as an empty last one).
-                ForEach(EngagementStore.Persona.choices, id: \.self) { p in personaCard(p, p.card.emoji, p.card.title, p.card.description) }
+                // Wellness mode: no "Faith & prayer" card, and no faith words on the others.
+                ForEach(EngagementStore.Persona.choices.filter { (p: EngagementStore.Persona) -> Bool in faith || p != .faith }, id: \.self) { p in
+                    personaCard(p, p.card.emoji, p.card.title, p == .fitness ? SetupCopy.fitnessPersonaBlurb(faith: faith) : p.card.description)
+                }
             }
         case .gender:
-            Scaffold(title: "Who are you?", subtitle: "We'll personalize your devotionals, wellness tracking, and prayer content just for you.",
-                     enabled: gender != nil, next: next) {
-                genderCard("female", "🌸", "I'm a Woman", "Women's devotionals, cycle wellness tracking, and faith for every phase of life.", 0xEC4899)
-                genderCard("male", "⚔️", "I'm a Man", "Men's devotionals, purpose-driven wellness, and faith for the man God called you to be.", 0x3B82F6)
+            Scaffold(title: "Who are you?", subtitle: SetupCopy.genderSubtitle(faith: faith), enabled: gender != nil, next: next) {
+                genderCard("female", "🌸", "I'm a Woman", SetupCopy.womanBlurb(faith: faith), 0xEC4899)
+                genderCard("male", "⚔️", "I'm a Man", SetupCopy.manBlurb(faith: faith), 0x3B82F6)
             }
         case .name:
-            Scaffold(title: "What's your name?", subtitle: "We'll use it to greet you each day, \(gender == "male" ? "brother" : "sister").",
+            Scaffold(title: "What's your name?", subtitle: SetupCopy.nameSubtitle(faith: faith, male: gender == "male"),
                      button: name.trimmingCharacters(in: .whitespaces).isEmpty ? "Skip" : "Continue", enabled: ContentFilter.isClean(name), next: next) {
                 TextField(tr("Your first name"), text: $name)
                     .font(.hs(18)).multilineTextAlignment(.center)
@@ -284,7 +355,7 @@ struct OnboardingView: View {
             }
         case .goals:
             Scaffold(title: "What are your goals?", subtitle: "Choose all that matter to you.", enabled: !goals.isEmpty, next: next) {
-                ForEach(Profile.goals(male: gender == "male"), id: \.self) { g in
+                ForEach(Profile.goals(male: gender == "male", faith: faith), id: \.self) { g in
                     let emoji = String(g.prefix { $0 != " " })
                     option(emoji, String(g.dropFirst(emoji.count + 1)), "", goals.contains(g)) {
                         if let i = goals.firstIndex(of: g) { goals.remove(at: i) } else { goals.append(g) }
@@ -292,8 +363,7 @@ struct OnboardingView: View {
                 }
             }
         case .reminder:
-            Scaffold(title: "When should we\nnudge you to pray?",
-                     subtitle: "A gentle daily reminder with your verse and streak. People with a reminder are far more likely to build the habit.", next: next) {
+            Scaffold(title: SetupCopy.reminderTitle(faith: faith), subtitle: SetupCopy.reminderSubtitle(faith: faith), next: next) {
                 ForEach(Profile.reminders, id: \.0) { r in option(r.1, r.2, "", reminder == r.0) { reminder = r.0 } }
             }
         case .email:
@@ -313,14 +383,22 @@ struct OnboardingView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 20)).accessibilityHidden(true).padding(.top, 20)
                     D("HolySteps").font(.hs(34, .light)).foregroundStyle(HS.text).padding(.top, 6)
                     HarmonyMark().padding(.top, 4)
-                    T("Walk in faith, track your wellness,\ngrow in God every day.").font(.hs(15)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
+                    T(SetupCopy.tagline(faith: faith)).font(.hs(15)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
                         .padding(.bottom, 16)
-                    ForEach(["🎧  A new sermon every week, through the whole Bible", "🙏  Guided prayer, morning to night",
-                             "📝  Prayer list, watch God answer", "📓  Faith Journal", "🌸  Cycle-synced faith & wellness"], id: \.self) { f in
+                    ForEach(SetupCopy.features(faith: faith), id: \.self) { f in
                         T(f).font(.hs(14)).foregroundStyle(HS.text).frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 16).padding(.vertical, 11)
                             .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
                             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.gold.opacity(0.22), lineWidth: 1))
+                    }
+                    // Android's first question: Faith or Wellness. Wellness leaves out every faith question and word in setup.
+                    VStack(alignment: .leading, spacing: 4) {
+                        T(SetupCopy.modeQuestion).font(.hs(18, .bold)).foregroundStyle(HS.text)
+                        T(SetupCopy.modeSubtitle).font(.hs(13)).foregroundStyle(HS.textMuted)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 12)
+                    ForEach(ContentMode.allCases) { (m: ContentMode) in
+                        option(m.emoji, m.label, m.blurb, contentMode == m) { contentMode = m }
                     }
                     // A new phone (or a reinstall): bring an encrypted backup back instead of starting over.
                     Button { restoringBackup = true } label: { T("New phone? Restore your backup").font(.hs(14)).foregroundStyle(HS.gold) }
@@ -385,16 +463,24 @@ struct OnboardingView: View {
         let reminderText = reminder == "OFF" ? tr("off") : tr((Profile.reminders.first { $0.0 == reminder }?.2 ?? "").components(separatedBy: " ·").first ?? "").lowercased()
         let stage = Profile.faithStages.first { $0.0 == (faithStage ?? "GROWING") }!
         let trad = Profile.traditions.first { $0.0 == (tradition ?? "NON_DENOMINATIONAL") }!
-        let fits = Profile.fittingPlans(male: gender.map { $0 == "male" }, goals: goals, stepGoal: stepGoal)
+        let fits = Profile.fittingPlans(male: gender.map { $0 == "male" }, goals: goals, stepGoal: stepGoal, faith: faith)
         return Scaffold(title: first.isEmpty ? "Your plan is ready ✨" : "\(first), your plan\nis ready ✨",
-                        subtitle: "Here's how HolySteps will walk with you every day.", button: "Start My Journey 🙏", next: finish) {
+                        subtitle: "Here's how HolySteps will walk with you every day.", button: SetupCopy.startButton(faith: faith), next: finish) {
             Image("welcome_shoes").resizable().scaledToFill().frame(height: 150).frame(maxWidth: .infinity).clipped()
                 .clipShape(RoundedRectangle(cornerRadius: 20)).accessibilityHidden(true).padding(.bottom, 6)
-            planRow("🙏", "Daily prayer", tr("4 guided moments · reminder") + " " + reminderText)
-            planRow("📖", "Devotional plan", gender == "male" ? "30 days of strength for men" : "30 days of strength for women")
+            if faith {
+                planRow("🙏", "Daily prayer", tr("4 guided moments · reminder") + " " + reminderText)
+                planRow("📖", "Devotional plan", gender == "male" ? "30 days of strength for men" : "30 days of strength for women")
+            } else {
+                planRow("💭", "Daily reflection", "A fresh thought and one small thing to try, every day")
+                // "Morning · 7:00 AM", or "No reminders".
+                planRow("🔔", "Daily reminder", Profile.reminders.first { (r: (String, String, String, Int, Int)) -> Bool in r.0 == reminder }?.2 ?? "")
+            }
             planRow("👣", "Step goal", tr("\(stepGoal.formatted()) steps a day"))
-            planRow(stage.1, "Your faith walk", stage.2)
-            planRow(trad.1, "Your tradition", trad.2)
+            if faith {
+                planRow(stage.1, "Your faith walk", stage.2)
+                planRow(trad.1, "Your tradition", trad.2)
+            }
             if postMenopause {
                 planRow("🌿", "Vitality plan", "Strength, balance and heart days built for this season, no cycle tracking")
             } else if isFemale {
@@ -407,7 +493,7 @@ struct OnboardingView: View {
                 }
                 if lifeStage == "PERIMENOPAUSE" { planRow("🌗", "Perimenopause support", "Track hot flashes, sleep and changing cycles alongside your plan") }
             }
-            planRow("🧭", "Daily coach", "A workout, a word and a moment of calm, tuned to how you feel each day")
+            planRow("🧭", "Daily coach", SetupCopy.coachRow(faith: faith))
             GlassCard {
                 VStack(alignment: .leading, spacing: 6) {
                     T("👑 Plans made for you").font(.hs(14, .bold)).foregroundStyle(HS.text)
@@ -439,13 +525,16 @@ struct OnboardingView: View {
     private func finish() {
         let ud = UserDefaults.standard
         let first = name.trimmingCharacters(in: .whitespaces)
-        store.name = first.isEmpty ? (gender == "male" ? "Brother" : "Sister") : first
+        // Faith or Wellness first: everything set up below (the daily reminder's words, the tabs) follows it.
+        ContentMode.current = contentMode
+        store.name = first.isEmpty ? SetupCopy.defaultName(faith: faith, male: gender == "male") : first
         store.gender = gender ?? ""
         store.cycleLength = cycleLen
         store.periodLength = periodLen
         if !postMenopause, let lp = lastPeriod, isFemale { store.eraseCycleData(); store.setLegacyStart(lp) }
         ud.set(stepGoal, forKey: "stepGoal")
-        FitnessFaith.setting = fitnessFaith
+        // Wellness mode has no faith in workouts whatever this says (FitnessFaith.effective); the Faith answer is kept.
+        if faith { FitnessFaith.setting = fitnessFaith }
         ud.set(isFemale && !TeenProfile.isTeen ? (lifeStage ?? "CYCLING") : "CYCLING", forKey: "lifeStage")
         ud.set(faithStage ?? "GROWING", forKey: "faithStage")
         ud.set(tradition ?? "NON_DENOMINATIONAL", forKey: "faithTradition")
@@ -453,7 +542,7 @@ struct OnboardingView: View {
         ud.set(regularity, forKey: "cycleRegularity")
         ud.set(goals, forKey: "goals")
         ud.set(reminder, forKey: "reminderTime")
-        EngagementStore.setPersonas(personas)
+        EngagementStore.setPersonas(faith ? personas : personas.filter { (p: EngagementStore.Persona) -> Bool in p != .faith })
         TabRouter.shared.tab = EngagementStore.openingTabIndex
         ud.set(true, forKey: "onboarded")
         let r = reminder

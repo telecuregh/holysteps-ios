@@ -104,7 +104,8 @@ enum DayNudges {
         }
 
         let streak = store.prayerStreak
-        if streakAtRisk(streak: streak, prayedToday: store.prayerDoneToday.contains(true), restDay: restDay),
+        // A prayer-streak nudge is faith wording: never in Wellness mode.
+        if ContentMode.isFaith, streakAtRisk(streak: streak, prayedToday: store.prayerDoneToday.contains(true), restDay: restDay),
            let at = cal.date(bySettingHour: streakMin / 60, minute: streakMin % 60, second: 0, of: now), at > now,
            await Notify.authorized() {
             let (t, b) = streakText(streak: streak)
