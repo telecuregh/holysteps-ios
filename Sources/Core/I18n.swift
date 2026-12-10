@@ -77,8 +77,9 @@ final class I18n: ObservableObject {
            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: String] { exactJSON = obj }
         // iOS-only lines; ios_es_privacy.json holds the privacy and sharing lines and ios_es_patent.json the patent
         // design-around lines (kept apart so they merge cleanly). ios_es_qa.json holds the lines the Dec 10 QA pass
-        // found in English (tools/es_missing.py lists any still missing).
-        for file in ["ios_es.json", "ios_es_privacy.json", "ios_es_patent.json", "ios_es_subpoena.json", "ios_es_walkcard.json", "ios_es_teen.json", "ios_es_duelchallenge.json", "ios_es_qa.json", "ios_es_faithfamily.json", "ios_es_kidsyear.json", "ios_es_parity.json"] {
+        // found in English (tools/es_missing.py lists any still missing). ios_es_cx.json holds the Dec 10 customer-experience
+        // lines (free week, help, Faith or Wellness setup, the short privacy summary).
+        for file in ["ios_es.json", "ios_es_privacy.json", "ios_es_patent.json", "ios_es_subpoena.json", "ios_es_walkcard.json", "ios_es_teen.json", "ios_es_duelchallenge.json", "ios_es_qa.json", "ios_es_faithfamily.json", "ios_es_kidsyear.json", "ios_es_parity.json", "ios_es_cx.json"] {
             if let data = Bundle.main.resourceData(file),
                let obj = try? JSONSerialization.jsonObject(with: data) as? [String: String] {
                 // My Faith Family's table only fills words nobody translated yet ("Challenges" and "Walk Safety" keep their

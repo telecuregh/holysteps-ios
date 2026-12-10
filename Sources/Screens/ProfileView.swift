@@ -209,9 +209,14 @@ struct ProfileView: View {
                         }
                         }
                         if profileTab == 3 {
-                        group("Calling HolySteps support?") {
-                            SupportCodeCard()
+                        // One place for help, first on this tab (WCAG 3.2.6 Consistent Help). There's no phone line.
+                        group("Get help") {
+                            item("questionmark.circle", "Help center", tr("Answers to common questions"), HS.goldEdgeHex) { openURL(HelpLinks.helpCenter) }
+                            item("envelope", "Email support", HelpLinks.supportEmail + " · " + tr("A person reads every message"), HS.goldEdgeHex) { openURL(HelpLinks.email) }
                             SupportReportRow()
+                        }
+                        group("Talking with HolySteps support?") {
+                            SupportCodeCard()
                         }
                         group("About") {
                             link("questionmark.circle", "How HolySteps works", "", HS.goldEdgeHex) { HowItWorksView() }

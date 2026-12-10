@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Android's "Calling HolySteps support?" card (ProfileScreen SupportCodeCard, POST /holysteps/api/support-code):
-/// a one-time 6-digit code to read out on a call, so support knows it's really you. Works once, for 15 minutes.
+/// Android's support-code card (ProfileScreen SupportCodeCard, POST /holysteps/api/support-code), under "Talking with
+/// HolySteps support?": a one-time 6-digit code to give the person helping you (HolySteps has no phone line; this is for
+/// email), so support knows it's really you. Works once, for 15 minutes.
 struct SupportCodeCard: View {
     private struct Code { let code: String; let expiresAt: Date; let number: Int }
     @State private var code: Code?
@@ -12,7 +13,7 @@ struct SupportCodeCard: View {
         GlassCard {
             VStack(alignment: .leading, spacing: 8) {
                 if let c = code, c.expiresAt > Date() {
-                    T("Read this to the person helping you:").font(.hs(13)).foregroundStyle(HS.textSecondary)
+                    T("Give this code to the person helping you:").font(.hs(13)).foregroundStyle(HS.textSecondary)
                     D(stride(from: 0, to: c.code.count, by: 3).map { i in
                         String(c.code.dropFirst(i).prefix(3)) }.joined(separator: " "))
                         .font(.scaled(34, weight: .bold)).tracking(4).foregroundStyle(HS.text)
@@ -21,7 +22,7 @@ struct SupportCodeCard: View {
                         .replacingOccurrences(of: "{0}", with: c.expiresAt.formatted(date: .omitted, time: .shortened)))
                         .font(.hs(12)).foregroundStyle(HS.textMuted)
                 } else {
-                    T("On a call with HolySteps? Get a one-time code to read out, so we know it's really you.").font(.hs(14)).foregroundStyle(HS.textSecondary)
+                    T("Writing to HolySteps support? Get a one-time code to include, so we know it's really you.").font(.hs(14)).foregroundStyle(HS.textSecondary)
                 }
                 if let e = error { D(e).font(.hs(13)).foregroundStyle(HS.ink(0xEF4444)) }
                 Button { Task { await fetch() } } label: {

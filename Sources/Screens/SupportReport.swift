@@ -172,14 +172,17 @@ struct SupportReportSheet: View {
         if !send { qr = sealed.qrText; return }
         switch await SupportReport.send(sealed) {
         case .sent(let ref):
-            result = ref.isEmpty ? tr("Sent. Thank you.") : tr("Sent. Your reference is {0}.").replacingOccurrences(of: "{0}", with: ref)
+            // A report carries no name or contact, so the only way to an answer is an email that quotes its reference.
+            result = ref.isEmpty ? tr("Sent. This report has no name or contact on it, so we can't reply to it. To get an answer, email support@holysteps.org.")
+                : tr("Sent. Your reference is {0}. This report has no name or contact on it, so we can't reply to it. To get an answer, email support@holysteps.org and include {0}.")
+                    .replacingOccurrences(of: "{0}", with: ref)
         case .keyChanged: result = tr(SupportReport.updateNeeded)
         case .failed: result = tr("Couldn't reach HolySteps. Check your connection and try again.")
         }
     }
 }
 
-/// The row under "Calling HolySteps support?" in Profile.
+/// The row under "Get help" in Profile.
 struct SupportReportRow: View {
     @State private var open = false
     var body: some View {
