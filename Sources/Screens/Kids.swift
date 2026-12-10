@@ -64,6 +64,8 @@ enum Kids {
 /// no feature counts, problem reports, screen keys or "used the app" call, and stories are read by the phone's own voice
 /// instead of downloading a recording or a voice pack. Teens can't make Kids profiles (TeenProfile).
 enum KidsMode {
+    /// The child whose space is open, saved so closing and reopening the app comes back to it (only the PIN clears it).
+    static let activeKey = "kidsActiveId"
     private static let lock = NSLock()
     nonisolated(unsafe) private static var on = false
     static var active: Bool {
@@ -76,19 +78,46 @@ enum KidsMode {
 final class KidsStore: ObservableObject {
     static let shared = KidsStore()
     @Published private(set) var kids: [Kids.Profile] = []
-    @Published var active: Kids.Profile? { didSet { KidsMode.active = active != nil } }
+    /// Saved on every change: a child who swipes the app away and opens it again lands back in their own space.
+    @Published var active: Kids.Profile? {
+        didSet {
+            KidsMode.active = active != nil
+            if let id = active?.id { UserDefaults.standard.set(id, forKey: KidsMode.activeKey) } else { UserDefaults.standard.removeObject(forKey: KidsMode.activeKey) }
+        }
+    }
     private init() {
         kids = (UserDefaults.standard.data(forKey: "kidsProfiles").flatMap { try? JSONDecoder().decode([Kids.Profile].self, from: $0) }) ?? []
+        // Kids mode was open when the app last closed: open it again before anything else (HolyStepsApp shows it first).
+        if let k = Self.resume(savedId: UserDefaults.standard.string(forKey: KidsMode.activeKey), kids: kids, pinSet: hasPin) {
+            active = k
+            KidsMode.active = true
+        } else {
+            UserDefaults.standard.removeObject(forKey: KidsMode.activeKey)
+        }
+    }
+    /// The child's space to reopen at launch: the saved child, while their profile and the parent PIN still exist.
+    nonisolated static func resume(savedId: String?, kids: [Kids.Profile], pinSet: Bool) -> Kids.Profile? {
+        guard pinSet, let id = savedId else { return nil }
+        return kids.first { $0.id == id }
     }
     private func save() { UserDefaults.standard.set(try? JSONEncoder().encode(Array(kids.prefix(8))), forKey: "kidsProfiles") }
     var hasPin: Bool { UserDefaults.standard.string(forKey: "kidsPinHash") != nil }
     func setPin(_ pin: String) {
         let salt = UUID().uuidString
         UserDefaults.standard.set(salt, forKey: "kidsPinSalt"); UserDefaults.standard.set(Kids.hashPin(pin, salt: salt), forKey: "kidsPinHash")
+        objectWillChange.send()   // the PIN row reads "Parent PIN is set"
     }
     func check(_ pin: String) -> Bool {
         guard let h = UserDefaults.standard.string(forKey: "kidsPinHash"), let s = UserDefaults.standard.string(forKey: "kidsPinSalt") else { return true }
         return Kids.hashPin(pin, salt: s) == h
+    }
+    enum PinChange: Equatable { case changed, wrongCurrent, badNew }
+    /// Profile › Kids Profiles › "Parent PIN is set": a new PIN only with the current one (Android's "Tap to change it").
+    func changePin(current: String, new: String) -> PinChange {
+        guard hasPin, check(current) else { return .wrongCurrent }
+        guard Kids.validPin(new) else { return .badNew }
+        setPin(new)
+        return .changed
     }
     func add(name: String, age: Int) {
         let n = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(24))
@@ -128,8 +157,17 @@ struct KidsProfilesView: View {
     @State private var adding = false
     @State private var name = ""
     @State private var age = 6
-    @State private var pinFor: Kids.Profile?
+    /// Setting the PIN: the child to open once it's set (nil when set from the PIN row), and why it was asked again.
+    @State private var settingPin = false
+    @State private var openAfterPin: Kids.Profile?
     @State private var pin = ""
+    @State private var pinNote: String?
+    /// Changing the PIN: the current one first, then the new one.
+    @State private var changingPin = false
+    @State private var currentPin = ""
+    @State private var newPin = ""
+    @State private var changeNote: String?
+    @State private var pinChanged = false
     @State private var removing: Kids.Profile?
 
     var body: some View { TeenGuard(screen: "KidsProfilesView") { teenGuardedBody } }
@@ -142,6 +180,18 @@ struct KidsProfilesView: View {
                     T("🧸 Kids profiles").font(.hs(24)).foregroundStyle(HS.text)
                     T("A child's own space with bedtime stories, short prayers, a verse for the week and Bible stories. No chat, no social features, no AI. Leaving it needs your 4-digit PIN.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
+                    GlassCard {
+                        HStack {
+                            D("🔒").font(.scaled(22))
+                            VStack(alignment: .leading) {
+                                T(s.hasPin ? "Parent PIN is set" : "Set a parent PIN").font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                                T(s.hasPin ? "Tap to change it" : "Needed before a child can use kids mode").font(.hs(12)).foregroundStyle(HS.textMuted)
+                            }
+                            Spacer()
+                        }.contentShape(Rectangle())
+                        .onTapGesture { if s.hasPin { changingPin = true } else { openAfterPin = nil; settingPin = true } }
+                        .accessibilityAddTraits(.isButton)
+                    }
                     ForEach(s.kids) { k in
                         GlassCard {
                             HStack {
@@ -153,7 +203,7 @@ struct KidsProfilesView: View {
                                 Spacer()
                                 Button { removing = k } label: { Image(systemName: "xmark").foregroundStyle(HS.textMuted) }.buttonStyle(.plain)
                             }.contentShape(Rectangle())
-                            .onTapGesture { if s.hasPin { s.active = k } else { pinFor = k } }
+                            .onTapGesture { if s.hasPin { s.active = k } else { openAfterPin = k; settingPin = true } }
                         }
                     }
                     if s.kids.count < 8 { GoldButton(title: "+ Add a child") { adding = true } }
@@ -179,11 +229,36 @@ struct KidsProfilesView: View {
                 }
             }.presentationDetents([.medium])
         }
-        .alert(tr("Set a parent PIN"), isPresented: Binding(get: { pinFor != nil }, set: { if !$0 { pinFor = nil } })) {
+        .alert(tr("Set a parent PIN"), isPresented: $settingPin) {
             SecureField(tr("4 digits"), text: $pin).keyboardType(.numberPad)
-            Button(tr("OK")) { if Kids.validPin(pin) { s.setPin(pin); s.active = pinFor }; pin = ""; pinFor = nil }
-            Button(tr("Cancel"), role: .cancel) { pin = ""; pinFor = nil }
-        } message: { T("You'll need it to leave kids mode.") }
+            Button(tr("OK")) {
+                let typed = pin; pin = ""
+                // A wrong length says so and asks again (it used to close with no message).
+                guard Kids.validPin(typed) else { pinNote = "Use 4 digits."; DispatchQueue.main.async { settingPin = true }; return }
+                s.setPin(typed); pinNote = nil
+                // Set from the PIN row, it opens no child's space.
+                if let k = openAfterPin { s.active = k }
+                openAfterPin = nil
+            }
+            Button(tr("Cancel"), role: .cancel) { pin = ""; pinNote = nil; openAfterPin = nil }
+        } message: { T(pinNote ?? "You'll need it to leave kids mode.") }
+        .alert(tr("Change parent PIN"), isPresented: $changingPin) {
+            SecureField(tr("Current PIN"), text: $currentPin).keyboardType(.numberPad)
+            SecureField(tr("New parent PIN"), text: $newPin).keyboardType(.numberPad)
+            Button(tr("OK")) {
+                let r = s.changePin(current: currentPin, new: newPin)
+                currentPin = ""; newPin = ""
+                switch r {
+                case .changed: changeNote = nil; DispatchQueue.main.async { pinChanged = true }
+                case .wrongCurrent: changeNote = "That PIN isn't right."; DispatchQueue.main.async { changingPin = true }
+                case .badNew: changeNote = "Use 4 digits."; DispatchQueue.main.async { changingPin = true }
+                }
+            }
+            Button(tr("Cancel"), role: .cancel) { currentPin = ""; newPin = ""; changeNote = nil }
+        } message: { T(changeNote ?? "Enter your current PIN, then the new one.") }
+        .alert(tr("Parent PIN changed"), isPresented: $pinChanged) {
+            Button(tr("OK")) {}
+        } message: { T("You'll need the new PIN to leave kids mode.") }
         .alert(Text(tr("Remove \(removing?.name ?? "")'s profile?")), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
             Button(tr("Remove"), role: .destructive) { if let k = removing { s.remove(k) }; removing = nil }
             Button(tr("Cancel"), role: .cancel) { removing = nil }
