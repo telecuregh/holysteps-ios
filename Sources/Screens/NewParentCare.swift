@@ -149,7 +149,9 @@ final class NewParentCare: ObservableObject {
     /// The button under a helper: "Ask Sam to bring a meal ›".
     static func askLabel(_ name: String, _ task: String) -> String {
         let t = tr(task)
-        return tr("Ask") + " " + name + " " + tr("to") + " " + t.prefix(1).lowercased() + String(t.dropFirst()) + " ›"
+        // One line to translate, so Spanish can put the words in its own order.
+        return tr("Ask {0} to {1} ›").replacingOccurrences(of: "{1}", with: t.prefix(1).lowercased() + String(t.dropFirst()))
+            .replacingOccurrences(of: "{0}", with: name)
     }
     static func partnerMessage(_ role: Postpartum.Role) -> String {
         role == .MOM ? "I'm having a really hard time and I don't want to keep it to myself. Can we talk tonight, just us?"

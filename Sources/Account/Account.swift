@@ -127,8 +127,8 @@ enum Feature: String {
     /// "🔒 Faith plan": shown on a paid feature a person can't use yet, grayed out and not tappable (Android lockLabel).
     var lockLabel: String {
         if plans.count >= Plan.allCases.count { return tr("🔒 Any plan") }
-        let names = Plan.allCases.filter { plans.contains($0) }.map(\.name).joined(separator: tr(" or "))
-        return "🔒 " + names + tr(" plan")
+        let names = Plan.allCases.filter { plans.contains($0) }.map { tr($0.name) }.joined(separator: tr(" or "))
+        return tr("🔒 {0} plan").replacingOccurrences(of: "{0}", with: names)
     }
     /// The name the server and Android use for this feature ("bibleAudio" is "BIBLE_AUDIO").
     var serverKey: String {

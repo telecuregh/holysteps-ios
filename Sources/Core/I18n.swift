@@ -65,12 +65,20 @@ final class I18n: ObservableObject {
     private func ensureTable() -> Table {
         lock.lock(); defer { lock.unlock() }
         if let t = table { return t }
+        let t = Table.parse(Self.spanishEntries())
+        table = t
+        return t
+    }
+
+    /// Every Spanish line: es.json.gz (shared with Android) plus the iOS-only files.
+    static func spanishEntries() -> [String: String] {
         var exactJSON: [String: String] = [:]
         if let data = Bundle.main.resourceData("es.json.gz"),
            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: String] { exactJSON = obj }
         // iOS-only lines; ios_es_privacy.json holds the privacy and sharing lines and ios_es_patent.json the patent
-        // design-around lines (kept apart so they merge cleanly).
-        for file in ["ios_es.json", "ios_es_privacy.json", "ios_es_patent.json", "ios_es_subpoena.json", "ios_es_walkcard.json", "ios_es_teen.json", "ios_es_duelchallenge.json", "ios_es_faithfamily.json"] {
+        // design-around lines (kept apart so they merge cleanly). ios_es_qa.json holds the lines the Dec 10 QA pass
+        // found in English (tools/es_missing.py lists any still missing).
+        for file in ["ios_es.json", "ios_es_privacy.json", "ios_es_patent.json", "ios_es_subpoena.json", "ios_es_walkcard.json", "ios_es_teen.json", "ios_es_duelchallenge.json", "ios_es_qa.json", "ios_es_faithfamily.json"] {
             if let data = Bundle.main.resourceData(file),
                let obj = try? JSONSerialization.jsonObject(with: data) as? [String: String] {
                 // My Faith Family's table only fills words nobody translated yet ("Challenges" and "Walk Safety" keep their
@@ -79,9 +87,7 @@ final class I18n: ObservableObject {
                 for (k, v) in obj where !fillOnly || exactJSON[k] == nil { exactJSON[k] = v }
             }
         }
-        let t = Table.parse(exactJSON)
-        table = t
-        return t
+        return exactJSON
     }
 
     /// Loads the Spanish table off the main thread so the first Spanish screen doesn't wait for it.

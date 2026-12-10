@@ -267,7 +267,7 @@ struct PrayAboutTopicView: View {
                             }
                             if let w = who {
                                 ShareLink(item: PrayerGuide.message(topic, w)) {
-                                    D("💬 " + tr("Tell") + " \(w) " + tr("you prayed")).font(.hs(14)).foregroundStyle(HS.text).frame(maxWidth: .infinity, minHeight: 44)
+                                    D("💬 " + tr("Tell {0} you prayed").replacingOccurrences(of: "{0}", with: w)).font(.hs(14)).foregroundStyle(HS.text).frame(maxWidth: .infinity, minHeight: 44)
                                         .background(RoundedRectangle(cornerRadius: 12).strokeBorder(HS.gold.opacity(0.35)))
                                 }
                             }
