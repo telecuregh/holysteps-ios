@@ -231,19 +231,44 @@ def main():
                 except urllib.error.HTTPError as e:
                     print(f"  Could not set What's New for {loc['attributes'].get('locale')}: {e}")
     notes = read_text("notes.txt")
+    # The reviewer's demo account and the contact details: copied from the newest earlier version that has them, so a
+    # new version never goes to review without the test account (values are never printed).
+    KEEP = ("demoAccountName", "demoAccountPassword", "demoAccountRequired", "contactFirstName", "contactLastName",
+            "contactPhone", "contactEmail")
+    carried = {}
+    try:
+        vers = api("GET", f"/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=20", token).get("data", [])
+        for v in vers:
+            if v["id"] == ver_id:
+                continue
+            d = api("GET", f"/appStoreVersions/{v['id']}/appStoreReviewDetail", token).get("data") or {}
+            a = d.get("attributes") or {}
+            if a.get("demoAccountName") and a.get("demoAccountPassword"):
+                carried = {k: a.get(k) for k in KEEP if a.get(k) is not None}
+                break
+    except urllib.error.HTTPError as e:
+        print(f"  Could not read an earlier version's review details: {e}")
+    attrs = dict(carried)
     if notes:
+        attrs["notes"] = notes[:4000]
+    if attrs:
         try:
             det = api("GET", f"/appStoreVersions/{ver_id}/appStoreReviewDetail", token).get("data")
             if det:
-                api("PATCH", f"/appStoreReviewDetails/{det['id']}", token, {
-                    "data": {"type": "appStoreReviewDetails", "id": det["id"], "attributes": {"notes": notes[:4000]}}})
+                have = det.get("attributes") or {}
+                if have.get("demoAccountName") and have.get("demoAccountPassword"):
+                    attrs = {k: v for k, v in attrs.items() if k not in KEEP}   # keep what this version already has
+                if attrs:
+                    api("PATCH", f"/appStoreReviewDetails/{det['id']}", token, {
+                        "data": {"type": "appStoreReviewDetails", "id": det["id"], "attributes": attrs}})
             else:
                 api("POST", "/appStoreReviewDetails", token, {
-                    "data": {"type": "appStoreReviewDetails", "attributes": {"notes": notes[:4000]},
+                    "data": {"type": "appStoreReviewDetails", "attributes": attrs,
                              "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": ver_id}}}}})
-            print("  App Review notes set")
+            print("  App Review notes set" + ("; demo account and contact copied from the earlier version" if carried else
+                  "; WARNING: no demo account found on an earlier version"))
         except urllib.error.HTTPError as e:
-            print(f"  Could not set App Review notes: {e}")
+            print(f"  Could not set App Review details: {e}")
 
     if os.environ.get("NO_SUBMIT", "").strip().lower() in ("yes", "true", "1"):
         print(f"NO_SUBMIT: version {ver_string} is ready with build {build_num}. Finish in App Store Connect (attach in-app purchases, then Add for Review).")
