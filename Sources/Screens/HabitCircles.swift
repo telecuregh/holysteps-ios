@@ -431,7 +431,9 @@ struct CirclesView: View {
     @State private var code = InviteInbox.take("HABIT")
     @State private var paywall: Feature?
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "CirclesView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         VStack(spacing: 10) {
             if let m = model.message { D(m).font(.hs(12)).foregroundStyle(HS.gold).padding(.horizontal, 20).onTapGesture { model.message = nil } }
             if model.loading { ProgressView().tint(HS.gold).padding(20) }
@@ -579,7 +581,9 @@ struct CircleDetailView: View {
     private var today: String { AppStore.dayKey() }
     private var me: String { model.uid ?? "" }
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "CircleDetailView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             ScrollView {

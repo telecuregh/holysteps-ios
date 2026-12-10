@@ -12,7 +12,8 @@ struct CommunityView: View {
     @ObservedObject private var router = TabRouter.shared
 
     /// Shown inside Faith's Together tab, under Faith's own header, in its scroll and navigation.
-    var body: some View {
+    var body: some View { TeenGuard(screen: "CommunityView") { teenGuardedBody } }
+    @ViewBuilder private var teenGuardedBody: some View {
         VStack(alignment: .leading, spacing: 0) {
             SubTabs(tabs: ["Wall", "Circles", "Live", "Church"], selected: $tab)
             Spacer().frame(height: 12)

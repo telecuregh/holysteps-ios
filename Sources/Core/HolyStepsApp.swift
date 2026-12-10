@@ -16,6 +16,8 @@ struct HolyStepsApp: App {
     @AppStorage("onboarded") private var onboarded = UserDefaults.standard.object(forKey: "name") != nil
     /// The Terms and Privacy Policy version accepted on this phone (see Legal); a new version asks again.
     @AppStorage("legalAcceptedVersion") private var legalAccepted = ""
+    /// The neutral age gate (Teen Mode, AgeGateView) comes before everything else, once; under 13 it stays.
+    @State private var gateOpen = true
 
     init() {
         // UI tests start each run from a fresh install's data (the arguments themselves live in their own domain).
@@ -24,11 +26,19 @@ struct HolyStepsApp: App {
             #if DEBUG
             // UI tests that start past setup accept the current Terms here, so a new Legal.version never has to be copied
             // into the tests. Only with both test arguments, and only in Debug builds.
-            if ProcessInfo.processInfo.arguments.contains("-uiTestAcceptLegal") { Legal.accept() }
+            if ProcessInfo.processInfo.arguments.contains("-uiTestAcceptLegal") {
+                Legal.accept()
+                // The age gate is answered as an adult, or "-uiTestTeen" for Teen Mode.
+                AgeGate.record(ProcessInfo.processInfo.arguments.contains("-uiTestTeen") ? .teen : .adult, source: .typed)
+            }
             #endif
         }
         // Personal data stays out of iCloud and computer device backups; HolySteps' own encrypted backup carries it.
         // Someone who used the app before this version is told once that an iCloud phone upgrade no longer carries it.
+        // Faith Chat keeps no memory between chats: a conversation an older version saved is deleted (legal must-fix).
+        FaithChatMemory.forgetSaved()
+        // Someone who already said they're 18 or older (the AI age question) isn't asked the age gate again.
+        AgeGate.adoptEarlierAnswer()
         DeviceBackupNotice.decide()
         DeviceBackupExclusion.apply()
         BackupReminder.cancelIfDone()
@@ -46,13 +56,17 @@ struct HolyStepsApp: App {
         AIConsent.noteEarlierUse()
         // People who already added a recovery email never see the one-time "Add your email" step.
         if Recovery.hasEmail { UserDefaults.standard.set(true, forKey: Recovery.askedKey) }
+        // Read after the test arguments and the earlier-answer check above.
+        _gateOpen = State(initialValue: AgeGate.needsCheck || AgeGate.blocked)
     }
 
     var body: some Scene {
         WindowGroup {
             Group {
-                // Setup and the Terms come first: the free week only starts once both are done (AccountStore.autoStartTrial).
-                if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version; Task { await AccountStore.shared.autoStartTrial() } } }
+                // The age gate first (under 13: nothing else, and no account is made), then setup and the Terms: the free
+                // week only starts once both are done (AccountStore.autoStartTrial).
+                if gateOpen { AgeGateView { withAnimation { gateOpen = false } } }
+                else if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version; Task { await AccountStore.shared.autoStartTrial() } } }
                 // The recovery email is optional (Backup & restore offers it); nothing stands between anyone and the app.
                 else if onboarded { RootTabView().escrowRetirePrompt().deviceBackupNotice() }
                 else { OnboardingView { withAnimation { onboarded = true }; Task { await AccountStore.shared.autoStartTrial() } } }
@@ -67,10 +81,16 @@ struct HolyStepsApp: App {
                 // AppTelemetry: notes the version on this phone (nothing is sent any more).
                 // Backup runs by itself about every hour while it's on (AutoBackup.swift): at launch, and each time the app
                 // comes back or leaves the screen, when the last one is an hour old.
-                .task { await AccountStore.shared.start(); AppTelemetry.launched(); BackupRunner.shared.autoIfDue(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store); await RestoreAftercare.launch() }
-                .task { await Account.sync() }
+                .task(id: gateOpen) {
+                    // Nothing reaches the server before the age gate is answered (under 13: never).
+                    guard !gateOpen else { return }
+                    await AccountStore.shared.start(); AppTelemetry.launched(); BackupRunner.shared.autoIfDue(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store); await RestoreAftercare.launch()
+                    await TeenServer.sendBandIfNeeded()
+                    if TeenProfile.isTeen { await TeenServer.refreshContentProfile() }
+                }
+                .task(id: gateOpen) { guard !gateOpen else { return }; await Account.sync() }
                 .task { await PrivacyPromise.refreshIfStale() }
-                .task { await AppActive.sendIfDue() }
+                .task(id: gateOpen) { guard !gateOpen else { return }; await AppActive.sendIfDue() }
                 .task { StoreKitManager.shared.start() }
                 .task { await updates.run() }
                 .task { await VoicePace.sync(); await PlanOverrides.sync(); FeatureUse.shared.appForeground() }
@@ -98,7 +118,8 @@ struct HolyStepsApp: App {
                 .onChange(of: phase) { _, p in
                     if p != .active { shareWithWidgets() }
                     if p == .background { BackupRunner.shared.autoIfDue(); BackupSchedule.schedule(); FeatureUse.shared.appBackground(); AppTelemetry.background(); DailyCheck.schedule() }
-                    if p == .active {
+                    // A child's space (KidsMode) sends nothing, and nothing reaches the server before the age gate.
+                    if p == .active && !KidsMode.active && !gateOpen {
                         FeatureUse.shared.appForeground(); AppTelemetry.foreground(); BackupRunner.shared.autoIfDue()
                         // The account as it is now, then the free week starts by itself if it still can (AccountStore.autoStartTrial).
                         Task { await AccountStore.shared.refreshAccount(); await AccountStore.shared.autoStartTrial() }

@@ -352,7 +352,7 @@ struct FitnessView: View {
         .padding(.horizontal, 20)
         if model.today > 0 {
             HStack(spacing: 12) {
-                statCard("flame", "\(kcal)", "kcal")
+                if !TeenProfile.isTeen { statCard("flame", "\(kcal)", "kcal") }
                 statCard("mappin", String(format: "%.2f", unit == "km" ? km : km / 1.609344), unit == "km" ? "km" : "mi")
                 statCard("timer", minutesText(model.today), "walking")
             }

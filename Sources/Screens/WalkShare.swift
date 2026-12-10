@@ -130,7 +130,8 @@ struct WalkShareSheet: View {
         }
         let gate = WalkPrivacy.mapShareGate(settings, readable: privacy.readable)
         // No route at all while the zones can't be read: a picture must never go out without them.
-        let mapAllowed = trimmed.map { !$0.tooShort } == true && !settings.hideMap && gate != .zonesUnreadable
+        // Teen Mode: never a map, a route or a start time on the picture (feature F4; Texas SCOPE, design codes).
+        let mapAllowed = !TeenProfile.isTeen && trimmed.map { !$0.tooShort } == true && !settings.hideMap && gate != .zonesUnreadable
         let effStyle = mapAllowed ? (WalkShareStyle.offered.contains(style) ? style : .default) : .stats
         let stats = trimmed.map { t in mapAllowed ? WalkPrivacy.sharedStats(record, t, unit: unit, hidePace: hidePace) : WalkPrivacy.coarseStats(record, unit: unit) }
         let picture = trimmed.flatMap { t in stats.map { s in makePicture(effStyle, t, s) } }
@@ -238,6 +239,7 @@ struct WalkShareSheet: View {
                         }
                     }
                     .tint(HS.goldButton)
+                    .disabled(TeenProfile.isTeen)   // Teen Mode: the start time is always hidden
 
                     VStack(alignment: .leading, spacing: 4) {
                         T("This share is a picture. HolySteps doesn't post it anywhere: you pick where it goes next.").font(.hs(12)).foregroundStyle(HS.textSecondary)
@@ -278,7 +280,7 @@ struct WalkShareSheet: View {
             startTrim = min(max(s.startTrimM ?? st.trimM, minTrim), WalkPrivacy.maxTrimM)
             endTrim = min(max(s.endTrimM ?? st.trimM, minTrim), WalkPrivacy.maxTrimM)
             hidePace = st.hidePace
-            hideTime = st.hideStartTime
+            hideTime = st.hideStartTime || TeenProfile.isTeen
             secret = s
         }
         .task(id: picture) {

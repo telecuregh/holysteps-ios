@@ -18,6 +18,8 @@ import LocalAuthentication
 enum FreedomKind: String, Codable, CaseIterable, Identifiable {
     case PORN, GAMBLING, ALCOHOL, DRUGS, SMOKING, GAMING, SCROLLING, OTHER, PRIVATE
     var id: String { rawValue }
+    /// Not offered in Teen Mode (teen-13plus.md §4A "Freedom"): they map to Something else.
+    static let teenHidden: Set<FreedomKind> = [.GAMBLING, .ALCOHOL, .DRUGS]
     var label: String {
         switch self {
         case .PORN: "Pornography"; case .GAMBLING: "Gambling or betting"; case .ALCOHOL: "Alcohol"

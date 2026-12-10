@@ -197,7 +197,9 @@ struct CheckupsView: View {
     @State private var dating: CheckupRules.Rule?
     @State private var doneOn = Date()
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "CheckupsView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             ScrollView {
@@ -371,7 +373,9 @@ struct MoodCheckView: View {
     /// Item 9 (thoughts of being better off dead or of self-harm) answered above "Not at all".
     private var selfHarm: Bool { full && (a[8] ?? 0) > 0 }
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "MoodCheckView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         let shown = full ? 9 : 2
         ZStack {
             HSBackground().appScreen("mood")

@@ -287,7 +287,9 @@ struct BabyView: View {
 
     enum Sheet: String, Identifiable { case addBaby, bottle, diaper, growth, solids, pump; var id: String { rawValue } }
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "BabyView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             ScrollView {

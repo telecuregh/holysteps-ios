@@ -946,7 +946,8 @@ struct FreedomSetupFlow: View {
         let taken = freedom.state.struggles.map(\.kind).filter { $0 != .OTHER && $0 != .PRIVATE }
         return VStack(alignment: .leading, spacing: 8) {
             title("What do you want freedom from?", "This is how Freedom knows how to help. Only you will see it.")
-            ForEach(FreedomKind.allCases.filter { !taken.contains($0) }) { k in
+            // Teen Mode (§4A): gambling, alcohol and drugs aren't separate journeys (adult norms); "Something else" covers them.
+            ForEach(FreedomKind.allCases.filter { !taken.contains($0) && !(TeenProfile.isTeen && FreedomKind.teenHidden.contains($0)) }) { k in
                 let sel = kind == k
                 Button { kind = k } label: {
                     HStack(spacing: 12) {

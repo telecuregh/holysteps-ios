@@ -11,9 +11,14 @@ struct VerseEntry: TimelineEntry {
     var thought: DailyThought? = nil
 }
 
+extension DailyVerses {
+    /// The widget's verse: the teen pool in Teen Mode (SharedState.teen).
+    static func forWidget(_ date: Date = Date()) -> DailyVerse { SharedState.teen ? teenForDay(date) : forDay(date) }
+}
+
 struct VerseProvider: TimelineProvider {
     func placeholder(in context: Context) -> VerseEntry {
-        VerseEntry(date: Date(), verse: DailyVerses.forDay(), thought: SharedState.wellness ? DailyThoughts.forDay() : nil)
+        VerseEntry(date: Date(), verse: DailyVerses.forWidget(), thought: SharedState.wellness ? DailyThoughts.forDay() : nil)
     }
     func getSnapshot(in context: Context, completion: @escaping (VerseEntry) -> Void) { completion(placeholder(in: context)) }
     func getTimeline(in context: Context, completion: @escaping (Timeline<VerseEntry>) -> Void) {
@@ -21,7 +26,7 @@ struct VerseProvider: TimelineProvider {
         let start = cal.startOfDay(for: Date())
         let entries = (0..<3).compactMap { d -> VerseEntry? in
             guard let day = cal.date(byAdding: .day, value: d, to: start) else { return nil }
-            return VerseEntry(date: d == 0 ? Date() : day, verse: DailyVerses.forDay(day), thought: SharedState.wellness ? DailyThoughts.forDay(day) : nil)
+            return VerseEntry(date: d == 0 ? Date() : day, verse: DailyVerses.forWidget(day), thought: SharedState.wellness ? DailyThoughts.forDay(day) : nil)
         }
         completion(Timeline(entries: entries, policy: .atEnd))
     }

@@ -506,7 +506,7 @@ struct WalkRecordingView: View {
                 }
                 HStack {
                     tile("Steps", rec.steps.formatted(), "")
-                    tile("Calories", "\(Int(rec.kcal))", "kcal")
+                    if !TeenProfile.isTeen { tile("Calories", "\(Int(rec.kcal))", "kcal") }
                     tile("Pace band", rec.band?.label ?? "Still", "")
                 }
                 if rec.weakSignal && rec.outdoor { T("Finding your location…").font(.hs(11)).foregroundStyle(HS.textMuted) }
@@ -566,7 +566,7 @@ struct WalkSummaryView: View {
                 }
                 HStack(spacing: 10) {
                     if showPace { stat(paceText(record.avgKmh), "avg pace") }
-                    stat("\(record.kcal)", "kcal")
+                    if !TeenProfile.isTeen { stat("\(record.kcal)", "kcal") }
                     stat("\(record.activeMinutes)", "active minutes")
                 }
                 GlassCard {

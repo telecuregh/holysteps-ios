@@ -99,7 +99,9 @@ struct PostpartumView: View {
 
     private var role: Postpartum.Role { Postpartum.Role(rawValue: roleRaw) ?? .MOM }
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "PostpartumView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground().appScreen("postpartum")
             ScrollView {
@@ -340,7 +342,8 @@ struct NewParentsEntryCard: View {
     var title = "A new baby in your life?"
     var subtitle = "Postpartum mood, warning signs after birth, and free help any time"
     @State private var open = false
-    var body: some View {
+    var body: some View { TeenGuard(screen: "NewParentsEntryCard") { teenGuardedBody } }
+    @ViewBuilder private var teenGuardedBody: some View {
         Button { open = true } label: {
             HStack(spacing: 10) {
                 D("👶").font(.scaled(22))

@@ -151,7 +151,9 @@ struct LinkComputerView: View {
     @State private var pairing: HSLink.Pairing?
     @State private var badScan = false
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "LinkComputerView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         let _ = tick
         let status = Account.status
         ZStack {
@@ -199,7 +201,8 @@ struct LinkComputerView: View {
 struct LinkFromURLView: View {
     let pairing: HSLink.Pairing?
     @Environment(\.dismiss) private var dismiss
-    var body: some View {
+    var body: some View { TeenGuard(screen: "LinkFromURLView") { teenGuardedBody } }
+    @ViewBuilder private var teenGuardedBody: some View {
         Group {
             if let pairing {
                 LinkSendView(pairing: pairing, showsClose: true)

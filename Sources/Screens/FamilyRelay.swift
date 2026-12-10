@@ -171,7 +171,9 @@ struct FamilyRelayView: View {
     @State private var code = InviteInbox.take("RELAY")
     private static let orange = Color(hex: 0xFB923C)
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "FamilyRelayView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack { HSBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {

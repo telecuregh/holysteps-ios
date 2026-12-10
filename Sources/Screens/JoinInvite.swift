@@ -64,7 +64,9 @@ struct JoinInviteView: View {
     /// Invites for something the iPhone app doesn't have yet.
     private var notOnIPhone: Bool { false }
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "JoinInviteView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             VStack(spacing: 12) {

@@ -14,7 +14,13 @@ struct AppFeature: Identifiable {
     static let renamedTitles = ["Sleep stories": "Bedtime stories", "Bible Sleep Stories": "Bible bedtime stories"]
     static func renamed(_ title: String) -> String { renamedTitles[title] ?? title }
 
-    static func all(gender: String) -> [AppFeature] {
+    static func all(gender: String, teen: Bool = TeenProfile.isTeen) -> [AppFeature] {
+        let list = adultAndShared(gender: gender)
+        // Teen Mode: everything §4A hides is left out, and the teen screens are added (TeenProfile, TeenFeatures).
+        return teen ? TeenProfile.filter(list) + TeenFeatures.all(gender: gender) : list
+    }
+
+    private static func adultAndShared(gender: String) -> [AppFeature] {
         // The same tab names as RootTabView: the women's tab is "Cycle" in every season ("Vitality" after menopause).
         let cycle = gender == "male" ? "Men" : UserDefaults.standard.string(forKey: "lifeStage") == "POSTMENOPAUSE" ? "Vitality" : "Cycle"
         var list: [AppFeature] = [
@@ -151,7 +157,9 @@ struct AppSearchView: View {
     var body: some View {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         let all = AppFeature.all(gender: store.gender)
-        let found = q.isEmpty ? all : all.filter { f in
+        // Teen Mode: a search for an adult topic finds nothing (TeenProfile.adultWords).
+        let adultQuery = TeenProfile.isTeen && TeenProfile.adultWords.contains { q.contains($0) }
+        let found = adultQuery ? [] : q.isEmpty ? all : all.filter { f in
             (tr(f.title) + " " + f.title + " " + f.words).lowercased().contains(q) ||
             q.split(separator: " ").allSatisfy { (tr(f.title) + " " + f.words).lowercased().contains($0) }
         }

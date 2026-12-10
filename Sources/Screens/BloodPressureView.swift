@@ -148,7 +148,9 @@ struct BloodPressureView: View {
     }
     private var perinatal: Bool { perinatalStatus.active }
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "BloodPressureView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground().appScreen("blood_pressure")
             ScrollView {

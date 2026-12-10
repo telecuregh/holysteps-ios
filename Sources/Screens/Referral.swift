@@ -63,7 +63,9 @@ struct ReferralCard: View {
     @StateObject private var m = ReferralModel()
     @State private var friendCode = ""
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "ReferralCard") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         Group {
             if m.enabled, let i = m.info {
                 GlassCard {
@@ -106,7 +108,8 @@ struct ReferralCard: View {
 
 /// Profile → Invite a friend.
 struct ReferralView: View {
-    var body: some View {
+    var body: some View { TeenGuard(screen: "ReferralView") { teenGuardedBody } }
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             ScrollView {

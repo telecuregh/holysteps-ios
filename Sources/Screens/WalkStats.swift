@@ -30,6 +30,10 @@ struct WalkBodyCard: View {
     @State private var body_ = WalkBody.current
 
     var body: some View {
+        // Teen Mode: no weight entry (§4A, no body numbers for teens).
+        if !TeenProfile.isTeen { teenHiddenBody }
+    }
+    @ViewBuilder private var teenHiddenBody: some View {
         let imperial = !usesKm
         let hasHeight = (100...230).contains(body_.heightCm)
         GlassCard {
@@ -486,7 +490,8 @@ struct WalkStatsView: View {
                     HStack(spacing: 10) {
                         tile("recorded walks", "\(inPeriod.count)", "")
                         tile("distance", String(format: km < 1 ? "%.2f" : "%.1f", usesKm ? km : km / 1.609344), distanceUnitShort)
-                        tile("calories", inPeriod.reduce(0) { $0 + $1.kcal }.formatted(), "kcal")
+                        // Teen Mode: minutes, steps and distance, never calories (§4A).
+                        if !TeenProfile.isTeen { tile("calories", inPeriod.reduce(0) { $0 + $1.kcal }.formatted(), "kcal") }
                     }
                     GlassCard {
                         let wk = walks.walks.filter { Date().timeIntervalSince($0.start) < 7 * 86_400 }.reduce(0) { $0 + $1.activeMinutes }

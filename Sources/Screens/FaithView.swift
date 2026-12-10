@@ -21,7 +21,8 @@ struct FaithView: View {
                             // Four tabs, as Android's Faith tab (FaithScreen.kt): Today, Bible, Pray & Listen, Together.
                             // router.faithTab keeps its six section numbers (links and search open a section); Pray,
                             // Listen and Mind share the third tab, the section asked for first.
-                            SubTabs(tabs: ["Today", "Bible", "Pray & Listen", "Together"],
+                            // Teen Mode: no Together tab (groups, church and the wall aren't part of it); "For you" instead.
+                            SubTabs(tabs: ["Today", "Bible", "Pray & Listen", TeenProfile.isTeen ? "For you" : "Together"],
                                     selected: Binding(get: { Self.shownTab(router.faithTab) }, set: { router.faithTab = [0, 2, 1, 5][min(3, max(0, $0))] }))
                             Spacer().frame(height: 16)
                             switch router.faithTab {
@@ -45,7 +46,8 @@ struct FaithView: View {
                                 pray
                                 Spacer().frame(height: 16)
                                 listen
-                            default: together
+                            default:
+                                if TeenProfile.isTeen { TeenHomeCard().padding(.horizontal, 16) } else { together }
                             }
                             Spacer().frame(height: 100)
                         }

@@ -119,7 +119,9 @@ struct TemperatureView: View {
     private func whenText(_ d: Date) -> String { d.formatted(.dateTime.month(.abbreviated).day().hour().minute().locale(I18n.shared.locale)) }
     private func whoText(_ e: TempLog.Entry) -> String { e.who == "me" ? tr("Me") : e.who }
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "TemperatureView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         let pregnancyYear = cycleGoal == "PREGNANT" || cycleGoal == "POSTPARTUM"
         let mine = TempLog.entries.map { ($0, false) }
         let all = (mine + health.body.map { ($0, true) }).sorted { $0.0.at < $1.0.at }

@@ -222,7 +222,9 @@ struct VitalityView: View {
     @State private var playing: GuidedRoutine?
     @State private var showPlan = false
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "VitalityView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         let focus = Vitality.focus()
         let day = PhasePlan.epochDay
         let wisdomList = ContentMode.isFaith ? Vitality.wisdom : Vitality.wellnessWisdom

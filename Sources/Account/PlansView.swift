@@ -50,11 +50,15 @@ struct PlansView: View {
                             completeCard
                             planCard(primaryPlan)
                         }
-                        compareCard
+                        // Teen Mode: App Store prices only, and only what a teen can have (no Couple, no other apps' prices).
+                        if TeenProfile.isTeen {
+                            T("You buy only through the App Store. With Ask to Buy, your parent gets the request and decides.")
+                                .font(.hs(13)).foregroundStyle(HS.textSecondary)
+                        } else { compareCard }
                         if showAll {
                             T("Or just the plan you use").font(.hs(15, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
                             ForEach(otherPlans) { planCard($0) }
-                            simpleCard("couple_yearly", "Couple", "Faith, Cycle and Wellness for two people, with partner coaching")
+                            if !TeenProfile.isTeen { simpleCard("couple_yearly", "Couple", "Faith, Cycle and Wellness for two people, with partner coaching") }
                             simpleCard("family_yearly", "Family", "All four plans for up to 6 people in your home, shared through Apple Family Sharing")
                         } else {
                             Button { showAll = true } label: {
@@ -361,7 +365,9 @@ struct PlansView: View {
                 note = nil
                 if let feature, account.canUse(feature) { dismiss() }
             case .pending:
-                note = tr("Waiting on approval from Apple. Your plan switches on as soon as it's confirmed.")
+                // Ask to Buy: a teen's purchase waits for a parent (Teen Mode buys only through the App Store).
+                note = tr(TeenProfile.isTeen ? "Sent to your parent to approve. Your plan switches on as soon as they say yes."
+                          : "Waiting on approval from Apple. Your plan switches on as soon as it's confirmed.")
             case .cancelled:
                 break
             case .failed(let message):

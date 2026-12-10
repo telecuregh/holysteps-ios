@@ -18,7 +18,8 @@ struct RootTabView: View {
 
     private var tabs: [(label: String, symbol: String)] {
         [("Home", "house.fill"), contentMode == ContentMode.wellness.rawValue ? ("Mind", "figure.mind.and.body") : ("Faith", "cross"), ("Fitness", "figure.run"),
-         store.gender == "male" ? ("Men", "dumbbell")
+         TeenProfile.isTeen ? (store.gender == "female" ? ("My Cycle", "arrow.triangle.2.circlepath") : ("Body & Mind", "figure.mind.and.body"))
+            : store.gender == "male" ? ("Men", "dumbbell")
             : lifeStage == "POSTMENOPAUSE" ? ("Vitality", "leaf") : ("Cycle", "arrow.triangle.2.circlepath"),
          ("Profile", "person")]
     }
@@ -190,6 +191,7 @@ final class TabRouter: ObservableObject {
         case 2: return "walk"
         case 3:
             let d = UserDefaults.standard
+            if TeenProfile.isTeen { return d.string(forKey: "gender") == "female" ? "cycle" : "teen_body_mind" }
             if d.string(forKey: "gender") == "male" { return "mens_health" }
             return d.string(forKey: "lifeStage") == "POSTMENOPAUSE" ? "vitality" : "cycle"
         default: return "profile"
@@ -197,8 +199,9 @@ final class TabRouter: ObservableObject {
     }
     /// Faith's section: 0 Today, 1 Pray, 2 Bible, 3 Listen, 4 Mind, 5 Together.
     @Published var faithTab = 0 { didSet { if faithTab != oldValue && tab == 1 { AppTelemetry.faithSection(faithTab) } } }
-    /// A screen a Siri shortcut or the Action button asked for.
-    @Published var quick: QuickRoute?
+    /// A screen a Siri shortcut, the Action button, a link or a tapped reminder asked for. In Teen Mode a screen Teen
+    /// Mode hides is never opened this way (TeenProfile.allows).
+    @Published var quick: QuickRoute? { didSet { if let q = quick, !TeenProfile.allows(q) { quick = nil } } }
 
     func open(tab: Int, faith: Int? = nil) { if let faith { faithTab = faith }; self.tab = tab }
 

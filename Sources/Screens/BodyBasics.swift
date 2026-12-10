@@ -246,7 +246,9 @@ struct BodyBasicsView: View {
     @State private var v2 = ""
     @State private var editing: Medicines.Med?
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "BodyBasicsView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         let t = b.today
         let male = store.gender == "male"
         ZStack {

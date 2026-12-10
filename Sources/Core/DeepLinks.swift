@@ -23,8 +23,9 @@ enum DeepLinks {
     static func open(_ url: URL) -> Bool {
         guard isOurs(url) else { return false }
         // HolySteps Link: the computer's code opened as a link. Nothing is sent until Send is tapped.
-        if HSLink.isLinkURL(url) { TabRouter.shared.quick = .link(HSLink.parse(url: url)); return true }
-        if let r = route(url) { TabRouter.shared.quick = r }
+        // Teen Mode: a link opens only what Teen Mode shows (no invites, computer links or adult screens).
+        if HSLink.isLinkURL(url) { if !TeenProfile.isTeen { TabRouter.shared.quick = .link(HSLink.parse(url: url)) }; return true }
+        if let r = route(url), TeenProfile.allows(r) { TabRouter.shared.quick = r }
         return true
     }
 
@@ -36,6 +37,8 @@ enum DeepLinks {
         guard let first = parts.first?.lowercased() else { return nil }
         switch first {
         case "join":
+            // A youth-group code (TEEN-CONTRACT §2.5): /join#y=YG-XXXX-XXXX, read from the fragment only.
+            if let y = youthCode(url) { return .youthCode(y) }
             // New links carry the code after "#" (InviteLinks); older ones in the query or the path still work.
             let invite = InviteLinks.parts(url)
             if parts.count >= 2 { return .invite(InviteInbox.validate(code: parts[1], kind: invite.kind)) }
@@ -62,6 +65,16 @@ enum DeepLinks {
         default:
             return nil   // /get and anything else: the app opens where it was
         }
+    }
+
+    /// The youth-group code in a /join link's fragment ("y=YG-…"), normalized; nil when there is none.
+    static func youthCode(_ url: URL) -> String? {
+        guard let frag = url.fragment else { return nil }
+        for part in frag.split(separator: "&") where part.lowercased().hasPrefix("y=") {
+            let c = TeenServer.normalizeYouthCode(String(part.dropFirst(2)))
+            if !c.isEmpty { return c }
+        }
+        return nil
     }
 
     private static func query(_ url: URL, _ name: String) -> String? {

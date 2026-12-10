@@ -89,6 +89,9 @@ enum Backup {
                         "trust.", "appCheck.",
                         // Freedom (its vault and older keys) is left out of backups, as its screens promise and Android does.
                         "freedom."]
+        // Teen Mode: cycle logs and the teen's own state never leave this phone, not even in the encrypted backup
+        // (TEEN-CONTRACT §3.2, teen-13plus.md §5.2).
+        if TeenProfile.isTeen && (isCycleKey(k) || k.hasPrefix("teen.") || k == "cycleSymptoms" || k == "cycleFlow") { return true }
         return exact.contains(k) || prefixes.contains { k.hasPrefix($0) }
     }
 

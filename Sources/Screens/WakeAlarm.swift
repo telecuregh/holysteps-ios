@@ -285,6 +285,8 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, Obse
     }
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         if notification.request.content.userInfo["wake"] as? Bool == true { await MainActor.run { ringing = true } }
+        // Teen Mode: nothing shows in quiet hours (10 pm to 6 am), and no engagement pushes (TeenQuiet).
+        if TeenProfile.isTeen && !TeenQuiet.presents(id: notification.request.identifier) { return [] }
         return [.banner, .sound, .list]
     }
 }

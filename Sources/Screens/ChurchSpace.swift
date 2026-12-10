@@ -167,7 +167,9 @@ struct ChurchTab: View {
     /// Filled in when this screen was opened from an invite link (JoinInviteView).
     @State private var code = InviteInbox.take("CHURCH")
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "ChurchTab") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         VStack(spacing: 10) {
             if let m = model.message { D(m).font(.hs(12)).foregroundStyle(HS.gold).padding(.horizontal, 20).onTapGesture { model.message = nil } }
             if model.loading { ProgressView().tint(HS.gold).padding(20) }
@@ -225,7 +227,9 @@ struct ChurchHomeView: View {
     @State private var confirmLeave = false
     private var leader: Bool { church.adminUids.contains(model.uid ?? "-") }
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "ChurchHomeView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             ScrollView {

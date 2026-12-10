@@ -218,7 +218,9 @@ struct FaithGroupsView: View {
     @State private var name = ""
     @State private var kind = GroupKind.SMALL_GROUP
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "FaithGroupsView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             ScrollView {

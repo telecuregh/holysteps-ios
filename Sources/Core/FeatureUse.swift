@@ -71,7 +71,7 @@ final class FeatureUse: @unchecked Sendable {
 
     /// One use of a feature: a screen by its name ("Bible Quiz" counts as bible_quiz), a tab, or a kind of listening.
     func use(_ name: String) {
-        guard flagOn else { return }
+        guard flagOn, !KidsMode.active else { return }
         let key = Self.key(name)
         guard !key.isEmpty else { return }
         let now = Date()
@@ -128,6 +128,7 @@ final class FeatureUse: @unchecked Sendable {
 
     /// Tells the live view which screen is open: when it changes (at most every 15 s) and every ~2 minutes.
     private func ping(heartbeatTick: Bool) {
+        if KidsMode.active { return }
         guard flagOn else { return }
         let now = Date()
         let next: String? = lock.withLock {
@@ -153,7 +154,7 @@ final class FeatureUse: @unchecked Sendable {
     /// [kind] is a code (voice_missing, pack_failed, audio_failed, sermon_audio); [detail] names the content, never
     /// anything the person wrote.
     func problem(_ kind: String, _ detail: String = "") {
-        guard flagOn else { return }
+        guard flagOn, !KidsMode.active else { return }
         let item = ["kind": kind, "detail": String(detail.prefix(160))]
         let added: Bool = lock.withLock {
             guard problems.count < 20, problems.filter({ $0 == item }).count < 2 else { return false }
@@ -176,7 +177,7 @@ final class FeatureUse: @unchecked Sendable {
     /// Sends what's waiting: people who share about once a minute, everyone else at most every 30 minutes (sooner when
     /// a problem is waiting). Called as the app goes to the background, and while it's open for people who share.
     func flush() {
-        guard flagOn else { return }
+        guard flagOn, !KidsMode.active else { return }
         let sharing = shareChoice == true
         let snap: (counts: [String: Int], problems: [[String: String]], events: [(k: String, t: Int64)])? = lock.withLock {
             guard !sending else { return nil }

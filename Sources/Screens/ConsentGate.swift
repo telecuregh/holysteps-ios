@@ -13,6 +13,10 @@ enum Legal {
     static let healthDataURL = URL(string: "https://holysteps.org/privacy#consumer-health-data")!
     /// The one line under "I agree": age and the two documents only. Health data has its own separate consent.
     static let agreeLine = "By tapping “I agree” you confirm you are at least 18 years old and accept the Terms of Service and Privacy Policy."
+    /// Teen Mode (ages 13–17, legal drafts §3.1): the teen accepts in Teen Mode, and a parent who lets them use it agrees
+    /// on the teen's behalf. No account is created.
+    static let teenAgreeLine = "By tapping “I agree” you confirm you are 13 to 17, will use HolySteps in Teen Mode, and accept the Terms of Service and Privacy Policy. If a parent or guardian lets you use HolySteps, they agree to these Terms for you."
+    static var agreeLineNow: String { TeenProfile.isTeen ? teenAgreeLine : agreeLine }
     /// Health data, kept apart from accepting the Terms (Washington's My Health My Data Act: agreeing to general terms
     /// isn't consent). Nothing health-related leaves the phone without its own yes, asked right when it's needed.
     static let healthDataNote = "Your health information (such as cycle, pregnancy, mood, sleep and activity) stays on this phone. Agreeing to the Terms doesn't give consent to share it: before any of it leaves your phone, for example a step total for a group, HolySteps asks you separately, and you can say no."
@@ -59,7 +63,8 @@ struct ConsentGateView: View {
                              "Your health, cycle, journal and Freedom information stays on your phone unless you choose to share it.",
                              ConsentText.activity,
                              "Account activity never includes anything you write, log, pray or listen to. Nothing is sold or used for ads.",
-                             "Community spaces have zero tolerance for objectionable content or abusive people. You can report or block anyone, and the HolySteps team reviews reports within 24 hours.",
+                             TeenProfile.isTeen ? "Teen Mode has no community features, AI chat, location sharing or website purchases, and you don't need an account."
+                                : "Community spaces have zero tolerance for objectionable content or abusive people. You can report or block anyone, and the HolySteps team reviews reports within 24 hours.",
                              "You can delete your account and its data from Profile at any time.",
                              "HolySteps is a wellness companion with optional faith content, not medical care or a crisis service."], id: \.self) { line in
                         HStack(alignment: .top, spacing: 10) {
@@ -89,7 +94,7 @@ struct ConsentGateView: View {
                 Button { Legal.accept(); onAccept(); Task { await Legal.syncIfNeeded() } } label: {
                     T("I agree").font(.hs(16, .bold)).frame(maxWidth: .infinity).padding(14)
                 }.buttonStyle(.borderedProminent).padding(.top, 8)
-                T(Legal.agreeLine)
+                T(Legal.agreeLineNow)
                     .font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
             }
             .padding(.horizontal, 24).padding(.bottom, 40)

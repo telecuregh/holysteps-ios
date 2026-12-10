@@ -288,7 +288,9 @@ struct PartnerCoachingView: View {
     /// Filled in when this screen was opened from an invite link (JoinInviteView).
     @State private var code = InviteInbox.take("LINK")
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "PartnerCoachingView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             ScrollView {

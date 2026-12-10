@@ -78,7 +78,9 @@ final class BannedTermsTests: XCTestCase {
     /// "Partner", never husband or wife, outside Bible and sermon text (the KJV season walks and the saints' lives keep
     /// their own words; search keywords aren't shown).
     func testPartnerNotHusbandOrWife() throws {
-        let allowed = ["Sources/Screens/SeasonWalks.swift", "Sources/Screens/TraditionPractice.swift", "Sources/Screens/AppSearch.swift"]
+        // TeenMode.swift: Teen Mode's filter words (adult sermons and searches it hides), never shown.
+        let allowed = ["Sources/Screens/SeasonWalks.swift", "Sources/Screens/TraditionPractice.swift", "Sources/Screens/AppSearch.swift",
+                       "Sources/Core/TeenMode.swift"]
         let word = try NSRegularExpression(pattern: #"\b(husband|husbands|wife|wives|esposo|esposa)\b"#, options: [.caseInsensitive])
         for (file, line, text) in try Self.literals() where !allowed.contains(file) {
             if word.firstMatch(in: text, range: NSRange(location: 0, length: (text as NSString).length)) != nil {

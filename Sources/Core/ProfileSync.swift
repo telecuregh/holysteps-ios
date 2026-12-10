@@ -16,6 +16,8 @@ enum ProfileSync {
         let last = d.double(forKey: "profileSyncAt")
         let name = store.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard force || Date().timeIntervalSince1970 - last > 3 * 3600 || d.string(forKey: "profileSyncName") != name, !running else { return }
+        // Teen Mode has no profile on the server: no name, no public profile, not discoverable (TEEN-CONTRACT §1.1).
+        guard !TeenProfile.isTeen, !KidsMode.active else { return }
         running = true
         defer { running = false }
         guard let uid = await AccountStore.shared.ensureUid() else { return }

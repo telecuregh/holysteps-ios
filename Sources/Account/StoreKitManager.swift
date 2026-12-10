@@ -183,6 +183,8 @@ final class StoreKitManager: ObservableObject {
     /// HolySteps' server, and — once verified — refreshes the account so the plan switches on immediately.
     func purchase(_ itemId: String, chosenPlans: Set<Plan> = []) async -> PurchaseOutcome {
         guard Self.forSaleInApp(itemId) else { return .failed(tr("Couple isn't available in the iPhone app yet.")) }
+        // Teen Mode: no Couple plan (partner features are adult-only).
+        if TeenProfile.isTeen && itemId.hasPrefix("couple") { return .failed(tr("This plan isn't part of Teen Mode.")) }
         if products.isEmpty { await loadProducts() }
         guard let product = product(for: itemId) else {
             return .failed(tr("That plan isn't available from the App Store right now. Try again in a moment."))

@@ -651,13 +651,15 @@ final class StorePrices: ObservableObject {
 
     /// The price to show for an item: the App Store's own price (in the person's currency) wins once it loads; until
     /// then the website's list, then the built-in fallback above.
-    func shown(_ id: String) -> (text: String, value: Double)? {
+    func shown(_ id: String, teen: Bool = TeenProfile.isTeen) -> (text: String, value: Double)? {
         if let p = StoreKitManager.shared.product(for: id) { return (p.displayPrice, NSDecimalNumber(decimal: p.price).doubleValue) }
+        // Teen Mode never shows a website price: only the App Store's own (TEEN-CONTRACT owner decisions).
+        if teen { return nil }
         return item(id).map { ($0.priceText, $0.price) }
     }
 
     func refresh() async {
-        guard let url = URL(string: "https://holysteps.org/api/holysteps/plans"),
+        guard !TeenProfile.isTeen, let url = URL(string: "https://holysteps.org/api/holysteps/plans"),
               let (data, _) = try? await URLSession.shared.data(from: url) else { return }
         struct Wrap: Decodable { let plans: [StoreItem] }
         if let w = try? JSONDecoder().decode(Wrap.self, from: data), !w.plans.isEmpty { items = w.plans }

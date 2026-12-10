@@ -53,6 +53,11 @@ enum NotificationBudget {
         "cycle.", "bp.", "checkup.", "freedom", "listen.", "declare.", "breath.", "rhythm.", "sermon", "weeklyRecap", "plan",
     ]
 
+    /// The pending reminders a teen doesn't get (pure, tested): engagement ones, and any set for quiet hours.
+    static func teenDrops(_ pending: [(id: String, next: Date?)], calendar: Calendar = .current) -> [String] {
+        pending.filter { !TeenQuiet.keeps(id: $0.id, fireDate: $0.next, calendar: calendar) }.map(\.id)
+    }
+
     static func rank(_ id: String) -> Int { order.firstIndex { id.hasPrefix($0) } ?? order.count }
 
     /// Which pending identifiers to remove so at most [cap] stay: the least important, and among equals the furthest off.
@@ -72,8 +77,10 @@ enum NotificationBudget {
             let next = (r.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() ?? (r.trigger as? UNTimeIntervalNotificationTrigger)?.nextTriggerDate()
             return (r.identifier, next)
         }
-        let drop = overflow(pending)
-        if !drop.isEmpty { c.removePendingNotificationRequests(withIdentifiers: drop) }
+        var drop = overflow(pending)
+        // Teen Mode: nothing from 10 pm to 6 am, and no engagement reminders at any hour (TeenQuiet).
+        if TeenProfile.isTeen { drop += teenDrops(pending) }
+        if !drop.isEmpty { c.removePendingNotificationRequests(withIdentifiers: Array(Set(drop))) }
     }
 
     private static let lock = NSLock()

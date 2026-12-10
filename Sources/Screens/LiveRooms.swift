@@ -254,7 +254,9 @@ struct LiveRoomsView: View {
     @State private var adultGate = false
     @ObservedObject private var blocks = BlockList.shared
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "LiveRoomsView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         VStack(spacing: 10) {
             if !AdultCommunityAccess.confirmed {
                 GlassCard {
@@ -371,7 +373,9 @@ struct LiveRoomScreen: View {
     @ObservedObject private var blocks = BlockList.shared
     @Environment(\.dismiss) private var dismiss
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "LiveRoomScreen") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             VStack(spacing: 16) {

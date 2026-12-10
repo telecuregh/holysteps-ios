@@ -66,6 +66,9 @@ targets:
         # Universal links (Sources/Core/DeepLinks.swift): /get, /s/*, /join*, /sermon/*, /link on holysteps.org open the app.
         # The server must serve /.well-known/apple-app-site-association listing 4N2U2W77LM.com.holysteps.app.
         com.apple.developer.associated-domains: ["applinks:holysteps.org", "applinks:www.holysteps.org"]
+        # Teen Mode's age gate asks Apple's Declared Age Range first (AgeGateView.swift, iOS 26+); the neutral date gate
+        # is the fallback. The App ID needs the Declared Age Range capability (automatic signing adds it).
+        com.apple.developer.declared-age-range: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.holysteps.app

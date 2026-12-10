@@ -539,7 +539,9 @@ struct SafetyCircleView: View {
     @State private var leaving = false
     private let tick = Timer.publish(every: 15, on: .main, in: .common).autoconnect()
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "SafetyCircleView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             ScrollView {

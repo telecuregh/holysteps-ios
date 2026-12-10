@@ -21,7 +21,7 @@ enum AppActive {
 
     static func sendIfDue() async {
         let today = day()
-        guard due(lastSentDay: UserDefaults.standard.string(forKey: dayKey), today: today), !running else { return }
+        guard due(lastSentDay: UserDefaults.standard.string(forKey: dayKey), today: today), !running, !KidsMode.active else { return }
         running = true
         defer { running = false }
         guard AccountStore.shared.uid != nil else { return }

@@ -212,7 +212,9 @@ struct CycleCirclesView: View {
     @State private var code = InviteInbox.take("CIRCLE")
     @State private var name = ""
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "CycleCirclesView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             ScrollView {

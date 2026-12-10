@@ -6,7 +6,11 @@ struct CycleView: View {
     /// Android's wellnessScreen: men see Men, women past menopause see Vitality, everyone else sees the cycle.
     @AppStorage("lifeStage") private var lifeStage = "CYCLING"
     var body: some View {
-        if store.gender == "male" { MensWellnessView() }
+        // Teen Mode: "My Cycle" (on-phone tracker and the Ready guide) for girls, Teen Body & Mind for everyone else.
+        if TeenProfile.isTeen {
+            NavigationStack { if store.gender == "female" { CycleLockGate { TeenCycleView() } } else { TeenBodyMindView() } }
+        }
+        else if store.gender == "male" { MensWellnessView() }
         else if lifeStage == "POSTMENOPAUSE" { VitalityView() }
         else { CycleLockGate { WomensCycleView() } }
     }
@@ -64,7 +68,9 @@ struct WomensCycleView: View {
             : "your rhythm & season"
     }
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "WomensCycleView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         let rhythm = Rhythm(store: store)
         NavigationStack {
             ZStack {
@@ -1012,7 +1018,9 @@ struct MensWellnessView: View {
     @State private var focus: Set<String> = []
     @State private var paywall = false
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "MensWellnessView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         let phase = MensPhase.today()
         // Gold for every phase: the one accent (the phase's name and day tell them apart).
         let color = HS.gold

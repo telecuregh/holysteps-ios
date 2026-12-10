@@ -90,7 +90,9 @@ struct FastingView: View {
     @State private var confirmEnd = false
     private let tick = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "FastingView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         let elapsed = fast.start.map { max(0, now.timeIntervalSince($0) / 3600) } ?? 0
         let goal = Double(fast.goalHours)
         ScrollView {

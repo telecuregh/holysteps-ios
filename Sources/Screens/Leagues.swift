@@ -238,7 +238,9 @@ struct LeaguesView: View {
         .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
     }
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "LeaguesView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             ScrollView {

@@ -238,7 +238,9 @@ struct DuelsView: View {
 
     private var inGame: Bool { m.phase == .playing && m.duel?["status"].string == "ACTIVE" }
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "DuelsView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             ScrollView {

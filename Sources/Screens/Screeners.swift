@@ -81,7 +81,9 @@ struct ScreenerView: View {
     @State private var a: [Int?] = []
     @State private var saved: Int?
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "ScreenerView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         let items = screener.items
         ZStack {
             HSBackground().appScreen("mood")

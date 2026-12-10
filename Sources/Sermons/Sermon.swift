@@ -116,11 +116,15 @@ enum SermonLibrary {
     private static let byId: [String: Sermon] = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
 
     static func sermon(_ id: String) -> Sermon? { byId[id] ?? byId["sermon_\(id)"] }
-    static var weekly: [Sermon] { all.filter { $0.group == .weekly } }
-    static var books: [Sermon] { all.filter { $0.group == .books } }
-    static var seasons: [Sermon] { all.filter { $0.group == .seasons } }
+    static var weekly: [Sermon] { forAge(all.filter { $0.group == .weekly }) }
+    static var books: [Sermon] { forAge(all.filter { $0.group == .books }) }
+    static var seasons: [Sermon] { forAge(all.filter { $0.group == .seasons }) }
     /// True stories (Android's HopeStories): someone who came through the hard thing, read by Grace.
-    static var stories: [Sermon] { all.filter { $0.group == .stories } }
+    static var stories: [Sermon] { forAge(all.filter { $0.group == .stories }) }
+    /// Teen Mode leaves adult sermons and topics out (marriage, divorce, singleness, sexuality: TeenProfile.allowsSermon).
+    static func forAge(_ list: [Sermon], teen: Bool = TeenProfile.isTeen) -> [Sermon] {
+        teen ? list.filter { TeenProfile.allowsSermon(title: $0.title + " " + $0.subtitle, text: $0.script) } : list
+    }
 
     /// Weekly sermons the preacher voice reads (not Joel's recordings): the free weekly rotation on Android.
     static var narratedWeekly: [Sermon] { weekly.filter { $0.recorded.isEmpty } }

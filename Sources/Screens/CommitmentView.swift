@@ -142,7 +142,9 @@ struct CommitmentsView: View {
     @ObservedObject private var account = AccountStore.shared
     @State private var showAdd = false
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "CommitmentsView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack { HSBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {

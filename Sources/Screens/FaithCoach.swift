@@ -205,6 +205,14 @@ struct FaithCoachMessage: Identifiable, Equatable, Codable {
     var local = false
 }
 
+/// The adult AI chat keeps no memory across chats (legal package §4.2).
+enum FaithChatMemory {
+    static let key = "faithChat"
+    static func forgetSaved() {
+        if UserDefaults.standard.object(forKey: key) != nil { UserDefaults.standard.removeObject(forKey: key) }
+    }
+}
+
 struct FaithCoachView: View {
     @ObservedObject private var account = AccountStore.shared
     @State private var messages: [FaithCoachMessage] = Self.saved
@@ -215,16 +223,15 @@ struct FaithCoachView: View {
 
     @EnvironmentObject private var store: AppStore
 
+    /// No memory between chats (teen legal package §4.2; the 2027 companion-chatbot laws): every time Faith Chat opens
+    /// it starts empty, and only this chat's own messages go with a request. Nothing is kept on the phone afterwards,
+    /// and a conversation saved by an earlier version is deleted the first time chat opens.
     private static var saved: [FaithCoachMessage] {
-        if let v = SecureStore.get([FaithCoachMessage].self, forKey: "faithChat") { return v }
-        // What someone asks a Faith Chat companion is personal; migrate an older plaintext save once.
-        let legacy = UserDefaults.standard.data(forKey: "faithChat").flatMap { try? JSONDecoder().decode([FaithCoachMessage].self, from: $0) } ?? []
-        if !legacy.isEmpty { SecureStore.set(legacy, forKey: "faithChat") }
-        return legacy
+        FaithChatMemory.forgetSaved()
+        return []
     }
-    private func save() {
-        SecureStore.set(Array(messages.suffix(20)), forKey: "faithChat")
-    }
+    /// Kept for the callers: a chat lives only in memory while the screen is open.
+    private func save() {}
 
     private var starters: [String] {
         switch store.gender {
@@ -243,7 +250,9 @@ struct FaithCoachView: View {
     /// The 18+ question (AIAgeSheet) for someone who turned smart features on before it existed.
     @State private var askAge = false
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "FaithCoachView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         Group {
             // Until smart features are allowed, the chat is shown and asks on the first send; turned off in Profile, it says so.
             if aiOn || AIConsent.undecided { chat } else { turnedOff }

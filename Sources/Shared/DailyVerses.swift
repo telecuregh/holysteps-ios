@@ -23,6 +23,24 @@ enum DailyVerses {
         DailyVerse(id: 10, ref: "John 14:27", text: "Peace I leave with you, my peace I give unto you.", es: "La paz os dejo, mi paz os doy."),
         DailyVerse(id: 11, ref: "Galatians 6:9", text: "And let us not be weary in well doing: for in due season we shall reap, if we faint not.", es: "No nos cansemos, pues, de hacer bien; que á su tiempo segaremos, si no hubiéremos desmayado.")
     ]
+    /// Teen Mode's widget pool (feature F5): identity, courage, anxiety and friendship. KJV, Reina-Valera 1909.
+    static let teen: [DailyVerse] = [
+        DailyVerse(id: 100, ref: "Psalm 139:14", text: "I will praise thee; for I am fearfully and wonderfully made: marvellous are thy works.", es: "Te alabaré; porque formidables, maravillosas son tus obras."),
+        DailyVerse(id: 101, ref: "Philippians 4:6", text: "Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God.", es: "Por nada estéis afanosos; sino sean notorias vuestras peticiones delante de Dios en toda oración y ruego, con hacimiento de gracias."),
+        DailyVerse(id: 102, ref: "Romans 12:2", text: "And be not conformed to this world: but be ye transformed by the renewing of your mind.", es: "Y no os conforméis á este siglo; mas reformaos por la renovación de vuestro entendimiento."),
+        DailyVerse(id: 103, ref: "1 Timothy 4:12", text: "Let no man despise thy youth; but be thou an example of the believers.", es: "Ninguno tenga en poco tu juventud; pero sé ejemplo de los fieles."),
+        DailyVerse(id: 104, ref: "1 Peter 5:7", text: "Casting all your care upon him; for he careth for you.", es: "Echando toda vuestra solicitud en él, porque él tiene cuidado de vosotros."),
+        DailyVerse(id: 105, ref: "Proverbs 17:17", text: "A friend loveth at all times.", es: "En todo tiempo ama el amigo."),
+        DailyVerse(id: 106, ref: "2 Timothy 1:7", text: "For God hath not given us the spirit of fear; but of power, and of love, and of a sound mind.", es: "Porque no nos ha dado Dios el espíritu de temor, sino el de fortaleza, y de amor, y de templanza."),
+        DailyVerse(id: 107, ref: "1 Samuel 16:7", text: "For man looketh on the outward appearance, but the LORD looketh on the heart.", es: "Porque el hombre mira lo que está delante de sus ojos, mas Jehová mira el corazón."),
+        DailyVerse(id: 108, ref: "Ecclesiastes 12:1", text: "Remember now thy Creator in the days of thy youth.", es: "Y acuérdate de tu Criador en los días de tu juventud."),
+        all[2], all[5], all[9],
+    ]
+    static func teenForDay(_ date: Date = Date()) -> DailyVerse {
+        let day = Calendar.current.ordinality(of: .day, in: .year, for: date) ?? 1
+        return teen[day % teen.count]
+    }
+
     static func forDay(_ date: Date = Date()) -> DailyVerse {
         let day = Calendar.current.ordinality(of: .day, in: .year, for: date) ?? 1
         return all[day % all.count]
@@ -30,7 +48,8 @@ enum DailyVerses {
     /// Spanish book names for the references (the widget can't use the app's translation table).
     static func spanishRef(_ ref: String) -> String {
         let books = ["Psalm": "Salmo", "Proverbs": "Proverbios", "Isaiah": "Isaías", "Philippians": "Filipenses", "Joshua": "Josué",
-                     "Matthew": "Mateo", "Romans": "Romanos", "Jeremiah": "Jeremías", "John": "Juan", "Galatians": "Gálatas"]
+                     "Matthew": "Mateo", "Romans": "Romanos", "Jeremiah": "Jeremías", "John": "Juan", "Galatians": "Gálatas",
+                     "1 Timothy": "1 Timoteo", "2 Timothy": "2 Timoteo", "1 Peter": "1 Pedro", "Ecclesiastes": "Eclesiastés"]
         guard let sp = ref.lastIndex(of: " ") else { return ref }
         let book = String(ref[..<sp])
         return (books[book] ?? book) + ref[sp...]

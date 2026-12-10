@@ -79,7 +79,9 @@ struct BabyMilestonesView: View {
 
     private var sel: CdcMilestones.Age { CdcMilestones.ages.first { $0.months == months }! }
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "BabyMilestonesView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             ScrollView {

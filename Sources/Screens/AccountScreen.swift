@@ -61,7 +61,9 @@ struct AccountScreen: View {
         case failed(String)
     }
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "AccountScreen") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             ScrollView {

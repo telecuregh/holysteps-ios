@@ -124,6 +124,8 @@ struct HomeView: View {
                         // Living Home: today's tailoring variables and four steps, gathered once per drawing.
                         let live = living()
                         hero(live.today)
+                        // Teen Mode: the teen's own card (today's one thing, the gentle day count, "Done for today").
+                        if TeenProfile.isTeen { TeenHomeCard().padding(.horizontal, 16) }
                         // Home follows the day (HomeOrder, same as Android): what fits this part of the day comes first,
                         // and as the day moves on the cards move with it. A new person's first week always leads; the week
                         // and the help footer always end it.

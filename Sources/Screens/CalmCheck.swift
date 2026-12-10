@@ -219,7 +219,9 @@ struct CalmCheckView: View {
     @State private var confirmClear = false
     @State private var refresh = 0
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "CalmCheckView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             ScrollView {

@@ -220,7 +220,9 @@ struct AdaptiveCoachView: View {
     @AppStorage(AIConsent.useMyDataKey) private var dataFlag: Bool?
     @State private var askAI = false
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "AdaptiveCoachView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         let deep = account.canUse(.adaptiveCoach)
         let dataOn = AIConsent.useMyData && dataFlag != false
         ScrollView {

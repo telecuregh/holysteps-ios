@@ -13,7 +13,8 @@ enum AIAge {
     static var birthYear: Int? { let y = UserDefaults.standard.integer(forKey: yearKey); return y > 1900 ? y : nil }
     /// Asked already (adult or not), so the question isn't repeated.
     static var answered: Bool { birthYear != nil }
-    static var confirmed: Bool { UserDefaults.standard.bool(forKey: okKey) && birthYear != nil }
+    /// Never in Teen Mode: AI is off for under-18s whatever was answered here (TEEN-CONTRACT §3.1).
+    static var confirmed: Bool { UserDefaults.standard.bool(forKey: okKey) && birthYear != nil && !TeenProfile.isTeen }
 
     /// Saves the answer and returns true when the person is 18 or older. For someone who turns 18 this year, it counts
     /// only after their birthday ([hadBirthday]).
@@ -102,6 +103,7 @@ enum AdultCommunityAccess {
     enum Status: Equatable { case adult, minor, unknown }
 
     static var status: Status {
+        if TeenProfile.isTeen { return .minor }
         if AIAge.confirmed { return .adult }
         // A recorded answer with no confirmation is a minor answer (including someone turning 18 later this year).
         if AIAge.birthYear != nil { return .minor }

@@ -14,7 +14,9 @@ struct FriendStreakCard: View {
 
     private var streaks: [HabitCircle] { model.circles.filter(\.isFriendStreak) }
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "FriendStreakCard") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {

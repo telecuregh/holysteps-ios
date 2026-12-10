@@ -319,7 +319,9 @@ struct PrayerWallView: View {
     @State private var adultGate = false
     @State private var blocking: WallPost?
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "PrayerWallView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         VStack(spacing: 10) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {

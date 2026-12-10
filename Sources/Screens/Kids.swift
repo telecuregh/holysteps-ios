@@ -60,11 +60,23 @@ enum Kids {
     static func validPin(_ pin: String) -> Bool { pin.count == 4 && pin.allSatisfy(\.isASCII) && pin.allSatisfy(\.isNumber) }
 }
 
+/// While a child's space is open, HolySteps sends nothing about it and streams nothing (COPPA; teen legal package §4.1):
+/// no feature counts, problem reports, screen keys or "used the app" call, and stories are read by the phone's own voice
+/// instead of downloading a recording or a voice pack. Teens can't make Kids profiles (TeenProfile).
+enum KidsMode {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var on = false
+    static var active: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return on }
+        set { lock.lock(); on = newValue; lock.unlock() }
+    }
+}
+
 @MainActor
 final class KidsStore: ObservableObject {
     static let shared = KidsStore()
     @Published private(set) var kids: [Kids.Profile] = []
-    @Published var active: Kids.Profile?
+    @Published var active: Kids.Profile? { didSet { KidsMode.active = active != nil } }
     private init() {
         kids = (UserDefaults.standard.data(forKey: "kidsProfiles").flatMap { try? JSONDecoder().decode([Kids.Profile].self, from: $0) }) ?? []
     }
@@ -95,7 +107,9 @@ struct KidsProfilesView: View {
     @State private var pin = ""
     @State private var removing: Kids.Profile?
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "KidsProfilesView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             ScrollView {

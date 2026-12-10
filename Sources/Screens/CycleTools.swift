@@ -200,7 +200,8 @@ final class CycleMoodTests: ObservableObject {
 
 struct CycleMoodTestsView: View {
     @ObservedObject private var log = CycleMoodTests.shared
-    var body: some View {
+    var body: some View { TeenGuard(screen: "CycleMoodTestsView") { teenGuardedBody } }
+    @ViewBuilder private var teenGuardedBody: some View {
         let today = log.mood[AppStore.dayKey()]
         let recent = log.mood.sorted { $0.key < $1.key }.suffix(14)
         ZStack {
@@ -347,7 +348,9 @@ struct PregnancyToolsView: View {
     @State private var date = Date().addingTimeInterval(7 * 86400)
     @State private var note = ""
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "PregnancyToolsView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             ScrollView {

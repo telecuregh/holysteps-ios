@@ -15,6 +15,8 @@ enum QuickRoute: Identifiable, Hashable {
     case link(HSLink.Pairing?)
     /// A sermon opened from its link (holysteps.org/sermon/<id> or /s/sermon/<id>), by its library id.
     case sermon(String)
+    /// A youth-group code from its link (holysteps.org/join#y=…): Teen Mode's content-only plan code.
+    case youthCode(String)
     var id: String { "\(self)" }
 }
 
@@ -108,12 +110,14 @@ struct QuickRouteScreen: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         NavigationStack {
+            if !TeenProfile.allows(route) { TeenNotHereView(reason: "community") } else {
             switch route {
             case .prayerWalk: WalkSetupView(prayer: true)
             case .breathPrayer: BreathPrayerView()
             case .faithCoach: FaithCoachView()
             case .sanctuary: SpatialSanctuaryView()
             case .invite(let i): JoinInviteView(invite: i)
+            case .youthCode(let c): TeenYouthCodeView(initial: c)
             case .link(let p): CycleLockGate { LinkFromURLView(pairing: p) }   // it sends cycle data: the Cycle lock applies
             case .sermon(let id):
                 Group {
@@ -144,6 +148,7 @@ struct QuickRouteScreen: View {
                     }
                 }
             }
+            }
         }
         // This screen covers the tab bar's chip: an ambient sound still shows here, with Stop.
         .safeAreaInset(edge: .bottom, spacing: 0) { AmbientChip() }
@@ -159,6 +164,7 @@ struct QuickRouteScreen: View {
             case .invite: AppTelemetry.screen("community")
             case .link: AppTelemetry.screen("link_computer")
             case .sermon: AppTelemetry.screen("sermon")
+            case .youthCode: AppTelemetry.screen("teen_youth_code")
             }
         }
     }

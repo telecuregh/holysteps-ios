@@ -174,7 +174,9 @@ struct SharePartnerCycleCard: View {
     @State private var days = 30
     @State private var key = HerCycleCode.myKey
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "SharePartnerCycleCard") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 8) {
                 T("💞 Let your partner support you").font(.hs(14, .semibold)).foregroundStyle(HS.text)
@@ -235,7 +237,9 @@ struct SupportHerCycleView: View {
     @State private var keyInput = ""
     @State private var problem: String?
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "SupportHerCycleView") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         let today = HerCycleCode.epochDay()
         ZStack {
             HSBackground()

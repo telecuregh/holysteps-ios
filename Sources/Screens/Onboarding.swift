@@ -143,6 +143,8 @@ struct OnboardingView: View {
         return Step.allCases.filter {
             // The email step is now the backup step (recovery email has ended); skipped when backup is already on.
             if $0 == .email && (emailKnown || backupWasOn) { return false }
+            // Teen Mode: no life-stage or goal questions (always cycling; never "conceive" or "pregnant"), and no email.
+            if TeenProfile.isTeen && [.lifeStage, .cycleGoal, .email].contains($0) { return false }
             if !isFemale { return !cycleSteps.contains($0) && $0 != .lifeStage }
             if postMenopause { return !cycleSteps.contains($0) }
             return true
@@ -363,6 +365,12 @@ struct OnboardingView: View {
             T("← swipe for earlier dates").font(.hs(11)).foregroundStyle(HS.textSubtle)
             option("🤔", "I don't remember", "You can log it later from the Women tab", periodAnswered && lastPeriod == nil) { lastPeriod = nil; periodAnswered = true }
                 .padding(.top, 12)
+            // Teen Mode (Ready): the first-period guide and "Log my first period" wait in My Cycle; no predictions yet.
+            if TeenProfile.isTeen {
+                option("🌱", "I haven't had my first period yet", "My Cycle has a guide for what to expect", TeenStore.shared.noFirstPeriodYet) {
+                    lastPeriod = nil; periodAnswered = true; TeenStore.shared.setNoFirstPeriod(true)
+                }
+            }
             if let lp = lastPeriod {
                 let ago = cal.dateComponents([.day], from: lp, to: cal.startOfDay(for: Date())).day ?? 0
                 D(ago == 0 ? tr("Started today, we'll take gentle care of you 🌹")
@@ -438,10 +446,10 @@ struct OnboardingView: View {
         if !postMenopause, let lp = lastPeriod, isFemale { store.eraseCycleData(); store.setLegacyStart(lp) }
         ud.set(stepGoal, forKey: "stepGoal")
         FitnessFaith.setting = fitnessFaith
-        ud.set(isFemale ? (lifeStage ?? "CYCLING") : "CYCLING", forKey: "lifeStage")
+        ud.set(isFemale && !TeenProfile.isTeen ? (lifeStage ?? "CYCLING") : "CYCLING", forKey: "lifeStage")
         ud.set(faithStage ?? "GROWING", forKey: "faithStage")
         ud.set(tradition ?? "NON_DENOMINATIONAL", forKey: "faithTradition")
-        ud.set(cycleGoal ?? "WELLNESS", forKey: "cycleGoal")
+        ud.set(TeenProfile.isTeen ? "TRACK" : (cycleGoal ?? "WELLNESS"), forKey: "cycleGoal")
         ud.set(regularity, forKey: "cycleRegularity")
         ud.set(goals, forKey: "goals")
         ud.set(reminder, forKey: "reminderTime")

@@ -378,7 +378,8 @@ final class PartnerModel: ObservableObject {
 struct AccountabilityPartnerView: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject private var model = PartnerModel.shared
-    var body: some View {
+    var body: some View { TeenGuard(screen: "AccountabilityPartnerView") { teenGuardedBody } }
+    @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             if model.link == nil { PartnerSetupView() } else { PartnerHomeView() }

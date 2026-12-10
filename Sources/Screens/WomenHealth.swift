@@ -135,7 +135,9 @@ struct FertilitySignsCard: View {
     let predictedOvulation: Date?
     @State private var temp = ""
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "FertilitySignsCard") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         let today = AppStore.dayKey()
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
@@ -408,7 +410,9 @@ struct BirthControlCard: View {
         bc.start = min(Calendar.current.startOfDay(for: Date()), CycleLogic.plus(base, days))
     }
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "BirthControlCard") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
@@ -817,7 +821,8 @@ final class PregnancyMode: ObservableObject {
 
 struct PregnancyCard: View {
     @ObservedObject private var p = PregnancyMode.shared
-    var body: some View {
+    var body: some View { TeenGuard(screen: "PregnancyCard") { teenGuardedBody } }
+    @ViewBuilder private var teenGuardedBody: some View {
         if let w = p.week, let due = p.due {
             let wk = PregnancyMode.week(w)
             GlassCard(glow: Color(hex: 0xF472B6), warm: true) {
@@ -843,7 +848,9 @@ struct PregnancySettings: View {
     @State private var useDue = false
     @State private var confirmEnd = false
 
-    var body: some View {
+    var body: some View { TeenGuard(screen: "PregnancySettings") { teenGuardedBody } }
+
+    @ViewBuilder private var teenGuardedBody: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 10) {
                 T("🤰 Pregnancy").font(.hs(15, .bold)).foregroundStyle(HS.text)

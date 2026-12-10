@@ -60,6 +60,11 @@ enum AppTelemetry {
     /// The names of the screens the app opens by title (search, the tool tiles on each tab, Home's shortcuts, Profile's
     /// rows, a tapped reminder). A title not listed here is sent as "other" unless its own name masks it.
     static let titles: [String: String] = [
+        // Teen Mode's screens: one masked key, never the topic (nothing is sent any more either way).
+        "For teens": "health", "Grace for Teens": "health", "Walk & Pray": "health", "Phone Fast": "health",
+        "School and sports seasons": "health", "Exam Week Calm": "health", "Teen Sleep": "health", "Youth group code": "health",
+        "Teen Body & Mind": "health", "Family plan for teens": "health", "Share with a parent": "health",
+        "Teen sermon topics": "health", "What's in Teen Mode?": "health", "My Cycle": "health", "Body & Mind": "health",
         // Faith
         "Read the Bible": "bible_reader", "Bible studies": "bible_studies", "Bible stories for hard days": "bible_studies",
         "Other ancient writings": "bible", "Highlights and notes": "bible", "Bible Reading Plan": "bible", "Bible Journeys": "bible",
@@ -262,7 +267,7 @@ enum AppTelemetry {
     static func faithSection(_ i: Int) { note(key(faithSectionName(i))) }
 
     private static func note(_ k: String) {
-        guard running else { return }
+        guard running, !KidsMode.active else { return }
         recorder.setLastScreen(k)
         guard shareActivity, recorder.record(k, at: nowMs()) else { return }
         flush(force: false)
