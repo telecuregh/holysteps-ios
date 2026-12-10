@@ -66,8 +66,8 @@ enum Plan: String, CaseIterable, Identifiable {
                       "Prayer walk map: a short prayer for each place you pass", "Bible bedtime stories, night prayers and kids' bedtime stories",
                       "The full Audio Sanctuary: every prayer journey and soundscape",
                       "Every devotional plan, with each day's full reflection and challenge", "Verse images to share",
-                      "Every Bible journey for your walks", "Every Scripture memory verse",
-                      "Every hymn and worship song, and all your own music", "Family Faith Relay"]
+                      "Every Bible journey for your walks", "Every Scripture memory verse", "Family Faith Relay"]
+        // No hymn or song line: on iPhone the built-in worship songs, hymns and your own music aren't locked (MusicView).
         // Only what the Fitness plan itself unlocks (Feature.plans): adaptiveCoach, formCoach, walkPlus, walkAiCheck, realStakes, wearableInsights.
         case .fitness: ["Adaptive Coach that learns your week", "Camera Form Coach for your reps", "Guided walk plans",
                         "Walk check: a coaching note on every walk", "Commitment challenges with streaks and points", "Sleep and heart insights from your ring or watch"]

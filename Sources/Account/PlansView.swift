@@ -81,8 +81,9 @@ struct PlansView: View {
                             T(StoreKitManager.coupleForSale ? "Couple and Family can be shared with the people in your Apple Family Sharing group."
                               : "Family can be shared with the people in your Apple Family Sharing group.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
-                            T("Free forever: the whole Bible to read and listen to, this week's sermon, steps and walks, the daily devotional, reading the prayer wall, worship songs, Scripture duels, Freedom support, period tracking, a safety circle with SOS. Groups and circles come with any plan; your church with Complete.")
-                                .font(.hs(12)).foregroundStyle(HS.textMuted)
+                            // The website's own words (FreeForever), each item free on iPhone too; Wellness mode leaves out the faith items.
+                            T(FreeForever.sentence(faith: ContentMode.isFaith)).font(.hs(12)).foregroundStyle(HS.textMuted)
+                            T("Groups and circles come with any plan; your church with Complete.").font(.hs(12)).foregroundStyle(HS.textMuted)
                             HStack(spacing: 20) {
                                 Link(tr("Terms of Use"), destination: URL(string: "https://holysteps.org/terms")!)
                                 Link(tr("Privacy Policy"), destination: URL(string: "https://holysteps.org/privacy")!)
