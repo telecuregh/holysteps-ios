@@ -98,7 +98,32 @@ final class KidsStore: ObservableObject {
     func remove(_ k: Kids.Profile) { kids.removeAll { $0.id == k.id }; save() }
 }
 
+/// The bedtime stories a child's space plays, saved on the grown-up side before Kids mode opens.
+@MainActor
+final class KidsStories: ObservableObject {
+    static let shared = KidsStories()
+    @Published var busy = false
+    @Published var ready = false
+    static var list: [Sermon] { SleepLibrary.list("kids").filter { !SleepLibrary.locked($0) } }
+    static func prepare() async {
+        let me = shared
+        guard !me.busy, !KidsMode.active else { return }
+        me.busy = true
+        for s in list { _ = await VoicePacks.shared.ensure(voice: s.voice ?? VoicePacks.preacher, packId: s.packId) }
+        me.busy = false
+        await me.refresh()
+    }
+    func refresh() async {
+        var all = true
+        for s in Self.list {
+            if !(await VoicePacks.shared.isDownloaded(voice: s.voice ?? VoicePacks.preacher, packId: s.packId)) { all = false }
+        }
+        ready = all && !Self.list.isEmpty
+    }
+}
+
 struct KidsProfilesView: View {
+    @ObservedObject private var stories = KidsStories.shared
     @ObservedObject private var s = KidsStore.shared
     @State private var adding = false
     @State private var name = ""
@@ -132,6 +157,12 @@ struct KidsProfilesView: View {
                         }
                     }
                     if s.kids.count < 8 { GoldButton(title: "+ Add a child") { adding = true } }
+                    // Kids mode makes no network calls, so its bedtime stories are saved here first (TEEN-CONTRACT §2.7).
+                    Button { Task { await KidsStories.prepare() } } label: {
+                        T(stories.ready ? "Bedtime stories are ready" : stories.busy ? "Getting bedtime stories ready…" : "Get bedtime stories ready")
+                            .font(.hs(14, .semibold)).foregroundStyle(HS.gold)
+                    }.buttonStyle(.plain).disabled(stories.busy)
+                    T("Saves the stories on this phone, so a child's space never goes online.").font(.hs(12)).foregroundStyle(HS.textMuted)
                 }.padding(20)
             }
         }
@@ -158,6 +189,7 @@ struct KidsProfilesView: View {
             Button(tr("Cancel"), role: .cancel) { removing = nil }
         }
         .fullScreenCover(item: $s.active) { k in KidsModeView(kid: k) }
+        .task { await stories.refresh() }
     }
 }
 
@@ -169,6 +201,7 @@ struct KidsModeView: View {
     @State private var wrong = false
     @State private var story: Kids.Story?
     @State private var play: Sermon?
+    @State private var saved: [Sermon] = []
 
     var body: some View {
         ZStack {
@@ -188,7 +221,8 @@ struct KidsModeView: View {
                         D(v.ref).font(.hs(12)).foregroundStyle(.white.opacity(0.7))
                     }
                     header("🌙 Bedtime stories")
-                    ForEach(SleepLibrary.list("kids").filter { !SleepLibrary.locked($0) }) { j in
+                    // Only stories already saved on this phone: Kids mode streams nothing.
+                    ForEach(saved) { j in
                         Button { play = j } label: { row(j.title, j.minutesLabel, "🧸") }.buttonStyle(.plain)
                     }
                     header("📖 Bible stories")
@@ -201,6 +235,13 @@ struct KidsModeView: View {
             }
         }
         .interactiveDismissDisabled()
+        .task {
+            var out: [Sermon] = []
+            for j in KidsStories.list {
+                if await VoicePacks.shared.isDownloaded(voice: j.voice ?? VoicePacks.preacher, packId: j.packId) { out.append(j) }
+            }
+            saved = out
+        }
         .fullScreenCover(item: $play) { j in SermonPlayerView(sermon: j) }
         .alert(Text(story.map { "\($0.emoji) \(tr($0.title))" } ?? ""), isPresented: Binding(get: { story != nil }, set: { if !$0 { story = nil } })) {
             Button(tr("The end! 🌟")) { story = nil }

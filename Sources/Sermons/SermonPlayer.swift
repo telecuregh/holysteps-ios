@@ -343,6 +343,11 @@ final class SermonPlayer: NSObject, ObservableObject {
                 pack = await VoicePacks.shared.ensure(voice: "af_heart", packId: s.packId)
             }
         }
+        // A child's space: only a story already saved on this phone (downloaded on the grown-up side), never streamed.
+        if KidsMode.active && !I18n.shared.spanish {
+            pack = await VoicePacks.shared.local(voice: s.voice ?? VoicePacks.preacher, packId: s.packId)
+            if pack == nil { pack = await VoicePacks.shared.local(voice: "af_heart", packId: s.packId) }
+        }
         if Task.isCancelled { return }
         loading = false
         playing = !paused

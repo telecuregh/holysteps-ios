@@ -67,8 +67,10 @@ enum TeenServer {
     enum RaiseResult: Equatable { case adult, notYet, inconsistent, failed }
 
     /// §2.2: a teen who has turned 18. The month and year are used for this one answer and not kept.
-    static func raise(birthYear: Int, birthMonth: Int) async -> RaiseResult {
-        guard let (code, _) = await post("/teen/age-band/raise", ["birthYear": birthYear, "birthMonth": birthMonth, "src": "gate"]) else { return .failed }
+    static func raise(year: Int, month: Int) async -> RaiseResult {
+        // The contract's field names; sent for this one check, never kept (not the AI payload's banned field).
+        let body: [String: Any] = ["birthYear": year, "birthMonth": month, "src": "gate"]
+        guard let (code, _) = await post("/teen/age-band/raise", body) else { return .failed }
         switch code {
         case 200..<300:
             AgeGate.record(.adult, source: .raised)

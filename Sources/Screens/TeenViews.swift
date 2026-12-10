@@ -1,5 +1,4 @@
 import SwiftUI
-import AVFoundation
 
 // Teen Mode's screens (teen-features.md top 10; teen-13plus.md §4A "What a teen sees instead"). Same look as the rest
 // of the app: only the content changes. Nothing here talks to another person, and nothing a teen logs leaves the phone.
@@ -616,11 +615,10 @@ struct TeenPackView: View {
     }
 }
 
-/// One session: read it, or have the phone read it aloud (on-device voice, nothing streamed). Ends with "You're done
-/// for today" and suggests nothing more (no autoplay of the next one).
+/// One session: read it, or listen to Grace's recording. Ends with "You're done for today" and suggests nothing more
+/// (no autoplay of the next one).
 struct TeenSessionView: View {
     let session: TeenContent.Session
-    @StateObject private var reader = TeenReader()
     @ObservedObject private var teen = TeenStore.shared
     @State private var finished = false
     @State private var listening = false
@@ -636,16 +634,12 @@ struct TeenSessionView: View {
                     // Grace's recording (TEEN-CONTRACT §6): the Sanctuary player, pack "j_<item id>", af_heart in English and
                     // es_heart in Spanish, lines cut and keyed as for the Bible studies. Access was checked before this page.
                     if TeenNarration.isNarrated(session.id) {
-                        Button { reader.stop(); listening = true } label: {
+                        Button { listening = true } label: {
                             Label { T("Listen with Grace").font(.hs(15, .semibold)) } icon: { Image(systemName: "headphones") }
                                 .foregroundStyle(HS.gold)
                         }.buttonStyle(.plain)
                     }
-                    Button { reader.toggle(session.script) } label: {
-                        Label { T(reader.speaking ? "Stop reading" : "Read it to me").font(.hs(14, .semibold)) } icon: {
-                            Image(systemName: reader.speaking ? "stop.circle" : "play.circle")
-                        }.foregroundStyle(HS.gold)
-                    }.buttonStyle(.plain)
+
                     ForEach(TeenContent.paragraphs(session.script), id: \.self) { p in D(p).font(.hs(16)).foregroundStyle(HS.text) }
                     if finished || teen.doneToday {
                         GlassCard { T("That's today's. You're done.").font(.hs(16, .semibold)).foregroundStyle(HS.text) }
@@ -659,7 +653,6 @@ struct TeenSessionView: View {
                 .padding(20)
             }
         }
-        .onDisappear { reader.stop() }
         .fullScreenCover(isPresented: $listening) {
             AudioPlayerView(session: TeenNarration.session(session), isCompleted: teen.doneToday,
                             onComplete: { teen.markDone(); finished = true }, onClose: { listening = false })
@@ -675,25 +668,6 @@ enum TeenNarration {
     static func session(_ s: TeenContent.Session) -> AudioPrayerSession {
         AudioPrayerSession(id: s.id, title: s.title, durationSeconds: max(60, s.minutes * 60), category: "Teen", script: s.script, premium: !s.free)
     }
-}
-
-/// Reads text with the phone's own voice (AVSpeechSynthesizer): offline, nothing sent.
-@MainActor
-final class TeenReader: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
-    @Published private(set) var speaking = false
-    private let synth = AVSpeechSynthesizer()
-    override init() { super.init(); synth.delegate = self }
-    func toggle(_ text: String) {
-        if speaking { stop(); return }
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-        let u = AVSpeechUtterance(string: TeenContent.spoken(text))
-        u.voice = AVSpeechSynthesisVoice(language: I18n.shared.speechLanguage)
-        u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.95
-        synth.speak(u)
-        speaking = true
-    }
-    func stop() { synth.stopSpeaking(at: .immediate); speaking = false }
-    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) { Task { @MainActor in self.speaking = false } }
 }
 
 // MARK: - Day packs (Walk & Pray, Phone Fast)
@@ -1074,7 +1048,7 @@ struct TeenTurned18View: View {
     private func check() async {
         guard let m = month, let y = year else { return }
         busy = true; defer { busy = false }
-        let r = await TeenServer.raise(birthYear: y, birthMonth: m)
+        let r = await TeenServer.raise(year: y, month: m)
         month = nil; year = nil   // not kept
         switch r {
         case .adult: note = tr("You're all set. Adult features are off until you turn them on.")

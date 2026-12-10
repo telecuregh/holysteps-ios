@@ -116,6 +116,16 @@ actor VoicePacks {
         loaded["\(voice)/\(packId)"] != nil || localPair(voice: voice, packId: packId) != nil
     }
 
+    /// The pack only if it is already on this phone: no index, no download, no network at all (Kids mode,
+    /// TEEN-CONTRACT §2.7).
+    func local(voice: String, packId: String) -> Pack? {
+        let key = "\(voice)/\(packId)"
+        if let p = loaded[key] { return p }
+        guard let pair = localPair(voice: voice, packId: packId), let p = try? readPack(voice: voice, packId: packId, pack: pair.0, json: pair.1) else { return nil }
+        loaded[key] = p
+        return p
+    }
+
     /// The pack, from the phone or downloaded. Nil when there's no recording or it can't be had (the caller then uses
     /// the phone's voice).
     func ensure(voice: String, packId: String, latest: Bool = false) async -> Pack? {
