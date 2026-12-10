@@ -1,10 +1,22 @@
 name: Subscription review screenshots
+
+# Review metadata for the subscriptions the app sells (StoreKitManager.forSaleProductIdsByItem) and only those:
+# App Review screenshot (.github/review/plans.png), English review note and en-US name. Legacy and Choose 2 products
+# are never touched. dry_run = yes only prints what it would change.
 on:
   workflow_dispatch:
     inputs:
       script:
         required: false
         default: sub_review_shots.py
+      dry_run:
+        description: 'yes = only print what would change'
+        required: false
+        default: 'no'
+      replace_shots:
+        description: 'yes = replace a different review screenshot with plans.png'
+        required: false
+        default: 'no'
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -12,8 +24,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip3 install --quiet cryptography
+      - name: Allowlist matches the app (StoreKitManager.swift)
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
       - env:
           ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
+          DRY_RUN:       ${{ github.event.inputs.dry_run || 'no' }}
+          REPLACE_SHOTS: ${{ github.event.inputs.replace_shots || 'no' }}
         run: python3 .github/scripts/${{ github.event.inputs.script || 'sub_review_shots.py' }}

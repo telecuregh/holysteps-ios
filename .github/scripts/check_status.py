@@ -1,93 +1,77 @@
 #!/usr/bin/env python3
 """
-Read-only status check: print appStoreVersions and reviewSubmissions for the app,
-with zero mutations. Used to see ground truth before touching submit_review.py further.
+Read-only status check: prints appStoreVersions, reviewSubmissions (each item named by product id / group / version)
+and every subscription, with zero mutations (GET requests only).
+Each product is marked SOLD (in StoreKitManager.forSaleProductIdsByItem and submitted), or why it is never submitted.
 Requires env vars: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APP_BUNDLE_ID
 """
-import os, sys, time, json
-import urllib.request, urllib.error
+import os
+import sys
+import urllib.error
 
-def _b64url(data: bytes) -> str:
-    import base64
-    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import asc_catalog as ac  # noqa: E402
+from asc_catalog import api  # noqa: E402
 
-def make_jwt(key_id: str, issuer_id: str, key_pem: str) -> str:
-    from cryptography.hazmat.primitives.serialization import load_pem_private_key
-    from cryptography.hazmat.primitives.asymmetric.ec import ECDSA
-    from cryptography.hazmat.primitives.hashes import SHA256
-    header  = _b64url(json.dumps({"alg":"ES256","kid":key_id,"typ":"JWT"}).encode())
-    payload = _b64url(json.dumps({
-        "iss": issuer_id, "iat": int(time.time()), "exp": int(time.time()) + 1200,
-        "aud": "appstoreconnect-v1",
-    }).encode())
-    msg = f"{header}.{payload}".encode()
-    key = load_pem_private_key(key_pem.encode(), password=None)
-    sig = key.sign(msg, ECDSA(SHA256()))
-    from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
-    r, s = decode_dss_signature(sig)
-    raw = r.to_bytes(32,"big") + s.to_bytes(32,"big")
-    return f"{header}.{payload}.{_b64url(raw)}"
-
-BASE = "https://api.appstoreconnect.apple.com/v1"
-
-def api(method, path, token):
-    req = urllib.request.Request(BASE + path, method=method)
-    req.add_header("Authorization", f"Bearer {token}")
-    req.add_header("Content-Type", "application/json")
-    try:
-        with urllib.request.urlopen(req) as r:
-            c = r.read()
-            return json.loads(c) if c else {}
-    except urllib.error.HTTPError as e:
-        print(f"HTTP {e.code} {method} {path}: {e.read().decode()}", file=sys.stderr)
-        raise
 
 def main():
-    token = make_jwt(os.environ["ASC_KEY_ID"], os.environ["ASC_ISSUER_ID"], os.environ["ASC_KEY_P8"])
-    bundle_id = os.environ.get("APP_BUNDLE_ID", "com.holysteps.app")
-
-    apps = api("GET", f"/apps?filter[bundleId]={bundle_id}", token)
-    app_id = apps["data"][0]["id"]
+    token = ac.token_from_env()
+    app_id = ac.find_app_id(token)
     print(f"App ID: {app_id}")
+    allowlist = ac.submit_allowlist()
+    cat = ac.Catalog(token, app_id)
+    cat.load_versions()
+    try:
+        group_id = cat.target_group(allowlist)["id"]
+    except SystemExit as e:
+        print(f"WARNING: {e}")
+        group_id = None
 
     print("\n== appStoreVersions (platform=IOS) ==")
-    versions = api("GET", f"/apps/{app_id}/appStoreVersions?filter[platform]=IOS&limit=10", token)
-    for v in versions.get("data", []):
+    for v in cat.app_versions.values():
         a = v["attributes"]
-        print(f"  id={v['id']}  versionString={a.get('versionString')}  appStoreState={a.get('appStoreState')}  releaseType={a.get('releaseType')}")
-        rel = v.get("relationships", {})
-        build_rel = rel.get("build", {}).get("data")
-        print(f"    build relationship: {build_rel}")
+        print(f"  id={v['id']}  versionString={a.get('versionString')}  appStoreState={a.get('appStoreState')}  "
+              f"releaseType={a.get('releaseType')}")
+        print(f"    build relationship: {v.get('relationships', {}).get('build', {}).get('data')}")
 
     print("\n== reviewSubmissions (platform=IOS) ==")
-    subs = api("GET", f"/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&limit=50", token)
-    for s in subs.get("data", []):
+    subs = ac.list_submissions(token, app_id)
+    for s in subs:
         a = s["attributes"]
-        print(f"  id={s['id']}  state={a.get('state')}  platform={a.get('platform')}")
+        print(f"  id={s['id']}  state={a.get('state')}  submitted={a.get('submittedDate') or '-'}")
 
     print("\n== items on each non-COMPLETE submission ==")
-    for s in subs.get("data", []):
+    for s in subs:
         st = s["attributes"].get("state")
         if st == "COMPLETE":
             continue
-        items = api("GET", f"/reviewSubmissions/{s['id']}/items", token)
-        print(f"  Submission {s['id']} ({st}):")
-        for it in items.get("data", []):
-            print(f"    item id={it['id']}  raw={json.dumps(it)[:500]}")
+        descs = [ac.describe_item(i, cat) for i in ac.list_items(token, s["id"])]
+        counts = {}
+        for d in descs:
+            counts[d["kind"]] = counts.get(d["kind"], 0) + 1
+        print(f"  Submission {s['id']} ({st}): " + ", ".join(f"{n} {k}" for k, n in sorted(counts.items())))
+        ac.print_items(descs, allowlist, group_id)
 
     print("\n== subscriptions ==")
-    groups = api("GET", f"/apps/{app_id}/subscriptionGroups?limit=50", token)
-    for g in groups.get("data", []):
-        print(f"  group {g['attributes'].get('referenceName')} id={g['id']}")
-        subs2 = api("GET", f"/subscriptionGroups/{g['id']}/subscriptions?limit=50", token)
-        for x in subs2.get("data", []):
+    for gid, g in cat.groups.items():
+        print(f"  group {g['attributes'].get('referenceName')} id={gid}"
+              + ("   <-- the group the app sells from" if gid == group_id else ""))
+        for pid in sorted(p for p, grp in cat.group_of.items() if grp["id"] == gid):
+            x = cat.by_pid[pid]
             a = x["attributes"]
             locs = api("GET", f"/subscriptions/{x['id']}/subscriptionLocalizations?limit=50", token).get("data", [])
             try:
-                shot = api("GET", f"/subscriptions/{x['id']}/appStoreReviewScreenshot", token).get("data")
-            except Exception:
+                shot = ac.get_or_none(f"/subscriptions/{x['id']}/appStoreReviewScreenshot", token)
+            except urllib.error.HTTPError:
                 shot = None
-            print(f"    {a.get('productId')}  level={a.get('groupLevel')}  state={a.get('state')}  period={a.get('subscriptionPeriod')}  locales={[l['attributes'].get('locale')+':'+str(l['attributes'].get('state')) for l in locs]}  reviewShot={'yes' if shot else 'no'}  note={'yes' if a.get('reviewNote') else 'no'}")
+            version = cat.latest_version_state(x["id"])
+            sold = "SOLD" if pid in allowlist else "never submitted: " + ac.why_not_submitted(pid)
+            print(f"    {pid}  name={a.get('name')}  level={a.get('groupLevel')}  state={a.get('state')}  "
+                  f"period={a.get('subscriptionPeriod')}  "
+                  f"locales={[l['attributes'].get('locale') + ':' + str(l['attributes'].get('state')) for l in locs]}  "
+                  f"reviewShot={'yes' if shot else 'no'}  note={'yes' if a.get('reviewNote') else 'no'}"
+                  + (f"  version={version}" if version else "") + f"  [{sold}]")
+
 
 if __name__ == "__main__":
     main()
