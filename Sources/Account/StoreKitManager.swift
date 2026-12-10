@@ -266,9 +266,22 @@ final class StoreKitManager: ObservableObject {
         guard case .verified(let transaction) = verification else {
             return .failed(tr("Couldn't verify that purchase with Apple. Try again."))
         }
-        let outcome = await verifyWithServer(verification.jwsRepresentation)
-        await transaction.finish()
-        return outcome
+        let answer = await verify(verification.jwsRepresentation)
+        // Unfinished, StoreKit hands it to Transaction.updates again at the next launch, which sends it once more: that
+        // is what makes "will apply automatically once you're connected" true (iOS QA2-IAP-1).
+        if Self.finishesTransaction(serverStatus: answer.status) { await transaction.finish() }
+        return answer.outcome
+    }
+
+    /// Whether a transaction may be finished after the server's answer to /apple/verify. Only an answer that settles it
+    /// (accepted, or refused for good: another account's purchase, a test purchase, bad data) finishes it. No answer,
+    /// a sign-in that needs refreshing, "too many requests" or a server error leave it unfinished, so StoreKit delivers
+    /// it again at the next launch and the plan still switches on without the person having to tap Restore.
+    nonisolated static func finishesTransaction(serverStatus: Int?) -> Bool {
+        guard let s = serverStatus else { return false }
+        if (200..<300).contains(s) { return true }
+        if [401, 408, 425, 429].contains(s) { return false }
+        return (400..<500).contains(s)
     }
 
     /// Transaction.updates also delivers the transaction from a purchase just made in this same session — that's
@@ -278,17 +291,24 @@ final class StoreKitManager: ObservableObject {
     /// learns of it here (ownershipType .familyShared) and sends it to the server just like a purchase.
     private func handleUpdate(_ update: VerificationResult<Transaction>) async {
         guard case .verified(let transaction) = update else { return }
+        var status: Int? = 200   // not a HolySteps plan: nothing to send, finish it as before
         if Self.allProductIds.contains(transaction.productID), Self.grantsAccess(transaction) {
-            _ = await verifyWithServer(update.jwsRepresentation)
+            status = await verify(update.jwsRepresentation).status
         }
-        await transaction.finish()
+        if Self.finishesTransaction(serverStatus: status) { await transaction.finish() }
         await refreshOwned()
     }
 
     private func verifyWithServer(_ signedTransaction: String, restore: Bool = false) async -> PurchaseOutcome {
+        await verify(signedTransaction, restore: restore).outcome
+    }
+
+    /// Sends a signed transaction to /apple/verify: the outcome to show, and the server's HTTP status (nil when no answer
+    /// came back, or there was no sign-in to send it with).
+    private func verify(_ signedTransaction: String, restore: Bool = false) async -> (outcome: PurchaseOutcome, status: Int?) {
         guard let tok = await AccountStore.shared.token(),
               let url = URL(string: AccountStore.site + "/holysteps/api/apple/verify") else {
-            return .failed(tr("You're offline. Your purchase is saved with Apple and will apply automatically once you're connected."))
+            return (.failed(tr("You're offline. Your purchase is saved with Apple and will apply automatically once you're connected.")), nil)
         }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
@@ -304,24 +324,24 @@ final class StoreKitManager: ObservableObject {
         if restore { body["restore"] = true }
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         guard let (data, resp) = try? await URLSession.shared.data(for: req) else {
-            return .failed(tr("You're offline. Your purchase is saved with Apple and will apply automatically once you're connected."))
+            return (.failed(tr("You're offline. Your purchase is saved with Apple and will apply automatically once you're connected.")), nil)
         }
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         if (200..<300).contains(code) {
             await AccountStore.shared.refreshAccount()
-            return .granted
+            return (.granted, code)
         }
         let j = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
         let why = j["code"] as? String ?? ""
         // 409: the purchase is bound to another HolySteps account (or its token isn't this account's).
         if code == 409 && (why == "owned_by_other_account" || why == "token_mismatch") {
-            return .failed(tr("This purchase belongs to another HolySteps account. Sign in to that account, or release it there first, then tap Restore purchases here."))
+            return (.failed(tr("This purchase belongs to another HolySteps account. Sign in to that account, or release it there first, then tap Restore purchases here.")), code)
         }
         // 403: a TestFlight or Xcode (sandbox) purchase, which doesn't unlock plans.
         if code == 403 && why == "sandbox_not_allowed" {
-            return .failed((j["error"] as? String) ?? tr("Test purchases (TestFlight or Xcode) don't unlock plans here."))
+            return (.failed((j["error"] as? String) ?? tr("Test purchases (TestFlight or Xcode) don't unlock plans here.")), code)
         }
-        return .failed((j["error"] as? String) ?? tr("Couldn't verify that purchase. Try again."))
+        return (.failed((j["error"] as? String) ?? tr("Couldn't verify that purchase. Try again.")), code)
     }
 
     /// Saves the dynamic pair before StoreKit opens. The server then attaches those two plans to the signed Apple
