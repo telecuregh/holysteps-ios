@@ -66,7 +66,7 @@ struct HomeView: View {
 
     enum HomeRoute: Hashable, Identifiable {
         case sleep, recap, prayer, journal, quiz, calmCheck, walk, memory, devotional, sanctuary, faithCoach, circles, season(String), bible(String?, Int?, Int?)
-        case feature(String), aboutYou
+        case feature(String), aboutYou, yearReview
         var id: String { "\(self)" }
     }
 
@@ -88,6 +88,7 @@ struct HomeView: View {
         case .bible: return "bible_reader"
         case .feature(let title): return AppTelemetry.titles[title] ?? title
         case .aboutYou: return "about_you"
+        case .yearReview: return "year_review"
         }
     }
 
@@ -140,6 +141,8 @@ struct HomeView: View {
                         }
                         // Day 6 of a new account's first week: what they used most and the plans that keep it.
                         WeekRecapCard().padding(.horizontal, 16)
+                        // December 15 through January: the year in review (Android YearReviewHomeCard).
+                        if YearReviewHomeCard.shows() { YearReviewHomeCard { route = .yearReview }.padding(.horizontal, 16) }
                         if activeOutcomeJourney != nil { outcomeJourneyCard.padding(.horizontal, 16) }
                         // The order is read from the minute timer's clock, so it changes when the hour's window does.
                         let order: [HomeOrder.Section] = HomeOrder.forHour(homeHour)
@@ -181,6 +184,7 @@ struct HomeView: View {
                         case .feature(let title):
                             if let f = AppFeature.all(gender: store.gender).first(where: { $0.title == title }), case .view(let make) = f.target { make() }
                         case .aboutYou: AboutYouView()
+                        case .yearReview: YearReviewView()
                         }
                     }
                     .onAppear { if case .feature(let title) = r { AppTelemetry.screen(title: title) } else { AppTelemetry.screen(Self.screenName(r)) } }
