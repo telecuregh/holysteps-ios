@@ -1485,7 +1485,7 @@ struct CyclePrivacySheet: View {
                             body: "Pregnancy loss data is fully isolated. It is never sent to your partner, circle, or any AI feature — including the HolySteps coach.")
                     privRow(icon: "brain", title: "AI never sees health data",
                             body: "The HolySteps coach does not receive your period dates, symptoms, or loss history unless you explicitly paste them into chat.")
-                    Text("HolySteps is not a medical device. Talk to your doctor about heavy bleeding, severe pain, or missed periods.")
+                    T("HolySteps is not a medical device. Talk to a doctor about heavy bleeding, severe pain, or missed periods.")
                         .font(.hs(11))
                         .foregroundStyle(HS.textSubtle)
                 }

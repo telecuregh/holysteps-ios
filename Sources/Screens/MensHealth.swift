@@ -691,8 +691,8 @@ struct MensSleepApneaView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     T("Men are 2–3x more likely than women to have sleep apnea. Untreated, it raises heart disease and diabetes risk.").font(.hs(13)).foregroundStyle(HS.textMuted)
-                    Toggle("My partner says I snore", isOn: $snoring).tint(HS.faith)
-                    Toggle("I wake gasping or my partner reports I stop breathing", isOn: $gasping).tint(HS.faith)
+                    Toggle(tr("My partner says I snore"), isOn: $snoring).tint(HS.faith)
+                    Toggle(tr("I wake gasping or my partner reports I stop breathing"), isOn: $gasping).tint(HS.faith)
                     VStack(alignment: .leading, spacing: 6) {
                         T("Daytime fatigue: \(fatigue)/5").font(.hs(13, .semibold)).foregroundStyle(HS.text)
                         Slider(value: Binding(get: { Double(fatigue) }, set: { fatigue = Int($0) }), in: 1...5, step: 1).tint(HS.faith)
@@ -851,7 +851,7 @@ struct MensAccountabilityView: View {
                     .padding(16).background(RoundedRectangle(cornerRadius: 16).fill(HS.faith.opacity(0.08)))
                     T("\"As iron sharpens iron, so one person sharpens another.\" — Proverbs 27:17").font(.hs(13)).foregroundStyle(HS.faith)
                     ShareLink(item: questions.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n"),
-                              subject: Text("Accountability questions")) {
+                              subject: Text(tr("Accountability questions"))) {
                         T("Share questions with your partner").font(.hs(15, .semibold)).foregroundStyle(HS.onGold)
                             .frame(maxWidth: .infinity).padding(.vertical, 14).background(GoldSatin(shape: Capsule()))
                     }
@@ -1894,7 +1894,7 @@ private struct MensMindPlayerView: View {
                         }
 
                         if isPlayed || marked {
-                            Label("Session complete", systemImage: "checkmark.circle.fill")
+                            Label(tr("Session complete"), systemImage: "checkmark.circle.fill")
                                 .font(.hs(13, .medium)).foregroundStyle(HS.gold)
                         }
 

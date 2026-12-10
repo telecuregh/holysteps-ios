@@ -363,7 +363,7 @@ struct OnboardingView: View {
                 }
             }
             T("← swipe for earlier dates").font(.hs(11)).foregroundStyle(HS.textSubtle)
-            option("🤔", "I don't remember", "You can log it later from the Women tab", periodAnswered && lastPeriod == nil) { lastPeriod = nil; periodAnswered = true }
+            option("🤔", "I don't remember", "You can log it later from the Cycle tab", periodAnswered && lastPeriod == nil) { lastPeriod = nil; periodAnswered = true }
                 .padding(.top, 12)
             // Teen Mode (Ready): the first-period guide and "Log my first period" wait in My Cycle; no predictions yet.
             if TeenProfile.isTeen {

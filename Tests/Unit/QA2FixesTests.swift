@@ -76,4 +76,52 @@ final class QA2FixesTests: XCTestCase {
         XCTAssertNil(BibleRepository.olderCopy(id: "KJV", files: ["kjv.partial"], newest: "kjv.ffffffffffff.json.gz"), "only a real Bible file")
     }
 
+    // MARK: Spanish (QA2-ES-1)
+
+    /// SwiftUI's Text("…"), Toggle("…"), Label("…") and the like never pass through the app's Spanish table, so a line
+    /// written that way stays English in Spanish mode. Every visible line goes through tr() or T() instead.
+    func testNoSwiftUILiteralSkipsTheSpanishTable() throws {
+        let opener = try NSRegularExpression(pattern: #"(?:(?<![A-Za-z_.])(?:Text|Toggle|Label|Button|Link|Section|Picker|Stepper|DatePicker|TextField|SecureField|Menu|LabeledContent)|\.(?:navigationTitle|alert|confirmationDialog|accessibilityLabel|accessibilityHint))\(\s*""#)
+        let lowerWord = try NSRegularExpression(pattern: "[a-z]{3}")
+        let dir = Self.repoRoot.appendingPathComponent("Sources")
+        var found: [String] = []
+        for path in try FileManager.default.subpathsOfDirectory(atPath: dir.path) where path.hasSuffix(".swift") {
+            let src = try String(contentsOf: dir.appendingPathComponent(path), encoding: .utf8)
+            let u = Array(src.utf16)
+            for m in opener.matches(in: src, range: NSRange(location: 0, length: u.count)) {
+                let end = m.range.location + m.range.length
+                if end + 1 < u.count, u[end] == 34, u[end + 1] == 34 { continue }   // a multi-line literal
+                guard let s = SpanishCoverageTests.literal(u, from: end) else { continue }
+                let letters = s.replacingOccurrences(of: "{X}", with: "")
+                // Codes, placeholders and capitals ("FAITH-…", "HOLYSTEPS") read the same in Spanish; so does the name.
+                if lowerWord.firstMatch(in: letters, range: NSRange(location: 0, length: (letters as NSString).length)) == nil { continue }
+                if s.trimmingCharacters(in: .whitespaces) == "HolySteps" { continue }
+                let line = u[..<m.range.location].filter { $0 == 10 }.count + 1
+                found.append("Sources/\(path):\(line) \(s)")
+            }
+        }
+        XCTAssertTrue(found.isEmpty, "Use tr() or T() for these, and add their Spanish:\n" + found.sorted().joined(separator: "\n"))
+    }
+
+    /// Lines whose English lost its Spanish when " — " became ", " (onboarding, Profile › Your season, the coach), and the
+    /// lines above, now have Spanish.
+    func testOnboardingAndSeasonLinesHaveSpanish() {
+        let table = I18n.Table.parse(I18n.spanishEntries())
+        let stages: [String] = Profile.lifeStages.map { $0.3 }
+        let regularity: [String] = Profile.regularity.map { $0.2 }
+        let seasons: [String] = Profile.seasons.map { $0.label } + Profile.seasons.map { $0.description }
+        let lines: [String] = stages + regularity + seasons
+            + ["Not sure? Keep the defaults, HolySteps learns your real cycle length each time you log a period.",
+               "📝  Prayer list, watch God answer", "You can log it later from the Cycle tab",
+               "You checked in at energy 1/5, today is about recovery.", "Poor sleep logged, recovery beats intensity today.",
+               "Low mood today, moderate movement lifts mood without draining you.",
+               "Warm, simple food today, soup, eggs, oats. Be kind to your body.",
+               "My partner says I snore", "I wake gasping or my partner reports I stop breathing", "Session complete",
+               "Accountability questions", Fertility.avoidingNote,
+               "HolySteps is not a medical device. Talk to a doctor about heavy bleeding, severe pain, or missed periods."]
+        for en in lines {
+            XCTAssertNotEqual(table.translate(en, depth: 0), en, en)
+        }
+    }
+
 }
