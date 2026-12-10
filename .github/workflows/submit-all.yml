@@ -1,6 +1,8 @@
 name: Submit app and subscriptions for review
 
-# Puts every ready subscription group and subscription into review, then submits the given build.
+# Puts only the subscriptions the app sells (StoreKitManager.forSaleProductIdsByItem) and their one group, HolySteps
+# Complete, into review, then submits the given build. Legacy and Choose 2 products are never submitted, and the build
+# isn't submitted if any product the app sells can't be. For replacing a submission already waiting, use Clean resubmission.
 on:
   workflow_dispatch:
     inputs:
@@ -22,6 +24,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip3 install --quiet cryptography
+      - name: Allowlist matches the app (StoreKitManager.swift)
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
       - name: Subscriptions into review
         run: python3 .github/scripts/submit_iaps.py
       - name: Submit the app version
