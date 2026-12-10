@@ -277,7 +277,7 @@ struct ProfileView: View {
                     // My Faith Family: leave the tree of whoever brought this phone (best effort), then forget it.
                     Task { await FaithFamilySync.leaveAndForget() }
                     BabyStore.shared.erase()
-                    for k in ["rewardPoints", "bodyDays", "bodyConditions", "headaches", "tempLog", "calmChecks", "breathReadings", "ppChecks", "gardenBed"] {
+                    for k in ["rewardPoints", "bodyDays", "bodyConditions", "headaches", "tempLog", "calmChecks", "breathReadings", "ppChecks", "gardenBed", PastorCare.storeKey] {
                         UserDefaults.standard.removeObject(forKey: k)
                     }
                 }

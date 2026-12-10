@@ -380,6 +380,14 @@ enum SG {
         return .set(path, f)
     }
 
+    /// A state document by the id it already has (a pairing made with a random label, as Android's setState(gid, sid, …)).
+    static func stateWrite(_ g: SGGroup, id: String, payload: [String: Any], ttl: TimeInterval) -> FSWrite? {
+        guard let k = key(g.gid, g.keyEpoch) else { return nil }
+        let path = "\(g.path)/state/\(id)"
+        guard let f = SGCrypto.envelope(key: k, kid: g.keyEpoch, payload: payload, path: path, ttl: ttl) else { return nil }
+        return .set(path, f)
+    }
+
     static func setState(_ g: SGGroup, labels: [String], payload: [String: Any], ttl: TimeInterval) async throws {
         guard let w = stateWrite(g, labels: labels, payload: payload, ttl: ttl) else { throw SGError.noKey }
         try await Firestore.commit([w])

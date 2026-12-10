@@ -31,7 +31,8 @@ final class ChurchModel: ObservableObject {
     @Published var message: String?
     /// Churches whose sealed side this phone can't open yet (waiting to be let in).
     @Published private(set) var sealedWaiting: Set<String> = []
-    private var sealed: [String: SGGroup] = [:]
+    /// Read by the church care sections (ChurchCareViews.swift).
+    private(set) var sealed: [String: SGGroup] = [:]
     var uid: String? { AccountStore.shared.uid }
     static let commentTTL = SGCrypto.days(90)
 
@@ -225,7 +226,14 @@ struct ChurchHomeView: View {
     @State private var sermons: [ChurchSermon] = []
     @State private var posting = false
     @State private var confirmLeave = false
+    /// Church care: the sermon's week, check on me, care buddies, first six months, leaders' tools (Android parity).
+    @StateObject private var care: ChurchCareModel
     private var leader: Bool { church.adminUids.contains(model.uid ?? "-") }
+
+    init(church: Church) {
+        self.church = church
+        _care = StateObject(wrappedValue: ChurchCareModel(church: church))
+    }
 
     var body: some View { TeenGuard(screen: "ChurchHomeView") { teenGuardedBody } }
 
@@ -255,17 +263,21 @@ struct ChurchHomeView: View {
                             }
                         }.buttonStyle(.plain)
                     }
+                    if let latest = sermons.first { SermonWeekSection(model: care, sermon: latest, leader: leader) }
+                    if care.ready { ChurchCareSection(model: care, leader: leader, name: store.name) }
+                    if leader { PastorCareSection(model: care) }
+                    if let m = care.message { D(m).font(.hs(12)).foregroundStyle(HS.gold).onTapGesture { care.message = nil } }
                     if church.ownerUid != model.uid {
                         Button { confirmLeave = true } label: { T("Leave this church").font(.hs(13)).foregroundStyle(.red.opacity(0.8)) }.padding(.top, 10)
                     }
                     Spacer().frame(height: 60)
                 }.padding(.horizontal, 20)
             }
-            .refreshable { sermons = await model.sermons(church) }
+            .refreshable { sermons = await model.sermons(church); await care.load(name: store.name) }
         }
         .toolbar(.hidden, for: .navigationBar)
         .hsBackButton()
-        .task { sermons = await model.sermons(church) }
+        .task { sermons = await model.sermons(church); await care.load(name: store.name) }
         .sheet(isPresented: $posting) { PostSermonSheet(church: church) { Task { sermons = await model.sermons(church) } } }
         .confirmationDialog(tr("Leave this church?"), isPresented: $confirmLeave, titleVisibility: .visible) {
             Button(tr("Leave"), role: .destructive) { Task { await model.leave(church); dismiss() } }
