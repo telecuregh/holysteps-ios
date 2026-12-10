@@ -128,7 +128,7 @@ enum TeenPlanFeature {
 
 // MARK: - Home card: gentle streak and "Done for today"
 
-/// The teen's card on Home and on the Faith tab, under the same living-home hero the adult Home has.
+/// The teen's card on the Faith tab ("For you"). Home has its own teen screen (TeenHomeView).
 struct TeenHomeCard: View {
     @ObservedObject private var teen = TeenStore.shared
     var body: some View {
@@ -726,13 +726,15 @@ struct TeenDaysView: View {
     let pack: String
     @ObservedObject private var teen = TeenStore.shared
     @AppStorage(FitnessFaith.key) private var fitnessFaith = FitnessFaith.full.rawValue
+    /// Wellness mode has no faith anywhere: the walk challenge is the walk only (teen Home's "Walk challenge" tile).
+    @AppStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
     @State private var walking = false
     @State private var shareImage: Image?
 
     var body: some View {
         let p = TeenContent.days(pack)
         let isWalk = pack == TeenContent.walkPrayPack
-        let faithOff = fitnessFaith == FitnessFaith.off.rawValue
+        let faithOff = fitnessFaith == FitnessFaith.off.rawValue || contentMode == ContentMode.wellness.rawValue
         TeenScreen(isWalk ? "teen_walk_pray" : "teen_phone_fast", title: isWalk ? (faithOff ? "Walk challenge" : "Walk & Pray") : "Phone Fast", spacing: 12) {
             if let about = p?.about, !(isWalk && faithOff) { D(about).font(.hs(13)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true) }
             if isWalk {

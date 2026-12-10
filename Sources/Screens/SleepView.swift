@@ -63,6 +63,9 @@ struct SleepView: View {
     @State private var kind = "story"
     /// Android's three Sleep tabs: the stories, the sounds, and waking and tracking.
     @State private var sleepTab = 0
+    /// The tab to open on: 1 opens on Sounds (teen Home's Sleep Sounds tile). Applied once, then the tabs are hers.
+    var startTab = 0
+    @State private var startApplied = false
     @State private var reminderOn = BedtimeReminder.on
     @State private var bedtime = Calendar.current.date(bySettingHour: BedtimeReminder.minutes / 60, minute: BedtimeReminder.minutes % 60, second: 0, of: Date()) ?? Date()
 
@@ -171,6 +174,7 @@ struct SleepView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(item: $open) { s in SermonPlayerView(sermon: s) }
+        .onAppear { if !startApplied { startApplied = true; if startTab != 0 { sleepTab = startTab } } }
         .task { await steps.refresh() }
     }
 
