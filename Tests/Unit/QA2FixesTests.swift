@@ -124,4 +124,18 @@ final class QA2FixesTests: XCTestCase {
         }
     }
 
+    // MARK: Scripture Duel challenges, Amendment 1 (DUEL-CHALLENGE-CONTRACT.md A1.2)
+
+    /// The result batch names the new result in the counter update ("last"), so the rules can tell a real result from a
+    /// bare bump of `players`.
+    func testDuelResultNamesTheNewResultInTheCounterUpdate() throws {
+        let s = try source("Sources/Screens/DuelChallengeView.swift")
+        XCTAssertTrue(s.contains(#".update(DuelChallenge.docPath(e.cid), ["last": .string(e.myPid)], increments: ["players": 1])"#))
+        XCTAssertFalse(s.contains(#".update(DuelChallenge.docPath(e.cid), [:], increments: ["players": 1])"#), "the old counter-only bump")
+        // The host's hide proof carries the creator token, whose SHA-256 is the challenge's `ah` (A1.1).
+        XCTAssertTrue(s.contains(#"["t": .string(token)]"#))
+        let e = DuelChallengeEntry.make(code: "K7M2QX9HTW4P", host: true)
+        XCTAssertEqual(e.myPid.count, 24)
+        XCTAssertEqual(DuelChallenge.authorHash(try XCTUnwrap(e.creatorToken)).count, 64)
+    }
 }
