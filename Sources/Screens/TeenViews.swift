@@ -40,10 +40,10 @@ struct TeenNotHereView: View {
         ZStack {
             HSBackground()
             VStack(spacing: 14) {
-                Image(systemName: "lock.shield").font(.scaled(36)).foregroundStyle(HS.gold)
-                T("Not in Teen Mode").font(.hs(22, .semibold)).foregroundStyle(HS.text)
+                TeenIconBadge(symbol: "lock.shield", size: 72)
+                T("Not in Teen Mode").font(.hs(22, .semibold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
                 T(line).font(.hs(15)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center)
-                Button { explainer = true } label: { T("What's in Teen Mode?").font(.hs(15, .semibold)).foregroundStyle(HS.gold) }
+                Button { explainer = true } label: { T("What's in Teen Mode?").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44) }
                     .buttonStyle(.plain)
             }
             .padding(28)
@@ -57,7 +57,7 @@ struct TeenNotHereView: View {
 enum TeenFeatures {
     static func all(gender: String) -> [AppFeature] {
         var list: [AppFeature] = [
-            AppFeature(title: "For teens", symbol: "sparkles.rectangle.stack", words: "teen teens for you hub plan", target: .view { AnyView(TeenHubView()) }),
+            AppFeature(title: "For teens", symbol: "person.crop.rectangle.stack", words: "teen teens for you hub plan", target: .view { AnyView(TeenHubView()) }),
             AppFeature(title: "Grace for Teens", symbol: "sun.max", words: "grace teens devotional daily identity anxiety", target: .view { AnyView(TeenPackView(pack: TeenContent.gracePack)) }),
             AppFeature(title: "Walk & Pray", symbol: "figure.walk", words: "walk pray challenge seven days", target: .view { AnyView(TeenDaysView(pack: TeenContent.walkPrayPack)) }),
             AppFeature(title: "Phone Fast", symbol: "iphone.slash", words: "phone fast scroll sabbath screen time social", target: .view { AnyView(TeenDaysView(pack: TeenContent.phoneFastPack)) }),
@@ -97,25 +97,18 @@ private struct TeenCardTitle: View {
     var body: some View { T(text).font(.hs(17, .semibold)).foregroundStyle(HS.text) }
 }
 
-private struct ReviewBadge: View {
-    let id: String
-    var body: some View {
-        Label { D(TeenServer.reviewLine(for: id)).font(.hs(11)) } icon: { Image(systemName: "stethoscope") }
-            .foregroundStyle(HS.textMuted)
-    }
-}
-
 /// "Part of the Faith plan. Ask a parent." Teens buy only in the App Store, where Ask to Buy sends the request to a parent.
 private struct TeenLockedRow: View {
     let plan: Plan?
     @State private var plans = false
     var body: some View {
         Button { plans = true } label: {
-            HStack {
-                Image(systemName: "lock").foregroundStyle(HS.textMuted)
+            HStack(spacing: 8) {
+                Image(systemName: "lock").font(.scaled(13)).foregroundStyle(HS.textMuted).accessibilityHidden(true)
                 D(tr("Part of the \(plan?.name ?? "Faith") plan. Ask a parent.")).font(.hs(13)).foregroundStyle(HS.textMuted)
                 Spacer()
             }
+            .frame(minHeight: 44)
         }
         .buttonStyle(.plain)
         .sheet(isPresented: $plans) { PlansView(feature: TeenPlanFeature.feature(for: plan)) }
@@ -135,24 +128,31 @@ enum TeenPlanFeature {
 
 // MARK: - Home card: gentle streak and "Done for today"
 
+/// The teen's card on Home and on the Faith tab, under the same living-home hero the adult Home has.
 struct TeenHomeCard: View {
     @ObservedObject private var teen = TeenStore.shared
     var body: some View {
         NavigationLink { TeenHubView() } label: {
             GlassCard(warm: true) {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        T("For you").font(.hs(17, .semibold)).foregroundStyle(HS.text)
-                        Spacer()
-                        if !teen.streakHidden && teen.streak > 0 {
-                            D(tr("\(teen.streak) days")).font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                HStack(spacing: 12) {
+                    TeenIconBadge(symbol: teen.doneToday ? "checkmark.circle" : "sun.max", size: 40)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            T("For you").font(.hs(17, .semibold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
+                            Spacer()
+                            if !teen.streakHidden && teen.streak > 0 {
+                                Label { D(tr("\(teen.streak) days")).font(.hs(13, .semibold)) } icon: { Image(systemName: "calendar").font(.scaled(11)) }
+                                    .foregroundStyle(HS.gold)
+                            }
+                        }
+                        if teen.doneToday {
+                            T("You're done for today.").font(.hs(14)).foregroundStyle(HS.textSecondary)
+                        } else {
+                            T("Today's devotional, a walk to pray on, and your seasons.").font(.hs(14)).foregroundStyle(HS.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    if teen.doneToday {
-                        T("You're done for today.").font(.hs(14)).foregroundStyle(HS.textSecondary)
-                    } else {
-                        T("Today's devotional, a walk to pray on, and your seasons.").font(.hs(14)).foregroundStyle(HS.textSecondary)
-                    }
+                    Image(systemName: "chevron.right").font(.scaled(13, weight: .semibold)).foregroundStyle(HS.textMuted).accessibilityHidden(true)
                 }
             }
         }
@@ -168,61 +168,64 @@ struct TeenHubView: View {
     @AppStorage(FitnessFaith.key) private var fitnessFaith = FitnessFaith.full.rawValue
 
     var body: some View {
-        ZStack {
-            HSBackground().appScreen("teen_hub")
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    ScreenTitle(text: "For you")
-                    streakCard
-                    if let p = teen.youthPlan {
-                        GlassCard {
-                            VStack(alignment: .leading, spacing: 6) {
-                                T("Your group's plan").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
-                                D(tr(p.label ?? "Youth group")).font(.hs(16, .semibold)).foregroundStyle(HS.text)
-                                if let w = p.welcome, !w.isEmpty { D(w).font(.hs(14)).foregroundStyle(HS.textSecondary) }
-                                NavigationLink { TeenPackView(pack: TeenYouthCodeView.pack(for: p.plan)) } label: {
-                                    T("Open the plan").font(.hs(14, .semibold)).foregroundStyle(HS.gold)
-                                }
+        TeenScreen("teen_hub", title: "For you") {
+            streakCard
+            if let p = teen.youthPlan {
+                GlassCard(glow: HS.goldButton) {
+                    HStack(alignment: .top, spacing: 12) {
+                        TeenIconBadge(symbol: "person.3", size: 36)
+                        VStack(alignment: .leading, spacing: 6) {
+                            T("Your group's plan").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
+                            D(tr(p.label ?? "Youth group")).font(.hs(16, .semibold)).foregroundStyle(HS.text)
+                            if let w = p.welcome, !w.isEmpty { D(w).font(.hs(14)).foregroundStyle(HS.textSecondary) }
+                            NavigationLink { TeenPackView(pack: TeenYouthCodeView.pack(for: p.plan)) } label: {
+                                T("Open the plan").font(.hs(14, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
                             }
                         }
                     }
-                    row("Grace for Teens", "sun.max", "A short devotional each day.") { TeenPackView(pack: TeenContent.gracePack) }
-                    if store.gender == "female" {
-                        row("My Cycle", "arrow.triangle.2.circlepath", "Your period, your symptoms, and what's normal.") { CycleLockGate { TeenCycleView() } }
-                    }
-                    row("Teen Body & Mind", "figure.mind.and.body", "Puberty, your first period, body image, school stress and sleep.") { TeenBodyMindView() }
-                    row("Walk & Pray", "figure.walk", "Seven days: walk, and pray for one thing each day.") { TeenDaysView(pack: TeenContent.walkPrayPack) }
-                    row("Phone Fast", "iphone.slash", "Take your evenings back, three days free.") { TeenDaysView(pack: TeenContent.phoneFastPack) }
-                    row("School and sports seasons", "calendar", "First week of school, finals, tryouts and game day.") { TeenSeasonsView() }
-                    row("Exam Week Calm", "pencil.and.list.clipboard", "Calm before a test, in three minutes.") { TeenPackView(pack: TeenContent.examPack) }
-                    row("Teen Sleep", "moon.stars", "Wind down and rest.") { TeenPackView(pack: TeenContent.sleepPack) }
-                    row("Teen sermon topics", "mic", "Identity, friendships, pressure and purpose.") { TeenSermonTopicsView() }
-                    row("Youth group code", "qrcode", "Got a code from your youth group? Enter it here.") { TeenYouthCodeView() }
-                    row("Family plan for teens", "person.3", "Your parent's Family plan can include you.") { TeenFamilySeatView() }
-                    row("Share with a parent", "square.and.arrow.up", "Send your parent what Teen Mode is.") { TeenShareWithParentView() }
-                    row("What's in Teen Mode?", "lock.shield", "What you get and how it stays private.") { TeenModeExplainerView() }
-                    row("I turned 18", "gift", "Choose adult features when you're ready.") { TeenTurned18View() }
                 }
-                .padding(20)
             }
+            row("Grace for Teens", "sun.max", "A short devotional each day.") { TeenPackView(pack: TeenContent.gracePack) }
+            if store.gender == "female" {
+                row("My Cycle", "arrow.triangle.2.circlepath", "Your period, your symptoms, and what's normal.") { CycleLockGate { TeenCycleView() } }
+            }
+            row("Teen Body & Mind", "figure.mind.and.body", "Puberty, your first period, body image, school stress and sleep.") { TeenBodyMindView() }
+            row("Walk & Pray", "figure.walk", "Seven days: walk, and pray for one thing each day.") { TeenDaysView(pack: TeenContent.walkPrayPack) }
+            row("Phone Fast", "iphone.slash", "Take your evenings back, three days free.") { TeenDaysView(pack: TeenContent.phoneFastPack) }
+            row("School and sports seasons", "calendar", "First week of school, finals, tryouts and game day.") { TeenSeasonsView() }
+            row("Exam Week Calm", "pencil.and.list.clipboard", "Calm before a test, in three minutes.") { TeenPackView(pack: TeenContent.examPack) }
+            row("Teen Sleep", "moon.stars", "Wind down and rest.") { TeenPackView(pack: TeenContent.sleepPack) }
+            row("Teen sermon topics", "mic", "Identity, friendships, pressure and purpose.") { TeenSermonTopicsView() }
+            row("Youth group code", "qrcode", "Got a code from your youth group? Enter it here.") { TeenYouthCodeView() }
+            row("Family plan for teens", "person.3", "Your parent's Family plan can include you.") { TeenFamilySeatView() }
+            row("Share with a parent", "square.and.arrow.up", "Send your parent what Teen Mode is.") { TeenShareWithParentView() }
+            row("What's in Teen Mode?", "lock.shield", "What you get and how it stays private.") { TeenModeExplainerView() }
+            row("I turned 18", "gift", "Choose adult features when you're ready.") { TeenTurned18View() }
         }
     }
 
     private var streakCard: some View {
-        GlassCard {
-            VStack(alignment: .leading, spacing: 8) {
-                if teen.doneToday {
-                    T("You're done for today.").font(.hs(17, .semibold)).foregroundStyle(HS.text)
-                    T("Nothing else to do. See you tomorrow.").font(.hs(13)).foregroundStyle(HS.textSecondary)
-                } else {
-                    T("One thing today").font(.hs(17, .semibold)).foregroundStyle(HS.text)
-                    T("A devotional, a walk or a chapter. Then you're done.").font(.hs(13)).foregroundStyle(HS.textSecondary)
+        GlassCard(warm: true) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 12) {
+                    TeenIconBadge(symbol: teen.doneToday ? "checkmark.circle.fill" : "sun.max", size: 40)
+                    VStack(alignment: .leading, spacing: 2) {
+                        if teen.doneToday {
+                            T("You're done for today.").font(.hs(17, .semibold)).foregroundStyle(HS.text)
+                            T("Nothing else to do. See you tomorrow.").font(.hs(13)).foregroundStyle(HS.textSecondary)
+                        } else {
+                            T("One thing today").font(.hs(17, .semibold)).foregroundStyle(HS.text)
+                            T("A devotional, a walk or a chapter. Then you're done.").font(.hs(13)).foregroundStyle(HS.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                 }
                 if !teen.streakHidden {
-                    D(tr("Days you showed up: \(teen.streak)")).font(.hs(13)).foregroundStyle(HS.gold)
+                    Rectangle().fill(HS.overlay(0.08)).frame(height: 0.5)
+                    D(tr("Days you showed up: \(teen.streak)")).font(.hs(13, .semibold)).foregroundStyle(HS.gold)
                     T("Missed a day? Grace covers it. Nothing to buy, nothing lost.").font(.hs(12)).foregroundStyle(HS.textMuted)
                 }
-                Toggle(isOn: Binding(get: { teen.streakHidden }, set: { teen.setStreakHidden($0) })) {
+                Toggle(isOn: Binding(get: { teen.streakHidden }, set: { TeenHaptics.select(); teen.setStreakHidden($0) })) {
                     T("Hide my day count").font(.hs(13)).foregroundStyle(HS.textSecondary)
                 }.tint(HS.goldButton)
             }
@@ -230,52 +233,43 @@ struct TeenHubView: View {
     }
 
     private func row<Dest: View>(_ title: String, _ symbol: String, _ sub: String, @ViewBuilder _ dest: @escaping () -> Dest) -> some View {
-        NavigationLink { dest() } label: {
-            HStack(spacing: 12) {
-                Image(systemName: symbol).foregroundStyle(HS.gold).frame(width: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    T(title).font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                    T(sub).font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(HS.textMuted)
-            }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-        }
-        .buttonStyle(.plain)
+        NavigationLink { dest() } label: { TeenRowCard(symbol: symbol, title: title, subtitle: sub) }
+            .buttonStyle(.plain)
     }
 }
 
 // MARK: - Teen Mode explainer (legal drafts §2)
 
 struct TeenModeExplainerView: View {
-    @Environment(\.openURL) private var openURL
     var body: some View {
         HSSheet(title: tr("Teen Mode")) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    T("Made for ages 13–17. Private by design.").font(.hs(17, .semibold)).foregroundStyle(HS.text)
-                    section("What you get", [
+                VStack(alignment: .leading, spacing: 14) {
+                    T("Made for ages 13–17. Private by design.").font(.hs(20, .semibold)).foregroundStyle(HS.text)
+                    section("What you get", "checkmark.circle", [
                         "Bible, reading plans, devotionals, prayer and teen sermons",
                         "Walks, steps, workouts and Form Coach",
                         "My Cycle: log your period and symptoms, learn what's normal, and get tips for cramps and PMS",
                         "Teen Body & Mind: puberty, your first period, body image, school stress, sleep and friendships",
                         "Sleep sounds, music and calm breathing"])
-                    section("How we keep it private", [
+                    section("How we keep it private", "lock.shield", [
                         "Your cycle, journal and health notes stay on this phone. We never see them.",
                         "No ads. We don't sell or share your information.",
                         "You don't need an account, an email or a profile.",
                         "Nobody can find you, message you or see your activity."])
-                    section("What's not in Teen Mode", [
+                    section("What's not in Teen Mode", "minus.circle", [
                         "Groups, the Testimony & Prayer Wall, leagues, live rooms and duels",
                         "AI chat",
                         "Sharing your location",
                         "Adult topics like pregnancy, fertility and menopause",
                         "Buying on our website (plans are available only through the App Store or Google Play, with a parent's OK)"])
-                    T("Need help?").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                    T("Talk to a parent, a trusted adult, a school nurse or your doctor. If you're ever in danger, contact local emergency services.")
-                        .font(.hs(14)).foregroundStyle(HS.textSecondary)
+                    GlassCard {
+                        VStack(alignment: .leading, spacing: 8) {
+                            InsightStyle.title("Need help?", "person.2")
+                            T("Talk to a parent, a trusted adult, a school nurse or your doctor. If you're ever in danger, contact local emergency services.")
+                                .font(.hs(14)).foregroundStyle(HS.textSecondary)
+                        }
+                    }
                     T("When you turn 18, you can choose which adult features to turn on. Nothing changes until you choose.")
                         .font(.hs(13)).foregroundStyle(HS.textMuted)
                 }
@@ -284,11 +278,11 @@ struct TeenModeExplainerView: View {
         }
     }
 
-    private func section(_ title: String, _ lines: [String]) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            T(title).font(.hs(15, .semibold)).foregroundStyle(HS.text)
-            ForEach(lines, id: \.self) { l in
-                HStack(alignment: .top, spacing: 8) { Text("•").foregroundStyle(HS.textMuted); T(l).font(.hs(14)).foregroundStyle(HS.textSecondary) }
+    private func section(_ title: String, _ symbol: String, _ lines: [String]) -> some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 10) {
+                InsightStyle.title(title, symbol)
+                ForEach(lines, id: \.self) { TeenBullet(text: $0) }
             }
         }
     }
@@ -301,11 +295,14 @@ struct TeenCrisisCard: View {
     var body: some View {
         GlassCard(glow: HS.peach, keepGlowColor: true) {
             VStack(alignment: .leading, spacing: 8) {
-                T(TeenHelp.crisisTitle).font(.hs(16, .semibold)).foregroundStyle(HS.text)
+                HStack(spacing: 8) {
+                    Image(systemName: "heart.text.square").font(.scaled(14, weight: .semibold)).foregroundStyle(HS.peach).accessibilityHidden(true)
+                    T(TeenHelp.crisisTitle).font(.hs(16, .semibold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
+                }
                 T(TeenHelp.crisis).font(.hs(13)).foregroundStyle(HS.textSecondary)
                 T(TeenHelp.crisisDanger).font(.hs(13)).foregroundStyle(HS.textSecondary)
                 T(TeenHelp.crisisTeen).font(.hs(13, .semibold)).foregroundStyle(HS.text)
-                Button { openURL(TeenHelp.directory) } label: { D("findahelpline.com").font(.hs(14, .semibold)).foregroundStyle(HS.gold) }
+                Button { openURL(TeenHelp.directory) } label: { D("findahelpline.com").font(.hs(14, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44) }
                     .buttonStyle(.plain)
             }
         }
@@ -314,9 +311,11 @@ struct TeenCrisisCard: View {
 
 // MARK: - My Cycle for teens (Ready, feature F1)
 
-/// The teen cycle tracker: period days and flow, cramps, mood, energy, sleep, skin and headaches, an honest range once
-/// there are two periods, and the "when to talk to a parent or doctor" list. No fertile window, ovulation day, sex log,
-/// pregnancy tools or temperature charting, ever. Everything stays on this phone (left out of HolySteps' backup too).
+/// The teen cycle tracker, built from the adult Cycle tab's own pieces: the ring, the strip, prediction cards, colored
+/// symptom chips and the cycle history chart. Period days and flow, cramps, mood, energy, sleep, skin and headaches, an
+/// honest range once there are two periods, and the "when to talk to a parent or doctor" list. No fertile window, no
+/// sex log, no pregnancy tools or temperature charting, ever. Everything stays on this phone (left out of HolySteps'
+/// backup too). Nothing here moves.
 struct TeenCycleView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var teen = TeenStore.shared
@@ -324,148 +323,214 @@ struct TeenCycleView: View {
     @State private var picking = false
     @State private var startDate = Date()
 
-    static let symptoms = ["😣 Cramps", "😴 Tired", "✨ Energetic", "🌊 Bloating", "🤕 Headache", "😢 Low mood", "😰 Anxious",
-                           "😊 Happy", "😤 Irritable", "🌙 Poor sleep", "💧 Acne", "🔙 Back pain"]
+    private var state: TeenCycleHero.State {
+        TeenCycleHero.state(starts: store.periodStarts, noFirstYet: teen.noFirstPeriodYet)
+    }
 
     var body: some View {
-        ZStack {
-            HSBackground().appScreen("cycle")
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    ScreenTitle(text: "My Cycle")
-                    if store.periodStarts.isEmpty && teen.noFirstPeriodYet { readyCard } else { trackerCard }
-                    if !store.periodStarts.isEmpty || !teen.noFirstPeriodYet { symptomsCard }
-                    rangeCard
-                    NavigationLink { TeenBodyMindView() } label: {
-                        GlassCard {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    T("Teen Body & Mind").font(.hs(16, .semibold)).foregroundStyle(HS.text)
-                                    T("Your first period, cramps, PMS, products, and what's normal.").font(.hs(13)).foregroundStyle(HS.textSecondary)
-                                }
-                                Spacer(); Image(systemName: "chevron.right").foregroundStyle(HS.textMuted)
-                            }
-                        }
-                    }.buttonStyle(.plain)
-                    redFlags
-                    GlassCard {
-                        VStack(alignment: .leading, spacing: 6) {
-                            T("Stays on this phone").font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                            T("Your cycle is never sent to HolySteps and isn't in HolySteps' backup. You can lock it with Face ID in Profile.")
-                                .font(.hs(13)).foregroundStyle(HS.textSecondary)
-                            T(TeenHelp.pregnancy).font(.hs(12)).foregroundStyle(HS.textMuted)
-                        }
-                    }
+        TeenScreen("cycle", title: "My Cycle") {
+            hero
+            if case .day(let day) = state {
+                let length = TeenCycleHero.ringLength(day: day, cycleLength: TeenCycleHero.cycleLength(starts: store.periodStarts, fallback: store.cycleLength))
+                if TeenCycleHero.stripVisible(length: length) {
+                    TeenSectionTitle(text: "Your cycle map")
+                    TeenCycleStrip(today: day, length: length, periodLength: TeenCycleHero.ringPeriod(stored: store.periodLength, ring: length))
                 }
-                .padding(20)
             }
+            TeenSectionTitle(text: "Predictions")
+            predictions
+            if !store.periodStarts.isEmpty || !teen.noFirstPeriodYet {
+                TeenSectionTitle(text: "How do you feel today?")
+                symptomsHint
+                TeenSymptomChips(selected: log.today) { log.toggle($0) }
+            }
+            if !CycleHistoryData.cycles(store.periodStarts).isEmpty {
+                TeenSectionTitle(text: "Your cycle history")
+                CycleHistoryCard(onLog: { startDate = Date(); picking = true })
+            }
+            TeenSectionTitle(text: "Learn more")
+            learnMore
+            redFlags
+            privacyCard
         }
         .sheet(isPresented: $picking) {
             NavigationStack {
                 Form { DatePicker(tr("First day"), selection: $startDate, in: ...Date(), displayedComponents: .date) }
                     .navigationTitle(tr("Log a period"))
                     .toolbar {
-                        ToolbarItem(placement: .confirmationAction) { Button(tr("Save")) { store.logPeriodStart(startDate); teen.setNoFirstPeriod(false); picking = false } }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(tr("Save")) {
+                                store.logPeriodStart(startDate); teen.setNoFirstPeriod(false); picking = false; TeenHaptics.saved()
+                            }
+                        }
                         ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel")) { picking = false } }
                     }
             }.presentationDetents([.medium])
         }
     }
 
-    private var readyCard: some View {
-        GlassCard(warm: true) {
-            VStack(alignment: .leading, spacing: 10) {
-                T("Ready for your first period").font(.hs(18, .semibold)).foregroundStyle(HS.text)
-                T("Most people get their first period between 12 and 13, and almost everyone by 15. Here's what to expect and what to keep in your school bag.")
-                    .font(.hs(14)).foregroundStyle(HS.textSecondary)
-                NavigationLink { TeenBodyMindView() } label: { T("Read the guide").font(.hs(15, .semibold)).foregroundStyle(HS.gold) }
-                GoldButton(title: "Log my first period") { startDate = Date(); picking = true }
-                Button { teen.setNoFirstPeriod(false) } label: { T("I've had my period before").font(.hs(13)).foregroundStyle(HS.textMuted) }
-                    .buttonStyle(.plain)
+    // MARK: Hero
+
+    @ViewBuilder private var hero: some View {
+        let onPeriod = store.cycle.isOnPeriod()
+        GlassCard(glow: onPeriod ? HS.cycle : HS.goldButton, warm: true, glowOpacity: onPeriod ? 0.10 : nil, keepGlowColor: onPeriod) {
+            VStack(spacing: 0) {
+                switch state {
+                case .waitingForFirst: waitingForFirst
+                case .noneLogged: noneLogged
+                case .day(let day): dayHero(day, onPeriod: onPeriod)
+                }
             }
+            .frame(maxWidth: .infinity)
         }
     }
 
-    private var trackerCard: some View {
-        GlassCard(warm: true) {
-            VStack(alignment: .leading, spacing: 10) {
-                if store.cycle.isOnPeriod() {
-                    T("On your period").font(.hs(18, .semibold)).foregroundStyle(HS.text)
-                } else if let last = store.periodStarts.max() {
-                    D(tr("Day \(max(1, (Calendar.current.dateComponents([.day], from: last, to: Date()).day ?? 0) + 1)) since your last period started"))
-                        .font(.hs(18, .semibold)).foregroundStyle(HS.text)
-                } else {
-                    T("Log your period").font(.hs(18, .semibold)).foregroundStyle(HS.text)
-                }
-                T("Flow today").font(.hs(13, .semibold)).foregroundStyle(HS.textSecondary)
-                HStack(spacing: 8) {
-                    ForEach(["Spotting", "Light", "Medium", "Heavy"], id: \.self) { f in
-                        let on = log.flow[AppStore.dayKey()] == f
-                        Button {
-                            log.setFlow(f)
-                            store.setPeriodFlow(f.lowercased(), on: Date())
-                        } label: {
-                            T(f).font(.hs(13, on ? .semibold : .regular)).foregroundStyle(on ? HS.onGold : HS.text)
-                                .padding(.vertical, 8).padding(.horizontal, 10)
-                                .background(Capsule().fill(on ? HS.goldButton : HS.cardFill))
-                        }.buttonStyle(.plain)
+    private var waitingForFirst: some View {
+        VStack(spacing: 8) {
+            TeenIconBadge(symbol: "drop", size: 64)
+            T("Before your first period").font(.hs(12, .semibold)).foregroundStyle(HS.gold).padding(.top, 6)
+            T("Waiting for your first period").font(.hs(20, .bold)).foregroundStyle(HS.text).multilineTextAlignment(.center)
+            T("Most people get their first period between 12 and 13, and almost everyone by 15. Here's what to expect and what to keep in your school bag.")
+                .font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            NavigationLink { TeenGuideSectionView(section: "whats_normal") } label: {
+                T("Read the guide").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
+            }
+            GoldButton(title: "Log my first period") { startDate = Date(); picking = true }
+            Button { teen.setNoFirstPeriod(false) } label: {
+                T("I've had my period before").font(.hs(13)).foregroundStyle(HS.textMuted).frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var noneLogged: some View {
+        VStack(spacing: 8) {
+            TeenIconBadge(symbol: "drop", size: 64)
+            T("Log your period").font(.hs(20, .bold)).foregroundStyle(HS.text).padding(.top, 6)
+            T("Log the first day of your last period to start your ring and see a range for your next one.")
+                .font(.hs(13)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            GoldButton(title: "Log period") { startDate = Date(); picking = true }.padding(.top, 6)
+            Button { teen.setNoFirstPeriod(true) } label: {
+                T("I haven't had my first period yet").font(.hs(13)).foregroundStyle(HS.textMuted).frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    @ViewBuilder private func dayHero(_ day: Int, onPeriod: Bool) -> some View {
+        let length = TeenCycleHero.ringLength(day: day, cycleLength: TeenCycleHero.cycleLength(starts: store.periodStarts, fallback: store.cycleLength))
+        let period = TeenCycleHero.ringPeriod(stored: store.periodLength, ring: length)
+        CycleRing(day: day, length: length, periodLength: period, ovulation: nil, lineWidth: 12, showsLuteal: false,
+                  caption: tr("of this cycle"))
+            .frame(width: 184, height: 184)
+        CycleRingLegend(showsOvulation: false).padding(.top, 12)
+        T(onPeriod ? "On your period" : "Between periods").font(.hs(20, .bold)).foregroundStyle(HS.peach).padding(.top, 10)
+        T("Flow today").font(.hs(12, .semibold)).foregroundStyle(HS.textMuted).padding(.top, 14)
+        flowChips.padding(.top, 6)
+        GoldButton(title: "Log period") { startDate = Date(); picking = true }.padding(.top, 14)
+        Button { startDate = Date(); picking = true } label: {
+            T("Log a period that started earlier").font(.hs(13, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private static let flows: [(key: String, symbol: String, label: String)] = [("Spotting", "circle.dotted", "Spotting"), ("Light", "drop", "Light flow"),
+                                                                              ("Medium", "drop.halffull", "Medium flow"), ("Heavy", "drop.fill", "Heavy flow")]
+
+    private var flowChips: some View {
+        HStack(spacing: 8) {
+            ForEach(Self.flows, id: \.key) { f in
+                let on = log.flow[AppStore.dayKey()] == f.key
+                Button {
+                    TeenHaptics.select()
+                    log.setFlow(f.key)
+                    store.setPeriodFlow(f.key.lowercased(), on: Date())
+                } label: {
+                    VStack(spacing: 4) {
+                        Image(systemName: f.symbol).font(.scaled(15, weight: .semibold)).foregroundStyle(on ? HS.cycle : HS.textMuted).accessibilityHidden(true)
+                        T(f.label).font(.hs(12)).foregroundStyle(on ? HS.text : HS.textSecondary).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8)
                     }
+                    .frame(maxWidth: .infinity, minHeight: 56)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(on ? HS.cycle.opacity(0.18) : HS.cardFill))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(on ? HS.cycle.opacity(0.7) : HS.goldEdge.opacity(0.22), lineWidth: 1))
                 }
-                Button { startDate = Date(); picking = true } label: { T("Log a period that started earlier").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
-                    .buttonStyle(.plain)
-                if store.periodStarts.isEmpty {
-                    Button { teen.setNoFirstPeriod(true) } label: { T("I haven't had my first period yet").font(.hs(13)).foregroundStyle(HS.textMuted) }
-                        .buttonStyle(.plain)
-                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tr(f.label))
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
     }
 
-    private var symptomsCard: some View {
-        GlassCard {
-            VStack(alignment: .leading, spacing: 8) {
-                T("How you feel today").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 110))], alignment: .leading, spacing: 8) {
-                    ForEach(Self.symptoms, id: \.self) { s in
-                        let on = log.today.contains(s)
-                        Button { log.toggle(s) } label: {
-                            T(s).font(.hs(13)).foregroundStyle(on ? HS.onGold : HS.text).lineLimit(1)
-                                .padding(.vertical, 7).padding(.horizontal, 10).frame(maxWidth: .infinity)
-                                .background(Capsule().fill(on ? HS.goldButton : HS.cardFill))
-                        }.buttonStyle(.plain)
-                    }
-                }
-            }
-        }
-    }
+    // MARK: Predictions (a range, never a single date)
 
-    /// No prediction until two periods are logged; then an honest range, never a single day.
-    private var rangeCard: some View {
-        let range = TeenCycleRange.next(starts: store.periodStarts)
-        return GlassCard {
-            VStack(alignment: .leading, spacing: 6) {
-                T("Your next period").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                if let r = range {
-                    D(tr("Could start between \(r.from.formatted(.dateTime.month(.abbreviated).day().locale(I18n.shared.locale))) and \(r.to.formatted(.dateTime.month(.abbreviated).day().locale(I18n.shared.locale))).")).font(.hs(14)).foregroundStyle(HS.textSecondary)
-                } else {
+    @ViewBuilder private var predictions: some View {
+        if let r = TeenCycleRange.next(starts: store.periodStarts) {
+            let usual: String = TeenCycleHero.averageGap(starts: store.periodStarts).map { tr("About {0} days").replacingOccurrences(of: "{0}", with: "\($0)") }
+                ?? tr("21 to 45 days")
+            HStack(spacing: 12) {
+                CyclePredCard(symbol: "drop", label: "Your next period", value: TeenCycleHero.rangeText(from: r.from, to: r.to), range: tr("A range, not one date"))
+                CyclePredCard(symbol: "arrow.triangle.2.circlepath", label: "Your usual cycle", value: usual, range: tr("Changes a lot at first"))
+            }
+        } else {
+            GlassCard {
+                HStack(spacing: 12) {
+                    TeenIconBadge(symbol: "drop", size: 36)
                     T("Log two periods and HolySteps will show a range.").font(.hs(14)).foregroundStyle(HS.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                T("In the first years after your first period, cycles are often irregular, and that's normal. Most teen cycles are 21 to 45 days.")
-                    .font(.hs(12)).foregroundStyle(HS.textMuted)
             }
+        }
+        T("In the first years after your first period, cycles are often irregular, and that's normal. Most teen cycles are 21 to 45 days.")
+            .font(.hs(11)).foregroundStyle(HS.textSubtle).fixedSize(horizontal: false, vertical: true)
+    }
+
+    // MARK: Symptoms
+
+    private var symptomsHint: some View {
+        let n = log.today.count
+        return (n == 0 ? T("Tap everything that applies. It stays on this phone.")
+                : D(tr("{0} logged for today").replacingOccurrences(of: "{0}", with: "\(n)")))
+            .font(.hs(12)).foregroundStyle(n == 0 ? HS.textMuted : HS.body)
+    }
+
+    // MARK: Learn more (products, cramps and PMS, the whole guide)
+
+    private var learnMore: some View {
+        VStack(spacing: 12) {
+            NavigationLink { TeenGuideSectionView(section: "products") } label: {
+                TeenRowCard(symbol: TeenGuideIcon.symbol("products"), title: TeenContent.sectionTitle("products"),
+                            subtitle: "Pads, tampons, cups, and your school-bag kit.")
+            }.buttonStyle(.plain)
+            NavigationLink { TeenGuideSectionView(section: "pms_and_cramps") } label: {
+                TeenRowCard(symbol: TeenGuideIcon.symbol("pms_and_cramps"), title: TeenContent.sectionTitle("pms_and_cramps"),
+                            subtitle: "What helps before and during your period.")
+            }.buttonStyle(.plain)
+            NavigationLink { TeenBodyMindView() } label: {
+                TeenRowCard(symbol: "figure.mind.and.body", title: "Teen Body & Mind",
+                            subtitle: "Your first period, cramps, PMS, products, and what's normal.")
+            }.buttonStyle(.plain)
         }
     }
 
     private var redFlags: some View {
         GlassCard {
-            VStack(alignment: .leading, spacing: 6) {
-                T("When to talk to a parent or doctor").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                ForEach(TeenCycleRange.redFlags, id: \.self) { f in
-                    HStack(alignment: .top, spacing: 8) { Text("•").foregroundStyle(HS.textMuted); T(f).font(.hs(13)).foregroundStyle(HS.textSecondary) }
-                }
+            VStack(alignment: .leading, spacing: 8) {
+                InsightStyle.title("When to talk to a parent or doctor", "person.2")
+                ForEach(TeenCycleRange.redFlags, id: \.self) { TeenBullet(text: $0) }
                 T("Tell a parent or trusted adult, a school nurse or your doctor.").font(.hs(13, .semibold)).foregroundStyle(HS.text)
                 T(TeenHelp.danger).font(.hs(12)).foregroundStyle(HS.textMuted)
-                ReviewBadge(id: "when_to_talk")
+                TeenReviewBadge(id: "when_to_talk")
+            }
+        }
+    }
+
+    private var privacyCard: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 6) {
+                InsightStyle.title("Stays on this phone", "lock")
+                T("Your cycle is never sent to HolySteps and isn't in HolySteps' backup. You can lock it with Face ID in Profile.")
+                    .font(.hs(13)).foregroundStyle(HS.textSecondary)
+                T(TeenHelp.pregnancy).font(.hs(12)).foregroundStyle(HS.textMuted)
             }
         }
     }
@@ -504,70 +569,41 @@ struct TeenBodyMindView: View {
     @State private var openCard: TeenContent.Card?
     var body: some View {
         let pack = TeenContent.cards()
-        ZStack {
-            HSBackground().appScreen("teen_body_mind")
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    ScreenTitle(text: "Teen Body & Mind")
-                    if let pack {
-                        if let about = pack.about { D(about).font(.hs(14)).foregroundStyle(HS.textSecondary) }
-                        ForEach(sections(pack), id: \.self) { sec in
-                            T(TeenContent.sectionTitle(sec)).font(.hs(13, .semibold)).foregroundStyle(HS.gold).padding(.top, 4)
-                            ForEach(pack.cards.filter { $0.section == sec }) { c in
-                                Button { openCard = c } label: {
-                                    HStack {
-                                        D(c.title).font(.hs(15)).foregroundStyle(HS.text).multilineTextAlignment(.leading)
-                                        Spacer(); Image(systemName: "chevron.right").foregroundStyle(HS.textMuted)
-                                    }
-                                    .padding(14).background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-                                }.buttonStyle(.plain)
-                            }
-                        }
-                    } else {
-                        T("The guide is on its way in the next update.").font(.hs(14)).foregroundStyle(HS.textMuted)
+        TeenScreen("teen_body_mind", title: "Teen Body & Mind") {
+            if let pack {
+                if let about = pack.about { D(about).font(.hs(13)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true) }
+                ForEach(sections(pack), id: \.self) { sec in
+                    TeenSectionTitle(text: TeenContent.sectionTitle(sec))
+                    ForEach(pack.cards.filter { $0.section == sec }) { c in
+                        Button { openCard = c } label: { TeenRowCard(symbol: TeenGuideIcon.symbol(sec), title: c.title, localized: false) }
+                            .buttonStyle(.plain)
                     }
-                    NavigationLink { TeenPackView(pack: TeenContent.bodyImagePack) } label: { packRow("Made on Purpose: Body Image") }.buttonStyle(.plain)
-                    NavigationLink { TeenPackView(pack: TeenContent.examPack) } label: { packRow("Exam Week Calm") }.buttonStyle(.plain)
-                    NavigationLink { TeenPackView(pack: TeenContent.sleepPack) } label: { packRow("Teen Sleep") }.buttonStyle(.plain)
-                    GlassCard {
-                        VStack(alignment: .leading, spacing: 6) {
-                            T(TeenHelp.talk).font(.hs(13)).foregroundStyle(HS.textSecondary)
-                            T(TeenHelp.danger).font(.hs(12)).foregroundStyle(HS.textMuted)
-                        }
-                    }
-                    TeenCrisisCard()
                 }
-                .padding(20)
+            } else {
+                T("The guide is on its way in the next update.").font(.hs(14)).foregroundStyle(HS.textMuted)
             }
-        }
-        .sheet(item: $openCard) { c in
-            HSSheet(title: c.title) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(TeenContent.paragraphs(c.body), id: \.self) { p in D(p).font(.hs(15)).foregroundStyle(HS.text) }
-                        if let src = c.sources, !src.isEmpty {
-                            T("Sources").font(.hs(12, .semibold)).foregroundStyle(HS.textMuted)
-                            ForEach(src, id: \.self) { D($0).font(.hs(11)).foregroundStyle(HS.textMuted) }
-                        }
-                        ReviewBadge(id: c.id)
-                    }.padding(20)
+            TeenSectionTitle(text: "More for you")
+            NavigationLink { TeenPackView(pack: TeenContent.bodyImagePack) } label: { TeenRowCard(symbol: "person.crop.circle", title: "Made on Purpose: Body Image") }.buttonStyle(.plain)
+            NavigationLink { TeenPackView(pack: TeenContent.examPack) } label: { TeenRowCard(symbol: "pencil.and.list.clipboard", title: "Exam Week Calm") }.buttonStyle(.plain)
+            NavigationLink { TeenPackView(pack: TeenContent.sleepPack) } label: { TeenRowCard(symbol: "moon.stars", title: "Teen Sleep") }.buttonStyle(.plain)
+            GlassCard {
+                HStack(alignment: .top, spacing: 12) {
+                    TeenIconBadge(symbol: "person.2", size: 36)
+                    VStack(alignment: .leading, spacing: 6) {
+                        T(TeenHelp.talk).font(.hs(13)).foregroundStyle(HS.textSecondary)
+                        T(TeenHelp.danger).font(.hs(12)).foregroundStyle(HS.textMuted)
+                    }
                 }
             }
+            TeenCrisisCard()
         }
+        .sheet(item: $openCard) { TeenCardSheet(card: $0) }
     }
 
     private func sections(_ p: TeenContent.CardPack) -> [String] {
         var seen: [String] = p.sections ?? []
         for c in p.cards where !seen.contains(c.section) { seen.append(c.section) }
         return seen
-    }
-
-    private func packRow(_ title: String) -> some View {
-        HStack {
-            T(title).font(.hs(15, .semibold)).foregroundStyle(HS.text)
-            Spacer(); Image(systemName: "chevron.right").foregroundStyle(HS.textMuted)
-        }
-        .padding(14).background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
     }
 }
 
@@ -578,40 +614,38 @@ struct TeenPackView: View {
     @ObservedObject private var account = AccountStore.shared
     var body: some View {
         let p = TeenContent.narrated(pack)
-        ZStack {
-            HSBackground().appScreen("teen_pack")
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    ScreenTitle(text: p?.title ?? "For you")
-                    if let about = p?.about { D(about).font(.hs(13)).foregroundStyle(HS.textMuted) }
-                    if let p {
-                        ForEach(p.studies) { s in
-                            if TeenContent.isOpen(free: s.free, plan: s.plan) {
-                                NavigationLink { TeenSessionView(session: s) } label: { sessionRow(s, open: true) }.buttonStyle(.plain)
-                            } else {
-                                VStack(alignment: .leading, spacing: 4) { sessionRow(s, open: false); TeenLockedRow(plan: TeenContent.plan(s.plan)) }
-                            }
-                        }
+        TeenScreen("teen_pack", spacing: 12) {
+            D(p?.title ?? tr("For you")).font(.hs(26)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
+            if let about = p?.about { D(about).font(.hs(13)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true) }
+            if let p {
+                ForEach(p.studies) { s in
+                    if TeenContent.isOpen(free: s.free, plan: s.plan) {
+                        NavigationLink { TeenSessionView(session: s) } label: { sessionRow(s, open: true) }.buttonStyle(.plain)
                     } else {
-                        T("This pack is on its way in the next update.").font(.hs(14)).foregroundStyle(HS.textMuted)
+                        VStack(alignment: .leading, spacing: 4) { sessionRow(s, open: false); TeenLockedRow(plan: TeenContent.plan(s.plan)) }
                     }
                 }
-                .padding(20)
+            } else {
+                T("This pack is on its way in the next update.").font(.hs(14)).foregroundStyle(HS.textMuted)
             }
         }
     }
 
+    /// The adult studies' row: title, a short line, the minutes, and the gold play badge.
     private func sessionRow(_ s: TeenContent.Session, open: Bool) -> some View {
-        HStack(spacing: 12) {
-            D(s.day.map { String($0) } ?? "•").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(width: 28)
-            VStack(alignment: .leading, spacing: 2) {
-                D(s.title).font(.hs(15, .semibold)).foregroundStyle(open ? HS.text : HS.textMuted)
-                D(tr("\(s.minutes) min") + (s.subtitle.map { " · " + $0 } ?? "")).font(.hs(12)).foregroundStyle(HS.textMuted)
+        GlassCard(padding: 14) {
+            HStack(spacing: 12) {
+                if let day = s.day { TeenDayBadge(day: day) }
+                VStack(alignment: .leading, spacing: 2) {
+                    D(s.title).font(.hs(15, .semibold)).foregroundStyle(open ? HS.text : HS.textMuted).multilineTextAlignment(.leading)
+                    if let sub = s.subtitle { D(sub).font(.hs(12)).foregroundStyle(HS.textMuted).lineLimit(2).multilineTextAlignment(.leading) }
+                    D(tr("\(s.minutes) min")).font(.hs(11)).foregroundStyle(HS.textSubtle)
+                }
+                Spacer(minLength: 6)
+                if open { GoldPlayBadge(size: 30).accessibilityHidden(true) }
+                else { Image(systemName: "lock").font(.scaled(14)).foregroundStyle(HS.textMuted).accessibilityHidden(true) }
             }
-            Spacer()
-            if open { Image(systemName: "chevron.right").foregroundStyle(HS.textMuted) }
         }
-        .padding(12).background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
     }
 }
 
@@ -624,33 +658,49 @@ struct TeenSessionView: View {
     @State private var listening = false
 
     var body: some View {
-        ZStack {
-            HSBackground().appScreen("teen_session")
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    D(session.title).font(.hs(24, .semibold)).foregroundStyle(HS.text)
-                    if let v = session.verses, !v.isEmpty { D(v.joined(separator: " · ")).font(.hs(13)).foregroundStyle(HS.gold) }
-                    if session.review != nil { ReviewBadge(id: session.id) }
-                    // Grace's recording (TEEN-CONTRACT §6): the Sanctuary player, pack "j_<item id>", af_heart in English and
-                    // es_heart in Spanish, lines cut and keyed as for the Bible studies. Access was checked before this page.
-                    if TeenNarration.isNarrated(session.id) {
-                        Button { listening = true } label: {
-                            Label { T("Listen with Grace").font(.hs(15, .semibold)) } icon: { Image(systemName: "headphones") }
-                                .foregroundStyle(HS.gold)
-                        }.buttonStyle(.plain)
-                    }
-
-                    ForEach(TeenContent.paragraphs(session.script), id: \.self) { p in D(p).font(.hs(16)).foregroundStyle(HS.text) }
-                    if finished || teen.doneToday {
-                        GlassCard { T("That's today's. You're done.").font(.hs(16, .semibold)).foregroundStyle(HS.text) }
-                    } else {
-                        GoldButton(title: "Done for today") {
-                            if let d = session.day, session.id.hasPrefix("teen_dev") { teen.finishedGrace(day: d) } else { teen.markDone() }
-                            finished = true
+        TeenScreen("teen_session", spacing: 12) {
+            D(session.title).font(.hs(26)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
+            if let v = session.verses, !v.isEmpty {
+                Label { D(v.joined(separator: " · ")).font(.hs(13)) } icon: { Image(systemName: "book.closed").font(.scaled(12)) }
+                    .foregroundStyle(HS.gold)
+            }
+            if session.review != nil { TeenReviewBadge(id: session.id) }
+            // Grace's recording (TEEN-CONTRACT §6): the Sanctuary player, pack "j_<item id>", af_heart in English and
+            // es_heart in Spanish, lines cut and keyed as for the Bible studies. Access was checked before this page.
+            if TeenNarration.isNarrated(session.id) {
+                Button { listening = true } label: {
+                    GlassCard(warm: true) {
+                        HStack(spacing: 12) {
+                            GoldPlayBadge(symbol: "headphones", size: 40).accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                T("Listen with Grace").font(.hs(16, .semibold)).foregroundStyle(HS.text)
+                                D(tr("\(session.minutes) min")).font(.hs(12)).foregroundStyle(HS.textMuted)
+                            }
+                            Spacer(minLength: 6)
+                            Image(systemName: "chevron.right").font(.scaled(13, weight: .semibold)).foregroundStyle(HS.textMuted).accessibilityHidden(true)
                         }
                     }
+                }.buttonStyle(.plain)
+            }
+
+            GlassCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(TeenContent.paragraphs(session.script), id: \.self) { p in D(p).font(.hs(16)).foregroundStyle(HS.text).lineSpacing(3) }
                 }
-                .padding(20)
+            }
+            if finished || teen.doneToday {
+                GlassCard(warm: true) {
+                    HStack(spacing: 12) {
+                        TeenIconBadge(symbol: "checkmark.circle.fill", size: 36)
+                        T("That's today's. You're done.").font(.hs(16, .semibold)).foregroundStyle(HS.text)
+                    }
+                }
+            } else {
+                GoldButton(title: "Done for today") {
+                    if let d = session.day, session.id.hasPrefix("teen_dev") { teen.finishedGrace(day: d) } else { teen.markDone() }
+                    finished = true
+                    TeenHaptics.saved()
+                }
             }
         }
         .fullScreenCover(isPresented: $listening) {
@@ -683,32 +733,24 @@ struct TeenDaysView: View {
         let p = TeenContent.days(pack)
         let isWalk = pack == TeenContent.walkPrayPack
         let faithOff = fitnessFaith == FitnessFaith.off.rawValue
-        ZStack {
-            HSBackground().appScreen(isWalk ? "teen_walk_pray" : "teen_phone_fast")
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    ScreenTitle(text: isWalk ? (faithOff ? "Walk challenge" : "Walk & Pray") : "Phone Fast")
-                    if let about = p?.about, !(isWalk && faithOff) { D(about).font(.hs(13)).foregroundStyle(HS.textMuted) }
-                    if isWalk {
-                        GoldButton(title: "Start a walk") { walking = true }
-                        if let img = shareImage {
-                            ShareLink(item: img, preview: SharePreview(tr("My walk"), image: img)) {
-                                Label { T("Share my walk card").font(.hs(14, .semibold)) } icon: { Image(systemName: "square.and.arrow.up") }
-                                    .foregroundStyle(HS.gold)
-                            }
-                            T("Your card shows steps, minutes and distance only: no map, no route, no time and no name.")
-                                .font(.hs(12)).foregroundStyle(HS.textMuted)
-                        }
-                    } else {
-                        fastPicker
-                    }
-                    if let p {
-                        ForEach(p.days) { d in dayCard(d, isWalk: isWalk, faithOff: faithOff) }
-                    } else {
-                        T("This challenge is on its way in the next update.").font(.hs(14)).foregroundStyle(HS.textMuted)
-                    }
+        TeenScreen(isWalk ? "teen_walk_pray" : "teen_phone_fast", title: isWalk ? (faithOff ? "Walk challenge" : "Walk & Pray") : "Phone Fast", spacing: 12) {
+            if let about = p?.about, !(isWalk && faithOff) { D(about).font(.hs(13)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true) }
+            if isWalk {
+                GoldButton(title: "Start a walk") { walking = true }
+                if let img = shareImage {
+                    ShareLink(item: img, preview: SharePreview(tr("My walk"), image: img)) {
+                        TeenRowCard(symbol: "square.and.arrow.up", title: "Share my walk card", showsChevron: false)
+                    }.buttonStyle(.plain)
+                    T("Your card shows steps, minutes and distance only: no map, no route, no time and no name.")
+                        .font(.hs(12)).foregroundStyle(HS.textMuted)
                 }
-                .padding(20)
+            } else {
+                fastPicker
+            }
+            if let p {
+                ForEach(p.days) { d in dayCard(d, isWalk: isWalk, faithOff: faithOff) }
+            } else {
+                T("This challenge is on its way in the next update.").font(.hs(14)).foregroundStyle(HS.textMuted)
             }
         }
         .sheet(isPresented: $walking) { NavigationStack { WalkSetupView(prayer: !faithOff) } }
@@ -718,14 +760,21 @@ struct TeenDaysView: View {
     private var fastPicker: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 8) {
-                T("Pick your fast").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                InsightStyle.title("Pick your fast", "iphone.slash")
                 ForEach(["One social app", "No phone after 9 pm", "One evening a week"], id: \.self) { k in
-                    Button { teen.startFast(k) } label: {
-                        HStack {
-                            Image(systemName: teen.fastKind == k ? "largecircle.fill.circle" : "circle").foregroundStyle(HS.gold)
+                    let on = teen.fastKind == k
+                    Button { TeenHaptics.select(); teen.startFast(k) } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: on ? "largecircle.fill.circle" : "circle").foregroundStyle(HS.gold).accessibilityHidden(true)
                             T(k).font(.hs(14)).foregroundStyle(HS.text)
+                            Spacer(minLength: 0)
                         }
-                    }.buttonStyle(.plain)
+                        .frame(minHeight: 44).padding(.horizontal, 10)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(on ? HS.goldButton.opacity(0.22) : HS.cardFill))
+                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(on ? HS.goldEdge : HS.goldEdge.opacity(0.22), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
                 }
                 if teen.fastKind != nil {
                     D(tr("\(teen.fastDays.count) evenings back")).font(.hs(13, .semibold)).foregroundStyle(HS.gold)
@@ -737,21 +786,32 @@ struct TeenDaysView: View {
 
     @ViewBuilder private func dayCard(_ d: TeenContent.Day, isWalk: Bool, faithOff: Bool) -> some View {
         let open = TeenContent.isOpen(free: d.free, plan: d.plan)
+        let done = (isWalk ? teen.walkPrayDays : teen.fastDays).contains(AppStore.dayKey())
         GlassCard {
-            VStack(alignment: .leading, spacing: 6) {
-                D(tr("Day \(d.day)") + " · " + d.title).font(.hs(15, .semibold)).foregroundStyle(open ? HS.text : HS.textMuted)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 12) {
+                    TeenDayBadge(day: d.day)
+                    D(d.title).font(.hs(15, .semibold)).foregroundStyle(open ? HS.text : HS.textMuted)
+                    Spacer(minLength: 0)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(tr("Day \(d.day)") + " · " + d.title)
                 if open {
                     if let w = d.walk { D(w).font(.hs(13)).foregroundStyle(HS.textSecondary) }
                     if let c = d.challenge { D(c).font(.hs(13)).foregroundStyle(HS.textSecondary) }
                     // Faith in Fitness Off: the walk only, with no prayer, verse or prompts that pray.
                     if !(isWalk && faithOff) {
-                        if let v = d.verse { D(tr(v)).font(.hs(13)).foregroundStyle(HS.gold) }
+                        if let v = d.verse {
+                            Label { D(tr(v)).font(.hs(13)) } icon: { Image(systemName: "book.closed").font(.scaled(12)) }.foregroundStyle(HS.gold)
+                        }
                         ForEach(d.prompts, id: \.self) { p in D(p.text).font(.hs(14)).foregroundStyle(p.isFaith ? HS.textSecondary : HS.text) }
                     }
-                    let done = (isWalk ? teen.walkPrayDays : teen.fastDays).contains(AppStore.dayKey())
                     if !done {
-                        Button { if isWalk { teen.walkedAndPrayed() } else { teen.keptFast() } } label: {
-                            T(isWalk ? "I did today's walk" : "I kept my fast today").font(.hs(14, .semibold)).foregroundStyle(HS.gold)
+                        Button { TeenHaptics.saved(); if isWalk { teen.walkedAndPrayed() } else { teen.keptFast() } } label: {
+                            Label { T(isWalk ? "I did today's walk" : "I kept my fast today").font(.hs(14, .semibold)) } icon: { Image(systemName: "checkmark.circle") }
+                                .foregroundStyle(HS.gold).frame(maxWidth: .infinity, minHeight: 44)
+                                .background(RoundedRectangle(cornerRadius: 12).fill(HS.goldButton.opacity(0.18)))
+                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(HS.goldEdge.opacity(0.4), lineWidth: 1))
                         }.buttonStyle(.plain)
                     }
                 } else {
@@ -813,26 +873,19 @@ enum TeenWalkCard {
 
 struct TeenSeasonsView: View {
     @AppStorage(FitnessFaith.key) private var fitnessFaith = FitnessFaith.full.rawValue
+    private static let symbols: [String: String] = [
+        "season_school_week": "backpack", "season_finals_week": "pencil.and.list.clipboard", "season_game_day": "figure.run",
+        "season_tryouts": "figure.walk", "season_team_losses": "person.3",
+    ]
     var body: some View {
-        ZStack {
-            HSBackground().appScreen("teen_seasons")
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    ScreenTitle(text: "School and sports seasons")
-                    // Sports seasons are faith content: hidden when Faith in Fitness is Off.
-                    ForEach(TeenContent.seasonPacks.filter { fitnessFaith != FitnessFaith.off.rawValue || !TeenContent.faithFitnessPacks.contains($0) }, id: \.self) { name in
-                        NavigationLink { TeenPackView(pack: name) } label: {
-                            HStack {
-                                D(TeenContent.narrated(name)?.title ?? tr("Coming soon")).font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                                Spacer(); Image(systemName: "chevron.right").foregroundStyle(HS.textMuted)
-                            }
-                            .padding(14).background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-                        }.buttonStyle(.plain)
-                    }
-                    T("Check with your coach or doctor before a new training plan.").font(.hs(12)).foregroundStyle(HS.textMuted)
-                }
-                .padding(20)
+        TeenScreen("teen_seasons", title: "School and sports seasons", spacing: 12) {
+            // Sports seasons are faith content: hidden when Faith in Fitness is Off.
+            ForEach(TeenContent.seasonPacks.filter { fitnessFaith != FitnessFaith.off.rawValue || !TeenContent.faithFitnessPacks.contains($0) }, id: \.self) { name in
+                NavigationLink { TeenPackView(pack: name) } label: {
+                    TeenRowCard(symbol: Self.symbols[name] ?? "calendar", title: TeenContent.narrated(name)?.title ?? tr("Coming soon"), localized: false)
+                }.buttonStyle(.plain)
             }
+            T("Check with your coach or doctor before a new training plan.").font(.hs(12)).foregroundStyle(HS.textMuted)
         }
     }
 }
@@ -842,25 +895,23 @@ struct TeenSeasonsView: View {
 struct TeenSermonTopicsView: View {
     var body: some View {
         let p = TeenContent.topics()
-        ZStack {
-            HSBackground().appScreen("teen_sermons")
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    ScreenTitle(text: p?.title ?? "Teen sermon topics")
-                    ForEach(p?.topics ?? []) { t in
-                        GlassCard {
-                            VStack(alignment: .leading, spacing: 6) {
-                                D(t.title).font(.hs(16, .semibold)).foregroundStyle(HS.text)
-                                ForEach(t.summary ?? [], id: \.self) { D($0).font(.hs(13)).foregroundStyle(HS.textSecondary) }
-                                if let v = t.key_verses, !v.isEmpty { D(v.joined(separator: " · ")).font(.hs(12)).foregroundStyle(HS.gold) }
-                                ForEach(t.takeaways ?? [], id: \.self) { D("• " + $0).font(.hs(13)).foregroundStyle(HS.text) }
-                            }
+        TeenScreen("teen_sermons", title: p?.title ?? "Teen sermon topics", spacing: 12) {
+            ForEach(p?.topics ?? []) { t in
+                GlassCard {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 10) {
+                            TeenIconBadge(symbol: "mic", size: 32)
+                            D(t.title).font(.hs(16, .semibold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
                         }
+                        ForEach(t.summary ?? [], id: \.self) { D($0).font(.hs(13)).foregroundStyle(HS.textSecondary) }
+                        if let v = t.key_verses, !v.isEmpty {
+                            Label { D(v.joined(separator: " · ")).font(.hs(12)) } icon: { Image(systemName: "book.closed").font(.scaled(11)) }.foregroundStyle(HS.gold)
+                        }
+                        ForEach(t.takeaways ?? [], id: \.self) { TeenBullet(text: $0, localized: false) }
                     }
-                    if p == nil { T("Teen sermons are on their way in the next update.").font(.hs(14)).foregroundStyle(HS.textMuted) }
                 }
-                .padding(20)
             }
+            if p == nil { T("Teen sermons are on their way in the next update.").font(.hs(14)).foregroundStyle(HS.textMuted) }
         }
     }
 }
@@ -883,32 +934,31 @@ struct TeenYouthCodeView: View {
     }
 
     var body: some View {
-        ZStack {
-            HSBackground().appScreen("teen_youth_code")
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    ScreenTitle(text: "Youth group code")
-                    T("Your youth leader can give you a code for a plan. You'll get the same plan and start day as your group. Your leader never sees your name or your progress.")
-                        .font(.hs(14)).foregroundStyle(HS.textSecondary)
-                    TextField(tr("YG-XXXX-XXXX"), text: $code)
-                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                        .padding(12).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
-                    GoldButton(title: busy ? "Checking…" : "Join the plan") { Task { await redeem() } }
-                        .disabled(busy || TeenServer.normalizeYouthCode(code).isEmpty)
-                    if let note { D(note).font(.hs(13)).foregroundStyle(HS.peach) }
-                    if let p = teen.youthPlan {
-                        GlassCard {
-                            VStack(alignment: .leading, spacing: 6) {
-                                D(tr(p.label ?? "Youth group")).font(.hs(16, .semibold)).foregroundStyle(HS.text)
-                                if let w = p.welcome, !w.isEmpty { D(w).font(.hs(14)).foregroundStyle(HS.textSecondary) }
-                                D(tr("Starts \(p.start)")).font(.hs(12)).foregroundStyle(HS.textMuted)
-                                NavigationLink { TeenPackView(pack: Self.pack(for: p.plan)) } label: { T("Open the plan").font(.hs(14, .semibold)).foregroundStyle(HS.gold) }
-                                Button { teen.setYouthPlan(nil) } label: { T("Leave this plan").font(.hs(12)).foregroundStyle(HS.textMuted) }.buttonStyle(.plain)
+        TeenScreen("teen_youth_code", title: "Youth group code", spacing: 12) {
+            T("Your youth leader can give you a code for a plan. You'll get the same plan and start day as your group. Your leader never sees your name or your progress.")
+                .font(.hs(14)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
+            TextField(tr("YG-XXXX-XXXX"), text: $code)
+                .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                .padding(12).frame(minHeight: 48).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(HS.goldEdge.opacity(0.22), lineWidth: 1))
+            GoldButton(title: busy ? "Checking…" : "Join the plan") { Task { await redeem() } }
+                .disabled(busy || TeenServer.normalizeYouthCode(code).isEmpty)
+            if let note { D(note).font(.hs(13)).foregroundStyle(HS.peach) }
+            if let p = teen.youthPlan {
+                GlassCard(glow: HS.goldButton) {
+                    HStack(alignment: .top, spacing: 12) {
+                        TeenIconBadge(symbol: "person.3", size: 36)
+                        VStack(alignment: .leading, spacing: 6) {
+                            D(tr(p.label ?? "Youth group")).font(.hs(16, .semibold)).foregroundStyle(HS.text)
+                            if let w = p.welcome, !w.isEmpty { D(w).font(.hs(14)).foregroundStyle(HS.textSecondary) }
+                            D(tr("Starts \(p.start)")).font(.hs(12)).foregroundStyle(HS.textMuted)
+                            NavigationLink { TeenPackView(pack: Self.pack(for: p.plan)) } label: {
+                                T("Open the plan").font(.hs(14, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
                             }
+                            Button { teen.setYouthPlan(nil) } label: { T("Leave this plan").font(.hs(12)).foregroundStyle(HS.textMuted).frame(minHeight: 44) }.buttonStyle(.plain)
                         }
                     }
                 }
-                .padding(20)
             }
         }
         .onAppear { if code.isEmpty { code = initial } }
@@ -921,6 +971,7 @@ struct TeenYouthCodeView: View {
         case .ok(let r):
             teen.setYouthPlan(.init(code: TeenServer.normalizeYouthCode(code), plan: r.planId, start: r.startDay, welcome: r.welcome, label: r.label ?? r.title))
             note = tr("You're in. The plan is on your For you page.")
+            TeenHaptics.saved()
         case .notFound: note = tr("That code didn't work. Check it with your leader.")
         case .failed: note = tr("Couldn't connect. Try again in a moment.")
         }
@@ -936,27 +987,26 @@ struct TeenFamilySeatView: View {
     @State private var plans = false
 
     var body: some View {
-        ZStack {
-            HSBackground().appScreen("teen_family")
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    ScreenTitle(text: "Family plan for teens")
+        TeenScreen("teen_family", title: "Family plan for teens", spacing: 12) {
+            GlassCard {
+                HStack(alignment: .top, spacing: 12) {
+                    TeenIconBadge(symbol: "person.3", size: 36)
                     T("The Family plan covers up to 6 people, teens included. If your parent has it through Apple Family Sharing, it switches on here by itself.")
-                        .font(.hs(14)).foregroundStyle(HS.textSecondary)
-                    GoldButton(title: "Ask a parent in the App Store") { plans = true }
-                    T("Buying is only through the App Store. With Ask to Buy, your parent gets the request and decides.")
-                        .font(.hs(12)).foregroundStyle(HS.textMuted)
-                    T("Got a Family code from your parent?").font(.hs(15, .semibold)).foregroundStyle(HS.text).padding(.top, 6)
-                    TextField(tr("Family code"), text: $code)
-                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                        .padding(12).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
-                    GoldButton(title: busy ? "Checking…" : "Use the code") { Task { await redeem() } }
-                        .disabled(busy || code.trimmingCharacters(in: .whitespaces).isEmpty)
-                    if let note { D(note).font(.hs(13)).foregroundStyle(HS.peach) }
-                    if TeenProfile.parentCompanionEnabled { ParentCompanionPlaceholder() }
+                        .font(.hs(14)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(20)
             }
+            GoldButton(title: "Ask a parent in the App Store") { plans = true }
+            T("Buying is only through the App Store. With Ask to Buy, your parent gets the request and decides.")
+                .font(.hs(12)).foregroundStyle(HS.textMuted)
+            TeenSectionTitle(text: "Got a Family code from your parent?")
+            TextField(tr("Family code"), text: $code)
+                .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                .padding(12).frame(minHeight: 48).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(HS.goldEdge.opacity(0.22), lineWidth: 1))
+            GoldButton(title: busy ? "Checking…" : "Use the code") { Task { await redeem() } }
+                .disabled(busy || code.trimmingCharacters(in: .whitespaces).isEmpty)
+            if let note { D(note).font(.hs(13)).foregroundStyle(HS.peach) }
+            if TeenProfile.parentCompanionEnabled { ParentCompanionPlaceholder() }
         }
         .sheet(isPresented: $plans) { PlansView(feature: .devotionalPlans) }
     }
@@ -965,7 +1015,7 @@ struct TeenFamilySeatView: View {
         busy = true; note = nil
         defer { busy = false }
         switch await TeenServer.redeemFamilySeat(code) {
-        case .applied: note = tr("You're on the Family plan.")
+        case .applied: note = tr("You're on the Family plan."); TeenHaptics.saved()
         case .refused(let why): note = tr(why)
         case .failed: note = tr("Couldn't connect. Try again in a moment.")
         }
@@ -978,7 +1028,7 @@ struct ParentCompanionPlaceholder: View {
     var body: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 6) {
-                T("Parent Companion").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                InsightStyle.title("Parent Companion", "person.2")
                 T("Coming later: your parent can see your plan's topic, only if you choose. Never your cycle, journal or prayers.")
                     .font(.hs(13)).foregroundStyle(HS.textSecondary)
             }
@@ -991,22 +1041,20 @@ struct ParentCompanionPlaceholder: View {
 struct TeenShareWithParentView: View {
     @ObservedObject private var teen = TeenStore.shared
     var body: some View {
-        ZStack {
-            HSBackground().appScreen("teen_share_parent")
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    ScreenTitle(text: "Share with a parent")
+        TeenScreen("teen_share_parent", title: "Share with a parent", spacing: 12) {
+            GlassCard {
+                HStack(alignment: .top, spacing: 12) {
+                    TeenIconBadge(symbol: "square.and.arrow.up", size: 36)
                     T("Send your parent what Teen Mode is and what you're working on. You choose what to send, through your phone's own share sheet. HolySteps doesn't send anything and doesn't link your accounts.")
-                        .font(.hs(14)).foregroundStyle(HS.textSecondary)
-                    ShareLink(item: Self.message(plan: teen.youthPlan?.label)) {
-                        Label { T("Share").font(.hs(16, .semibold)) } icon: { Image(systemName: "square.and.arrow.up") }
-                            .frame(maxWidth: .infinity).padding(14)
-                            .background(Capsule().fill(HS.goldButton)).foregroundStyle(HS.onGold)
-                    }
-                    T("Your cycle, journal and prayers are never in what you share.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                        .font(.hs(14)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(20)
             }
+            ShareLink(item: Self.message(plan: teen.youthPlan?.label)) {
+                Label { T("Share").font(.hs(16, .semibold)) } icon: { Image(systemName: "square.and.arrow.up") }
+                    .frame(maxWidth: .infinity).padding(.vertical, 14)
+                    .background(GoldSatin(shape: Capsule())).foregroundStyle(HS.onGold)
+            }
+            T("Your cycle, journal and prayers are never in what you share.").font(.hs(12)).foregroundStyle(HS.textMuted)
         }
     }
 
@@ -1028,20 +1076,18 @@ struct TeenTurned18View: View {
     @State private var note: String?
 
     var body: some View {
-        ZStack {
-            HSBackground().appScreen("teen_turned18")
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    ScreenTitle(text: "I turned 18")
+        TeenScreen("teen_turned18", title: "I turned 18", spacing: 12) {
+            GlassCard {
+                HStack(alignment: .top, spacing: 12) {
+                    TeenIconBadge(symbol: "gift", size: 36)
                     T("Enter your month and year of birth again. We use it for this one check and don't keep it. After that, adult features stay off until you turn each one on.")
-                        .font(.hs(14)).foregroundStyle(HS.textSecondary)
-                    AgeGatePickers(month: $month, year: $year)
-                    GoldButton(title: busy ? "Checking…" : "Check") { Task { await check() } }
-                        .disabled(busy || month == nil || year == nil)
-                    if let note { D(note).font(.hs(13)).foregroundStyle(HS.peach) }
+                        .font(.hs(14)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(20)
             }
+            AgeGatePickers(month: $month, year: $year)
+            GoldButton(title: busy ? "Checking…" : "Check") { Task { await check() } }
+                .disabled(busy || month == nil || year == nil)
+            if let note { D(note).font(.hs(13)).foregroundStyle(HS.peach) }
         }
     }
 

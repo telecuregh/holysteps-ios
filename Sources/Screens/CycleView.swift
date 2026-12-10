@@ -641,19 +641,7 @@ struct WomensCycleView: View {
 
     /// A prediction: a small gold symbol and label, the date big, and the likely range as one short line.
     private func predCard(_ symbol: String, _ label: String, _ value: String, _ range: String) -> some View {
-        GlassCard {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Image(systemName: symbol).font(.scaled(12, weight: .semibold)).foregroundStyle(HS.gold).accessibilityHidden(true)
-                    T(label).font(.hs(12)).foregroundStyle(HS.textMuted).lineLimit(1)
-                }
-                D(value).font(.hs(22, .semibold).monospacedDigit()).foregroundStyle(HS.text).lineLimit(1).minimumScaleFactor(0.8)
-                    .padding(.top, 4)
-                D(range).font(.hs(11).monospacedDigit()).foregroundStyle(HS.textMuted).lineLimit(1).minimumScaleFactor(0.85)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-        }
+        CyclePredCard(symbol: symbol, label: label, value: value, range: range)
     }
 
     /// "Mar 3–7", or "Mar 30 – Apr 3" across months (and in Spanish, where the day comes first).
