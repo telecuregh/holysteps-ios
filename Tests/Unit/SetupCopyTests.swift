@@ -107,7 +107,7 @@ final class SetupCopyTests: XCTestCase {
     func testEveryNewSetupLineHasSpanish() {
         let table = I18n.Table.parse(I18n.spanishEntries())
         var lines: [String] = wellnessLines().filter { $0 != "Friend" }
-        lines += [SetupCopy.modeQuestion, SetupCopy.modeSubtitle, SetupCopy.coachRow(faith: true)]
+        lines += [SetupCopy.modeQuestion, SetupCopy.modeSubtitle, SetupCopy.teenDataLine, SetupCopy.coachRow(faith: true)]
         lines += ContentMode.allCases.flatMap { [$0.label, $0.blurb] }
         // Setup shows each goal without its emoji.
         for g in Profile.goals(male: true, faith: true) + Profile.goals(male: false, faith: true) + Profile.goals(male: true, faith: false) + Profile.goals(male: false, faith: false) {
@@ -116,5 +116,50 @@ final class SetupCopyTests: XCTestCase {
         }
         for l in lines { XCTAssertNotEqual(table.translate(l, depth: 0), l, "no Spanish: \(l)") }
         XCTAssertEqual(table.translate("Friend", depth: 0), "Amigo")
+    }
+
+    // MARK: Teen setup
+
+    /// Teen setup: no AI rows and no plans or prices on the last page, no sign-in or backup links, and one plain line on
+    /// where a teen's data lives.
+    func testTeenSetupHasNoAIRowsNoPricesAndSaysWhereDataLives() throws {
+        let src = try source("Sources/Screens/Onboarding.swift")
+        let start = try XCTUnwrap(src.range(of: "private var ready: some View {"))
+        let end = try XCTUnwrap(src.range(of: "private func finish()", range: start.upperBound..<src.endIndex))
+        let ready = String(src[start.upperBound..<end.lowerBound])
+        for word in ["Faith Chat", "Coach chat", "chat", "AI ", "smart feature"] {
+            XCTAssertFalse(ready.contains(word), "AI row in setup: \(word)")
+        }
+        // The plans and their prices are only in the branch Teen Mode doesn't take.
+        let teen = try XCTUnwrap(ready.range(of: "if TeenProfile.isTeen {"))
+        let other = try XCTUnwrap(ready.range(of: "} else {", range: teen.upperBound..<ready.endIndex))
+        let teenBranch = ready[teen.upperBound..<other.lowerBound]
+        XCTAssertTrue(teenBranch.contains("SetupCopy.teenDataLine"))
+        XCTAssertFalse(teenBranch.contains("StorePrices"))
+        XCTAssertFalse(teenBranch.contains("Plans made for you"))
+        let firstPrice = try XCTUnwrap(ready.range(of: "StorePrices.shared.shown"))
+        XCTAssertGreaterThan(firstPrice.lowerBound, other.lowerBound)
+        // No account or backup in Teen Mode: setup doesn't offer them.
+        XCTAssertTrue(src.contains("if !TeenProfile.isTeen {\n                        // A new phone (or a reinstall)"))
+        XCTAssertTrue(src.contains("if !TeenProfile.isTeen {\n                            Button { signingIn = true }"))
+        XCTAssertFalse(OnboardingView.flow(faith: true, teen: true, female: true, postMenopause: false, skipBackup: false).contains(.email))
+    }
+
+    func testTeenDataLine() throws {
+        XCTAssertTrue(SetupCopy.teenDataLine.contains("stays on this phone only"))
+        XCTAssertTrue(SetupCopy.teenDataLine.contains("isn't backed up"))
+        let data = try XCTUnwrap(Bundle.main.resourceData("ios_es_cx.json"))
+        let es = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])
+        let spanish = try XCTUnwrap(es[SetupCopy.teenDataLine])
+        XCTAssertTrue(spanish.contains("solo en este teléfono"))
+        XCTAssertTrue(spanish.contains("no tiene copia de seguridad"))
+    }
+
+    /// Teen Mode never shows a website price (TEEN-CONTRACT): only the App Store's own, once it has loaded.
+    @MainActor func testTeenNeverSeesWebsitePrices() {
+        if StoreKitManager.shared.product(for: "faith_yearly") == nil {
+            XCTAssertNil(StorePrices.shared.shown("faith_yearly", teen: true))
+            XCTAssertNotNil(StorePrices.shared.shown("faith_yearly", teen: false))
+        }
     }
 }

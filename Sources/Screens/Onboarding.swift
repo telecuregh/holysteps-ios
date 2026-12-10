@@ -160,6 +160,8 @@ enum SetupCopy {
               : "A workout, a reflection and a moment of calm, tuned to how you feel each day"
     }
     static func startButton(faith: Bool) -> String { faith ? "Start My Journey 🙏" : "Start My Journey 🌿" }
+    /// Teen Mode's line on the last setup page: where a teen's data is, and that nothing backs it up.
+    static let teenDataLine = "In Teen Mode, what you log and write stays on this phone only and isn't backed up. If you reset or change phones, Teen Mode starts fresh."
 }
 
 struct OnboardingView: View {
@@ -237,9 +239,12 @@ struct OnboardingView: View {
                             }
                         }
                         .frame(height: 6)
-                        // Changed their mind part way through setup: sign in to an account from any step.
-                        Button { signingIn = true } label: { T("Sign in").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
-                            .padding(.leading, 6)
+                        // Changed their mind part way through setup: sign in to an account from any step (not in Teen Mode,
+                        // which has no account).
+                        if !TeenProfile.isTeen {
+                            Button { signingIn = true } label: { T("Sign in").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
+                                .padding(.leading, 6)
+                        }
                     }
                     .padding(.horizontal, 16).padding(.top, 8)
                 }
@@ -400,12 +405,15 @@ struct OnboardingView: View {
                     ForEach(ContentMode.allCases) { (m: ContentMode) in
                         option(m.emoji, m.label, m.blurb, contentMode == m) { contentMode = m }
                     }
-                    // A new phone (or a reinstall): bring an encrypted backup back instead of starting over.
-                    Button { restoringBackup = true } label: { T("New phone? Restore your backup").font(.hs(14)).foregroundStyle(HS.gold) }
-                        .padding(.top, 12)
-                    // Have a HolySteps account: sign in and bring everything back (optional; the app works fully without one).
-                    Button { signingIn = true } label: { T("Have an account? Sign in").font(.hs(14)).foregroundStyle(HS.gold) }
-                        .padding(.bottom, 8)
+                    // Teen Mode has no backup and no account, so neither is offered here (as on Android).
+                    if !TeenProfile.isTeen {
+                        // A new phone (or a reinstall): bring an encrypted backup back instead of starting over.
+                        Button { restoringBackup = true } label: { T("New phone? Restore your backup").font(.hs(14)).foregroundStyle(HS.gold) }
+                            .padding(.top, 12)
+                        // Have a HolySteps account: sign in and bring everything back (optional; the app works fully without one).
+                        Button { signingIn = true } label: { T("Have an account? Sign in").font(.hs(14)).foregroundStyle(HS.gold) }
+                            .padding(.bottom, 8)
+                    }
                 }
                 .padding(.horizontal, 28)
             }
@@ -494,31 +502,43 @@ struct OnboardingView: View {
                 if lifeStage == "PERIMENOPAUSE" { planRow("🌗", "Perimenopause support", "Track hot flashes, sleep and changing cycles alongside your plan") }
             }
             planRow("🧭", "Daily coach", SetupCopy.coachRow(faith: faith))
-            GlassCard {
-                VStack(alignment: .leading, spacing: 6) {
-                    T("👑 Plans made for you").font(.hs(14, .bold)).foregroundStyle(HS.text)
-                    T("From your answers. Everything above is yours free; these add more.").font(.hs(12)).foregroundStyle(HS.textMuted)
-                    ForEach(fits) { p in
-                        HStack {
-                            D(p.emoji).frame(width: 30)
-                            VStack(alignment: .leading, spacing: 1) {
-                                D(tr(p == .cycle && lifeStage != nil && lifeStage != "CYCLING" ? "For women" : p.name)).font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                                T(p.tagline).font(.hs(12)).foregroundStyle(HS.textMuted)
-                            }
-                            Spacer()
-                            if let y = StorePrices.shared.shown("\(p.rawValue)_yearly") { D(y.text + tr("/yr")).font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
-                        }
+            if TeenProfile.isTeen {
+                // Teen Mode: no plans or prices here (TEEN-CONTRACT), and where a teen's data lives, said plainly.
+                GlassCard {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "lock.shield").font(.scaled(16)).foregroundStyle(HS.gold).accessibilityHidden(true)
+                        T(SetupCopy.teenDataLine).font(.hs(13)).foregroundStyle(HS.textSecondary)
                     }
-                    if fits.count >= 2, let c = StorePrices.shared.shown("complete_yearly") {
-                        let apart = fits.compactMap { StorePrices.shared.shown("\($0.rawValue)_yearly")?.value }.reduce(0, +)
-                        D(StorePrices.completeNote(completeText: c.text, complete: c.value, apart: apart, count: fits.count))
-                            .font(.hs(12, .semibold)).foregroundStyle(HS.gold)
-                    }
-                    // No free-week offer here (it starts by itself when it can): just where the plans are.
-                    T("Nothing is charged now. You can see them anytime in Profile.").font(.hs(11)).foregroundStyle(HS.textSubtle)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .padding(.top, 6)
+            } else {
+                GlassCard {
+                    VStack(alignment: .leading, spacing: 6) {
+                        T("👑 Plans made for you").font(.hs(14, .bold)).foregroundStyle(HS.text)
+                        T("From your answers. Everything above is yours free; these add more.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                        ForEach(fits) { p in
+                            HStack {
+                                D(p.emoji).frame(width: 30)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    D(tr(p == .cycle && lifeStage != nil && lifeStage != "CYCLING" ? "For women" : p.name)).font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                                    T(p.tagline).font(.hs(12)).foregroundStyle(HS.textMuted)
+                                }
+                                Spacer()
+                                if let y = StorePrices.shared.shown("\(p.rawValue)_yearly") { D(y.text + tr("/yr")).font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
+                            }
+                        }
+                        if fits.count >= 2, let c = StorePrices.shared.shown("complete_yearly") {
+                            let apart = fits.compactMap { StorePrices.shared.shown("\($0.rawValue)_yearly")?.value }.reduce(0, +)
+                            D(StorePrices.completeNote(completeText: c.text, complete: c.value, apart: apart, count: fits.count))
+                                .font(.hs(12, .semibold)).foregroundStyle(HS.gold)
+                        }
+                        // No free-week offer here (it starts by itself when it can): just where the plans are.
+                        T("Nothing is charged now. You can see them anytime in Profile.").font(.hs(11)).foregroundStyle(HS.textSubtle)
+                    }
+                }
+                .padding(.top, 6)
             }
-            .padding(.top, 6)
         }
     }
 
