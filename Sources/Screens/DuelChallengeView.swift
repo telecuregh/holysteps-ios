@@ -72,7 +72,7 @@ enum DuelChallengeClient {
         ]
         try await Firestore.commit([
             .set(path, fields, mustNotExist: true),
-            .update(DuelChallenge.docPath(e.cid), [:], increments: ["players": 1]),
+            .update(DuelChallenge.docPath(e.cid), ["last": .string(e.myPid)], increments: ["players": 1]),
         ])
     }
 
