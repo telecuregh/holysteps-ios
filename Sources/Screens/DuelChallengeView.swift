@@ -1005,7 +1005,7 @@ private struct DuelChallengeFirstLaunchModifier: ViewModifier {
         content
             .task {
                 let age = Date().timeIntervalSince(AppTelemetry.installedAt()) / 86_400
-                if !KidsMode.active, DuelChallenge.pool != nil,
+                if !KidsMode.active, !ProcessInfo.processInfo.arguments.contains("-uiTestReset"), DuelChallenge.pool != nil,
                    DuelChallengeFirstLaunch.shouldShow(teen: TeenProfile.isTeen, flagOn: DuelChallengeFlag.isOn, installAgeDays: age) { show = true }
             }
             .sheet(isPresented: $show) {
