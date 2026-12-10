@@ -923,7 +923,7 @@ private struct WomenMindPlayerView: View {
                         }
 
                         if isPlayed || marked {
-                            Label("Session complete", systemImage: "checkmark.circle.fill")
+                            Label(tr("Session complete"), systemImage: "checkmark.circle.fill")
                                 .font(.hs(13, .medium)).foregroundStyle(HS.gold)
                         }
 

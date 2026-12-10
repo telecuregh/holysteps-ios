@@ -232,6 +232,7 @@ struct BloodPressureView: View {
                 Spacer()
                 D("\(x.sys)/\(x.dia)" + (x.pulse.map { "  ♥\($0)" } ?? "")).font(.hs(15, .semibold)).foregroundStyle(HS.text)
                 Button { bp.remove(x) } label: { Image(systemName: "xmark").font(.scaled(12)).foregroundStyle(HS.textSubtle) }.buttonStyle(.plain)
+                    .accessibilityLabel(tr("Remove"))
             }
         }
     }

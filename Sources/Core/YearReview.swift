@@ -72,13 +72,27 @@ enum YearReview {
         )
     }
 
-    /// The year from this phone's own data.
-    @MainActor static func current(store: AppStore, year: Int) -> YearStats {
+    /// January 1 of `year`, where the steps for the review start.
+    static func firstDay(of year: Int, calendar: Calendar = .current) -> Date {
+        calendar.date(from: DateComponents(year: year, month: 1, day: 1)) ?? Date()
+    }
+
+    /// The steps for the review: what HolySteps keeps (only the last 120 days) and Apple Health's own days for the whole
+    /// year, the larger of the two for each day (a day is never counted twice). Android keeps 400 days of steps itself.
+    static func mergedSteps(kept: [String: Int], health: [String: Int]) -> [String: Int] {
+        var out = kept
+        for (day, steps) in health { out[day] = max(out[day] ?? 0, steps) }
+        return out
+    }
+
+    /// The year from this phone's own data. `health`: Apple Health's daily steps since January 1 of `year`
+    /// (StepsModel.dailySteps), when they have been read.
+    @MainActor static func current(store: AppStore, year: Int, health: [String: Int] = [:]) -> YearStats {
         let d = UserDefaults.standard
         // Days with a prayer, a reading or any practice the activity log kept.
         let active = store.prayerDays.union(store.readDays).union(ActivityLog.shared.days.filter { !$0.value.isEmpty }.keys)
         let advent = (d.array(forKey: "seasonPrayed_advent_\(year)") as? [Int])?.count ?? 0
-        return compute(year: year, activeDays: active, stepHistory: LivingHome.stepHistory(), prayers: store.prayers,
+        return compute(year: year, activeDays: active, stepHistory: mergedSteps(kept: LivingHome.stepHistory(), health: health), prayers: store.prayers,
                        highlights: BibleState.shared.highlights, quizLog: QuizLog.shared.log,
                        readingDay: BibleState.shared.readingDay, adventDays: advent)
     }

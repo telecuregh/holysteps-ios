@@ -181,6 +181,13 @@ enum WeeklyReport {
         return Report(sections: sections, helps: helps, focus: focus, hasEnough: enough)
     }
 
+    /// The last 7 days as Apple Health gave them, over the days kept on the phone before them (the recent value wins).
+    static func withKept(_ recent: [String: Int], kept: [String: Int]) -> [String: Int] {
+        var out = kept
+        for (day, value) in recent { out[day] = value }
+        return out
+    }
+
     /// Mornings after a bedtime story or night prayer, from the activity log's evenings.
     static func wakeDays(listenedEvenings: [String]) -> Set<String> { Set(listenedEvenings.map { plusDays($0, 1) }) }
 

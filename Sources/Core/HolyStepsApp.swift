@@ -118,7 +118,7 @@ struct HolyStepsApp: App {
                 }
                 // A version too old to keep working asks to update before anything else; a newer one is just offered.
                 .overlay { if updates.required { UpdateRequiredView().environmentObject(i18n) } }
-                .alert(tr("A new version is ready"), isPresented: Binding(get: { updates.offered != nil && !updates.required }, set: { if !$0 { updates.later() } })) {
+                .alert(tr("A new version is ready"), isPresented: Binding(get: { UpdateCheck.asksToUpdate(offered: updates.offered, required: updates.required, kidsOpen: kids.active != nil) }, set: { if !$0 { updates.later() } })) {
                     Button(tr("Update")) { updates.openStore(); updates.later() }
                     Button(tr("Later"), role: .cancel) { updates.later() }
                 } message: { Text(updates.notes.isEmpty ? tr("Update HolySteps to get the latest improvements.") : updates.notes) }

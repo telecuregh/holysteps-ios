@@ -435,25 +435,43 @@ actor BibleRepository {
 
     private static func sha256Hex(_ d: Data) -> String { SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined() }
 
+    /// An earlier download of translation `id` among `files` (the Bible folder), other than the `newest` file the index
+    /// lists: "kjv.0123456789ab.json.gz" for KJV. Nil when there is none.
+    static func olderCopy(id: String, files: [String], newest: String) -> String? {
+        let prefix = id.lowercased() + "."
+        return files.sorted().first { $0.hasPrefix(prefix) && $0 != newest && validFile($0) }
+    }
+
     /// Loads a translation, downloading it first if needed (about 1.2 MB).
     func load(_ id: String) async throws -> Bible.Text {
         if let t = cache[id] { return t }
         guard let t = await translations().first(where: { $0.id == id }) else { throw BibleError.message("That translation isn't available.") }
         if t.file.isEmpty { throw BibleError.message("Connect to the internet once to download the \(t.name).") }
-        let f = dir.appendingPathComponent(t.file)
+        var f = dir.appendingPathComponent(t.file)
         if !FileManager.default.fileExists(atPath: f.path) {
-            let bytes: Data
-            do { bytes = try await get(Bible.baseURL.appendingPathComponent(t.file)) }
-            catch { throw BibleError.message("Couldn't download the \(t.name). Check your connection and try again.") }
-            if !t.sha256.isEmpty && BibleRepository.sha256Hex(bytes) != t.sha256 { throw BibleError.message("The download was damaged. Please try again.") }
-            // Older copies of this translation are replaced.
-            let prefix = id.lowercased() + "."
-            for old in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where old.hasPrefix(prefix) && old != t.file {
-                try? FileManager.default.removeItem(at: dir.appendingPathComponent(old))
+            // The copy already on this phone, when the server now lists a newer file for this translation.
+            let older = BibleRepository.olderCopy(id: id, files: (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [], newest: t.file)
+            var fetched: Data?
+            do { fetched = try await get(Bible.baseURL.appendingPathComponent(t.file)) }
+            catch { if older == nil { throw BibleError.message("Couldn't download the \(t.name). Check your connection and try again.") } }
+            if let b = fetched, !t.sha256.isEmpty && BibleRepository.sha256Hex(b) != t.sha256 {
+                if older == nil { throw BibleError.message("The download was damaged. Please try again.") }
+                fetched = nil
             }
-            try bytes.write(to: f, options: .atomic)
-            var values = URLResourceValues(); values.isExcludedFromBackup = true
-            var fu = f; try? fu.setResourceValues(values)
+            if let bytes = fetched {
+                // Older copies of this translation are replaced.
+                let prefix = id.lowercased() + "."
+                for old in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where old.hasPrefix(prefix) && old != t.file {
+                    try? FileManager.default.removeItem(at: dir.appendingPathComponent(old))
+                }
+                try bytes.write(to: f, options: .atomic)
+                var values = URLResourceValues(); values.isExcludedFromBackup = true
+                var fu = f; try? fu.setResourceValues(values)
+            } else if let older {
+                // The newer file couldn't be had right now (a weak connection): the Bible already downloaded still
+                // opens, as it does offline, and the newer file is fetched next time (iOS QA2-BIB-1).
+                f = dir.appendingPathComponent(older)
+            }
         }
         let text: Bible.Text
         do { text = try Bible.parse(try Data(contentsOf: f).gunzipped()) }

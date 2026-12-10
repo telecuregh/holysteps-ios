@@ -5,6 +5,8 @@ import SwiftUI
 struct YearReviewView: View {
     @EnvironmentObject private var store: AppStore
     @State private var shareImage: Image?
+    /// Apple Health's daily steps since January 1 of the review year (HolySteps itself keeps only 120 days).
+    @State private var healthSteps: [String: Int] = [:]
 
     private static let plum = Color(hex: 0x2A1630), rose = Color(hex: 0x7A3B5E), cream = Color(hex: 0xF4D7A8)
 
@@ -12,7 +14,7 @@ struct YearReviewView: View {
         let faith = ContentMode.isFaith
         let today = AppStore.dayKey()
         let year = YearReview.reviewYear(today) ?? Int(today.prefix(4)) ?? Calendar.current.component(.year, from: Date())
-        let s = YearReview.current(store: store, year: year)
+        let s = YearReview.current(store: store, year: year, health: healthSteps)
         ZStack {
             HSBackground()
             ScrollView {
@@ -54,6 +56,11 @@ struct YearReviewView: View {
         }
         .task(id: "\(s.year)|\(s.prayerDays)|\(s.steps)|\(s.prayersAnswered)|\(s.quizCorrect)|\(faith)|\(I18n.shared.spanish)") {
             if s.worthShowing { render(s, faith: faith) }
+        }
+        // The whole year's steps, read once from Apple Health (on the phone; nothing is sent).
+        .task(id: year) {
+            let read: [String: Int] = await StepsModel.shared.dailySteps(from: YearReview.firstDay(of: year))
+            healthSteps = read
         }
     }
 

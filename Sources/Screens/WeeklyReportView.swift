@@ -14,8 +14,12 @@ struct WeeklyReportView: View {
     /// Everything the report reads, from this phone's own logs.
     @MainActor static func input(store: AppStore, steps: StepsModel, checkIns: [CheckIn], now: Date = Date()) -> WeeklyReport.Input {
         let today = AppStore.dayKey(now)
-        var history = steps.stepsByDay
+        // Apple Health gives steps and sleep 7 days at a time; the 120 days WholeYou keeps (Learning.swift) fill in last
+        // week and the month "What helps you" compares, as Android's longer history does.
+        let d = UserDefaults.standard
+        var history = WeeklyReport.withKept(steps.stepsByDay, kept: d.dictionary(forKey: "wyStepHistory") as? [String: Int] ?? [:])
         history[today] = max(history[today] ?? 0, steps.today)
+        let sleep = WeeklyReport.withKept(steps.sleepByDay, kept: d.dictionary(forKey: "wySleepHistory") as? [String: Int] ?? [:])
         let log = ActivityLog.shared
         let evenings = log.days.filter { $0.value.contains(ActivityLog.Event.sleepStory.rawValue) || $0.value.contains(ActivityLog.Event.prayerAudio.rawValue) }.map(\.key)
         var walkMin: [String: Int] = [:]
@@ -23,7 +27,7 @@ struct WeeklyReportView: View {
         let act = WeeklyReport.activity(sessions: CoachLog.shared.sessions, walkMinutesByDay: walkMin, today: today)
         return WeeklyReport.Input(
             today: today, faith: ContentMode.isFaith, stepGoal: store.stepGoal, stepHistory: history, checkIns: checkIns,
-            coachDays: Set(CoachLog.shared.days.keys), sleepByDay: steps.sleepByDay, soundNights: SleepSoundStore.load(),
+            coachDays: Set(CoachLog.shared.days.keys), sleepByDay: sleep, soundNights: SleepSoundStore.load(),
             storyWakeDays: WeeklyReport.wakeDays(listenedEvenings: evenings), lightDays: MorningLight.days, calm: CalmLog.all,
             breath: BreathPace.log, prayerStreak: store.prayerStreak, now: now, activeMinutes: act.minutes, strengthDays: act.strengthDays)
     }
@@ -110,7 +114,8 @@ struct WeeklyReportView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .hsBackButton()
-        .task { await steps.refresh() }
+        // Keeps this week's steps and sleep for next week's comparison, even with Learning off (WholeYou keeps 120 days).
+        .task { await steps.refresh(); WholeYou.keepHistory() }
         .sheet(isPresented: $checkIn) { CheckInSheet() }
         .sheet(isPresented: $showPlans) { PlansView(feature: .trends) }
     }
