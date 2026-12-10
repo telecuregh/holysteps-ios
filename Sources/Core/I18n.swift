@@ -82,8 +82,10 @@ final class I18n: ObservableObject {
             if let data = Bundle.main.resourceData(file),
                let obj = try? JSONSerialization.jsonObject(with: data) as? [String: String] {
                 // My Faith Family's table only fills words nobody translated yet ("Challenges" and "Walk Safety" keep their
-                // app-wide Spanish elsewhere; the Faith Family screen reads its own table first, FFCopy).
-                let fillOnly = file == "ios_es_faithfamily.json"
+                // app-wide Spanish elsewhere; the Faith Family screen reads its own table first, FFCopy). The Android-parity screens'
+                // table (weekly report, church care, Mind Companion, plan lock) fills only too, so a short word like
+                // "Sleep" keeps the Spanish it already has.
+                let fillOnly = file == "ios_es_faithfamily.json" || file == "ios_es_parity.json"
                 for (k, v) in obj where !fillOnly || exactJSON[k] == nil { exactJSON[k] = v }
             }
         }

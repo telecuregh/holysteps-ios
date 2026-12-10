@@ -58,6 +58,7 @@ struct AppFeature: Identifiable {
             AppFeature(title: "Gospel songs", symbol: "music.note", words: "gospel worship music song my music", target: .view { AnyView(MusicView(tab: 0, only: true)) }),
             AppFeature(title: "Bedtime stories", symbol: "moon.stars", words: "sleep story stories bedtime night kids prayer rest", target: .sleep),
             AppFeature(title: "Bedtime reminder", symbol: "bell", words: "bedtime reminder sleep notification", target: .sleep),
+            AppFeature(title: "Weekly report", symbol: "doc.text.magnifyingglass", words: "weekly report whole you body sleep mind faith peace what helps summary insights", target: .view { AnyView(WeeklyReportView()) }),
             AppFeature(title: "Your week", symbol: "calendar.badge.clock", words: "weekly recap week summary insights", target: .view { AnyView(WeeklyRecapView()) }),
             AppFeature(title: "Steps", symbol: "figure.walk", words: "steps walk walking fitness goal", target: .tab(2, faith: nil)),
             AppFeature(title: cycle, symbol: gender == "male" ? "dumbbell" : "arrow.triangle.2.circlepath",

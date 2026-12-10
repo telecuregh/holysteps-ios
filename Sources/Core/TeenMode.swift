@@ -152,6 +152,8 @@ enum TeenProfile {
         "TemperatureView": "adult", "MoodCheckView": "adult", "ScreenerView": "adult", "CalmCheckView": "adult",
         "BloodPressureView": "adult", "BodyBasicsView": "adult", "CheckupsView": "adult", "FastingView": "adult",
         "WomensCycleView": "adult", "MensWellnessView": "adult",
+        // Mind Companion: Grace speaking to an adult man or woman (Android routes it nowhere a teen can reach).
+        "MindCompanionView": "adult",
         // Accounts and linking (Phase 1 teens have no registered account; their cycle never leaves the phone)
         "AccountScreen": "account", "LinkFromURLView": "account", "LinkComputerView": "account", "BackupView": "account",
     ]

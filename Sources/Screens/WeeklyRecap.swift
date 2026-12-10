@@ -176,6 +176,10 @@ struct WeeklyRecapView: View {
                         ItalicAccent(text: "with God and your body")
                     }
                     RecapCard(recap: recap, includeHealth: true)
+                    NavigationLink { WeeklyReportView() } label: {
+                        HStack(spacing: 4) { T("The whole you: body, sleep, mind and what helps").font(.hs(13, .semibold)); Image(systemName: "chevron.right").font(.scaled(11)) }
+                            .foregroundStyle(HS.gold).frame(minHeight: 44)
+                    }
                     if FirstWeek.shared.dayNumber >= 6 && FirstWeek.shared.dayNumber <= 8 && !FirstWeek.shared.dismissed { FreeWeekPanel() }
                     GlassCard {
                         VStack(alignment: .leading, spacing: 10) {
