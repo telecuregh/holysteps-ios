@@ -24,6 +24,9 @@ struct MentalHealthTab: View {
                 CoverCard(emoji: "🎧", title: "Listen now", subtitle: "Everyday sessions and talks, read by Grace", tint: tint) { WomenMindView() }
                     .padding(.horizontal, 20).padding(.top, 14)
             }
+            // Mind Companion: Grace speaking directly to a man or a woman (Android's MindCompanionScreen).
+            CoverCard(emoji: "💬", title: "Mind Companion", subtitle: "Grace speaks to what you're going through. Written words, not a chat.", tint: tint) { MindCompanionView(men: men) }
+                .padding(.horizontal, 20).padding(.top, 12)
             CoverCard(emoji: "🧠", title: "Mood check-in", subtitle: "A private 1-minute check, with crisis help if you need it", tint: 0xA78BFA) { MoodCheckView() }
                 .padding(.horizontal, 20).padding(.top, 12)
             CoverCard(emoji: "🌬️", title: "Anxiety check (GAD-7)", subtitle: "7 questions, 1 minute, private", tint: 0x60A5FA) { ScreenerView(screener: .gad7) }
