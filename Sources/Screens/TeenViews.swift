@@ -66,7 +66,7 @@ enum TeenFeatures {
             AppFeature(title: "Teen Sleep", symbol: "moon.stars", words: "sleep bedtime rest wind down", target: .view { AnyView(TeenPackView(pack: TeenContent.sleepPack)) }),
             AppFeature(title: "Youth group code", symbol: "qrcode", words: "youth group code leader plan join", target: .view { AnyView(TeenYouthCodeView()) }),
             AppFeature(title: "Teen Body & Mind", symbol: "figure.mind.and.body", words: "puberty body mind period first image school stress sleep friends", target: .view { AnyView(TeenBodyMindView()) }),
-            AppFeature(title: "Family plan for teens", symbol: "person.3", words: "family plan seat parent code ask buy", target: .view { AnyView(TeenFamilySeatView()) }),
+            AppFeature(title: "Family plan for teens", symbol: "person.3", words: "family plan seat parent ask buy", target: .view { AnyView(TeenFamilySeatView()) }),
             AppFeature(title: "Share with a parent", symbol: "square.and.arrow.up", words: "parent share mom dad guardian", target: .view { AnyView(TeenShareWithParentView()) }),
             AppFeature(title: "Teen sermon topics", symbol: "mic", words: "sermon topics teen identity friendship", target: .view { AnyView(TeenSermonTopicsView()) }),
             AppFeature(title: "What's in Teen Mode?", symbol: "lock.shield", words: "teen mode privacy what help", target: .view { AnyView(TeenModeExplainerView()) }),
@@ -982,10 +982,10 @@ struct TeenYouthCodeView: View {
 
 // MARK: - Family plan teen seat (P1) and the Phase 2 Parent Companion placeholder
 
+/// App Review Guideline 3.1.1: on iPhone a teen gets the Family plan only through the App Store (Ask to Buy, or Apple
+/// Family Sharing, which switches it on by itself). No code box: a code that turns on a plan bought elsewhere is the
+/// kind of unlock 3.1.1 rules out, and the review notes say the app has no license codes.
 struct TeenFamilySeatView: View {
-    @State private var code = ""
-    @State private var busy = false
-    @State private var note: String?
     @State private var plans = false
 
     var body: some View {
@@ -1000,27 +1000,9 @@ struct TeenFamilySeatView: View {
             GoldButton(title: "Ask a parent in the App Store") { plans = true }
             T("Buying is only through the App Store. With Ask to Buy, your parent gets the request and decides.")
                 .font(.hs(12)).foregroundStyle(HS.textMuted)
-            TeenSectionTitle(text: "Got a Family code from your parent?")
-            TextField(tr("Family code"), text: $code)
-                .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                .padding(12).frame(minHeight: 48).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(HS.goldEdge.opacity(0.22), lineWidth: 1))
-            GoldButton(title: busy ? "Checking…" : "Use the code") { Task { await redeem() } }
-                .disabled(busy || code.trimmingCharacters(in: .whitespaces).isEmpty)
-            if let note { D(note).font(.hs(13)).foregroundStyle(HS.peach) }
             if TeenProfile.parentCompanionEnabled { ParentCompanionPlaceholder() }
         }
         .sheet(isPresented: $plans) { PlansView(feature: .devotionalPlans) }
-    }
-
-    private func redeem() async {
-        busy = true; note = nil
-        defer { busy = false }
-        switch await TeenServer.redeemFamilySeat(code) {
-        case .applied: note = tr("You're on the Family plan."); TeenHaptics.saved()
-        case .refused(let why): note = tr(why)
-        case .failed: note = tr("Couldn't connect. Try again in a moment.")
-        }
     }
 }
 

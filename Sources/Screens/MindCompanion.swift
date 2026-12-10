@@ -72,7 +72,7 @@ enum MindCompanion {
     static var allLines: [String] {
         var out = ["Grace — Men's Companion", "Grace — Women's Companion", "Someone who understands.",
                    "Grace has been with people through what you're facing. She's here for you now.", "WHAT ARE YOU GOING THROUGH?",
-                   "More topics coming soon...", "All topics", "Grace", "WHAT CAN HELP YOU", "You are not alone in this.", verse,
+                   "All topics", "Grace", "WHAT CAN HELP YOU", "You are not alone in this.", verse,
                    "Grace will talk with you", "Mind Companion", "Grace speaks to what you're going through. Written words, not a chat."]
         for s in menStories + womenStories { out += [s.topicLabel, s.tagline] + s.bubbles + s.copingSkills.map(\.text) }
         return out
@@ -128,7 +128,7 @@ struct MindCompanionView: View {
             }
             .buttonStyle(.plain)
         }
-        T("More topics coming soon...").font(.hs(12)).foregroundStyle(HS.textMuted)
+        // No "more coming soon" line: App Review Guideline 2.1 asks for no placeholder or coming-soon text.
     }
 
     @ViewBuilder private func storyBody(_ story: CompanionStory) -> some View {

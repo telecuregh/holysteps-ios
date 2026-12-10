@@ -60,7 +60,11 @@ struct PlansView: View {
                         if showAll {
                             T("Or just the plan you use").font(.hs(15, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
                             ForEach(otherPlans) { planCard($0) }
-                            if !TeenProfile.isTeen { simpleCard("couple_yearly", "Couple", "Faith, Cycle and Wellness for two people, with partner coaching") }
+                            // Couple shows only once it's for sale here, or to someone who already has it (Active). No card for a
+                            // plan the reviewer can't buy (Guidelines 2.1 and 3.1.1); Restore purchases below still brings it back.
+                            if !TeenProfile.isTeen && (StoreKitManager.forSaleInApp("couple_yearly") || ownsAny(["couple_yearly"])) {
+                                simpleCard("couple_yearly", "Couple", "Faith, Cycle and Wellness for two people, with partner coaching")
+                            }
                             simpleCard("family_yearly", "Family", "All four plans for up to 6 people in your home, shared through Apple Family Sharing")
                         } else {
                             Button { showAll = true } label: {
@@ -278,8 +282,8 @@ struct PlansView: View {
     }
 
     /// Couple and Family: yearly only, bought in the app exactly like the other plans. Couple isn't for sale on iPhone
-    /// yet (StoreKitManager.coupleForSale): no price and no Subscribe, only a note; someone who has it sees it Active and
-    /// can bring it back with Restore purchases.
+    /// yet (StoreKitManager.coupleForSale), so its card is drawn only for someone who has it (Active, after Restore
+    /// purchases if needed); the note below is a fallback that the plans screen no longer reaches for Couple.
     private func simpleCard(_ id: String, _ title: String, _ sub: String) -> some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 8) {
