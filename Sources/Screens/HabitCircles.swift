@@ -145,7 +145,11 @@ enum InviteCode {
     /// The join link for a code, so any phone camera that scans the QR code opens HolySteps straight to joining. The
     /// code goes after "#" (InviteLinks): it is a secret, and a browser never sends that part to the server.
     /// [kind] is only for codes without a prefix (safety circle, shared baby log).
-    static func link(_ code: String, kind: String? = nil) -> URL { InviteLinks.url(code: code, kind: kind) }
+    /// Every share and QR code made from here also carries My Faith Family's `ft` token at the end of the fragment
+    /// (TREE-CONTRACT 3.1), except for teens, Kids Mode, a shared baby log, or with the switch off.
+    static func link(_ code: String, kind: String? = nil) -> URL {
+        FaithFamilyLinks.invite(InviteLinks.url(code: code, kind: kind), via: FaithFamilyLinks.via(code: code, kind: kind))
+    }
 }
 
 enum CircleMath {

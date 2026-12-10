@@ -287,7 +287,8 @@ final class DuelChallengeModel: ObservableObject {
     }
 
     func shareText() -> String {
-        DuelChallenge.shareText(code: code, ref: ShareLinks.refCode, spanish: I18n.shared.spanish)
+        DuelChallenge.shareText(code: code, ref: ShareLinks.refCode, spanish: I18n.shared.spanish,
+                                ft: FaithFamilyLinks.token(via: "duel", scope: "duel:" + code))
     }
 }
 
@@ -567,7 +568,8 @@ struct DuelChallengeScreen: View {
             ShareLink(item: m.shareText()) { outlined("Invite more", HS.text, HS.overlay(0.35)) }
                 .simultaneousGesture(TapGesture().onEnded { FeatureUse.shared.use("duel_challenge_shared") })
             Button {
-                UIPasteboard.general.setValue(DuelChallenge.shareURL(code: code, ref: ShareLinks.refCode).absoluteString, forPasteboardType: "public.utf8-plain-text")
+                UIPasteboard.general.setValue(DuelChallenge.shareURL(code: code, ref: ShareLinks.refCode,
+                                                                     ft: FaithFamilyLinks.token(via: "duel", scope: "duel:" + code)).absoluteString, forPasteboardType: "public.utf8-plain-text")
                 copied = true
             } label: { outlined(copied ? "Link copied" : "Copy link", HS.text, HS.overlay(0.35)) }.buttonStyle(.plain)
             D(DuelChallenge.display(code)).font(.hs(15, .semibold)).foregroundStyle(HS.textSecondary)

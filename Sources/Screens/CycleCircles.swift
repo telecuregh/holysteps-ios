@@ -303,7 +303,7 @@ private struct CircleFeedView: View {
                         let code = inv.typed
                         HStack {
                             D(code).font(.system(.callout, design: .monospaced)).foregroundStyle(HS.text).textSelection(.enabled)
-                            ShareLink(item: inv.url(), message: Text(tr("Join my HolySteps Cycle Circle. Open Cycle, then Cycle Circles, tap \"Join with code\" and enter it.") + "\n" + ShareLinks.text(.invite))) {
+                            ShareLink(item: FaithFamilyLinks.invite(inv.url(), via: "group"), message: Text(tr("Join my HolySteps Cycle Circle. Open Cycle, then Cycle Circles, tap \"Join with code\" and enter it.") + "\n" + ShareLinks.text(.invite))) {
                                 Image(systemName: "square.and.arrow.up")
                             }
                             ShowQRButton(code: code, label: "QR")

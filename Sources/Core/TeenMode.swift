@@ -205,6 +205,8 @@ enum TeenProfile {
         // Reaches the screen so a teen sees the Teen Mode message there (TeenGuard "DuelsView"); the screen shows no
         // challenge, no nickname list and no share (owner decision: no teen challenges in this version).
         case .duelChallenge: return true
+        // A teen sees "My groups" there; the link's token is ignored (TREE-CONTRACT D6: no prompt, no write).
+        case .faithFamily: return true
         }
     }
 

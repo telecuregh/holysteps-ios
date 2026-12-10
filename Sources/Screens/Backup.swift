@@ -91,7 +91,10 @@ enum Backup {
                         "freedom.",
                         // The owner's switch for challenges is the server's word for this phone, read again at launch. The challenge list
                         // itself ("duelChallenges.v1": codes and tokens) does travel, in the sealed backup only.
-                        "duelChallenges.flagOn"]
+                        "duelChallenges.flagOn",
+                        // The same for My Faith Family's switch, and the day this phone last read its boxes. The tree itself
+                        // ("faithFamily.v1") travels in the sealed backup only.
+                        "faithFamily.flagOn", "faithFamily.lastSyncDay"]
         // Teen Mode: cycle logs and the teen's own state never leave this phone, not even in the encrypted backup
         // (TEEN-CONTRACT §3.2, teen-13plus.md §5.2).
         if TeenProfile.isTeen && (isCycleKey(k) || k.hasPrefix("teen.") || k == "cycleSymptoms" || k == "cycleFlow") { return true }
@@ -234,8 +237,9 @@ enum Backup {
         return try JSONSerialization.data(withJSONObject: out)
     }
 
-    /// Settings HolySteps Link never sends: Freedom's vault and its older keys.
-    static func isLinkExcludedKey(_ k: String) -> Bool { k.hasPrefix("freedom.") }
+    /// Settings HolySteps Link never sends: Freedom's vault and its older keys, and My Faith Family (TREE-CONTRACT 3.12:
+    /// it travels in the sealed backup only).
+    static func isLinkExcludedKey(_ k: String) -> Bool { k.hasPrefix("freedom.") || k == FaithFamily.key }
 
     /// walks.json with every walk's route emptied; nil if it isn't a list of walks.
     static func withoutRoutes(_ d: Data) -> Data? {

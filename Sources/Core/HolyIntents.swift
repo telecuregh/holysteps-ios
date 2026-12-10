@@ -19,6 +19,8 @@ enum QuickRoute: Identifiable, Hashable {
     case youthCode(String)
     /// A Scripture Duel challenge opened from its link (holysteps.org/duel#d=CODE) or a typed code: the 12-character code.
     case duelChallenge(String)
+    /// My Faith Family, opened from its link (holysteps.org/family#t=TOKEN): the token, or nil for a link without one.
+    case faithFamily(String?)
     var id: String { "\(self)" }
 }
 
@@ -122,6 +124,13 @@ struct QuickRouteScreen: View {
             case .youthCode(let c): TeenYouthCodeView(initial: c)
             // Teens get the Teen Mode message (TeenGuard "DuelsView"): no challenges for 13-17 in this version.
             case .duelChallenge(let c): TeenGuard(screen: "DuelsView") { DuelChallengeScreen(code: c) }
+            // Teens see "My groups" only: the token is ignored (no prompt, nothing stored).
+            case .faithFamily(let t): FaithFamilyView(offerToken: TeenProfile.isTeen ? nil : t).toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { dismiss() } label: { Image(systemName: "chevron.left").font(.scaled(17, weight: .semibold)) }
+                        .accessibilityLabel(tr("Back"))
+                }
+            }
             case .link(let p): CycleLockGate { LinkFromURLView(pairing: p) }   // it sends cycle data: the Cycle lock applies
             case .sermon(let id):
                 Group {
@@ -170,6 +179,7 @@ struct QuickRouteScreen: View {
             case .sermon: AppTelemetry.screen("sermon")
             case .youthCode: AppTelemetry.screen("teen_youth_code")
             case .duelChallenge: if !TeenProfile.isTeen { AppTelemetry.screen("duel_challenge") }
+            case .faithFamily: AppTelemetry.screen("community")
             }
         }
     }

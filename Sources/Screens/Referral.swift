@@ -59,9 +59,22 @@ final class ReferralModel: ObservableObject {
 }
 
 /// The referral card: share your link, and type a friend's code.
+/// With My Faith Family on, the link shared is the family link https://holysteps.org/family#t=TOKEN&r=REF (a fresh token
+/// per share): `r` is the same referral ref as before, so the reward works exactly as it did (TREE-CONTRACT 3.1, D5).
 struct ReferralCard: View {
     @StateObject private var m = ReferralModel()
     @State private var friendCode = ""
+    @State private var shareItems: FFShareItems?
+
+    /// The `r` the server's link carries (its referral ref), or this phone's own ref.
+    static func ref(inLink link: String) -> String? {
+        URLComponents(string: link)?.queryItems?.first { $0.name == "r" }?.value ?? ShareLinks.refCode
+    }
+
+    /// The server's share text with its link swapped for [family] (or the family link added when the text has none).
+    static func familyText(_ shareText: String, link: String, family: URL) -> String {
+        shareText.contains(link) ? shareText.replacingOccurrences(of: link, with: family.absoluteString) : shareText + " " + family.absoluteString
+    }
 
     var body: some View { TeenGuard(screen: "ReferralCard") { teenGuardedBody } }
 
@@ -77,11 +90,26 @@ struct ReferralCard: View {
                         HStack {
                             D(i.code).font(.system(.callout, design: .monospaced)).foregroundStyle(HS.text).textSelection(.enabled)
                             Spacer()
-                            if let url = URL(string: i.link) {
+                            if FaithFamilyLinks.allowed() {
+                                // A fresh family token each time the share sheet opens.
+                                Button {
+                                    if let family = FaithFamilyLinks.familyLink(ref: Self.ref(inLink: i.link)) {
+                                        shareItems = FFShareItems(items: [Self.familyText(i.shareText, link: i.link, family: family)])
+                                    }
+                                } label: {
+                                    T("Share my link").font(.hs(14, .semibold)).foregroundStyle(HS.onGold)
+                                        .padding(.horizontal, 14).padding(.vertical, 8).background(GoldSatin(shape: Capsule()))
+                                }
+                            } else if let url = URL(string: i.link) {
                                 ShareLink(item: url, message: Text(i.shareText)) {
                                     T("Share my link").font(.hs(14, .semibold)).foregroundStyle(HS.onGold)
                                         .padding(.horizontal, 14).padding(.vertical, 8).background(GoldSatin(shape: Capsule()))
                                 }
+                            }
+                        }
+                        if FaithFamilyLinks.allowed() {
+                            NavigationLink { FaithFamilyView() } label: {
+                                D(FFCopy.tr("See your faith family")).font(.hs(13, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 36)
                             }
                         }
                         if i.friendsJoined > 0 {
@@ -103,6 +131,7 @@ struct ReferralCard: View {
             }
         }
         .task { await m.load() }
+        .sheet(item: $shareItems) { s in ActivitySheet(items: s.items).presentationDetents([.medium, .large]) }
     }
 }
 

@@ -9,6 +9,8 @@ import CryptoKit
 ///  - /sermon/<id>             a sermon's own page: opens its player
 ///  - /link#…                  HolySteps Link (HSLink)
 ///  - /duel#d=CODE            a Scripture Duel challenge (DuelChallenge): the code is read from the fragment only
+///  - /family#t=TOKEN         My Faith Family (FaithFamily): the token is read from the fragment only. A join or duel
+///                            link may carry `ft=TOKEN` too: it is offered after that screen is closed.
 enum DeepLinks {
     static let hosts: Set<String> = ["holysteps.org", "www.holysteps.org"]
 
@@ -27,6 +29,9 @@ enum DeepLinks {
         // Teen Mode: a link opens only what Teen Mode shows (no invites, computer links or adult screens).
         if HSLink.isLinkURL(url) { if !TeenProfile.isTeen { TabRouter.shared.quick = .link(HSLink.parse(url: url)) }; return true }
         if let r = route(url), TeenProfile.allows(r) { TabRouter.shared.quick = r }
+        // My Faith Family: a token on a group invite or a duel link waits until that screen is closed (FaithFamilyOffers
+        // drops it for teens, Kids Mode, a phone that can't choose who brought it, or one it already asked about).
+        if let first = firstPart(url), first == "join" || first == "duel" { FaithFamilyOffers.shared.offer(FaithFamily.offeredToken(in: url)) }
         return true
     }
 
@@ -49,6 +54,11 @@ enum DeepLinks {
             // it); a "?d=" in the query is not accepted. A link only opens the challenge screen: nothing posts until Play.
             if let c = DuelChallenge.code(inLink: url) { return .duelChallenge(c) }
             return nil
+        case "family":
+            // https://holysteps.org/family#t=TOKEN[&r=REF] and holysteps://family#t=…: the Faith Family screen, which asks
+            // "Did this person bring you to HolySteps?" when this phone may still choose. Hidden when the switch is off.
+            guard FaithFamilyFlag.isOn else { return nil }
+            return .faithFamily(FaithFamily.familyToken(in: url))
         case "sermon":
             guard parts.count >= 2, let s = SermonLibrary.sermon(clean(parts[1])) else { return nil }
             return .sermon(s.id)
@@ -71,6 +81,13 @@ enum DeepLinks {
         default:
             return nil   // /get and anything else: the app opens where it was
         }
+    }
+
+    /// The first part of a link's path (the host for holysteps://), lowercased.
+    static func firstPart(_ url: URL) -> String? {
+        var parts = url.path.split(separator: "/").map(String.init)
+        if url.scheme?.lowercased() == "holysteps", let h = url.host, !h.isEmpty { parts.insert(h, at: 0) }
+        return parts.first?.lowercased()
     }
 
     /// The youth-group code in a /join link's fragment ("y=YG-…"), normalized; nil when there is none.

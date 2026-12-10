@@ -319,14 +319,15 @@ enum DuelChallenge {
 
     static let host = "holysteps.org"
 
-    /// https://holysteps.org/duel#d=CODE[&r=REF]: the code only ever sits after "#", which no server sees.
-    static func shareURL(code: String, ref: String?) -> URL {
+    /// https://holysteps.org/duel#d=CODE[&r=REF][&ft=TOKEN]: the code only ever sits after "#", which no server sees.
+    /// `ft` is My Faith Family's token (TREE-CONTRACT 3.1), added for adults only.
+    static func shareURL(code: String, ref: String?, ft: String? = nil) -> URL {
         var s = "https://\(host)/duel#d=\(code)"
         if let r = ref, cleanRef(r) != nil { s += "&r=" + r.uppercased() }
-        return URL(string: s)!
+        return FaithFamily.appending(ft: ft, to: URL(string: s)!)
     }
-    static func shareText(code: String, ref: String?, spanish: Bool) -> String {
-        let link = shareURL(code: code, ref: ref).absoluteString
+    static func shareText(code: String, ref: String?, spanish: Bool, ft: String? = nil) -> String {
+        let link = shareURL(code: code, ref: ref, ft: ft).absoluteString
         return spanish
             ? "Te reto a un Duelo de las Escrituras en HolySteps. Las mismas preguntas para todos, juega cuando quieras (abierto 7 días): \(link)"
             : "I challenge you to a Scripture Duel on HolySteps. Same questions for everyone, play whenever you like (open for 7 days): \(link)"

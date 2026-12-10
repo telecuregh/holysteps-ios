@@ -68,7 +68,7 @@ struct HolyStepsApp: App {
                 if gateOpen { AgeGateView { withAnimation { gateOpen = false } } }
                 else if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version; Task { await AccountStore.shared.autoStartTrial() } } }
                 // The recovery email is optional (Backup & restore offers it); nothing stands between anyone and the app.
-                else if onboarded { RootTabView().escrowRetirePrompt().deviceBackupNotice().duelChallengeFirstLaunch() }
+                else if onboarded { RootTabView().escrowRetirePrompt().deviceBackupNotice().duelChallengeFirstLaunch().faithFamilyOffers() }
                 else { OnboardingView { withAnimation { onboarded = true }; Task { await AccountStore.shared.autoStartTrial() } } }
             }
                 // Dynamic Type and Reduce Motion for the whole app (Theme.swift).
@@ -87,6 +87,8 @@ struct HolyStepsApp: App {
                     await AccountStore.shared.start(); AppTelemetry.launched(); BackupRunner.shared.autoIfDue(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store); await RestoreAftercare.launch()
                     await TeenServer.sendBandIfNeeded()
                     if TeenProfile.isTeen { await TeenServer.refreshContentProfile() }
+                    // My Faith Family: its state is made once (first-open day), then the sealed counts sync if due.
+                    if !KidsMode.active { FaithFamilyRunner.shared.appForeground() }
                 }
                 .task(id: gateOpen) { guard !gateOpen else { return }; await Account.sync() }
                 .task { await PrivacyPromise.refreshIfStale() }
@@ -124,6 +126,7 @@ struct HolyStepsApp: App {
                         // The account as it is now, then the free week starts by itself if it still can (AccountStore.autoStartTrial).
                         Task { await AccountStore.shared.refreshAccount(); await AccountStore.shared.autoStartTrial() }
                         Task { await AppActive.sendIfDue() }
+                        FaithFamilyRunner.shared.appForeground()
                         Task {
                             await ProfileSync.run(store: store); await updates.run()
                             await MorningStretch.check()

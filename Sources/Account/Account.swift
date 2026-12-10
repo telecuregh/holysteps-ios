@@ -716,6 +716,8 @@ enum PlanOverrides {
         FeatureUse.shared.setFlag(flagsRaw.contains(FeatureUse.flag))
         // The owner's switch for shareable Scripture Duel challenges (default on; off hides the buttons and shows "paused").
         DuelChallengeFlag.set(fromFlags: flagsRaw)
+        // My Faith Family (default on; off hides the screen, adds no token to links and makes no mailbox calls).
+        FaithFamilyFlag.set(fromFlags: flagsRaw)
         let free = freeRaw.filter { $0.count < 40 }
         let paid = paidRaw.filter { $0.count < 40 && !free.contains($0) }
         UserDefaults.standard.set(free, forKey: freeKey)

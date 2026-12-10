@@ -57,6 +57,11 @@ struct ProfileView: View {
                             link("trophy", "Rewards & Achievements", tr("\(Points.total.formatted()) pts"), 0xF59E0B) { RewardsView() }
                             link("creditcard", "Plans and pricing", tr("What's free, what each plan adds, and how paying works"), 0x8B5CF6) { PlansView() }
                             link("gift", "Invite a friend", tr("Give days of Complete, get days"), 0xF59E0B) { ReferralView() }
+                            // My Faith Family (teens: "My groups"); hidden when the owner's switch is off.
+                            if FaithFamilyFlag.isOn && !KidsMode.active {
+                                link("person.3", TeenProfile.isTeen ? "My groups" : "My Faith Family",
+                                     TeenProfile.isTeen ? "" : FaithFamily.headline(FaithFamily.counts(FaithFamilyStore.peek())), 0xF59E0B) { FaithFamilyView() }
+                            }
                         }
                         group("Account") {
                             // Android's Account section: Account, Backup & restore, Bring your data, Language.
@@ -269,6 +274,8 @@ struct ProfileView: View {
                     QuizLog.shared.erase()
                     ActivityLog.shared.erase(); FirstWeek.shared.eraseAll(); CycleLog.shared.erase(); CheckInStore.shared.erase(); CoachLog.shared.erase(); WalkStore.shared.erase(); MapPrivacyStore.shared.erase()
                     Task { _ = await PartnerModel.shared.leave() }
+                    // My Faith Family: leave the tree of whoever brought this phone (best effort), then forget it.
+                    Task { await FaithFamilySync.leaveAndForget() }
                     BabyStore.shared.erase()
                     for k in ["rewardPoints", "bodyDays", "bodyConditions", "headaches", "tempLog", "calmChecks", "breathReadings", "ppChecks", "gardenBed"] {
                         UserDefaults.standard.removeObject(forKey: k)
@@ -622,6 +629,8 @@ struct DeleteAccountRow: View {
             try await Firestore.commit([.set("deletionRequests/\(uid)", ["uid": .string(uid), "requestedAt": .int(Firestore.nowMs),
                                                                          "appVersion": .string(String(version.prefix(32)))], mustNotExist: true)])
             status = .requested
+            // My Faith Family: this phone's slot in its parent's box is deleted (best effort, 5 s), then the tree is forgotten.
+            await FaithFamilySync.leaveAndForget()
         } catch {
             // Already filed counts as done; anything else is a failure the person can retry.
             status = (try? await Firestore.get("deletionRequests/\(uid)")) != nil ? .requested : .failed
