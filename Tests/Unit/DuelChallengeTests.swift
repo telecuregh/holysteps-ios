@@ -4,7 +4,7 @@ import CryptoKit
 
 /// Shareable Scripture Duel challenges (DUEL-CHALLENGE-CONTRACT.md). The rounds come from the code alone, so every vector
 /// of duel_vectors_v1.json (4 codes x 6 modes, made by duel_ref.py and asserted on Android too) must come out the same
-/// from SplitMix64 and the bundled, frozen duel_pool_v1.json.
+/// from DuelSplitMix64 and the bundled, frozen duel_pool_v1.json.
 final class DuelChallengeTests: XCTestCase {
     // MARK: Files
 
@@ -46,10 +46,10 @@ final class DuelChallengeTests: XCTestCase {
     // MARK: Code, ids, PRNG
 
     func test_splitmix64_matches_known_answers() {
-        var r = SplitMix64(seed: 0)
+        var r = DuelSplitMix64(seed: 0)
         XCTAssertEqual([r.next(), r.next(), r.next()], [0xE220A8397B1DCDAF, 0x6E789E6AA1B965F4, 0x06C45D188009454F])
         // Lists of 0 or 1 items make no call.
-        var s = SplitMix64(seed: 7), t = SplitMix64(seed: 7)
+        var s = DuelSplitMix64(seed: 7), t = DuelSplitMix64(seed: 7)
         XCTAssertEqual(s.shuffle([Int]()), [])
         XCTAssertEqual(s.shuffle([1]), [1])
         XCTAssertEqual(s.next(), t.next())

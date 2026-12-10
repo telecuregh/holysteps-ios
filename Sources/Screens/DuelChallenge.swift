@@ -2,7 +2,7 @@ import Foundation
 import CryptoKit
 
 // Shareable Scripture Duel challenges (DUEL-CHALLENGE-CONTRACT.md, iOS part). This file is the pure core, with the same
-// names and the same algorithms as Android's DuelChallenge.kt: the 12-character code, the derived ids, SplitMix64, the
+// names and the same algorithms as Android's DuelChallenge.kt: the 12-character code, the derived ids, DuelSplitMix64, the
 // frozen verse/quiz/book pool and the deterministic rounds, the scoring and its plausibility bounds, the link parser,
 // the share text, the fixed Bible nicknames and the small local store. Nothing here touches the network, the clipboard
 // or the screen, and nothing here ever holds an account id, an email or an IP address.
@@ -10,10 +10,10 @@ import CryptoKit
 // Live matchmaking duels (the queue, their random rounds and the rating) are not touched: they keep their own random rounds and the
 // rating. A challenge result never changes the rating.
 
-// MARK: - SplitMix64
+// MARK: - DuelSplitMix64
 
-/// SplitMix64 (public domain, Vigna): the same stream on every phone for the same seed.
-struct SplitMix64 {
+/// DuelSplitMix64 (public domain, Vigna): the same stream on every phone for the same seed.
+struct DuelSplitMix64 {
     var state: UInt64
     init(seed: UInt64) { state = seed }
 
@@ -168,7 +168,7 @@ enum DuelChallenge {
     // MARK: Rounds (the exact order of RNG calls matters)
 
     static func rounds(pool P: DuelPool, mode: String, code: String) -> [ChallengeRound] {
-        var rng = SplitMix64(seed: seed(pv: P.pv, mode: mode, code: code))
+        var rng = DuelSplitMix64(seed: seed(pv: P.pv, mode: mode, code: code))
         let V = P.verses, Q = P.quiz, B = P.books
         let kinds4 = ["where", "finish", "quiz", "books"]
         var usedV = Set<Int>(), usedQ = Set<Int>()
