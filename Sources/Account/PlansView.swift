@@ -481,7 +481,8 @@ struct AccountView: View {
 }
 
 /// Shows the content when this person's plan covers the feature, otherwise a premium lock card that opens the plans.
-/// `legacyKey`, when set, also admits anyone grandfathered in by `LegacyTrackers` (see above).
+/// `legacyKey`, when set, also admits anyone grandfathered in by `LegacyTrackers` (see above), and a locked legacy
+/// tracker gets the full-screen PlanLockView instead of the card (PlanLock.decide).
 struct Gated<Content: View>: View {
     let feature: Feature
     var legacyKey: String? = nil
@@ -490,9 +491,18 @@ struct Gated<Content: View>: View {
     @State private var showPlans = false
 
     var body: some View {
-        if account.canUse(feature) || (legacyKey.map { LegacyTrackers.granted.contains($0) } ?? false) {
+        switch PlanLock.decide(canUse: account.canUse(feature), granted: LegacyTrackers.granted, legacyKey: legacyKey, teen: TeenProfile.isTeen) {
+        case .content:
             content()
-        } else {
+        case .lock(let info):
+            // A screen that used to be free: the whole screen says what it is and how to get it (Android's PlanLockScreen).
+            PlanLockView(info: info, onSeePlans: { showPlans = true }) {
+                if legacyKey == "baby" { BabySafetyGuide() }
+            }
+            .sheet(isPresented: $showPlans) { PlansView(feature: feature) }
+        case .teenHidden:
+            TeenNotHereView(reason: "adult")
+        case .card:
             PremiumLockCard(feature: feature) { showPlans = true }
                 .sheet(isPresented: $showPlans) { PlansView(feature: feature) }
         }
