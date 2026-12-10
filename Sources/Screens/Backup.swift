@@ -88,7 +88,10 @@ enum Backup {
                         // AppCheck): another phone proves itself again.
                         "trust.", "appCheck.",
                         // Freedom (its vault and older keys) is left out of backups, as its screens promise and Android does.
-                        "freedom."]
+                        "freedom.",
+                        // The owner's switch for challenges is the server's word for this phone, read again at launch. The challenge list
+                        // itself ("duelChallenges.v1": codes and tokens) does travel, in the sealed backup only.
+                        "duelChallenges.flagOn"]
         // Teen Mode: cycle logs and the teen's own state never leave this phone, not even in the encrypted backup
         // (TEEN-CONTRACT §3.2, teen-13plus.md §5.2).
         if TeenProfile.isTeen && (isCycleKey(k) || k.hasPrefix("teen.") || k == "cycleSymptoms" || k == "cycleFlow") { return true }

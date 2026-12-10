@@ -299,6 +299,8 @@ struct DuelsView: View {
     @ViewBuilder private var idle: some View {
         T("Choose a duel").font(.hs(13, .semibold)).foregroundStyle(HS.textMuted).padding(.top, 4).padding(.bottom, 10)
         ForEach(DuelMode.allCases) { k in modeCard(k).padding(.bottom, 8) }
+        // Shareable challenges (DuelChallenge): the same questions for everyone, played whenever; no rating. Hidden when the owner pauses them.
+        DuelChallengeEntryButtons(modeId: m.modeId)
         // Never blocked by the phone's own "offline" guess: the search simply tries, and says so if it can't reach anyone.
         GoldButton(title: "Find a Duel") { m.search(name: store.name) }.padding(.top, 12)
         // Off until asked for: a note when someone else starts looking, so two people who want a game find each other.

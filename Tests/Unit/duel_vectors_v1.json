@@ -1,0 +1,1494 @@
+{
+ "pv": 1,
+ "poolSha256": "ddd996317b4b6b7327b84c42b215a2fb0bb12076bc641dcdf527e6a6ec346f4d",
+ "vectors": [
+  {
+   "code": "K7M2QX9HTW4P",
+   "cid": "0929087823e7c76ca608",
+   "modes": {
+    "blanks": {
+     "seed": "8dc39215f7d57874",
+     "rounds": [
+      {
+       "kind": "blanks",
+       "verseId": "v19_55_22",
+       "blank": [
+        2,
+        10,
+        12
+       ],
+       "i": 0
+      },
+      {
+       "kind": "blanks",
+       "verseId": "v62_4_8",
+       "blank": [
+        1,
+        4,
+        10
+       ],
+       "i": 1
+      },
+      {
+       "kind": "blanks",
+       "verseId": "v49_6_11",
+       "blank": [
+        3,
+        4,
+        14
+       ],
+       "i": 2
+      }
+     ]
+    },
+    "where": {
+     "seed": "417dc517f09e31d5",
+     "rounds": [
+      {
+       "kind": "where",
+       "verseId": "v43_3_16",
+       "options": [
+        "v36_3_17",
+        "v19_34_8",
+        "v43_3_16",
+        "v43_11_25"
+       ],
+       "answer": "v43_3_16",
+       "i": 0
+      },
+      {
+       "kind": "where",
+       "verseId": "v51_3_23",
+       "options": [
+        "v59_4_7",
+        "v19_46_10",
+        "v51_3_23",
+        "v51_3_2"
+       ],
+       "answer": "v51_3_23",
+       "i": 1
+      },
+      {
+       "kind": "where",
+       "verseId": "v21_12_13",
+       "options": [
+        "v41_10_27",
+        "v19_1_1",
+        "v21_12_13",
+        "v21_3_1"
+       ],
+       "answer": "v21_12_13",
+       "i": 2
+      },
+      {
+       "kind": "where",
+       "verseId": "v62_1_9",
+       "options": [
+        "v62_4_19",
+        "v62_1_9",
+        "v55_2_15",
+        "v45_12_12"
+       ],
+       "answer": "v62_1_9",
+       "i": 3
+      },
+      {
+       "kind": "where",
+       "verseId": "v66_3_20",
+       "options": [
+        "v66_3_20",
+        "v66_21_4",
+        "v49_6_11",
+        "v19_118_24"
+       ],
+       "answer": "v66_3_20",
+       "i": 4
+      }
+     ]
+    },
+    "finish": {
+     "seed": "06bbc7530c4497be",
+     "rounds": [
+      {
+       "kind": "finish",
+       "verseId": "v19_55_22",
+       "options": [
+        "v59_4_7",
+        "v19_55_22",
+        "v33_6_8",
+        "v8_1_16"
+       ],
+       "answer": "v19_55_22",
+       "i": 0
+      },
+      {
+       "kind": "finish",
+       "verseId": "v19_16_11",
+       "options": [
+        "v19_16_11",
+        "v40_6_34",
+        "v1_1_27",
+        "v19_23_4"
+       ],
+       "answer": "v19_16_11",
+       "i": 1
+      },
+      {
+       "kind": "finish",
+       "verseId": "v48_5_22",
+       "options": [
+        "v43_8_12",
+        "v44_2_38",
+        "v5_31_6",
+        "v48_5_22"
+       ],
+       "answer": "v48_5_22",
+       "i": 2
+      },
+      {
+       "kind": "finish",
+       "verseId": "v50_4_7",
+       "options": [
+        "v40_5_14",
+        "v50_4_7",
+        "v19_103_12",
+        "v5_6_5"
+       ],
+       "answer": "v50_4_7",
+       "i": 3
+      },
+      {
+       "kind": "finish",
+       "verseId": "v2_33_14",
+       "options": [
+        "v19_30_5",
+        "v2_33_14",
+        "v2_20_3",
+        "v47_5_17"
+       ],
+       "answer": "v2_33_14",
+       "i": 4
+      }
+     ]
+    },
+    "quiz": {
+     "seed": "524ace5f110313c0",
+     "rounds": [
+      {
+       "kind": "quiz",
+       "quizIndex": 9,
+       "prompt": "Who was Abraham's wife?",
+       "options": [
+        "Sarah",
+        "Rachel",
+        "Rebekah",
+        "Leah"
+       ],
+       "answer": "Sarah",
+       "i": 0
+      },
+      {
+       "kind": "quiz",
+       "quizIndex": 140,
+       "prompt": "Which chapter is known as the love chapter?",
+       "options": [
+        "Romans 8",
+        "Psalm 91",
+        "John 15",
+        "1 Corinthians 13"
+       ],
+       "answer": "1 Corinthians 13",
+       "i": 1
+      },
+      {
+       "kind": "quiz",
+       "quizIndex": 22,
+       "prompt": "Who was Moses' brother, who spoke for him?",
+       "options": [
+        "Aaron",
+        "Joshua",
+        "Levi",
+        "Caleb"
+       ],
+       "answer": "Aaron",
+       "i": 2
+      },
+      {
+       "kind": "quiz",
+       "quizIndex": 73,
+       "prompt": "Which king saw a hand writing on the wall?",
+       "options": [
+        "Belshazzar",
+        "Nebuchadnezzar",
+        "Cyrus",
+        "Darius"
+       ],
+       "answer": "Belshazzar",
+       "i": 3
+      },
+      {
+       "kind": "quiz",
+       "quizIndex": 20,
+       "prompt": "Who led Israel out of Egypt?",
+       "options": [
+        "Joseph",
+        "Moses",
+        "Aaron",
+        "Joshua"
+       ],
+       "answer": "Moses",
+       "i": 4
+      }
+     ]
+    },
+    "books": {
+     "seed": "49a4c00f18a8c436",
+     "rounds": [
+      {
+       "kind": "books",
+       "prompt": "Which of these books is in the New Testament?",
+       "options": [
+        "Ezekiel",
+        "James",
+        "Psalms",
+        "Leviticus"
+       ],
+       "answer": "James",
+       "i": 0
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books is in the Old Testament?",
+       "options": [
+        "James",
+        "3 John",
+        "2 Peter",
+        "Lamentations"
+       ],
+       "answer": "Lamentations",
+       "i": 1
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books comes first in the Bible?",
+       "options": [
+        "Daniel",
+        "Philippians",
+        "Luke",
+        "1 Peter"
+       ],
+       "answer": "Daniel",
+       "i": 2
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books comes last in the Bible?",
+       "options": [
+        "1 Peter",
+        "Ephesians",
+        "Exodus",
+        "Revelation"
+       ],
+       "answer": "Revelation",
+       "i": 3
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books comes last in the Bible?",
+       "options": [
+        "1 Samuel",
+        "Genesis",
+        "Hosea",
+        "Colossians"
+       ],
+       "answer": "Colossians",
+       "i": 4
+      }
+     ]
+    },
+    "mix": {
+     "seed": "da8d03f4b5909936",
+     "rounds": [
+      {
+       "kind": "where",
+       "verseId": "v19_46_10",
+       "options": [
+        "v45_15_13",
+        "v19_46_10",
+        "v19_27_1",
+        "v19_56_3"
+       ],
+       "answer": "v19_46_10",
+       "i": 0
+      },
+      {
+       "kind": "finish",
+       "verseId": "v62_1_9",
+       "options": [
+        "v50_4_7",
+        "v62_1_9",
+        "v19_56_3",
+        "v40_18_20"
+       ],
+       "answer": "v62_1_9",
+       "i": 1
+      },
+      {
+       "kind": "quiz",
+       "quizIndex": 115,
+       "prompt": "Who denied knowing Jesus three times?",
+       "options": [
+        "John",
+        "Thomas",
+        "Peter",
+        "Judas"
+       ],
+       "answer": "Peter",
+       "i": 2
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books is in the Old Testament?",
+       "options": [
+        "Mark",
+        "Philippians",
+        "Joel",
+        "Jude"
+       ],
+       "answer": "Joel",
+       "i": 3
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books comes last in the Bible?",
+       "options": [
+        "Micah",
+        "Galatians",
+        "Leviticus",
+        "1 Kings"
+       ],
+       "answer": "Galatians",
+       "i": 4
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "ABCDEFGHJKLM",
+   "cid": "0480adb29af1f967f6db",
+   "modes": {
+    "blanks": {
+     "seed": "84219b16793e6bcf",
+     "rounds": [
+      {
+       "kind": "blanks",
+       "verseId": "v44_16_31",
+       "blank": [
+        3,
+        10,
+        11
+       ],
+       "i": 0
+      },
+      {
+       "kind": "blanks",
+       "verseId": "v42_1_37",
+       "blank": [
+        1,
+        3,
+        4
+       ],
+       "i": 1
+      },
+      {
+       "kind": "blanks",
+       "verseId": "v19_145_18",
+       "blank": [
+        4,
+        8,
+        9
+       ],
+       "i": 2
+      }
+     ]
+    },
+    "where": {
+     "seed": "001879ecf2452434",
+     "rounds": [
+      {
+       "kind": "where",
+       "verseId": "v23_55_8",
+       "options": [
+        "v23_55_8",
+        "v60_5_7",
+        "v23_40_8",
+        "v4_6_24"
+       ],
+       "answer": "v23_55_8",
+       "i": 0
+      },
+      {
+       "kind": "where",
+       "verseId": "v52_5_18",
+       "options": [
+        "v59_1_5",
+        "v19_91_1",
+        "v19_18_2",
+        "v52_5_18"
+       ],
+       "answer": "v52_5_18",
+       "i": 1
+      },
+      {
+       "kind": "where",
+       "verseId": "v58_4_12",
+       "options": [
+        "v43_14_27",
+        "v58_4_12",
+        "v58_13_5",
+        "v19_139_14"
+       ],
+       "answer": "v58_4_12",
+       "i": 2
+      },
+      {
+       "kind": "where",
+       "verseId": "v43_14_1",
+       "options": [
+        "v45_6_23",
+        "v43_14_1",
+        "v43_13_34",
+        "v25_3_23"
+       ],
+       "answer": "v43_14_1",
+       "i": 3
+      },
+      {
+       "kind": "where",
+       "verseId": "v42_1_37",
+       "options": [
+        "v38_4_6",
+        "v58_4_12",
+        "v42_1_37",
+        "v42_6_38"
+       ],
+       "answer": "v42_1_37",
+       "i": 4
+      }
+     ]
+    },
+    "finish": {
+     "seed": "f16bb7d9c17639d6",
+     "rounds": [
+      {
+       "kind": "finish",
+       "verseId": "v46_16_14",
+       "options": [
+        "v46_16_14",
+        "v46_13_4",
+        "v50_4_6",
+        "v44_2_38"
+       ],
+       "answer": "v46_16_14",
+       "i": 0
+      },
+      {
+       "kind": "finish",
+       "verseId": "v19_37_4",
+       "options": [
+        "v19_118_24",
+        "v19_37_4",
+        "v60_5_7",
+        "v20_16_9"
+       ],
+       "answer": "v19_37_4",
+       "i": 1
+      },
+      {
+       "kind": "finish",
+       "verseId": "v45_3_23",
+       "options": [
+        "v45_5_8",
+        "v19_91_1",
+        "v47_12_9",
+        "v45_3_23"
+       ],
+       "answer": "v45_3_23",
+       "i": 2
+      },
+      {
+       "kind": "finish",
+       "verseId": "v19_27_1",
+       "options": [
+        "v59_4_7",
+        "v45_8_1",
+        "v4_6_24",
+        "v19_27_1"
+       ],
+       "answer": "v19_27_1",
+       "i": 3
+      },
+      {
+       "kind": "finish",
+       "verseId": "v50_4_7",
+       "options": [
+        "v62_4_19",
+        "v45_3_23",
+        "v50_4_7",
+        "v43_1_1"
+       ],
+       "answer": "v50_4_7",
+       "i": 4
+      }
+     ]
+    },
+    "quiz": {
+     "seed": "31a1b3b87c5dba67",
+     "rounds": [
+      {
+       "kind": "quiz",
+       "quizIndex": 62,
+       "prompt": "Which queen risked her life to save her people from Haman?",
+       "options": [
+        "Sheba",
+        "Vashti",
+        "Jezebel",
+        "Esther"
+       ],
+       "answer": "Esther",
+       "i": 0
+      },
+      {
+       "kind": "quiz",
+       "quizIndex": 113,
+       "prompt": "For how many pieces of silver was Jesus betrayed?",
+       "options": [
+        "30",
+        "10",
+        "50",
+        "20"
+       ],
+       "answer": "30",
+       "i": 1
+      },
+      {
+       "kind": "quiz",
+       "quizIndex": 22,
+       "prompt": "Who was Moses' brother, who spoke for him?",
+       "options": [
+        "Caleb",
+        "Levi",
+        "Aaron",
+        "Joshua"
+       ],
+       "answer": "Aaron",
+       "i": 2
+      },
+      {
+       "kind": "quiz",
+       "quizIndex": 70,
+       "prompt": "Which prophet saw a valley of dry bones come to life?",
+       "options": [
+        "Ezekiel",
+        "Daniel",
+        "Jeremiah",
+        "Isaiah"
+       ],
+       "answer": "Ezekiel",
+       "i": 3
+      },
+      {
+       "kind": "quiz",
+       "quizIndex": 133,
+       "prompt": "What was Paul's trade?",
+       "options": [
+        "Shepherd",
+        "Tentmaker",
+        "Carpenter",
+        "Fisherman"
+       ],
+       "answer": "Tentmaker",
+       "i": 4
+      }
+     ]
+    },
+    "books": {
+     "seed": "8ed283e9e25df98e",
+     "rounds": [
+      {
+       "kind": "books",
+       "prompt": "Which of these books comes last in the Bible?",
+       "options": [
+        "2 John",
+        "Judges",
+        "Hosea",
+        "Haggai"
+       ],
+       "answer": "2 John",
+       "i": 0
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books is in the Old Testament?",
+       "options": [
+        "2 Peter",
+        "1 Thessalonians",
+        "3 John",
+        "Daniel"
+       ],
+       "answer": "Daniel",
+       "i": 1
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books is in the Old Testament?",
+       "options": [
+        "Haggai",
+        "Hebrews",
+        "2 Peter",
+        "Luke"
+       ],
+       "answer": "Haggai",
+       "i": 2
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books comes last in the Bible?",
+       "options": [
+        "1 Peter",
+        "Philemon",
+        "Judges",
+        "Micah"
+       ],
+       "answer": "1 Peter",
+       "i": 3
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books comes first in the Bible?",
+       "options": [
+        "Amos",
+        "1 Thessalonians",
+        "Ephesians",
+        "2 Kings"
+       ],
+       "answer": "2 Kings",
+       "i": 4
+      }
+     ]
+    },
+    "mix": {
+     "seed": "144af8e66af92d7e",
+     "rounds": [
+      {
+       "kind": "finish",
+       "verseId": "v58_4_12",
+       "options": [
+        "v58_4_12",
+        "v42_1_37",
+        "v19_147_3",
+        "v13_16_11"
+       ],
+       "answer": "v58_4_12",
+       "i": 0
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books comes first in the Bible?",
+       "options": [
+        "Philippians",
+        "2 Corinthians",
+        "2 Kings",
+        "James"
+       ],
+       "answer": "2 Kings",
+       "i": 1
+      },
+      {
+       "kind": "quiz",
+       "quizIndex": 43,
+       "prompt": "Who prayed for a son and gave him to the Lord?",
+       "options": [
+        "Hannah",
+        "Rachel",
+        "Sarah",
+        "Elizabeth"
+       ],
+       "answer": "Hannah",
+       "i": 2
+      },
+      {
+       "kind": "where",
+       "verseId": "v23_54_17",
+       "options": [
+        "v23_53_5",
+        "v23_54_17",
+        "v58_4_12",
+        "v23_55_8"
+       ],
+       "answer": "v23_54_17",
+       "i": 3
+      },
+      {
+       "kind": "where",
+       "verseId": "v19_23_4",
+       "options": [
+        "v36_3_17",
+        "v19_23_4",
+        "v19_91_11",
+        "v19_147_3"
+       ],
+       "answer": "v19_23_4",
+       "i": 4
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "222222223333",
+   "cid": "f0fada581ea8a9d50ba6",
+   "modes": {
+    "blanks": {
+     "seed": "7e0fd182bc08070d",
+     "rounds": [
+      {
+       "kind": "blanks",
+       "verseId": "v41_11_24",
+       "blank": [
+        0,
+        13,
+        17
+       ],
+       "i": 0
+      },
+      {
+       "kind": "blanks",
+       "verseId": "v14_7_14",
+       "blank": [
+        10,
+        27,
+        37
+       ],
+       "i": 1
+      },
+      {
+       "kind": "blanks",
+       "verseId": "v13_16_11",
+       "blank": [
+        0,
+        2,
+        8
+       ],
+       "i": 2
+      }
+     ]
+    },
+    "where": {
+     "seed": "650d6fa2523d1507",
+     "rounds": [
+      {
+       "kind": "where",
+       "verseId": "v40_7_7",
+       "options": [
+        "v40_5_16",
+        "v45_8_28",
+        "v20_31_30",
+        "v40_7_7"
+       ],
+       "answer": "v40_7_7",
+       "i": 0
+      },
+      {
+       "kind": "where",
+       "verseId": "v45_12_2",
+       "options": [
+        "v23_53_5",
+        "v45_12_2",
+        "v45_6_23",
+        "v45_1_16"
+       ],
+       "answer": "v45_12_2",
+       "i": 1
+      },
+      {
+       "kind": "where",
+       "verseId": "v2_20_3",
+       "options": [
+        "v2_15_2",
+        "v45_1_16",
+        "v2_20_3",
+        "v42_1_37"
+       ],
+       "answer": "v2_20_3",
+       "i": 2
+      },
+      {
+       "kind": "where",
+       "verseId": "v25_3_23",
+       "options": [
+        "v46_16_14",
+        "v43_13_34",
+        "v25_3_23",
+        "v25_3_22"
+       ],
+       "answer": "v25_3_23",
+       "i": 3
+      },
+      {
+       "kind": "where",
+       "verseId": "v19_37_4",
+       "options": [
+        "v19_18_2",
+        "v19_37_4",
+        "v66_3_20",
+        "v19_91_1"
+       ],
+       "answer": "v19_37_4",
+       "i": 4
+      }
+     ]
+    },
+    "finish": {
+     "seed": "e72aa1e5f97845f8",
+     "rounds": [
+      {
+       "kind": "finish",
+       "verseId": "v48_5_22",
+       "options": [
+        "v48_5_22",
+        "v45_10_17",
+        "v55_3_16",
+        "v41_11_24"
+       ],
+       "answer": "v48_5_22",
+       "i": 0
+      },
+      {
+       "kind": "finish",
+       "verseId": "v44_2_38",
+       "options": [
+        "v19_119_11",
+        "v19_27_14",
+        "v44_2_38",
+        "v45_8_31"
+       ],
+       "answer": "v44_2_38",
+       "i": 1
+      },
+      {
+       "kind": "finish",
+       "verseId": "v47_5_17",
+       "options": [
+        "v45_12_2",
+        "v4_23_19",
+        "v47_5_17",
+        "v45_12_12"
+       ],
+       "answer": "v47_5_17",
+       "i": 2
+      },
+      {
+       "kind": "finish",
+       "verseId": "v59_4_7",
+       "options": [
+        "v19_90_12",
+        "v59_4_7",
+        "v19_121_2",
+        "v50_4_7"
+       ],
+       "answer": "v59_4_7",
+       "i": 3
+      },
+      {
+       "kind": "finish",
+       "verseId": "v45_8_31",
+       "options": [
+        "v33_6_8",
+        "v45_8_31",
+        "v24_29_11",
+        "v23_26_3"
+       ],
+       "answer": "v45_8_31",
+       "i": 4
+      }
+     ]
+    },
+    "quiz": {
+     "seed": "fb2dd629fef15d57",
+     "rounds": [
+      {
+       "kind": "quiz",
+       "quizIndex": 15,
+       "prompt": "What new name did God give Jacob?",
+       "options": [
+        "Israel",
+        "Abraham",
+        "Peter",
+        "Judah"
+       ],
+       "answer": "Israel",
+       "i": 0
+      },
+      {
+       "kind": "quiz",
+       "quizIndex": 83,
+       "prompt": "In which town did Jesus grow up?",
+       "options": [
+        "Bethlehem",
+        "Jericho",
+        "Nazareth",
+        "Bethany"
+       ],
+       "answer": "Nazareth",
+       "i": 1
+      },
+      {
+       "kind": "quiz",
+       "quizIndex": 123,
+       "prompt": "What came on the disciples at Pentecost?",
+       "options": [
+        "A flood",
+        "The Holy Spirit, with tongues like fire",
+        "A pillar of cloud",
+        "A great earthquake"
+       ],
+       "answer": "The Holy Spirit, with tongues like fire",
+       "i": 2
+      },
+      {
+       "kind": "quiz",
+       "quizIndex": 112,
+       "prompt": "Who betrayed Jesus?",
+       "options": [
+        "Thomas",
+        "Matthew",
+        "Judas Iscariot",
+        "Peter"
+       ],
+       "answer": "Judas Iscariot",
+       "i": 3
+      },
+      {
+       "kind": "quiz",
+       "quizIndex": 23,
+       "prompt": "Who was Moses' sister?",
+       "options": [
+        "Martha",
+        "Miriam",
+        "Zipporah",
+        "Deborah"
+       ],
+       "answer": "Miriam",
+       "i": 4
+      }
+     ]
+    },
+    "books": {
+     "seed": "7dbb17720eace2ba",
+     "rounds": [
+      {
+       "kind": "books",
+       "prompt": "Which of these books comes first in the Bible?",
+       "options": [
+        "Jonah",
+        "Genesis",
+        "2 Timothy",
+        "Ezekiel"
+       ],
+       "answer": "Genesis",
+       "i": 0
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books is in the Old Testament?",
+       "options": [
+        "1 Thessalonians",
+        "Romans",
+        "Jonah",
+        "Acts"
+       ],
+       "answer": "Jonah",
+       "i": 1
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books is in the Old Testament?",
+       "options": [
+        "Isaiah",
+        "Philippians",
+        "1 Thessalonians",
+        "Romans"
+       ],
+       "answer": "Isaiah",
+       "i": 2
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books is in the Old Testament?",
+       "options": [
+        "Mark",
+        "Revelation",
+        "Galatians",
+        "Daniel"
+       ],
+       "answer": "Daniel",
+       "i": 3
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books is in the New Testament?",
+       "options": [
+        "Jonah",
+        "2 Chronicles",
+        "Amos",
+        "Galatians"
+       ],
+       "answer": "Galatians",
+       "i": 4
+      }
+     ]
+    },
+    "mix": {
+     "seed": "cc249c3255758ea7",
+     "rounds": [
+      {
+       "kind": "quiz",
+       "quizIndex": 32,
+       "prompt": "Who led Israel into the Promised Land after Moses?",
+       "options": [
+        "Aaron",
+        "Caleb",
+        "Joshua",
+        "Gideon"
+       ],
+       "answer": "Joshua",
+       "i": 0
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books comes first in the Bible?",
+       "options": [
+        "Judges",
+        "1 Corinthians",
+        "Genesis",
+        "1 Chronicles"
+       ],
+       "answer": "Genesis",
+       "i": 1
+      },
+      {
+       "kind": "where",
+       "verseId": "v41_11_24",
+       "options": [
+        "v41_16_15",
+        "v19_27_14",
+        "v41_11_24",
+        "v23_55_8"
+       ],
+       "answer": "v41_11_24",
+       "i": 2
+      },
+      {
+       "kind": "finish",
+       "verseId": "v49_4_32",
+       "options": [
+        "v49_4_32",
+        "v19_37_4",
+        "v13_16_11",
+        "v19_23_1"
+       ],
+       "answer": "v49_4_32",
+       "i": 3
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books is in the New Testament?",
+       "options": [
+        "Habakkuk",
+        "Joel",
+        "3 John",
+        "Exodus"
+       ],
+       "answer": "3 John",
+       "i": 4
+      }
+     ]
+    }
+   }
+  },
+  {
+   "code": "ZZZZYYYYXXXX",
+   "cid": "aee18192f541aa0ec4df",
+   "modes": {
+    "blanks": {
+     "seed": "736189701bbefd4b",
+     "rounds": [
+      {
+       "kind": "blanks",
+       "verseId": "v43_8_32",
+       "blank": [
+        8,
+        9,
+        10
+       ],
+       "i": 0
+      },
+      {
+       "kind": "blanks",
+       "verseId": "v43_13_34",
+       "blank": [
+        11,
+        19,
+        22
+       ],
+       "i": 1
+      },
+      {
+       "kind": "blanks",
+       "verseId": "v20_16_9",
+       "blank": [
+        1,
+        3,
+        8
+       ],
+       "i": 2
+      }
+     ]
+    },
+    "where": {
+     "seed": "9f9b9690a482cbe9",
+     "rounds": [
+      {
+       "kind": "where",
+       "verseId": "v19_56_3",
+       "options": [
+        "v41_12_31",
+        "v19_56_3",
+        "v19_133_1",
+        "v19_23_4"
+       ],
+       "answer": "v19_56_3",
+       "i": 0
+      },
+      {
+       "kind": "where",
+       "verseId": "v20_4_23",
+       "options": [
+        "v20_16_9",
+        "v24_29_11",
+        "v23_41_10",
+        "v20_4_23"
+       ],
+       "answer": "v20_4_23",
+       "i": 1
+      },
+      {
+       "kind": "where",
+       "verseId": "v23_43_2",
+       "options": [
+        "v23_9_6",
+        "v23_43_2",
+        "v45_3_23",
+        "v43_15_5"
+       ],
+       "answer": "v23_43_2",
+       "i": 2
+      },
+      {
+       "kind": "where",
+       "verseId": "v58_13_5",
+       "options": [
+        "v58_11_6",
+        "v48_6_9",
+        "v58_13_5",
+        "v43_10_10"
+       ],
+       "answer": "v58_13_5",
+       "i": 3
+      },
+      {
+       "kind": "where",
+       "verseId": "v43_8_12",
+       "options": [
+        "v46_13_13",
+        "v45_5_8",
+        "v43_3_16",
+        "v43_8_12"
+       ],
+       "answer": "v43_8_12",
+       "i": 4
+      }
+     ]
+    },
+    "finish": {
+     "seed": "6067ae0d1e7336ee",
+     "rounds": [
+      {
+       "kind": "finish",
+       "verseId": "v45_15_13",
+       "options": [
+        "v41_16_15",
+        "v45_15_13",
+        "v47_5_17",
+        "v1_1_27"
+       ],
+       "answer": "v45_15_13",
+       "i": 0
+      },
+      {
+       "kind": "finish",
+       "verseId": "v59_4_7",
+       "options": [
+        "v23_41_10",
+        "v58_11_6",
+        "v19_91_1",
+        "v59_4_7"
+       ],
+       "answer": "v59_4_7",
+       "i": 1
+      },
+      {
+       "kind": "finish",
+       "verseId": "v48_6_9",
+       "options": [
+        "v25_3_23",
+        "v19_1_1",
+        "v48_6_9",
+        "v41_11_24"
+       ],
+       "answer": "v48_6_9",
+       "i": 2
+      },
+      {
+       "kind": "finish",
+       "verseId": "v19_23_4",
+       "options": [
+        "v19_23_4",
+        "v45_8_1",
+        "v42_6_31",
+        "v40_4_4"
+       ],
+       "answer": "v19_23_4",
+       "i": 3
+      },
+      {
+       "kind": "finish",
+       "verseId": "v19_37_4",
+       "options": [
+        "v19_37_4",
+        "v45_5_8",
+        "v41_16_15",
+        "v19_91_1"
+       ],
+       "answer": "v19_37_4",
+       "i": 4
+      }
+     ]
+    },
+    "quiz": {
+     "seed": "f71c4d08b29137b5",
+     "rounds": [
+      {
+       "kind": "quiz",
+       "quizIndex": 93,
+       "prompt": "Where did Jesus turn water into wine?",
+       "options": [
+        "Cana",
+        "Nazareth",
+        "Jericho",
+        "Bethany"
+       ],
+       "answer": "Cana",
+       "i": 0
+      },
+      {
+       "kind": "quiz",
+       "quizIndex": 44,
+       "prompt": "Which boy heard God calling his name at night?",
+       "options": [
+        "Daniel",
+        "Samuel",
+        "David",
+        "Joseph"
+       ],
+       "answer": "Samuel",
+       "i": 1
+      },
+      {
+       "kind": "quiz",
+       "quizIndex": 71,
+       "prompt": "Who was thrown into the lions' den?",
+       "options": [
+        "Shadrach",
+        "Daniel",
+        "Joseph",
+        "Jeremiah"
+       ],
+       "answer": "Daniel",
+       "i": 2
+      },
+      {
+       "kind": "quiz",
+       "quizIndex": 76,
+       "prompt": "How long was Jonah inside the fish?",
+       "options": [
+        "1 day",
+        "7 days",
+        "40 days",
+        "3 days and 3 nights"
+       ],
+       "answer": "3 days and 3 nights",
+       "i": 3
+      },
+      {
+       "kind": "quiz",
+       "quizIndex": 5,
+       "prompt": "Where did the ark come to rest?",
+       "options": [
+        "The mountains of Ararat",
+        "Mount Sinai",
+        "Mount Carmel",
+        "Mount Zion"
+       ],
+       "answer": "The mountains of Ararat",
+       "i": 4
+      }
+     ]
+    },
+    "books": {
+     "seed": "ef449c804bc01dda",
+     "rounds": [
+      {
+       "kind": "books",
+       "prompt": "Which of these books comes first in the Bible?",
+       "options": [
+        "1 Peter",
+        "Zechariah",
+        "1 Kings",
+        "2 Corinthians"
+       ],
+       "answer": "1 Kings",
+       "i": 0
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books comes last in the Bible?",
+       "options": [
+        "Romans",
+        "Habakkuk",
+        "2 John",
+        "1 Peter"
+       ],
+       "answer": "2 John",
+       "i": 1
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books is in the Old Testament?",
+       "options": [
+        "Titus",
+        "3 John",
+        "Lamentations",
+        "Ephesians"
+       ],
+       "answer": "Lamentations",
+       "i": 2
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books is in the Old Testament?",
+       "options": [
+        "Numbers",
+        "Titus",
+        "Revelation",
+        "1 Peter"
+       ],
+       "answer": "Numbers",
+       "i": 3
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books is in the Old Testament?",
+       "options": [
+        "Galatians",
+        "Revelation",
+        "Acts",
+        "Malachi"
+       ],
+       "answer": "Malachi",
+       "i": 4
+      }
+     ]
+    },
+    "mix": {
+     "seed": "0cac18c615e99a50",
+     "rounds": [
+      {
+       "kind": "quiz",
+       "quizIndex": 120,
+       "prompt": "To whom did the risen Jesus appear first?",
+       "options": [
+        "His mother Mary",
+        "Peter",
+        "Mary Magdalene",
+        "Thomas"
+       ],
+       "answer": "Mary Magdalene",
+       "i": 0
+      },
+      {
+       "kind": "where",
+       "verseId": "v1_1_1",
+       "options": [
+        "v58_11_6",
+        "v1_1_1",
+        "v1_28_15",
+        "v45_3_23"
+       ],
+       "answer": "v1_1_1",
+       "i": 1
+      },
+      {
+       "kind": "finish",
+       "verseId": "v19_23_4",
+       "options": [
+        "v18_19_25",
+        "v2_20_3",
+        "v19_23_4",
+        "v23_40_31"
+       ],
+       "answer": "v19_23_4",
+       "i": 2
+      },
+      {
+       "kind": "books",
+       "prompt": "Which of these books comes first in the Bible?",
+       "options": [
+        "Mark",
+        "1 Thessalonians",
+        "Hosea",
+        "Romans"
+       ],
+       "answer": "Hosea",
+       "i": 3
+      },
+      {
+       "kind": "where",
+       "verseId": "v43_10_10",
+       "options": [
+        "v43_10_10",
+        "v43_15_5",
+        "v19_27_1",
+        "v19_119_105"
+       ],
+       "answer": "v43_10_10",
+       "i": 4
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -17,6 +17,8 @@ enum QuickRoute: Identifiable, Hashable {
     case sermon(String)
     /// A youth-group code from its link (holysteps.org/join#y=…): Teen Mode's content-only plan code.
     case youthCode(String)
+    /// A Scripture Duel challenge opened from its link (holysteps.org/duel#d=CODE) or a typed code: the 12-character code.
+    case duelChallenge(String)
     var id: String { "\(self)" }
 }
 
@@ -118,6 +120,8 @@ struct QuickRouteScreen: View {
             case .sanctuary: SpatialSanctuaryView()
             case .invite(let i): JoinInviteView(invite: i)
             case .youthCode(let c): TeenYouthCodeView(initial: c)
+            // Teens get the Teen Mode message (TeenGuard "DuelsView"): no challenges for 13-17 in this version.
+            case .duelChallenge(let c): TeenGuard(screen: "DuelsView") { DuelChallengeScreen(code: c) }
             case .link(let p): CycleLockGate { LinkFromURLView(pairing: p) }   // it sends cycle data: the Cycle lock applies
             case .sermon(let id):
                 Group {
@@ -165,6 +169,7 @@ struct QuickRouteScreen: View {
             case .link: AppTelemetry.screen("link_computer")
             case .sermon: AppTelemetry.screen("sermon")
             case .youthCode: AppTelemetry.screen("teen_youth_code")
+            case .duelChallenge: if !TeenProfile.isTeen { AppTelemetry.screen("duel_challenge") }
             }
         }
     }

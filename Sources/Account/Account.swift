@@ -714,6 +714,8 @@ enum PlanOverrides {
         guard verified(sig: j["sig"] as? String ?? "", flags: flagsRaw, free: freeRaw, paid: paidRaw) else { return }
         // The console's on/off switches: usage analytics only reports while its switch is on.
         FeatureUse.shared.setFlag(flagsRaw.contains(FeatureUse.flag))
+        // The owner's switch for shareable Scripture Duel challenges (default on; off hides the buttons and shows "paused").
+        DuelChallengeFlag.set(fromFlags: flagsRaw)
         let free = freeRaw.filter { $0.count < 40 }
         let paid = paidRaw.filter { $0.count < 40 && !free.contains($0) }
         UserDefaults.standard.set(free, forKey: freeKey)

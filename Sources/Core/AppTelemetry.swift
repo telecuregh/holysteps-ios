@@ -20,7 +20,7 @@ enum AppTelemetry {
     /// The screen keys the server keeps; anything else would be stored as "other".
     static let allowlist: Set<String> = [
         "home", "faith", "bible", "bible_reader", "bible_studies", "journeys", "devotionals", "sermon", "prayer", "prayer_list",
-        "prayer_garden", "verse_memory", "duels", "quiz", "hymns", "music", "sanctuary", "listen", "declarations", "sleep",
+        "prayer_garden", "verse_memory", "duels", "duel_challenge", "quiz", "hymns", "music", "sanctuary", "listen", "declarations", "sleep",
         "kids", "true_stories", "fitness", "walk", "workout", "form_coach", "programs", "challenges", "leagues", "rewards",
         "community", "circles", "testimonies", "church", "live_rooms", "profile", "settings", "plans", "paywall", "account",
         "backup", "link_computer", "search", "notifications", "onboarding", "signin", "wellness", "calm", "breathe", "mens",

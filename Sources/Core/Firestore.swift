@@ -132,12 +132,17 @@ enum Firestore {
 
     /// Documents of one collection under `parent` ("" for the top level), filtered and sorted.
     static func query(_ collection: String, parent: String = "", filters: [Filter] = [], orderBy: String? = nil,
-                      descending: Bool = true, limit: Int = 100) async throws -> [FSDoc] {
+                      descending: Bool = true, thenBy: String? = nil, thenDescending: Bool = false, limit: Int = 100) async throws -> [FSDoc] {
         guard let b = base else { throw FSError.notSignedIn }
         var q: [String: Any] = ["from": [["collectionId": collection]], "limit": limit]
         let f = filters.map { ["fieldFilter": ["field": ["fieldPath": $0.field], "op": $0.op, "value": $0.value.json]] }
         if f.count == 1 { q["where"] = f[0] } else if f.count > 1 { q["where"] = ["compositeFilter": ["op": "AND", "filters": f]] }
-        if let orderBy { q["orderBy"] = [["field": ["fieldPath": orderBy], "direction": descending ? "DESCENDING" : "ASCENDING"]] }
+        if let orderBy {
+            var order: [[String: Any]] = [["field": ["fieldPath": orderBy], "direction": descending ? "DESCENDING" : "ASCENDING"]]
+            // A second sort key (Scripture Duel challenges: score, then time), matching the composite index.
+            if let thenBy { order.append(["field": ["fieldPath": thenBy], "direction": thenDescending ? "DESCENDING" : "ASCENDING"]) }
+            q["orderBy"] = order
+        }
         let url = "https://firestore.googleapis.com/v1/\(b)\(parent.isEmpty ? "" : "/" + parent):runQuery"
         let rows = try await call(url, method: "POST", body: ["structuredQuery": q]) as? [[String: Any]] ?? []
         return rows.compactMap { ($0["document"] as? [String: Any]).flatMap(doc) }

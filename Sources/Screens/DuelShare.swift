@@ -8,7 +8,15 @@ struct DuelShareInfo: Identifiable, Equatable {
     let rating: Int
     let delta: Int
     let name: String
-    var id: String { "\(myScore)-\(theirScore)-\(tied)-\(rating)-\(delta)-\(name)" }
+    /// A challenge result (DuelChallenge): the card then shows the score and the place, never a rating.
+    var challenge: Challenge?
+    struct Challenge: Equatable {
+        let rank: Int?
+        let players: Int
+        /// The share sentence with the link (the link is never drawn in the picture).
+        let shareText: String
+    }
+    var id: String { "\(myScore)-\(theirScore)-\(tied)-\(rating)-\(delta)-\(name)-\(challenge?.rank ?? 0)-\(challenge?.players ?? 0)" }
 }
 
 /// The duel card, in the Navy Glass look of the shared verse images (navy with a blue and a gold glow, a frosted card
@@ -31,9 +39,16 @@ struct DuelCardArt: View {
 
     /// On the tall card the headline breaks over two lines; its last two words stay together ("Scripture Duel").
     private var headline: String {
-        let h = tr(info.tied ? "We tied a Scripture Duel" : "I won a Scripture Duel")
+        let h = info.challenge != nil ? tr("I played a Scripture Duel challenge") : tr(info.tied ? "We tied a Scripture Duel" : "I won a Scripture Duel")
         guard tall, let space = h.lastIndex(of: " ") else { return h }
         return h.replacingCharacters(in: space...space, with: "\u{00A0}")
+    }
+
+    /// "final score", or for a challenge "#2 of 7" / "n.º 2 de 7".
+    private var placeLine: String {
+        guard let c = info.challenge else { return tr("final score") }
+        guard let r = c.rank else { return tr("score") }
+        return I18n.shared.spanish ? "n.º \(r) de \(c.players)" : "#\(r) of \(c.players)"
     }
 
     private var rating: String {
@@ -54,11 +69,11 @@ struct DuelCardArt: View {
                     Text(headline).font(.custom("Fraunces-SemiBold", size: 38 * t)).foregroundStyle(NavyGlass.ink)
                         .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
                         .frame(maxWidth: tall ? 344 : .infinity)
-                    Text("\(info.myScore) – \(info.theirScore)").font(.custom("Fraunces-SemiBold", size: 70 * t))
+                    Text(info.challenge != nil ? "\(info.myScore)" : "\(info.myScore) – \(info.theirScore)").font(.custom("Fraunces-SemiBold", size: 70 * t))
                         .foregroundStyle(NavyGlass.gold).padding(.top, 13 * g)
-                    Text(tr("final score")).font(.custom("Inter-Medium", size: 14 * t)).foregroundStyle(NavyGlass.ink.opacity(0.63))
+                    Text(placeLine).font(.custom("Inter-Medium", size: 14 * t)).foregroundStyle(NavyGlass.ink.opacity(0.63))
                         .padding(.top, 3 * g)
-                    badge.padding(.top, 18 * g)
+                    if info.challenge == nil || (showName && !info.name.isEmpty) { badge.padding(.top, 18 * g) }
                     rule.padding(.top, 31 * g)
                     Text("“\(es ? Self.verseES : Self.verseEN)”").font(.custom("Fraunces-Medium", size: 22 * t))
                         .foregroundStyle(NavyGlass.ink.opacity(0.9)).multilineTextAlignment(.center).minimumScaleFactor(0.7)
@@ -74,7 +89,7 @@ struct DuelCardArt: View {
                 Spacer(minLength: 0)
                 rule
                 HStack {
-                    Text(tr("Free on the App Store")).font(.custom("Inter-SemiBold", size: tall ? 13.5 : 12)).foregroundStyle(NavyGlass.gold)
+                    Text(info.challenge != nil ? tr("Join with the link") : tr("Free on the App Store")).font(.custom("Inter-SemiBold", size: tall ? 13.5 : 12)).foregroundStyle(NavyGlass.gold)
                     Spacer(minLength: 8)
                     Text("HOLYSTEPS").font(.custom("Inter-SemiBold", size: tall ? 12 : 11)).tracking(3).foregroundStyle(NavyGlass.ink.opacity(0.7))
                 }
@@ -96,9 +111,10 @@ struct DuelCardArt: View {
         HStack(spacing: 0) {
             if showName && !info.name.isEmpty {
                 Text(info.name).font(.custom("Inter-Bold", size: 15.5 * t)).foregroundStyle(NavyGlass.ink).lineLimit(1).truncationMode(.tail)
-                Text("   ·   ").font(.custom("Inter-SemiBold", size: 14.5 * t)).foregroundStyle(NavyGlass.gold)
+                if info.challenge == nil { Text("   ·   ").font(.custom("Inter-SemiBold", size: 14.5 * t)).foregroundStyle(NavyGlass.gold) }
             }
-            Text(rating).font(.custom("Inter-SemiBold", size: 14.5 * t)).foregroundStyle(NavyGlass.gold).lineLimit(1).fixedSize()
+            // A challenge card never prints a rating (challenges don't change it): only the name.
+            if info.challenge == nil { Text(rating).font(.custom("Inter-SemiBold", size: 14.5 * t)).foregroundStyle(NavyGlass.gold).lineLimit(1).fixedSize() }
         }
         .padding(.horizontal, 19 * t).frame(height: 34 * t)
         .background(Capsule().fill(NavyGlass.gold.opacity(0.11)))
@@ -147,13 +163,20 @@ struct DuelShareView: View {
     @State private var showName = true
     @State private var image: Image?
 
+    /// A challenge card starts with the name hidden (the person turns it on); a duel win keeps showing it, as before.
+    init(info: DuelShareInfo) {
+        self.info = info
+        _showName = State(initialValue: info.challenge == nil)
+    }
+
     private var shareLine: String {
-        tr(info.tied ? "We tied a Scripture Duel" : "I won a Scripture Duel") + (info.tied ? " 🤝 " : " 🏆 ")
+        if let c = info.challenge { return c.shareText }
+        return tr(info.tied ? "We tied a Scripture Duel" : "I won a Scripture Duel") + (info.tied ? " 🤝 " : " 🏆 ")
             + tr("Think you know the Bible better?") + " " + tr("Challenge me on HolySteps") + ": " + ShareLinks.text(.duel)
     }
 
     var body: some View {
-        HSSheet(title: tr(info.tied ? "Share the tie" : "Share my win")) {
+        HSSheet(title: tr(info.challenge != nil ? "Share my result" : info.tied ? "Share the tie" : "Share my win")) {
             ScrollView {
                 VStack(spacing: 16) {
                     let scale: CGFloat = tall ? 0.4 : 0.6
@@ -174,7 +197,7 @@ struct DuelShareView: View {
                     }
                     if let image {
                         ShareLink(item: image, message: Text(shareLine),
-                                  preview: SharePreview(tr(info.tied ? "We tied a Scripture Duel" : "I won a Scripture Duel"), image: image)) {
+                                  preview: SharePreview(tr(info.challenge != nil ? "I played a Scripture Duel challenge" : info.tied ? "We tied a Scripture Duel" : "I won a Scripture Duel"), image: image)) {
                             T("Share image").font(.hs(16, .semibold)).foregroundStyle(HS.onGold)
                                 .frame(maxWidth: .infinity).padding(.vertical, 14).background(GoldSatin(shape: Capsule()))
                         }

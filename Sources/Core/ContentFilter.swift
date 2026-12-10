@@ -133,7 +133,8 @@ enum ContentReports {
         // reporter chose to send, decrypted on their phone).
         let sealed = refPath.hasPrefix("sg/")
         let kind = sealed ? "sgItem" : kind
-        let author = sealed || authorUid == uid ? "" : String(authorUid.prefix(128))
+        // Duel challenge names (kind "dcName", refPath dc/…) carry no account either: the reviewer sees only the name.
+        let author = sealed || refPath.hasPrefix("dc/") || authorUid == uid ? "" : String(authorUid.prefix(128))
         func fields(_ k: String, _ path: String, _ d: String) -> [String: FSValue] {
             ["reporterUid": .string(uid), "kind": .string(k), "reason": .string(reason), "refPath": .string(path),
              "authorUid": .string(author), "excerpt": .string(String(excerpt.prefix(2000))), "details": .string(String(d.prefix(500))),

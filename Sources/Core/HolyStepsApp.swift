@@ -68,7 +68,7 @@ struct HolyStepsApp: App {
                 if gateOpen { AgeGateView { withAnimation { gateOpen = false } } }
                 else if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version; Task { await AccountStore.shared.autoStartTrial() } } }
                 // The recovery email is optional (Backup & restore offers it); nothing stands between anyone and the app.
-                else if onboarded { RootTabView().escrowRetirePrompt().deviceBackupNotice() }
+                else if onboarded { RootTabView().escrowRetirePrompt().deviceBackupNotice().duelChallengeFirstLaunch() }
                 else { OnboardingView { withAnimation { onboarded = true }; Task { await AccountStore.shared.autoStartTrial() } } }
             }
                 // Dynamic Type and Reduce Motion for the whole app (Theme.swift).

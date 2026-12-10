@@ -202,6 +202,9 @@ enum TeenProfile {
         case .feature(let t): return allows(feature: AppFeature.renamed(t), teen: true)
         case .sermon(let id): return SermonLibrary.sermon(id).map { allowsSermon(title: $0.title + " " + $0.subtitle, text: $0.script) } ?? false
         case .prayerWalk, .breathPrayer, .sanctuary, .routine, .youthCode: return true
+        // Reaches the screen so a teen sees the Teen Mode message there (TeenGuard "DuelsView"); the screen shows no
+        // challenge, no nickname list and no share (owner decision: no teen challenges in this version).
+        case .duelChallenge: return true
         }
     }
 

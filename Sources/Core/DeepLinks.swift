@@ -8,6 +8,7 @@ import CryptoKit
 ///  - /join#c=CODE            an invite (InviteInbox); links from older versions: /join?c=CODE, /join/CODE
 ///  - /sermon/<id>             a sermon's own page: opens its player
 ///  - /link#…                  HolySteps Link (HSLink)
+///  - /duel#d=CODE            a Scripture Duel challenge (DuelChallenge): the code is read from the fragment only
 enum DeepLinks {
     static let hosts: Set<String> = ["holysteps.org", "www.holysteps.org"]
 
@@ -43,6 +44,11 @@ enum DeepLinks {
             let invite = InviteLinks.parts(url)
             if parts.count >= 2 { return .invite(InviteInbox.validate(code: parts[1], kind: invite.kind)) }
             return .invite(InviteInbox.validate(code: invite.code ?? "", kind: invite.kind))
+        case "duel":
+            // https://holysteps.org/duel#d=CODE and holysteps://duel#d=CODE. The code travels after "#" only (no server sees
+            // it); a "?d=" in the query is not accepted. A link only opens the challenge screen: nothing posts until Play.
+            if let c = DuelChallenge.code(inLink: url) { return .duelChallenge(c) }
+            return nil
         case "sermon":
             guard parts.count >= 2, let s = SermonLibrary.sermon(clean(parts[1])) else { return nil }
             return .sermon(s.id)
