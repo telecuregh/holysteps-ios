@@ -2,11 +2,31 @@ import Foundation
 import CryptoKit
 
 /// The in-app Bible, ported from Android's Bible.kt: public-domain and openly licensed translations in English and
-/// 27 other languages, each downloaded once from holysteps.org/bible and then read offline. Every file uses the
-/// English book names as its keys (so plans, highlights and links work in any language) and carries each book's name
-/// in its own language for display.
+/// 27 other languages, each downloaded once from holysteps.org/bible and then read offline. The King James Version and
+/// the Reina-Valera 1909 (`bundled`) also come inside the app, so the Bible opens with no connection from the very
+/// first launch. Every file uses the English book names as its keys (so plans, highlights and links work in any
+/// language) and carries each book's name in its own language for display.
 enum Bible {
     static let baseURL = URL(string: "https://holysteps.org/bible")!
+
+    /// A translation shipped inside the app: the bundle resource `file`, the server's file of the same name and hash.
+    struct Bundled: Hashable {
+        let id: String
+        let file: String
+        let sha256: String
+    }
+
+    /// The default English and Spanish Bibles, bundled so a fresh install (or cleared data) with no internet, or with
+    /// holysteps.org down, still has a Bible. Both are public domain: the King James Version (1769 text) and the
+    /// Reina-Valera 1909. Taken from holysteps.org/bible/index.json with the hashes it lists; when the server later
+    /// lists a newer edition it is downloaded in the background and used from then on, and an edition with the bundled
+    /// hash is never downloaded. Same files as Android's assets/bible.
+    static let bundled: [Bundled] = [
+        Bundled(id: "KJV", file: "kjv.ea43a5c80208.json.gz", sha256: "ea43a5c802085e0d5f6327121bb7e431c863057c03dbd86abb8cc68a174b9a01"),
+        Bundled(id: "RVES", file: "rves.cf2ecd6273d6.json.gz", sha256: "cf2ecd6273d6fd9fc708c8359790dac2d8373c1751293986dc5e3bb2922fa226"),
+    ]
+
+    static func bundledCopy(_ id: String) -> Bundled? { bundled.first { $0.id == id } }
 
     struct Translation: Identifiable, Hashable {
         let id: String
@@ -370,9 +390,12 @@ actor BibleRepository {
     static let shared = BibleRepository()
 
     private var index: [Bible.Translation]?
+    /// True once the server's list has been fetched this run (not just read from the copy saved on the phone).
+    private var indexFromServer = false
     private var commentaryIndex: [String: (file: String, sha: String)]?
     private var cache: [String: Bible.Text] = [:]
     private var cacheOrder: [String] = []
+    private var fetching = Set<String>()
 
     private var dir: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("bible", isDirectory: true)
@@ -393,14 +416,10 @@ actor BibleRepository {
         fileRegex.firstMatch(in: f, range: NSRange(location: 0, length: (f as NSString).length)) != nil
     }
 
-    /// The server's list of translations (cached to disk for offline use), or the built-in list.
-    func translations() async -> [Bible.Translation] {
-        if let index { return index }
-        let saved = dir.appendingPathComponent("index.json")
-        var data = try? await get(Bible.baseURL.appendingPathComponent("index.json"))
-        if let d = data { try? d.write(to: saved, options: .atomic) } else { data = try? Data(contentsOf: saved) }
-        guard let data, let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let arr = o["translations"] as? [[String: Any]] else { return Bible.known }
+    /// Reads the server's index.json: its translations (nil when there are none) and the commentary files.
+    private func apply(_ data: Data) -> [Bible.Translation]? {
+        guard let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let arr = o["translations"] as? [[String: Any]] else { return nil }
         let list: [Bible.Translation] = arr.compactMap { t in
             guard let id = t["id"] as? String, let file = t["file"] as? String, BibleRepository.validFile(file) else { return nil }
             let k = Bible.known.first { $0.id == id }
@@ -420,13 +439,39 @@ actor BibleRepository {
             }
             commentaryIndex = m
         }
-        if list.isEmpty { return Bible.known }
-        index = list
-        return list
+        return list.isEmpty ? nil : list
     }
 
+    private var savedIndexURL: URL { dir.appendingPathComponent("index.json") }
+
+    /// Fetches the server's list (and saves it for offline use). False when the server can't be reached.
+    @discardableResult private func fetchIndex() async -> Bool {
+        guard let d = try? await get(Bible.baseURL.appendingPathComponent("index.json")), let list = apply(d) else { return false }
+        try? d.write(to: savedIndexURL, options: .atomic)
+        index = list
+        indexFromServer = true
+        return true
+    }
+
+    /// The list as last saved on this phone, read without the network. Nil when it was never fetched.
+    private func savedIndex() -> [Bible.Translation]? {
+        guard let d = try? Data(contentsOf: savedIndexURL) else { return nil }
+        return apply(d)
+    }
+
+    /// The server's list of translations (cached to disk for offline use), or the built-in list.
+    func translations() async -> [Bible.Translation] {
+        if let index { return index }
+        if await fetchIndex(), let index { return index }
+        if let list = savedIndex() { index = list; return list }
+        return Bible.known
+    }
+
+    /// On this phone, so it opens with no connection: bundled with the app, or downloaded (any edition).
     func isDownloaded(_ t: Bible.Translation) -> Bool {
-        !t.file.isEmpty && FileManager.default.fileExists(atPath: dir.appendingPathComponent(t.file).path)
+        Bible.bundledCopy(t.id) != nil
+            || (!t.file.isEmpty && FileManager.default.fileExists(atPath: dir.appendingPathComponent(t.file).path))
+            || !BibleRepository.copies(id: t.id, in: dir).isEmpty
     }
 
     func downloadedIds() async -> Set<String> {
@@ -442,44 +487,140 @@ actor BibleRepository {
         return files.sorted().first { $0.hasPrefix(prefix) && $0 != newest && validFile($0) }
     }
 
-    /// Loads a translation, downloading it first if needed (about 1.2 MB).
-    func load(_ id: String) async throws -> Bible.Text {
-        if let t = cache[id] { return t }
-        guard let t = await translations().first(where: { $0.id == id }) else { throw BibleError.message("That translation isn't available.") }
-        if t.file.isEmpty { throw BibleError.message("Connect to the internet once to download the \(t.name).") }
-        var f = dir.appendingPathComponent(t.file)
-        if !FileManager.default.fileExists(atPath: f.path) {
-            // The copy already on this phone, when the server now lists a newer file for this translation.
-            let older = BibleRepository.olderCopy(id: id, files: (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [], newest: t.file)
-            var fetched: Data?
-            do { fetched = try await get(Bible.baseURL.appendingPathComponent(t.file)) }
-            catch { if older == nil { throw BibleError.message("Couldn't download the \(t.name). Check your connection and try again.") } }
-            if let b = fetched, !t.sha256.isEmpty && BibleRepository.sha256Hex(b) != t.sha256 {
-                if older == nil { throw BibleError.message("The download was damaged. Please try again.") }
-                fetched = nil
-            }
-            if let bytes = fetched {
-                // Older copies of this translation are replaced.
-                let prefix = id.lowercased() + "."
-                for old in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where old.hasPrefix(prefix) && old != t.file {
-                    try? FileManager.default.removeItem(at: dir.appendingPathComponent(old))
-                }
-                try bytes.write(to: f, options: .atomic)
-                var values = URLResourceValues(); values.isExcludedFromBackup = true
-                var fu = f; try? fu.setResourceValues(values)
-            } else if let older {
-                // The newer file couldn't be had right now (a weak connection): the Bible already downloaded still
-                // opens, as it does offline, and the newer file is fetched next time (iOS QA2-BIB-1).
-                f = dir.appendingPathComponent(older)
-            }
+    /// Where a translation is read from: a file in the Bible folder, or the copy bundled with the app.
+    enum CopySource: Equatable {
+        case downloaded(String)
+        case bundled(Bible.Bundled)
+    }
+
+    /// What `load` does: read `open` now (nil: nothing on the phone), and download `fetch` (nil: nothing newer to get).
+    struct OpenPlan: Equatable {
+        let open: CopySource?
+        let fetch: String?
+    }
+
+    /// The downloaded copies of translation `id` in `dir`, newest first.
+    static func copies(id: String, in dir: URL) -> [String] {
+        let prefix = id.lowercased() + "."
+        let names: [String] = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasPrefix(prefix) && validFile($0) }
+        func modified(_ name: String) -> Date {
+            ((try? FileManager.default.attributesOfItem(atPath: dir.appendingPathComponent(name).path))?[.modificationDate] as? Date) ?? .distantPast
         }
-        let text: Bible.Text
-        do { text = try Bible.parse(try Data(contentsOf: f).gunzipped()) }
-        catch { try? FileManager.default.removeItem(at: f); throw BibleError.message("The download was damaged. Please try again.") }
+        return names.sorted { (a: String, b: String) -> Bool in modified(a) > modified(b) }
+    }
+
+    /// The copy of `id` to open and the file to download. `listed` is the server index's entry when known, `files` the
+    /// downloaded copies (newest first). The edition the index lists opens when it's here: bundled (never downloaded
+    /// again, and an earlier download of it is cleared) or downloaded. Otherwise what's on the phone opens now, a
+    /// download before the bundled copy, and the listed edition is fetched in the background; with nothing on the
+    /// phone it's fetched first.
+    static func plan(id: String, listed: Bible.Translation?, files: [String], bundled: Bible.Bundled?) -> OpenPlan {
+        let want: String? = (listed?.file).flatMap { $0.isEmpty ? nil : $0 }
+        let sha = listed?.sha256 ?? ""
+        if let want, let bundled, want == bundled.file || (!sha.isEmpty && sha == bundled.sha256) {
+            return OpenPlan(open: .bundled(bundled), fetch: nil)
+        }
+        if let want, files.contains(want) { return OpenPlan(open: .downloaded(want), fetch: nil) }
+        let local: CopySource? = files.first.map { CopySource.downloaded($0) } ?? bundled.map { CopySource.bundled($0) }
+        return OpenPlan(open: local, fetch: want)
+    }
+
+    static func plan(id: String, listed: Bible.Translation?, files: [String]) -> OpenPlan {
+        plan(id: id, listed: listed, files: files, bundled: Bible.bundledCopy(id))
+    }
+
+    /// The best copy of `id` on this phone (`plan`), read with no network, and the plan it came from. A damaged
+    /// download is deleted and the bundled copy read instead. Nil when there is no copy here. `resource` finds a
+    /// bundled file by name ("kjv.ea43a5c80208.json.gz"): the app's own resources.
+    static func readLocal(dir: URL, id: String, listed: Bible.Translation?,
+                          resource: (String) -> URL? = { (name: String) -> URL? in Bundle.main.url(forResource: name, withExtension: nil) })
+        -> (text: Bible.Text, plan: OpenPlan)? {
+        let p = plan(id: id, listed: listed, files: copies(id: id, in: dir))
+        guard let src = p.open else { return nil }
+        switch src {
+        case .downloaded(let name):
+            let f = dir.appendingPathComponent(name)
+            guard let data = try? Data(contentsOf: f).gunzipped(), let text = try? Bible.parse(data) else {
+                try? FileManager.default.removeItem(at: f)
+                return readLocal(dir: dir, id: id, listed: listed, resource: resource)
+            }
+            return (text, p)
+        case .bundled(let b):
+            guard let url = resource(b.file), let data = try? Data(contentsOf: url).gunzipped(), let text = try? Bible.parse(data) else { return nil }
+            // The bundled copy is the edition the server lists: earlier downloads of it are no longer needed.
+            if p.fetch == nil, let f = listed?.file, !f.isEmpty {
+                for old in copies(id: id, in: dir) { try? FileManager.default.removeItem(at: dir.appendingPathComponent(old)) }
+            }
+            return (text, p)
+        }
+    }
+
+    /// Keeps a downloaded edition of `t` once its hash checks out; the translation's other downloads are removed.
+    static func save(dir: URL, translation t: Bible.Translation, bytes: Data) throws {
+        if !t.sha256.isEmpty && sha256Hex(bytes) != t.sha256 { throw BibleError.message("The download was damaged. Please try again.") }
+        let f = dir.appendingPathComponent(t.file)
+        try bytes.write(to: f, options: .atomic)
+        var values = URLResourceValues(); values.isExcludedFromBackup = true
+        var fu = f; try? fu.setResourceValues(values)
+        // Older copies of this translation are replaced.
+        let prefix = t.id.lowercased() + "."
+        for old in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where old.hasPrefix(prefix) && old != t.file {
+            try? FileManager.default.removeItem(at: dir.appendingPathComponent(old))
+        }
+    }
+
+    private func remember(_ id: String, _ text: Bible.Text) {
         cache[id] = text
         cacheOrder.removeAll { $0 == id }
         cacheOrder.append(id)
         while cacheOrder.count > 3 { cache.removeValue(forKey: cacheOrder.removeFirst()) }
+    }
+
+    /// Fetches the edition the server lists for `id` in the background, when it's newer than what's here. Offline or
+    /// with the server down, what's on the phone keeps opening and this is tried again next time.
+    private func refreshLater(_ id: String) {
+        guard fetching.insert(id).inserted else { return }
+        Task { await self.refresh(id) }
+    }
+
+    private func refresh(_ id: String) async {
+        defer { fetching.remove(id) }
+        if !indexFromServer { await fetchIndex() }
+        guard indexFromServer, let listed = index?.first(where: { $0.id == id }) else { return }
+        let d = dir
+        guard let want = BibleRepository.plan(id: id, listed: listed, files: BibleRepository.copies(id: id, in: d)).fetch,
+              let bytes = try? await get(Bible.baseURL.appendingPathComponent(want)),
+              (try? BibleRepository.save(dir: d, translation: listed, bytes: bytes)) != nil else { return }
+        // The new edition opens next time.
+        cache.removeValue(forKey: id)
+        cacheOrder.removeAll { $0 == id }
+    }
+
+    /// Loads a translation. What's on the phone opens straight away, with no connection: a downloaded copy, or the one
+    /// bundled with the app (`Bible.bundled`); a newer edition the server lists then comes in the background. A
+    /// translation not on the phone at all is downloaded first (about 1.2 MB).
+    func load(_ id: String) async throws -> Bible.Text {
+        if let t = cache[id] { return t }
+        let listed = (index ?? savedIndex())?.first { $0.id == id }
+        if let found = BibleRepository.readLocal(dir: dir, id: id, listed: listed) {
+            // Until the server's list is fetched this run, a newer edition can't be known: check in the background.
+            if found.plan.fetch != nil || !indexFromServer { refreshLater(id) }
+            remember(id, found.text)
+            return found.text
+        }
+        guard let t = await translations().first(where: { $0.id == id }) else { throw BibleError.message("That translation isn't available.") }
+        if t.file.isEmpty { throw BibleError.message("Connect to the internet once to download the \(t.name).") }
+        let f = dir.appendingPathComponent(t.file)
+        if !FileManager.default.fileExists(atPath: f.path) {
+            let bytes: Data
+            do { bytes = try await get(Bible.baseURL.appendingPathComponent(t.file)) }
+            catch { throw BibleError.message("Couldn't download the \(t.name). Check your connection and try again.") }
+            try BibleRepository.save(dir: dir, translation: t, bytes: bytes)
+        }
+        let text: Bible.Text
+        do { text = try Bible.parse(try Data(contentsOf: f).gunzipped()) }
+        catch { try? FileManager.default.removeItem(at: f); throw BibleError.message("The download was damaged. Please try again.") }
+        remember(id, text)
         return text
     }
 
