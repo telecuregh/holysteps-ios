@@ -314,7 +314,7 @@ struct KidsModeView: View {
                     tile {
                         T("⭐ VERSE OF THE WEEK").font(.hs(11, .bold)).foregroundStyle(Color(hex: 0xFDE68A))
                         T(v.text).font(.hs(18, .semibold)).foregroundStyle(.white)
-                        D(v.ref).font(.hs(12)).foregroundStyle(.white.opacity(0.7))
+                        D(tr(v.ref)).font(.hs(12)).foregroundStyle(.white.opacity(0.7))
                     }
                     header("🌙 Bedtime stories")
                     // Only stories already saved on this phone: Kids mode streams nothing.

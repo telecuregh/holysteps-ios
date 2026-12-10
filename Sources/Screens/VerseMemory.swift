@@ -38,8 +38,8 @@ struct VerseMemoryView: View {
                         Button { if locked { paywall = true } else { practicing = v } } label: {
                             HStack(spacing: 10) {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    D(v.ref).font(.hs(14, .bold)).foregroundStyle(HS.text)
-                                    D(locked ? tr("Premium verse") : v.text).font(.hs(12)).foregroundStyle(HS.textMuted).lineLimit(2)
+                                    D(tr(v.ref)).font(.hs(14, .bold)).foregroundStyle(HS.text)
+                                    D(locked ? tr("Premium verse") : tr(v.text)).font(.hs(12)).foregroundStyle(HS.textMuted).lineLimit(2)
                                 }
                                 Spacer(minLength: 6)
                                 D(done ? "✓" : locked ? Feature.versesPremium.lockLabel : tr("Practice")).font(.hs(locked ? 10 : 13, .bold)).foregroundStyle(locked ? HS.textMuted : done ? HS.gold : HS.faith)
@@ -76,7 +76,8 @@ private struct PracticeSheet: View {
     @State private var revealed = false
 
     var body: some View {
-        let words = verse.text.split(separator: " ").map(String.init)
+        // In Spanish the verse is the Reina-Valera's, as Android shows it (its Text translates every line).
+        let words = tr(verse.text).split(separator: " ").map(String.init)
         let every = [0, 3, 2, 1][round]
         let shown = words.enumerated().map { i, w in revealed || every == 0 || i % every != 0 ? w : String(repeating: "_", count: min(8, max(2, w.count))) }.joined(separator: " ")
         NavigationStack {
@@ -91,10 +92,10 @@ private struct PracticeSheet: View {
             }
             .padding(20)
             .background(HSBackground())
-            .navigationTitle(verse.ref).navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(tr(verse.ref)).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } }
-                ToolbarItem(placement: .primaryAction) { ShareLink(item: VerseShare.text(verse.text, verse.ref)) { T("Share ↗") } }
+                ToolbarItem(placement: .primaryAction) { ShareLink(item: VerseShare.text(tr(verse.text), tr(verse.ref))) { T("Share ↗") } }
             }
         }
         .presentationDetents([.medium, .large])

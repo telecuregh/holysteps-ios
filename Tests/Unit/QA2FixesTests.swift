@@ -199,4 +199,19 @@ final class QA2FixesTests: XCTestCase {
         XCTAssertFalse(UpdateCheck.asksToUpdate(offered: nil, required: false, kidsOpen: false))
         XCTAssertFalse(UpdateCheck.asksToUpdate(offered: "1.4.200", required: true, kidsOpen: false), "the required screen shows instead")
     }
+
+    // MARK: Verse Memory in Spanish (QA2-ES-2)
+
+    /// Verse Memory showed the KJV words and English book names in Spanish mode (Android's Text translates them): the
+    /// verses now go through the table, which has the Reina-Valera for them.
+    func testVerseMemoryShowsTheSpanishBible() throws {
+        let table = I18n.Table.parse(I18n.spanishEntries())
+        XCTAssertEqual(table.translate("John 3:16", depth: 0), "Juan 3:16")
+        let verses = VerseMemory.all
+        XCTAssertGreaterThan(verses.count, 30)
+        let spanish = verses.filter { table.translate($0.text, depth: 0) != $0.text }
+        XCTAssertGreaterThanOrEqual(spanish.count, verses.count - 2, "nearly every memory verse has its Reina-Valera text")
+        let src = try source("Sources/Screens/VerseMemory.swift")
+        for use in ["tr(v.ref)", "tr(v.text)", "tr(verse.text).split", "navigationTitle(tr(verse.ref))"] { XCTAssertTrue(src.contains(use), use) }
+    }
 }
