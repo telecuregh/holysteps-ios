@@ -321,7 +321,7 @@ struct CheckupsView: View {
                 if let n = r.note { T(n).font(.hs(11)).foregroundStyle(HS.textMuted) }
                 HStack {
                     if let dd = s.doneDate(r.id) {
-                        D(tr("Done \(dd.formatted(date: .numeric, time: .omitted))") + (next.map { " · " + tr("next \($0.formatted(date: .numeric, time: .omitted))") } ?? "")).font(.hs(11)).foregroundStyle(HS.textMuted)
+                        D(tr("Done") + " " + dd.formatted(date: .numeric, time: .omitted) + (next.map { " · " + tr("next") + " " + $0.formatted(date: .numeric, time: .omitted) } ?? "")).font(.hs(11)).foregroundStyle(HS.textMuted)
                         Spacer()
                         Button { doneOn = dd; dating = r } label: { T("Change date").font(.hs(11)).foregroundStyle(HS.gold).frame(minHeight: 32) }
                         Button { s.canUndo(r.id) ? s.undoDone(r.id) : s.clear(r.id) } label: { T("Undo").font(.hs(11)).foregroundStyle(HS.gold).frame(minHeight: 32) }

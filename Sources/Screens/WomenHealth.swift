@@ -935,7 +935,7 @@ enum DoctorSummary {
         if temps + mucus + lh > 0 { out.append(("Fertility signs", [tr("Waking temperature on \(temps) days, cervical mucus on \(mucus) days, positive ovulation tests on \(lh) days")])) }
 
         let bc = BirthControl.shared
-        if bc.method != .none { out.append(("Birth control", [tr(bc.method.label) + (bc.start.map { " · " + tr("started \($0.formatted(date: .numeric, time: .omitted))") } ?? "")])) }
+        if bc.method != .none { out.append(("Birth control", [tr(bc.method.label) + (bc.start.map { " · " + tr("started") + " " + $0.formatted(date: .numeric, time: .omitted) } ?? "")])) }
 
         let moods = CycleMoodTests.shared.mood.filter { $0.key >= since }
         var mood: [String] = []

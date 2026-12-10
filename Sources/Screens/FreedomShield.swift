@@ -72,7 +72,7 @@ enum BlockEdit: Codable, Equatable {
     var describe: String {
         switch self {
         case .master(let on): on ? tr("Turn site blocking on") : tr("Turn site blocking off")
-        case .flag(let f, let on): tr("Turn {0} {1}").replacingOccurrences(of: "{0}", with: tr(f.label).lowercased()).replacingOccurrences(of: "{1}", with: tr(on ? "on" : "off"))
+        case .flag(let f, let on): tr(on ? "Turn {0} on" : "Turn {0} off").replacingOccurrences(of: "{0}", with: tr(f.label).lowercased())
         case .addCustom(let n): tr("Block") + " " + n
         case .removeCustom(let n): tr("Stop blocking") + " " + n
         case .addAllowed(let n): tr("Always allow") + " " + n
