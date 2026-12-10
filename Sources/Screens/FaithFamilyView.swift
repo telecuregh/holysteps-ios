@@ -163,8 +163,13 @@ struct FaithFamilyView: View {
 
     /// Newest last (3.8), each with its own invite.
     private var children: [FFChildRef] {
-        state.invites.flatMap { i in i.slots.map { FFChildRef(invite: i.b, slot: $0) } }
-            .sorted { $0.slot.jw == $1.slot.jw ? $0.slot.s < $1.slot.s : $0.slot.jw < $1.slot.jw }
+        var out: [FFChildRef] = []
+        for i in state.invites { for slot in i.slots { out.append(FFChildRef(invite: i.b, slot: slot)) } }
+        out.sort { (a: FFChildRef, b: FFChildRef) -> Bool in
+            if a.slot.jw != b.slot.jw { return a.slot.jw < b.slot.jw }
+            return a.slot.s < b.slot.s
+        }
+        return out
     }
 
     var body: some View {
