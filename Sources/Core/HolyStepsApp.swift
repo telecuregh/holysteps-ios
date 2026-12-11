@@ -39,6 +39,8 @@ struct HolyStepsApp: App {
             }
             #endif
         }
+        // Teen Mode's "Sign out of this phone": its erase runs once more before anything reads a setting (TeenSignOut).
+        TeenSignOut.finishIfPending()
         // Personal data stays out of iCloud and computer device backups; HolySteps' own encrypted backup carries it.
         // Someone who used the app before this version is told once that an iCloud phone upgrade no longer carries it.
         // Faith Chat keeps no memory between chats: a conversation an older version saved is deleted (legal must-fix).

@@ -9,6 +9,8 @@ struct ProfileView: View {
     @Environment(\.openURL) private var openURL
     @AppStorage("stepGoal") private var stepGoal = 8000
     @State private var confirmErase = false
+    /// Teen Mode's "Sign out of this phone" (TeenSignOut): asked first, with what it erases.
+    @State private var confirmTeenSignOut = false
     @State private var genderLocked = false
     @State private var sheet: Sheet?
     @AppStorage("faithStage") private var faithStage = "GROWING"
@@ -72,6 +74,10 @@ struct ProfileView: View {
                             link("laptopcomputer.and.iphone", "Link a computer", tr("See your HolySteps on a computer, sent straight from this phone"), 0x8B5CF6) { CycleLockGate { LinkComputerView() } }
                             link("shippingbox", "Bring your data", tr("Coming from another app? Bring your periods, journal, baby log or streak with you"), 0x8B5CF6) { CycleLockGate { BringDataView() }.environmentObject(store) }
                             item("globe", "Language", i18n.choice == .system ? tr(i18n.choice.label) : i18n.choice.label, 0x8B5CF6) { sheet = .language }
+                            // Teen Mode has no account: signing out erases this iPhone's HolySteps data (TeenSignOut).
+                            if TeenProfile.isTeen {
+                                item("rectangle.portrait.and.arrow.right", TeenSignOut.rowTitle, tr(TeenSignOut.rowValue), 0xEF4444) { confirmTeenSignOut = true }
+                            }
                         }
                         }
                         if profileTab == 2 {
@@ -277,6 +283,10 @@ struct ProfileView: View {
                 Button(tr("Erase"), role: .destructive) { eraseThisPhone() }
                 Button(tr("Cancel"), role: .cancel) {}
             } message: { T("This removes your prayers, journal, cycle dates, reading streak, Bible highlights and notes from this phone.") }
+            .alert(tr(TeenSignOut.title), isPresented: $confirmTeenSignOut) {
+                Button(tr(TeenSignOut.confirm), role: .destructive) { TeenSignOut.run(erase: { () -> Void in eraseThisPhone() }) }
+                Button(tr("Cancel"), role: .cancel) {}
+            } message: { Text(TeenSignOut.message()) }
         }
     }
 
