@@ -18,11 +18,10 @@ struct RootTabView: View {
     private var tabs: [(label: String, symbol: String)] {
         [("Home", "house.fill"), ("Faith", "cross"), ("Fitness", "figure.run"),
          store.gender == "male" ? ("Men", "dumbbell")
-            : lifeStage == "POSTMENOPAUSE" ? ("Vitality", "leaf")
-            : cycleGoal == "CONCEIVE" ? ("Fertility", "heart.text.square")
-            : cycleGoal == "PREGNANT" ? ("Pregnancy", "figure.and.child.holdinghands")
-            : cycleGoal == "POSTPARTUM" ? ("Postpartum", "figure.and.child.holdinghands")
-            : ("Cycle", "arrow.triangle.2.circlepath"),
+            : ("Women", lifeStage == "POSTMENOPAUSE" ? "leaf"
+                : cycleGoal == "CONCEIVE" ? "heart.text.square"
+                : cycleGoal == "PREGNANT" || cycleGoal == "POSTPARTUM" ? "figure.and.child.holdinghands"
+                : "arrow.triangle.2.circlepath"),
          ("Profile", "person")]
     }
 

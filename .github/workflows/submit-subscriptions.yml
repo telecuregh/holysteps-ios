@@ -1,0 +1,31 @@
+name: Submit approved subscriptions for review
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type SUBMIT_APPROVED_HOLYSTEPS_PRODUCTS'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: app-store-production
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      APP_BUNDLE_ID: com.holysteps.app
+      ASC_SUBMISSION_MODE: submit
+      ASC_CONFIRM: ${{ github.event.inputs.confirmation }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify explicit confirmation
+        run: test "${{ github.event.inputs.confirmation }}" = "SUBMIT_APPROVED_HOLYSTEPS_PRODUCTS"
+      - run: pip3 install --quiet cryptography
+      - name: Submit only allowlisted ready products
+        run: python3 .github/scripts/submit_iaps.py

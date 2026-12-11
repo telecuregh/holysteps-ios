@@ -11,7 +11,7 @@ enum Explainers {
               why: "Your energy, mood, sleep and appetite shift through the month. Knowing the phase lets HolySteps suggest workouts, rest and devotions that fit how you probably feel.",
               how: ["Enter the first day of your last period, your cycle length and period length.", "The Home ring shows your cycle day and phase; Cycle shows what to expect next.", "Log a period start when it comes and predictions adjust."],
               privacy: "Stays on your phone. Only shared if you invite a partner (daily tips, never raw dates) or post in a circle yourself. Predictions are estimates, not contraception or medical advice."),
-        .init(id: "mens_health", emoji: "💪", title: "Men's wellness",
+        .init(id: "mens_health", emoji: "💪", title: "Men's Health",
               what: "A weekly rhythm of strength, rest and purpose for men.",
               why: "Consistency beats intensity. Each day has a focus so you always know the next right thing.",
               how: ["Check in daily to log how you feel.", "Follow the day's focus: train, recover, serve or reflect.", "Your streak and points grow as you show up."],
@@ -65,7 +65,7 @@ enum Explainers {
               what: "One short, personal plan for today that blends movement, faith and rest.",
               why: "Instead of choosing from dozens of options, you get the next best step for your day.",
               how: ["Open it each morning for today's plan.", "Start a guided routine in one tap.", "The plan adapts as you complete things."],
-              privacy: "Built from your data on your phone. Some context may be sent to our AI provider to write the text (see Privacy Policy)."),
+              privacy: "Built from your data on your phone. No coach context is sent to an AI provider."),
         .init(id: "trends", emoji: "📈", title: "Life & Health Trends",
               what: "Charts of your steps, prayer, mood and rest over time.",
               why: "Patterns you can't feel day to day become clear over weeks, so you can see what helps.",
@@ -90,12 +90,12 @@ enum Explainers {
               what: "A private list of what you're praying for and answered prayers.",
               why: "Remembering and recording answers builds faith.",
               how: ["Add a request.", "Mark it answered and add a note.", "Pray through your list each day."],
-              privacy: "Stays on your phone. Today's open requests may be sent to our AI provider if you use the personalized devotional (see Privacy Policy)."),
+              privacy: "Stays on your phone and is never sent to an AI provider."),
         .init(id: "chat", emoji: "💬", title: "Faith Companion",
               what: "An AI chat for questions about the Bible, prayer and Christian living.",
               why: "Get a thoughtful answer at any hour, in your tradition.",
               how: ["Ask a question in your own words.", "Answers are scripture-based and short.", "Free accounts have a daily allowance."],
-              privacy: "Your messages and a little profile context are sent to our AI providers to produce a reply. AI can be wrong and isn't medical or pastoral advice. Don't type anything you wouldn't want sent."),
+              privacy: "Only words you deliberately type in this AI Chat are sent to an approved AI provider. Your profile and app data stay on your phone. AI can be wrong and isn't medical or pastoral advice."),
     ]
 }
 

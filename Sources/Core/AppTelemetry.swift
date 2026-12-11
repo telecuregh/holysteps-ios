@@ -12,8 +12,9 @@ import SwiftUI
 ///  - POST /api/app/screens: which screen was opened and when, in batches of up to 100, at most once a minute and on
 ///    leaving the app, under the session id the hello gave back. Only while "Share app activity with HolySteps" is on;
 ///    the hello carries that switch ("activity", "activitySetAt"), and the server deletes the kept screens when it's off.
-/// Never anything a person writes, logs, prays or listens to: a screen is sent as a key from the spec's allowlist,
-/// every health-area screen (and everything opened from the Cycle or Vitality tab) as "health", anything else as "other".
+/// Never anything a person writes, logs, prays or listens to. Health-area screens and everything opened from the
+/// Cycle, Vitality, Women's Health or Men's Health areas are not recorded at all. Every other screen is sent only as
+/// a key from the spec's allowlist, with unknown screens reduced to "other".
 enum AppTelemetry {
     // MARK: The contract
 
@@ -29,8 +30,7 @@ enum AppTelemetry {
         "prayer_garden", "verse_memory", "duels", "quiz", "hymns", "music", "sanctuary", "listen", "declarations", "sleep",
         "kids", "true_stories", "fitness", "walk", "workout", "form_coach", "programs", "challenges", "leagues", "rewards",
         "community", "circles", "testimonies", "church", "live_rooms", "profile", "settings", "plans", "paywall", "account",
-        "backup", "link_computer", "search", "notifications", "onboarding", "signin", "wellness", "calm", "breathe", "mens",
-        "womens", "health", "other",
+        "backup", "link_computer", "search", "notifications", "onboarding", "signin", "calm", "breathe", "health", "other",
     ]
 
     /// Screens in the health area by their own names (Cycle, pregnancy, postpartum, baby, menopause, the mental-health
@@ -41,7 +41,7 @@ enum AppTelemetry {
         "mental_health", "mind_tracks", "freedom", "blood_pressure", "glucose", "weight", "heart", "temperature", "migraine",
         "headache", "symptoms", "medications", "check_in", "mood", "whole_you", "about_you", "doctor_summary", "calm_check",
         "crisis", "wearables", "apple_health", "body", "habits", "nutrition", "checkups", "skin", "trends", "your_week",
-        "bring_data", "sleep_tracking",
+        "bring_data", "sleep_tracking", "mens", "womens", "wellness",
     ]
     /// The same, for sub-screens named after them ("cycle_calendar", "pregnancy_tools", "blood_pressure_log" …).
     static let healthPrefixes = [
@@ -89,7 +89,8 @@ enum AppTelemetry {
         "Prayer Walk Map": "walk", "Weekly league": "leagues", "Leagues": "leagues", "Faith Leagues": "leagues",
         "Rewards": "rewards", "Rewards & Achievements": "rewards",
         // Tabs reached from search
-        "Women": "cycle", "Cycle": "cycle", "Vitality": "vitality", "Men": "mens", "Men's wellness": "mens",
+        "Woman": "cycle", "Women": "cycle", "Women's Health": "cycle", "Cycle": "cycle", "Vitality": "vitality",
+        "Man": "mens", "Men": "mens", "Men's Health": "mens", "Men's wellness": "mens",
         // Profile, plans and account
         "Profile and settings": "settings", "My reminders": "settings", "Trust and privacy": "settings",
         "Our promises to you": "settings", "How HolySteps works": "other", "Safety circle": "other",
@@ -196,11 +197,13 @@ enum AppTelemetry {
         return !unitTests && !p.arguments.contains("-uiTestReset")
     }()
 
-    /// "Share app activity with HolySteps": on unless the person turned it (or the older switch) off.
-    static var shareActivity: Bool { UserDefaults.standard.object(forKey: K.share) as? Bool ?? true }
+    /// "Share app activity with HolySteps": off until the person deliberately turns it on.
+    /// An explicit earlier choice is preserved across updates.
+    static var shareActivity: Bool { UserDefaults.standard.object(forKey: K.share) as? Bool ?? false }
 
     static func setShareActivity(_ on: Bool) {
         FeatureUse.shared.setShare(on)
+        if on { FeatureUse.shared.appForeground() }
         UserDefaults.standard.set(Double(nowMs()), forKey: K.shareSetAt)
         if !on { recorder.dropScreens() }
     }
@@ -261,9 +264,13 @@ enum AppTelemetry {
     /// Faith's section changed while Faith was showing.
     static func faithSection(_ i: Int) { note(key(faithSectionName(i))) }
 
+    /// Health is a local-only sentinel used for navigation state. It is deliberately excluded from the timeline.
+    static func shouldRecord(_ k: String) -> Bool { k != "health" }
+
     private static func note(_ k: String) {
         guard running else { return }
         recorder.setLastScreen(k)
+        guard shouldRecord(k) else { return }
         guard shareActivity, recorder.record(k, at: nowMs()) else { return }
         flush(force: false)
     }
@@ -589,8 +596,8 @@ extension View {
     func appScreen(_ name: String) -> some View { onAppear { AppTelemetry.screen(name) } }
 }
 
-/// "Share app activity with HolySteps" in Profile → Your data. Default on; someone who said no to the older "Share how
-/// I use HolySteps" stays off. Device, version and sign-ins are kept either way, for account security.
+/// "Share app activity with HolySteps" in Profile → Your data. Off until the person turns it on; an earlier choice is
+/// preserved. Device, version and sign-ins are kept either way, for account security.
 struct AppActivityToggle: View {
     @State private var on = AppTelemetry.shareActivity
 

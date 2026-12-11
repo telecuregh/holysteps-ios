@@ -15,8 +15,8 @@ struct TrustView: View {
                     T("Short and plain. The full text is in the Privacy Policy and Terms.").font(.hs(13)).foregroundStyle(HS.textSecondary)
                     card("Your data", [
                         "We do not sell your personal information or use it for ads. There are no ad networks in HolySteps.",
-                        "Your mood check-ins, journal and prayers stay on your phone. We never collect anything you write, log, pray or listen to.",
-                        "To keep your account safe and improve the app, we record your device, app version and sign-ins, the city, region and country your connection comes from (looked up on our own server), and a 90-day list of the screens you open. Health areas are never on it. It's on unless you turn off “Share app activity with HolySteps” in Profile.",
+                        "Your private mood check-ins, journal, prayers and health logs stay on your phone. Text or media leaves your phone only when you deliberately use AI Chat, post or share with another person, upload a profile photo, or file a report; each action explains who can receive it.",
+                        "After you agree to the Privacy Policy, we record your device, app version and sign-ins, and the city, region and country your connection comes from (looked up on our own server) to keep your account safe. A 90-day list of non-health screens is collected only if you turn on “Share app activity with HolySteps” in Profile.",
                         "Sharing your cycle with your partner sends only your phase dates, never symptoms, notes or moods. You choose how long the code works.",
                     ], link: "Read the Privacy Policy") { openURL(URL(string: AppLinks.site + "/privacy")!) }
                     card("Paying", [

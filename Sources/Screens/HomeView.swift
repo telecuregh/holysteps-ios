@@ -167,7 +167,8 @@ struct HomeView: View {
                         case .prayer: PrayerListView()
                         case .journal: PrayerJournalView(section: 1)
                         case .quiz: BibleQuizView()
-                        case .calmCheck: CalmCheckView()
+                        case .calmCheck:
+                            if CalmCheckAvailability.isEnabled { CalmCheckView() } else { BreathPaceView() }
                         case .walk: WalkSetupView()
                         case .memory: VerseMemoryView()
                         case .devotional: DevotionalView()
@@ -693,7 +694,7 @@ struct HomeView: View {
         case .verses: ActivityLog.shared.add(.verse); openVerse(AppContent.verseOfTheDay().ref)
         case .audio: router.open(tab: 1, faith: 3)
         case .faith: router.open(tab: 1, faith: 0)
-        case .calmCheck: route = .calmCheck
+        case .calmCheck: route = CalmCheckAvailability.isEnabled ? .calmCheck : .feature("Breathing Pace")
         case .walk: route = .walk
         case .journal: route = .journal
         case .sleep: route = .sleep
@@ -1205,7 +1206,7 @@ struct HomeView: View {
     // MARK: Tiles
 
     private var tiles: some View {
-        let cycleTitle = male ? "Men" : Vitality.isOn ? "Vitality" : "Cycle"
+        let cycleTitle = male ? "Men's Health" : "Women's Health"
         return VStack(spacing: 14) {
             HStack(spacing: 14) {
                 tile("Faith", "Pray, read and listen", "heart.fill", HS.peachHex, 0xC77D92) { router.open(tab: 1, faith: 0) }

@@ -23,7 +23,8 @@ enum RightNow {
             return faith ? Pick(emoji: "✝️", title: "This week's sermon", subtitle: "Listen while you get ready", route: .faith)
                          : Pick(emoji: "🎧", title: "A longer guided session", subtitle: "Take your time", route: .audio)
         case 1:
-            if m == 3 { return Pick(emoji: "🫶", title: "A calm check", subtitle: "Two minutes to reset", route: .calmCheck) }
+            if m == 3 && CalmCheckAvailability.isEnabled { return Pick(emoji: "🫶", title: "A calm check", subtitle: "Two minutes to reset", route: .calmCheck) }
+            if m == 3 { return Pick(emoji: "🌬️", title: "Breathe and reset", subtitle: "Two minutes to slow down", route: .audio) }
             if m == 10 { return Pick(emoji: "🚶", title: "A walk", subtitle: "Walk and clear your head", route: .walk) }
             return faith ? Pick(emoji: "🎧", title: "A prayer walk or sermon", subtitle: "Listen as you move", route: .audio)
                          : Pick(emoji: "🚶", title: "A longer walk", subtitle: "Steps count automatically", route: .walk)

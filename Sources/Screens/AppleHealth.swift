@@ -50,9 +50,9 @@ enum AppleHealthInfo {
         Kind(id: "bodyTemp", symbol: "thermometer", name: "Body temperature and sleeping wrist temperature",
              use: "Readings from a thermometer app, Apple Watch or a ring on the Temperature screen"),
         Kind(id: "bbt", symbol: "thermometer.sun", name: "Basal body temperature",
-             use: "Waking temperatures for the Cycle tab, only when you tap to bring them in"),
+             use: "Waking temperatures for the Women tab, only when you tap to bring them in"),
         Kind(id: "flow", symbol: "drop", name: "Menstrual flow",
-             use: "Your period history for the Cycle tab, only when you tap to bring it in"),
+             use: "Your period history for the Women tab, only when you tap to bring it in"),
         Kind(id: "mindRead", symbol: "face.smiling", name: "State of Mind",
              use: "The moods you logged after prayer, shown in Spirit & Stress (iOS 18 or later)"),
     ]
@@ -223,7 +223,7 @@ struct AppleHealthView: View {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 8) {
                             bullet("Data read from Apple Health stays on this iPhone.")
-                            bullet("The only exceptions are ones you choose: a step total you share with a group, circle or Family Relay, and, when smart features are on, today's step count sent with a coach request.")
+                            bullet("The only exception is a step total you choose to share with a group, circle or Family Relay. Apple Health data is never sent to an AI provider.")
                             bullet("Apple Health data is never used for advertising or marketing, and never sold.")
                         }
                     }

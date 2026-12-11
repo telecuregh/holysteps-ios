@@ -4,8 +4,8 @@ import SwiftUI
 /// either is updated ([Legal.version] changes). Same version string and the same Firestore record (consents/{uid}) as the
 /// Android app, so an account's acceptance is one fact on both phones.
 enum Legal {
-    static let version = "2026-12-04.1"
-    static let lastUpdated = "December 4, 2026"
+    static let version = "2026-12-07.1"
+    static let lastUpdated = "December 7, 2026"
     private static let acceptedKey = "legalAcceptedVersion"
     private static let syncedKey = "legalSyncedVersion"
 
@@ -40,7 +40,7 @@ struct ConsentGateView: View {
                     .font(.hs(14)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(["Your health, cycle, journal and Freedom information stays on your phone unless you choose to share it.",
-                             "To protect your account, HolySteps records your device, app version, sign-ins and the city and country your connection comes from, plus a 90-day list of the screens you open (never health areas). You can turn that list off in Profile.",
+                             "After you agree, HolySteps records your device, app version, sign-ins and the city and country your connection comes from to protect your account. A 90-day list of non-health screens is collected only if you turn on Share app activity in Profile.",
                              "Account activity never includes anything you write, log, pray or listen to. Nothing is sold or used for ads.",
                              "Community spaces have zero tolerance for objectionable content or abusive people. You can report or block anyone, and the HolySteps team reviews reports within 24 hours.",
                              "You can delete your account and its data from Profile at any time.",
@@ -60,7 +60,7 @@ struct ConsentGateView: View {
                 Button { Legal.accept(); onAccept(); Task { await Legal.syncIfNeeded() } } label: {
                     T("I agree").font(.hs(16, .bold)).frame(maxWidth: .infinity).padding(14)
                 }.buttonStyle(.borderedProminent).padding(.top, 8)
-                T("By tapping “I agree” you confirm you are at least 13 years old, accept both documents, and agree that HolySteps may collect the health information you choose to log (such as cycle, pregnancy, mood and activity) to run the features you use, as described in the Consumer Health Data section of the Privacy Policy. You can withdraw this at any time by deleting the data or your account.")
+                T("By tapping “I agree” you confirm you are at least 18 years old, accept both documents, and agree that HolySteps may collect the health information you choose to log (such as cycle, pregnancy, mood and activity) to run the features you use, as described in the Consumer Health Data section of the Privacy Policy. You can withdraw this at any time by deleting the data or your account.")
                     .font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
             }
             .padding(.horizontal, 24).padding(.bottom, 40)

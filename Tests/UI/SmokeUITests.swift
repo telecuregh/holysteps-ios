@@ -19,7 +19,7 @@ final class SmokeUITests: XCTestCase {
 
     private func launch(_ args: [String]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = args + ["-uiTestReset", "-sermonAskedNotify", "YES", "-legalAcceptedVersion", "2026-12-04.1", "-hs_dayHome", "YES", "-recoveryEmailAsked", "YES"] + (args.contains("-onboarded") ? [] : ["-onboarded", "YES"])
+        app.launchArguments = args + ["-uiTestReset", "-sermonAskedNotify", "YES", "-legalAcceptedVersion", "2026-12-07.1", "-hs_dayHome", "YES", "-recoveryEmailAsked", "YES"] + (args.contains("-onboarded") ? [] : ["-onboarded", "YES"])
         app.launch()
         return app
     }
@@ -107,7 +107,7 @@ final class SmokeUITests: XCTestCase {
         button(app, containing: "Breathing Pace").tap(); sleep(1)
         shot(app, "63-breath-pace")
         app.navigationBars.buttons.firstMatch.tap(); sleep(1)
-        tab(app, "Cycle").tap(); sleep(1)
+        tab(app, "Women").tap(); sleep(1)
         tab(app, "More").tap(); sleep(1)
         // Body & energy moved out of Women › More (as on Android): only walk it when its card is on this screen.
         let bodyEnergy = button(app, containing: "menopause, arthritis")
@@ -336,7 +336,7 @@ final class SmokeUITests: XCTestCase {
             sleep(2); shot(app, "T-\(mode)-01-home")
             app.swipeUp(); sleep(1); shot(app, "T-\(mode)-02-home-more")
             let steps: [(String, String)] = [("Faith", "03-faith"), ("Fitness", "04-fitness"), ("Train", "05-fitness-train"),
-                                             ("Progress", "06-fitness-progress"), ("Cycle", "07-women"), ("Plan", "08-women-plan"),
+                                             ("Progress", "06-fitness-progress"), ("Women", "07-women"), ("Plan", "08-women-plan"),
                                              ("Insights", "09-women-insights"), ("Profile", "10-profile")]
             for (label, name) in steps {
                 let b = tab(app, label)
@@ -458,7 +458,7 @@ final class SmokeUITests: XCTestCase {
         log.tap(); sleep(1)
         tab(app, "Progress").tap(); sleep(1)
         shot(app, "52-fitness-progress")
-        tab(app, "Cycle").tap(); sleep(1)
+        tab(app, "Women").tap(); sleep(1)
         shot(app, "53-cycle-empty")
         button(app, containing: "Log my last period").tap()
         let save = button(app, containing: "Save")   // Period days: today comes marked, Save logs it

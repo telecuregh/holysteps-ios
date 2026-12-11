@@ -175,8 +175,7 @@ struct NewJournalEntryView: View {
                 .background(RoundedRectangle(cornerRadius: 16).fill(HS.cardFill))
                 .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(focused ? PrayerJournalView.purple.opacity(0.5) : HS.overlay(0.08), lineWidth: 1))
                 if FaithCoach.looksLikeCrisis(text) { CrisisHelpCard() }
-                T(AIConsent.healthContext ? "A personalized scripture reflection will be generated after you save."
-                  : "A scripture reflection is added after you save. For one written to your entry, turn on \"Use my health info in coaching\" in Profile.")
+                T("A private scripture reflection is generated on this iPhone after you save. Your journal is never sent to AI.")
                     .font(.hs(12)).foregroundStyle(HS.textMuted)
                 Button { save() } label: {
                     HStack(spacing: 8) {
@@ -204,13 +203,7 @@ struct NewJournalEntryView: View {
         guard !t.isEmpty, !saving else { return }
         saving = true
         Task {
-            var reflection = JournalPrompts.fallback
-            // Journal text is health context: it goes to the AI only with the separate opt-in (AIConsent).
-            let aiOn = AIConsent.healthContext
-            if aiOn, let r = try? await AIProxy.chat(system: JournalPrompts.system + "\n\n" + AIProxy.accuracy, user: "My journal entry: " + t),
-               !r.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                reflection = r.trimmingCharacters(in: .whitespacesAndNewlines)
-            }
+            let reflection = JournalPrompts.fallback
             var e = JournalEntry(text: t)
             e.reflection = reflection
             store.journal.insert(e, at: 0)

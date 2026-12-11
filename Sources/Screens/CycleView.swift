@@ -55,13 +55,6 @@ struct WomensCycleView: View {
     private var showCircles: Bool  { showAllTools || eng.moodCheckCount >= 5 }
     private var showSkin: Bool     { showAllTools || periodCount >= 10 }
     private var hiddenToolCount: Int { [showSeverity, showPartner, showCircles, showSkin].filter { !$0 }.count }
-    private var seasonTitle: String {
-        cycleGoal == "CONCEIVE" ? "Fertility"
-            : cycleGoal == "PREGNANT" ? "Pregnancy"
-            : cycleGoal == "POSTPARTUM" ? "Postpartum"
-            : lifeStage == "PERIMENOPAUSE" ? "Perimenopause"
-            : "Cycle"
-    }
     private var seasonSubtitle: String {
         cycleGoal == "CONCEIVE" ? "fertility & support"
             : cycleGoal == "PREGNANT" ? "your pregnancy & support"
@@ -79,7 +72,7 @@ struct WomensCycleView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         ScreenPhoto(name: "screen_cycle")
                         VStack(alignment: .leading, spacing: 0) {
-                            T(seasonTitle).font(.hs(28)).foregroundStyle(HS.text)
+                            T("Women's Health").font(.hs(28)).foregroundStyle(HS.text)
                             ItalicAccent(text: seasonSubtitle, size: 19)
                         }
                         .padding(.top, 40).padding(.horizontal, 20).padding(.bottom, 12)
@@ -1032,7 +1025,7 @@ struct MensWellnessView: View {
                         // The same layout as the Women tab (and Android's Men tab): photo, title, five sub tabs.
                         ZStack(alignment: .topTrailing) {
                             VStack(alignment: .leading, spacing: 0) {
-                                T("Men").font(.hs(28)).foregroundStyle(HS.text)
+                                T("Men's Health").font(.hs(28)).foregroundStyle(HS.text)
                                 ItalicAccent(text: "your rhythm & strength", size: 19)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1093,11 +1086,11 @@ struct MensWellnessView: View {
                             .padding(.top, 24)
                         CoverCard(emoji: "🏴", title: "Know your body: testicles", subtitle: "Optional awareness, not a screening test. Know what's normal for you.", tint: 0x10B981) { MensScreeningDetailView(item: "testicular") }
                             .padding(.horizontal, 20).padding(.top, 8)
-                        CoverCard(emoji: "🔬", title: "PSA + Prostate", subtitle: "Start at 40 (Black men) or 50. Log your last test and when to recheck.", tint: 0x10B981) { MensScreeningDetailView(item: "psa") }
+                        CoverCard(emoji: "🔬", title: "PSA + Prostate", subtitle: "A shared decision with your clinician—not an automatic test.", tint: 0x10B981) { MensScreeningDetailView(item: "psa") }
                             .padding(.horizontal, 20).padding(.top, 8)
-                        CoverCard(emoji: "🩻", title: "Colorectal screening", subtitle: "Colonoscopy at 45. Earlier if family history. Catches cancer before symptoms.", tint: 0x10B981) { MensScreeningDetailView(item: "colorectal") }
+                        CoverCard(emoji: "🩻", title: "Colorectal screening", subtitle: "From 45 for average risk, with several test options.", tint: 0x10B981) { MensScreeningDetailView(item: "colorectal") }
                             .padding(.horizontal, 20).padding(.top, 8)
-                        CoverCard(emoji: "☀️", title: "Skin mole check", subtitle: "Annual. ABCDE: Asymmetry, Border, Color, Diameter, Evolving.", tint: 0xF59E0B) { MensScreeningDetailView(item: "skin") }
+                        CoverCard(emoji: "☀️", title: "Skin mole awareness", subtitle: "Notice new or changing spots; ask about your personal risk.", tint: 0xF59E0B) { MensScreeningDetailView(item: "skin") }
                             .padding(.horizontal, 20).padding(.top, 8)
                         CoverCard(emoji: "🩸", title: "BP · Cholesterol · A1c", subtitle: "Log your numbers and when to recheck. Heart disease is the #1 killer of men.", tint: 0xF43F5E) { MensVitalsLogView() }
                             .padding(.horizontal, 20).padding(.top, 8)
@@ -1122,11 +1115,11 @@ struct MensWellnessView: View {
                             .padding(.top, 24)
                         CoverCard(emoji: "🌡️", title: "Fertility health", subtitle: "Sperm quality and the lifestyle factors you can actually control.", tint: 0x10B981) { MensFertilityView() }
                             .padding(.horizontal, 20).padding(.top, 8)
-                        CoverCard(emoji: "😴", title: "Sleep apnea risk", subtitle: "Men are 2–3x more likely. Log snoring, gasping, fatigue. Know your risk.", tint: 0x8B5CF6) { MensSleepApneaView() }
+                        CoverCard(emoji: "😴", title: "Sleep apnea signs", subtitle: "Log snoring, gasping, and fatigue to discuss with a clinician.", tint: 0x8B5CF6) { MensSleepApneaView() }
                             .padding(.horizontal, 20).padding(.top, 8)
                         CoverCard(emoji: "🦴", title: "Back pain & posture", subtitle: "#1 reason men miss work. Daily posture check and stretch reminders.", tint: 0xF59E0B) { MensBackPainView() }
                             .padding(.horizontal, 20).padding(.top, 8)
-                        CoverCard(emoji: "👂", title: "Hearing protection", subtitle: "Men lose hearing earlier from noise. Reminders and check schedule.", tint: 0xF59E0B) { MensScreeningDetailView(item: "hearing") }
+                        CoverCard(emoji: "👂", title: "Hearing protection", subtitle: "Reduce loud-noise exposure and act on hearing changes.", tint: 0xF59E0B) { MensScreeningDetailView(item: "hearing") }
                             .padding(.horizontal, 20).padding(.top, 8)
                         CoverCard(emoji: "❤️", title: "ED and heart health", subtitle: "A new or persistent change is worth a health conversation.", tint: 0xF43F5E) { MensEDHeartView() }
                             .padding(.horizontal, 20).padding(.top, 8)

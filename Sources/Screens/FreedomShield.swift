@@ -1,8 +1,10 @@
 import SwiftUI
 import CryptoKit
+#if DEBUG
 import FamilyControls
 import ManagedSettings
 import NetworkExtension
+#endif
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Site and app blocking (Android's blocker/BlockSettings.kt, BlockPolicy.kt and FreedomSiteBlockScreen.kt), built on
@@ -192,7 +194,14 @@ struct BlockSettings: Codable, Equatable {
         case .removeAllowed: return false
         case .delay(let m): return m < delayMin
         case .resolver(let r): return r.strictness < resolver.strictness
-        case .apps(let new): return !AppPick.covers(new, apps)
+        case .apps(let new):
+            #if DEBUG
+            return !AppPick.covers(new, apps)
+            #else
+            // App picking is absent from App Store builds. If an old development build left an app-pick edit in
+            // persisted state, treat any change as weakening so it can never bypass the normal waiting period.
+            return apps != new
+            #endif
         }
     }
 
@@ -336,6 +345,7 @@ enum BlockPolicy {
     }
 }
 
+#if DEBUG
 /// The apps and websites the person picked (FamilyActivitySelection), encoded so the rules can compare picks.
 enum AppPick {
     static func decode(_ d: Data?) -> FamilyActivitySelection? { d.flatMap { try? JSONDecoder().decode(FamilyActivitySelection.self, from: $0) } }
@@ -381,13 +391,8 @@ enum FreedomDNS {
 @MainActor
 final class FreedomShield: ObservableObject {
     static let shared = FreedomShield()
-    /// Hidden until Apple approves the Family Controls distribution entitlement (see project.yml).
-    static var available: Bool {
-        let v = Bundle.main.object(forInfoDictionaryKey: "HSScreenTimeEnabled")
-        if let b = v as? Bool { return b }
-        if let s = v as? String { return ["yes", "true", "1"].contains(s.lowercased()) }
-        return false
-    }
+    /// Development-device builds only. The entire Screen Time/DNS implementation is omitted from Release builds.
+    static let available = true
 
     private let store = ManagedSettingsStore(named: ManagedSettingsStore.Name("holysteps.freedom"))
     private let d = UserDefaults.standard
@@ -870,3 +875,19 @@ struct SiteBlockView: View {
         HStack(alignment: .top, spacing: 6) { D("•").foregroundStyle(HS.faith); T(t).font(.hs(12)).foregroundStyle(HS.textSecondary) }
     }
 }
+#else
+/// App Store builds contain no FamilyControls, ManagedSettings or NetworkExtension implementation. These small
+/// stubs keep Freedom's shared data model source-compatible while the unfinished feature is absent from the product.
+@MainActor
+final class FreedomShield: ObservableObject {
+    static let shared = FreedomShield()
+    static let available = false
+    private init() {}
+    func stopForErase() {}
+    func checkHealth() {}
+}
+
+struct SiteBlockCard: View {
+    var body: some View { EmptyView() }
+}
+#endif

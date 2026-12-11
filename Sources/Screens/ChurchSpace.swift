@@ -14,7 +14,7 @@ struct Church: Identifiable, Equatable {
 }
 
 struct ChurchSermon: Identifiable {
-    let id, title, speaker, date, passages, outline: String
+    let id, title, speaker, date, passages, outline, authorUid: String
 }
 
 struct ChurchComment: Identifiable { let id, uid, name, text: String }
@@ -58,12 +58,16 @@ final class ChurchModel: ObservableObject {
     func sermons(_ c: Church) async -> [ChurchSermon] {
         ((try? await Firestore.query("sermons", parent: "churches/\(c.id)", orderBy: "date", limit: 30)) ?? []).map {
             ChurchSermon(id: $0.id, title: $0["title"].string, speaker: $0["speaker"].string, date: $0["date"].string,
-                         passages: $0["passages"].string, outline: $0["outline"].string)
+                         passages: $0["passages"].string, outline: $0["outline"].string, authorUid: $0["createdBy"].string)
         }
     }
 
     func post(_ c: Church, title: String, speaker: String, date: Date, passages: String, outline: String) async -> Bool {
         guard let uid else { return false }
+        if let why = ContentFilter.problem(title) ?? ContentFilter.problem(speaker) ?? ContentFilter.problem(passages) ?? ContentFilter.problem(outline) {
+            message = why
+            return false
+        }
         let now = Firestore.nowMs
         do {
             try await Firestore.commit([.set("churches/\(c.id)/sermons/\(Firestore.newId())", [
@@ -164,6 +168,7 @@ struct ChurchHomeView: View {
     @State private var sermons: [ChurchSermon] = []
     @State private var posting = false
     @State private var confirmLeave = false
+    @ObservedObject private var blocks = BlockList.shared
     private var leader: Bool { church.adminUids.contains(model.uid ?? "-") }
 
     var body: some View {
@@ -182,7 +187,7 @@ struct ChurchHomeView: View {
                     }
                     SectionHeader(title: "Sermons").padding(.horizontal, -20)
                     if sermons.isEmpty { T("Your church's sermon notes will show here once a leader posts them.").font(.hs(13)).foregroundStyle(HS.textMuted) }
-                    ForEach(sermons) { s in
+                    ForEach(sermons.filter { !blocks.isBlocked($0.authorUid) }) { s in
                         NavigationLink { ChurchSermonView(church: church, sermon: s, leader: leader) } label: {
                             GlassCard {
                                 VStack(alignment: .leading, spacing: 4) {
@@ -258,6 +263,17 @@ struct ChurchSermonView: View {
                     D(sermon.title).font(.hs(24, .semibold)).foregroundStyle(HS.text).padding(.top, 58)
                     D([sermon.speaker, sermon.date, sermon.passages].filter { !$0.isEmpty }.joined(separator: " · ")).font(.hs(13)).foregroundStyle(HS.textMuted)
                     D(sermon.outline).font(.hs(15)).foregroundStyle(HS.text).lineSpacing(5).textSelection(.enabled)
+                    if sermon.authorUid != model.uid {
+                        Menu {
+                            ReportBlockButtons(kind: "sermon", refPath: "churches/\(church.id)/sermons/\(sermon.id)",
+                                               authorUid: sermon.authorUid, authorName: sermon.speaker,
+                                               excerpt: [sermon.title, sermon.speaker, sermon.passages, sermon.outline].joined(separator: "\n"),
+                                               onReported: { note = $0 })
+                        } label: {
+                            Label(tr("Report or block"), systemImage: "exclamationmark.bubble")
+                                .font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                        }
+                    }
                     HStack(spacing: 14) {
                         ForEach(["🙏", "❤️", "🙌", "🔥"], id: \.self) { e in
                             Button { reacted = e; Task { await model.react(church, sermon, emoji: e) } } label: {

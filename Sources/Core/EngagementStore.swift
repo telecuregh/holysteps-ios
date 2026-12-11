@@ -77,8 +77,8 @@ final class EngagementStore: ObservableObject {
         /// Its card in setup.
         var card: (emoji: String, title: String, description: String) {
             switch self {
-            case .cycle: return ("🌸", "Cycle & women's health", "Periods, fertility, pregnancy, and how you feel through every phase.")
-            case .mensHealth: return ("💚", "Men's health", "Screenings, fitness, and mental health built for men.")
+            case .cycle: return ("🌸", "Women's Health", "Periods, fertility, pregnancy, and how you feel through every phase.")
+            case .mensHealth: return ("💚", "Men's Health", "Screenings, fitness, and mental health built for men.")
             case .faith: return ("🕊️", "Faith & prayer", "Daily devotionals, scripture, sermons, and prayer.")
             case .fitness: return ("👣", "Fitness & steps", "Walking goals, workouts, and faith on the move.")
             case .unset: return ("", "", "")

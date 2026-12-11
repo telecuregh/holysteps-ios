@@ -10,14 +10,7 @@ struct AppFeature: Identifiable {
     var id: String { title }
 
     static func all(gender: String) -> [AppFeature] {
-        let lifeStage = UserDefaults.standard.string(forKey: "lifeStage") ?? "REGULAR_CYCLES"
-        let cycleGoal = UserDefaults.standard.string(forKey: "cycleGoal") ?? "WELLNESS"
-        let cycle = gender == "male" ? "Men"
-            : lifeStage == "POSTMENOPAUSE" ? "Vitality"
-            : cycleGoal == "CONCEIVE" ? "Fertility"
-            : cycleGoal == "PREGNANT" ? "Pregnancy"
-            : cycleGoal == "POSTPARTUM" ? "Postpartum"
-            : "Cycle"
+        let cycle = gender == "male" ? "Men's Health" : "Women's Health"
         var list: [AppFeature] = [
             AppFeature(title: "Read the Bible", symbol: "book", words: "bible scripture chapter verse translation read", target: .view { AnyView(BibleReaderView()) }),
             AppFeature(title: "Bible studies", symbol: "graduationcap", words: "bible study studies lesson tithe tithing giving melchizedek baptism salvation prayer grace faith repentance communion church heaven forgiveness worry fear grief marriage", target: .view { AnyView(BibleStudiesView()) }),
@@ -56,7 +49,7 @@ struct AppFeature: Identifiable {
             AppFeature(title: "Your week", symbol: "calendar.badge.clock", words: "weekly recap week summary insights", target: .view { AnyView(WeeklyRecapView()) }),
             AppFeature(title: "Steps", symbol: "figure.walk", words: "steps walk walking fitness goal", target: .tab(2, faith: nil)),
             AppFeature(title: cycle, symbol: gender == "male" ? "dumbbell" : "arrow.triangle.2.circlepath",
-                       words: gender == "male" ? "wellness health strength" : "cycle period phase", target: .tab(3, faith: nil)),
+                       words: gender == "male" ? "man men wellness health strength" : "woman women cycle period fertility pregnancy postpartum menopause phase", target: .tab(3, faith: nil)),
             AppFeature(title: "Profile and settings", symbol: "person", words: "profile settings name language spanish theme appearance dark light pearl erase",
                        target: .tab(4, faith: nil)),
             AppFeature(title: "Crisis help", symbol: "phone", words: "crisis help hotline helpline suicide emergency safety", target: .tab(1, faith: 4)),
@@ -115,11 +108,12 @@ struct AppFeature: Identifiable {
         }
         if gender == "male" {
             list += [
-                AppFeature(title: "Men's wellness", symbol: "heart", words: "men health screening testosterone prostate", target: .view { AnyView(MensWellnessView()) }),
+                AppFeature(title: "Men's Health", symbol: "heart", words: "man men wellness health screening testosterone prostate", target: .view { AnyView(MensWellnessView()) }),
                 AppFeature(title: "Support your partner's cycle", symbol: "heart.circle", words: "wife partner cycle support husband", target: .view { AnyView(SupportHerCycleView()) }),
             ]
             list.removeAll { $0.words.contains("period") }
         }
+        if !CalmCheckAvailability.isEnabled { list.removeAll { $0.title == "Calm Check" } }
         return list
     }
 }

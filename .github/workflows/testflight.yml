@@ -10,23 +10,40 @@ name: TestFlight
 #   ASC_KEY_P8      the whole text of the downloaded AuthKey_XXXX.p8 file
 # The key file is written to the runner's temporary folder and deleted when the job ends.
 #
-# Apple limits each developer account to 2 iOS Development certificates. The "Revoke oldest Development cert"
-# step automatically removes the oldest one when the account is at the limit, so the archive step can always
-# create a fresh cert without hitting the cap.
+# The workflow never revokes personal certificates. A manual run may explicitly authorize deletion of the oldest
+# CI-created development certificate when Xcode automatic signing reports that the account is at its certificate cap.
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 'Build runner (macos-15-intel/15/26 are temporary Xcode 26 fallbacks before April 2027)'
+        required: true
+        type: choice
+        default: 'xcode-27'
+        options: ['xcode-27', 'macos-15-intel', 'macos-26', 'macos-15']
+      allow_ci_certificate_revoke:
+        description: 'Allow deletion of the oldest Apple Development: Created via API certificate'
+        required: true
+        type: choice
+        default: 'no'
+        options: ['no', 'yes']
+      certificate_confirmation:
+        description: 'For certificate deletion type: REVOKE OLDEST CI DEVELOPMENT CERTIFICATE'
+        required: false
+        default: ''
   push:
     tags: ['beta-*']
     branches: [testflight]   # push main to this branch to build for TestFlight (used when tags can't be pushed)
 
 jobs:
   upload:
-    # GitHub's Xcode 27 image (macOS 27, Apple silicon): Apple needs the iOS 27 SDK for uploads from April 2027.
-    runs-on: xcode-27
+    # Tags and testflight-branch pushes always use Xcode 27. Manual runs may use a macOS 15/26
+    # image with Xcode 26 as a pre-April-2027 fallback.
+    runs-on: ${{ (github.event_name == 'workflow_dispatch' && inputs.runner) || 'xcode-27' }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Check the App Store Connect key is set
         env:
@@ -54,17 +71,26 @@ jobs:
           fi
           plutil -lint "$f"
 
-      # Apple (ITMS-90725): from April 2027 uploads must be built with Xcode 27 / the iOS 27 SDK or later. The xcode-27
-      # image has it; use its newest released Xcode, and stop the build if it somehow isn't an iOS 27+ SDK.
-      - name: Use the newest Xcode (iOS 27 SDK needed from April 2027)
+      # Use the newest released Xcode on the selected image and enforce the corresponding SDK floor.
+      - name: Use the newest Xcode and verify its iOS SDK
+        env:
+          SELECTED_RUNNER: ${{ (github.event_name == 'workflow_dispatch' && inputs.runner) || 'xcode-27' }}
         run: |
           newest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
           [ -n "$newest" ] && sudo xcode-select -s "$newest/Contents/Developer"
           xcodebuild -version
           sdk=$(xcodebuild -showsdks | grep -o 'iphoneos[0-9.]*' | sort -V | tail -1 | sed 's/iphoneos//')
           echo "iOS SDK: $sdk"
-          if [ "${sdk%%.*}" -lt 27 ]; then
-            echo "::error::This runner has the iOS $sdk SDK. Apple requires the iOS 27 SDK (Xcode 27) for uploads from April 2027."
+          required=27
+          if [ "$SELECTED_RUNNER" = "macos-26" ] || [ "$SELECTED_RUNNER" = "macos-15" ] || [ "$SELECTED_RUNNER" = "macos-15-intel" ]; then
+            required=26
+            if [ "$(date -u +%Y%m%d)" -ge 20270401 ]; then
+              echo "::error::The Xcode 26 fallback is disabled from April 2027; use xcode-27."
+              exit 1
+            fi
+          fi
+          if [ "${sdk%%.*}" -lt "$required" ]; then
+            echo "::error::Runner $SELECTED_RUNNER has iOS SDK $sdk; this run requires iOS $required or later."
             exit 1
           fi
       - name: Install XcodeGen and generate the project
@@ -77,10 +103,12 @@ jobs:
           umask 077
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
 
-      - name: Revoke oldest Development cert if at the 2-cert limit
+      - name: Audit or revoke one stale CI-created development certificate
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLY_CERT_REVOKE: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_ci_certificate_revoke || 'no' }}
+          CERT_REVOKE_CONFIRMATION: ${{ github.event_name == 'workflow_dispatch' && inputs.certificate_confirmation || '' }}
         run: |
           pip3 install --quiet --break-system-packages cryptography || pip3 install --quiet cryptography
           python3 .github/scripts/manage_certs.py

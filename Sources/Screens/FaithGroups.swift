@@ -40,6 +40,20 @@ final class FaithGroupsModel: ObservableObject {
     @AppStorage("groupsShareMine") var shareMine = false
     var uid: String? { AccountStore.shared.uid }
 
+    private func missionShareKey(_ groupId: String) -> String { "faithMissionHealthSteps.\(groupId)" }
+    func sharesMissionSteps(_ groupId: String) -> Bool { UserDefaults.standard.bool(forKey: missionShareKey(groupId)) }
+
+    /// Apple Health permission lets HolySteps read for on-device features; sharing a total with a group is a separate,
+    /// per-group choice. Turning it off immediately removes this member's contribution from that mission.
+    func setMissionStepsSharing(_ enabled: Bool, group: FSDoc, name: String) {
+        UserDefaults.standard.set(enabled, forKey: missionShareKey(group.id))
+        objectWillChange.send()
+        Task {
+            if !enabled, let uid { try? await Firestore.commit([.delete("faithLeagues/\(group.id)/missionSteps/\(uid)")]) }
+            await open(group, name: name)
+        }
+    }
+
     func load() async {
         guard let uid else { loading = false; return }
         groups = (try? await Firestore.query("faithLeagues", filters: [.init(field: "memberUids", op: "ARRAY_CONTAINS", value: .string(uid))], limit: 50)) ?? []
@@ -134,10 +148,14 @@ final class FaithGroupsModel: ObservableObject {
                                       devotional: Int($0["devotionalCount"].int), verse: Int($0["verseCount"].int), shared: $0["shared"].bool) }
         let start = g["missionStart"].string
         if !start.isEmpty {
-            let steps = await HealthSteps.since(start)
-            let since = AppStore.date(fromKey: start).map { CycleLogic.days($0, Date()) } ?? 0
-            try? await Firestore.commit([.set("faithLeagues/\(g.id)/missionSteps/\(uid)", [
-                "displayName": .string(String(name.prefix(100))), "steps": .int(Int64(min(steps, 15_000 * (since + 2)))), "start": .string(start), "shared": .bool(shareMine)])])
+            if sharesMissionSteps(g.id) {
+                let steps = await HealthSteps.since(start)
+                let since = AppStore.date(fromKey: start).map { CycleLogic.days($0, Date()) } ?? 0
+                try? await Firestore.commit([.set("faithLeagues/\(g.id)/missionSteps/\(uid)", [
+                    "displayName": .string(String(name.prefix(100))), "steps": .int(Int64(min(steps, 15_000 * (since + 2)))), "start": .string(start), "shared": .bool(shareMine)])])
+            } else {
+                try? await Firestore.commit([.delete("faithLeagues/\(g.id)/missionSteps/\(uid)")])
+            }
             let ms = (try? await Firestore.query("missionSteps", parent: "faithLeagues/\(g.id)", limit: 120)) ?? []
             mission = ms.filter { $0["start"].string == start }.map { ($0["displayName"].string, Int($0["steps"].int), $0["shared"].bool, $0.id == uid) }
         } else { mission = [] }
@@ -283,7 +301,13 @@ private struct GroupDetailView: View {
                                 let km = Double(m.mission.reduce(0) { $0 + $1.steps }) * BibleWalk.strideKm, goalKm = Double(max(1, group["missionKm"].int))
                                 ProgressView(value: min(1, km / goalKm)).tint(HS.goldButton)
                                 D(tr("\(String(format: "%.1f", km)) of \(Int(goalKm)) km together")).font(.hs(12)).foregroundStyle(HS.textMuted)
-                                AppleHealthBadge(text: "Steps from Apple Health")
+                                Toggle(tr("Share my Apple Health and manual step total with this group mission"), isOn: Binding(
+                                    get: { m.sharesMissionSteps(group.id) },
+                                    set: { m.setMissionStepsSharing($0, group: group, name: store.name) }
+                                ))
+                                .font(.hs(12))
+                                T("Off until you turn it on. Turning it off removes your contribution from this mission.")
+                                    .font(.hs(11)).foregroundStyle(HS.textMuted)
                                 if isOwner { Button(tr("End this walking goal")) { Task { await m.setMission(group, name: "", km: 0, why: ""); dismiss() } }.font(.hs(12)) }
                             }
                         }
@@ -305,7 +329,7 @@ private struct GroupDetailView: View {
             TextField(tr("Why (optional)"), text: $gWhy)
             Button(tr("Start")) { Task { await m.setMission(group, name: gName, km: Int(gKm) ?? 50, why: gWhy); dismiss() } }
             Button(tr("Cancel"), role: .cancel) {}
-        } message: { T("Everyone's steps from today count toward it.") }
+        } message: { T("Each person chooses whether to share their step total with this group mission.") }
     }
 
     private func stat(_ n: Int, _ label: String) -> some View {

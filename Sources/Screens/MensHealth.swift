@@ -83,54 +83,61 @@ struct MensScreeningDetailView: View {
     @Environment(\.dismiss) private var dismiss
     let item: String
 
-    private struct Info { let emoji, title, body, whenText, howText, reminderKey: String }
+    private struct Info {
+        let emoji, title, body, whenText, howText, reminderKey, source, sourceURL: String
+    }
 
     private var info: Info {
         switch item {
         case "testicular":
-            // USPSTF recommends against routine screening of men without symptoms (including self-exams as a screening
-            // test), so this is awareness: know what's normal for you and act on a change.
             return Info(emoji: "🏴", title: "Know your body: testicles",
-                        body: "Optional, not a screening test. Testicular cancer is most common at ages 15–35, and caught early it's almost always curable. Knowing how your testicles normally feel helps you notice a change.",
-                        whenText: "Whenever you like, for example after a warm shower when the skin is relaxed. A monthly reminder is optional.",
-                        howText: "Roll each testicle gently between your thumb and fingers to learn what's normal for you. See a doctor soon for a lump (often painless), swelling, heaviness or a dull ache.",
-                        reminderKey: "men_remind_testicular")
+                        body: "This is optional body awareness, not a screening test. The USPSTF recommends against routine screening in men without symptoms because screening has not been shown to add benefit over noticing a change.",
+                        whenText: "There is no recommended routine schedule for men without symptoms. Contact a clinician promptly if you notice a new lump, swelling, heaviness, pain, or another change.",
+                        howText: "If you choose to check, simply learn what is normal for you. Do not use this app to decide that a lump is harmless.",
+                        reminderKey: "men_remind_testicular", source: "USPSTF · Testicular cancer screening",
+                        sourceURL: "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/testicular-cancer-screening")
         case "psa":
-            return Info(emoji: "🔬", title: "PSA + Prostate screening",
-                        body: "Prostate cancer is the second-leading cause of cancer death in US men. PSA blood test plus digital rectal exam.",
-                        whenText: "Talk to your doctor at 40 if you are Black or have a first-degree relative with prostate cancer; at 50 otherwise.",
-                        howText: "PSA is a blood test. A rising number matters as much as a single high number. Ask your doctor about your personal risk and testing interval.",
-                        reminderKey: "men_remind_psa")
+            return Info(emoji: "🔬", title: "PSA: decide with your clinician",
+                        body: "PSA is a blood test, but screening can cause false alarms, biopsies, overdiagnosis, and treatment harms. It is a personal decision—not an automatic test.",
+                        whenText: "USPSTF: ages 55–69 should decide after discussing benefits and harms; routine screening is not recommended at 70 or older. Family history and Black ancestry can change the conversation, so ask a clinician about your own timing.",
+                        howText: "Discuss your health, family history, values, and what you would do with an abnormal result before choosing screening.",
+                        reminderKey: "men_remind_psa", source: "USPSTF 2018 · Prostate screening (update in progress)",
+                        sourceURL: "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/prostate-cancer-screening")
         case "colorectal":
             return Info(emoji: "🩻", title: "Colorectal cancer screening",
-                        body: "Colorectal cancer is the third most common cancer in US men. Most begin as polyps that can be found and removed early.",
-                        whenText: "Colonoscopy at 45. Sooner if family history. If your colonoscopy is normal, the next one is usually in 10 years.",
-                        howText: "Alternatives include stool-based tests (FIT test, Cologuard) every 1–3 years. Talk to your doctor about which fits your situation.",
-                        reminderKey: "men_remind_colorectal")
+                        body: "Screening can find cancer early and some tests can find polyps before they become cancer. Colonoscopy is one option, not the only option.",
+                        whenText: "USPSTF: screen average-risk adults from 45–75; ages 76–85 decide selectively with a clinician. Symptoms, family history, inflammatory bowel disease, or an inherited syndrome need individual guidance.",
+                        howText: "Options include yearly FIT, stool DNA-FIT every 1–3 years, CT colonography every 5 years, or colonoscopy every 10 years. An abnormal non-colonoscopy test usually needs follow-up colonoscopy.",
+                        reminderKey: "men_remind_colorectal", source: "USPSTF 2021 · Colorectal cancer screening",
+                        sourceURL: "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/colorectal-cancer-screening")
         case "skin":
-            return Info(emoji: "☀️", title: "Skin mole check",
-                        body: "Men are more likely than women to develop and die from melanoma, partly because they check less often.",
-                        whenText: "Full-body check once a year. Use a full-length mirror and a hand mirror for hard-to-see spots.",
-                        howText: "ABCDE: Asymmetry, Border irregularity, Color variation, Diameter larger than a pencil eraser, Evolving (changing). See a dermatologist for any spot that fits.",
-                        reminderKey: "men_remind_skin")
+            return Info(emoji: "☀️", title: "Skin mole awareness",
+                        body: "Evidence is insufficient to recommend routine clinician visual screening for every adult without symptoms. That does not mean a changing or concerning spot should be ignored.",
+                        whenText: "There is no one evidence-based schedule for all adults. Ask a clinician about your risk, especially with a personal or family history of skin cancer, many atypical moles, or substantial UV exposure.",
+                        howText: "Contact a clinician about a new or changing spot, a sore that will not heal, or an ABCDE change: asymmetry, irregular border, varied color, diameter, or evolving appearance.",
+                        reminderKey: "men_remind_skin", source: "USPSTF 2023 · Skin cancer screening",
+                        sourceURL: "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/skin-cancer-screening")
         case "testosterone":
             return Info(emoji: "⚡", title: "Testosterone awareness",
-                        body: "Low testosterone affects 1 in 4 men over 30. Symptoms are often mistaken for laziness or stress.",
-                        whenText: "If you have symptoms, ask your doctor for a morning blood test (testosterone is highest 7–10 AM).",
-                        howText: "Symptoms: persistent fatigue, low drive, mood changes, difficulty building muscle, poor sleep. Lifestyle factors that affect T: sleep quality, body fat, alcohol, chronic stress.",
-                        reminderKey: "men_remind_t")
+                        body: "Fatigue, low libido, mood changes, or strength changes have many possible causes. Symptoms alone do not diagnose testosterone deficiency.",
+                        whenText: "If symptoms persist, ask a clinician whether testing fits. The Endocrine Society recommends diagnosis only when symptoms are accompanied by consistently low, accurately measured testosterone.",
+                        howText: "Confirmation requires at least two early-morning fasting blood tests interpreted by a clinician, followed by evaluation for the cause. Do not start testosterone or supplements from this screen.",
+                        reminderKey: "men_remind_t", source: "Endocrine Society 2018 · Testosterone guidance",
+                        sourceURL: "https://www.endocrine.org/clinical-practice-guidelines/testosterone-therapy")
         case "hearing":
             return Info(emoji: "👂", title: "Hearing protection",
-                        body: "Men are twice as likely to have hearing loss as women. Noise-induced hearing loss is permanent but preventable.",
-                        whenText: "Annual hearing check if you work around loud equipment. Baseline audiogram before 50.",
-                        howText: "85 dB is the threshold for damage. Use earplugs or earmuffs for lawn mowers, concerts, power tools, and shooting. The '60/60 rule' for headphones: max 60% volume for no more than 60 minutes at a time.",
-                        reminderKey: "men_remind_hearing")
+                        body: "Loud sound can permanently damage hearing. Risk depends on how loud, how long, and how often the exposure occurs.",
+                        whenText: "There is not enough evidence for one screening schedule for every adult without symptoms. Ask about a hearing test if you notice difficulty, ringing, sudden change, or have repeated workplace or recreational noise exposure.",
+                        howText: "Turn sound down, move away, take quiet breaks, and use correctly fitted earplugs or earmuffs when noise cannot be avoided. Repeated workplace exposure at 85 dBA or higher is hazardous.",
+                        reminderKey: "men_remind_hearing", source: "CDC/NIOSH 2026 · Preventing noise-induced hearing loss",
+                        sourceURL: "https://www.cdc.gov/niosh/noise/prevent/understand.html")
         default:
             return Info(emoji: "🩺", title: "Health screening",
-                        body: "Regular screenings catch problems before symptoms appear.",
+                        body: "Screening choices depend on age, symptoms, family history, and personal risk.",
                         whenText: "Talk to your doctor about your personal schedule.",
                         howText: "Bring a list of questions and your medication list to every appointment.",
-                        reminderKey: "men_remind_generic")
+                        reminderKey: "men_remind_generic", source: "Discuss with a qualified clinician",
+                        sourceURL: "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation-topics")
         }
     }
 
@@ -145,6 +152,12 @@ struct MensScreeningDetailView: View {
                     T(i.body).font(.hs(14)).foregroundStyle(HS.text)
                     detailRow(icon: "calendar", label: "When", text: i.whenText)
                     detailRow(icon: "checkmark.circle", label: "How", text: i.howText)
+                    Link(destination: URL(string: i.sourceURL)!) {
+                        Label(i.source, systemImage: "doc.text.magnifyingglass")
+                            .font(.hs(12, .semibold)).foregroundStyle(HS.faith)
+                    }
+                    T("Evidence reviewed December 7, 2026 · Review again by December 7, 2027. Guidance can change.")
+                        .font(.hs(10)).foregroundStyle(HS.textSubtle)
                     Button {
                         // A monthly reminder, turned off with the same button.
                         reminderSet.toggle()
@@ -664,7 +677,7 @@ struct MensFertilityView: View {
     }
 }
 
-// MARK: - Sleep apnea risk
+// MARK: - Sleep apnea signs
 
 private let sleepApneaKey = "mens_sleep_apnea_v1"
 private struct SleepLog: Codable { var date: String; var snoring: Bool; var gasping: Bool; var fatigue: Int }
@@ -678,29 +691,22 @@ struct MensSleepApneaView: View {
         return v
     }()
 
-    private var riskScore: Int {
-        let s = snoring ? 1 : 0; let g = gasping ? 2 : 0; let f = fatigue >= 4 ? 1 : 0
-        return s + g + f
-    }
-    private var riskLabel: (String, Color) {
-        switch riskScore { case 0: return ("Low", HS.faith); case 1: return ("Moderate", HS.gold); default: return ("High — talk to your doctor", Color(hex: 0xF43F5E)) }
-    }
-
     var body: some View {
-        HSSheet(title: "Sleep apnea risk") {
+        HSSheet(title: "Sleep apnea signs") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    T("Men are 2–3x more likely than women to have sleep apnea. Untreated, it raises heart disease and diabetes risk.").font(.hs(13)).foregroundStyle(HS.textMuted)
+                    T("Keep a private note of signs to discuss with a clinician. This is not a risk score and cannot diagnose or rule out sleep apnea.").font(.hs(13)).foregroundStyle(HS.textMuted)
                     Toggle("My partner says I snore", isOn: $snoring).tint(HS.faith)
                     Toggle("I wake gasping or my partner reports I stop breathing", isOn: $gasping).tint(HS.faith)
                     VStack(alignment: .leading, spacing: 6) {
                         T("Daytime fatigue: \(fatigue)/5").font(.hs(13, .semibold)).foregroundStyle(HS.text)
                         Slider(value: Binding(get: { Double(fatigue) }, set: { fatigue = Int($0) }), in: 1...5, step: 1).tint(HS.faith)
                     }
-                    let (label, color) = riskLabel
-                    HStack { T("Risk level:").font(.hs(14, .semibold)).foregroundStyle(HS.text); T(label).font(.hs(14, .bold)).foregroundStyle(color) }
+                    let hasSigns = snoring || gasping || fatigue >= 4
+                    T(hasSigns ? "You marked one or more signs worth discussing with a clinician. A home or in-center sleep test—not this checklist—is needed for diagnosis." : "No signs are marked tonight. This short checklist cannot rule out sleep apnea.")
+                        .font(.hs(13, .semibold)).foregroundStyle(hasSigns ? HS.gold : HS.textSecondary)
                         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(color.opacity(0.1)))
+                        .background(RoundedRectangle(cornerRadius: 12).fill((hasSigns ? HS.gold : HS.textMuted).opacity(0.1)))
                     Button { saveLog() } label: {
                         T("Log tonight").font(.hs(15, .semibold)).foregroundStyle(HS.onGold)
                             .frame(maxWidth: .infinity).padding(.vertical, 14).background(GoldSatin(shape: Capsule()))
@@ -712,7 +718,11 @@ struct MensSleepApneaView: View {
                             Button { removeToday() } label: { T("Remove").font(.hs(12, .semibold)).foregroundStyle(HS.gold) }.buttonStyle(.plain)
                         }
                     }
-                    T("Not a diagnosis. If you have high risk or symptoms, ask your doctor about a sleep study.").font(.hs(11)).foregroundStyle(HS.textSubtle)
+                    Link(destination: URL(string: "https://aasm.org/wp-content/uploads/2019/11/DTO-Patient-Guide.pdf")!) {
+                        Label("AASM · Diagnostic testing for obstructive sleep apnea", systemImage: "doc.text.magnifyingglass")
+                            .font(.hs(11, .semibold)).foregroundStyle(HS.faith)
+                    }
+                    T("Evidence reviewed December 7, 2026 · Review again by December 7, 2027.").font(.hs(10)).foregroundStyle(HS.textSubtle)
                 }
                 .padding(20)
             }

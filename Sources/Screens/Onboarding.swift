@@ -209,7 +209,7 @@ struct OnboardingView: View {
                 genderCard("male", "⚔️", "I'm a Man", "Men's devotionals, purpose-driven wellness, and faith for the man God called you to be.", 0x3B82F6)
             }
         case .name:
-            Scaffold(title: "What's your name?", subtitle: "We'll use it to greet you each day, \(gender == "male" ? "brother" : "sister").",
+            Scaffold(title: "What's your name?", subtitle: "We'll use it to greet you each day, \(gender == "male" ? "brother" : "sister"). It is saved to your HolySteps account and shown to people you connect with. You can skip or use a nickname.",
                      button: name.trimmingCharacters(in: .whitespaces).isEmpty ? "Skip" : "Continue", enabled: ContentFilter.isClean(name), next: next) {
                 TextField(tr("Your first name"), text: $name)
                     .font(.hs(18)).multilineTextAlignment(.center)

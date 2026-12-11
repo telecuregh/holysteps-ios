@@ -9,7 +9,6 @@ struct ProfileView: View {
     @Environment(\.openURL) private var openURL
     @AppStorage("stepGoal") private var stepGoal = 8000
     @State private var confirmErase = false
-    @State private var genderLocked = false
     @State private var sheet: Sheet?
     @AppStorage("faithStage") private var faithStage = "GROWING"
     @AppStorage("distanceUnit") private var distanceUnit = "mi"
@@ -78,8 +77,10 @@ struct ProfileView: View {
                         }
                         if profileTab == 1 {
                         group("About you") {
-                            item(store.gender == "male" ? "person" : "person", "I am",
-                                 store.gender == "male" ? tr("A man") : (store.gender == "female" ? tr("A woman") : tr("Tap to choose")), 0x14B8A6) { if store.gender.isEmpty { sheet = .gender } else { genderLocked = true } }
+                            item("person", "I am",
+                                 store.gender == "male" ? tr("A man") : (store.gender == "female" ? tr("A woman") : tr("Tap to choose")), 0x14B8A6) {
+                                sheet = .gender
+                            }
                             // Android's Birth Year (shared with Checkups' year, so the two always agree).
                             item("gift", "Birth Year", birthYear > 0 ? "\(birthYear)" : tr("Optional — helps pick content for your age"), 0x14B8A6) {
                                 birthYearText = birthYear > 0 ? "\(birthYear)" : ""; showBirthYear = true
@@ -121,14 +122,14 @@ struct ProfileView: View {
                         if profileTab == 2 {
                         // Same rows, in the same order, as Android's Faith and content.
                         group("Faith and content") {
-                            // Android's AiFeaturesSwitch: one switch for everything an AI writes.
+                            // One consent switch for typed AI Chat. On-device coaching stays available without it.
                             VStack(alignment: .leading, spacing: 6) {
                                 // Turning it on goes through the consent sheet, which names what is sent and to whom.
                                 Toggle(isOn: Binding(get: { aiOn }, set: { on in if on { askAI = true } else { aiOn = false } })) {
                                     VStack(alignment: .leading, spacing: 2) {
-                                        T("Use smart features").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                                        T(aiOn ? "On: Faith Chat, journal reflections and the Adaptive Coach's notes are written by an AI service (Google Gemini and Groq)."
-                                              : "Off: none of these run, and nothing you write is sent to the service.")
+                                        T("Use AI Chat").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                                        T(aiOn ? "On: words you deliberately type in AI Chat can be sent through HolySteps' server to an approved AI provider."
+                                              : "Off: AI Chat does not send anything to an AI provider.")
                                             .font(.hs(12)).foregroundStyle(HS.textMuted)
                                     }
                                 }
@@ -150,7 +151,7 @@ struct ProfileView: View {
                                     .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
                                     .sheet(isPresented: $askAge) { AIAgeSheet() }
                                 }
-                                T("Smart features are AI, not a person, and not therapy or medical advice.").font(.hs(11)).foregroundStyle(HS.textSubtle)
+                                T("AI Chat is AI, not a person, and not therapy or medical advice.").font(.hs(11)).foregroundStyle(HS.textSubtle)
                                 T("Grace and Michael, the narrators, are computer voices.").font(.hs(11)).foregroundStyle(HS.textSubtle)
                             }
                             .sheet(isPresented: $askAI) { AIConsentSheet() }
@@ -250,11 +251,6 @@ struct ProfileView: View {
                 }
                 Button(tr("Cancel"), role: .cancel) {}
             } message: { Text(tr("Optional — helps pick content for your age")) }
-            .alert(tr("Set when you signed up"), isPresented: $genderLocked) {
-                Button(tr("OK"), role: .cancel) {}
-            } message: {
-                Text(tr("This can't be changed in the app. If it was set by mistake, email support@holysteps.org and we'll fix it."))
-            }
             .alert(tr("Erase all data?"), isPresented: $confirmErase) {
                 Button(tr("Erase"), role: .destructive) {
                     store.prayers = []; store.journal = []; store.eraseCycleData()
@@ -294,8 +290,12 @@ struct ProfileView: View {
         switch s {
         case .name: NameSheet()
         case .gender:
-            // Set once (at sign-up, or the first time an older account chooses); after that it can't be changed in the app.
-            ChoiceSheet(title: "I am", options: [("female", "A woman"), ("male", "A man")], selected: store.gender) { if store.gender.isEmpty, !$0.isEmpty { store.gender = $0 } }
+            ChoiceSheet(title: "I am", options: [("female", "A woman"), ("male", "A man")], selected: store.gender,
+                        note: "You can correct this at any time. It changes your personal-health tab and available plans. Your existing logs stay private and are not deleted.") {
+                guard !$0.isEmpty, $0 != store.gender else { return }
+                store.gender = $0
+                if Account.status.signedIn { Task { await Backup.backUpNow() } }
+            }
         case .language:
             ChoiceSheet(title: "Language", options: I18n.Choice.allCases.map { ($0.rawValue, $0 == .system ? tr($0.label) : $0.label) },
                         selected: i18n.choice.rawValue, note: "Automatic follows your iPhone's language.") {
@@ -457,6 +457,8 @@ struct NameSheet: View {
         HSSheet(title: "Your name") {
             VStack(spacing: 18) {
                 TextField(tr("Your first name"), text: $name).textFieldStyle(.roundedBorder).textContentType(.givenName)
+                T("Saved to your HolySteps account and shown to people you connect with. You may use a nickname.")
+                    .font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
                 GoldButton(title: "Save") { store.name = name.trimmingCharacters(in: .whitespaces); dismiss() }
                     .disabled(!ContentFilter.isClean(name))
                 if !ContentFilter.isClean(name) {
@@ -465,7 +467,7 @@ struct NameSheet: View {
             }
             .padding(24)
         }
-        .presentationDetents([.height(270)])
+        .presentationDetents([.height(320)])
         .onAppear { name = store.name }
     }
 }
@@ -546,6 +548,9 @@ struct ProfileHeaderCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint(tr("Change your name"))
+            T("A photo you choose is uploaded to your HolySteps profile and shown to people you connect with.")
+                .font(.hs(11)).foregroundStyle(.white.opacity(0.82)).multilineTextAlignment(.center)
+                .frame(maxWidth: 300)
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 16).padding(.vertical, 22)

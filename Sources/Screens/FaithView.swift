@@ -349,7 +349,9 @@ struct FaithView: View {
         CrisisCard().padding(.horizontal, 20)
         ToolSection(title: "Check in", items: [
             ToolItem(symbol: "brain.head.profile", color: HS.mind, title: "Mood check-in", sub: "A private 1-minute check, kept on this phone", destination: AnyView(MoodCheckView())),
-            ToolItem(symbol: "heart", color: HS.cycle, title: "Calm Check", sub: "See your heart settle as you pray", destination: AnyView(CalmCheckView())),
+        ] + (CalmCheckAvailability.isEnabled ? [
+            ToolItem(symbol: "heart", color: HS.cycle, title: "Calm Check", sub: "See your heart settle as you pray", destination: AnyView(CalmCheckView()))
+        ] : []) + [
             ToolItem(symbol: "wind", color: HS.mind, title: "Breathing Pace", sub: "Count your breaths, then slow them", destination: AnyView(BreathPaceView())),
         ])
         Spacer().frame(height: 10)
@@ -498,11 +500,12 @@ struct FaithYourTools: View {
         for e in Learning.shared.allEvents() where e.ms >= nowMs - window && e.key.hasPrefix("open:") {
             var title = String(e.key.dropFirst(5))
             title = aliases[title] ?? title
-            guard tools.contains(where: { $0.title == title }) else { continue }
+            guard (CalmCheckAvailability.isEnabled || title != "Calm Check"),
+                  tools.contains(where: { $0.title == title }) else { continue }
             score[title, default: 0] += exp(-Double(nowMs - e.ms) / half * log(2))
             days[title, default: []].insert(e.ms / 86_400_000)
         }
         let top = score.filter { (days[$0.key]?.count ?? 0) >= 3 }.sorted { $0.value > $1.value }.prefix(5).map(\.key)
-        return top.compactMap { t in tools.first { $0.title == t } }
+        return top.compactMap { t in tools.first { $0.title == t && (CalmCheckAvailability.isEnabled || $0.title != "Calm Check") } }
     }
 }

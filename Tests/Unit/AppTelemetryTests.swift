@@ -1,13 +1,14 @@
 import XCTest
 @testable import HolySteps
 
-/// AppTelemetry (monitoring-spec.md): health-area screens always go as "health", nothing leaves that isn't on the
-/// allowlist, screens go up at most 100 to a post under their own session, and a new version is noticed.
+/// AppTelemetry (monitoring-spec.md): health-area screens resolve to a local-only sentinel and are never recorded;
+/// nothing else leaves unless allowlisted, screens go up at most 100 to a post under their own session, and a new
+/// version is noticed.
 final class AppTelemetryTests: XCTestCase {
 
     // MARK: Masking
 
-    @MainActor func testHealthScreensAlwaysSendHealth() {
+    @MainActor func testHealthScreensAreRecognizedAndNeverRecorded() {
         // Every health-area name, and sub-screens named after them.
         for n in AppTelemetry.healthNames { XCTAssertEqual(AppTelemetry.key(n), "health", n) }
         for n in ["cycle_calendar", "Cycle insights", "pregnancy_tools", "Postpartum check", "baby_feeds", "menopause_symptoms",
@@ -28,7 +29,7 @@ final class AppTelemetryTests: XCTestCase {
         // The Cycle and Vitality tabs, and anything opened from inside them.
         XCTAssertEqual(AppTelemetry.key(AppTelemetry.tabName(3, male: false, postMenopause: false)), "health")
         XCTAssertEqual(AppTelemetry.key(AppTelemetry.tabName(3, male: false, postMenopause: true)), "health")
-        XCTAssertEqual(AppTelemetry.key(AppTelemetry.tabName(3, male: true, postMenopause: false)), "mens")
+        XCTAssertEqual(AppTelemetry.key(AppTelemetry.tabName(3, male: true, postMenopause: false)), "health")
         XCTAssertEqual(AppTelemetry.resolve("bible_reader", healthArea: true), "health")
         XCTAssertEqual(AppTelemetry.resolve("bible_reader", healthArea: false), "bible_reader")
         // Mental-health talks in the player are "health"; sermons and sleep stories are themselves.
@@ -38,10 +39,12 @@ final class AppTelemetryTests: XCTestCase {
         XCTAssertEqual(AppTelemetry.key(AppTelemetry.sermonScreen(talk(.mind))), "health")
         XCTAssertEqual(AppTelemetry.key(AppTelemetry.sermonScreen(talk(.weekly))), "sermon")
         XCTAssertEqual(AppTelemetry.key(AppTelemetry.sermonScreen(talk(.sleep, "kids"))), "kids")
+        XCTAssertFalse(AppTelemetry.shouldRecord("health"))
+        XCTAssertTrue(AppTelemetry.shouldRecord("home"))
     }
 
     @MainActor func testOnlyAllowlistedKeysLeave() {
-        // Allowlisted keys pass as they are; none of them (but "health") is a health name.
+        // Allowlisted keys pass as they are; "health" is a local-only sentinel and is never recorded.
         for k in AppTelemetry.allowlist { XCTAssertEqual(AppTelemetry.key(k), k, k) }
         // Anything else, typed text included, is "other".
         for n in ["secret_screen", "My prayer for Anna", "Psalm 23", "", "🙏"] { XCTAssertEqual(AppTelemetry.key(n), "other", n) }

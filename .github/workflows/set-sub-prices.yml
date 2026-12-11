@@ -3,14 +3,14 @@ on:
   workflow_dispatch:
     inputs:
       prices:
-        description: 'productId suffix = US price, comma separated (e.g. fitness.monthly=7.99)'
+        description: 'productId suffix = US UPFRONT price, comma separated (availability must already exist)'
         required: true
 jobs:
   prices:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: pip3 install --quiet cryptography
       - env:
           ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}

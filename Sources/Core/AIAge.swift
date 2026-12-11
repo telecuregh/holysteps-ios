@@ -46,7 +46,7 @@ struct AIAgeQuestion: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             T("What year were you born?").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-            T("AI chat is for adults 18 and older. Your answer stays on this phone; only \"18 or older\" and the year are sent with AI requests.")
+            T("AI chat is for adults 18 and older. Your birth year stays on this phone; only \"18 or older\" is sent with AI requests.")
                 .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
             Menu {
                 ForEach(years, id: \.self) { y in Button(String(y)) { year = y } }
@@ -77,7 +77,7 @@ struct AIAgeSheet: View {
     @State private var under = false
 
     var body: some View {
-        HSSheet(title: "Smart features") {
+        HSSheet(title: "AI Chat") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if under {

@@ -7,8 +7,8 @@ import CryptoKit
 // appleCore.ts / apple.ts (HolySteps-admin): the same Product IDs, the same "Apple's own expiresDate is the
 // single authority" model, and the same appAccountToken bridge to this phone's HolySteps account.
 //
-// Every paid plan the iPhone app shows is an Apple product, Couple and Family included (both yearly). Family uses
-// Apple Family Sharing; Couple must not use it because Apple sharing allows up to five additional people, not one.
+// Every paid plan the iPhone app shows is an Apple product. Family uses Apple Family Sharing; Couple remains in the
+// entitlement map for existing subscribers but is not offered until exact two-seat delivery has been validated.
 // Only the 2-year Complete term has no Apple product (Apple limits auto-renewable terms to at most one year), so
 // the iPhone app doesn't offer it at all. Churches are an organization service handled by contacting HolySteps,
 // with no price or purchase in the app.
@@ -32,8 +32,8 @@ final class StoreKitManager: ObservableObject {
         "cycle_yearly": "com.holysteps.app.unified.cycle.yearly",
         "wellness_monthly": "com.holysteps.app.unified.wellness.monthly",
         "wellness_yearly": "com.holysteps.app.unified.wellness.yearly",
-        "couple_yearly": "com.holysteps.app.unified.couple.yearly",   // 2 seats: all four plans
-        "family_yearly": "com.holysteps.app.unified.family.yearly",   // up to 6 people: all four plans
+        "couple_yearly": "com.holysteps.app.unified.couple.yearly",   // 2 seats: applicable benefits, personalized per profile
+        "family_yearly": "com.holysteps.app.unified.family.yearly",   // up to 6 people: applicable benefits, personalized per profile
     ]
 
     /// Products sold by earlier builds in separate Apple groups. They are never offered for a new purchase, but
@@ -63,9 +63,21 @@ final class StoreKitManager: ObservableObject {
     static let singleItemIds: Set<String> = Set(["faith", "fitness", "cycle", "wellness"].flatMap { ["\($0)_monthly", "\($0)_yearly"] })
     static let individualItemIds = singleItemIds.union(["choose2_monthly", "choose2_yearly", "complete_monthly", "complete_yearly"])
     static let subscriptionItemIds = Set(productIdsByItem.keys)
+    /// Couple cannot be represented by Apple Family Sharing (which can share with up to five additional people).
+    /// Keep recognizing existing entitlements, but fail closed if the product unexpectedly appears in StoreKit.
+    static let blockedPurchaseItemIds: Set<String> = ["couple_yearly"]
+
+    /// Pure catalog rule used by the UI and tests: only products returned by StoreKit may be offered, and products
+    /// under an explicit safety hold are never sellable even if App Store Connect accidentally exposes them.
+    static func sellableItemIds(returnedProductIds: Set<String>) -> Set<String> {
+        Set(productIdsByItem.compactMap { itemId, productId in
+            returnedProductIds.contains(productId) && !blockedPurchaseItemIds.contains(itemId) ? itemId : nil
+        })
+    }
 
     @Published private(set) var products: [String: Product] = [:]   // keyed by the Apple product id
     @Published private(set) var loadFailed = false
+    @Published private(set) var catalogLoaded = false
     /// The plan items (e.g. "complete_yearly") this Apple ID holds right now, bought or shared through Family Sharing.
     /// PlansView uses it so nobody pays twice for the same content (Guideline 3.1.2).
     @Published private(set) var ownedItems: Set<String> = []
@@ -74,6 +86,7 @@ final class StoreKitManager: ObservableObject {
     @Published private(set) var ownedProductIds: Set<String> = []
 
     private var startedUpdatesListener = false
+    private var resyncingEntitlements = false
 
     /// The server's fixed namespace for appAccountToken (appleCore.ts APP_ACCOUNT_TOKEN_NAMESPACE).
     static let accountTokenNamespace = UUID(uuidString: "6f1c2b7e-1d0a-4b55-9b8e-2f6a3c9d4e10")!
@@ -119,12 +132,17 @@ final class StoreKitManager: ObservableObject {
 
     func loadProducts() async {
         guard let items = try? await Product.products(for: Self.allProductIds), !items.isEmpty else {
-            loadFailed = true
+            catalogLoaded = true
+            loadFailed = products.isEmpty
             return
         }
         products = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
+        catalogLoaded = true
         loadFailed = false
         await refreshOwned()
+        // A purchase whose first server verification was interrupted remains unfinished and is retried here.
+        // This also repairs an entitlement after reinstall without asking for an Apple ID password.
+        await resyncEntitlements()
     }
 
     /// Reads which HolySteps subscriptions this Apple ID holds now (no password prompt, nothing sent anywhere).
@@ -146,6 +164,10 @@ final class StoreKitManager: ObservableObject {
         Self.productIdsByItem[itemId].flatMap { products[$0] }
     }
 
+    func isAvailableForPurchase(_ itemId: String) -> Bool {
+        Self.sellableItemIds(returnedProductIds: Set(products.keys)).contains(itemId)
+    }
+
     /// Apple only treats a single/Choose 2/Complete change as one subscription when both products are in the same
     /// group. Never start a second subscription when App Store Connect is misconfigured or the catalog is incomplete.
     func canChangeIndividualSubscription(to targetItemId: String) -> Bool {
@@ -162,8 +184,11 @@ final class StoreKitManager: ObservableObject {
     /// Buys the real Apple product behind a website plan-item id (e.g. "fitness_yearly"), verifies it with
     /// HolySteps' server, and — once verified — refreshes the account so the plan switches on immediately.
     func purchase(_ itemId: String, chosenPlans: Set<Plan> = []) async -> PurchaseOutcome {
+        guard !Self.blockedPurchaseItemIds.contains(itemId) else {
+            return .failed(tr("That plan isn't available from the App Store right now."))
+        }
         if products.isEmpty { await loadProducts() }
-        guard let product = product(for: itemId) else {
+        guard isAvailableForPurchase(itemId), let product = product(for: itemId) else {
             return .failed(tr("That plan isn't available from the App Store right now. Try again in a moment."))
         }
         // Make sure the account (and so its uid) is known before buying, so the purchase carries its token.
@@ -217,9 +242,16 @@ final class StoreKitManager: ObservableObject {
     /// Apple ID already holds to the server again, so it links to the account now on this phone. Unlike restore() it
     /// never calls AppStore.sync(), so it never asks for an Apple ID password. Quiet: nothing happens if there are none.
     func resyncEntitlements() async {
+        guard !resyncingEntitlements else { return }
+        resyncingEntitlements = true
+        defer { resyncingEntitlements = false }
         for await result in Transaction.currentEntitlements {
-            guard case .verified(let t) = result, Self.allProductIds.contains(t.productID), Self.grantsAccess(t) else { continue }
-            _ = await verifyWithServer(result.jwsRepresentation)
+            guard case .verified(let transaction) = result, Self.allProductIds.contains(transaction.productID),
+                  Self.grantsAccess(transaction) else { continue }
+            if case .granted = await verifyWithServer(result.jwsRepresentation) {
+                // Finish only after HolySteps has durably accepted the signed transaction.
+                await transaction.finish()
+            }
         }
     }
 
@@ -244,7 +276,7 @@ final class StoreKitManager: ObservableObject {
             return .failed(tr("Couldn't verify that purchase with Apple. Try again."))
         }
         let outcome = await verifyWithServer(verification.jwsRepresentation)
-        await transaction.finish()
+        if case .granted = outcome { await transaction.finish() }
         return outcome
     }
 
@@ -256,9 +288,13 @@ final class StoreKitManager: ObservableObject {
     private func handleUpdate(_ update: VerificationResult<Transaction>) async {
         guard case .verified(let transaction) = update else { return }
         if Self.allProductIds.contains(transaction.productID), Self.grantsAccess(transaction) {
-            _ = await verifyWithServer(update.jwsRepresentation)
+            if case .granted = await verifyWithServer(update.jwsRepresentation) {
+                await transaction.finish()
+            }
+        } else {
+            // Revocations and any non-subscription transactions do not represent an active paid grant.
+            await transaction.finish()
         }
-        await transaction.finish()
         await refreshOwned()
     }
 
