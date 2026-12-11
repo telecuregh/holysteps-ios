@@ -19,6 +19,7 @@ import os
 import subprocess
 import sys
 import time
+import urllib.error
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -61,7 +62,12 @@ def show_submissions(token, cat, allowlist, group_id):
 def wait_submission_out(token, sid, timeout=420):
     deadline = time.time() + timeout
     while True:
-        st = api("GET", f"/reviewSubmissions/{sid}", token)["data"]["attributes"].get("state", "")
+        try:
+            st = api("GET", f"/reviewSubmissions/{sid}", token)["data"]["attributes"].get("state", "")
+        except urllib.error.HTTPError as e:
+            if e.code == 404:  # Apple deletes a canceled submission
+                return "DELETED"
+            raise
         if st not in ("WAITING_FOR_REVIEW", "IN_REVIEW", "CANCELING") or time.time() > deadline:
             return st
         time.sleep(10)
