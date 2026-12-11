@@ -14,6 +14,8 @@ struct RootTabView: View {
     /// Wellness mode: the second tab is "Mind" with a neutral icon, never "Faith" with a cross (Android Navigation.kt).
     @AppStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
     private var tab: Int { router.tab }
+    /// Bumped once when the tabs first appear, so every page is built fresh outside any launch animation.
+    @State private var pagesBuilt = 0
     private var isIPad: Bool { hSizeClass == .regular }
 
     private var tabs: [(label: String, symbol: String)] {
@@ -33,7 +35,10 @@ struct RootTabView: View {
             }
         }
         // The activity timeline starts on the tab showing (TabRouter.tab's didSet only notes the later switches).
-        .onAppear { AppTelemetry.tab(router.tab, faithSection: router.faithTab) }
+        .onAppear {
+            AppTelemetry.tab(router.tab, faithSection: router.faithTab)
+            if pagesBuilt == 0 { DispatchQueue.main.async { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { pagesBuilt = 1 } } }
+        }
     }
 
     private var iPadSplitView: some View {
@@ -66,17 +71,20 @@ struct RootTabView: View {
         VStack(spacing: 0) {
             ZStack {
                 HSBackground()
-                // Only the chosen tab's page is built and drawn, as on iPad. All five used to be kept alive here at
-                // opacity 0, and on the owner's iPhone (TestFlight 124, an older install, in the evening) every tab that
-                // started hidden — Faith, Fitness, Men, Profile — showed only this dark background when chosen; Home,
-                // the one page on screen at launch, drew. A NavigationStack revealed by opacity alone doesn't reliably
-                // draw or redraw its root (Home's own root didn't redraw for "Show everything" at night, which is why
-                // it's rebuilt by id). One stack in the window at a time is plain SwiftUI. What should outlive a tab
-                // switch lives outside the page: Faith's section in TabRouter.faithTab, Profile's in @SceneStorage.
-                // No .saturation here any more: retired Pearl was the only look that muted the page.
-                page(tab)
-                    .id(tab)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // All five pages stay alive (each keeps its own navigation and scroll place, and the UI tests rely on it);
+                // the chosen one is on top. Building only the chosen page (Dec 10) made a switch show the wrong page in CI,
+                // so this is back to the shape that passes. What blanked the hidden pages on an upgraded iPhone was the
+                // first build happening inside the age gate's closing animation: the pages are now rebuilt once, right
+                // after the tabs appear (pagesBuilt), outside any animation, and the gate closes without one.
+                ForEach(0..<5, id: \.self) { i in
+                    page(i)
+                        .opacity(tab == i ? 1 : 0)
+                        // The shown tab sits on top, so its own navigation (pushing a screen) works.
+                        .zIndex(tab == i ? 1 : 0)
+                        .allowsHitTesting(tab == i)
+                        .accessibilityHidden(tab != i)
+                }
+                .id(pagesBuilt)
             }
             .frame(maxHeight: .infinity)
             // A soft scrim behind the clock and battery, so text scrolling up doesn't run under them.

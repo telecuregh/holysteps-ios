@@ -74,7 +74,7 @@ struct HolyStepsApp: App {
                 // The age gate first (under 13: nothing else, and no account is made), then setup and the Terms: the free
                 // week only starts once both are done (AccountStore.autoStartTrial).
                 if kidsFromLaunch, let k = kids.active { KidsModeView(kid: k) }
-                else if gateOpen { AgeGateView { withAnimation { gateOpen = false } } }
+                else if gateOpen { AgeGateView { gateOpen = false } }
                 else if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version; Task { await AccountStore.shared.autoStartTrial() } } }
                 // The recovery email is optional (Backup & restore offers it); nothing stands between anyone and the app.
                 else if onboarded { RootTabView().escrowRetirePrompt().deviceBackupNotice().duelChallengeFirstLaunch().faithFamilyOffers() }
