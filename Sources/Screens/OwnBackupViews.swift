@@ -31,7 +31,7 @@ enum OwnBackupCopy {
 
     /// "iCloud Drive", the cloud drive's own name, "A cloud drive" or "On My iPhone" (nil before a folder is chosen).
     static func place(kind: String?, provider: String?) -> String? {
-        switch kind {
+        switch kind ?? "" {
         case "icloud": return "iCloud Drive"
         case "cloud": return provider ?? cloudDrive
         case "phone": return onMyIPhone
@@ -224,7 +224,7 @@ struct OwnBackupView: View {
     @State private var code = Backup.code
     @State private var folder = OwnBackup.folderName
     @State private var lost = OwnBackup.accessLost
-    @State private var place = OwnBackup.location
+    @State private var place = OwnBackup.place
     @State private var provider = OwnBackup.providerName
     @State private var picking = false
     @State private var importing = false
@@ -334,7 +334,7 @@ struct OwnBackupView: View {
 
     private func refresh() {
         on = OwnBackup.isOn; code = Backup.code; folder = OwnBackup.folderName; lost = OwnBackup.accessLost
-        place = OwnBackup.location; provider = OwnBackup.providerName
+        place = OwnBackup.place; provider = OwnBackup.providerName
         runner.reload()
     }
 

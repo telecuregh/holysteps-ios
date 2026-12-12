@@ -118,7 +118,7 @@ enum OwnBackup {
         return ("phone", nil)
     }
 
-    static var location: String? { UserDefaults.standard.string(forKey: locationKey) }
+    static var place: String? { UserDefaults.standard.string(forKey: locationKey) }
     static var providerName: String? { UserDefaults.standard.string(forKey: providerKey) }
 
     // MARK: This phone's own copy
