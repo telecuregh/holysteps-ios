@@ -88,7 +88,10 @@ enum Backup {
             // This phone's own state: a live location share, Screen Time picks, server-chosen defaults, prompts.
             "safetySharing", "safetyShareUntil", "safetyShareStarted", "safetyDueAt", "safetySos",
             "shieldSelection", "shieldUnlockAt", "shieldLockUntil", "shieldFailCount",
-            "voicePaceServer", "updateDismissedVersion"
+            "voicePaceServer", "updateDismissedVersion",
+            // Step milestones: the on/off, the walk-after-meals times and today's reached times stay on this phone
+            // (STEP-MILESTONES-CONTRACT: nothing new sent to or stored on the server).
+            StepMilestones.onKey, StepMilestones.stateKey, MealWalk.onKey, MealWalk.timesKey
         ]
         // usernameAccount…: the account this phone is signed in to. A restore must not wipe it (a new phone signs in,
         // then restores the account's backup, which may have been saved before the account existed).

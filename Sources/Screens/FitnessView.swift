@@ -22,6 +22,7 @@ final class StepsModel: ObservableObject {
         stepsByDay[k] = today
         if !week.isEmpty { week[week.count - 1].steps = today }
         objectWillChange.send()
+        StepMilestones.seen(steps: today)
     }
 
     /// The steps of the last walk added by hand today, while it can still be taken back.
@@ -63,7 +64,7 @@ final class StepsModel: ObservableObject {
 
     func refresh() async {
         guard available else {
-            let k = AppStore.dayKey(); today = manual[k] ?? 0; stepsByDay[k] = today; return
+            let k = AppStore.dayKey(); today = manual[k] ?? 0; stepsByDay[k] = today; StepMilestones.seen(steps: today); return
         }
         let cal = Calendar.current
         var rows: [(String, Int)] = []
@@ -93,6 +94,7 @@ final class StepsModel: ObservableObject {
         }
         stepsByDay = byDay
         sleepByDay = sleep
+        StepMilestones.seen(steps: today, week: week.map(\.steps))
     }
 
     private func asleepMinutes(from: Date, to: Date) async -> Int {
@@ -420,6 +422,8 @@ struct FitnessView: View {
             PacingCard(goal: goal, target: target).padding(.horizontal, 20).padding(.top, 14)
         }
         DailyCoachCard().padding(.horizontal, 20).padding(.top, 14)
+        // Step milestones with what studies found (StepMilestones); Teen Mode's own ladder has no figures.
+        StepMilestoneLadderCard().padding(.horizontal, 20).padding(.top, 14)
         WeeklyActivityCard().padding(.horizontal, 20).padding(.top, 14)
         // Insights from Apple Health on this phone, each only with enough days to say something true.
         StepsWeekInsightCard().padding(.horizontal, 20).padding(.top, 14)

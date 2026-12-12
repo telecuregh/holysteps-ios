@@ -209,6 +209,8 @@ enum TeenProfile {
         case .duelChallenge: return true
         // A teen sees "My groups" there; the link's token is ignored (TREE-CONTRACT D6: no prompt, no write).
         case .faithFamily: return true
+        // Teen Mode has no study cards (no death, dementia, disease or depression figures).
+        case .stepMilestone: return false
         }
     }
 

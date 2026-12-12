@@ -21,6 +21,8 @@ enum QuickRoute: Identifiable, Hashable {
     case duelChallenge(String)
     /// My Faith Family, opened from its link (holysteps.org/family#t=TOKEN): the token, or nil for a link without one.
     case faithFamily(String?)
+    /// A step milestone's study card (a tapped milestone notification, "milestone:<id>"). Never for a teen.
+    case stepMilestone(String)
     var id: String { "\(self)" }
 }
 
@@ -131,6 +133,7 @@ struct QuickRouteScreen: View {
                         .accessibilityLabel(tr("Back"))
                 }
             }
+            case .stepMilestone(let id): StepStudyCard(id: id)
             case .link(let p): CycleLockGate { LinkFromURLView(pairing: p) }   // it sends cycle data: the Cycle lock applies
             case .sermon(let id):
                 Group {
@@ -180,6 +183,7 @@ struct QuickRouteScreen: View {
             case .youthCode: AppTelemetry.screen("teen_youth_code")
             case .duelChallenge: if !TeenProfile.isTeen { AppTelemetry.screen("duel_challenge") }
             case .faithFamily: AppTelemetry.screen("community")
+            case .stepMilestone: AppTelemetry.screen("walk")
             }
         }
     }

@@ -189,6 +189,9 @@ final class WalkStore: ObservableObject {
         save()
         // The third prayer walk is a good moment to ask for a rating (ReviewPrompt keeps it to once in 90 days).
         if walks.count == 3 { Task { @MainActor in ReviewPrompt.positiveMoment() } }
+        // A walk of 1,000+ steps in one go: the weekly creativity note (StepMilestones, ADDENDUM 1).
+        let steps = r.steps
+        Task { @MainActor in StepMilestones.walkFinished(steps: steps) }
     }
     func remove(_ id: String) { walks.removeAll { $0.id == id }; save() }
     func erase() { walks = []; save() }
@@ -586,6 +589,7 @@ struct WalkSummaryView: View {
                         T("\(record.activeMinutes) active minutes toward your 150 this week").font(.hs(12)).foregroundStyle(HS.body)
                     }
                 }
+                if record.outdoor { NatureWalkTip() }
                 if record.activeSec >= 60 {
                     if record.route.count >= 2 {
                         // A walk with a route opens the privacy-safe share sheet (trimmed route on the label-free map,

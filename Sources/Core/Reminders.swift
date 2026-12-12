@@ -50,7 +50,7 @@ enum NotificationBudget {
     /// Most important first, by identifier prefix.
     static let order: [String] = [
         "wake", "med-", "body-dose", "bc.", "pp-", "baby-feed", "fast.", "safety", "daily", "dayNudge", "bedtime", "selfcare.",
-        "cycle.", "bp.", "checkup.", "freedom", "listen.", "declare.", "breath.", "rhythm.", "sermon", "weeklyRecap", "plan",
+        "cycle.", "bp.", "checkup.", "freedom", "listen.", "declare.", "breath.", "rhythm.", "sermon", "weeklyRecap", "mealWalk.", "plan",
     ]
 
     /// The pending reminders a teen doesn't get (pure, tested): engagement ones, and any set for quiet hours.
@@ -122,6 +122,7 @@ enum Reminders {
         BirthControl.shared.reschedule()
         PeriodProducts.shared.rearm(onPeriod: store?.cycle.isOnPeriod() ?? true)
         BodyDose.schedule()
+        MealWalk.schedule()
         BabyFeedReminder.rearm()
         Learning.shared.scheduleRhythms()
         MonthlyCheck.rearm()

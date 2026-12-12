@@ -258,6 +258,8 @@ enum DailyCheck {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil) { task in
             let work = Task {
                 await MorningStretch.check()
+                // Today's steps read again, so a step milestone can be noticed on a day the app isn't opened.
+                await StepsModel.shared.refresh()
                 // Freedom: the accountability partner's new messages, and the coming evenings' check-in reminders.
                 await PartnerModel.shared.pollForNotification()
                 await DuelAlertsLocal.check()   // "Tell me when someone wants a duel" (Duels.swift)

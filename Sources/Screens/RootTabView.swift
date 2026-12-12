@@ -229,6 +229,8 @@ final class TabRouter: ObservableObject {
         }
         if route.hasPrefix("tab:"), let n = Int(route.dropFirst(4)), (0...4).contains(n) { open(tab: n); return }
         // A guided routine from Coach.routines, by id (the morning stretch nudge's "routine:wake_stretch").
+        // A step milestone (StepMilestones): the Fitness tab, with the milestone's study card over it.
+        if route.hasPrefix("milestone:") { open(tab: 2); quick = .stepMilestone(String(route.dropFirst("milestone:".count))); return }
         if route.hasPrefix("routine:") { quick = .routine(String(route.dropFirst("routine:".count))); return }
         guard route.hasPrefix("feature:") else { return }
         // Reminders scheduled before the rename still say "Sleep stories".

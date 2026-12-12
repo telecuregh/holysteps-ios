@@ -27,8 +27,9 @@ struct ProfileView: View {
     @ObservedObject private var bible = BibleState.shared
     @AppStorage("dayNudgesOn") private var dayNudgesOn = true
     @AppStorage("morningStretchOn") private var morningStretchOn = true
+    @AppStorage(StepMilestones.onKey) private var milestonesOn = true
 
-    enum Sheet: String, Identifiable { case name, gender, language, cycleLength, periodLength, stepGoal, narrator, sermon, bibleLanguage, faithWalk, tradition, units, season, reminder, healthProfile; var id: String { rawValue } }
+    enum Sheet: String, Identifiable { case name, gender, language, cycleLength, periodLength, stepGoal, narrator, sermon, bibleLanguage, faithWalk, tradition, units, season, reminder, healthProfile, milestones; var id: String { rawValue } }
     @AppStorage("lifeStage") private var lifeStage = "CYCLING"
 
     /// Settings in four tabs, so the screen isn't one long list (Android ProfileScreen).
@@ -203,6 +204,10 @@ struct ProfileView: View {
                             item("sunrise", "Morning stretch",
                                  morningStretchOn ? tr("On · offered when you start moving in the morning") : tr("Off"), 0xF59E0B) {
                                 morningStretchOn.toggle(); MorningStretch.setEnabled(morningStretchOn)
+                            }
+                            // Step milestones and the optional walk-after-meals tip (StepMilestoneSettingsSheet).
+                            item("flag.checkered", "Step milestones", milestonesOn ? tr(StepMilestones.settingsOn) : tr("Off"), 0xF59E0B) {
+                                sheet = .milestones
                             }
                             link("alarm.waves.left.and.right", "My reminders", tr("Drink water, move, bedtime and medicine"), 0x8B5CF6) { MyRemindersView() }
                         }
@@ -379,6 +384,7 @@ struct ProfileView: View {
                 Task { await Profile.scheduleDaily(picked) }
             }
         case .healthProfile: HealthProfileSheet(male: store.gender == "male")
+        case .milestones: StepMilestoneSettingsSheet()
         }
     }
 }
