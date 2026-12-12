@@ -70,8 +70,10 @@ struct ProfileView: View {
                         group("Account") {
                             // Android's Account section: Account, Backup & restore, Bring your data, Language.
                             link("person.badge.key", "Account", (Account.status.sessionEnded ? tr("Signed out. Sign in again to keep your account on this phone") : Account.status.username.map { tr("Signed in as") + " \($0)" } ?? tr("Sign in to bring your data to any phone, still private")), HS.goldEdgeHex) { AccountScreen() }
-                            // Own backup (OWN-BACKUP-CONTRACT 3): a sealed file in a folder the person chooses. Teen Mode gets it like everyone.
-                            link("lock.shield", "Backup", tr("A sealed backup file in a folder you choose, for a new phone"), 0x8B5CF6) { OwnBackupView() }
+                            // Own backup (OWN-BACKUP-CONTRACT 3): a sealed file in a folder the person chooses. Not in Teen Mode (no backup).
+                            if !TeenProfile.isTeen {
+                                link("lock.shield", "Backup", tr("A sealed backup file in a folder you choose, for a new phone"), 0x8B5CF6) { OwnBackupView() }
+                            }
                             link("laptopcomputer.and.iphone", "Link a computer", tr("See your HolySteps on a computer, sent straight from this phone"), 0x8B5CF6) { CycleLockGate { LinkComputerView() } }
                             link("shippingbox", "Bring your data", tr("Coming from another app? Bring your periods, journal, baby log or streak with you"), 0x8B5CF6) { CycleLockGate { BringDataView() }.environmentObject(store) }
                             item("globe", "Language", i18n.choice == .system ? tr(i18n.choice.label) : i18n.choice.label, 0x8B5CF6) { sheet = .language }

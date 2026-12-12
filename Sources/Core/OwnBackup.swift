@@ -237,7 +237,7 @@ enum OwnBackup {
     // MARK: The switch
 
     /// "Back up automatically" is on: a recovery code is here and backup wasn't turned off.
-    static var isOn: Bool { Backup.code != nil && !Backup.offByChoice }
+    static var isOn: Bool { Backup.code != nil && !Backup.offByChoice && !TeenProfile.isTeen }
 
     /// Makes sure there's a recovery code to seal with. A code an earlier install left on this iPhone is used again,
     /// so its older backup files still open (and a folder that holds one offers to restore it first).
@@ -275,7 +275,7 @@ enum OwnBackupIntro {
 
     /// Whether the sheet shows now.
     static func shows(defaults d: UserDefaults = .standard, uiTest: Bool = ProcessInfo.processInfo.arguments.contains("-uiTestReset")) -> Bool {
-        !uiTest && d.string(forKey: stateKey) == "due"
+        !uiTest && !TeenProfile.isTeen && d.string(forKey: stateKey) == "due"
     }
 
     static func markSeen(defaults d: UserDefaults = .standard) { d.set("seen", forKey: stateKey) }

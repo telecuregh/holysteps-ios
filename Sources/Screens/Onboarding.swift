@@ -161,7 +161,7 @@ enum SetupCopy {
     }
     static func startButton(faith: Bool) -> String { faith ? "Start My Journey 🙏" : "Start My Journey 🌿" }
     /// Teen Mode's line on the last setup page: where a teen's data is, and that nothing backs it up.
-    static let teenDataLine = "In Teen Mode, what you log and write stays on this phone. Your cycle log is never backed up. With backup on, everything else is kept in a sealed file in a folder you choose."
+    static let teenDataLine = "In Teen Mode, what you log and write stays on this phone only and isn't backed up. If you reset or change phones, Teen Mode starts fresh."
 }
 
 struct OnboardingView: View {
@@ -214,9 +214,9 @@ struct OnboardingView: View {
             if s == .email && skipBackup { return false }
             // Wellness mode: no faith-walk, tradition or faith-in-workouts questions.
             if !faith && [.faith, .tradition, .fitnessFaith].contains(s) { return false }
-            // Teen Mode: no life-stage or goal questions (always cycling; never "conceive" or "pregnant"). The backup step
-            // stays: Teen Mode gets the own backup like everyone (OWN-BACKUP-CONTRACT 3); its cycle log never goes in it.
-            if teen && [.lifeStage, .cycleGoal].contains(s) { return false }
+            // Teen Mode: no life-stage or goal questions (always cycling; never "conceive" or "pregnant"), and no backup
+            // step: Teen Mode has no backup (teen legal rule; owner kept it, Dec 11 2026).
+            if teen && [.lifeStage, .cycleGoal, .email].contains(s) { return false }
             if !female { return !cycleSteps.contains(s) && s != .lifeStage }
             if postMenopause { return !cycleSteps.contains(s) }
             return true

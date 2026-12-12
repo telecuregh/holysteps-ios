@@ -142,18 +142,17 @@ final class SetupCopyTests: XCTestCase {
         // No account or backup in Teen Mode: setup doesn't offer them.
         XCTAssertTrue(src.contains("if !TeenProfile.isTeen {\n                        // A new phone (or a reinstall)"))
         XCTAssertTrue(src.contains("if !TeenProfile.isTeen {\n                            Button { signingIn = true }"))
-        // Own backup (OWN-BACKUP-CONTRACT 3): Teen Mode gets the backup step like everyone.
-        XCTAssertTrue(OnboardingView.flow(faith: true, teen: true, female: true, postMenopause: false, skipBackup: false).contains(.email))
+        XCTAssertFalse(OnboardingView.flow(faith: true, teen: true, female: true, postMenopause: false, skipBackup: false).contains(.email))
     }
 
     func testTeenDataLine() throws {
-        XCTAssertTrue(SetupCopy.teenDataLine.contains("stays on this phone"))
-        XCTAssertTrue(SetupCopy.teenDataLine.contains("cycle log is never backed up"))
-        let data = try XCTUnwrap(Bundle.main.resourceData("ios_es_ownbackup.json"))
+        XCTAssertTrue(SetupCopy.teenDataLine.contains("stays on this phone only"))
+        XCTAssertTrue(SetupCopy.teenDataLine.contains("isn't backed up"))
+        let data = try XCTUnwrap(Bundle.main.resourceData("ios_es_cx.json"))
         let es = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])
         let spanish = try XCTUnwrap(es[SetupCopy.teenDataLine])
-        XCTAssertTrue(spanish.contains("se queda en este teléfono"))
-        XCTAssertTrue(spanish.contains("nunca entra en la copia de seguridad"))
+        XCTAssertTrue(spanish.contains("solo en este teléfono"))
+        XCTAssertTrue(spanish.contains("no tiene copia de seguridad"))
     }
 
     /// Teen Mode never shows a website price (TEEN-CONTRACT): only the App Store's own, once it has loaded.
