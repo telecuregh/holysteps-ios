@@ -97,7 +97,7 @@ struct HolyStepsApp: App {
                     // Nothing reaches the server before the age gate is answered (under 13: never), or while a child's
                     // space reopened at launch is still open.
                     guard !held else { return }
-                    await AccountStore.shared.start(); AppTelemetry.launched(); BackupRunner.shared.autoIfDue(); await Legal.syncIfNeeded(); await ProfileSync.run(store: store); await RestoreAftercare.launch()
+                    await AccountStore.shared.start(); AppTelemetry.launched(); BackupRunner.shared.autoIfDue(); Task.detached(priority: .utility) { await PlanRecord.sendIfDue() }; await Legal.syncIfNeeded(); await ProfileSync.run(store: store); await RestoreAftercare.launch()
                     await TeenServer.sendBandIfNeeded()
                     if TeenProfile.isTeen { await TeenServer.refreshContentProfile() }
                     // My Faith Family: its state is made once (first-open day), then the sealed counts sync if due.
@@ -138,6 +138,8 @@ struct HolyStepsApp: App {
                     // A child's space (KidsMode) sends nothing, and nothing reaches the server before the age gate.
                     if p == .active && !KidsMode.active && !gateOpen {
                         FeatureUse.shared.appForeground(); AppTelemetry.foreground(); BackupRunner.shared.autoIfDue()
+                        // The plan-recovery record, at most weekly (or a code change that couldn't be sent yet).
+                        Task.detached(priority: .utility) { await PlanRecord.sendIfDue() }
                         // The account as it is now, then the free week starts by itself if it still can (AccountStore.autoStartTrial).
                         Task { await AccountStore.shared.refreshAccount(); await AccountStore.shared.autoStartTrial() }
                         Task { await AppActive.sendIfDue() }

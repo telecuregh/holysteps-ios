@@ -318,6 +318,8 @@ enum Backup {
             // Turning backup on (or a new code) ends an earlier "Turn off" here.
             if newValue != nil { d.set(true, forKey: hereKey); d.removeObject(forKey: offKey); Keychain.set(nil, for: previousKey) }
             else { d.removeObject(forKey: hereKey) }
+            // A new or changed code: the server's plan-recovery record needs its lookup (PlanRecord).
+            if old != newValue, newValue != nil { PlanRecord.changedSoon() }
             if old != newValue {
                 // The last backup and what it sent were for the old code: the new one hasn't been backed up yet.
                 d.removeObject(forKey: "lastBackupAt"); d.removeObject(forKey: "lastBackupError"); d.removeObject(forKey: hashKey)
@@ -520,6 +522,8 @@ enum Backup {
             for (a, v) in items where isPairingItem(a) { Keychain.set(v, for: a) }
         }
         code = c
+        // After every restore: refresh the plan-recovery record for this code (PlanRecord), in the background.
+        PlanRecord.changedSoon()
         // What the last backup sent no longer matches this phone's data.
         UserDefaults.standard.removeObject(forKey: hashKey)
         // This phone's recovery email protected the old code: keep it protecting the code now in use.
