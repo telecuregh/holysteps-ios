@@ -142,7 +142,13 @@ enum WalkTick {
         /// Steps a minute from the pedometer.
         var cadence: Int?
         var strideM = 0.7
+        /// The phone counts steps for HolySteps. False when Motion & Fitness is off for the app or the phone can't count
+        /// steps: outdoors the GPS decides ([gpsFallbackKmh] or faster over the speed window), indoors the clock runs.
+        var stepsAvailable = true
     }
+
+    /// With no step counting, outdoors: walking only at this GPS speed or faster (drift standing still stays below it).
+    static let gpsFallbackKmh = 2.5
 
     struct State: Equatable {
         var activeSec = 0
@@ -159,12 +165,16 @@ enum WalkTick {
     }
 
     static func moving(_ s: Sensors) -> Bool {
-        guard !s.inVehicle, let since = s.sinceStep else { return false }
+        guard !s.inVehicle else { return false }
+        guard s.stepsAvailable else { return s.outdoor ? (s.gpsKmh ?? 0) >= gpsFallbackKmh : true }
+        guard let since = s.sinceStep else { return false }
         return since < stillAfterSec
     }
 
     /// The pace band and speed while on the move: GPS speed outdoors (backed by the footsteps), otherwise the cadence.
     static func band(_ s: Sensors) -> (PaceBand, Double) {
+        // Indoors with no step counting there's nothing to tell the pace by: a stroll.
+        if !s.stepsAvailable && !s.outdoor { return (.stroll, PaceBand.stroll.minKmh + 0.4) }
         if s.outdoor, let g = s.gpsKmh, g >= 1 || (s.cadence ?? 0) >= 20 { return (PaceBand.from(kmh: g), g) }
         if let c = s.cadence, c >= 20 { return (PaceBand.from(cadence: c), Double(c) * s.strideM * 60 / 1000) }
         return (.stroll, s.gpsKmh ?? PaceBand.stroll.minKmh + 0.4)
@@ -299,6 +309,8 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
     @Published private(set) var weakSignal = false
     /// Paused by itself: no footsteps for a few seconds, or riding in a vehicle (WalkTick). Not the Pause button.
     @Published private(set) var notMoving = false
+    /// The phone counts steps for HolySteps (Motion & Fitness on). Off: the walk falls back to GPS, or the clock indoors.
+    @Published private(set) var stepsAvailable = true
     @Published var finished: WalkRecord?
 
     private let location = CLLocationManager()
@@ -313,7 +325,9 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
     private var querying = false
     private var timer: Timer?
     private var lastFix: CLLocation?
-    private var samples: [(Date, Double)] = []       // (time, total meters), for speed over the last 15 s
+    private var samples: [(Date, Double)] = []       // (time, raw meters), for speed over the last 15 s
+    /// Every GPS meter, standing drift included (for the speed only; [distanceM] leaves out the time not moving).
+    private var rawM = 0.0
     private var segment = 0
     private var pedometerSteps = 0, pedometerBase = 0
     private var pedometerDistance = 0.0, pedometerBaseDistance = 0.0
@@ -338,7 +352,8 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         activeSec = 0; distanceM = 0; steps = 0; speedKmh = nil; band = nil; route = []; kcal = 0; bandSec = [0, 0, 0, 0, 0]; stillSec = 0
         samples = []; lastFix = nil; segment = 0; pedometerSteps = 0; pedometerBase = 0; pedometerDistance = 0; pedometerBaseDistance = 0
         startDate = Date(); finished = nil
-        notMoving = false; inVehicle = false; lastStepAt = startDate; lastStepTotal = 0
+        notMoving = false; inVehicle = false; lastStepAt = startDate; lastStepTotal = 0; rawM = 0
+        stepsAvailable = CMPedometer.isStepCountingAvailable() && ![.denied, .restricted].contains(CMPedometer.authorizationStatus())
         pedometerStart = startDate; lastPedometerAt = startDate; querying = false
         if o {
             location.requestWhenInUseAuthorization()
@@ -346,8 +361,14 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
             location.showsBackgroundLocationIndicator = true
             location.startUpdatingLocation()
         }
-        if CMPedometer.isStepCountingAvailable() {
-            pedometer.startUpdates(from: pedometerStart) { [weak self] data, _ in
+        if stepsAvailable {
+            pedometer.startUpdates(from: pedometerStart) { [weak self] data, error in
+                // Motion & Fitness turned down at the prompt (or later): fall back to GPS, or the clock indoors.
+                if data == nil, let e = error as NSError?, e.domain == CMErrorDomain,
+                   [Int(CMErrorMotionActivityNotAuthorized.rawValue), Int(CMErrorMotionActivityNotAvailable.rawValue)].contains(e.code) {
+                    Task { @MainActor in self?.stepsAvailable = false }
+                    return
+                }
                 guard let data else { return }
                 Task { @MainActor in self?.onPedometer(data, live: true) }
             }
@@ -395,20 +416,22 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         guard started, outdoor, !paused else { return }
         weakSignal = f.horizontalAccuracy > 35
         guard f.horizontalAccuracy >= 0, f.horizontalAccuracy <= 35 else { return }
-        // Standing still, GPS drifts a few meters: no distance, speed or route until the footsteps come again.
-        if notMoving { lastFix = f; samples = []; return }
         if let prev = lastFix {
             let d = f.distance(from: prev)
             let dt = f.timestamp.timeIntervalSince(prev.timestamp)
             if dt > 0, d / dt > 7 { lastFix = f; return }      // faster than any walk: a GPS jump
-            distanceM += d
+            rawM += d
+            // Standing still, GPS drifts a few meters: no distance or route until the walk goes on.
+            if !notMoving { distanceM += d }
         }
         lastFix = f
-        samples.append((f.timestamp, distanceM))
+        // The speed keeps being worked out (with no step counting, it's what tells the walk goes on).
+        samples.append((f.timestamp, rawM))
         samples.removeAll { f.timestamp.timeIntervalSince($0.0) > 15 }
         if let first = samples.first, f.timestamp.timeIntervalSince(first.0) >= 5 {
-            speedKmh = (distanceM - first.1) / f.timestamp.timeIntervalSince(first.0) * 3.6
+            speedKmh = (rawM - first.1) / f.timestamp.timeIntervalSince(first.0) * 3.6
         }
+        if notMoving { return }
         if let last = route.last, CLLocation(latitude: last.lat, longitude: last.lon).distance(from: f) < 4, last.seg == segment { return }
         // Timing, distance so far and altitude for splits and elevation (altitude unless the phone is unsure by more than 25 m).
         let alt: Double? = f.verticalAccuracy >= 0 && f.verticalAccuracy <= 25 ? (f.altitude * 10).rounded() / 10 : nil
@@ -420,10 +443,11 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         guard started, !paused else { return }
         let now = Date()
         // Live pedometer updates can go quiet (screen locked): ask for the count so far instead.
-        if now.timeIntervalSince(lastPedometerAt) >= 4 { refreshSteps() }
+        if stepsAvailable, now.timeIntervalSince(lastPedometerAt) >= 4 { refreshSteps() }
         let gpsFresh = outdoor && lastFix.map { now.timeIntervalSince($0.timestamp) < 10 } == true
         let sensors = WalkTick.Sensors(sinceStep: lastStepAt.map { now.timeIntervalSince($0) }, inVehicle: inVehicle, outdoor: outdoor,
-                                       gpsKmh: gpsFresh ? speedKmh : nil, cadence: cadence, strideM: WalkBody.current.strideM)
+                                       gpsKmh: gpsFresh ? speedKmh : nil, cadence: cadence, strideM: WalkBody.current.strideM,
+                                       stepsAvailable: stepsAvailable)
         var st = WalkTick.State(activeSec: activeSec, stillSec: stillSec, bandSec: bandSec, kcal: kcal)
         let out = WalkTick.advance(&st, sensors, manualPause: false, kg: WalkBody.current.kg)
         activeSec = st.activeSec; stillSec = st.stillSec; bandSec = st.bandSec; kcal = st.kcal
@@ -431,7 +455,6 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         let still = out.motion != .moving
         if still != notMoving {
             notMoving = still
-            if still { speedKmh = nil; samples = [] }
             LiveActivities.update(liveState())
         }
         guard !still else { return }
@@ -632,12 +655,16 @@ struct WalkRecordingView: View {
                 HStack {
                     tile("Time", clock(rec.activeSec), "")
                     tile("Distance", milesText(rec.distanceM), distanceUnitShort)
-                    tile("Pace", paceText(rec.speedKmh), "min/\(distanceUnitShort)")
+                    tile("Pace", paceText(rec.notMoving ? nil : rec.speedKmh), "min/\(distanceUnitShort)")
                 }
                 HStack {
                     tile("Steps", rec.steps.formatted(), "")
                     if !TeenProfile.isTeen { tile("Calories", "\(Int(rec.kcal))", "kcal") }
                     tile("Pace band", rec.band?.label ?? "Still", "")
+                }
+                if !rec.stepsAvailable {
+                    T("Turn on Motion & Fitness for HolySteps so it can tell when you stop.")
+                        .font(.hs(11)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
                 }
                 if rec.weakSignal && rec.outdoor { T("Finding your location…").font(.hs(11)).foregroundStyle(HS.textMuted) }
                 HStack(spacing: 14) {
@@ -710,6 +737,10 @@ struct WalkSummaryView: View {
                     if showPace { stat(paceText(record.avgKmh), "avg pace") }
                     if !TeenProfile.isTeen { stat("\(record.kcal)", "kcal") }
                     stat("\(record.activeMinutes)", "active minutes")
+                }
+                // Walks recorded with the auto-pause count active calories only (older walks counted the total).
+                if !TeenProfile.isTeen && record.autoPause == true {
+                    T("Calories are active calories, counted while you move.").font(.hs(11)).foregroundStyle(HS.textSubtle)
                 }
                 GlassCard {
                     VStack(alignment: .leading, spacing: 8) {

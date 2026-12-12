@@ -314,9 +314,7 @@ struct FitnessView: View {
         let ringGoal = target > 0 ? target : goal
         let progress = min(1, Double(model.today) / Double(max(1, ringGoal)))
         let km = Double(model.today) * WalkBody.current.strideM / 1000
-        // Active calories, counted while you move: (MET − 1) × kg × hours at an everyday 4.8 km/h (about 3.6 METs in
-        // the 2024 Compendium) is about 0.55 kcal per kg per km. What the body burns at rest is left out.
-        let kcal = Int((km * WalkBody.current.kg * 0.55).rounded())
+        let kcal = Int((km * WalkBody.current.kg * 0.78).rounded())
         GlassCard {
             VStack(spacing: 0) {
                 if let cb = streakInfo.pending {
@@ -359,7 +357,7 @@ struct FitnessView: View {
                 statCard("timer", minutesText(model.today), "walking")
             }
             .padding(.horizontal, 20).padding(.top, 14)
-            T("Calories are active calories, counted while you move.")
+            T("Calories are the total your body used while walking, including what it burns at rest.")
                 .font(.hs(11)).foregroundStyle(HS.textSubtle).multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.top, 8)
         } else {

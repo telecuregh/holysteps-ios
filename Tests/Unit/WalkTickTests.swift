@@ -102,6 +102,64 @@ final class WalkTickTests: XCTestCase {
         XCTAssertEqual(st.kcal, 0)
     }
 
+    // MARK: No step counting (Motion & Fitness off): GPS outdoors, the clock indoors
+
+    func testNoPedometerOutdoorsStandingWithGPSJitterIsNotWalking() {
+        var st = WalkTick.State()
+        for t in 0..<60 {
+            // Drift standing still: 0 to 2.4 km/h, under the 2.5 km/h the fallback needs.
+            let s = WalkTick.Sensors(sinceStep: nil, outdoor: true, gpsKmh: Double((t * 37) % 25) / 10, stepsAvailable: false)
+            XCTAssertEqual(WalkTick.advance(&st, s, manualPause: false, kg: kg).motion, .still, "second \(t)")
+        }
+        XCTAssertEqual(st.activeSec, 0)
+        XCTAssertEqual(st.stillSec, 60)
+        XCTAssertEqual(st.kcal, 0)
+    }
+
+    func testNoPedometerOutdoorsWalkingByGPSCounts() {
+        var st = WalkTick.State()
+        for _ in 0..<60 {
+            let s = WalkTick.Sensors(sinceStep: nil, outdoor: true, gpsKmh: 4.5, stepsAvailable: false)
+            let out = WalkTick.advance(&st, s, manualPause: false, kg: kg)
+            XCTAssertEqual(out.motion, .moving)
+            XCTAssertEqual(out.band, .moderate)
+        }
+        XCTAssertEqual(st.activeSec, 60)
+        XCTAssertEqual(st.kcal, (WalkEnergy.met(kmh: 4.5, treadmill: false) - 1) * kg / 60, accuracy: 0.0001)
+        // Exactly the threshold counts; just under doesn't; no fix at all doesn't.
+        XCTAssertTrue(WalkTick.moving(WalkTick.Sensors(outdoor: true, gpsKmh: 2.5, stepsAvailable: false)))
+        XCTAssertFalse(WalkTick.moving(WalkTick.Sensors(outdoor: true, gpsKmh: 2.4, stepsAvailable: false)))
+        XCTAssertFalse(WalkTick.moving(WalkTick.Sensors(outdoor: true, gpsKmh: nil, stepsAvailable: false)))
+    }
+
+    func testNoPedometerIndoorsClockRunsAtStrollCalories() {
+        var st = WalkTick.State()
+        for _ in 0..<60 {
+            let s = WalkTick.Sensors(sinceStep: nil, outdoor: false, gpsKmh: nil, cadence: nil, stepsAvailable: false)
+            let out = WalkTick.advance(&st, s, manualPause: false, kg: kg)
+            XCTAssertEqual(out.motion, .moving)
+            XCTAssertEqual(out.band, .stroll)
+        }
+        XCTAssertEqual(st.activeSec, 60)
+        XCTAssertEqual(st.bandSec[PaceBand.stroll.rawValue], 60)
+        let strollActiveMet = WalkEnergy.met(kmh: PaceBand.stroll.minKmh + 0.4, treadmill: true) - 1
+        XCTAssertEqual(st.kcal, strollActiveMet * kg / 60, accuracy: 0.0001)
+    }
+
+    func testNoPedometerManualPauseStillStopsEverything() {
+        var st = WalkTick.State()
+        let s = WalkTick.Sensors(sinceStep: nil, outdoor: false, stepsAvailable: false)
+        XCTAssertEqual(WalkTick.advance(&st, s, manualPause: true, kg: kg).motion, .paused)
+        XCTAssertEqual(st, WalkTick.State())
+    }
+
+    func testMotionHintHasSpanish() {
+        I18n.shared.setChoice(.es)
+        defer { I18n.shared.setChoice(.system) }
+        XCTAssertEqual(tr("Turn on Motion & Fitness for HolySteps so it can tell when you stop."),
+                       "Activa Movimiento y forma física para HolySteps para que sepa cuándo te detienes.")
+    }
+
     func testActiveCaloriesLeaveOutRest() {
         XCTAssertEqual(WalkEnergy.activeKcal(met: 1, kg: 70, seconds: 3600), 0)
         XCTAssertEqual(WalkEnergy.activeKcal(met: 0.5, kg: 70, seconds: 3600), 0)
