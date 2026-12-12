@@ -8,8 +8,9 @@ import Foundation
 // ═════════════════════════════════════════════════════════════════════════════
 
 extension WalkRecord {
-    /// Time actually on the move: active time less the time standing still.
-    var movingSec: Int { max(0, activeSec - stillSec) }
+    /// Time actually on the move. Walks recorded with the auto-pause count only moving time as active (standing still
+    /// is kept apart); on older walks it's the active time less the time standing still.
+    var movingSec: Int { autoPause == true ? activeSec : max(0, activeSec - stillSec) }
     var distanceKm: Double { Double(distanceM) / 1000 }
     /// Start to finish, pauses included (never less than the active time).
     var elapsedSec: Int { max(activeSec, Int(end.timeIntervalSince(start))) }
@@ -347,7 +348,8 @@ enum WalkAnalytics {
             let sec = i < r.bandSec.count ? r.bandSec[i] : 0
             sum += (WalkEnergy.met(kmh: bandKmh[i], treadmill: !r.outdoor) - 1) * Double(sec) / 60
         }
-        sum += (WalkEnergy.stillMet - 1) * Double(r.stillSec) / 60
+        // Standing still adds nothing on walks recorded with the auto-pause; older walks keep the score they had.
+        if r.autoPause != true { sum += (WalkEnergy.stillMet - 1) * Double(r.stillSec) / 60 }
         return sum
     }
 
