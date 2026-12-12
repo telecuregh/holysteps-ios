@@ -143,7 +143,9 @@ final class TabsDrawUITests: XCTestCase {
         answerSystemAlert()
         closeBackupNotice(app)
         answerSystemAlert()
-        walkTabs(app, "TD-evening") { $0.buttons["Search"] }
+        // Every page keeps its own Search button in the tree (all five pages stay alive), and the first match was the
+        // Faith page's, hidden behind Home: never hittable. Home's own QR button is on Home only.
+        walkTabs(app, "TD-evening") { $0.buttons["Scan a QR code"] }
     }
 
     /// 10 PM: Home shows its night screen (outside its navigation), and every other tab must still draw.

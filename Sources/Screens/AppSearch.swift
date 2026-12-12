@@ -97,7 +97,7 @@ struct AppFeature: Identifiable {
             AppFeature(title: "Breathing Pace", symbol: "lungs", words: "breathing pace breath rate", target: .view { AnyView(BreathPaceView()) }),
             AppFeature(title: "Temperature & fever", symbol: "thermometer", words: "temperature fever thermometer", target: .view { AnyView(TemperatureView()) }),
             AppFeature(title: "Rewards", symbol: "star", words: "rewards points badges achievements", target: .view { AnyView(RewardsView()) }),
-            AppFeature(title: "Backup & restore", symbol: "externaldrive", words: "backup restore export save phone", target: .view { AnyView(BackupView()) }),
+            AppFeature(title: "Backup & restore", symbol: "externaldrive", words: "backup restore export save phone", target: .view { AnyView(OwnBackupView()) }),
             AppFeature(title: "Rings & watches", symbol: "applewatch", words: "watch ring oura health wearable heart rate sleep", target: .view { AnyView(RingsWatchesView()) }),
             AppFeature(title: "Freedom", symbol: "lock.open", words: "freedom habit urge recovery block sites", target: .view { AnyView(FreedomView()) }),
             AppFeature(title: "Baby tracker", symbol: "figure.and.child.holdinghands", words: "baby feed diaper sleep newborn", target: .view { AnyView(Gated(feature: .babyTracker, legacyKey: "baby") { BabyView() }) }),

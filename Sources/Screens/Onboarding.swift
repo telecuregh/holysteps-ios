@@ -161,7 +161,7 @@ enum SetupCopy {
     }
     static func startButton(faith: Bool) -> String { faith ? "Start My Journey 🙏" : "Start My Journey 🌿" }
     /// Teen Mode's line on the last setup page: where a teen's data is, and that nothing backs it up.
-    static let teenDataLine = "In Teen Mode, what you log and write stays on this phone only and isn't backed up. If you reset or change phones, Teen Mode starts fresh."
+    static let teenDataLine = "In Teen Mode, what you log and write stays on this phone. Your cycle log is never backed up. With backup on, everything else is kept in a sealed file in a folder you choose."
 }
 
 struct OnboardingView: View {
@@ -214,8 +214,9 @@ struct OnboardingView: View {
             if s == .email && skipBackup { return false }
             // Wellness mode: no faith-walk, tradition or faith-in-workouts questions.
             if !faith && [.faith, .tradition, .fitnessFaith].contains(s) { return false }
-            // Teen Mode: no life-stage or goal questions (always cycling; never "conceive" or "pregnant"), and no email.
-            if teen && [.lifeStage, .cycleGoal, .email].contains(s) { return false }
+            // Teen Mode: no life-stage or goal questions (always cycling; never "conceive" or "pregnant"). The backup step
+            // stays: Teen Mode gets the own backup like everyone (OWN-BACKUP-CONTRACT 3); its cycle log never goes in it.
+            if teen && [.lifeStage, .cycleGoal].contains(s) { return false }
             if !female { return !cycleSteps.contains(s) && s != .lifeStage }
             if postMenopause { return !cycleSteps.contains(s) }
             return true
@@ -420,7 +421,7 @@ struct OnboardingView: View {
             GoldButton(title: "Get Started", action: next).padding(.horizontal, 28).padding(.top, 8)
             T("Takes about 1 minute").font(.hs(12)).foregroundStyle(HS.textSubtle).padding(.top, 8).padding(.bottom, 20)
         }
-        .sheet(isPresented: $restoringBackup, onDismiss: { emailKnown = Recovery.hasEmail }) { OnboardingSheet { BackupView() } }
+        .sheet(isPresented: $restoringBackup, onDismiss: { emailKnown = Recovery.hasEmail }) { OnboardingSheet { OwnBackupView() } }
     }
 
     private var periodStart: some View {

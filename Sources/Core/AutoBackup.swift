@@ -3,9 +3,10 @@ import UIKit
 import CryptoKit
 import BackgroundTasks
 
-/// Backup runs by itself (Android's Backup.kt does the same): while it's on (this phone holds the recovery code and the
-/// person hasn't turned it off), HolySteps backs up about every hour while the app is used: when it opens, comes back
-/// or goes to the background, and from an hourly background refresh (BackupSchedule). Nothing is sent when nothing
+/// Backup runs by itself (Android's Backup.kt does the same): while it's on (this phone holds the recovery code, the
+/// person hasn't turned it off and chose a folder for the backup file), HolySteps backs up about every hour while the
+/// app is used: when it opens or comes back, each time it goes to the background, and from an hourly background
+/// refresh (BackupSchedule). The backup is a file in the person's own folder (OwnBackup.swift), never the server. Nothing is sent when nothing
 /// changed since the last backup with this code; the time of the last backup still moves on.
 ///
 /// Never stuck: one backup at a time (a second one waits for it and shares its result), and each one ends within
@@ -35,9 +36,12 @@ extension Backup {
         return elapsed < -autoGrace || elapsed >= autoEvery - autoGrace
     }
 
-    /// Whether to back up by itself now: backup is on (a code is here and it wasn't turned off) and it's due.
-    static func shouldAutoBackUp(hasCode: Bool, offByChoice: Bool, lastAt: TimeInterval, now: TimeInterval) -> Bool {
-        hasCode && !offByChoice && isDue(lastAt: lastAt, now: now)
+    /// Whether to back up by itself now: backup is on (a code is here and it wasn't turned off), there's a folder to
+    /// write the backup file to (OwnBackup), and it's due. [leaving]: the app is going to the background, when a
+    /// backup is written whenever something changed, not only once an hour (OWN-BACKUP-CONTRACT 1).
+    static func shouldAutoBackUp(hasCode: Bool, offByChoice: Bool, lastAt: TimeInterval, now: TimeInterval,
+                                 hasFolder: Bool = true, leaving: Bool = false) -> Bool {
+        hasCode && !offByChoice && hasFolder && (leaving || isDue(lastAt: lastAt, now: now))
     }
 
     /// Send it unless it's exactly what the last successful backup with this code sent. A tap ([force]) always sends.
@@ -183,17 +187,17 @@ final class BackupRunner: ObservableObject {
         guard current == nil else { return await run(force: false) }
         guard Backup.shouldAutoBackUp(hasCode: Backup.code != nil, offByChoice: Backup.offByChoice,
                                       lastAt: UserDefaults.standard.double(forKey: "lastBackupAt"),
-                                      now: Date().timeIntervalSince1970) else { return true }
+                                      now: Date().timeIntervalSince1970, hasFolder: OwnBackup.hasFolder) else { return true }
         return await run(force: false)
     }
 
-    /// When the app opens, comes back or goes to the background: backs up if it's due, asking iOS for the time to
-    /// finish if the app is leaving the screen.
-    func autoIfDue() {
+    /// When the app opens, comes back or goes to the background: backs up if it's due (going to the background
+    /// [leaving]: whenever something changed), asking iOS for the time to finish if the app is leaving the screen.
+    func autoIfDue(leaving: Bool = false) {
         guard current == nil,
               Backup.shouldAutoBackUp(hasCode: Backup.code != nil, offByChoice: Backup.offByChoice,
                                       lastAt: UserDefaults.standard.double(forKey: "lastBackupAt"),
-                                      now: Date().timeIntervalSince1970) else { return }
+                                      now: Date().timeIntervalSince1970, hasFolder: OwnBackup.hasFolder, leaving: leaving) else { return }
         let time = BackgroundTime(name: "HolySteps backup") { BackupRunner.shared.cancel() }
         Task {
             _ = await self.run(force: false)

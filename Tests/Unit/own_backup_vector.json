@@ -1,0 +1,23 @@
+{
+  "about": "Own backup test vector (OWN-BACKUP-CONTRACT.md 1), made the way the iPhone app writes HolySteps-backup.hsb. Restore = strip the header line, open the rest with the recovery code exactly as a server restore does.",
+  "recoveryCode": "9GFGWAMVFMZ5YR3HGA9T9DE6",
+  "recoveryCodeGrouped": "9GFG-WAMV-FMZ5-YR3H-GA9T-9DE6",
+  "header": "HSB1 ios 1765497600\n",
+  "platform": "ios",
+  "createdAtSeconds": 1765497600,
+  "lookup": "77991a3d434dbd5db14acba86a509909",
+  "backupAuth": "10db4d8f3153a434ee3e3ed0dc30f25484f6ab68528af0e5cd7de7fbe3d610aa",
+  "sealContext": "holysteps-backup-ios-v1:77991a3d434dbd5db14acba86a509909",
+  "compression": "raw DEFLATE (RFC 1951, Apple COMPRESSION_ZLIB; no zlib or gzip header)",
+  "payloadFormat": "iOS snapshot JSON: defaults is a base64 binary property list",
+  "expectedDefaults": {
+    "name": "Test Vector",
+    "stepGoal": 7777,
+    "onboarded": true,
+    "readDays": [
+      "2025-12-10",
+      "2025-12-11"
+    ]
+  },
+  "fileBase64": "SFNCMSBpb3MgMTc2NTQ5NzYwMApIU1YBAAECAwQFBgcICQoLBOU1ejji7K8nHUZ3udiKEsB8ZsThoRALFjQpfkQmg97q9OzyXfQrg6O+r4FLb1kHh818VR2ICMKjBKp2s/dC+kaAZjEDLOecNlSNjxOzEE3VjBCWTSEtTk9h5NP4E36RDGppask1/ZS37CgKpCXqEKMdg9Z/9PaoB1+7ojUX06hoxULNsApskCF5+u0CfyxMJ2ULAfmD897PPShM6arrO70VgzqeCUF/MzFBTQ+PIl/GrnN7NMYYe43p87UpyWQQT9GE7NU7XmQVU8jKgNRMoiu+17NmVomgV7T6J4oBsdU1HKPIgu/B"
+}

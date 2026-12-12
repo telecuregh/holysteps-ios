@@ -53,7 +53,7 @@ struct DeviceBackupNoticeSheet: View {
                     .padding(20)
                 }
             }
-            .navigationDestination(isPresented: $openBackup) { BackupView() }
+            .navigationDestination(isPresented: $openBackup) { OwnBackupView() }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { DeviceBackupNotice.markSeen(); onDone() } } }
         }
         .interactiveDismissDisabled()
@@ -68,9 +68,10 @@ struct DeviceBackupNoticePrompt: ViewModifier {
     func body(content: Content) -> some View {
         content
             .task {
-                guard DeviceBackupNotice.state == "due", !EscrowRetirePrompt.shownThisLaunch else { return }
+                // The own-backup sheet (OwnBackupIntro) says the same and more: it shows instead, and marks this seen.
+                guard DeviceBackupNotice.state == "due", !OwnBackupIntro.shows(), !EscrowRetirePrompt.shownThisLaunch else { return }
                 try? await Task.sleep(nanoseconds: 1_500_000_000)
-                guard !EscrowRetirePrompt.shownThisLaunch else { return }
+                guard !EscrowRetirePrompt.shownThisLaunch, !OwnBackupIntro.shows() else { return }
                 show = true
             }
             .sheet(isPresented: $show) { DeviceBackupNoticeSheet { show = false } }

@@ -48,6 +48,7 @@ struct HolyStepsApp: App {
         // Someone who already said they're 18 or older (the AI age question) isn't asked the age gate again.
         AgeGate.adoptEarlierAnswer()
         DeviceBackupNotice.decide()
+        OwnBackupIntro.decide()
         DeviceBackupExclusion.apply()
         BackupReminder.cancelIfDone()
         I18n.shared.warmUp()
@@ -79,7 +80,7 @@ struct HolyStepsApp: App {
                 else if gateOpen { AgeGateView { gateOpen = false } }
                 else if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version; Task { await AccountStore.shared.autoStartTrial() } } }
                 // The recovery email is optional (Backup & restore offers it); nothing stands between anyone and the app.
-                else if onboarded { RootTabView().escrowRetirePrompt().deviceBackupNotice().duelChallengeFirstLaunch().faithFamilyOffers() }
+                else if onboarded { RootTabView().escrowRetirePrompt().ownBackupIntro().deviceBackupNotice().duelChallengeFirstLaunch().faithFamilyOffers() }
                 else { OnboardingView { withAnimation { onboarded = true }; Task { await AccountStore.shared.autoStartTrial() } } }
             }
                 // Dynamic Type and Reduce Motion for the whole app (Theme.swift).
@@ -133,7 +134,7 @@ struct HolyStepsApp: App {
                 .fullScreenCover(isPresented: $notifications.ringing) { WakeRingView { notifications.ringing = false }.environmentObject(i18n) }
                 .onChange(of: phase) { _, p in
                     if p != .active { shareWithWidgets() }
-                    if p == .background { BackupRunner.shared.autoIfDue(); BackupSchedule.schedule(); FeatureUse.shared.appBackground(); AppTelemetry.background(); DailyCheck.schedule() }
+                    if p == .background { BackupRunner.shared.autoIfDue(leaving: true); BackupSchedule.schedule(); FeatureUse.shared.appBackground(); AppTelemetry.background(); DailyCheck.schedule() }
                     // A child's space (KidsMode) sends nothing, and nothing reaches the server before the age gate.
                     if p == .active && !KidsMode.active && !gateOpen {
                         FeatureUse.shared.appForeground(); AppTelemetry.foreground(); BackupRunner.shared.autoIfDue()

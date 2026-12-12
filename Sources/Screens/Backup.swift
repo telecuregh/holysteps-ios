@@ -12,6 +12,10 @@ import Security
 /// and postpartum check-ins, daily moods and safety plan, which were promised never to leave the phone. After a
 /// restore, RestoreAftercare brings back the person's plan, re-arms reminders and asks for a fresh start of the app.
 /// An iPhone backup restores on an iPhone; Android keeps its own format.
+///
+/// Since the own-backup change (OWN-BACKUP-CONTRACT, Dec 11 2026) the sealed backup goes into a file in a folder the
+/// person chooses (OwnBackup.swift), never to the server. The server is only read, to restore a backup an older
+/// version saved there, and asked once to delete it.
 enum Backup {
     static let api = "https://holysteps.org/holysteps/api"
     private static let alphabet = Array("0123456789ABCDEFGHJKMNPQRSTVWXYZ")
@@ -102,7 +106,10 @@ enum Backup {
                         "duelChallenges.flagOn",
                         // The same for My Faith Family's switch, and the day this phone last read its boxes. The tree itself
                         // ("faithFamily.v1") travels in the sealed backup only.
-                        "faithFamily.flagOn", "faithFamily.lastSyncDay"]
+                        "faithFamily.flagOn", "faithFamily.lastSyncDay",
+                        // The own backup's folder (a bookmark for this phone only), its state and the one-time sheet
+                        // (OwnBackup.swift): another phone chooses its own folder.
+                        "ownBackup."]
         // Teen Mode: cycle logs and the teen's own state never leave this phone, not even in the encrypted backup
         // (TEEN-CONTRACT §3.2, teen-13plus.md §5.2).
         if TeenProfile.isTeen && (isCycleKey(k) || k.hasPrefix("teen.") || k == "cycleSymptoms" || k == "cycleFlow") { return true }
@@ -271,12 +278,15 @@ enum Backup {
         return URLSession(configuration: c)
     }()
 
-    private static func request(_ method: String, _ k: Keys, body: Data? = nil) async throws -> (Int, Data) {
+    /// What the app may still ask the server about a backup (OWN-BACKUP-CONTRACT 5): read an older one to restore it,
+    /// and delete it once the person's own backup file is written. There is no save: backups never go to the server.
+    enum Method: String, CaseIterable { case get = "GET", delete = "DELETE" }
+
+    static func request(_ method: Method, _ k: Keys) async throws -> (Int, Data) {
         guard let url = URL(string: "\(api)/backup/\(k.lookup)") else { throw Failure.message("Bad address.") }
-        var r = URLRequest(url: url, timeoutInterval: 30); r.httpMethod = method
+        var r = URLRequest(url: url, timeoutInterval: 30); r.httpMethod = method.rawValue
         r.setValue(k.secret, forHTTPHeaderField: "X-Backup-Auth")
         if let tok = await AccountStore.shared.serverToken() { r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization") }
-        if let body { r.httpBody = body; r.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type") }
         let (d, resp) = try await session.data(for: r)
         return ((resp as? HTTPURLResponse)?.statusCode ?? 0, d)
     }
@@ -339,7 +349,9 @@ enum Backup {
         case cancelled
     }
 
-    /// One backup with [code]: snapshot, seal and upload, unless it's the same as the last one ([stored]) and not forced.
+    /// One backup with [code]: snapshot, seal and write the backup file to the person's own folder (OwnBackup), unless
+    /// it's the same as the last one ([stored]) and not forced. Nothing is sent to HolySteps: after the first file is
+    /// written, the copy an older version kept on the server is deleted once (OwnBackup.retireServerCopy).
     /// Runs off the main thread (BackupRunner starts it detached), so key making and sealing never hold up the screen.
     static func upload(code: String, stored: String?, force: Bool) async -> Outcome {
         syncICloudCode()
@@ -353,16 +365,52 @@ enum Backup {
         let fp = fingerprint(lookup: k.lookup, contentHash: contentHash(body))
         guard shouldUpload(stored: stored, current: fp, force: force) else { return .unchanged(fp) }
         do {
-            let plain = try (encode(body) as NSData).compressed(using: .zlib) as Data
-            guard let sealed = seal(k.key, plain, context: "holysteps-backup-ios-v1:\(k.lookup)") else { return .failed("Couldn't seal the backup.") }
-            let (st, d) = try await request("PUT", k, body: sealed)
-            guard (200..<300).contains(st) else { return .failed(serverError(d)) }
+            let now = Date()
+            guard let sealed = try sealedBlob(k, body: body, createdAt: now) else { return .failed("Couldn't seal the backup.") }
+            if Task.isCancelled { return .cancelled }
+            let file = OwnBackup.file(sealed: sealed, at: now)
+            // This phone's own copy first (kept out of device backups), so a cloud folder that's offline never costs
+            // the latest backup; the folder's copy is tried again with the next backup.
+            OwnBackup.writePrivate(file)
+            switch OwnBackup.write(file) {
+            case .written: break
+            case .noFolder: return .failed(OwnBackup.noFolderMessage)
+            case .accessLost: return .failed(OwnBackup.accessLostMessage)
+            case .failed(let m): return .failed(m)
+            }
+            await OwnBackup.retireServerCopy(k)
             return .uploaded(fp)
         } catch {
             if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled { return .cancelled }
             return .failed(failureMessage(error))
         }
     }
+
+    /// The context the iPhone seals a backup with (Android: androidContext). Both are bound to the code's lookup.
+    static func iosContext(_ lookup: String) -> String { "holysteps-backup-ios-v1:\(lookup)" }
+    static func androidContext(_ lookup: String) -> String { "holysteps-backup-v1:\(lookup)" }
+
+    /// The sealed backup: exactly the bytes older versions uploaded to /backup/:lookup (the snapshot's JSON, raw DEFLATE,
+    /// AES-256-GCM with the recovery code's key). The backup file is these bytes after its header line (OwnBackup).
+    static func sealedBlob(_ k: Keys, body: [String: Any], createdAt: Date) throws -> Data? {
+        let plain = try (encode(body, createdAt: createdAt) as NSData).compressed(using: .zlib) as Data
+        return seal(k.key, plain, context: iosContext(k.lookup))
+    }
+
+    /// Opens sealed backup bytes (from the server or a backup file) with the recovery code, without changing anything.
+    static func openSealed(_ d: Data, code c: String, keys k: Keys) -> Fetch {
+        if open(k.key, d, context: androidContext(k.lookup)) != nil {
+            return .failed(androidMessage)
+        }
+        guard let z = open(k.key, d, context: iosContext(k.lookup)),
+              let plain = try? (z as NSData).decompressed(using: .zlib) as Data,
+              let j = try? JSONSerialization.jsonObject(with: plain) as? [String: Any],
+              let b64 = j["defaults"] as? String, let pd = Data(base64Encoded: b64),
+              let dict = try? PropertyListSerialization.propertyList(from: pd, format: nil) as? [String: Any] else { return .failed("That backup couldn't be opened with this code.") }
+        if (j["v"] as? Int ?? 1) > 1 { return .failed("That backup was made by a newer HolySteps. Update the app and try again.") }
+        return .found(Fetched(code: c, keys: k, body: j, defaults: dict))
+    }
+    static let androidMessage = "That backup was made on an Android phone. It can be restored on Android; on iPhone, start fresh and turn backup on here."
 
     /// Turns backup on (the same as "Turn on backup") if it isn't yet, so a recovery email has a code to protect.
     /// Returns false, leaving it off, while an earlier install's code is waiting to be restored with (see `code`):
@@ -388,7 +436,7 @@ enum Backup {
         // The copy of the code kept for email recovery would open nothing now: ask the server to erase it too.
         if let e = Recovery.state.email { _ = await Recovery.disable(e) }
         Recovery.forgetLocal()
-        if let c = code { _ = try? await request("DELETE", keys(c)) }
+        if let c = code { _ = try? await request(.delete, keys(c)) }
         code = nil
         BackupSchedule.cancel()
     }
@@ -425,19 +473,10 @@ enum Backup {
         // A backup on its way could otherwise land after this restore reads the server.
         await BackupRunner.shared.settle()
         let k = keys(c)
-        guard let (st, d) = try? await request("GET", k) else { return .failed("Couldn't reach the backup server. Check your connection.") }
+        guard let (st, d) = try? await request(.get, k) else { return .failed("Couldn't reach the backup server. Check your connection.") }
         if st == 404 { return .failed("No backup found for that recovery code. Check it and try again.") }
         guard (200..<300).contains(st) else { return .failed(serverError(d)) }
-        if open(k.key, d, context: "holysteps-backup-v1:\(k.lookup)") != nil {
-            return .failed("That backup was made on an Android phone. It can be restored on Android; on iPhone, start fresh and turn backup on here.")
-        }
-        guard let z = open(k.key, d, context: "holysteps-backup-ios-v1:\(k.lookup)"),
-              let plain = try? (z as NSData).decompressed(using: .zlib) as Data,
-              let j = try? JSONSerialization.jsonObject(with: plain) as? [String: Any],
-              let b64 = j["defaults"] as? String, let pd = Data(base64Encoded: b64),
-              let dict = try? PropertyListSerialization.propertyList(from: pd, format: nil) as? [String: Any] else { return .failed("That backup couldn't be opened with this code.") }
-        if (j["v"] as? Int ?? 1) > 1 { return .failed("That backup was made by a newer HolySteps. Update the app and try again.") }
-        return .found(Fetched(code: c, keys: k, body: j, defaults: dict))
+        return openSealed(d, code: c, keys: k)
     }
 
     /// Replaces this phone's HolySteps data with a fetched backup, then asks for a fresh start (RestoreAftercare).
@@ -539,7 +578,6 @@ struct BackupView: View {
     @State private var restoring = false
     @State private var input = ""
     @State private var message = ""
-    @State private var confirmOff = false
     @ObservedObject private var planClaim = PlanClaim.shared
     @State private var recState = Recovery.state
     @State private var confirmRecOff = false
@@ -559,11 +597,10 @@ struct BackupView: View {
             HSBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    T("Encrypted backup").font(.hs(24)).foregroundStyle(HS.text)
-                    // True wording: "only your recovery code" holds only while email recovery (server escrow) is off.
-                    T(recState.email == nil
-                      ? "Everything you keep in HolySteps and all your settings, sealed on this iPhone with a recovery code only you hold. Our server keeps unreadable bytes; only your recovery code can open them, and nobody, including us, has a copy. When you restore, your plan comes back too."
-                      : "Everything you keep in HolySteps and all your settings, sealed on this iPhone with your recovery code. Our server keeps unreadable bytes. HolySteps still has a sealed copy of the code from your recovery email: save your code below and we'll delete it. When you restore, your plan comes back too.")
+                    T("Restore an older backup").font(.hs(24)).foregroundStyle(HS.text)
+                    // Own backup (OWN-BACKUP-CONTRACT): new backups are files in the person's own folder (OwnBackupView).
+                    // This screen restores a backup an older version kept on the HolySteps server, until it's deleted.
+                    T("Older versions of HolySteps kept your sealed backup on our server. Restore it here with its recovery code. New backups are a file in a folder you choose (Profile > Backup), and HolySteps deletes the server copy after your first one.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
                     if planClaim.needsRetry { planClaimCard }
                     keptCard
@@ -588,11 +625,6 @@ struct BackupView: View {
                                     }
                                 }
                                 .tint(HS.goldButton)
-                                HStack {
-                                    GoldButton(title: runner.running ? "Backing up…" : "Back up now") { run { message = await Backup.backUpNow() ? tr("Backed up.") : "" } }
-                                        .disabled(busy || runner.running)
-                                    Button(tr("Turn off"), role: .destructive) { confirmOff = true }.buttonStyle(.bordered).disabled(busy)
-                                }
                             }
                         }
                         recoveryCard
@@ -625,16 +657,11 @@ struct BackupView: View {
                                 }
                             }
                         }
-                        GoldButton(title: "Turn on backup") {
-                            let c = Backup.newCode(); Backup.code = c; code = c; previousCode = nil; recState = Recovery.state
-                            run { message = await Backup.backUpNow() ? tr("Backed up. Write your recovery code down now.") : "" }
-                        }.disabled(busy)
                     }
                     Button(tr("Restore from a recovery code")) { restoring = true }.buttonStyle(.bordered).disabled(busy)
                     Button(tr("Forgot your code? Use email recovery")) { emailRestore = true }.buttonStyle(.bordered).disabled(busy)
                     if busy { ProgressView() }
                     if !message.isEmpty { D(message).font(.hs(13)).foregroundStyle(HS.textSecondary) }
-                    T("While backup is on, HolySteps backs up by itself about every hour, and skips it when nothing changed.").font(.hs(11)).foregroundStyle(HS.textMuted)
                 }.padding(20)
             }
         }
@@ -643,10 +670,6 @@ struct BackupView: View {
             Button(tr("Restore"), role: .destructive) { let i = input; input = ""; run { if let e = await Backup.restore(i) { message = tr(e) } else { afterRestore() } } }
             Button(tr("Cancel"), role: .cancel) { input = "" }
         } message: { D(tr("Enter the 24-character recovery code you saved when you turned on backup. This replaces what HolySteps has on this iPhone with the backup.") + "\n\n" + tr(RecoveryText.codeHelp)) }
-        .alert(tr("Turn off backup?"), isPresented: $confirmOff) {
-            Button(tr("Turn off and delete it"), role: .destructive) { run { await Backup.turnOff(); code = nil; recState = Recovery.state; message = tr("Backup is off, and the copy on our server was deleted.") } }
-            Button(tr("Cancel"), role: .cancel) {}
-        } message: { T("The backup on our server is deleted, and your recovery code stops working.") }
         .alert(tr("Turn off email recovery?"), isPresented: $confirmRecOff) {
             Button(tr("Turn off"), role: .destructive) { let e = recState.email ?? ""; run { if let err = await Recovery.disable(e) { message = tr(err) } else { recState = Recovery.state; message = tr("Email recovery is off.") } } }
             Button(tr("Keep it on"), role: .cancel) {}

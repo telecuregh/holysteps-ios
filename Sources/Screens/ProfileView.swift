@@ -70,7 +70,8 @@ struct ProfileView: View {
                         group("Account") {
                             // Android's Account section: Account, Backup & restore, Bring your data, Language.
                             link("person.badge.key", "Account", (Account.status.sessionEnded ? tr("Signed out. Sign in again to keep your account on this phone") : Account.status.username.map { tr("Signed in as") + " \($0)" } ?? tr("Sign in to bring your data to any phone, still private")), HS.goldEdgeHex) { AccountScreen() }
-                            link("lock.shield", "Backup & restore", tr("An encrypted backup that opens with your recovery code, for a new phone"), 0x8B5CF6) { BackupView() }
+                            // Own backup (OWN-BACKUP-CONTRACT 3): a sealed file in a folder the person chooses. Teen Mode gets it like everyone.
+                            link("lock.shield", "Backup", tr("A sealed backup file in a folder you choose, for a new phone"), 0x8B5CF6) { OwnBackupView() }
                             link("laptopcomputer.and.iphone", "Link a computer", tr("See your HolySteps on a computer, sent straight from this phone"), 0x8B5CF6) { CycleLockGate { LinkComputerView() } }
                             link("shippingbox", "Bring your data", tr("Coming from another app? Bring your periods, journal, baby log or streak with you"), 0x8B5CF6) { CycleLockGate { BringDataView() }.environmentObject(store) }
                             item("globe", "Language", i18n.choice == .system ? tr(i18n.choice.label) : i18n.choice.label, 0x8B5CF6) { sheet = .language }
@@ -245,6 +246,8 @@ struct ProfileView: View {
                             }
                             link("waveform.path", "Your rhythms", tr("What HolySteps has learned, and your controls"), 0x8B5CF6) { AboutYouView().environmentObject(store) }
                             link("map", "Map privacy", tr("Hide the start, end and private places on walks you share"), 0x8B5CF6) { MapPrivacyView() }
+                            // Everything this phone keeps, readable, in a zip made here and saved or shared where the person chooses.
+                            MyDataExportRow()
                             Button(role: .destructive) { confirmErase = true } label: {
                                 T("Erase all my data on this phone").font(.hs(14, .semibold)).foregroundStyle(HS.ink(0xFCA5A5))
                                     .frame(maxWidth: .infinity).padding(.vertical, 12)
@@ -303,6 +306,8 @@ struct ProfileView: View {
         // My Faith Family: leave the tree of whoever brought this phone (best effort), then forget it.
         Task { await FaithFamilySync.leaveAndForget() }
         BabyStore.shared.erase()
+        // This phone's own copy of the sealed backup file (the copy in the person's folder is theirs to keep or delete).
+        try? FileManager.default.removeItem(at: OwnBackup.privateURL)
         for k in ["rewardPoints", "bodyDays", "bodyConditions", "headaches", "tempLog", "calmChecks", "breathReadings", "ppChecks", "gardenBed", PastorCare.storeKey] {
             UserDefaults.standard.removeObject(forKey: k)
         }

@@ -98,14 +98,18 @@ enum BackupReminder {
     }
 }
 
-/// Onboarding's backup step: turn on the encrypted backup and save the recovery code, or "Not now" (a reminder in
-/// 7 days). Never blocks the app.
+/// Onboarding's backup step (OWN-BACKUP-CONTRACT 3): "Back up automatically to this phone and my cloud", on by
+/// default. Continue with it on asks for the folder (Files), writes the first backup there and shows the recovery code
+/// to save; turned off (or "Not now"), setup goes on and a reminder comes in 7 days. Never blocks the app.
 struct BackupSetupStep: View {
     var onDone: () -> Void
+    @State private var on = true
     @State private var code: String? = Backup.code
+    @State private var ready = OwnBackup.isOn && OwnBackup.hasFolder && !OwnBackup.accessLost
     @State private var saved = false
     @State private var busy = false
     @State private var copied = false
+    @State private var picking = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -113,41 +117,79 @@ struct BackupSetupStep: View {
                 VStack(spacing: 12) {
                     T("Keep your data safe").font(.hs(26, .bold)).foregroundStyle(HS.text).multilineTextAlignment(.center).padding(.top, 24)
                     PrivacyPromiseText(size: 15, center: true, summary: true)
-                    T("Because your data lives on this iPhone, turn on the encrypted backup so it comes with you to a new phone. It's locked with a recovery code only you hold.")
-                        .font(.hs(14)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
-                    if let c = code {
-                        GlassCard(warm: true) {
-                            VStack(spacing: 10) {
-                                T("Your recovery code").font(.hs(13, .semibold)).foregroundStyle(HS.textSecondary)
-                                D(Backup.grouped(c)).font(.system(size: 20, weight: .semibold, design: .monospaced)).foregroundStyle(HS.text)
-                                    .textSelection(.enabled).multilineTextAlignment(.center)
-                                Button(copied ? tr("Copied") : tr("Copy code")) {
-                                    UIPasteboard.general.setItems([[UIPasteboard.typeAutomatic: Backup.grouped(c)]],
-                                                                  options: [.expirationDate: Date().addingTimeInterval(300), .localOnly: true])
-                                    copied = true
-                                }.buttonStyle(.bordered)
-                            }.frame(maxWidth: .infinity)
-                        }
-                        Toggle(isOn: $saved) { T("I saved my recovery code somewhere safe").font(.hs(14)).foregroundStyle(HS.text) }
-                            .toggleStyle(.switch).tint(HS.gold)
-                    }
+                    if ready, let c = code { codeCard(c) } else { switchCard }
                     if busy { ProgressView() }
                 }
                 .padding(.horizontal, 28).padding(.bottom, 16)
             }
-            if code == nil {
-                GoldButton(title: busy ? "Turning on…" : "Turn on encrypted backup") {
-                    let c = Backup.newCode(); Backup.code = c; code = c
-                    BackupReminder.cancelIfDone()
-                    busy = true
-                    Task { _ = await Backup.backUpNow(); busy = false }
-                }.disabled(busy).padding(.horizontal, 28)
-                Button(tr("Not now")) { BackupReminder.schedule(); onDone() }
-                    .buttonStyle(.bordered).padding(.vertical, 12).accessibilityIdentifier("backup-not-now")
-            } else {
-                GoldButton(title: "Continue") { onDone() }.disabled(!saved).opacity(saved ? 1 : 0.45)
-                    .padding(.horizontal, 28).padding(.bottom, 24)
+            buttons
+        }
+        .ownBackupFolderFlow(picking: $picking) { ok in folderDone(ok) }
+    }
+
+    private var switchCard: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Toggle(isOn: $on) { T(OwnBackupCopy.switchTitle).font(.hs(14, .semibold)).foregroundStyle(HS.text) }
+                    .tint(HS.gold)
+                    .accessibilityIdentifier("backup-switch")
+                T(OwnBackupCopy.switchDetail).font(.hs(12)).foregroundStyle(HS.textMuted)
+                if on { T(OwnBackupCopy.cloudHint).font(.hs(12)).foregroundStyle(HS.textMuted) }
             }
         }
+    }
+
+    private func codeCard(_ c: String) -> some View {
+        VStack(spacing: 12) {
+            GlassCard(warm: true) {
+                VStack(spacing: 10) {
+                    T("Your recovery code").font(.hs(13, .semibold)).foregroundStyle(HS.textSecondary)
+                    D(Backup.grouped(c)).font(.system(size: 20, weight: .semibold, design: .monospaced)).foregroundStyle(HS.text)
+                        .textSelection(.enabled).multilineTextAlignment(.center)
+                    Button(copied ? tr("Copied") : tr("Copy code")) { copy(c) }.buttonStyle(.bordered)
+                }.frame(maxWidth: .infinity)
+            }
+            T(OwnBackupCopy.codeNote).font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
+            Toggle(isOn: $saved) { T("I saved my recovery code somewhere safe").font(.hs(14)).foregroundStyle(HS.text) }
+                .toggleStyle(.switch).tint(HS.gold)
+        }
+    }
+
+    @ViewBuilder private var buttons: some View {
+        if ready {
+            GoldButton(title: "Continue") { onDone() }.disabled(!saved).opacity(saved ? 1 : 0.45)
+                .padding(.horizontal, 28).padding(.bottom, 24)
+        } else {
+            GoldButton(title: busy ? "Turning on…" : "Continue") { start() }.disabled(busy).padding(.horizontal, 28)
+            Button(tr("Not now")) { skip() }
+                .buttonStyle(.bordered).padding(.vertical, 12).accessibilityIdentifier("backup-not-now")
+        }
+    }
+
+    private func start() {
+        guard on else { skip(); return }
+        OwnBackup.prepareCode()
+        code = Backup.code
+        BackupReminder.cancelIfDone()
+        picking = true
+    }
+
+    private func folderDone(_ ok: Bool) {
+        code = Backup.code
+        ready = ok && OwnBackup.hasFolder
+        busy = false
+    }
+
+    /// Off or "Not now": no backup yet, and one reminder in 7 days.
+    private func skip() {
+        if Backup.code != nil { UserDefaults.standard.set(true, forKey: Backup.offKey) }
+        BackupReminder.schedule()
+        onDone()
+    }
+
+    private func copy(_ c: String) {
+        UIPasteboard.general.setItems([[UIPasteboard.typeAutomatic: Backup.grouped(c)]],
+                                      options: [.expirationDate: Date().addingTimeInterval(300), .localOnly: true])
+        copied = true
     }
 }
