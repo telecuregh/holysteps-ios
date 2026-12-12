@@ -7,7 +7,9 @@ import UserNotifications
 //   that day. Off switch in Settings; nothing at night (10 PM to 6 AM, the app's quiet hours); never asks for
 //   notification permission by itself.
 // - Every number and study here is from the contract. Wording describes studies of groups, never the person.
-// - Teen Mode: 3,000 / 6,000 / 9,000 / 12,000 with encouraging lines, no figures and no study card.
+// - Teen Mode: 3,000 / 6,000 / 9,000 / 12,000 with encouraging lines, no figures and no study card, on the ladder
+//   only: teens never get app-initiated notifications (Android's Teen Mode rule), so no milestone, weekly or
+//   creativity push. The creativity line has no teen notification to ride on, so teens don't get it either.
 // - ADDENDUM 1 ("not only about death"): each milestone has several messages (mortality, mood, brain, body) that rotate:
 //   never the same message two days running, at most one mortality message every 3 days. New: 5,000 (mood), a weekly
 //   8,200-a-day average (Sunday evening, once a week), and a creativity note after a recorded walk of 1,000+ steps
@@ -89,7 +91,7 @@ enum StepMilestones {
     static let ladderTitle = "Step milestones"
     static let turnOff = "Turn off milestones"
     static let settingsAbout = "Get a note when you pass a step milestone, with what studies of large groups found. At most one a day."
-    static let settingsAboutTeen = "Get a cheer when you pass 3,000, 6,000, 9,000 and 12,000 steps. At most one a day."
+    static let settingsAboutTeen = "See a cheer on the Fitness tab when you pass 3,000, 6,000, 9,000 and 12,000 steps."
     static let settingsOn = "On · at most one a day"
 
     static let banachRef = "Banach et al., Eur J Prev Cardiol, 2023"
@@ -261,8 +263,8 @@ enum StepMilestones {
     static let creativityMinSteps = 1_000
 
     /// After a recorded walk of 1,000+ steps in one go, at most once a week. Everyone, Teen Mode included.
-    static func creativityDue(walkSteps: Int, day: Int, lastCreativityDay: Int?) -> Bool {
-        guard walkSteps >= creativityMinSteps else { return false }
+    static func creativityDue(walkSteps: Int, teen: Bool, day: Int, lastCreativityDay: Int?) -> Bool {
+        guard !teen, walkSteps >= creativityMinSteps else { return false }
         return lastCreativityDay.map { day - $0 >= 7 } ?? true
     }
 
@@ -359,7 +361,11 @@ enum StepMilestones {
 
     /// What changes when [steps] are seen at [now]: newly reached milestones get their time, and the one to notify
     /// about (if any) marks the day as notified. Pure, tested.
+    /// Whether this person gets milestone notifications at all: never in Teen Mode (ladder only).
+    static func pushes(_ p: Person) -> Bool { !p.teen }
+
     static func observe(_ s0: State, steps: Int, person: Person, now: Date, today: String, canNotify: Bool) -> (State, Pick?) {
+        let canNotify = canNotify && pushes(person)
         var s = state(s0, today: today)
         for m in ladder(for: person) where steps >= m.steps && s.reached[m.id] == nil { s.reached[m.id] = now.timeIntervalSince1970 }
         let day = dayNumber(today) ?? 0
@@ -401,7 +407,7 @@ enum StepMilestones {
     @MainActor static func seen(steps: Int, week: [Int] = [], now: Date = Date()) {
         guard live, !KidsMode.active else { return }
         let person = currentPerson
-        let canNotify = enabled && !quiet(now)
+        let canNotify = enabled && !quiet(now) && pushes(person)
         let today = AppStore.dayKey(now)
         var (next, pick) = observe(load(), steps: steps, person: person, now: now, today: today, canNotify: canNotify)
         let day = dayNumber(today) ?? 0
@@ -426,18 +432,17 @@ enum StepMilestones {
             await MainActor.run { save(next0) }
             let id = notifyPrefix + (send.milestone.id == m8200avg.id ? "week." : "") + today
             let (title, body) = await MainActor.run { notification(send.milestone, send.message, age: person.age) }
-            // A teen milestone has no study card: it opens the Fitness tab.
-            await post(id: id, title: title, body: body, route: person.teen ? "walk" : "milestone:\(send.message.key)", now: now)
+            await post(id: id, title: title, body: body, route: "milestone:\(send.message.key)", now: now)
         }
     }
 
-    /// A recorded walk was saved: the creativity note, at most once a week (Teen Mode too).
+    /// A recorded walk was saved: the creativity note, at most once a week (never in Teen Mode).
     @MainActor static func walkFinished(steps walkSteps: Int, now: Date = Date()) {
         guard live, !KidsMode.active, enabled, !quiet(now) else { return }
         let today = AppStore.dayKey(now)
         let s = state(load(), today: today)
         let day = dayNumber(today) ?? 0
-        guard creativityDue(walkSteps: walkSteps, day: day, lastCreativityDay: s.lastCreativityDay) else { return }
+        guard creativityDue(walkSteps: walkSteps, teen: TeenProfile.isTeen, day: day, lastCreativityDay: s.lastCreativityDay) else { return }
         Task {
             guard await notificationsAllowed() else { return }
             await MainActor.run { var cur = state(load(), today: today); cur.lastCreativityDay = day; save(cur) }

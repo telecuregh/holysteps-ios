@@ -138,12 +138,14 @@ final class StepMilestonesTests: XCTestCase {
         XCTAssertTrue(SM.m8200avg.citation?.contains("10.1038/s41591-022-02012-w") == true)
     }
 
-    func testCreativityOncePerWeekAndForTeensToo() {
-        XCTAssertTrue(SM.creativityDue(walkSteps: 1_000, day: 50, lastCreativityDay: nil))
-        XCTAssertFalse(SM.creativityDue(walkSteps: 999, day: 50, lastCreativityDay: nil))
-        XCTAssertFalse(SM.creativityDue(walkSteps: 4_000, day: 50, lastCreativityDay: 45))
-        XCTAssertTrue(SM.creativityDue(walkSteps: 4_000, day: 52, lastCreativityDay: 45))
-        // Teen Mode gets it (the rule has no teen switch), and its wording has no health figures.
+    func testCreativityOncePerWeekAndNeverPushedToTeens() {
+        XCTAssertTrue(SM.creativityDue(walkSteps: 1_000, teen: false, day: 50, lastCreativityDay: nil))
+        XCTAssertFalse(SM.creativityDue(walkSteps: 999, teen: false, day: 50, lastCreativityDay: nil))
+        XCTAssertFalse(SM.creativityDue(walkSteps: 4_000, teen: false, day: 50, lastCreativityDay: 45))
+        XCTAssertTrue(SM.creativityDue(walkSteps: 4_000, teen: false, day: 52, lastCreativityDay: 45))
+        // Teen Mode: no app-initiated notifications (Android parity), so no creativity push either.
+        XCTAssertFalse(SM.creativityDue(walkSteps: 4_000, teen: true, day: 52, lastCreativityDay: nil))
+        // The wording itself has no health figures.
         for line in [SM.creativity, SM.natureTip] {
             for w in ["death", "dementia", "disease", "depression"] { XCTAssertFalse(line.lowercased().contains(w), w) }
         }
@@ -202,6 +204,16 @@ final class StepMilestonesTests: XCTestCase {
         XCTAssertTrue(SM.findingText(SM.mAge(olderThan60: false), age: 30).contains("8,000–10,000"))
         XCTAssertEqual(SM.range(age: nil), "6,000–8,000 if 60 or older, 8,000–10,000 if younger")
         XCTAssertNil(SM.milestone(id: "mAge", person: adult), "no age card without an age")
+    }
+
+    /// Teen Mode: milestones on the ladder only, never a notification (Android's Teen Mode rule).
+    func testTeensGetNoMilestoneNotifications() {
+        XCTAssertFalse(SM.pushes(teen)); XCTAssertTrue(SM.pushes(adult))
+        let (s, m) = SM.observe(SM.State(), steps: 13_000, person: teen, now: Date(), today: "2026-12-12", canNotify: true)
+        XCTAssertNil(m)
+        XCTAssertFalse(s.notified)
+        XCTAssertEqual(Set(s.reached.keys), ["t3000", "t6000", "t9000", "t12000"], "the ladder still checks them")
+        XCTAssertEqual(s.rotation, SM.Rotation())
     }
 
     func testTeenLinesHaveNoFiguresAndNoCard() {
