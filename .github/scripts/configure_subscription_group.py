@@ -1,61 +1,91 @@
 #!/usr/bin/env python3
-"""Verify HolySteps uses one Apple subscription group, then set its upgrade levels and public plan names.
+"""Verify the canonical HolySteps catalog, then set upgrade levels and public plan names.
 
-Apple doesn't expose an operation that moves an already-created subscription between groups. If the products are
-split, this script stops without changing anything and prints the exact groups so the owner can resolve the catalog
-with App Store Connect/Apple support. If they are already together, APPLY=yes makes the safe, repeatable updates.
+The original products in other groups are intentionally outside this catalog: they remain valid legacy entitlements,
+but only the replacement products in HolySteps Complete are sold to new customers. APPLY=yes makes repeatable updates
+to canonical products only; it never deletes, hides, moves or submits a subscription.
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from submit_review import make_jwt, api
 
 LEVELS = {
-    "com.holysteps.app.family.yearly": 1,
-    "com.holysteps.app.couple.yearly": 2,
+    "com.holysteps.app.unified.family.yearly": 1,
+    "com.holysteps.app.unified.couple.yearly": 2,
     "com.holysteps.app.complete.monthly": 3,
     "com.holysteps.app.complete.yearly": 3,
     "com.holysteps.app.choose2.monthly": 4,
     "com.holysteps.app.choose2.yearly": 4,
-    "com.holysteps.app.calm.monthly": 5,
-    "com.holysteps.app.calm.yearly": 5,
-    "com.holysteps.app.fitness.monthly": 5,
-    "com.holysteps.app.fitness.yearly": 5,
-    "com.holysteps.app.cycle.monthly": 5,
-    "com.holysteps.app.cycle.yearly": 5,
-    "com.holysteps.app.wellness.monthly": 5,
-    "com.holysteps.app.wellness.yearly": 5,
+    "com.holysteps.app.unified.calm.monthly": 5,
+    "com.holysteps.app.unified.calm.yearly": 5,
+    "com.holysteps.app.unified.fitness.monthly": 5,
+    "com.holysteps.app.unified.fitness.yearly": 5,
+    "com.holysteps.app.unified.cycle.monthly": 5,
+    "com.holysteps.app.unified.cycle.yearly": 5,
+    "com.holysteps.app.unified.wellness.monthly": 5,
+    "com.holysteps.app.unified.wellness.yearly": 5,
 }
 
 PUBLIC_NAMES = {
-    "com.holysteps.app.cycle.monthly": {
-        "en-US": ("Women's Health Monthly", "Cycle, symptom and women's health tools, billed monthly."),
-        "es-MX": ("Salud de la mujer mensual", "Ciclo, síntomas y herramientas de salud para la mujer, con cobro mensual."),
-        "es-ES": ("Salud de la mujer mensual", "Ciclo, síntomas y herramientas de salud para la mujer, con cobro mensual."),
+    "com.holysteps.app.unified.family.yearly": {
+        "en-US": ("Family Yearly", "All plans for up to six, billed yearly."),
+        "es-MX": ("Familia anual", "Todos los planes hasta seis, cobro anual."),
+        "es-ES": ("Familia anual", "Todos los planes hasta seis, cobro anual."),
     },
-    "com.holysteps.app.cycle.yearly": {
-        "en-US": ("Women's Health Yearly", "Cycle, symptom and women's health tools, billed yearly."),
-        "es-MX": ("Salud de la mujer anual", "Ciclo, síntomas y herramientas de salud para la mujer, con cobro anual."),
-        "es-ES": ("Salud de la mujer anual", "Ciclo, síntomas y herramientas de salud para la mujer, con cobro anual."),
-    },
-    "com.holysteps.app.wellness.monthly": {
-        "en-US": ("Men's Health Monthly", "Men's strength, health and wellbeing tools, billed monthly."),
-        "es-MX": ("Salud masculina mensual", "Herramientas de fuerza, salud y bienestar para hombres, con cobro mensual."),
-        "es-ES": ("Salud masculina mensual", "Herramientas de fuerza, salud y bienestar para hombres, con cobro mensual."),
-    },
-    "com.holysteps.app.wellness.yearly": {
-        "en-US": ("Men's Health Yearly", "Men's strength, health and wellbeing tools, billed yearly."),
-        "es-MX": ("Salud masculina anual", "Herramientas de fuerza, salud y bienestar para hombres, con cobro anual."),
-        "es-ES": ("Salud masculina anual", "Herramientas de fuerza, salud y bienestar para hombres, con cobro anual."),
+    "com.holysteps.app.unified.couple.yearly": {
+        "en-US": ("Couple Yearly", "All plans for two people, billed yearly."),
+        "es-MX": ("Pareja anual", "Todos los planes para dos, cobro anual."),
+        "es-ES": ("Pareja anual", "Todos los planes para dos, cobro anual."),
     },
     "com.holysteps.app.choose2.monthly": {
-        "en-US": ("Choose 2 Monthly", "Any two HolySteps personal plans, billed monthly."),
-        "es-MX": ("Elige 2 mensual", "Dos planes personales de HolySteps, con cobro mensual."),
-        "es-ES": ("Elige 2 mensual", "Dos planes personales de HolySteps, con cobro mensual."),
+        "en-US": ("Choose 2 Monthly", "Any two personal plans, billed monthly."),
+        "es-MX": ("Elige 2 mensual", "Dos planes personales, cobro mensual."),
+        "es-ES": ("Elige 2 mensual", "Dos planes personales, cobro mensual."),
     },
     "com.holysteps.app.choose2.yearly": {
-        "en-US": ("Choose 2 Yearly", "Any two HolySteps personal plans, billed yearly."),
-        "es-MX": ("Elige 2 anual", "Dos planes personales de HolySteps, con cobro anual."),
-        "es-ES": ("Elige 2 anual", "Dos planes personales de HolySteps, con cobro anual."),
+        "en-US": ("Choose 2 Yearly", "Any two personal plans, billed yearly."),
+        "es-MX": ("Elige 2 anual", "Dos planes personales, cobro anual."),
+        "es-ES": ("Elige 2 anual", "Dos planes personales, cobro anual."),
+    },
+    "com.holysteps.app.unified.calm.monthly": {
+        "en-US": ("Faith & Calm Monthly", "Faith and spiritual growth, billed monthly."),
+        "es-MX": ("Fe y calma mensual", "Fe y crecimiento espiritual, cobro mensual."),
+        "es-ES": ("Fe y calma mensual", "Fe y crecimiento espiritual, cobro mensual."),
+    },
+    "com.holysteps.app.unified.calm.yearly": {
+        "en-US": ("Faith & Calm Yearly", "Faith and spiritual growth, billed yearly."),
+        "es-MX": ("Fe y calma anual", "Fe y crecimiento espiritual, cobro anual."),
+        "es-ES": ("Fe y calma anual", "Fe y crecimiento espiritual, cobro anual."),
+    },
+    "com.holysteps.app.unified.fitness.monthly": {
+        "en-US": ("Fitness Monthly", "Fitness and movement tools, billed monthly."),
+        "es-MX": ("Fitness mensual", "Ejercicio y movimiento, cobro mensual."),
+        "es-ES": ("Fitness mensual", "Ejercicio y movimiento, cobro mensual."),
+    },
+    "com.holysteps.app.unified.fitness.yearly": {
+        "en-US": ("Fitness Yearly", "Fitness and movement tools, billed yearly."),
+        "es-MX": ("Fitness anual", "Ejercicio y movimiento, cobro anual."),
+        "es-ES": ("Fitness anual", "Ejercicio y movimiento, cobro anual."),
+    },
+    "com.holysteps.app.unified.cycle.monthly": {
+        "en-US": ("Women's Health Monthly", "Cycle and women's health, billed monthly."),
+        "es-MX": ("Salud de la mujer mensual", "Ciclo y salud de la mujer, cobro mensual."),
+        "es-ES": ("Salud de la mujer mensual", "Ciclo y salud de la mujer, cobro mensual."),
+    },
+    "com.holysteps.app.unified.cycle.yearly": {
+        "en-US": ("Women's Health Yearly", "Cycle and women's health, billed yearly."),
+        "es-MX": ("Salud de la mujer anual", "Ciclo y salud de la mujer, cobro anual."),
+        "es-ES": ("Salud de la mujer anual", "Ciclo y salud de la mujer, cobro anual."),
+    },
+    "com.holysteps.app.unified.wellness.monthly": {
+        "en-US": ("Men's Health Monthly", "Men's health and strength, billed monthly."),
+        "es-MX": ("Salud masculina mensual", "Salud y fuerza masculina, cobro mensual."),
+        "es-ES": ("Salud masculina mensual", "Salud y fuerza masculina, cobro mensual."),
+    },
+    "com.holysteps.app.unified.wellness.yearly": {
+        "en-US": ("Men's Health Yearly", "Men's health and strength, billed yearly."),
+        "es-MX": ("Salud masculina anual", "Salud y fuerza masculina, cobro anual."),
+        "es-ES": ("Salud masculina anual", "Salud y fuerza masculina, cobro anual."),
     },
 }
 

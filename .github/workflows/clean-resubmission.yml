@@ -1,0 +1,51 @@
+name: Clean resubmission
+
+# Replaces the App Store review submission with a clean one: the app version for one build plus only the
+# subscriptions the app sells (StoreKitManager.forSaleProductIdsByItem) and their one group, HolySteps Complete.
+# Legacy split-group products and Choose 2 are never submitted. Steps: list the current submission, fix review
+# metadata (screenshot, English review note, en-US name) for the products the app sells, stop if any still can't be
+# submitted, cancel the submission waiting for review (only with confirm_cancel = CANCEL), submit the clean set, and
+# print a summary. Dry run by default: with dry_run = yes it only reads and prints what it would do.
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: 'Build number to submit (the TestFlight run number, for example 90)'
+        required: true
+      confirm_cancel:
+        description: 'Type CANCEL to take the submission now waiting for review out of review'
+        required: false
+        default: ''
+      dry_run:
+        description: 'yes = only print what would happen; no = really do it'
+        required: true
+        default: 'yes'
+
+concurrency:
+  group: app-store-review
+  cancel-in-progress: false
+
+jobs:
+  resubmit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cryptography
+        run: pip3 install --quiet cryptography
+
+      - name: Allowlist matches the app (StoreKitManager.swift)
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
+
+      - name: Clean resubmission
+        env:
+          ASC_KEY_ID:     ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID:  ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8:     ${{ secrets.ASC_KEY_P8 }}
+          APP_BUNDLE_ID:  com.holysteps.app
+          BUILD_NUMBER:   ${{ github.event.inputs.build_number }}
+          CONFIRM_CANCEL: ${{ github.event.inputs.confirm_cancel }}
+          DRY_RUN:        ${{ github.event.inputs.dry_run || 'yes' }}
+        run: python3 .github/scripts/clean_resubmission.py
