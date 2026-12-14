@@ -524,7 +524,7 @@ struct MensFatherhoodView: View {
         HSSheet(title: "Fatherhood coaching") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    T("Research-backed guidance for each stage of your child's development. What they actually need from their father right now.").font(.hs(13)).foregroundStyle(HS.textMuted)
+                    T("Guidance for each stage of your child's development. What they actually need from their father right now.").font(.hs(13)).foregroundStyle(HS.textMuted)
                     ForEach(stages, id: \.0) { stage in
                         VStack(alignment: .leading, spacing: 10) {
                             HStack(spacing: 8) { D(stage.0).font(.scaled(24)); T(stage.1).font(.hs(16, .bold)).foregroundStyle(HS.text) }
