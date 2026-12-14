@@ -1,6 +1,30 @@
 import SwiftUI
 import HealthKit
 
+/// Plain-language provenance used wherever HolySteps shows health data.
+enum HealthTruth {
+    static func stepReceipt(health: Int, manual: Int, sources: [String]) -> (title: String, detail: String) {
+        let measured = max(0, health)
+        let entered = max(0, manual)
+        let names = sources.joined(separator: ", ")
+        let sourceText = names.isEmpty ? "Apple Health" : names
+        let total = measured + entered
+        let title = total > 0 ? "\(total.formatted()) steps used today" : "No measured steps yet"
+        var detail = measured > 0
+            ? "\(sourceText) supplied \(measured.formatted()) measured steps through Apple Health. Apple Health provides one combined total when your iPhone, ring, and watch overlap."
+            : "Apple Health has not supplied a measured step count today."
+        if entered > 0 { detail += " You also entered \(entered.formatted()) steps in HolySteps; those are shown separately and added once." }
+        return (title, detail)
+    }
+
+    static func sleepReceipt(minutes: Int?, sources: [String]) -> String? {
+        guard let minutes, minutes > 0 else { return nil }
+        let names = sources.joined(separator: ", ")
+        let sourceText = names.isEmpty ? "Apple Health" : names
+        return "Sleep: \(minutes / 60)h \(minutes % 60)m from \(sourceText). HolySteps merges overlapping sleep spans, so the same time is counted once."
+    }
+}
+
 /// Rings & watches (Android's HealthConnectScreens.kt, through Apple Health instead of Health Connect). Oura, Apple
 /// Watch, Garmin, Samsung, Ultrahuman, Fitbit and others write to Apple Health; HolySteps reads from there, only with
 /// permission, and never writes. Steps: Apple Health already counts a ring's and the phone's steps once, so walking
@@ -173,6 +197,7 @@ final class WearableModel: ObservableObject {
 /// Profile › Rings & watches.
 struct RingsWatchesView: View {
     @ObservedObject private var wear = WearableModel.shared
+    @ObservedObject private var steps = StepsModel.shared
     @Environment(\.openURL) private var openURL
     @State private var confirmOff = false
 
@@ -237,6 +262,7 @@ struct RingsWatchesView: View {
                     }
                 }
             }
+            healthDataReceipt
             WearableSummaryCard()
             if !wear.workouts.isEmpty {
                 SectionHeader(title: "Recent workouts").padding(.horizontal, -20)
@@ -261,6 +287,25 @@ struct RingsWatchesView: View {
                 T("What HolySteps reads and writes in Apple Health").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
             }
             .buttonStyle(.plain)
+        }
+    }
+
+    private var healthDataReceipt: some View {
+        let receipt = HealthTruth.stepReceipt(health: steps.healthStepsToday,
+                                              manual: steps.manual[AppStore.dayKey()] ?? 0,
+                                              sources: steps.stepSources)
+        return GlassCard {
+            VStack(alignment: .leading, spacing: 8) {
+                T("How today's data was chosen").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                T("MEASURED").font(.hs(10, .semibold)).tracking(1.1).foregroundStyle(HS.gold)
+                D(receipt.title).font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                D(receipt.detail).font(.hs(12)).foregroundStyle(HS.textSecondary)
+                if let sleep = HealthTruth.sleepReceipt(minutes: steps.sleepLastNight, sources: steps.sleepSources) {
+                    D(sleep).font(.hs(12)).foregroundStyle(HS.textSecondary)
+                }
+                T("Measured = read from a device · Reported by you = something you entered · Estimated = a suggestion, never a measurement.")
+                    .font(.hs(11)).foregroundStyle(HS.textMuted)
+            }
         }
     }
 }

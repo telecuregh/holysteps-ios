@@ -919,7 +919,7 @@ struct HomeView: View {
         let rhythm = Rhythm(store: store)
         var items: [RingItem] = [
             RingItem(label: "Steps", value: steps.today.formatted(), hex: 0xE2BE76, progress: min(1, Double(steps.today) / Double(goal))),
-            RingItem(label: "Prayer", value: "\(prayers)/4", hex: 0xE2BE76, progress: Double(prayers) / 4),
+            RingItem(label: "Prayer", value: prayers > 0 ? tr("Prayed") : tr("Not yet"), hex: 0xE2BE76, progress: prayers > 0 ? 1 : 0),
         ]
         if rhythm.postMeno {
             // Past menopause: the week's Vitality targets (strength, balance, active minutes), Android's vitalityProgress.
@@ -945,14 +945,14 @@ struct HomeView: View {
 
     /// Today's rings, without the ones still at zero (no wall of zeros on a new day); nothing at all while every ring is.
     @ViewBuilder private var rings: some View {
-        let items = todayRingItems().filter { $0.progress > 0 }
+        let items = todayRingItems().filter { $0.progress > 0 || $0.label == "Prayer" }
         if !items.isEmpty { ringsCard(items) }
     }
 
     private func ringsCard(_ items: [RingItem]) -> some View {
         GlassCard(warm: true) {
             VStack(spacing: 14) {
-                T("TODAY'S HARMONY").font(.hs(11, .semibold)).tracking(1.4).foregroundStyle(HS.peach).frame(maxWidth: .infinity)
+                T("TODAY, IN PLAIN WORDS").font(.hs(11, .semibold)).tracking(1.4).foregroundStyle(HS.peach).frame(maxWidth: .infinity)
                 HStack(alignment: .top, spacing: 0) {
                     ForEach(items) { it in
                         VStack(spacing: 8) {
