@@ -231,7 +231,7 @@ struct PrayAboutTopicView: View {
                     T("Grace's reading of this prayer isn't on this phone yet. Connect to the internet and try again.").font(.hs(12)).foregroundStyle(HS.textMuted)
                 }
                 HStack(spacing: 8) {
-                    Button { UIPasteboard.general.string = prayer } label: {
+                    Button { PrivateCopy.copy(prayer) } label: {
                         T("📋 Copy prayer").font(.hs(14)).foregroundStyle(HS.text).frame(maxWidth: .infinity, minHeight: 48)
                             .background(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.gold.opacity(0.35)))
                     }
