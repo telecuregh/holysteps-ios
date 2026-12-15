@@ -653,8 +653,36 @@ struct WeeklySermonCard: View {
 struct QuickSermonView: View {
     let id: String
     var body: some View {
-        if let s = SermonLibrary.sermon(id) {
-            SermonPlayerView(sermon: s).toolbar(.hidden, for: .navigationBar)
+        if let s = SermonLibrary.sermon(id) { SermonGate(sermon: s) }
+    }
+}
+
+/// Who may play a sermon opened by a link or tile (plan-lapse H2): this week's sermon and the free stories are free;
+/// every other sermon, book and true story needs a plan, as the lists already require; Teen Mode never opens an adult
+/// sermon. Pure parts tested.
+enum SermonAccess {
+    static func canPlay(isThisWeeks: Bool, isFreeStory: Bool, paid: Bool, teenAllowed: Bool) -> Bool {
+        guard teenAllowed else { return false }
+        return isThisWeeks || isFreeStory || paid
+    }
+    @MainActor static func canPlay(_ s: Sermon) -> Bool {
+        canPlay(isThisWeeks: SermonWeek.shared.current()?.id == s.id,
+                isFreeStory: MindTalks.isFree(s),
+                paid: AccountStore.shared.canUse(.sanctuaryFull),
+                teenAllowed: !TeenProfile.isTeen || TeenProfile.allowsSermon(title: s.title + " " + s.subtitle, text: s.script))
+    }
+}
+
+/// The player when the sermon may be played here, otherwise the plans (or, in Teen Mode, nothing about it).
+struct SermonGate: View {
+    let sermon: Sermon
+    var body: some View {
+        if SermonAccess.canPlay(sermon) {
+            SermonPlayerView(sermon: sermon).toolbar(.hidden, for: .navigationBar)
+        } else if TeenProfile.isTeen {
+            TeenNotHereView(reason: "content")
+        } else {
+            PlansView(feature: .sanctuaryFull)
         }
     }
 }

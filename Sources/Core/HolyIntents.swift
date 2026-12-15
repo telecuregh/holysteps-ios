@@ -137,7 +137,7 @@ struct QuickRouteScreen: View {
             case .link(let p): CycleLockGate { LinkFromURLView(pairing: p) }   // it sends cycle data: the Cycle lock applies
             case .sermon(let id):
                 Group {
-                    if let s = SermonLibrary.sermon(id) { SermonPlayerView(sermon: s).toolbar(.hidden, for: .navigationBar) }
+                    if let s = SermonLibrary.sermon(id) { SermonGate(sermon: s) }
                 }
             case .routine(let id):
                 Group {

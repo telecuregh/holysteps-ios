@@ -142,7 +142,7 @@ enum Feature: String {
         case .bibleJourneys: "Every Bible journey is part of the Faith plan."
         case .versesPremium: "Verse images are part of the Faith plan.\nReading, highlights and notes stay free."
         case .sanctuaryFull: "The full Sanctuary, every journey and soundscape,\nis part of the Faith plan."
-        case .bibleAudio: "Listening to the Bible, any chapter read aloud,\nis part of the Faith plan."
+        case .bibleAudio: "Listening to the Bible, any chapter read aloud,\nis free for everyone."
         case .devotionalPlans: "Devotional plans are part of the Faith plan."
         case .familyRelay: "Family Faith Relay is part of the Faith plan."
         case .prayerWalkMap: "The Prayer walk map is part of the Faith plan:\na short prayer for each place you pass."
