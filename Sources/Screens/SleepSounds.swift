@@ -486,7 +486,9 @@ private final class SleepSoundProcessor {
         data.append(contentsOf: Array("fmt ".utf8)); u32(16); u16(1); u16(1); u32(rate); u32(rate * 2); u16(2); u16(16)
         data.append(contentsOf: Array("data".utf8)); u32(byteLen)
         for x in samples { u16(UInt16(bitPattern: Int16(max(-32768, min(32767, (x * 32767).rounded()))))) }
-        guard (try? data.write(to: url, options: [.completeFileProtection])) != nil else { return nil }
+        // Recorded at night with the phone locked: complete protection can't create a file then, so every clip was
+        // lost. Sealed with this phone's bg key instead (SealedFile), readable after the first unlock, never in the clear.
+        guard (try? SealedFile.write(data, to: url, .bg)) != nil else { return nil }
         let files = ((try? FileManager.default.contentsOfDirectory(at: SleepSoundStore.clipsDir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
             .sorted { ((try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast) > ((try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast) }
         for f in files.dropFirst(SleepSounds.maxClips) { try? FileManager.default.removeItem(at: f) }
@@ -992,7 +994,7 @@ final class ClipPlayback: NSObject, ObservableObject, AVAudioPlayerDelegate {
             try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
             try? AVAudioSession.sharedInstance().setActive(true)
         }
-        guard let p = try? AVAudioPlayer(contentsOf: SleepSoundStore.clipURL(c)) else { return }
+        guard let d = SealedFile.read(SleepSoundStore.clipURL(c), migrateAs: .bg), let p = try? AVAudioPlayer(data: d) else { return }
         p.delegate = self
         p.play()
         player = p; playing = c
