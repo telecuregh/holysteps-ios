@@ -398,7 +398,6 @@ final class AccountStore: ObservableObject {
     /// without it (content uses the plan pass, groups use the encrypted relay). The one-time move of an older account
     /// uses LegacyAccount.token() instead.
     func token(force: Bool = false) async -> String? { nil }
-    func serverToken() async -> String? { nil }
 
     // Older username-account code (UsernameAccount.swift) still compiles against these, but there are no accounts:
     // no endpoint is given, so nothing it would send is ever built.

@@ -458,9 +458,6 @@ enum Account {
 extension AccountStore {
     /// An ID token for HolySteps' server, signing this phone in first when it has no identity yet (a fresh install
     /// or a reinstall that hasn't reached the server since launch). The recovery and reset endpoints accept any identity.
-    func serverToken() async -> String? {
-        if let t = await token() { return t }
-        await start()
-        return await token()
-    }
+    /// Local-only: there is no account, so there is never a sign-in token.
+    func serverToken() async -> String? { nil }
 }
