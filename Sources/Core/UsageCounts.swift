@@ -171,7 +171,8 @@ struct UsageCountsNotice: ViewModifier {
                 }
             }
             .onAppear {
-                guard !shown, !UsageCounts.excluded else { return }
+                // UI tests start from fresh data each run: the notice would sit over what they tap.
+                guard !shown, !UsageCounts.excluded, !ProcessInfo.processInfo.arguments.contains("-uiTestAcceptLegal") else { return }
                 withAnimation(.easeOut.delay(1.5)) { visible = true }
             }
     }
