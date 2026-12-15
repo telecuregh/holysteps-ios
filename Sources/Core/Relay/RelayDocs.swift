@@ -25,12 +25,13 @@ actor RelayDocs {
     /// Groups and pairs: a random secret made by the creator, shared only inside the invite.
     static let inviteGated: [String: Int] = ["sg": 50, "partnerLinks": 2, "accountabilityPairs": 2, "habitCircles": 50,
                                              "cycleCircles": 50, "readingGroups": 50, "faithLeagues": 50, "familyRelays": 50,
-                                             "churches": 200]
+                                             "churches": 200, "safetyCircles": 50]
     /// The invite `type` → the collection of the group it opens.
     static let inviteTypes: [String: String] = ["sg": "sg", "habitCircle": "habitCircles", "faithLeague": "faithLeagues",
                                                 "church": "churches", "accountabilityPair": "accountabilityPairs",
                                                 "partnerLink": "partnerLinks", "cycleCircle": "cycleCircles",
-                                                "familyRelay": "familyRelays", "readingGroup": "readingGroups"]
+                                                "familyRelay": "familyRelays", "readingGroup": "readingGroups",
+                                                "safetyCircle": "safetyCircles"]
 
     enum Kind: String, Codable { case local, publicMode, group, report }
 

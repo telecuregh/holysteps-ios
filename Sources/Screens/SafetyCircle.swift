@@ -52,24 +52,73 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     // MARK: Server
 
+    /// Walk Safety's actions, local-only (owner decision 5; contract 6.6): the circle is an end-to-end encrypted relay
+    /// group (RelayDocs), with no account, no push token and nothing on the server it can read. Alerts reach the circle
+    /// when their phones open HolySteps or refresh in the background, which can be late, so an SOS also opens the
+    /// walker's own Messages app (SafetyAlertShare).
     @discardableResult
     func call(_ body: [String: Any]) async -> [String: Any]? {
-        // Every phone has a HolySteps account made for it quietly (no sign-in): make it now if it isn't there yet.
-        _ = await AccountStore.shared.ensureUid()
-        var result: (Data, URLResponse)?
-        for attempt in 0..<2 {
-            guard let tok = await AccountStore.shared.token(force: attempt == 1) else { break }
-            var r = URLRequest(url: api, timeoutInterval: 20); r.httpMethod = "POST"
-            r.setValue("application/json", forHTTPHeaderField: "Content-Type"); r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
-            r.httpBody = try? JSONSerialization.data(withJSONObject: body)
-            guard let got = try? await URLSession.shared.data(for: r) else { message = tr("You're offline. Try again when you're back online."); return nil }
-            result = got
-            if (got.1 as? HTTPURLResponse)?.statusCode != 401 { break }   // a stale token: refresh once
+        guard let uid = await AccountStore.shared.ensureUid() else { return nil }
+        let action = body["action"] as? String ?? ""
+        let now = Firestore.nowMs
+        do {
+            switch action {
+            case "create":
+                let cid = Firestore.newId()
+                let code = String((0..<8).map { _ in Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789").randomElement()! })
+                try await Firestore.commit([
+                    .set("safetyCircles/\(cid)", ["memberUids": .array([.string(uid)]), "ownerUid": .string(uid), "inviteCode": .string(code),
+                                                  "createdAt": .int(now)], mustNotExist: true),
+                    .set("inviteCodes/\(code)", ["v": .int(2), "type": .string("safetyCircle"), "targetId": .string(cid), "createdAt": .int(now),
+                                                 "exp": .timestamp(Firestore.expMs(SGCrypto.days(30), from: now))]),
+                ])
+                return ["circleId": cid]
+            case "invite":
+                guard let c = try await Firestore.get("safetyCircles/\(circleId)") else { return nil }
+                return ["code": c["inviteCode"].string]
+            case "join":
+                let code = (body["code"] as? String ?? "").uppercased()
+                guard code.range(of: "^[A-Z0-9]{4,40}$", options: .regularExpression) != nil,
+                      let inv = try await Firestore.get("inviteCodes/\(code)"), inv["type"].string == "safetyCircle" else {
+                    message = tr("That code wasn't found. Check it, or ask them for a new one."); return nil
+                }
+                let cid = inv["targetId"].string
+                try await Firestore.commit([.update("safetyCircles/\(cid)", ["at": .int(now)], unions: ["memberUids": [.string(uid)]])])
+                return ["circleId": cid]
+            case "leave":
+                guard inCircle else { return [:] }
+                let c = try await Firestore.get("safetyCircles/\(circleId)")
+                if (c?["memberUids"].array.count ?? 0) <= 1 { try await Firestore.commit([.delete("safetyCircles/\(circleId)")]) }
+                else { try await Firestore.commit([.update("safetyCircles/\(circleId)", ["at": .int(now)], removals: ["memberUids": [.string(uid)]])]) }
+                await RelayDocs.shared.forget(scope: "safetyCircles/\(circleId)")
+                return [:]
+            case "remove":
+                guard let who = body["uid"] as? String, owner == uid else { return nil }
+                try await Firestore.commit([.update("safetyCircles/\(circleId)", ["at": .int(now)], removals: ["memberUids": [.string(who)]])])
+                return [:]
+            case "alert":
+                let rid = body["rid"] as? String ?? UUID().uuidString
+                var f: [String: FSValue] = ["kind": .string(body["kind"] as? String ?? ""), "at": .int(now), "rid": .string(rid),
+                                            "exp": .timestamp(Firestore.expMs(SGCrypto.days(3), from: now))]
+                if let kid = body["kid"] as? Int, let box = body["box"] as? String { f["kid"] = .int(Int64(kid)); f["box"] = .string(box) }
+                else {
+                    // No circle key yet: the name and place go inside the end-to-end encrypted relay item only.
+                    f["fromUid"] = .string(uid)
+                    for (k, v) in body where ["name", "lat", "lng"].contains(k) { f[k] = SG.fs(v) }
+                }
+                try await Firestore.commit([.set("safetyCircles/\(circleId)/alerts/\(rid)", f)])
+                return ["members": max(0, members.count - 1)]
+            case "due":
+                // The walker's own phone reminds them (scheduleCheckIn); the circle's phones see a missed check-in from the
+                // walk itself (dueAt inside the sealed walk), so nothing more is sent.
+                return [:]
+            default:
+                return nil
+            }
+        } catch {
+            message = error.togetherText(tr("You're offline. Try again when you're back online."))
+            return nil
         }
-        guard let (d, resp) = result else { message = tr("Walk Safety is getting ready. Try again in a moment."); return nil }
-        let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] ?? [:]
-        guard let st = (resp as? HTTPURLResponse)?.statusCode, (200..<300).contains(st) else { message = j["error"] as? String ?? tr("Something went wrong. Try again."); return nil }
-        return j
     }
 
     // MARK: Circle key
@@ -96,7 +145,6 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         guard let uid else { return }
         let c = (try? await Firestore.query("safetyCircles", filters: [.init(field: "memberUids", op: "ARRAY_CONTAINS", value: .string(uid))], limit: 1))?.first
         circleId = c?.id ?? ""; owner = c?["ownerUid"].string ?? ""
-        await SafetyPushRegistry.setNeeded(c != nil)
         guard let c else { members = []; walks = []; alerts = []; if sharing { stopLocal() }; return }
         let base = "safetyCircles/\(c.id)", scope = Self.scope(c.id)
         await SG.pickUpKeys(scope: scope, base: base, uid: uid)
@@ -116,8 +164,9 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
         if owner == uid { await shareKey(cards: cards, members: memberUids, uid: uid) }
         // Safety before privacy: who in the circle can't open the sealed copy (unknown cards: assume someone can't).
-        legacyBridge = cardsRead == nil ? memberUids.count > 1 : Self.bridgeNeeded(me: uid, myKid: circleKey?.kid, members: memberUids,
+        legacyBridge = false && Self.bridgeNeeded(me: uid, myKid: circleKey?.kid, members: memberUids,
             cards: Dictionary(cards.map { ($0.id, Self.BridgeCard(kid: Self.cardKid($0), hasBox: !$0["box"].string.isEmpty)) }, uniquingKeysWith: { a, _ in a }))
+        _ = cardsRead
         let legacyMembers = (try? await Firestore.query("members", parent: base, limit: 12)) ?? []
         members = memberUids.map { u in
             let name = cards.first { $0.id == u }.flatMap { opened($0) }?["name"]?.string
@@ -180,6 +229,16 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
             }
             .sorted { $0["at"].int > $1["at"].int }
         seenAlertRids = seenRids
+        // A missed check-in, worked out on this phone (there is no server timer any more): a walk whose check-in time
+        // passed more than 3 minutes ago, still sharing and not in SOS.
+        let nowMs = Firestore.nowMs
+        for w in walks where w["dueAt"].int > 0 && nowMs > w["dueAt"].int + 180_000 && !w["sos"].bool
+            && (w["shareUntil"].int == 0 || w["shareUntil"].int > nowMs) {
+            let name = w["displayName"].string.isEmpty ? w["name"].string : w["displayName"].string
+            alerts.insert(FSDoc(path: "\(base)/alerts/overdue-\(w.id)-\(w["dueAt"].int)",
+                                fields: ["kind": .string("OVERDUE"), "at": .int(w["dueAt"].int + 180_000), "name": .string(name), "fromUid": .string(w.id),
+                                         "lat": w["lat"], "lng": w["lng"]]), at: 0)
+        }
         let previousNewest = newestAlertAt
         newestAlertAt = max(newestAlertAt, newestAt)
         // An SOS or missed check-in from someone else that arrived while HolySteps is open: say so right away.
@@ -533,6 +592,9 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
                     + (emergencyDigits.isEmpty ? tr("Call your local emergency number if you're in danger.") : tr("Call \(emergency) if you're in danger."))
             }
             if let p { await publish(p, force: true) }
+            // Circle alerts can arrive late (no push): the walker's own Messages app opens with the SOS and place, to
+            // send to anyone they choose (owner decision 5).
+            SafetyAlertShare.present(kind: "SOS", name: myCardName, location: p)
         }
     }
     func cancelSos() {
@@ -600,7 +662,7 @@ struct SafetyCircleView: View {
                             }
                         }
                     }
-                    T("Allow notifications so your circle's SOS and missed check-in alerts can reach you even when HolySteps is closed. For an emergency, always call your local emergency number.")
+                    T("Circle alerts can arrive late: they come when your circle's phones open HolySteps or refresh in the background, and there are no push notifications. After an SOS, your Messages app opens so you can text anyone right away. For an emergency, always call your local emergency number.")
                         .font(.hs(11)).foregroundStyle(HS.textMuted)
                 }.padding(20)
             }.refreshable { await s.refresh() }

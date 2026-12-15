@@ -1,7 +1,6 @@
 import Foundation
 
-/// A small Firestore REST client on the account's own ID token (no Firebase SDK). Same collections and the
-/// same firestore.rules as Android, so iPhone and Android people share one community.
+/// Firestore-shaped values and documents, now kept in the end-to-end encrypted relay (RelayDocs).
 enum FSValue: Equatable {
     case string(String), int(Int64), double(Double), bool(Bool), null
     case map([String: FSValue]), array([FSValue])
@@ -82,50 +81,20 @@ enum FSWrite {
 
 enum FSError: Error { case notSignedIn, denied, failed(Int) }
 
+/// The shared-document API the social screens use. Local-only (owner decision 4): it is no longer Google's Firestore.
+/// Every call goes to RelayDocs, an end-to-end encrypted relay with a replica of each group on this phone; no sign-in,
+/// no account id and nothing readable reaches HolySteps' server (RelayDocs.swift, audit/local-only/RELAY-API.md).
 enum Firestore {
-    static var base: String? {
-        FirebaseConfig.projectId.map { "projects/\($0)/databases/(default)/documents" }
-    }
-    private static let session: URLSession = {
-        let c = URLSessionConfiguration.default
-        c.timeoutIntervalForRequest = 15
-        return URLSession(configuration: c)
-    }()
+    /// Kept for older call sites: there is always a store now (no Firebase project needed).
+    static var base: String? { "relay" }
 
     static func newId() -> String {
         let chars = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")
         return String((0..<20).map { _ in chars.randomElement()! })
     }
 
-    private static func call(_ url: String, method: String, body: [String: Any]? = nil) async throws -> Any? {
-        guard let tok = await AccountStore.shared.token(), let u = URL(string: url) else { throw FSError.notSignedIn }
-        var r = URLRequest(url: u)
-        r.httpMethod = method
-        r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
-        // Firebase App Check (AppCheck.swift): monitor mode, so a request without a token still goes through.
-        if let check = await AppCheck.shared.token() { r.setValue(check, forHTTPHeaderField: "X-Firebase-AppCheck") }
-        if let body {
-            r.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            r.httpBody = try JSONSerialization.data(withJSONObject: body)
-        }
-        let (data, resp) = try await session.data(for: r)
-        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        if code == 404 { return nil }
-        if code == 403 { throw FSError.denied }
-        guard (200..<300).contains(code) else { throw FSError.failed(code) }
-        return data.isEmpty ? nil : try JSONSerialization.jsonObject(with: data)
-    }
-
-    private static func doc(_ j: [String: Any]) -> FSDoc? {
-        guard let name = j["name"] as? String, let b = base, let r = name.range(of: b + "/") else { return nil }
-        let fields = (j["fields"] as? [String: Any] ?? [:]).mapValues { FSValue.from($0) }
-        return FSDoc(path: String(name[r.upperBound...]), fields: fields)
-    }
-
     static func get(_ path: String) async throws -> FSDoc? {
-        guard let b = base else { throw FSError.notSignedIn }
-        let j = try await call("https://firestore.googleapis.com/v1/\(b)/\(path)", method: "GET") as? [String: Any]
-        return j.flatMap(doc)
+        try await RelayDocs.shared.get(path)
     }
 
     struct Filter { let field: String; let op: String; let value: FSValue }   // op: EQUAL, ARRAY_CONTAINS, GREATER_THAN …
@@ -133,53 +102,13 @@ enum Firestore {
     /// Documents of one collection under `parent` ("" for the top level), filtered and sorted.
     static func query(_ collection: String, parent: String = "", filters: [Filter] = [], orderBy: String? = nil,
                       descending: Bool = true, thenBy: String? = nil, thenDescending: Bool = false, limit: Int = 100) async throws -> [FSDoc] {
-        guard let b = base else { throw FSError.notSignedIn }
-        var q: [String: Any] = ["from": [["collectionId": collection]], "limit": limit]
-        let f = filters.map { ["fieldFilter": ["field": ["fieldPath": $0.field], "op": $0.op, "value": $0.value.json]] }
-        if f.count == 1 { q["where"] = f[0] } else if f.count > 1 { q["where"] = ["compositeFilter": ["op": "AND", "filters": f]] }
-        if let orderBy {
-            var order: [[String: Any]] = [["field": ["fieldPath": orderBy], "direction": descending ? "DESCENDING" : "ASCENDING"]]
-            // A second sort key (Scripture Duel challenges: score, then time), matching the composite index.
-            if let thenBy { order.append(["field": ["fieldPath": thenBy], "direction": thenDescending ? "DESCENDING" : "ASCENDING"]) }
-            q["orderBy"] = order
-        }
-        let url = "https://firestore.googleapis.com/v1/\(b)\(parent.isEmpty ? "" : "/" + parent):runQuery"
-        let rows = try await call(url, method: "POST", body: ["structuredQuery": q]) as? [[String: Any]] ?? []
-        return rows.compactMap { ($0["document"] as? [String: Any]).flatMap(doc) }
+        try await RelayDocs.shared.query(collection, parent: parent, filters: filters, orderBy: orderBy, descending: descending,
+                                         thenBy: thenBy, thenDescending: thenDescending, limit: limit)
     }
 
-    /// Every write lands together or not at all (the rules check them as one).
+    /// The writes land together per group (each group's mailbox applies them as one batch, or not at all).
     static func commit(_ writes: [FSWrite]) async throws {
-        guard let b = base else { throw FSError.notSignedIn }
-        let w: [[String: Any]] = writes.map { write in
-            switch write {
-            case .set(let p, let f, let mustNotExist):
-                var x: [String: Any] = ["update": ["name": "\(b)/\(p)", "fields": f.mapValues(\.json)]]
-                if mustNotExist { x["currentDocument"] = ["exists": false] }
-                return x
-            case .update(let p, let f, let inc, let uni, let rem, let del):
-                var x: [String: Any] = ["update": ["name": "\(b)/\(p)", "fields": f.mapValues(\.json)],
-                                        "updateMask": ["fieldPaths": Array(f.keys) + del.filter { f[$0] == nil }],
-                                        "currentDocument": ["exists": true]]
-                let t: [[String: Any]] = inc.map { ["fieldPath": $0.key, "increment": ["integerValue": String($0.value)]] }
-                    + uni.map { ["fieldPath": $0.key, "appendMissingElements": ["values": $0.value.map(\.json)]] }
-                    + rem.map { ["fieldPath": $0.key, "removeAllFromArray": ["values": $0.value.map(\.json)]] }
-                if !t.isEmpty { x["updateTransforms"] = t }
-                return x
-            case .delete(let p):
-                return ["delete": "\(b)/\(p)"]
-            case .merge(let p, let f):
-                return ["update": ["name": "\(b)/\(p)", "fields": f.mapValues(\.json)], "updateMask": ["fieldPaths": Array(f.keys)]]
-            case .removeFromArray(let p, let field, let values):
-                return ["update": ["name": "\(b)/\(p)", "fields": [String: Any]()], "updateMask": ["fieldPaths": [String]()],
-                        "currentDocument": ["exists": true],
-                        "updateTransforms": [["fieldPath": field, "removeAllFromArray": ["values": values.map(\.json)]]]]
-            case .createStamped(let p, let f, let st):
-                return ["update": ["name": "\(b)/\(p)", "fields": f.mapValues(\.json)], "currentDocument": ["exists": false],
-                        "updateTransforms": st.map { ["fieldPath": $0, "setToServerValue": "REQUEST_TIME"] }]
-            }
-        }
-        _ = try await call("https://firestore.googleapis.com/v1/\(b):commit", method: "POST", body: ["writes": w])
+        try await RelayDocs.shared.commit(writes)
     }
 
     static var nowMs: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }

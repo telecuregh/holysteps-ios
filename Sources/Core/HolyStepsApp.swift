@@ -146,7 +146,7 @@ struct HolyStepsApp: App {
                 .fullScreenCover(isPresented: $notifications.ringing) { WakeRingView { notifications.ringing = false }.environmentObject(i18n) }
                 .onChange(of: phase) { _, p in
                     if p != .active { shareWithWidgets() }
-                    if p == .background { AppLock.shared.didBackground(); BackupRunner.shared.autoIfDue(leaving: true); BackupSchedule.schedule(); AppTelemetry.background(); DailyCheck.schedule(); RelayRefresh.schedule() }
+                    if p == .background { AppLock.shared.didBackground(); RelaySync.shared.stopForeground(); BackupRunner.shared.autoIfDue(leaving: true); BackupSchedule.schedule(); AppTelemetry.background(); DailyCheck.schedule(); RelayRefresh.schedule() }
                     // A child's space (KidsMode) sends nothing, and nothing reaches the server before the age gate.
                     if p == .active && !KidsMode.active && !gateOpen {
                         AppTelemetry.foreground(); BackupRunner.shared.autoIfDue()
@@ -154,7 +154,7 @@ struct HolyStepsApp: App {
                         Task { await AccountStore.shared.refreshAccount(); await EntPass.refreshIfDue() }
                         UsageCounts.shared.sendIfDue()
                         // Groups, duels and circles: new end-to-end encrypted items from the relay.
-                        Task { await RelaySync.shared.syncAll() }
+                        RelaySync.shared.startForeground()
                         FaithFamilyRunner.shared.appForeground()
                         Task {
                             await updates.run()

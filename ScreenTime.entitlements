@@ -4,8 +4,6 @@
 <dict>
 	<!-- Debug builds only (see project.yml): HolySteps.entitlements' keys, plus Freedom's Screen Time and encrypted-DNS keys.
 	     Keep the app entitlements in step with the app target's entitlements in project.yml. -->
-	<key>aps-environment</key>
-	<string>development</string>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:holysteps.org</string>
