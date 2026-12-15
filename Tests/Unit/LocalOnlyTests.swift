@@ -175,4 +175,14 @@ final class LocalOnlyRulesTests: XCTestCase {
         XCTAssertTrue(w.body.contains("everything you saved is still here"))
         XCTAssertTrue(PlanLapseNotice.endedWords(spanish: false).body.contains("Everything you saved is still here"))
     }
+
+    /// Contract 9a(6): a Kids Profile sends nothing: no usage counts, no plan pass, no AI.
+    @MainActor func testKidsProfileSendsNothing() {
+        let was = KidsMode.active
+        KidsMode.active = true
+        defer { KidsMode.active = was }
+        XCTAssertTrue(UsageCounts.excluded)
+        XCTAssertNil(EntPass.current)
+        XCTAssertNotNil(AIAccess.refusal(teen: false, kids: KidsMode.active, paid: true))
+    }
 }
