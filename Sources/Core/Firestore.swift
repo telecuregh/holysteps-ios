@@ -89,6 +89,14 @@ enum Firestore {
     private static let session: URLSession = {
         let c = URLSessionConfiguration.default
         c.timeoutIntervalForRequest = 15
+        // Account documents (profile, groups, Teen Mode) must not land in the plain Cache.db on disk (Library/Caches).
+        c.urlCache = nil
+        c.requestCachePolicy = .reloadIgnoringLocalCacheData
+        // Responses earlier versions cached there through the shared cache are dropped once.
+        if !UserDefaults.hs.bool(forKey: "urlCachePurged.v1") {
+            URLCache.shared.removeAllCachedResponses()
+            UserDefaults.hs.set(true, forKey: "urlCachePurged.v1")
+        }
         return URLSession(configuration: c)
     }()
 
