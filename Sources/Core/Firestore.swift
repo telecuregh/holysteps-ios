@@ -87,6 +87,14 @@ enum FSError: Error { case notSignedIn, denied, failed(Int) }
 enum Firestore {
     /// Kept for older call sites: there is always a store now (no Firebase project needed).
     static var base: String? { "relay" }
+    /// Responses an older build cached through the shared, on-disk URLCache are dropped once (RelayDocs and
+    /// RelayGroups already use an ephemeral session, so nothing of this store's own is cached going forward).
+    static let purgeSharedURLCacheOnce: Void = {
+        if !UserDefaults.hs.bool(forKey: "urlCachePurged.v1") {
+            URLCache.shared.removeAllCachedResponses()
+            UserDefaults.hs.set(true, forKey: "urlCachePurged.v1")
+        }
+    }()
 
     static func newId() -> String {
         let chars = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")
