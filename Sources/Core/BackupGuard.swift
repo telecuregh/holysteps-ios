@@ -11,6 +11,9 @@ enum BackupGuard {
     /// A part that is on this phone but couldn't be read: the file exists and reading it gave nothing.
     static func isUnreadable(exists: Bool, read: Data?) -> Bool { exists && read == nil }
 
+    /// The sealed settings classes (SealedDefaults "bg"/"fg") that couldn't be opened, as unreadable parts.
+    static func sealedUnreadable(_ classes: [String]) -> [String] { classes.sorted().map { "sealed:" + $0 } }
+
     /// Whether this snapshot must not be uploaded ([unreadable]: Backup.snapshotParts).
     static func mustWait(unreadable: [String]) -> Bool { !unreadable.isEmpty }
 

@@ -13,4 +13,12 @@ final class BackupGuardTests: XCTestCase {
         XCTAssertFalse(BackupGuard.mustWait(unreadable: []))
         XCTAssertFalse(BackupGuard.waitMessage.isEmpty)
     }
+
+    /// The sealed settings (SealedDefaults): a class that can't be opened (fg while locked) holds the upload back.
+    func testAClosedSealedClassHoldsTheBackup() {
+        XCTAssertEqual(BackupGuard.sealedUnreadable(["fg"]), ["sealed:fg"])
+        XCTAssertEqual(BackupGuard.sealedUnreadable(["fg", "bg"]), ["sealed:bg", "sealed:fg"])
+        XCTAssertTrue(BackupGuard.mustWait(unreadable: BackupGuard.sealedUnreadable(["fg"])))
+        XCTAssertFalse(BackupGuard.mustWait(unreadable: BackupGuard.sealedUnreadable([])))
+    }
 }
