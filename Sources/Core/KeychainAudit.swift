@@ -12,13 +12,12 @@ enum KeychainAudit {
     static let travelingServices: Set<String> = ["com.holysteps.app.recovery", "com.holysteps.app.cyclebackup"]
 
     /// The ThisDeviceOnly class for an item's current class (`kSecAttrAccessible` value), or nil if it is already one.
-    static func thisDeviceOnly(for accessible: String) -> CFString? {
-        switch accessible {
-        case kSecAttrAccessibleWhenUnlocked as String: return kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        case kSecAttrAccessibleAfterFirstUnlock as String: return kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        case "dk", "dku": return kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly   // the retired "Always" classes
-        default: return nil
-        }
+    static func thisDeviceOnly(for accessible: String) -> String? {
+        if accessible == (kSecAttrAccessibleWhenUnlocked as String) { return kSecAttrAccessibleWhenUnlockedThisDeviceOnly as String }
+        if accessible == (kSecAttrAccessibleAfterFirstUnlock as String) { return kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String }
+        // The retired "Always" classes ("dk", "dku").
+        if accessible == "dk" || accessible == "dku" { return kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String }
+        return nil
     }
 
     /// Whether an item (its service, class and synchronizable flag) has to change.
@@ -44,7 +43,7 @@ enum KeychainAudit {
 
     /// Re-saves one item this device only: read, add the copy, and only then remove the old one (never lost).
     private static func fix(service: String, account: String, accessible: String, synchronizable: Bool) {
-        let target = thisDeviceOnly(for: accessible) ?? kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        let target = (thisDeviceOnly(for: accessible) ?? (kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String)) as CFString
         var match: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
                                     kSecAttrAccount as String: account, kSecAttrSynchronizable as String: synchronizable]
         if !synchronizable {
