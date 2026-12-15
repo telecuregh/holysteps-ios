@@ -20,13 +20,12 @@ enum GraceVoice {
     }
 
     private static func sayNow(_ text: String, pack packId: String) async -> Bool {
-        // In Spanish, Grace's Spanish recording first. A session she hasn't recorded in Spanish yet (the Wellness ones)
-        // plays her English recording instead of staying silent.
-        if I18n.shared.spanish, let p = await VoicePacks.shared.ensure(voice: "es_heart", packId: packId) {
-            guard let d = p.audio(for: tr(text)) ?? p.audio(for: text) else { return false }
-            return await clip.play(d)
-        }
-        guard let p = await VoicePacks.shared.ensure(voice: "af_heart", packId: packId), let d = p.audio(for: text) else { return false }
+        guard let voice = I18n.shared.narrationVoice,
+              let p = await VoicePacks.shared.ensure(voice: voice, packId: packId) else { return false }
+        let key = I18n.shared.spanish ? tr(text) : text
+        // Older Spanish packs index some Spanish recordings by the English source key; the voice itself is still the
+        // Spanish voice, so this preserves compatibility without falling back to an English recording.
+        guard let d = p.audio(for: key) ?? (I18n.shared.spanish ? p.audio(for: text) : nil) else { return false }
         return await clip.play(d)
     }
 

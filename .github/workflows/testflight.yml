@@ -96,6 +96,13 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           set -o pipefail
+          # Build number: the higher of project.yml's CURRENT_PROJECT_VERSION and this workflow's run number, so it never
+          # goes below a build already uploaded and every later run still gets a new number.
+          base=$(grep -E '^ *CURRENT_PROJECT_VERSION:' project.yml | head -1 | grep -oE '[0-9]+')
+          build=${{ github.run_number }}
+          if [ -n "$base" ] && [ "$base" -gt "$build" ]; then build=$base; fi
+          echo "BUILD_NUMBER=$build" >> "$GITHUB_ENV"
+          echo "Build number: $build (project.yml $base, run ${{ github.run_number }})"
           xcodebuild \
             -project HolySteps.xcodeproj \
             -scheme HolySteps \
@@ -106,8 +113,7 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
-            MARKETING_VERSION=1.4.${{ github.run_number }} \
+            CURRENT_PROJECT_VERSION=$build \
             archive | tee archive.log | grep -E "error:|warning: .*(sign|provision)|ARCHIVE (SUCCEEDED|FAILED)" || true
           grep -q "ARCHIVE SUCCEEDED" archive.log
 
@@ -139,7 +145,7 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tee export.log
-          echo "Uploaded build ${{ github.run_number }}. It appears in TestFlight after Apple finishes processing (usually 10–30 minutes)."
+          echo "Uploaded build $BUILD_NUMBER. It appears in TestFlight after Apple finishes processing (usually 10–30 minutes)."
 
       - name: Remove the key
         if: always()

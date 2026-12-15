@@ -238,6 +238,33 @@ final class LivingHomeTests: XCTestCase {
         XCTAssertEqual(rows.map(\.title), ["Pray", "Devotional", "Walk", "Check in"])
     }
 
+    func testHolyStepFollowsTheDayAndSkipsCompletedSteps() {
+        var input = LivingHome.StepsInput()
+        var rows = LivingHome.steps(input)
+        XCTAssertEqual(LivingHome.holyStep(rows, hour: 8, careFirst: false)?.title, "Pray")
+        XCTAssertEqual(LivingHome.holyStep(rows, hour: 13, careFirst: false)?.title, "Walk")
+        XCTAssertEqual(LivingHome.holyStep(rows, hour: 20, careFirst: false)?.title, "Check in")
+
+        input.workedOutToday = true
+        input.programDay = 2
+        input.checkedIn = true
+        rows = LivingHome.steps(input)
+        XCTAssertEqual(LivingHome.holyStep(rows, hour: 13, careFirst: false)?.title, "Devotional")
+    }
+
+    func testHolyStepPrioritizesCareAndEndsWhenPlanIsComplete() {
+        var input = LivingHome.StepsInput()
+        var rows = LivingHome.steps(input)
+        XCTAssertEqual(LivingHome.holyStep(rows, hour: 8, careFirst: true)?.title, "Check in")
+
+        input.prayedToday = true
+        input.devoDoneToday = true
+        input.sabbath = true
+        input.checkedIn = true
+        rows = LivingHome.steps(input)
+        XCTAssertNil(LivingHome.holyStep(rows, hour: 8, careFirst: true))
+    }
+
     // MARK: Verse
 
     func testVerseNeeds() {

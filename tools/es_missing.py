@@ -13,11 +13,14 @@ import re,json,gzip,os,sys,glob
 args=[a for a in sys.argv[1:] if not a.startswith('--')]
 root=args[0] if args else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 obj=json.load(gzip.open(f'{root}/Resources/es.json.gz'))
-for f in sorted(glob.glob(f'{root}/Resources/ios_es*.json')):
+# The certified es-419 pack goes over the shared one, then the iOS-only files, then ios_es-419.json (I18n.entries).
+if os.path.exists(f'{root}/Resources/es-419.json.gz'): obj.update(json.load(gzip.open(f'{root}/Resources/es-419.json.gz')))
+for f in sorted(glob.glob(f'{root}/Resources/ios_es_*.json'))+[f'{root}/Resources/ios_es.json']:
     d=json.load(open(f))
-    fill=f.endswith('ios_es_faithfamily.json')
+    fill=f.endswith('ios_es_faithfamily.json') or f.endswith('ios_es_parity.json')
     for k,v in d.items():
         if not fill or k not in obj: obj[k]=v
+if os.path.exists(f'{root}/Resources/ios_es-419.json'): obj.update(json.load(open(f'{root}/Resources/ios_es-419.json')))
 ph=re.compile(r'\{(\d+)\}')
 exact={};tpls=[]
 for en,es in obj.items():

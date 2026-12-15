@@ -8,6 +8,10 @@ final class StepsModel: ObservableObject {
     @Published var week: [(day: String, steps: Int)] = []
     @Published var available = HKHealthStore.isHealthDataAvailable()
     @Published var asked = UserDefaults.standard.bool(forKey: "healthAsked") { didSet { UserDefaults.standard.set(asked, forKey: "healthAsked") } }
+    /// Apple Health's reconciled total before walks entered by hand in HolySteps are added.
+    @Published private(set) var healthStepsToday: Int = 0
+    @Published private(set) var stepSources: [String] = []
+    @Published private(set) var sleepSources: [String] = []
     /// Walks logged by hand (Android's "Log a Walk": 100 steps a minute), per day.
     @Published private(set) var manual: [String: Int] = UserDefaults.standard.dictionary(forKey: "manualSteps") as? [String: Int] ?? [:]
 
@@ -64,7 +68,8 @@ final class StepsModel: ObservableObject {
 
     func refresh() async {
         guard available else {
-            let k = AppStore.dayKey(); today = manual[k] ?? 0; stepsByDay[k] = today; StepMilestones.seen(steps: today); return
+            let k = AppStore.dayKey(); healthStepsToday = 0; stepSources = []; sleepSources = []
+            today = manual[k] ?? 0; stepsByDay[k] = today; StepMilestones.seen(steps: today); return
         }
         let cal = Calendar.current
         var rows: [(String, Int)] = []
@@ -75,6 +80,11 @@ final class StepsModel: ObservableObject {
             let end = offset == 0 ? Date() : (cal.date(byAdding: .day, value: 1, to: start) ?? Date())
             rows.append((f.string(from: d), await steps(from: start, to: end)))
         }
+        // Keep Apple Health's total separate so the UI can explain exactly what was measured and what was entered.
+        healthStepsToday = rows.last?.1 ?? 0
+        let todayStart = cal.startOfDay(for: Date())
+        stepSources = await sourceNames(for: stepType, from: todayStart, to: Date())
+        sleepSources = await sourceNames(for: sleepType, from: todayStart.addingTimeInterval(-6 * 3600), to: Date())
         // Add any walks logged by hand.
         for i in rows.indices {
             if let d = cal.date(byAdding: .day, value: -(rows.count - 1 - i), to: Date()) { rows[i].1 += manual[AppStore.dayKey(d)] ?? 0 }
@@ -189,6 +199,17 @@ final class StepsModel: ObservableObject {
             let p = HKQuery.predicateForSamples(withStart: from, end: to)
             let q = HKStatisticsQuery(quantityType: stepType, quantitySamplePredicate: p, options: .cumulativeSum) { _, r, _ in
                 cont.resume(returning: Int(r?.sumQuantity()?.doubleValue(for: .count()) ?? 0))
+            }
+            health.execute(q)
+        }
+    }
+
+    private func sourceNames(for type: HKSampleType, from: Date, to: Date) async -> [String] {
+        await withCheckedContinuation { (cont: CheckedContinuation<[String], Never>) in
+            let predicate = HKQuery.predicateForSamples(withStart: from, end: to)
+            let q = HKSourceQuery(sampleType: type, samplePredicate: predicate) { _, sources, _ in
+                let names = Set((sources ?? []).filter { $0.bundleIdentifier != Bundle.main.bundleIdentifier }.map(\.name))
+                cont.resume(returning: names.sorted())
             }
             health.execute(q)
         }

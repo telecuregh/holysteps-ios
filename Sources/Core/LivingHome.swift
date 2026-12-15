@@ -231,6 +231,37 @@ enum LivingHome {
         [faithStep(s), learnStep(s), moveStep(s), careStep(s)]
     }
 
+    /// One stable next action from today's real four-step plan. Care comes first on a hard day; otherwise the
+    /// recommendation follows the person's day. Completed steps are never recommended.
+    static func holyStep(_ steps: [Step], hour: Int, careFirst: Bool) -> Step? {
+        enum Role { case faith, learn, move, care }
+        func role(_ kind: StepKind) -> Role {
+            switch kind {
+            case .pray: return .faith
+            case .devotional, .bible(_, _), .journal: return .learn
+            case .walk, .workout: return .move
+            case .checkIn, .cycleLog: return .care
+            }
+        }
+
+        let open = steps.filter { !$0.done }
+        guard !open.isEmpty else { return nil }
+        let order: [Role]
+        if careFirst {
+            order = [.care, .faith, .move, .learn]
+        } else if hour < 11 {
+            order = [.faith, .move, .learn, .care]
+        } else if hour < 17 {
+            order = [.move, .care, .learn, .faith]
+        } else {
+            order = [.care, .learn, .faith, .move]
+        }
+        for wanted in order {
+            if let step = open.first(where: { role($0.kind) == wanted }) { return step }
+        }
+        return open.first
+    }
+
     static func faithStep(_ s: StepsInput) -> Step {
         let title = s.faith ? "Pray" : "Practice"
         if s.prayedToday {

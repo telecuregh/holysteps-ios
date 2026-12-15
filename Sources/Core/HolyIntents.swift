@@ -36,7 +36,7 @@ struct TodayVerseIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let v = DailyVerses.forDay()
-        let es = I18n.shared.language == "es"
+        let es = I18n.shared.spanish
         let line = es ? "\(v.es) \(DailyVerses.spanishRef(v.ref))" : "\(v.text) \(v.ref)"
         return .result(dialog: "\(line)")
     }

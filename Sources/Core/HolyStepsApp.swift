@@ -24,6 +24,8 @@ struct HolyStepsApp: App {
     @State private var kidsFromLaunch = false
     /// Launch work that may reach the server waits for the age gate and for a reopened child's space to close.
     private var held: Bool { gateOpen || kidsFromLaunch }
+    /// Empty only until the person confirms the language suggested from their phone on first launch.
+    @AppStorage(I18n.preferenceKey) private var languageChoice = ""
 
     init() {
         // UI tests start each run from a fresh install's data (the arguments themselves live in their own domain).
@@ -75,8 +77,15 @@ struct HolyStepsApp: App {
         WindowGroup {
             Group {
                 // The age gate first (under 13: nothing else, and no account is made), then setup and the Terms: the free
-                // week only starts once both are done (AccountStore.autoStartTrial).
+                // week only starts once both are done (AccountStore.autoStartTrial). A child's space reopened at launch
+                // comes before everything; then the language, so every first-run choice after it is understandable.
                 if kidsFromLaunch, let k = kids.active { KidsModeView(kid: k) }
+                else if languageChoice.isEmpty {
+                    FirstRunLanguageView { choice in
+                        i18n.setChoice(choice)
+                        languageChoice = choice.rawValue
+                    }
+                }
                 else if gateOpen { AgeGateView { gateOpen = false } }
                 else if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version; Task { await AccountStore.shared.autoStartTrial() } } }
                 // The recovery email is optional (Backup & restore offers it); nothing stands between anyone and the app.

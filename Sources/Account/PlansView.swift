@@ -89,7 +89,7 @@ struct PlansView: View {
                             T(FreeForever.sentence(faith: ContentMode.isFaith)).font(.hs(12)).foregroundStyle(HS.textMuted)
                             T("Groups and circles come with any plan; your church with Complete.").font(.hs(12)).foregroundStyle(HS.textMuted)
                             HStack(spacing: 20) {
-                                Link(tr("Terms of Use"), destination: URL(string: "https://holysteps.org/terms")!)
+                                Link(tr("Terms of Service"), destination: URL(string: "https://holysteps.org/terms")!)
                                 Link(tr("Privacy Policy"), destination: URL(string: "https://holysteps.org/privacy")!)
                             }.font(.hs(12, .semibold)).foregroundStyle(HS.gold)
                         }

@@ -66,7 +66,7 @@ struct HomeView: View {
 
     enum HomeRoute: Hashable, Identifiable {
         case sleep, recap, prayer, journal, quiz, calmCheck, walk, memory, devotional, sanctuary, faithCoach, circles, season(String), bible(String?, Int?, Int?)
-        case feature(String), aboutYou, yearReview
+        case feature(String), aboutYou, yearReview, dailyTruth
         var id: String { "\(self)" }
     }
 
@@ -89,6 +89,7 @@ struct HomeView: View {
         case .feature(let title): return AppTelemetry.titles[title] ?? title
         case .aboutYou: return "about_you"
         case .yearReview: return "year_review"
+        case .dailyTruth: return "daily_truth"
         }
     }
 
@@ -134,6 +135,9 @@ struct HomeView: View {
                         // Living Home: today's tailoring variables and four steps, gathered once per drawing.
                         let live = living()
                         hero(live.today)
+                        holyStepCard(live).padding(.horizontal, 16)
+                        DailyTruthHomeCard(onOpen: { route = .dailyTruth }, onAction: performTruthAction)
+                            .padding(.horizontal, 16)
                         // Home follows the day (HomeOrder, same as Android): what fits this part of the day comes first,
                         // and as the day moves on the cards move with it. A new person's first week always leads; the week
                         // and the help footer always end it.
@@ -192,6 +196,7 @@ struct HomeView: View {
                             if let f = AppFeature.all(gender: store.gender).first(where: { $0.title == title }), case .view(let make) = f.target { make() }
                         case .aboutYou: AboutYouView()
                         case .yearReview: YearReviewView()
+                        case .dailyTruth: DailyTruthView(onAction: performTruthAction)
                         }
                     }
                     .onAppear { if case .feature(let title) = r { AppTelemetry.screen(title: title) } else { AppTelemetry.screen(Self.screenName(r)) } }
@@ -726,6 +731,19 @@ struct HomeView: View {
         }
     }
 
+    private func performTruthAction(_ action: DailyTruth.Action) {
+        switch action {
+        case .checkIn:
+            route = nil
+            DispatchQueue.main.async { showCheckIn = true }
+        case .calm: route = .calmCheck
+        case .walk: route = .walk
+        case .pray: route = .prayer
+        case .morningLight: route = .feature("Morning light")
+        case .journal: route = .journal
+        }
+    }
+
     private func go(firstWeek day: Int) {
         switch day {
         case 1:
@@ -943,7 +961,7 @@ struct HomeView: View {
         let rhythm = Rhythm(store: store)
         var items: [RingItem] = [
             RingItem(label: "Steps", value: steps.today.formatted(), hex: 0xE2BE76, progress: min(1, Double(steps.today) / Double(goal))),
-            RingItem(label: "Prayer", value: "\(prayers)/4", hex: 0xE2BE76, progress: Double(prayers) / 4),
+            RingItem(label: "Prayer", value: prayers > 0 ? tr("Prayed") : tr("Not yet"), hex: 0xE2BE76, progress: prayers > 0 ? 1 : 0),
         ]
         if rhythm.postMeno {
             // Past menopause: the week's Vitality targets (strength, balance, active minutes), Android's vitalityProgress.
@@ -969,14 +987,14 @@ struct HomeView: View {
 
     /// Today's rings, without the ones still at zero (no wall of zeros on a new day); nothing at all while every ring is.
     @ViewBuilder private var rings: some View {
-        let items = todayRingItems().filter { $0.progress > 0 }
+        let items = todayRingItems().filter { $0.progress > 0 || $0.label == "Prayer" }
         if !items.isEmpty { ringsCard(items) }
     }
 
     private func ringsCard(_ items: [RingItem]) -> some View {
         GlassCard(warm: true) {
             VStack(spacing: 14) {
-                T("TODAY'S HARMONY").font(.hs(11, .semibold)).tracking(1.4).foregroundStyle(HS.peach).frame(maxWidth: .infinity)
+                T("TODAY, IN PLAIN WORDS").font(.hs(11, .semibold)).tracking(1.4).foregroundStyle(HS.peach).frame(maxWidth: .infinity)
                 HStack(alignment: .top, spacing: 0) {
                     ForEach(items) { it in
                         VStack(spacing: 8) {
@@ -1048,6 +1066,52 @@ struct HomeView: View {
             if s.done { return { route = .feature("Life & Health Trends") } }
             return { showCheckIn = true }
         }
+    }
+
+    /// HolySteps' signature Home action: one clear next step selected from the real daily plan and its completion state.
+    private func holyStepCard(_ live: (today: LivingHome.Today, steps: [LivingHome.Step])) -> some View {
+        let careFirst = live.today.lowCheckIn || live.today.shortNight || live.today.bodyRest
+        let step = LivingHome.holyStep(live.steps, hour: homeHour, careFirst: careFirst)
+        let title = step?.title ?? (live.today.faith ? "Begin today with one short prayer" : "Begin today with one small step")
+        let subtitle = step?.subtitle ?? "One step at a time"
+        let open: () -> Void = step.map { action(for: $0) } ?? { router.open(tab: 1, faith: 0) }
+        return Button(action: open) {
+            GlassCard(glow: HS.goldButton, warm: true, glowAt: UnitPoint(x: 0.08, y: 0.1), padding: 18) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 12) {
+                        ZStack {
+                            Circle().fill(HS.goldButton.opacity(0.16))
+                            Circle().strokeBorder(HS.gold.opacity(0.45), lineWidth: 1)
+                            T(step?.emoji ?? "👣").font(.scaled(21))
+                        }
+                        .frame(width: 42, height: 42)
+
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 5) {
+                                D("HolySteps").font(.hs(10, .bold)).tracking(1.1).foregroundStyle(HS.gold)
+                                D("·").font(.hs(10)).foregroundStyle(HS.textSubtle)
+                                T("Today").font(.hs(10, .bold)).tracking(1.1).foregroundStyle(HS.gold)
+                            }
+                            T(title).font(.hs(19, .bold)).foregroundStyle(HS.text).multilineTextAlignment(.leading)
+                        }
+
+                        Spacer(minLength: 6)
+                        Image(systemName: "arrow.right")
+                            .font(.scaled(16, weight: .bold))
+                            .foregroundStyle(HS.onGold)
+                            .frame(width: 38, height: 38)
+                            .background(Circle().fill(HS.goldButton))
+                            .accessibilityHidden(true)
+                    }
+                    T(subtitle).font(.hs(13)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.leading)
+                    T("One step at a time").font(.hs(11)).foregroundStyle(HS.textMuted)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(tr("HolySteps Today: {0}. {1}. Start")
+            .replacingOccurrences(of: "{0}", with: tr(title))
+            .replacingOccurrences(of: "{1}", with: tr(subtitle)))
     }
 
     /// Today's four steps (faith, learn, move, care), each fitted to the person; a done row says one true thing.

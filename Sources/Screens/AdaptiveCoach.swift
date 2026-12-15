@@ -21,7 +21,7 @@ enum AIProxy {
         guard AIConsent.smartFeaturesOn else { return nil }
         // AI is for adults: the server refuses without ageConfirmed (AIAge). The year itself stays on this phone.
         guard AIAge.confirmed else { return nil }
-        let payload = payload(system: system, conversation: conversation, spanish: I18n.shared.spanish)
+        let payload = payload(system: system, conversation: conversation, language: I18n.shared.language)
         guard (payload["messages"] as? [Any])?.isEmpty == false else { return nil }
         let body = try JSONSerialization.data(withJSONObject: payload)
         for attempt in 0..<2 {
@@ -49,10 +49,14 @@ enum AIProxy {
     /// with identifiers stripped, the 18+ confirmation, and the typed-text-only privacy mode the server requires.
     /// Never a birth year, an account id or health details.
     nonisolated static func payload(system: String, conversation: [(mine: Bool, text: String)], spanish: Bool) -> [String: Any] {
+        payload(system: system, conversation: conversation, language: spanish ? "es" : "en")
+    }
+
+    /// [language] is the app's language tag (I18n.language): the reply comes back in it (I18n.aiReplyInstruction).
+    nonisolated static func payload(system: String, conversation: [(mine: Bool, text: String)], language: String) -> [String: Any] {
         let turns = conversation.suffix(10).filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        let sys = String(system.prefix(8000 - 300)) + (spanish
-            ? "\n\nIMPORTANT: The user reads this app in Spanish. Always reply in natural, warm Latin American Spanish (tú form), whatever language the instructions above are written in. Quote Scripture from the Reina-Valera 1909 wording when you quote it."
-            : "")
+        let languageRule = I18n.aiReplyInstruction(for: language)
+        let sys = String(system.prefix(max(0, 8000 - max(300, languageRule.count)))) + languageRule
         // Identifiers (emails, links, phone and card numbers, a full name) are stripped here too, before anything leaves.
         let msgs = turns.map { ["role": $0.mine ? "user" : "assistant", "content": AIRedact.strip(String($0.text.prefix(6000)))] }
         // No country is sent: crisis help is the same fixed words everywhere (CrisisWords.guidance).

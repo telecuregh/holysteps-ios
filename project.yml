@@ -6,8 +6,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.4.0"   # TestFlight builds set 1.4.<build number>, so every update has a new version
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "1.4.411"   # TestFlight keeps this version (it no longer sets 1.4.<run number>)
+    CURRENT_PROJECT_VERSION: "432"   # TestFlight uploads the higher of this and the workflow's run number
 packages:
   LiveKit:
     url: https://github.com/livekit/client-sdk-swift

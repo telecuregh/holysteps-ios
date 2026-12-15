@@ -46,6 +46,12 @@ final class SmokeUITests: XCTestCase {
     /// First launch: setup for a woman, from welcome to the ready plan, then into the app.
     func testOnboarding() {
         let app = launch(["-onboarded", "NO", "-AppleLanguages", "(en)"])
+        // Language comes first on a fresh install (FirstRunLanguageView).
+        XCTAssertTrue(app.buttons["language-en"].waitForExistence(timeout: 10))
+        shot(app, "onb-00-language")
+        app.buttons["language-en"].tap()
+        app.buttons["confirmLanguage"].tap()
+        XCTAssertTrue(button(app, containing: "Get Started").waitForExistence(timeout: 10))
         shot(app, "onb-01-welcome")
         button(app, containing: "Get Started").tap()
         button(app, containing: "Faith & prayer").tap()                 // "What brings you here?"
