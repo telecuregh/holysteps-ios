@@ -132,6 +132,28 @@ final class SecureStoreMigrationTests: XCTestCase {
         XCTAssertEqual(SealedDefaults.dataClass(for: "stepsByDay"), .bg)
     }
 
+    func testAppleFrameworkKeysStayPlain() {
+        plain.set(["x": 1], forKey: "com.apple.content-rating.ExplicitMusicPodcastsAllowed")
+        plain.set("Ruth", forKey: "name")
+        XCTAssertTrue(make().migrateIfNeeded())
+        XCTAssertNotNil(plain.object(forKey: "com.apple.content-rating.ExplicitMusicPodcastsAllowed"), "Apple's keys stay where Apple reads them")
+        XCTAssertNil(plain.object(forKey: "name"))
+        XCTAssertFalse(SealedDefaults.isPlain("com.holysteps.walks"), "only Apple's own prefix is left plain")
+    }
+
+    func testAnUnopenableKeyIsReplacedOnlyAfterThreeLaunches() {
+        let d = UserDefaults(suiteName: "unwrap-\(UUID().uuidString)")!
+        SealedKeys.countedThisLaunch = []
+        XCTAssertFalse(SealedKeys.shouldReplaceUnopenableKey(.bg, defaults: d))
+        XCTAssertFalse(SealedKeys.shouldReplaceUnopenableKey(.bg, defaults: d), "counted once per launch")
+        SealedKeys.countedThisLaunch = []   // the next launch
+        XCTAssertFalse(SealedKeys.shouldReplaceUnopenableKey(.bg, defaults: d))
+        SealedKeys.countedThisLaunch = []   // the third
+        XCTAssertTrue(SealedKeys.shouldReplaceUnopenableKey(.bg, defaults: d))
+        XCTAssertFalse(SealedKeys.shouldReplaceUnopenableKey(.fg, defaults: d), "each class counts on its own")
+        SealedKeys.countedThisLaunch = []
+    }
+
     func testAppStoreIsSealed() {
         XCTAssertTrue(UserDefaults.hs is SealedDefaults)
     }
@@ -166,7 +188,8 @@ final class NoPersonalUserDefaultsTests: XCTestCase {
     }
 
     func testOnlyUiSettingsArePlain() {
-        XCTAssertEqual(SealedDefaults.plainKeys, ["hs_lang", "themeMode", SealedDefaults.migratedKey, "hs.sealed.lastMigration"])
+        XCTAssertEqual(SealedDefaults.plainKeys, Set(["hs_lang", "themeMode", SealedDefaults.migratedKey, "hs.sealed.lastMigration"])
+            .union(SealedDefaults.DataClass.allCases.map { SealedKeys.unwrapFailKey($0) }))
         for personal in ["name", "journal", "prayers", "periodDays", "ageBand", "readDays", "walks", "faithFamily.v1"] {
             XCTAssertFalse(SealedDefaults.isPlain(personal), personal)
         }

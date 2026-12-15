@@ -49,12 +49,15 @@ final class SealedDefaults: UserDefaults {
     /// The only app keys kept in the plain plist: they say nothing about the person (the app's language and theme), and
     /// the migration flag itself. Everything else HolySteps writes is sealed.
     static let plainKeys: Set<String> = ["hs_lang", "themeMode", migratedKey, "hs.sealed.lastMigration"]
+        .union(DataClass.allCases.map { SealedKeys.unwrapFailKey($0) })
 
     /// Keys written by iOS and Apple frameworks in the app's own domain (AppleLanguages, NSLanguages, WebKit…) start with
     /// a capital letter or an underscore; HolySteps' own keys never do. They stay where the frameworks expect them.
+    /// Apple frameworks also write a few reverse-DNS keys ("com.apple.…") into the app's domain. They are not
+    /// HolySteps' data and the frameworks read them from the plain plist, so the migration leaves them there.
     static func isSystemKey(_ key: String) -> Bool {
         guard let c = key.unicodeScalars.first else { return true }
-        return c == "_" || CharacterSet.uppercaseLetters.contains(c)
+        return c == "_" || CharacterSet.uppercaseLetters.contains(c) || key.hasPrefix("com.apple.")
     }
 
     static func isPlain(_ key: String) -> Bool { plainKeys.contains(key) || isSystemKey(key) }
@@ -469,18 +472,60 @@ enum SealedKeys {
         if let k = cache[c] { return k }
         switch keychainGet(account(c)) {
         case .found(let stored):
-            guard let k = unwrap(stored, c) else { return simulatorKey(c) }
-            cache[c] = k
-            return k
+            if let k = unwrap(stored, c) {
+                cache[c] = k
+                UserDefaults.standard.removeObject(forKey: unwrapFailKey(c))
+                return k
+            }
+            #if targetEnvironment(simulator)
+            return simulatorKey(c)
+            #else
+            // The Keychain is readable but its key can't be opened (the Secure Enclave key that wraps it is gone: a
+            // device erase that kept the Keychain item, an enclave reset). Without a key the class can never open, so
+            // every value written from then on would live only in memory and be lost at the next quit. After the same
+            // failure on three separate launches (never on a passing error), the old item is kept under another name
+            // and a new key is made; the file it sealed is kept aside unopened (SealedDefaults.tryOpen), and the
+            // person's data comes back from their encrypted backup.
+            guard shouldReplaceUnopenableKey(c) else { return nil }
+            _ = keychainAdd(account(c) + ".unopenable.\(Int(Date().timeIntervalSince1970))", stored)
+            keychainDelete(account(c))
+            UserDefaults.standard.removeObject(forKey: unwrapFailKey(c))
+            return makeKey(c)
+            #endif
         case .unavailable:
             return simulatorKey(c)
         case .notFound:
-            let fresh = SymmetricKey(size: .bits256)
-            guard let stored = wrap(fresh, c), keychainAdd(account(c), stored),
-                  case .found(let back) = keychainGet(account(c)), let k = unwrap(back, c) else { return simulatorKey(c) }
-            cache[c] = k
-            return k
+            return makeKey(c)
         }
+    }
+
+    /// A new data key for class `c`, stored (wrapped where possible) and read back before it is used. Called with the lock held.
+    private static func makeKey(_ c: SealedDefaults.DataClass) -> SymmetricKey? {
+        let fresh = SymmetricKey(size: .bits256)
+        guard let stored = wrap(fresh, c), keychainAdd(account(c), stored),
+              case .found(let back) = keychainGet(account(c)), let k = unwrap(back, c) else { return simulatorKey(c) }
+        cache[c] = k
+        return k
+    }
+
+    static func keychainDelete(_ account: String) {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                kSecAttrAccount as String: account]
+        SecItemDelete(q as CFDictionary)
+    }
+
+    /// Plain counter (no personal data): launches on which class `c`'s stored key couldn't be opened.
+    static func unwrapFailKey(_ c: SealedDefaults.DataClass) -> String { "hs.sealed.unwrapFailures.\(c.rawValue)" }
+    static var countedThisLaunch: Set<SealedDefaults.DataClass> = []
+    static let unwrapFailuresBeforeNewKey = 3
+
+    /// Counts one failure per launch and class; true once it has failed on `unwrapFailuresBeforeNewKey` launches.
+    static func shouldReplaceUnopenableKey(_ c: SealedDefaults.DataClass, defaults: UserDefaults = .standard) -> Bool {
+        if !countedThisLaunch.contains(c) {
+            countedThisLaunch.insert(c)
+            defaults.set(defaults.integer(forKey: unwrapFailKey(c)) + 1, forKey: unwrapFailKey(c))
+        }
+        return defaults.integer(forKey: unwrapFailKey(c)) >= unwrapFailuresBeforeNewKey
     }
 
     /// Unsigned simulator builds (CI) have no Keychain: they keep a key file instead, on the simulator only. An iPhone
