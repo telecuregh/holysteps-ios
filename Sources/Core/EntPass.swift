@@ -11,7 +11,7 @@ import StoreKit
 ///   (server src/localOnly/subVerify.ts: asks Apple live, answers, forgets; no Authorization header, no cookie).
 ///   503 not_configured: the phone's own StoreKit 2 check alone decides (it always does for on-device features).
 enum EntPass {
-    static let url = URL(string: AccountStore.site + "/holysteps/api/v2/sub/apple")!
+    static let url = URL(string: AppLinks.site + "/holysteps/api/v2/sub/apple")!
     static let key = "entPass.v2"
     static let header = "X-HS-Pass"
 
@@ -47,7 +47,7 @@ enum EntPass {
     }
 
     /// Once a day when online: a new pass from the newest App Store entitlement on this phone.
-    static func refreshFromStore() async {
+    @MainActor static func refreshFromStore() async {
         guard !KidsMode.active else { return }
         for await result in Transaction.currentEntitlements {
             guard case .verified(let t) = result, StoreKitManager.allProductIds.contains(t.productID),
@@ -58,7 +58,7 @@ enum EntPass {
         UserDefaults.hs.removeObject(forKey: key)
     }
 
-    static func refreshIfDue() async {
+    @MainActor static func refreshIfDue() async {
         let day = UserDefaults.hs.dictionary(forKey: key)?["day"] as? String
         if day != AppStore.dayKey() || current == nil { await refreshFromStore() }
     }

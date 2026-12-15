@@ -12,7 +12,7 @@ actor Integrity {
     private static let keyIdKey = "integrity.appAttestKeyId"
     private static let attestedKey = "integrity.appAttestAttested"
     private var pass: (value: String, exp: Int64)?
-    private let base = AccountStore.site + "/holysteps/api/v2/integrity"
+    private let base = AppLinks.site + "/holysteps/api/v2/integrity"
 
     /// The current pass, made or refreshed when needed. nil when App Attest can't be used here or the server refused.
     func current() async -> String? {
@@ -44,11 +44,6 @@ actor Integrity {
         }
         pass = (ip, exp)
         return ip
-    }
-
-    /// Adds the pass to a request when there is one.
-    func apply(to r: inout URLRequest) async {
-        if let p = await current() { r.setValue(p, forHTTPHeaderField: Self.header) }
     }
 
     private func post(_ route: String, _ body: [String: Any]) async -> [String: Any]? {

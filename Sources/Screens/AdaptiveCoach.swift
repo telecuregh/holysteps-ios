@@ -344,7 +344,7 @@ enum AIPass {
         if fresh || EntPass.current == nil { await EntPass.refreshFromStore() }
         guard let p = EntPass.current else { return false }
         req.setValue(p, forHTTPHeaderField: EntPass.header)
-        await Integrity.shared.apply(to: &req)
+        if let ip = await Integrity.shared.current() { req.setValue(ip, forHTTPHeaderField: Integrity.header) }
         return true
     }
 }

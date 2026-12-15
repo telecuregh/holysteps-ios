@@ -17,7 +17,7 @@ final class UsageCounts: @unchecked Sendable {
     static let countsKey = "usageCounts.days"
     static let sentKey = "usageCounts.sentThrough"
     static let sendAfterKey = "usageCounts.sendAfter"
-    static let url = URL(string: AccountStore.site + "/holysteps/api/metrics/daily")!
+    static let url = URL(string: AppLinks.site + "/holysteps/api/metrics/daily")!
     static let maxNames = 80
     static let maxCount = 999
     static let keepDays = 7

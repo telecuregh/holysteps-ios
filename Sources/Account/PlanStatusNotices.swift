@@ -6,6 +6,7 @@ import SwiftUI
 ///    subscription settings, so nobody buys twice instead of fixing the card.
 struct PlanStatusNotices: ViewModifier {
     @ObservedObject private var account = AccountStore.shared
+    @EnvironmentObject private var store: AppStore
     @ObservedObject private var box = SealedKeyBox.box(PlanLapseNotice.pendingKey)
     @State private var showPlans = false
     @State private var showExport = false
@@ -21,7 +22,7 @@ struct PlanStatusNotices: ViewModifier {
                 }
             }
             .sheet(isPresented: Binding(get: { !PlanLapseNotice.pendingPlans.isEmpty && !KidsMode.active },
-                                        set: { if !$0 { PlanLapseNotice.dismiss() } })) { lapseSheet }
+                                        set: { if !$0 { PlanLapseNotice.dismiss() } })) { lapseSheet.environmentObject(store) }
     }
 
     private func paymentCard(_ issue: AccountStore.PaymentIssue) -> some View {

@@ -112,7 +112,7 @@ actor RelayDocs {
         return d
     }
 
-    private var me: String { UserDefaults.hs.string(forKey: AccountStore.memberIdKey) ?? "" }
+    private var me: String { UserDefaults.hs.string(forKey: "localMemberId") ?? "" }
 
     /// Registers a group's secret (from an invite or made by its creator). An existing one is kept.
     func register(scope s: String, secret: String) {
@@ -293,11 +293,11 @@ actor RelayDocs {
     // MARK: Relay calls
 
     private func call(_ route: String, _ body: [String: Any]) async -> (code: Int, json: [String: Any])? {
-        guard let url = URL(string: AccountStore.site + "/holysteps/api/v2/relay/" + route) else { return nil }
+        guard let url = URL(string: AppLinks.site + "/holysteps/api/v2/relay/" + route) else { return nil }
         var r = URLRequest(url: url, timeoutInterval: 20)
         r.httpMethod = "POST"
         r.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        await Integrity.shared.apply(to: &r)
+        if let ip = await Integrity.shared.current() { r.setValue(ip, forHTTPHeaderField: Integrity.header) }
         r.httpBody = try? JSONSerialization.data(withJSONObject: body)
         guard let (data, resp) = try? await session.data(for: r) else { return nil }
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
@@ -537,7 +537,7 @@ actor RelayDocs {
     // MARK: Reports (sealed to the moderation team)
 
     private func sendReports(_ batch: [FSWrite]) async throws {
-        guard let url = URL(string: AccountStore.site + "/holysteps/api/v2/relay/admin-key"),
+        guard let url = URL(string: AppLinks.site + "/holysteps/api/v2/relay/admin-key"),
               let (data, _) = try? await session.data(from: url),
               let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let pubS = j["pub"] as? String,
               let pub = Data(base64Encoded: RelayOps.unB64url(pubS)) else { throw URLError(.notConnectedToInternet) }

@@ -89,8 +89,8 @@ enum LegacyAccountMigration {
     static let copyKey = "legacyServerCopy.v1"
     static let doneKey = "legacyAccountMoved"
     static let noticeKey = "legacyAccountMovedNotice"
-    static let exportURL = URL(string: AccountStore.site + "/holysteps/api/v2/migrate/export")!
-    static let deleteURL = URL(string: AccountStore.site + "/holysteps/api/v2/migrate/delete")!
+    static let exportURL = URL(string: AppLinks.site + "/holysteps/api/v2/migrate/export")!
+    static let deleteURL = URL(string: AppLinks.site + "/holysteps/api/v2/migrate/delete")!
 
     /// Pure (tested): the request body. Nothing but an empty object (the old sign-in token says whose account).
     nonisolated static func body() -> [String: Any] { [:] }
