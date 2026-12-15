@@ -34,8 +34,11 @@ enum FitnessFaith: String, CaseIterable, Identifiable {
     /// The label on screen. "Full" and "Light" mean other things elsewhere in the app ("Light" is also the look), so
     /// the Spanish table has its own line for each level here.
     var shownLabel: String {
-        let t = tr("Faith level: " + label)
-        return t.hasPrefix("Faith level: ") ? tr(label) : t
+        switch self {
+        case .full: return trKey("mode.full", en: "Full")
+        case .light: return trKey("mode.light", en: "Light")
+        case .off: return tr(label)
+        }
     }
 
     static func fromName(_ name: String?) -> FitnessFaith { name.flatMap { FitnessFaith(rawValue: $0) } ?? .full }

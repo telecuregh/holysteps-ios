@@ -56,7 +56,7 @@ enum OwnBackup {
         guard let nl = bytes.firstIndex(of: 0x0A), nl > 0,
               let line = String(bytes: bytes[0..<nl], encoding: .ascii) else { return nil }
         let parts = line.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
-        guard parts.count == 3, parts[0] == magic, parts[1] == "ios" || parts[1] == "android",
+        guard parts.count == 3, parts[0] == magic, ["ios", "android", "web"].contains(parts[1]),
               let secs = Int64(parts[2]), secs >= 0 else { return nil }
         let sealed = data.subdata(in: (data.startIndex + nl + 1)..<data.endIndex)
         guard sealed.count >= 32 else { return nil }

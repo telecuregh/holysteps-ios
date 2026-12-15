@@ -395,6 +395,13 @@ final class I18n: ObservableObject {
 /// Short form used across the app.
 func tr(_ s: String) -> String { I18n.shared.tr(s) }
 
+/// A line whose English is shared by two meanings ("Open" as a status, "Full" as a mode): looked up by its own key
+/// ("status.open", "mode.full"; the same keys as Android), so each meaning gets its own translation. English shows `en`.
+func trKey(_ key: String, en: String) -> String {
+    let t = tr(key)
+    return t == key ? tr(en) : t
+}
+
 /// A Text in the app's language, shown the way Android's Harmony Text shows it (ui/premium/Text.kt): emoji are left
 /// out of words, and a label that is only an emoji becomes the matching outline icon.
 func T(_ s: String) -> Text { D(tr(s), symbolFor: s) }

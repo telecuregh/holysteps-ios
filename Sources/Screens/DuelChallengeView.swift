@@ -972,7 +972,7 @@ struct DCMineSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 T(DuelMode.of(e.mode).title).font(.hs(15, .bold)).foregroundStyle(HS.text)
                 D(e.played ? fmt("Played · {0}", "\(e.myS ?? 0)") : tr("Not played")).font(.hs(13)).foregroundStyle(HS.textSecondary)
-                D(closed ? tr("Closed") : e.exp == 0 ? both("Open", "Abierto") : days == 0 ? tr("Closes today") : days == 1 ? tr("Closes in 1 day") : fmt("Closes in {0} days", "\(days)"))
+                D(closed ? tr("Closed") : e.exp == 0 ? trKey("status.open", en: "Open") : days == 0 ? tr("Closes today") : days == 1 ? tr("Closes in 1 day") : fmt("Closes in {0} days", "\(days)"))
                     .font(.hs(12)).foregroundStyle(HS.textMuted)
             }
             Spacer(minLength: 0)

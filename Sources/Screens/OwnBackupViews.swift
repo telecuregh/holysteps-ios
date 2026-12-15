@@ -187,7 +187,8 @@ struct RestoreFileSheet: View {
         return GlassCard {
             VStack(alignment: .leading, spacing: 10) {
                 D(tr("Found a backup from \(when)")).font(.hs(14, .bold)).foregroundStyle(HS.text)
-                T("Restoring replaces what HolySteps has on this iPhone with this backup.").font(.hs(12)).foregroundStyle(HS.textSecondary)
+                T(f.web != nil ? "This backup is from the HolySteps web app. Its prayers, journal and days are added to this iPhone; nothing here is replaced."
+                               : "Restoring replaces what HolySteps has on this iPhone with this backup.").font(.hs(12)).foregroundStyle(HS.textSecondary)
                 GoldButton(title: busy ? "Restoring…" : "Restore") { apply(f) }.disabled(busy)
             }
         }

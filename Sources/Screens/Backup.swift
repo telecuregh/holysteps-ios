@@ -405,7 +405,16 @@ enum Backup {
     }
 
     /// Opens sealed backup bytes (from the server or a backup file) with the recovery code, without changing anything.
+    static func webContext(_ lookup: String) -> String { "holysteps-backup-web-v1:\(lookup)" }
+
     static func openSealed(_ d: Data, code c: String, keys k: Keys) -> Fetch {
+        // A file from the web app (holysteps.org/app, "HSB1 web"): gzip of {v:1, platform:"web", createdAt, ageBand, model}.
+        // It is merged into this phone (WebBackupMerge), never put in place of it.
+        if let z = open(k.key, d, context: webContext(k.lookup)) {
+            guard let plain = try? z.gunzipped(), let j = try? JSONSerialization.jsonObject(with: plain) as? [String: Any],
+                  (j["v"] as? Int) == 1, let model = j["model"] as? [String: Any] else { return .failed("That backup couldn't be opened with this code.") }
+            return .found(Fetched(code: c, keys: k, body: j, defaults: [:], web: model))
+        }
         if open(k.key, d, context: androidContext(k.lookup)) != nil {
             return .failed(androidMessage)
         }
@@ -456,6 +465,8 @@ enum Backup {
         /// The snapshot as it was sealed, and its settings read back from it.
         let body: [String: Any]
         let defaults: [String: Any]
+        /// A web app backup's model (merged into this phone instead of replacing it).
+        var web: [String: Any]? = nil
         /// When the backup was made (every iPhone backup carries it).
         var createdAt: Date? { (body["createdAt"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue / 1000) } }
     }
@@ -488,6 +499,7 @@ enum Backup {
 
     /// Replaces this phone's HolySteps data with a fetched backup, then asks for a fresh start (RestoreAftercare).
     static func apply(_ f: Fetched) async {
+        if let model = f.web { WebBackupMerge.merge(model); return }
         let c = f.code, k = f.keys, j = f.body, dict = f.defaults
         // A backup started while the person looked at what was found must not land after the data changes.
         await BackupRunner.shared.settle()
