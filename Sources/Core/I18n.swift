@@ -30,7 +30,7 @@ final class I18n: ObservableObject {
     }
 
     static let shared = I18n()
-    private static let key = "hs_lang"
+    static let preferenceKey = "hs_lang"
 
     /// The exact language tag the app shows (for example `en`, `es`, `es-ES`, or `pt-BR`).
     @Published private(set) var language: String = "en"
@@ -45,16 +45,27 @@ final class I18n: ObservableObject {
     }
 
     var choice: Choice {
-        let saved = UserDefaults.standard.string(forKey: I18n.key) ?? ""
+        let saved = UserDefaults.standard.string(forKey: I18n.preferenceKey) ?? ""
         return saved == "es" ? .es419 : (Choice(rawValue: saved) ?? .system)
     }
+
+    /// False only until the first-run language screen has been confirmed. Merely following the phone is not consent.
+    var hasExplicitChoice: Bool { UserDefaults.standard.object(forKey: I18n.preferenceKey) != nil }
 
     var availableChoices: [Choice] {
         Choice.allCases.filter { $0 == .system || $0 == .en || hasPack(for: $0) }
     }
 
+    /// Best bundled, certified choice for the phone. Unsupported phone languages safely recommend English.
+    func suggestedChoice(phoneLang: String = Locale.preferredLanguages.first ?? "en") -> Choice {
+        let wanted = I18n.resolve(.system, phoneLang: phoneLang)
+        return availableChoices.first { choice in
+            choice != .system && I18n.resolve(choice, phoneLang: "en") == wanted
+        } ?? .en
+    }
+
     func setChoice(_ c: Choice) {
-        UserDefaults.standard.set(c.rawValue, forKey: I18n.key)
+        UserDefaults.standard.set(c.rawValue, forKey: I18n.preferenceKey)
         lock.lock(); cache.removeAll(); lock.unlock()
         language = resolvedLanguage(for: c, phoneLang: Locale.preferredLanguages.first ?? "en")
     }

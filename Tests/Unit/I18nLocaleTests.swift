@@ -43,4 +43,13 @@ final class I18nLocaleTests: XCTestCase {
         }
         XCTAssertFalse(choices.contains(.es), "legacy Spanish must not appear as a duplicate")
     }
+
+    @MainActor func testFirstRunSuggestionUsesOnlyBundledCertifiedPacks() {
+        XCTAssertEqual(I18n.shared.suggestedChoice(phoneLang: "de-DE"), .de)
+        XCTAssertEqual(I18n.shared.suggestedChoice(phoneLang: "es-MX"), .es419)
+        XCTAssertEqual(I18n.shared.suggestedChoice(phoneLang: "es-ES"), .esES)
+        XCTAssertEqual(I18n.shared.suggestedChoice(phoneLang: "it-IT"), .it)
+        XCTAssertEqual(I18n.shared.suggestedChoice(phoneLang: "fr-FR"), .en)
+        XCTAssertEqual(I18n.shared.suggestedChoice(phoneLang: "ja-JP"), .en)
+    }
 }

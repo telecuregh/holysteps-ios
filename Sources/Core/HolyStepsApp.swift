@@ -16,6 +16,8 @@ struct HolyStepsApp: App {
     @AppStorage("onboarded") private var onboarded = UserDefaults.standard.object(forKey: "name") != nil
     /// The Terms and Privacy Policy version accepted on this phone (see Legal); a new version asks again.
     @AppStorage("legalAcceptedVersion") private var legalAccepted = ""
+    /// Empty only until the person confirms the language suggested from their phone on first launch.
+    @AppStorage(I18n.preferenceKey) private var languageChoice = ""
 
     init() {
         // UI tests start each run from a fresh install's data (the arguments themselves live in their own domain).
@@ -37,8 +39,15 @@ struct HolyStepsApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                // Setup and the Terms come first: the free week only starts once both are done (AccountStore.autoStartTrial).
-                if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version; Task { await AccountStore.shared.autoStartTrial() } } }
+                // Language comes before legal and account screens so every important first-run choice is understandable.
+                if languageChoice.isEmpty {
+                    FirstRunLanguageView { choice in
+                        i18n.setChoice(choice)
+                        languageChoice = choice.rawValue
+                    }
+                }
+                // Setup and the Terms come next: the free week only starts once both are done (AccountStore.autoStartTrial).
+                else if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version; Task { await AccountStore.shared.autoStartTrial() } } }
                 // The recovery email is optional (Backup & restore offers it); nothing stands between anyone and the app.
                 else if onboarded { RootTabView() }
                 else { OnboardingView { withAnimation { onboarded = true }; Task { await AccountStore.shared.autoStartTrial() } } }

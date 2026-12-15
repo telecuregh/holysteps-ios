@@ -19,7 +19,7 @@ final class SmokeUITests: XCTestCase {
 
     private func launch(_ args: [String]) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = args + ["-uiTestReset", "-sermonAskedNotify", "YES", "-legalAcceptedVersion", "2026-12-04.1", "-hs_dayHome", "YES", "-recoveryEmailAsked", "YES"] + (args.contains("-onboarded") ? [] : ["-onboarded", "YES"])
+        app.launchArguments = args + ["-uiTestReset", "-sermonAskedNotify", "YES", "-legalAcceptedVersion", "2026-12-08.1", "-hs_dayHome", "YES", "-recoveryEmailAsked", "YES"] + (args.contains("-onboarded") ? [] : ["-onboarded", "YES"])
         app.launch()
         return app
     }
@@ -42,6 +42,11 @@ final class SmokeUITests: XCTestCase {
     /// First launch: setup for a woman, from welcome to the ready plan, then into the app.
     func testOnboarding() {
         let app = launch(["-onboarded", "NO", "-AppleLanguages", "(en)"])
+        XCTAssertTrue(app.buttons["language-en"].waitForExistence(timeout: 10))
+        shot(app, "onb-00-language")
+        app.buttons["language-en"].tap()
+        app.buttons["confirmLanguage"].tap()
+        XCTAssertTrue(button(app, containing: "Get Started").waitForExistence(timeout: 10))
         shot(app, "onb-01-welcome")
         button(app, containing: "Get Started").tap()
         button(app, containing: "Faith & prayer").tap()                 // "What brings you here?"
