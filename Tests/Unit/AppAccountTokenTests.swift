@@ -33,3 +33,35 @@ final class AppAccountTokenTests: XCTestCase {
         XCTAssertTrue(PlanClock.needsCheckIn(nowMs: 32 * day, lastOnlineMs: 1))
     }
 }
+
+/// Owner decision 2: the one-time move of an older account (LegacyAccountMigration).
+final class LegacyMoveTests: XCTestCase {
+    func testAfterThePurgeNothingIsDeletedAndItNeverLoops() {
+        XCTAssertTrue(LegacyAccountMigration.purged(code: 410, data: Data()))
+        XCTAssertTrue(LegacyAccountMigration.purged(code: 200, data: Data(#"{"v":1,"records":0}"#.utf8)))
+        XCTAssertFalse(LegacyAccountMigration.purged(code: 200, data: Data(#"{"v":1,"records":3}"#.utf8)))
+        XCTAssertFalse(LegacyAccountMigration.purged(code: 503, data: Data()))
+        XCTAssertFalse(LegacyAccountMigration.purged(code: 0, data: Data()))
+        XCTAssertEqual(LegacyAccountMigration.noticeLines(purged: true),
+                       ["Your old online copy was removed when HolySteps moved to on-device storage. Everything on this phone is kept."])
+    }
+
+    @MainActor func testFinishSignsOutOnceAndKeepsLocalData() {
+        let d = UserDefaults.hs
+        d.set("Ruth", forKey: "name")
+        LegacyAccountMigration.finish(purged: true)
+        XCTAssertTrue(d.bool(forKey: LegacyAccountMigration.doneKey), "never tried again")
+        XCTAssertEqual(d.string(forKey: LegacyAccountMigration.noticeKey), "purged")
+        XCTAssertEqual(d.string(forKey: "name"), "Ruth", "the phone's own data is kept")
+        XCTAssertFalse(LegacyAccount.present)
+        d.removeObject(forKey: LegacyAccountMigration.doneKey); d.removeObject(forKey: LegacyAccountMigration.noticeKey)
+    }
+
+    func testDeleteCountsOnlyWhenTheServerConfirms() {
+        XCTAssertTrue(LegacyAccountMigration.deleted(code: 200, json: ["deleted": true]))
+        XCTAssertFalse(LegacyAccountMigration.deleted(code: 202, json: ["deleted": false, "remaining": 2]))
+        XCTAssertTrue(LegacyAccountMigration.deleted(code: 410, json: [:]))
+        XCTAssertFalse(LegacyAccountMigration.deleted(code: nil, json: [:]))
+        XCTAssertTrue(LegacyAccountMigration.body().isEmpty, "the request carries nothing but the old sign-in")
+    }
+}

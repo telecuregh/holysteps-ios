@@ -117,6 +117,14 @@ enum SupportReport {
         return .sent(((try? JSONSerialization.jsonObject(with: d)) as? [String: Any])?["ref"] as? String ?? "")
     }
 
+    /// The person's own mail app with the sealed report (local-only: nothing goes through HolySteps' server).
+    nonisolated static func mailURL(_ sealedText: String) -> URL? {
+        var c = URLComponents()
+        c.scheme = "mailto"; c.path = "support@holysteps.org"
+        c.queryItems = [URLQueryItem(name: "subject", value: "HolySteps support report"), URLQueryItem(name: "body", value: sealedText)]
+        return c.url
+    }
+
     /// REVIEW 1.2 row 9: the support team can open a report, so it is not among the things HolySteps can't hand over.
     static let legalNote = "Because our support team can open it, a report you send could be produced in response to legal process during those 30 days."
     static let updateNeeded = "Share with support needs the latest HolySteps. Please update the app, then try again."
@@ -138,7 +146,7 @@ struct SupportReportSheet: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         T("Share with support").font(.hs(22, .bold)).foregroundStyle(HS.text)
-                        T("This report is locked on this iPhone so only the HolySteps support team can open it. Our server can't read it and deletes it within 30 days.")
+                        T("This report is locked on this iPhone so only the HolySteps support team can open it. It goes from your own mail app; HolySteps' server never gets it.")
                             .font(.hs(13)).foregroundStyle(HS.textSecondary)
                         T(SupportReport.legalNote).font(.hs(12)).foregroundStyle(HS.textMuted)
                         T("Always included: app version, iPhone model, iOS version, language and recent problem codes.")
@@ -146,7 +154,7 @@ struct SupportReportSheet: View {
                         Toggle(tr("Which features are on (backup, AI, safety circle)"), isOn: $features).font(.hs(14))
                         Toggle(tr("Health details (life stage)"), isOn: $health).font(.hs(14))
                         TextField(tr("What went wrong? (optional)"), text: $note, axis: .vertical).lineLimit(2...6).textFieldStyle(.roundedBorder)
-                        GoldButton(title: busy ? "Sending…" : "Send to support") { Task { await go(send: true) } }.disabled(busy)
+                        GoldButton(title: busy ? "Sending…" : "Email it to support") { Task { await go(send: true) } }.disabled(busy)
                         Button(tr("Show as a QR code instead")) { Task { await go(send: false) } }.buttonStyle(.bordered).disabled(busy)
                         if let result { D(result).font(.hs(13)).foregroundStyle(HS.textSecondary) }
                         if let qr { QRImage(text: qr, size: 260).frame(maxWidth: .infinity) }
@@ -170,14 +178,14 @@ struct SupportReportSheet: View {
             result = tr("Couldn't reach HolySteps. Check your connection and try again."); return
         }
         if !send { qr = sealed.qrText; return }
-        switch await SupportReport.send(sealed) {
-        case .sent(let ref):
-            // A report carries no name or contact, so the only way to an answer is an email that quotes its reference.
-            result = ref.isEmpty ? tr("Sent. This report has no name or contact on it, so we can't reply to it. To get an answer, email support@holysteps.org.")
-                : tr("Sent. Your reference is {0}. This report has no name or contact on it, so we can't reply to it. To get an answer, email support@holysteps.org and include {0}.")
-                    .replacingOccurrences(of: "{0}", with: ref)
-        case .keyChanged: result = tr(SupportReport.updateNeeded)
-        case .failed: result = tr("Couldn't reach HolySteps. Check your connection and try again.")
+        // Local-only (the server no longer takes reports): the person's own mail app opens with the report, still sealed
+        // so only the support team can open it. They see what is sent and choose to send it.
+        if let url = SupportReport.mailURL(sealed.qrText) {
+            await UIApplication.shared.open(url)
+            result = tr("Your mail app opened with the sealed report. Send it to get an answer from support.")
+        } else {
+            result = tr("Email support@holysteps.org and paste the report shown as a QR code.")
+            qr = sealed.qrText
         }
     }
 }

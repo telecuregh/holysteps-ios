@@ -68,10 +68,8 @@ actor VoicePacks {
         // Builds before 1.4.46 sent the bare name and no sign-in; the server uses the version to tell them apart.
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
         req.setValue("HolySteps-iOS/\(v)", forHTTPHeaderField: "User-Agent")
-        // Narration for paid sessions is only served to accounts with a plan (Android sends the same sign-in token).
-        if url.lastPathComponent != "index.json", let token = await AccountStore.shared.token() {
-            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        }
+        // Narration for paid sessions is served with the plan pass (X-HS-Pass): it proves a plan and names no one.
+        if url.lastPathComponent != "index.json" { EntPass.apply(to: &req) }
         let (data, resp) = try await URLSession.shared.data(for: req)
         let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
         // Paid narration refused to an account without a plan, told apart from a real failure (see ensure).

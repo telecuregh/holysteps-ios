@@ -408,6 +408,8 @@ struct FaithCoachView: View {
             }
             pending = text; askAge = true; return
         }
+        // Owner decision 7: online chat is for paid plans only (the free allowance is gone); crisis replies stay on the phone.
+        if !crisis && !TeenProfile.isTeen && !KidsMode.active && !AIAccess.allowed { paywall = true; return }
         if !crisis && !unlimited && queriesLeft <= 0 { paywall = true; return }
         draft = ""
         let history = messages.filter { !$0.local }

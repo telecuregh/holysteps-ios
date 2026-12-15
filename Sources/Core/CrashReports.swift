@@ -19,6 +19,9 @@ import MetricKit
 ///       { "kind": "hang", "hangSeconds": 3.4, "callStackTree": { … } } ] }
 ///
 /// Reports wait in Caches until the server answers 2xx (at most 20 are kept), so a crash at launch is still sent later.
+///
+/// Local-only (owner decision 6): nothing is sent unless the person turned on "Send crash reports" (Profile → Privacy,
+/// off by default), and never while a Kids Profile is open. Reports carry no id of any kind, and days, not times.
 final class CrashReports: NSObject, MXMetricManagerSubscriber {
     static let shared = CrashReports()
     private static let endpoint = URL(string: "https://holysteps.org/api/monitoring/diagnostics")!
@@ -33,7 +36,18 @@ final class CrashReports: NSObject, MXMetricManagerSubscriber {
         return d
     }
 
-    /// Subscribes to MetricKit and sends anything still waiting from before.
+    static let optInKey = "crashReports.optIn"
+    /// The person's choice; off until they turn it on.
+    static var optedIn: Bool {
+        get { UserDefaults.hs.bool(forKey: optInKey) }
+        set { UserDefaults.hs.set(newValue, forKey: optInKey); if newValue { shared.queue.async { shared.sendQueued() } } }
+    }
+    /// Reports waiting on this phone (shown in Privacy, with Send and Delete).
+    static var waiting: Int { shared.queued().count }
+    static func deleteWaiting() { shared.queue.async { for f in shared.queued() { try? FileManager.default.removeItem(at: f) } } }
+    static func sendNow() { shared.queue.async { shared.sendQueued(force: true) } }
+
+    /// Subscribes to MetricKit and sends anything still waiting from before (only when allowed).
     static func start() {
         MXMetricManager.shared.add(shared)
         shared.queue.async { shared.sendQueued() }
@@ -69,7 +83,9 @@ final class CrashReports: NSObject, MXMetricManagerSubscriber {
             items.append(d)
         }
         guard !items.isEmpty else { return nil }
+        // Days only, never times (nothing finer than the day leaves the phone).
         let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withFullDate]
         var body: [String: Any] = [
             "v": 1, "platform": "ios",
             "app": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "",
@@ -108,7 +124,8 @@ final class CrashReports: NSObject, MXMetricManagerSubscriber {
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
 
-    private func sendQueued() {
+    private func sendQueued(force: Bool = false) {
+        guard force || CrashReports.optedIn, !KidsMode.active else { return }
         for f in queued() {
             guard let body = try? Data(contentsOf: f) else { try? FileManager.default.removeItem(at: f); continue }
             var req = URLRequest(url: Self.endpoint, timeoutInterval: 20)

@@ -87,7 +87,10 @@ enum PlanRecord {
         return r
     }
 
+    static let retired = true
     private static func post(_ lookup: String, _ auth: String) async -> Int {
+        // Retired (local-only): the server keeps no plan-recovery record. Nothing is sent.
+        if Self.retired { return 410 }
         guard let url = URL(string: "\(Backup.api)/recovery/plan-record"),
               let tok = await AccountStore.shared.serverToken() else { return 0 }
         var r = URLRequest(url: url, timeoutInterval: 30); r.httpMethod = "POST"

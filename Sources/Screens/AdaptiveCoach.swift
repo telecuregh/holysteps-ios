@@ -19,6 +19,8 @@ enum AIProxy {
     static func chat(system: String, conversation: [(mine: Bool, text: String)], health: String = "") async throws -> String? {
         // Nothing goes to an AI service before the person taps Allow on the consent sheet (AIConsentSheet).
         guard AIConsent.smartFeaturesOn else { return nil }
+        // Owner decision 7: online AI is for paid plans only, in every country; never in Teen Mode or a Kids Profile.
+        if let why = AIAccess.refusal { throw Failure.unavailable(tr(why)) }
         // AI is for adults: the server refuses without ageConfirmed (AIAge). The year itself stays on this phone.
         guard AIAge.confirmed else { return nil }
         let payload = payload(system: system, conversation: conversation, language: I18n.shared.language)
@@ -333,43 +335,31 @@ struct AdaptiveCoachView: View {
     }
 }
 
-/// The chat's stand-in for the sign-in (subpoena-free, Dec 9 2026): a short-lived pass from the server that says
-/// "a HolySteps account with this tier" and holds no account id. The chat request carries only the pass; the ID token
-/// goes once to /ai/pass. An older server without /ai/pass gets the ID token as before.
+/// What the chat request carries (local-only, owner decisions 1 and 7): the plan pass (X-HS-Pass, minted by the
+/// stateless /v2/sub check from this Apple ID's App Store purchase; no account and no store id) and the App Attest
+/// integrity pass (X-HS-Integrity). Nothing else identifies the phone.
 @MainActor
 enum AIPass {
-    private static var pass: String?
-    private static var expires = Date.distantPast
-    private static var unsupported = false
-    private static let url = URL(string: "https://holysteps.org/holysteps/api/ai/pass")!
-
-    /// Puts the pass (or, on an older server, the sign-in) on [req]. False when neither can be had.
     static func authorize(_ req: inout URLRequest, fresh: Bool) async -> Bool {
-        if fresh { pass = nil }
-        if !unsupported, let p = await current() {
-            req.setValue(p, forHTTPHeaderField: "X-HS-AI-Pass")
-            return true
-        }
-        guard unsupported, let tok = await AccountStore.shared.token(force: fresh) else { return false }
-        req.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+        if fresh || EntPass.current == nil { await EntPass.refreshFromStore() }
+        guard let p = EntPass.current else { return false }
+        req.setValue(p, forHTTPHeaderField: EntPass.header)
+        await Integrity.shared.apply(to: &req)
         return true
     }
+}
 
-    private static func current() async -> String? {
-        if let pass, Date() < expires.addingTimeInterval(-60) { return pass }
-        guard let tok = await AccountStore.shared.token() else { return nil }
-        var r = URLRequest(url: url, timeoutInterval: 20)
-        r.httpMethod = "POST"
-        r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
-        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        r.httpBody = Data("{}".utf8)
-        guard let (data, resp) = try? await URLSession.shared.data(for: r) else { return nil }
-        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        if code == 404 { unsupported = true; return nil }
-        guard (200..<300).contains(code), let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let p = j["pass"] as? String, !p.isEmpty else { return nil }
-        let exp = (j["exp"] as? NSNumber)?.doubleValue ?? (Date().timeIntervalSince1970 + 600) * 1000
-        pass = p; expires = Date(timeIntervalSince1970: exp / 1000)
-        return p
+/// Who may use online AI (owner decision 7): adults with a paid plan, in any country; off in Teen Mode and Kids Profiles.
+enum AIAccess {
+    /// Pure (tested): why online AI is refused, or nil when it may be used.
+    static func refusal(teen: Bool, kids: Bool, paid: Bool) -> String? {
+        if kids { return "AI isn't part of a Kids Profile." }
+        if teen { return "AI chat is for adults. It isn't part of Teen Mode." }
+        if !paid { return "Online chat is part of a paid plan. Pick any plan to use it." }
+        return nil
     }
+    @MainActor static var refusal: String? {
+        refusal(teen: TeenProfile.isTeen, kids: KidsMode.active, paid: AccountStore.shared.hasAnyPlan || !AccountStore.shared.configured)
+    }
+    @MainActor static var allowed: Bool { refusal == nil }
 }

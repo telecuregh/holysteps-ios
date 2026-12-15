@@ -77,81 +77,70 @@ enum LegacyAccount {
 }
 
 /// Owner decision 2: HolySteps has no accounts. The first start after the update, for someone an older version signed
-/// in, does this once:
-///  1. Pulls what HolySteps' server held for them (their profile and plan record, their public profile, their consent
-///     record, and their group memberships with the end-to-end encrypted group records) into this phone's sealed store.
-///  2. Confirms the copy is saved (it reads it back) before anything is deleted.
-///  3. Asks the server to delete its copy (POST /api/account/delete), then signs out of Firebase for good.
-/// Nothing is deleted before step 2 succeeds; anything that fails is tried again at the next start. There are no paid
-/// users with server-held plans (owner, Dec 15): App Store plans stay with the Apple ID and are read on the phone.
+/// in, does this once (best effort; there are no paid users):
+///  1. Pulls everything HolySteps' server holds about the account (POST /v2/migrate/export with the old sign-in: the
+///     Firestore documents, the server rows and the sign-in record) into this phone's sealed store.
+///  2. Confirms the copy reads back from the sealed store before anything is deleted.
+///  3. Asks the server to delete its copy (POST /v2/migrate/delete), then signs out of Firebase for good.
+/// Nothing is deleted before step 2 succeeds; anything that fails is tried again at the next start. After the release
+/// purge the server answers 410: there is nothing left, so the phone just signs out.
 @MainActor
 enum LegacyAccountMigration {
     static let copyKey = "legacyServerCopy.v1"
     static let doneKey = "legacyAccountMoved"
     static let noticeKey = "legacyAccountMovedNotice"
-    static let deleteURL = URL(string: AccountStore.site + "/holysteps/api/account/delete")!
+    static let exportURL = URL(string: AccountStore.site + "/holysteps/api/v2/migrate/export")!
+    static let deleteURL = URL(string: AccountStore.site + "/holysteps/api/v2/migrate/delete")!
 
-    /// Collections whose documents list their members' account ids (read once, so the group records are kept).
-    static let membershipCollections: [(collection: String, field: String)] = [
-        ("sg", "memberUids"), ("partnerLinks", "uids"), ("accountabilityPairs", "uids"), ("safetyCircles", "memberUids"),
-        ("leagues", "memberUids"), ("habitCircles", "memberUids"), ("readingGroups", "memberUids"), ("churches", "memberUids"),
-        ("familyRelays", "memberUids"), ("cycleCircles", "memberUids"),
-    ]
+    /// Pure (tested): the request body. Nothing but an empty object (the old sign-in token says whose account).
+    nonisolated static func body() -> [String: Any] { [:] }
 
-    /// Pure (tested): the body sent with the delete request. Nothing but the instruction.
-    nonisolated static func deleteBody() -> [String: Any] { ["immediate": true] }
-
-    /// Pure (tested): whether the server answered that its copy is gone (or was never there).
-    nonisolated static func deleted(code: Int?) -> Bool {
+    /// Pure (tested): whether the server's answer to delete means its copy is gone.
+    nonisolated static func deleted(code: Int?, json: [String: Any]) -> Bool {
         guard let code else { return false }
-        return (200..<300).contains(code) || code == 404 || code == 410
+        if code == 410 { return true }
+        return code == 200 && (json["deleted"] as? Bool) == true
     }
 
     static var needed: Bool { LegacyAccount.present && !UserDefaults.hs.bool(forKey: doneKey) }
+
+    private static func post(_ url: URL, token: String) async -> (Int, Data)? {
+        var r = URLRequest(url: url, timeoutInterval: 60)
+        r.httpMethod = "POST"
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        r.httpBody = try? JSONSerialization.data(withJSONObject: body())
+        guard let (d, resp) = try? await URLSession(configuration: .ephemeral).data(for: r) else { return nil }
+        return ((resp as? HTTPURLResponse)?.statusCode ?? 0, d)
+    }
 
     /// Runs the move if this phone still has an older sign-in. Never from a Kids Profile.
     static func runIfNeeded() async {
         guard LegacyAccount.present, !KidsMode.active else { return }
         if UserDefaults.hs.bool(forKey: doneKey) { LegacyAccount.signOut(); return }
-        guard let (tok, uid) = await LegacyAccount.token() else {
-            // The account was already removed on the server (the token was refused): nothing is left to pull.
-            if await tokenRefused() { finish(); }
+        guard let (tok, _) = await LegacyAccount.token() else {
+            // The sign-in was refused: the account is already gone on the server.
+            if await tokenRefused() { finish(purged: true) }
             return
         }
-        // 1. Pull.
-        var copy: [String: Any] = ["movedOn": AppStore.dayKey()]
-        for (name, path) in [("user", "users/\(uid)"), ("publicProfile", "publicProfiles/\(uid)"), ("consents", "consents/\(uid)")] {
-            let r = await LegacyAccount.docStatus(path, token: tok)
-            guard r.ok else { return }   // try again next start
-            if let j = r.json, let d = try? JSONSerialization.data(withJSONObject: j) { copy[name] = d }
+        // 1. Pull (unless an earlier start already saved it).
+        if UserDefaults.hs.data(forKey: copyKey) == nil {
+            guard let (code, data) = await post(exportURL, token: tok) else { return }
+            // After the release purge there is nothing left online: keep everything on this phone, sign out, say so once.
+            if Self.purged(code: code, data: data) { finish(purged: true); return }
+            guard code == 200, (try? JSONSerialization.jsonObject(with: data)) is [String: Any] else { return }
+            UserDefaults.hs.set(data, forKey: copyKey)
+            UserDefaults.hs.synchronize()
+            // 2. Confirm it reads back.
+            guard UserDefaults.hs.data(forKey: copyKey) == data else { return }
         }
-        var groups: [String: Data] = [:]
-        for (col, field) in membershipCollections {
-            guard let docs = await LegacyAccount.queryContains(col, field: field, uid: uid, token: tok) else { return }
-            for d in docs {
-                guard let name = d["name"] as? String, let data = try? JSONSerialization.data(withJSONObject: d) else { continue }
-                groups[name] = data
-            }
-        }
-        copy["groups"] = groups
-        // 2. Save and confirm it reads back from the sealed store.
-        UserDefaults.hs.set(copy, forKey: copyKey)
-        UserDefaults.hs.synchronize()
-        guard let back = UserDefaults.hs.dictionary(forKey: copyKey), back["movedOn"] as? String == copy["movedOn"] as? String,
-              (back["groups"] as? [String: Data])?.count == groups.count else { return }
         // 3. The server deletes its copy; then sign out for good.
-        var r = URLRequest(url: deleteURL, timeoutInterval: 60)
-        r.httpMethod = "POST"
-        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
-        r.httpBody = try? JSONSerialization.data(withJSONObject: deleteBody())
-        let code = (try? await URLSession.shared.data(for: r)).flatMap { ($0.1 as? HTTPURLResponse)?.statusCode }
-        guard deleted(code: code) else { return }
+        guard let (code, data) = await post(deleteURL, token: tok),
+              deleted(code: code, json: ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any]) ?? [:]) else { return }
         finish()
     }
 
     private static func tokenRefused() async -> Bool {
-        // A refresh token the server refuses (400) belongs to an account that no longer exists.
         guard let refresh = Keychain.get("refreshToken"), let key = FirebaseConfig.apiKey,
               let url = URL(string: "https://securetoken.googleapis.com/v1/token?key=\(key)") else { return false }
         var r = URLRequest(url: url, timeoutInterval: 20)
@@ -162,29 +151,48 @@ enum LegacyAccountMigration {
         return code == 400
     }
 
-    private static func finish() {
+    /// Pure (tested): the server no longer has the account's data (410 after the purge, or an export with nothing in it).
+    nonisolated static func purged(code: Int, data: Data) -> Bool {
+        if code == 410 { return true }
+        guard code == 200, let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return false }
+        if let n = j["records"] as? NSNumber { return n.intValue == 0 }
+        return false
+    }
+
+    /// Done for good: never tried again (no error loop), signed out, and the one-time sheet says what happened.
+    static func finish(purged: Bool = false) {
         UserDefaults.hs.set(true, forKey: doneKey)
-        UserDefaults.hs.set(true, forKey: noticeKey)
+        UserDefaults.hs.set(purged ? "purged" : "moved", forKey: noticeKey)
         LegacyAccount.signOut()
+    }
+
+    /// The sheet's words (IN-APP-STRINGS M2/M4, and the after-purge line).
+    nonisolated static func noticeLines(purged: Bool) -> [String] {
+        purged ? ["Your old online copy was removed when HolySteps moved to on-device storage. Everything on this phone is kept."]
+               : ["Your old HolySteps account and the data we stored for it have been deleted from our servers.",
+                  "Your data is now on this phone. Save a backup file so you don't lose it if this phone is lost."]
     }
 }
 
 /// The one-time sheet after the move: what changed, and an offer to back up now (the phone is the only copy).
 struct LegacyMoveNoticeModifier: ViewModifier {
-    @SealedStorage(LegacyAccountMigration.noticeKey) private var show = false
+    @SealedStorage(LegacyAccountMigration.noticeKey) private var state = ""
+    private var show: Binding<Bool> {
+        Binding(get: { state == "moved" || state == "purged" }, set: { if !$0 { state = "seen" } })
+    }
     func body(content: Content) -> some View {
-        content.sheet(isPresented: $show) {
+        content.sheet(isPresented: show) {
             NavigationStack {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        T("Your data now lives on this phone").font(.hs(24, .bold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
-                        T("HolySteps no longer has accounts. We copied what our server kept for you to this phone, encrypted, and deleted the server copy. You're signed out, and nothing new is kept on our server.")
-                            .font(.hs(15)).foregroundStyle(HS.textMuted)
-                        T("HolySteps keeps your data only on this phone. If you lose the phone and have no backup file, your data is gone. We cannot restore it.")
-                            .font(.hs(15)).foregroundStyle(HS.text)
+                        T("HolySteps no longer keeps accounts").font(.hs(24, .bold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
+                        T("From this version, your data is kept only on this phone, encrypted.").font(.hs(15)).foregroundStyle(HS.textMuted)
+                        ForEach(LegacyAccountMigration.noticeLines(purged: state == "purged"), id: \.self) { line in
+                            T(line).font(.hs(15)).foregroundStyle(HS.text)
+                        }
                         NavigationLink { OwnBackupView() } label: { T("Back up now").font(.hs(16, .semibold)) }
                             .buttonStyle(.borderedProminent)
-                        Button(tr("Done")) { show = false }
+                        Button(tr("Later")) { state = "seen" }
                     }
                     .padding(20)
                 }

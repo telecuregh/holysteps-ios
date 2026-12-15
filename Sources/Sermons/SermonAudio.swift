@@ -36,17 +36,16 @@ enum SermonAudio {
     /// The recording ready to play: the saved copy, or downloaded (encrypted) first.
     static func prepare(_ file: String) async -> Result {
         if let r = saved(file) { return r }
-        // Every phone gets a HolySteps account quietly (no sign-in): make it now if it isn't there yet.
-        _ = await AccountStore.shared.ensureUid()
+        // Local-only: no account. Paid recordings are served with the plan pass (X-HS-Pass), which names no one.
         guard let url = URL(string: api + file) else { return .failed(.failed) }
         var got: (Data, URLResponse)?
         for attempt in 0..<2 {
-            guard let token = await AccountStore.shared.token(force: attempt == 1) else { break }
+            if attempt == 1 { await EntPass.refreshFromStore() }
             var req = URLRequest(url: url, timeoutInterval: 20)
-            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            EntPass.apply(to: &req)
             guard let r = try? await URLSession.shared.data(for: req) else { return .failed(.offline) }
             got = r
-            if (r.1 as? HTTPURLResponse)?.statusCode != 401 { break }   // a stale token: refresh once
+            if (r.1 as? HTTPURLResponse)?.statusCode != 401 { break }   // an expired pass: get a fresh one once
         }
         guard let (data, resp) = got else { return .failed(.signIn) }
         switch (resp as? HTTPURLResponse)?.statusCode ?? 0 {

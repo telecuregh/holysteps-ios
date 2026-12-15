@@ -121,7 +121,12 @@ enum Recovery {
 
     // MARK: Server
 
+    /// Email recovery is retired (local-only, contract C21): /recovery/enroll, /verify and every other recovery route are
+    /// never called any more. Nothing leaves the phone; the person keeps their own recovery code.
+    nonisolated static func retiredCall(_ path: String) -> Bool { path.hasPrefix("/recovery/") }
+
     private static func call(_ method: String, _ path: String, _ body: [String: Any]) async -> (Int, [String: Any]) {
+        if retiredCall(path) { return (410, ["error": endedMessage]) }
         guard let url = URL(string: "\(Backup.api)\(path)") else { return (0, [:]) }
         guard let tok = await AccountStore.shared.serverToken() else {
             return (0, ["error": "Couldn't connect — check your internet connection and try again."])

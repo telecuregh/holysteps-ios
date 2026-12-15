@@ -7,10 +7,11 @@ import StoreKit
 /// `X-HS-Pass` instead of a sign-in token. The pass is sealed on this phone. A Kids Profile never sends one.
 ///
 /// API (written in /home/claude/audit/local-only/IOS-LOCAL-ONLY.md for the server agent):
-///   POST /holysteps/api/v2/ent/apple  {"jws": "<signed transaction>"}  → {"pass": "...", "exp": <ms>, "plans": [...]}
-///   no Authorization header, no cookie, Cache-Control: no-store; nothing is stored.
+///   POST /holysteps/api/v2/sub/apple  {"jws": "<signed transaction>"}  → {entitled, plans, expires, pass?, passExp?}
+///   (server src/localOnly/subVerify.ts: asks Apple live, answers, forgets; no Authorization header, no cookie).
+///   503 not_configured: the phone's own StoreKit 2 check alone decides (it always does for on-device features).
 enum EntPass {
-    static let url = URL(string: AccountStore.site + "/holysteps/api/v2/ent/apple")!
+    static let url = URL(string: AccountStore.site + "/holysteps/api/v2/sub/apple")!
     static let key = "entPass.v2"
     static let header = "X-HS-Pass"
 
@@ -41,7 +42,7 @@ enum EntPass {
         PlanClock.observe(resp)
         guard (resp as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) == true,
               let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let pass = j["pass"] as? String, let exp = (j["exp"] as? NSNumber)?.int64Value else { return }
+              let pass = j["pass"] as? String, let exp = (j["passExp"] as? NSNumber)?.int64Value else { return }
         UserDefaults.hs.set(["pass": pass, "exp": NSNumber(value: exp), "day": AppStore.dayKey()], forKey: key)
     }
 

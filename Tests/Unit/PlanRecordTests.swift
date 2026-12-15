@@ -112,8 +112,9 @@ final class PlanRecordTests: XCTestCase {
         let backup = try String(contentsOf: root.appendingPathComponent("Sources/Screens/Backup.swift"), encoding: .utf8)
         XCTAssertTrue(backup.contains("if old != newValue, newValue != nil { PlanRecord.changedSoon() }"))
         XCTAssertTrue(backup.contains("code = c\n        // After every restore: refresh the plan-recovery record for this code (PlanRecord), in the background.\n        PlanRecord.changedSoon()"))
+        // Local-only: the server keeps no plan-recovery record any more, so the app never sends one.
         let app = try String(contentsOf: root.appendingPathComponent("Sources/Core/HolyStepsApp.swift"), encoding: .utf8)
-        XCTAssertEqual(app.components(separatedBy: "await PlanRecord.sendIfDue()").count - 1, 2)
+        XCTAssertEqual(app.components(separatedBy: "await PlanRecord.sendIfDue()").count - 1, 0)
         XCTAssertTrue(Backup.isDeviceKey(PlanRecord.pendingKey))
         XCTAssertTrue(Backup.isDeviceKey(PlanRecord.sentAtKey))
     }

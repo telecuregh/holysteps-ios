@@ -7,19 +7,12 @@ import CryptoKit
 // ui/screens/TrainerMediaViews.kt, data/Programs.kt (photo, PHOTO_BASE) and ui/art/Moves.kt (motionForStep, PHOTO_KEYS,
 // UNRECORDED_MOVES, recordedVideoKey).
 
-/// Adds the account's sign-in to requests for holysteps.org, which serves trainer media only to signed-in accounts
-/// (Android addHolyStepsSignIn). Without a token (offline, not signed in yet) the request goes without it.
+/// Adds the plan pass (X-HS-Pass) to requests for holysteps.org's paid media. Local-only: no account, no sign-in; the
+/// pass proves a plan and names no one. Without one (free, offline) the request goes without it.
 enum HolyStepsSignIn {
     static func authorize(_ req: inout URLRequest) async {
         guard let host = req.url?.host?.lowercased(), host == "holysteps.org" || host.hasSuffix(".holysteps.org") else { return }
-        let token: String? = await withTaskGroup(of: String?.self) { g in
-            g.addTask { await AccountStore.shared.token() }
-            g.addTask { try? await Task.sleep(nanoseconds: 10_000_000_000); return nil }
-            let first = await g.next() ?? nil
-            g.cancelAll()
-            return first
-        }
-        if let token { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        EntPass.apply(to: &req)
     }
 }
 

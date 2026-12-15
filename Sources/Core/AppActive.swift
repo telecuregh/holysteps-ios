@@ -19,7 +19,10 @@ enum AppActive {
     /// Pure (tested): send only when today's call hasn't succeeded yet.
     nonisolated static func due(lastSentDay: String?, today: String) -> Bool { lastSentDay != today }
 
-    static func sendIfDue() async {
+    /// Retired (local-only: no accounts, no "last used" on the server). Kept so older call sites compile; sends nothing.
+    static func sendIfDue() async {}
+
+    private static func sendIfDueRetired() async {
         let today = day()
         guard due(lastSentDay: UserDefaults.hs.string(forKey: dayKey), today: today), !running, !KidsMode.active else { return }
         running = true
