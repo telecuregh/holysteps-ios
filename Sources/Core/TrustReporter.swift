@@ -195,9 +195,9 @@ enum TrustReporter {
         return StepTrust.reportDays(stepsByDay: StepsModel.shared.stepsByDay, manualByDay: manual, walkStepsByDay: walked, days: days)
     }
 
-    /// The same one-way phone id the security log sends (SHA-256 of the app's vendor id; it can't be turned back).
+    /// Local-only: no device id of any kind is made or sent.
     private static func deviceId() -> String {
-        guard let id = UIDevice.current.identifierForVendor?.uuidString else { return "" }
+        let id = ""
         return SHA256.hash(data: Data("holysteps-device|\(id)".utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
