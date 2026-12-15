@@ -24,3 +24,19 @@ final class KeychainAuditTests: XCTestCase {
 
     func testRunningItNeverThrowsOrCrashes() { KeychainAudit.run() }
 }
+
+/// Share-sheet exports left in tmp are removed once they are an hour old; nothing else in tmp is touched.
+final class TempExportsTests: XCTestCase {
+    func testOldExportsAreRemovedOthersKept() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("tmp-exports-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        for n in ["holysteps-cycle-2026-12-01.csv", "HolySteps-my-data-2026-12-01.zip", "other.bin"] {
+            try Data("x".utf8).write(to: dir.appendingPathComponent(n))
+        }
+        TempExports.purge(in: dir, now: Date())
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: dir.path).count, 3, "fresh exports may still be shared")
+        TempExports.purge(in: dir, now: Date().addingTimeInterval(2 * 3600))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: dir.path), ["other.bin"])
+    }
+}

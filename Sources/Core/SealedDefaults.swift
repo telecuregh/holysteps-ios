@@ -101,7 +101,7 @@ final class SealedDefaults: UserDefaults {
         s.observeAppLifecycle()
         s.migrateIfNeeded()
         // The Keychain side of the same rule: every item this device only, but the recovery code's and cycle key's.
-        DispatchQueue.global(qos: .utility).async { KeychainAudit.run() }
+        DispatchQueue.global(qos: .utility).async { KeychainAudit.run(); TempExports.purge() }
         return s
     }()
 
