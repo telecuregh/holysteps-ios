@@ -225,7 +225,7 @@ enum Backup {
         var files: [String: String] = [:]
         for name in backedUpFiles {
             let url = supportDir.appendingPathComponent(name)
-            guard var d = try? Data(contentsOf: url) else {
+            guard var d = SealedFile.read(url) else {
                 if BackupGuard.isUnreadable(exists: FileManager.default.fileExists(atPath: url.path), read: nil) { unreadable.append(name) }
                 continue
             }
@@ -535,7 +535,8 @@ enum Backup {
             for name in backedUpFiles {
                 var url = supportDir.appendingPathComponent(name)
                 guard let b64 = files[name], let d = Data(base64Encoded: b64) else { try? FileManager.default.removeItem(at: url); continue }
-                try? d.write(to: url, options: [.atomic, .completeFileProtection])
+                // Sealed with this phone's own key (SealedFile): the snapshot carried it as plain bytes inside its own seal.
+                try? SealedFile.write(d, to: url, .fg)
                 if notInDeviceBackup.contains(name) { var v = URLResourceValues(); v.isExcludedFromBackup = true; try? url.setResourceValues(v) }
             }
         }

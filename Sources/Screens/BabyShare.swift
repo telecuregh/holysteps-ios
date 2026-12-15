@@ -167,12 +167,12 @@ final class BabyShare: ObservableObject {
     private var running = false
 
     private init() {
-        if let d = try? Data(contentsOf: url), let s = try? JSONDecoder().decode(Saved.self, from: d) { shares = s.shares; outbox = s.outbox }
+        if let d = SealedFile.read(url, migrateAs: .fg), let s = try? JSONDecoder().decode(Saved.self, from: d) { shares = s.shares; outbox = s.outbox }
     }
     private func persist() {
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         if let d = try? JSONEncoder().encode(Saved(shares: shares, outbox: Array(outbox.suffix(20_000)))) {
-            try? d.write(to: url, options: [.atomic, .completeFileProtection])
+            try? SealedFile.write(d, to: url, .fg)
         }
     }
 

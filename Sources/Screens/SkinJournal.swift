@@ -44,9 +44,9 @@ final class SkinStore: ObservableObject {
     func photoURL(_ date: String) -> URL { dir.appendingPathComponent("skin_\(date).jpg") }
 
     private init() {
-        entries = (try? JSONDecoder().decode([SkinJournal.Entry].self, from: Data(contentsOf: listURL))) ?? []
+        entries = SealedFile.read(listURL, migrateAs: .fg).flatMap { try? JSONDecoder().decode([SkinJournal.Entry].self, from: $0) } ?? []
     }
-    private func save() { try? JSONEncoder().encode(entries).write(to: listURL, options: [.atomic, .completeFileProtection]) }
+    private func save() { if let d = try? JSONEncoder().encode(entries) { try? SealedFile.write(d, to: listURL, .fg) } }
 
     func keep(_ image: UIImage, tags: [String], cycleDay: Int?) {
         let d = AppStore.dayKey()
@@ -54,7 +54,7 @@ final class SkinStore: ObservableObject {
         let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
         let small = UIGraphicsImageRenderer(size: size).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
         guard let jpg = small.jpegData(compressionQuality: 0.8) else { return }
-        try? jpg.write(to: photoURL(d), options: [.atomic, .completeFileProtection])
+        try? SealedFile.write(jpg, to: photoURL(d), .fg)
         entries = Array((entries.filter { $0.date != d } + [.init(date: d, tags: tags, cycleDay: cycleDay)]).sorted { $0.date < $1.date }.suffix(SkinJournal.maxEntries))
         save()
     }
@@ -63,7 +63,7 @@ final class SkinStore: ObservableObject {
         entries[i].tags = tags; save()
     }
     func delete(_ e: SkinJournal.Entry) { try? FileManager.default.removeItem(at: photoURL(e.date)); entries.removeAll { $0 == e }; save() }
-    func image(_ e: SkinJournal.Entry) -> UIImage? { UIImage(contentsOfFile: photoURL(e.date).path) }
+    func image(_ e: SkinJournal.Entry) -> UIImage? { SealedFile.read(photoURL(e.date), migrateAs: .fg).flatMap(UIImage.init(data:)) }
 }
 
 private struct CameraPicker: UIViewControllerRepresentable {

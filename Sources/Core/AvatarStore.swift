@@ -21,7 +21,7 @@ final class AvatarStore: ObservableObject {
     }
 
     private init() {
-        image = (try? Data(contentsOf: Self.fileURL)).flatMap(UIImage.init(data:))
+        image = SealedFile.read(Self.fileURL, migrateAs: .fg).flatMap(UIImage.init(data:))
         Task { await migrateLegacy() }
     }
 
@@ -53,13 +53,13 @@ final class AvatarStore: ObservableObject {
     }
 
     /// Reloads the photo after a restore wrote the file back.
-    func reload() { image = (try? Data(contentsOf: Self.fileURL)).flatMap(UIImage.init(data:)) }
+    func reload() { image = SealedFile.read(Self.fileURL, migrateAs: .fg).flatMap(UIImage.init(data:)) }
 
     @discardableResult
     static func save(_ jpg: Data) -> Bool {
         let dir = fileURL.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        do { try jpg.write(to: fileURL, options: [.atomic, .completeFileProtection]) } catch { return false }
+        do { try SealedFile.write(jpg, to: fileURL, .fg) } catch { return false }
         DeviceBackupExclusion.exclude(fileURL)
         return true
     }
