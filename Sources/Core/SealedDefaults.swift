@@ -100,6 +100,8 @@ final class SealedDefaults: UserDefaults {
         s.onChange = { SealedKeyBox.changed($0) }
         s.observeAppLifecycle()
         s.migrateIfNeeded()
+        // The Keychain side of the same rule: every item this device only, but the recovery code's and cycle key's.
+        DispatchQueue.global(qos: .utility).async { KeychainAudit.run() }
         return s
     }()
 
