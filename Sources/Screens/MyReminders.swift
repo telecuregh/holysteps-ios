@@ -168,7 +168,7 @@ struct MyRemindersView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 T("💊 Medicine reminders").font(.hs(16, .bold)).foregroundStyle(HS.text)
-                                T("Each medicine at its own times, with a Taken button. Set them up in Health helper.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                                T("Each medicine at its own times, with a Taken button. Set them up in Wellness helper.").font(.hs(12)).foregroundStyle(HS.textMuted)
                             }
                             Spacer()
                             Text("→").font(.hs(18)).foregroundStyle(HS.peach)

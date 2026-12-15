@@ -72,11 +72,11 @@ enum Plan: String, CaseIterable, Identifiable {
         case .fitness: ["Adaptive Coach that learns your week", "Camera Form Coach for your reps", "Guided walk plans",
                         "Walk check: a coaching note on every walk", "Commitment challenges with streaks and points", "Sleep and heart insights from your ring or watch"]
         case .cycle: ["The full Women's Mental Health audio library: anxiety, PMS/PMDD, postpartum, grief, burnout, self-worth", "Every cycle phase insight", "Skin journal patterns through your cycle", "Cycle report to share with your doctor", "Partner coaching",
-                      "Life and Health Trends with 90-day charts", "Weekly whole-person report: what really helps you",
+                      "Life and Wellness Trends with 90-day charts", "Weekly whole-person report: what really helps you",
                       "The baby tracker: feeds, sleep, diapers, growth charts, milestones and white noise",
                       "Body & energy: a daily log for menopause, arthritis, thyroid or chronic pain"]
-        case .wellness: ["The full Men's Mental Health audio library: depression, anger, grief, anxiety, burnout, recovery", "Your whole men's health plan: every move, meal and mindset idea, each day", "Partner coaching: deeper guidance to support your partner through every phase",
-                         "Life and Health Trends with 90-day charts", "Weekly whole-person report: what really helps you",
+        case .wellness: ["The full Men's Mental Health audio library: depression, anger, grief, anxiety, burnout, recovery", "Your whole men's wellness plan: every move, meal and mindset idea, each day", "Partner coaching: deeper guidance to support your partner through every phase",
+                         "Life and Wellness Trends with 90-day charts", "Weekly whole-person report: what really helps you",
                          "Calm check, sleep sounds and breathing insights: what calms you most and how your nights compare",
                          "The baby tracker: feeds, sleep, diapers, growth charts, milestones and white noise",
                          "Body & energy: a daily log for menopause, arthritis, thyroid or chronic pain"]
@@ -156,8 +156,8 @@ enum Feature: String {
         case .wearableInsights: "Sleep and heart insights from your ring or watch\ncome with the Fitness or Wellness plan. Steps stay free."
         case .cycleInsights: "Every cycle phase insight and your doctor report\nare part of the Cycle plan."
         case .partnerCoaching: "Partner coaching is part of the Cycle and Wellness plans."
-        case .trends: "Your full Life and Health Trends\ncome with the Cycle or Wellness plan."
-        case .mensHealth: "The men's health plan is part of the Wellness plan."
+        case .trends: "Your full Life and Wellness Trends\ncome with the Cycle or Wellness plan."
+        case .mensHealth: "The men's wellness plan is part of the Wellness plan."
         case .babyTracker: "The baby tracker comes with the Cycle or Wellness plan:\nfeeds, sleep, diapers, growth and milestones."
         case .bodyEnergy: "The body & energy log comes with the Cycle or Wellness plan:\nyour energy, pain and rest days."
         case .aiUnlimited: "Unlimited faith guidance"

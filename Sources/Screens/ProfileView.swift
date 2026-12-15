@@ -113,7 +113,7 @@ struct ProfileView: View {
                             }
                             let conds = HealthProfile.conditions
                             let offered = HealthProfile.offered(male: store.gender == "male")
-                            item("stethoscope", "Health Profile",
+                            item("stethoscope", "Wellness Profile",
                                  conds.isEmpty ? tr("Optional — conditions you live with")
                                                : offered.filter { conds.contains($0.id) }.map { tr($0.label) }.joined(separator: ", "),
                                  0xEC4899) { sheet = .healthProfile }

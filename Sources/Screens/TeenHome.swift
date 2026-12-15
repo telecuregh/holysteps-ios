@@ -309,13 +309,13 @@ struct TeenHomeView: View {
     @ViewBuilder private var streakRow: some View {
         if teen.streakHidden {
             Button { TeenHaptics.select(); teen.setStreakHidden(false) } label: {
-                Label { T("Show my days").font(.hs(13, .semibold)) } icon: { Image(systemName: "eye").font(.scaled(12)) }
+                Label { T("Show my monthly count").font(.hs(13, .semibold)) } icon: { Image(systemName: "eye").font(.scaled(12)) }
                     .foregroundStyle(HS.textMuted).frame(minHeight: 44)
             }
             .buttonStyle(.plain)
         } else {
-            let count: String = TeenHomeLayout.streakText(teen.streak)
-            let grace: String = tr("Grace days active")
+            let count: String = MonthDays.text(teen.streak, spanish: I18n.shared.spanish)
+            let grace: String = tr("No reset when you miss a day")
             HStack(spacing: 8) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: "info.circle.fill").font(.scaled(15)).foregroundStyle(HS.goldButton).accessibilityHidden(true)
@@ -324,12 +324,12 @@ struct TeenHomeView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(count + ". " + grace)
-                .accessibilityHint(tr("Missed a day? Grace covers it. Nothing to buy, nothing lost."))
+                .accessibilityHint(tr("Missed a day? Nothing is lost."))
                 Button { TeenHaptics.select(); teen.setStreakHidden(true) } label: {
                     T("Hide").font(.hs(13, .semibold)).foregroundStyle(HS.textMuted).frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(tr("Hide my day count"))
+                .accessibilityLabel(tr("Hide my monthly count"))
             }
             .padding(.leading, 14).padding(.trailing, 8).padding(.vertical, 2)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(HS.cardFill.opacity(0.7)))

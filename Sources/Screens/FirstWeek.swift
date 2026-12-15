@@ -137,7 +137,7 @@ struct FreeWeekPanel: View {
     // Only what a plan really unlocks on iPhone: listening to the Bible and the worship songs and hymns are free here.
     static let adds = ["Every sleep story, night prayer and kids' bedtime story", "Every Bible study and Bible journey",
                        "Devotional plans, verse images and your whole journal",
-                       "Cycle insights, trends and the men's health plan"]
+                       "Cycle insights, trends and the men's wellness plan"]
 
     var body: some View {
         if !account.hasAnyPlan { panel }

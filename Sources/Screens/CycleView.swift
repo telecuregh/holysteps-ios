@@ -349,7 +349,7 @@ struct WomensCycleView: View {
             }
             if conditions.isEmpty {
                 Button { TabRouter.shared.open(tab: 4) } label: {
-                    T("Living with PCOS, endometriosis, PMDD, thyroid or another condition? Personalize your tracker in Profile → Health Profile.")
+                    T("Living with PCOS, endometriosis, PMDD, thyroid or another condition? Personalize your tracker in Profile → Wellness Profile.")
                         .font(.hs(11)).foregroundStyle(HS.textMuted).multilineTextAlignment(.leading)
                 }
                 .buttonStyle(.plain).padding(.top, 10)
@@ -834,7 +834,7 @@ struct WomensCycleView: View {
                     }
                 }
                 if ContentMode.isFaith {
-                    T("Your devotional and prayer tools stay available without changing this health guidance.")
+                    T("Your devotional and prayer tools stay available without changing this wellness guidance.")
                         .font(.hs(11)).foregroundStyle(HS.textSubtle)
                 }
             }
@@ -1337,7 +1337,7 @@ struct MensWellnessView: View {
         QuickLogCard().padding(.horizontal, 20).padding(.top, 12)
         VStack(spacing: 12) {
             CoverCard(emoji: "📅", title: "Your week", subtitle: "Steps, sleep, check-ins and workouts at a glance", tint: 0x38BDF8) { WeeklyRecapView().environmentObject(store) }
-            CoverCard(emoji: "📈", title: "Life & health trends", subtitle: "Mood, energy, sleep and steps over time", tint: 0x8B5CF6) { TrendsView().environmentObject(store) }
+            CoverCard(emoji: "📈", title: "Life & wellness trends", subtitle: "Mood, energy, sleep and steps over time", tint: 0x8B5CF6) { TrendsView().environmentObject(store) }
             BodyEnergyEntryCard()
         }
         .padding(.horizontal, 20).padding(.top, 12)

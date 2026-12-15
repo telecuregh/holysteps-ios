@@ -66,8 +66,8 @@ enum FaithCoach {
         let who: String
         switch (personal ? (store?.gender ?? "") : "") {
         case "female":
-            who = "The user is a woman seeking faith-based guidance on her spiritual walk, women's health, and Christian living."
-        case "male": who = "The user is a man seeking faith-based guidance on his spiritual walk, men's health, purpose, and Christian living."
+            who = "The user is a woman seeking faith-based guidance on her spiritual walk, women's wellness, and Christian living."
+        case "male": who = "The user is a man seeking faith-based guidance on his spiritual walk, men's wellness, purpose, and Christian living."
         default: who = "The user is seeking faith-based guidance on their spiritual walk and Christian living."
         }
         let tradition = switch (personal ? Profile.tradition : "") {

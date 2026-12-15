@@ -167,7 +167,7 @@ struct TrendsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    T("Life & Health Trends").font(.hs(24, .bold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
+                    T("Life & Wellness Trends").font(.hs(24, .bold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
                     T("How your body, mind and faith move together").font(.hs(13)).foregroundStyle(HS.textSecondary)
                 }
                 HStack(spacing: 8) {

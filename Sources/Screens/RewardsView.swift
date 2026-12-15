@@ -64,7 +64,7 @@ struct RewardsView: View {
                             earn("🕊️", "A Freedom check-in", 15)
                             earn("📓", "A journal entry or the Bible quiz", 10)
                             earn("🎯", "A challenge check-in", 10)
-                            earn("📖", "Today's verse or a health log", 5)
+                            earn("📖", "Today's verse or a wellness log", 5)
                             T("Each counts once a day. Levels use lifetime points.").font(.hs(11)).foregroundStyle(HS.textMuted)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }

@@ -304,7 +304,8 @@ final class TeenStore: ObservableObject {
 
     func reload() {
         doneDays = Set(d.stringArray(forKey: "teen.doneDays") ?? [])
-        streakHidden = d.bool(forKey: "teen.streakHidden")
+        // Hidden by default (decision 8, LEGAL-ANSWERS 3.5): shown only after "Show my monthly count".
+        streakHidden = !d.bool(forKey: "teen.monthCountShown")
         noFirstPeriodYet = d.bool(forKey: "teen.noFirstPeriod")
         youthPlan = d.data(forKey: "teen.youthPlan").flatMap { try? JSONDecoder().decode(YouthPlan.self, from: $0) }
         fastKind = d.string(forKey: "teen.fastKind")
@@ -320,7 +321,7 @@ final class TeenStore: ObservableObject {
         doneDays.insert(AppStore.dayKey(date))
         d.set(Array(doneDays.suffix(800)), forKey: "teen.doneDays")
     }
-    func setStreakHidden(_ on: Bool) { streakHidden = on; d.set(on, forKey: "teen.streakHidden") }
+    func setStreakHidden(_ on: Bool) { streakHidden = on; d.set(!on, forKey: "teen.monthCountShown") }
     func setNoFirstPeriod(_ on: Bool) { noFirstPeriodYet = on; d.set(on, forKey: "teen.noFirstPeriod") }
     func setYouthPlan(_ p: YouthPlan?) {
         youthPlan = p
@@ -331,7 +332,23 @@ final class TeenStore: ObservableObject {
     func walkedAndPrayed(_ date: Date = Date()) { walkPrayDays.insert(AppStore.dayKey(date)); d.set(Array(walkPrayDays), forKey: "teen.walkPrayDays"); markDone(date) }
     func finishedGrace(day: Int) { graceDay = max(graceDay, day + 1); d.set(graceDay, forKey: "teen.graceDay"); markDone() }
 
-    var streak: Int { GentleStreak.count(days: doneDays) }
+    /// Teen Mode has no streak (decision 8): "Days you showed up this month", with no reset and nothing "in a row".
+    var streak: Int { MonthDays.count(days: doneDays) }
+}
+
+/// The days a teen showed up in the current calendar month (pure, tested). It never resets on a missed day.
+enum MonthDays {
+    static func count(days: Set<String>, today: Date = Date(), calendar: Calendar = .current) -> Int {
+        let c = calendar.dateComponents([.year, .month], from: today)
+        let prefix = String(format: "%04d-%02d-", c.year ?? 0, c.month ?? 0)
+        return days.filter { $0.hasPrefix(prefix) }.count
+    }
+    static func text(_ n: Int, spanish: Bool) -> String {
+        spanish ? "Días que te presentaste este mes: \(n)" : "Days you showed up this month: \(n)"
+    }
+    static func share(_ n: Int, spanish: Bool) -> String {
+        spanish ? "Pasé tiempo con Dios \(n) días este mes. holysteps.org/get" : "I spent time with God \(n) days this month. holysteps.org/get"
+    }
 }
 
 /// The gentle streak (feature F6): days you showed up, where a missed day is covered by grace on its own: no purchase,

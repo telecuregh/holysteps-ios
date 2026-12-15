@@ -29,9 +29,9 @@ final class AppTelemetryTests: XCTestCase {
         // The same screens opened by their titles (search, tool tiles, Home, Profile).
         for t in ["Mood check-in", "Mood and tests", "Freedom", "Accountability partner", "Mind tracks", "About you", "Your rhythms",
                   "Checkups & self-checks", "Know your numbers", "Pregnancy tools", "New parents", "Help list", "Safety plan",
-                  "Baby tracker", "Baby log", "Headache diary", "Temperature & fever", "Medicines & supplements", "Health helper",
+                  "Baby tracker", "Baby log", "Headache diary", "Temperature & fever", "Medicines & supplements", "Wellness helper",
                   "Blood pressure", "Symptom severity", "Skin journal", "Bring your data", "Cycle Circles", "Support her cycle",
-                  "Partner coaching", "Calm Check", "Crisis help", "Rings & watches", "Apple Health", "Life & Health Trends",
+                  "Partner coaching", "Calm Check", "Crisis help", "Rings & watches", "Apple Health", "Life & Wellness Trends",
                   "Your week", "Body & energy", "Women", "Vitality"] {
             XCTAssertEqual(AppTelemetry.key(title: t), "health", t)
         }

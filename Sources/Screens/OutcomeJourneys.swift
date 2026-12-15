@@ -44,8 +44,8 @@ enum OutcomeJourneys {
             .init(id: "severity", title: "Track symptom severity", detail: "Rate pain and mood consistently for a clearer pattern.", target: .severity),
             .init(id: "trends", title: "Review the pattern", detail: "See how cycle, mood, sleep and energy move together.", target: .trends),
         ]),
-        .init(id: "mens_strength", emoji: "💪", title: "Men's Strength and Health", outcome: "Combine training, recovery and preventive health.", days: 28, steps: [
-            .init(id: "health", title: "Check your men's health view", detail: "See age-aware checkups, energy and practical health guidance.", target: .mensHealth),
+        .init(id: "mens_strength", emoji: "💪", title: "Men's Strength and Wellness", outcome: "Combine training, recovery and age-aware checkups.", days: 28, steps: [
+            .init(id: "health", title: "Check your men's wellness view", detail: "See age-aware checkups, energy and practical wellness guidance.", target: .mensHealth),
             .init(id: "strength", title: "Record your starting strength", detail: "Log sets and reps so improvement becomes visible.", target: .strengthLog),
             .init(id: "program", title: "Choose a workout program", detail: "Follow a structured plan that can adapt to readiness.", target: .programs),
             .init(id: "body", title: "Notice recovery signals", detail: "Track energy, pain and rest days before the next session.", target: .bodyEnergy),

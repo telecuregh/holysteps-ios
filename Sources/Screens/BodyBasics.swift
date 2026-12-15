@@ -142,7 +142,7 @@ final class Medicines: ObservableObject {
                     let n = UNMutableNotificationContent()
                     n.title = tr("HolySteps reminder")
                     n.body = tr("Time for your \(timeText(mins)) medicine.")
-                    n.userInfo = ["route": "feature:Health helper", "medId": m.id]
+                    n.userInfo = ["route": "feature:Wellness helper", "medId": m.id]
                     n.categoryIdentifier = HealthHelper.medCategory
                     n.sound = .default
                     var dc = DateComponents(); dc.hour = mins / 60; dc.minute = mins % 60

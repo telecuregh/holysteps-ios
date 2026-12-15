@@ -1063,7 +1063,7 @@ struct HomeView: View {
         case .walk, .workout: return { router.open(tab: 2) }
         case .cycleLog: return { router.open(tab: 3) }
         case .checkIn:
-            if s.done { return { route = .feature("Life & Health Trends") } }
+            if s.done { return { route = .feature("Life & Wellness Trends") } }
             return { showCheckIn = true }
         }
     }

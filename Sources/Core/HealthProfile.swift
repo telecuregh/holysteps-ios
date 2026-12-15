@@ -82,7 +82,7 @@ struct HealthProfileSheet: View {
     @State private var selected = HealthProfile.conditions
 
     var body: some View {
-        HSSheet(title: "Health profile") {
+        HSSheet(title: "Wellness profile") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     T("Optional. It adds matching symptoms to your log, tips and gentler workouts where they help. Kept on this phone only, never shared, and never a diagnosis.")

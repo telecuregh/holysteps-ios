@@ -32,7 +32,7 @@ private struct LanguageGateCopy {
         default:
             return .init(
                 title: "Choose your language",
-                detail: "Setup, health guidance, and faith content will use this language. You can change it later in Profile.",
+                detail: "Setup, wellness guidance, and faith content will use this language. You can change it later in Profile.",
                 recommended: "Recommended for your device",
                 continueLabel: "Continue"
             )

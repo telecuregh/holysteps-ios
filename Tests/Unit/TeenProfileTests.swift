@@ -93,7 +93,7 @@ final class TeenProfileTests: XCTestCase {
             "Read the Bible", "Bible studies", "Bible stories for hard days", "Other ancient writings", "Highlights and notes",
             "Bible Reading Plan", "Devotional Plans", "Bible Quiz", "Prayer List", "Faith Journal", "Prayer Log", "This week's sermon",
             "True stories", "Pray about…", "Sermon notes", "Your practice", "Form Coach", "Strength log", "Mind tracks", "Journeys",
-            "Morning light", "My reminders", "Health helper", "Life & Health Trends", "About you", "Hymns", "Gospel songs",
+            "Morning light", "My reminders", "Wellness helper", "Life & Wellness Trends", "About you", "Hymns", "Gospel songs",
             "Bedtime stories", "Bedtime reminder", "Your week", "Steps", "Profile and settings", "Crisis help", "Walk through the Bible",
             "How HolySteps works", "Headache diary", "Prayer Walk", "Verse Memory", "Prayer garden", "Audio Sanctuary",
             "Spatial Sanctuary", "Breath prayer", "Wake-up alarm", "Breathing Pace", "Rewards", "Rings & watches",

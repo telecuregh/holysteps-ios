@@ -66,7 +66,7 @@ enum Explainers {
               why: "Instead of choosing from dozens of options, you get the next best step for your day.",
               how: ["Open it each morning for today's plan.", "Start a guided routine in one tap.", "The plan adapts as you complete things."],
               privacy: "Built on your phone. Only if you turn on smart features and \"Use my data in AI replies\" are your steps, step goal and today's workout sent to our AI provider to write the text (see Privacy Policy)."),
-        .init(id: "trends", emoji: "📈", title: "Life & Health Trends",
+        .init(id: "trends", emoji: "📈", title: "Life & Wellness Trends",
               what: "Charts of your steps, prayer, mood and rest over time.",
               why: "Patterns you can't feel day to day become clear over weeks, so you can see what helps.",
               how: ["Switch between week and month.", "Tap a metric to see how it changed.", "Use it to adjust your routine."],

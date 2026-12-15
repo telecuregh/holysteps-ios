@@ -378,7 +378,7 @@ struct HealthProfileCareCard: View {
         if !notes.isEmpty {
             GlassCard(glow: HS.cycle) {
                 VStack(alignment: .leading, spacing: 0) {
-                    T("🩺 For your health profile").font(.hs(15, .bold)).foregroundStyle(HS.text)
+                    T("🩺 For your wellness profile").font(.hs(15, .bold)).foregroundStyle(HS.text)
                     ForEach(notes, id: \.0.id) { c, note in
                         D(c.emoji + " " + tr(c.label)).font(.hs(12, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 8)
                         T(note).font(.hs(13)).foregroundStyle(HS.textSecondary)

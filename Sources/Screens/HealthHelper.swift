@@ -102,7 +102,7 @@ enum HealthHelper {
                 (text as NSString).draw(with: CGRect(x: 54, y: y, width: 504, height: rect.height), options: .usesLineFragmentOrigin, attributes: attr, context: nil)
                 y += rect.height + gap
             }
-            draw(tr("Health summary for my doctor"), size: 20, bold: true, gap: 4)
+            draw(tr("Summary for my doctor"), size: 20, bold: true, gap: 4)
             draw(tr("The last {0} days, made {1} by the HolySteps app from what I logged. It is not a diagnosis.")
                 .replacingOccurrences(of: "{0}", with: "\(days)").replacingOccurrences(of: "{1}", with: Date().formatted(date: .long, time: .omitted)), size: 10, gap: 14)
             if sections.isEmpty { draw(tr("Nothing logged in these days yet."), size: 11) }
@@ -145,7 +145,7 @@ struct HealthHelperView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    T("🩺 Health helper").font(.hs(26, .heavy)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
+                    T("🩺 Wellness helper").font(.hs(26, .heavy)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
                     T("Learned from your own days, kept on this phone. It never diagnoses anything: for anything that worries you, see your doctor.")
                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
                 }
@@ -301,17 +301,17 @@ struct HealthHelperView: View {
                     }
                 }
 
-                Button { confirmClear = true } label: { T("Clear the health helper").font(.hs(13)).foregroundStyle(HS.textMuted) }
+                Button { confirmClear = true } label: { T("Clear the wellness helper").font(.hs(13)).foregroundStyle(HS.textMuted) }
                     .frame(minHeight: 44)
             }
             .padding(20)
         }
         .background(HSBackground())
-        .navigationTitle(tr("Health helper"))
+        .navigationTitle(tr("Wellness helper"))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $checkIn) { CheckInSheet() }
         .sheet(isPresented: $paywall) { PlansView(feature: .cycleInsights) }
-        .alert(tr("Clear the health helper?"), isPresented: $confirmClear) {
+        .alert(tr("Clear the wellness helper?"), isPresented: $confirmClear) {
             Button(tr("Clear"), role: .destructive) {
                 meds.meds.forEach { meds.delete($0.id) }
                 HealthHelper.moodWatch = true; HealthHelper.takeEasy = true; moodWatch = true; takeEasy = true

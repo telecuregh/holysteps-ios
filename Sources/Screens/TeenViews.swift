@@ -229,11 +229,11 @@ struct TeenHubView: View {
                 }
                 if !teen.streakHidden {
                     Rectangle().fill(HS.overlay(0.08)).frame(height: 0.5)
-                    D(tr("Days you showed up: \(teen.streak)")).font(.hs(13, .semibold)).foregroundStyle(HS.gold)
-                    T("Missed a day? Grace covers it. Nothing to buy, nothing lost.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                    D(MonthDays.text(teen.streak, spanish: I18n.shared.spanish)).font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                    T("Missed a day? Nothing is lost.").font(.hs(12)).foregroundStyle(HS.textMuted)
                 }
-                Toggle(isOn: Binding(get: { teen.streakHidden }, set: { TeenHaptics.select(); teen.setStreakHidden($0) })) {
-                    T("Hide my day count").font(.hs(13)).foregroundStyle(HS.textSecondary)
+                Toggle(isOn: Binding(get: { !teen.streakHidden }, set: { TeenHaptics.select(); teen.setStreakHidden(!$0) })) {
+                    T("Show my monthly count").font(.hs(13)).foregroundStyle(HS.textSecondary)
                 }.tint(HS.goldButton)
             }
         }
