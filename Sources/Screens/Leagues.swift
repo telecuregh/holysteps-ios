@@ -29,17 +29,17 @@ enum LeagueOptIn {
     static let key = "leagueOptIn", showNameKey = "leagueShowName", nickKey = "leagueNickname", askKey = "leagueKeepAsk"
     private static let cleanedKey = "leagueAutoJoinCleared_v1"
 
-    static var on: Bool { UserDefaults.standard.bool(forKey: key) }
+    static var on: Bool { UserDefaults.hs.bool(forKey: key) }
     /// An earlier player who hasn't answered "Keep competing in leagues?" yet.
-    static var asking: Bool { UserDefaults.standard.bool(forKey: askKey) }
+    static var asking: Bool { UserDefaults.hs.bool(forKey: askKey) }
     /// In a league right now: joined, or an earlier player who hasn't answered yet.
     static var inLeague: Bool { on || asking }
     /// Their name shows only once they have joined themselves; until then, the nickname.
-    static var showName: Bool { on && UserDefaults.standard.bool(forKey: showNameKey) }
+    static var showName: Bool { on && UserDefaults.hs.bool(forKey: showNameKey) }
 
     /// This person's nickname, drawn once (a random four-digit number) and kept on the phone.
     static var nickname: String {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         if let n = d.string(forKey: nickKey), LeagueNames.isNickname(n) { return n }
         let n = LeagueNames.nickname(Int.random(in: 1000...9999))
         d.set(n, forKey: nickKey)
@@ -54,8 +54,8 @@ enum LeagueOptIn {
     /// Joins: the account's choice is written first (users/{uid}.leagueOptIn, which firestore.rules can require before
     /// a league is found or joined), then leagues work as before.
     static func join() async {
-        UserDefaults.standard.set(true, forKey: key)
-        UserDefaults.standard.set(false, forKey: askKey)
+        UserDefaults.hs.set(true, forKey: key)
+        UserDefaults.hs.set(false, forKey: askKey)
         if let uid = await AccountStore.shared.ensureUid() {
             // Older rules don't take the field yet: joining still works there without it.
             try? await Firestore.commit([.merge("users/\(uid)", ["leagueOptIn": .bool(true)])])
@@ -65,14 +65,14 @@ enum LeagueOptIn {
     /// Leaves: the choice is written, this week's row (name and steps) is deleted and this account is taken off the
     /// league's member list (the rules allow removing only yourself). Nothing more is sent until they join again.
     static func leave() async {
-        UserDefaults.standard.set(false, forKey: key)
-        UserDefaults.standard.set(false, forKey: askKey)
+        UserDefaults.hs.set(false, forKey: key)
+        UserDefaults.hs.set(false, forKey: askKey)
         _ = await optOut()
     }
 
     /// Writes the opt-out and takes this account out of its league. True when the league part is done (or there is none).
     private static func optOut() async -> Bool {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         guard let uid = AccountStore.shared.uid else { return false }
         try? await Firestore.commit([.merge("users/\(uid)", ["leagueOptIn": .bool(false)])])
         let id = d.string(forKey: "leagueId") ?? ""
@@ -88,7 +88,7 @@ enum LeagueOptIn {
     /// iPhone only happened by opening Leagues) keeps their place and is asked; anyone else is opted out
     /// (users/{uid}.leagueOptIn = false; owner decision D4, firestore.rules LEAGUE_OPT_IN).
     static func clearAutoJoinIfNeeded() async {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         guard !d.bool(forKey: cleanedKey), !on, AccountStore.shared.uid != nil else { return }
         if !(d.string(forKey: "leagueId") ?? "").isEmpty {
             d.set(true, forKey: askKey)
@@ -101,9 +101,9 @@ enum LeagueOptIn {
 
 @MainActor
 final class LeagueModel: ObservableObject {
-    @AppStorage("leagueTier") var tier = LeagueTiers.start
-    @AppStorage("leagueId") var leagueId = ""
-    @AppStorage("leagueWeek") var week = ""
+    @SealedStorage("leagueTier") var tier = LeagueTiers.start
+    @SealedStorage("leagueId") var leagueId = ""
+    @SealedStorage("leagueWeek") var week = ""
     @Published var standings: [LeagueStanding] = []
     @Published var loading = true
     @Published var result = ""
@@ -156,7 +156,7 @@ final class LeagueModel: ObservableObject {
         let s = StepsModel.shared
         let days = s.stepsByDay.filter { $0.key >= week }
         let steps = days.values.reduce(0, +)
-        let goal = max(1, UserDefaults.standard.integer(forKey: "stepGoal") == 0 ? 8000 : UserDefaults.standard.integer(forKey: "stepGoal"))
+        let goal = max(1, UserDefaults.hs.integer(forKey: "stepGoal") == 0 ? 8000 : UserDefaults.hs.integer(forKey: "stepGoal"))
         let active = min(7, days.values.filter { $0 >= goal / 2 }.count)
         let shown = LeagueOptIn.shownName(name)
         let id = leagueId, wk = week, now = TrustState.nowMs
@@ -183,9 +183,9 @@ struct LeaguesView: View {
     @StateObject private var m = LeagueModel()
     @ObservedObject private var blocks = BlockList.shared
     @State private var note = ""
-    @AppStorage(LeagueOptIn.key) private var optedIn = false
-    @AppStorage(LeagueOptIn.showNameKey) private var showName = false
-    @AppStorage(LeagueOptIn.askKey) private var asking = false
+    @SealedStorage(LeagueOptIn.key) private var optedIn = false
+    @SealedStorage(LeagueOptIn.showNameKey) private var showName = false
+    @SealedStorage(LeagueOptIn.askKey) private var asking = false
     @State private var confirmLeave = false
 
     /// Others' names show only when they pass the content filter and the person isn't blocked. Automatic nicknames

@@ -106,12 +106,12 @@ enum Pacing {
 @MainActor
 final class PacingStore: ObservableObject {
     static let shared = PacingStore()
-    @Published var on: Bool = UserDefaults.standard.bool(forKey: "pacingMode") { didSet { UserDefaults.standard.set(on, forKey: "pacingMode") } }
+    @Published var on: Bool = UserDefaults.hs.bool(forKey: "pacingMode") { didSet { UserDefaults.hs.set(on, forKey: "pacingMode") } }
     @Published private(set) var days: [Pacing.Day] = []
     /// Steps per day for the last 30 days, for the learned safe level.
     @Published var history: [String: Int] = [:]
 
-    private init() { days = Self.parse(UserDefaults.standard.string(forKey: "pacingDays")) }
+    private init() { days = Self.parse(UserDefaults.hs.string(forKey: "pacingDays")) }
 
     static func parse(_ raw: String?) -> [Pacing.Day] {
         (raw ?? "").split(separator: "|").compactMap { s -> Pacing.Day? in
@@ -125,7 +125,7 @@ final class PacingStore: ObservableObject {
         var seen = Set<String>()
         let clean = list.sorted { $0.date < $1.date }.filter { seen.insert($0.date).inserted }.suffix(400)
         days = Array(clean)
-        UserDefaults.standard.set(days.map { "\($0.date)~\($0.pain)~\($0.fatigue)~\($0.rest ? 1 : 0)" }.joined(separator: "|"), forKey: "pacingDays")
+        UserDefaults.hs.set(days.map { "\($0.date)~\($0.pain)~\($0.fatigue)~\($0.rest ? 1 : 0)" }.joined(separator: "|"), forKey: "pacingDays")
     }
 
     var today: Pacing.Day? { days.last { $0.date == AppStore.dayKey() } }
@@ -159,7 +159,7 @@ enum StreakComeback {
     struct Pending { let lost, done: Int; let deadline: String; var left: Int { max(0, daysToReturn - done) } }
     struct Info { let streak: Int; let pending: Pending? }
 
-    private static var lastUsed: String { UserDefaults.standard.string(forKey: "walkComebackUsed") ?? "" }
+    private static var lastUsed: String { UserDefaults.hs.string(forKey: "walkComebackUsed") ?? "" }
     private static func cooled(by day: String) -> Bool {
         let u = lastUsed
         return u.isEmpty || u >= day || DayMath.between(u, day) >= cooldownDays
@@ -197,7 +197,7 @@ enum StreakComeback {
         if displayed >= daysToReturn {
             // Won back within the window: the old streak returns with the comeback days on top.
             guard elapsed < windowDays + displayed else { return Info(streak: displayed, pending: nil) }
-            if lastUsed < back { UserDefaults.standard.set(today, forKey: "walkComebackUsed") }
+            if lastUsed < back { UserDefaults.hs.set(today, forKey: "walkComebackUsed") }
             return Info(streak: lost + displayed, pending: nil)
         }
         guard (0..<windowDays).contains(elapsed) else { return Info(streak: displayed, pending: nil) }

@@ -17,10 +17,10 @@ enum ReadinessCheck {
         "Has a doctor ever said you should only exercise with medical supervision?",
     ]
     static var isCurrent: Bool {
-        let t = UserDefaults.standard.double(forKey: doneKey)
+        let t = UserDefaults.hs.double(forKey: doneKey)
         return t > 0 && Date().timeIntervalSince1970 - t < 365 * 86_400
     }
-    static func markDone() { UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: doneKey) }
+    static func markDone() { UserDefaults.hs.set(Date().timeIntervalSince1970, forKey: doneKey) }
 }
 
 /// Covers a workout screen until the check is done. `onLeave` closes the workout ("Not now").

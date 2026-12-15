@@ -73,7 +73,7 @@ enum BibleJourneys {
 @MainActor
 final class JourneyStore: ObservableObject {
     static let shared = JourneyStore()
-    private let d = UserDefaults.standard
+    private let d = UserDefaults.hs
     @Published private(set) var activeId: String
     @Published private(set) var stepsDone = 0
     @Published private(set) var seen: Set<String>
@@ -145,9 +145,9 @@ struct JourneysView: View {
     @State private var reading: JourneyStop?
     @State private var speaking: String?
     @State private var listenFailed = false
-    @AppStorage(OutcomeJourneys.doneKey) private var outcomeDoneRaw = ""
-    @AppStorage(OutcomeJourneys.startedKey) private var outcomeStartedRaw = ""
-    private var usesKm: Bool { UserDefaults.standard.string(forKey: "distanceUnit") == "km" }
+    @SealedStorage(OutcomeJourneys.doneKey) private var outcomeDoneRaw = ""
+    @SealedStorage(OutcomeJourneys.startedKey) private var outcomeStartedRaw = ""
+    private var usesKm: Bool { UserDefaults.hs.string(forKey: "distanceUnit") == "km" }
 
     var body: some View {
         let active = store.active

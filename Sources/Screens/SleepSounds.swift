@@ -384,25 +384,25 @@ enum SleepSoundStore {
     private static let nightsKey = "sleepSoundNights", trackingKey = "sleepSoundTracking", autoKey = "sleepAutoListen"
 
     static func load() -> [SleepSounds.Night] {
-        guard let d = UserDefaults.standard.data(forKey: nightsKey), let n = try? JSONDecoder().decode([SleepSounds.Night].self, from: d) else { return [] }
+        guard let d = UserDefaults.hs.data(forKey: nightsKey), let n = try? JSONDecoder().decode([SleepSounds.Night].self, from: d) else { return [] }
         return n.sorted { $0.startMs < $1.startMs }
     }
     static func save(_ nights: [SleepSounds.Night]) {
-        if let d = try? JSONEncoder().encode(Array(nights.suffix(SleepSounds.maxNights))) { UserDefaults.standard.set(d, forKey: nightsKey) }
+        if let d = try? JSONEncoder().encode(Array(nights.suffix(SleepSounds.maxNights))) { UserDefaults.hs.set(d, forKey: nightsKey) }
     }
     static var tracking: SleepSounds.Tracking {
-        get { UserDefaults.standard.data(forKey: trackingKey).flatMap { try? JSONDecoder().decode(SleepSounds.Tracking.self, from: $0) } ?? .init() }
-        set { if let d = try? JSONEncoder().encode(newValue) { UserDefaults.standard.set(d, forKey: trackingKey) } }
+        get { UserDefaults.hs.data(forKey: trackingKey).flatMap { try? JSONDecoder().decode(SleepSounds.Tracking.self, from: $0) } ?? .init() }
+        set { if let d = try? JSONEncoder().encode(newValue) { UserDefaults.hs.set(d, forKey: trackingKey) } }
     }
     /// Start listening when a sleep story starts at night. Opt-in.
     static var autoListen: Bool {
-        get { UserDefaults.standard.bool(forKey: autoKey) }
-        set { UserDefaults.standard.set(newValue, forKey: autoKey) }
+        get { UserDefaults.hs.bool(forKey: autoKey) }
+        set { UserDefaults.hs.set(newValue, forKey: autoKey) }
     }
     /// Save a few seconds of each cough or snore to play back. Off by default; files stay on this phone only.
     static var saveClips: Bool {
-        get { UserDefaults.standard.bool(forKey: "sleepSaveClips") }
-        set { UserDefaults.standard.set(newValue, forKey: "sleepSaveClips") }
+        get { UserDefaults.hs.bool(forKey: "sleepSaveClips") }
+        set { UserDefaults.hs.set(newValue, forKey: "sleepSaveClips") }
     }
     /// Folder for the clips: in Application Support, left out of iCloud and computer backups so it never leaves the phone.
     static var clipsDir: URL {
@@ -940,7 +940,7 @@ final class NightResume: ObservableObject {
     private var armed: Resume?
 
     private init() {
-        if let d = UserDefaults.standard.data(forKey: Self.key), let r = try? JSONDecoder().decode(Resume.self, from: d), Self.fresh(r) { resume = r }
+        if let d = UserDefaults.hs.data(forKey: Self.key), let r = try? JSONDecoder().decode(Resume.self, from: d), Self.fresh(r) { resume = r }
     }
 
     static func isNight(_ d: Date = Date()) -> Bool { let h = Calendar.current.component(.hour, from: d); return h >= 20 || h < 5 }
@@ -960,13 +960,13 @@ final class NightResume: ObservableObject {
             let d = c.component(.hour, from: now) < 5 ? (c.date(byAdding: .day, value: -1, to: now) ?? now) : now
             let r = Resume(id: s.id, title: s.title, line: line, lines: lines, day: Self.fmt.string(from: d))
             resume = r
-            if let data = try? JSONEncoder().encode(r) { UserDefaults.standard.set(data, forKey: Self.key) }
+            if let data = try? JSONEncoder().encode(r) { UserDefaults.hs.set(data, forKey: Self.key) }
         } else if resume?.id == s.id {
             clear()     // heard to the end this time
         }
     }
 
-    func clear() { resume = nil; UserDefaults.standard.removeObject(forKey: Self.key) }
+    func clear() { resume = nil; UserDefaults.hs.removeObject(forKey: Self.key) }
 
     /// "Continue" was tapped: arm the line and hand back the story to open.
     func arm() -> Sermon? { guard let r = resume else { return nil }; armed = r; return SleepLibrary.byId(r.id) }

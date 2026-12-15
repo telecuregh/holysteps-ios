@@ -188,7 +188,7 @@ enum CycleNotice {
     @MainActor static func schedule(store: AppStore) {
         let c = UNUserNotificationCenter.current()
         c.removePendingNotificationRequests(withIdentifiers: (0...1).map { "cycle.\(AppStore.dayKey(Date().addingTimeInterval(Double($0) * 86_400)))" })
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         guard store.gender == "female", d.string(forKey: "lifeStage") ?? "CYCLING" == "CYCLING", !CycleMode.pausesPredictions,
               d.object(forKey: "cycleNoticesOn") as? Bool ?? true else { return }
         let state = store.cycle
@@ -228,8 +228,8 @@ enum CycleNotice {
 enum MonthlyCheck {
     static let id = "checkup.monthly"
     static var on: Bool {
-        get { UserDefaults.standard.bool(forKey: "monthlyCheckOn") }
-        set { UserDefaults.standard.set(newValue, forKey: "monthlyCheckOn"); rearm() }
+        get { UserDefaults.hs.bool(forKey: "monthlyCheckOn") }
+        set { UserDefaults.hs.set(newValue, forKey: "monthlyCheckOn"); rearm() }
     }
 
     static func rearm() {

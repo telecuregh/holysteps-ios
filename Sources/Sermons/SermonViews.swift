@@ -74,8 +74,8 @@ struct SermonCard: View {
         .sheet(isPresented: $settings) { SermonSettingsView() }
         .task {
             // Ask once for the weekly reminder (it's on by default, as on Android), then keep the next weeks scheduled.
-            if !UserDefaults.standard.bool(forKey: "sermonAskedNotify") {
-                UserDefaults.standard.set(true, forKey: "sermonAskedNotify")
+            if !UserDefaults.hs.bool(forKey: "sermonAskedNotify") {
+                UserDefaults.hs.set(true, forKey: "sermonAskedNotify")
                 if week.remind { SermonReminder.requestPermission() }
             } else {
                 SermonReminder.schedule()
@@ -638,8 +638,8 @@ struct WeeklySermonCard: View {
         }
         .fullScreenCover(item: $open) { s in SermonPlayerView(sermon: s) }
         .task {
-            if !UserDefaults.standard.bool(forKey: "sermonAskedNotify") {
-                UserDefaults.standard.set(true, forKey: "sermonAskedNotify")
+            if !UserDefaults.hs.bool(forKey: "sermonAskedNotify") {
+                UserDefaults.hs.set(true, forKey: "sermonAskedNotify")
                 if week.remind { SermonReminder.requestPermission() }
             } else {
                 SermonReminder.schedule()
@@ -666,7 +666,7 @@ struct QuickSermonView: View {
 enum SermonReflection {
     static let prompts = ["In your own words, what was the main point?", "Which verse or story is staying with you?",
                           "What is one thing you'll do about it this week?"]
-    private static let d = UserDefaults.standard
+    private static let d = UserDefaults.hs
 
     static func noteListen(_ id: String) {
         let now = Date().timeIntervalSince1970

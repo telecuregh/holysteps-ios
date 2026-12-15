@@ -536,7 +536,7 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
 // MARK: - Screens
 
 /// Profile › Distance Units (Android's DistanceUnit): miles unless kilometers were chosen.
-var usesKm: Bool { UserDefaults.standard.string(forKey: "distanceUnit") == "km" }
+var usesKm: Bool { UserDefaults.hs.string(forKey: "distanceUnit") == "km" }
 var distanceUnitShort: String { usesKm ? "km" : "mi" }
 /// The distance in the chosen unit, two decimals (the name is kept from when it was miles only).
 func milesText(_ m: Double) -> String { String(format: "%.2f", m / (usesKm ? 1000 : 1609.344)) }
@@ -560,7 +560,7 @@ struct WalkSetupView: View {
     @ObservedObject private var account = AccountStore.shared
     @ObservedObject private var media = TrainerMedia.shared
     /// Faith in Fitness (read so the screen follows the Scripture cues switch).
-    @AppStorage(FitnessFaith.key) private var fitnessFaith = FitnessFaith.full.rawValue
+    @SealedStorage(FitnessFaith.key) private var fitnessFaith = FitnessFaith.full.rawValue
 
     var body: some View {
         ZStack {
@@ -715,7 +715,7 @@ struct WalkSummaryView: View {
     let record: WalkRecord
     var onDone: (() -> Void)? = nil
     @ObservedObject private var privacy = MapPrivacyStore.shared
-    @AppStorage("walkShowPace") private var showPace = false
+    @SealedStorage("walkShowPace") private var showPace = false
     @State private var secret: WalkShareSecret?
 
     var body: some View {

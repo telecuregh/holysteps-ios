@@ -4,8 +4,8 @@ import SwiftUI
 /// a live clock and the steps of this walk. Free; finishing earns a point a minute, or 10 + a point a minute (at most
 /// 40) for a walk of 10 minutes or more, and counts toward "Prayer Walk · N done" on the Faith tab.
 enum PrayerWalkCount {
-    static var done: Int { UserDefaults.standard.integer(forKey: "prayerWalks") }
-    static func add() { UserDefaults.standard.set(done + 1, forKey: "prayerWalks") }
+    static var done: Int { UserDefaults.hs.integer(forKey: "prayerWalks") }
+    static func add() { UserDefaults.hs.set(done + 1, forKey: "prayerWalks") }
 
     static let prompts = [
         "🙌 Praise — Thank God for one thing you can see right now.",

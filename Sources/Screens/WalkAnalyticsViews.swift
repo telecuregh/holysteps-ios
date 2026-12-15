@@ -54,16 +54,16 @@ private func bestValueText(_ b: BestEffort) -> String {
 struct WalkTrainingSection: View {
     let record: WalkRecord
     @ObservedObject private var store = WalkStore.shared
-    @AppStorage("walkShowPace") private var showPace = false
-    @AppStorage("checkupBirthYear") private var birthYear = 0
-    @AppStorage(FitnessFaith.key) private var faithRaw = FitnessFaith.full.rawValue
+    @SealedStorage("walkShowPace") private var showPace = false
+    @SealedStorage("checkupBirthYear") private var birthYear = 0
+    @SealedStorage(FitnessFaith.key) private var faithRaw = FitnessFaith.full.rawValue
     @State private var hr: [(ms: Int64, bpm: Int)] = []
     @State private var held: [BestEffort] = []
 
     var body: some View {
         let maxHr = WalkAnalytics.maxHeartRate(birthYear: birthYear)
         let effort = WalkAnalytics.effort(record, hr: hr, restHr: WearableModel.shared.restingHR, maxHr: maxHr,
-                                          female: UserDefaults.standard.string(forKey: "gender") == "female")
+                                          female: UserDefaults.hs.string(forKey: "gender") == "female")
         let splits = WalkAnalytics.splits(record.route, splitM: DistanceUnit.current.meters)
         let elevation = WalkAnalytics.elevation(record.route)
         VStack(alignment: .leading, spacing: 14) {
@@ -242,10 +242,10 @@ struct ElevationChart: View {
 struct WalkTrainingStats: View {
     @ObservedObject private var store = WalkStore.shared
     @ObservedObject private var steps = StepsModel.shared
-    @AppStorage("walkShowPace") private var showPace = false
-    @AppStorage(WalkGoals.key) private var goalsRaw = ""
-    @AppStorage("stepGoal") private var stepGoal = 8000
-    @AppStorage(FitnessFaith.key) private var faithRaw = FitnessFaith.full.rawValue
+    @SealedStorage("walkShowPace") private var showPace = false
+    @SealedStorage(WalkGoals.key) private var goalsRaw = ""
+    @SealedStorage("stepGoal") private var stepGoal = 8000
+    @SealedStorage(FitnessFaith.key) private var faithRaw = FitnessFaith.full.rawValue
     @State private var history: [String: Int] = [:]
     @State private var bests: [BestEffort] = []
     @State private var period = GoalPeriod.week

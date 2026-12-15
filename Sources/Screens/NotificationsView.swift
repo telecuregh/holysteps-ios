@@ -23,8 +23,8 @@ final class NotificationInbox: ObservableObject {
     var unseen: Int { items.filter { $0.date > lastSeen }.count }
 
     private init() {
-        lastSeen = UserDefaults.standard.object(forKey: Self.seenKey) as? Date ?? .distantPast
-        if let d = UserDefaults.standard.data(forKey: Self.key), let saved = try? JSONDecoder().decode([Item].self, from: d) { items = saved }
+        lastSeen = UserDefaults.hs.object(forKey: Self.seenKey) as? Date ?? .distantPast
+        if let d = UserDefaults.hs.data(forKey: Self.key), let saved = try? JSONDecoder().decode([Item].self, from: d) { items = saved }
     }
 
     /// Adds what Notification Center holds now and reads the scheduled reminders.
@@ -40,7 +40,7 @@ final class NotificationInbox: ObservableObject {
         }
         let cutoff = Date().addingTimeInterval(-30 * 86400)
         items = byId.values.filter { $0.date > cutoff }.sorted { $0.date > $1.date }.prefix(100).map { $0 }
-        if let d = try? JSONEncoder().encode(items) { UserDefaults.standard.set(d, forKey: Self.key) }
+        if let d = try? JSONEncoder().encode(items) { UserDefaults.hs.set(d, forKey: Self.key) }
 
         let pending = await center.pendingNotificationRequests()
         upcoming = pending.compactMap { r in
@@ -55,12 +55,12 @@ final class NotificationInbox: ObservableObject {
 
     func markSeen() {
         lastSeen = Date()
-        UserDefaults.standard.set(lastSeen, forKey: Self.seenKey)
+        UserDefaults.hs.set(lastSeen, forKey: Self.seenKey)
     }
 
     func clear() {
         items = []
-        UserDefaults.standard.removeObject(forKey: Self.key)
+        UserDefaults.hs.removeObject(forKey: Self.key)
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
     }
 }

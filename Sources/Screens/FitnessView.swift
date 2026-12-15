@@ -7,20 +7,20 @@ final class StepsModel: ObservableObject {
     @Published var today: Int = 0
     @Published var week: [(day: String, steps: Int)] = []
     @Published var available = HKHealthStore.isHealthDataAvailable()
-    @Published var asked = UserDefaults.standard.bool(forKey: "healthAsked") { didSet { UserDefaults.standard.set(asked, forKey: "healthAsked") } }
+    @Published var asked = UserDefaults.hs.bool(forKey: "healthAsked") { didSet { UserDefaults.hs.set(asked, forKey: "healthAsked") } }
     /// Apple Health's reconciled total before walks entered by hand in HolySteps are added.
     @Published private(set) var healthStepsToday: Int = 0
     @Published private(set) var stepSources: [String] = []
     @Published private(set) var sleepSources: [String] = []
     /// Walks logged by hand (Android's "Log a Walk": 100 steps a minute), per day.
-    @Published private(set) var manual: [String: Int] = UserDefaults.standard.dictionary(forKey: "manualSteps") as? [String: Int] ?? [:]
+    @Published private(set) var manual: [String: Int] = UserDefaults.hs.dictionary(forKey: "manualSteps") as? [String: Int] ?? [:]
 
     func logWalk(minutes: Int) {
         let k = AppStore.dayKey()
         let added = min(120, max(0, minutes)) * 100
         manual[k, default: 0] += added
-        UserDefaults.standard.set(manual, forKey: "manualSteps")
-        UserDefaults.standard.set([k, String(added)], forKey: "manualLastWalk")
+        UserDefaults.hs.set(manual, forKey: "manualSteps")
+        UserDefaults.hs.set([k, String(added)], forKey: "manualLastWalk")
         ActivityLog.shared.add(.walk)
         today += added
         stepsByDay[k] = today
@@ -31,7 +31,7 @@ final class StepsModel: ObservableObject {
 
     /// The steps of the last walk added by hand today, while it can still be taken back.
     var lastManualWalk: Int? {
-        guard let a = UserDefaults.standard.stringArray(forKey: "manualLastWalk"), a.count == 2, a[0] == AppStore.dayKey(),
+        guard let a = UserDefaults.hs.stringArray(forKey: "manualLastWalk"), a.count == 2, a[0] == AppStore.dayKey(),
               let n = Int(a[1]), n > 0 else { return nil }
         return n
     }
@@ -41,8 +41,8 @@ final class StepsModel: ObservableObject {
         guard let n = lastManualWalk else { return }
         let k = AppStore.dayKey()
         manual[k] = max(0, (manual[k] ?? 0) - n)
-        UserDefaults.standard.set(manual, forKey: "manualSteps")
-        UserDefaults.standard.removeObject(forKey: "manualLastWalk")
+        UserDefaults.hs.set(manual, forKey: "manualSteps")
+        UserDefaults.hs.removeObject(forKey: "manualLastWalk")
         today = max(0, today - n)
         stepsByDay[k] = today
         if !week.isEmpty { week[week.count - 1].steps = today }
@@ -223,11 +223,11 @@ struct FitnessView: View {
     @ObservedObject private var checkIns = CheckInStore.shared
     @ObservedObject private var model = StepsModel.shared
     @ObservedObject private var router = TabRouter.shared
-    @AppStorage("stepGoal") private var goal = 8000
-    @AppStorage("distanceUnit") private var unit = "mi"
-    @AppStorage("sabbathDay") private var sabbathDay = 0
+    @SealedStorage("stepGoal") private var goal = 8000
+    @SealedStorage("distanceUnit") private var unit = "mi"
+    @SealedStorage("sabbathDay") private var sabbathDay = 0
     /// Faith in Fitness (Full, Light, Fitness only): faith tools and wording here only at Full; otherwise the neutral twins.
-    @AppStorage(FitnessFaith.key) private var fitnessFaith = FitnessFaith.full.rawValue
+    @SealedStorage(FitnessFaith.key) private var fitnessFaith = FitnessFaith.full.rawValue
     private var fitLevel: FitnessFaith { FitnessFaith.effective(ContentMode.current, FitnessFaith.fromName(fitnessFaith)) }
     private var fitFaith: Bool { fitLevel == .full }
     @State private var tab = 0

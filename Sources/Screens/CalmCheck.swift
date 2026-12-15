@@ -96,14 +96,14 @@ struct CalmReading: Codable, Identifiable {
 
 enum CalmLog {
     static var all: [CalmReading] {
-        guard let d = UserDefaults.standard.data(forKey: "calmChecks") else { return [] }
+        guard let d = UserDefaults.hs.data(forKey: "calmChecks") else { return [] }
         return (try? JSONDecoder().decode([CalmReading].self, from: d)) ?? []
     }
     static func add(_ r: CalmReading) {
         let list = Array((all + [r]).suffix(200))
-        if let d = try? JSONEncoder().encode(list) { UserDefaults.standard.set(d, forKey: "calmChecks") }
+        if let d = try? JSONEncoder().encode(list) { UserDefaults.hs.set(d, forKey: "calmChecks") }
     }
-    static func clear() { UserDefaults.standard.removeObject(forKey: "calmChecks") }
+    static func clear() { UserDefaults.hs.removeObject(forKey: "calmChecks") }
     static func restingAverage(days: Int = 7) -> Int? {
         let from = Date().addingTimeInterval(Double(-days) * 86400)
         let r = all.filter { $0.at >= from }

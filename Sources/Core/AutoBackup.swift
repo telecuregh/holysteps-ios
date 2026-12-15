@@ -25,7 +25,7 @@ extension Backup {
     /// The person turned backup off on this phone ("Turn off"): nothing starts it again by itself.
     static let offKey = "backupOffByChoice"
 
-    static var offByChoice: Bool { UserDefaults.standard.bool(forKey: offKey) }
+    static var offByChoice: Bool { UserDefaults.hs.bool(forKey: offKey) }
 
     // MARK: Rules (pure)
 
@@ -156,8 +156,8 @@ final class BackupRunner: ObservableObject {
     static let shared = BackupRunner()
 
     @Published private(set) var running = false
-    @Published private(set) var lastAt: TimeInterval = UserDefaults.standard.double(forKey: "lastBackupAt")
-    @Published private(set) var error: String? = UserDefaults.standard.string(forKey: "lastBackupError")
+    @Published private(set) var lastAt: TimeInterval = UserDefaults.hs.double(forKey: "lastBackupAt")
+    @Published private(set) var error: String? = UserDefaults.hs.string(forKey: "lastBackupError")
 
     /// The backup on its way, and the recovery code it's for.
     private var current: (code: String, task: Task<Bool, Never>)?
@@ -186,7 +186,7 @@ final class BackupRunner: ObservableObject {
     func runIfDue() async -> Bool {
         guard current == nil else { return await run(force: false) }
         guard Backup.shouldAutoBackUp(hasCode: Backup.code != nil, offByChoice: Backup.offByChoice,
-                                      lastAt: UserDefaults.standard.double(forKey: "lastBackupAt"),
+                                      lastAt: UserDefaults.hs.double(forKey: "lastBackupAt"),
                                       now: Date().timeIntervalSince1970, hasFolder: OwnBackup.hasFolder) else { return true }
         return await run(force: false)
     }
@@ -196,7 +196,7 @@ final class BackupRunner: ObservableObject {
     func autoIfDue(leaving: Bool = false) {
         guard current == nil,
               Backup.shouldAutoBackUp(hasCode: Backup.code != nil, offByChoice: Backup.offByChoice,
-                                      lastAt: UserDefaults.standard.double(forKey: "lastBackupAt"),
+                                      lastAt: UserDefaults.hs.double(forKey: "lastBackupAt"),
                                       now: Date().timeIntervalSince1970, hasFolder: OwnBackup.hasFolder, leaving: leaving) else { return }
         let time = BackgroundTime(name: "HolySteps backup") { BackupRunner.shared.cancel() }
         Task {
@@ -215,8 +215,8 @@ final class BackupRunner: ObservableObject {
     func cancel() { worker?.cancel() }
 
     func reload() {
-        lastAt = UserDefaults.standard.double(forKey: "lastBackupAt")
-        error = UserDefaults.standard.string(forKey: "lastBackupError")
+        lastAt = UserDefaults.hs.double(forKey: "lastBackupAt")
+        error = UserDefaults.hs.string(forKey: "lastBackupError")
     }
 
     /// "Backing up…", "Last backup: …" or "Not backed up yet", in the app's language.
@@ -231,7 +231,7 @@ final class BackupRunner: ObservableObject {
         // The screen is locked: walks, the baby log and the zones can't be read now. Wait quietly for the next one
         // rather than upload a snapshot without them (BackupGuard).
         guard UIApplication.shared.isProtectedDataAvailable else { return record(.cancelled, code: code) }
-        let stored = UserDefaults.standard.string(forKey: Backup.hashKey)
+        let stored = UserDefaults.hs.string(forKey: Backup.hashKey)
         let w = Task.detached(priority: force ? .userInitiated : .utility) {
             await Backup.upload(code: code, stored: stored, force: force)
         }
@@ -242,7 +242,7 @@ final class BackupRunner: ObservableObject {
     }
 
     private func record(_ outcome: Backup.Outcome, code: String) -> Bool {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         var ok = false
         switch outcome {
         case .uploaded(let fp), .unchanged(let fp):

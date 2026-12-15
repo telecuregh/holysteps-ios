@@ -29,7 +29,7 @@ enum BibleWalk {
     }
     /// The Faith tile's line (Android's bibleWalkSubtitle), from the chapters opened when the walk was last looked at.
     static var faithSubtitle: String {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         let started = !(d.string(forKey: "bibleWalkStart") ?? "").isEmpty, unlocked = d.integer(forKey: "bibleWalkUnlocked")
         if !started {
             return d.string(forKey: "distanceUnit") == "km" ? tr("1 km walked = 1 chapter opened, Genesis to Revelation")
@@ -73,9 +73,9 @@ enum BibleWalk {
 
 @MainActor
 final class BibleWalkModel: ObservableObject {
-    @AppStorage("bibleWalkStart") var start = ""          // dayKey
-    @AppStorage("bibleWalkRead") var read = 0
-    @AppStorage("bibleWalkSeen") var seen = 0
+    @SealedStorage("bibleWalkStart") var start = ""          // dayKey
+    @SealedStorage("bibleWalkRead") var read = 0
+    @SealedStorage("bibleWalkSeen") var seen = 0
     @Published var steps = 0
     @Published var celebrate: String?
     private let health = HKHealthStore()
@@ -92,10 +92,10 @@ final class BibleWalkModel: ObservableObject {
                 health.execute(q)
             }
         }
-        let manual = (UserDefaults.standard.dictionary(forKey: "manualSteps") as? [String: Int] ?? [:]).filter { $0.key >= start }.values.reduce(0, +)
+        let manual = (UserDefaults.hs.dictionary(forKey: "manualSteps") as? [String: Int] ?? [:]).filter { $0.key >= start }.values.reduce(0, +)
         steps = total + manual
         let u = progress.unlocked
-        UserDefaults.standard.set(u, forKey: "bibleWalkUnlocked")
+        UserDefaults.hs.set(u, forKey: "bibleWalkUnlocked")
         if u > seen { celebrate = (seen + 1...u).reversed().lazy.compactMap { BibleWalk.milestone($0) }.first; seen = u }
     }
     func begin() { start = AppStore.dayKey(); read = 0; seen = 0; steps = 0 }
@@ -107,7 +107,7 @@ struct BibleWalkView: View {
     @State private var reading: Int?
     @State private var restart = false
     @State private var walk = false
-    @AppStorage("distanceUnit") private var unit = "mi"
+    @SealedStorage("distanceUnit") private var unit = "mi"
     private var miles: Bool { unit != "km" }
 
     var body: some View {

@@ -8,7 +8,7 @@ import SwiftUI
 enum DeviceBackupNotice {
     static let stateKey = "deviceBackupNotice.v1"
     /// "due" (an earlier user, not shown yet), "skip" (a new install) or "seen".
-    static var state: String { UserDefaults.standard.string(forKey: stateKey) ?? "" }
+    static var state: String { UserDefaults.hs.string(forKey: stateKey) ?? "" }
 
     static let title = "HolySteps no longer moves with iCloud"
     static let body = "To keep your health, faith and journal data private, HolySteps now keeps it out of iCloud and computer backups. That means moving to a new iPhone with an iCloud backup or Quick Start will no longer bring your HolySteps data along."
@@ -17,7 +17,7 @@ enum DeviceBackupNotice {
 
     /// Decided once, at the first launch of this version, before anything else runs: someone who had already set the app
     /// up (onboarded, or a name saved) is due the notice.
-    static func decide(defaults d: UserDefaults = .standard, uiTest: Bool = ProcessInfo.processInfo.arguments.contains("-uiTestReset")) {
+    static func decide(defaults d: UserDefaults = .hs, uiTest: Bool = ProcessInfo.processInfo.arguments.contains("-uiTestReset")) {
         guard d.string(forKey: stateKey) == nil else { return }
         // UI test runs start from a fresh install's data, whatever their launch arguments say.
         if uiTest { d.set("skip", forKey: stateKey); return }
@@ -25,7 +25,7 @@ enum DeviceBackupNotice {
         d.set(earlierUser ? "due" : "skip", forKey: stateKey)
     }
 
-    static func markSeen(defaults d: UserDefaults = .standard) { d.set("seen", forKey: stateKey) }
+    static func markSeen(defaults d: UserDefaults = .hs) { d.set("seen", forKey: stateKey) }
 }
 
 struct DeviceBackupNoticeSheet: View {

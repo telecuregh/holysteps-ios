@@ -411,9 +411,9 @@ final class FallAsleepSounds: ObservableObject, AmbientPlayer {
 /// Android's FallAsleepSoundsCard: pick a sound, how long, how loud; plays with the screen off and fades out.
 struct FallAsleepSoundsCard: View {
     @ObservedObject private var player = FallAsleepSounds.shared
-    @AppStorage("fallAsleepSound") private var sound = AdultSound.rain.rawValue
-    @AppStorage("fallAsleepMinutes") private var minutes = 60
-    @AppStorage("fallAsleepVolume") private var volume = 0.5
+    @SealedStorage("fallAsleepSound") private var sound = AdultSound.rain.rawValue
+    @SealedStorage("fallAsleepMinutes") private var minutes = 60
+    @SealedStorage("fallAsleepVolume") private var volume = 0.5
     @State private var now = Date()
     private let tint = Color(hex: 0x9D7FEA)
 

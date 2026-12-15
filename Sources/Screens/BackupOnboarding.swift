@@ -37,12 +37,12 @@ enum PrivacyPromise {
         full && checkedAt > 0 && now >= checkedAt && now - checkedAt < cacheMs
     }
     static var isFull: Bool {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         return cachedFull(d.bool(forKey: fullKey), checkedAt: Int64(d.double(forKey: checkedKey)), now: Firestore.nowMs)
     }
     /// Fetches the flag once a day. No sign-in; nothing about the person is sent. Offline or an error: keep the caveat.
     static func refreshIfStale() async {
-        let d = UserDefaults.standard, now = Firestore.nowMs, checked = Int64(d.double(forKey: checkedKey))
+        let d = UserDefaults.hs, now = Firestore.nowMs, checked = Int64(d.double(forKey: checkedKey))
         if checked > 0, now >= checked, now - checked < cacheMs { return }
         var r = URLRequest(url: url, timeoutInterval: 10); r.httpMethod = "GET"
         guard let (data, resp) = try? await URLSession.shared.data(for: r), (resp as? HTTPURLResponse)?.statusCode == 200 else { return }
@@ -58,8 +58,8 @@ struct PrivacyPromiseText: View {
     var center = false
     var summary = false
     @State private var more = false
-    @AppStorage(PrivacyPromise.fullKey) private var full = false
-    @AppStorage(PrivacyPromise.checkedKey) private var checkedAt = 0.0
+    @SealedStorage(PrivacyPromise.fullKey) private var full = false
+    @SealedStorage(PrivacyPromise.checkedKey) private var checkedAt = 0.0
     var body: some View {
         let isFull = PrivacyPromise.cachedFull(full, checkedAt: Int64(checkedAt), now: Firestore.nowMs)
         let lines = summary ? PrivacyPromise.firstRead(expanded: more, full: isFull) : PrivacyPromise.lines(full: isFull)
@@ -182,7 +182,7 @@ struct BackupSetupStep: View {
 
     /// Off or "Not now": no backup yet, and one reminder in 7 days.
     private func skip() {
-        if Backup.code != nil { UserDefaults.standard.set(true, forKey: Backup.offKey) }
+        if Backup.code != nil { UserDefaults.hs.set(true, forKey: Backup.offKey) }
         BackupReminder.schedule()
         onDone()
     }

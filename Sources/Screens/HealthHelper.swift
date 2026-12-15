@@ -12,12 +12,12 @@ import UserNotifications
 ///  - Medicine and vitamin reminders with a Taken button, and a summary for the doctor.
 enum HealthHelper {
     static var moodWatch: Bool {
-        get { UserDefaults.standard.object(forKey: "hhMoodWatch") as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: "hhMoodWatch") }
+        get { UserDefaults.hs.object(forKey: "hhMoodWatch") as? Bool ?? true }
+        set { UserDefaults.hs.set(newValue, forKey: "hhMoodWatch") }
     }
     static var takeEasy: Bool {
-        get { UserDefaults.standard.object(forKey: "hhTakeEasy") as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: "hhTakeEasy") }
+        get { UserDefaults.hs.object(forKey: "hhTakeEasy") as? Bool ?? true }
+        set { UserDefaults.hs.set(newValue, forKey: "hhTakeEasy") }
     }
 
     struct Easy { let reasons: [String]; let days: Int }

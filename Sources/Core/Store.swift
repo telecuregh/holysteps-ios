@@ -77,9 +77,9 @@ struct JournalEntry: Codable, Identifiable, Equatable {
 
 /// Everything is stored on the phone (UserDefaults). Nothing is uploaded.
 final class AppStore: ObservableObject {
-    @Published var name: String { didSet { UserDefaults.standard.set(name, forKey: "name") } }
+    @Published var name: String { didSet { UserDefaults.hs.set(name, forKey: "name") } }
     /// "female", "male" or "" (not set): picks the devotional plans, and later the health tools.
-    @Published var gender: String { didSet { UserDefaults.standard.set(gender, forKey: "gender") } }
+    @Published var gender: String { didSet { UserDefaults.hs.set(gender, forKey: "gender") } }
     @Published var prayers: [PrayerItem] { didSet { save(prayers, "prayers") } }
     @Published var journal: [JournalEntry] { didSet { save(journal, "journal") } }
     /// Health data, sealed at rest (SecureStore). Period starts, worked out from periodDays (and starts logged the old way, start only). Every cycle screen,
@@ -94,18 +94,18 @@ final class AppStore: ObservableObject {
     /// Starts logged the old way, start only (setup's last period, or before days were kept), by day key. Shown
     /// lighter in Period days until she edits one; no bleeding days are made up for them.
     @Published private(set) var legacyStarts: [Date] { didSet { SecureStore.set(legacyStarts.map { PeriodDays.key($0) }, forKey: "periodLegacyStarts") } }
-    @Published var readDays: Set<String> { didSet { UserDefaults.standard.set(Array(readDays), forKey: "readDays") } }
+    @Published var readDays: Set<String> { didSet { UserDefaults.hs.set(Array(readDays), forKey: "readDays") } }
     /// Faith → Today's prayer log (Morning, Gratitude, Intercession, Evening), and the days anything was prayed.
-    @Published var prayerLog: [String: [Bool]] { didSet { UserDefaults.standard.set(prayerLog.filter { $0.key >= AppStore.dayKey(Date().addingTimeInterval(-40 * 86400)) }, forKey: "prayerLog") } }
+    @Published var prayerLog: [String: [Bool]] { didSet { UserDefaults.hs.set(prayerLog.filter { $0.key >= AppStore.dayKey(Date().addingTimeInterval(-40 * 86400)) }, forKey: "prayerLog") } }
 
     /// Android UserProfile defaults: a 28-day cycle with a 5-day period, and 8,000 steps a day.
-    @Published var cycleLength: Int { didSet { UserDefaults.standard.set(cycleLength, forKey: "cycleLength") } }
-    @Published var periodLength: Int { didSet { UserDefaults.standard.set(periodLength, forKey: "periodLength") } }
+    @Published var cycleLength: Int { didSet { UserDefaults.hs.set(cycleLength, forKey: "cycleLength") } }
+    @Published var periodLength: Int { didSet { UserDefaults.hs.set(periodLength, forKey: "periodLength") } }
     /// "REGULAR", "IRREGULAR" or "UNSURE", set at onboarding (mirrors Android's CycleRegularity). Onboarding.swift
     /// already wrote this key; nothing used to read it back, so irregularity was being guessed from a float
     /// average instead of this stored, self-reported setting.
-    @Published var cycleRegularity: String { didSet { UserDefaults.standard.set(cycleRegularity, forKey: "cycleRegularity") } }
-    var stepGoal: Int { let g = UserDefaults.standard.integer(forKey: "stepGoal"); return g > 0 ? g : 8000 }
+    @Published var cycleRegularity: String { didSet { UserDefaults.hs.set(cycleRegularity, forKey: "cycleRegularity") } }
+    var stepGoal: Int { let g = UserDefaults.hs.integer(forKey: "stepGoal"); return g > 0 ? g : 8000 }
     var journaledToday: Bool { journal.contains { Calendar.current.isDateInToday($0.created) } }
     var prayerDoneToday: [Bool] { prayerLog[AppStore.dayKey()] ?? [false, false, false, false] }
     var prayerDays: Set<String> { Set(prayerLog.filter { $0.value.contains(true) }.keys) }
@@ -124,14 +124,14 @@ final class AppStore: ObservableObject {
         guard today.indices.contains(i) else { return }
         today[i].toggle()
         let award = "\(AppStore.dayKey())-\(i)"
-        if today[i], UserDefaults.standard.string(forKey: "prayerAwarded\(i)") != award {
-            UserDefaults.standard.set(award, forKey: "prayerAwarded\(i)"); Points.award(10)
+        if today[i], UserDefaults.hs.string(forKey: "prayerAwarded\(i)") != award {
+            UserDefaults.hs.set(award, forKey: "prayerAwarded\(i)"); Points.award(10)
         }
         prayerLog[AppStore.dayKey()] = today
     }
 
     init() {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         name = d.string(forKey: "name") ?? ""
         gender = d.string(forKey: "gender") ?? ""
         prayers = AppStore.load("prayers") ?? []
@@ -152,13 +152,22 @@ final class AppStore: ObservableObject {
         cycleLength = loaded.cycleLength
         periodLength = loaded.periodLength
         cycleRegularity = d.string(forKey: "cycleRegularity") ?? "REGULAR"
+        // Opened while the phone was locked (a background start): the journal and prayers (sealed, complete protection)
+        // couldn't be read yet. Read them again once they can (SealedDefaults), so the empty read is never saved over them.
+        NotificationCenter.default.addObserver(forName: .sealedDefaultsDidOpen, object: nil, queue: .main) { [weak self] _ in
+            guard let self else { return }
+            let p: [PrayerItem] = AppStore.load("prayers") ?? []
+            let j: [JournalEntry] = AppStore.load("journal") ?? []
+            if p != self.prayers { self.prayers = p }
+            if j != self.journal { self.journal = j }
+        }
     }
 
     private func save<T: Encodable>(_ value: T, _ key: String) {
-        if let data = try? JSONEncoder().encode(value) { UserDefaults.standard.set(data, forKey: key) }
+        if let data = try? JSONEncoder().encode(value) { UserDefaults.hs.set(data, forKey: key) }
     }
     private static func load<T: Decodable>(_ key: String) -> T? {
-        guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
+        guard let data = UserDefaults.hs.data(forKey: key) else { return nil }
         return try? JSONDecoder().decode(T.self, from: data)
     }
 

@@ -48,16 +48,16 @@ enum MensReminders {
 
     /// A screening's monthly reminder: the same day each month (28th at the latest) at 10 AM, until it's turned off.
     private static let monthlyKey = "mensMonthlyReminders"
-    static func monthlyOn(_ key: String) -> Bool { (UserDefaults.standard.dictionary(forKey: monthlyKey) as? [String: Int])?[key] != nil }
+    static func monthlyOn(_ key: String) -> Bool { (UserDefaults.hs.dictionary(forKey: monthlyKey) as? [String: Int])?[key] != nil }
     static func setMonthly(_ key: String, on: Bool) {
-        var all = UserDefaults.standard.dictionary(forKey: monthlyKey) as? [String: Int] ?? [:]
+        var all = UserDefaults.hs.dictionary(forKey: monthlyKey) as? [String: Int] ?? [:]
         all[key] = on ? min(28, Calendar.current.component(.day, from: Date())) : nil
-        UserDefaults.standard.set(all, forKey: monthlyKey)
+        UserDefaults.hs.set(all, forKey: monthlyKey)
         cancel(["checkup.\(key)", key])
         if on, let day = all[key] { scheduleMonthly(key, day: day) }
     }
     static func rearmMonthly() {
-        for (key, day) in UserDefaults.standard.dictionary(forKey: monthlyKey) as? [String: Int] ?? [:] {
+        for (key, day) in UserDefaults.hs.dictionary(forKey: monthlyKey) as? [String: Int] ?? [:] {
             cancel(["checkup.\(key)"]); scheduleMonthly(key, day: day)
         }
     }
@@ -186,7 +186,7 @@ private struct VitalsEntry: Codable { var date: String; var bp: String; var chol
 struct MensVitalsLogView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var entries: [VitalsEntry] = {
-        guard let d = UserDefaults.standard.data(forKey: vitalsKey),
+        guard let d = UserDefaults.hs.data(forKey: vitalsKey),
               let v = try? JSONDecoder().decode([VitalsEntry].self, from: d) else { return [] }
         return v
     }()
@@ -231,13 +231,13 @@ struct MensVitalsLogView: View {
     private func save() {
         let e = VitalsEntry(date: AppStore.dayKey(), bp: bp, cholesterol: chol, a1c: a1c, nextCheck: next)
         entries.append(e)
-        if let d = try? JSONEncoder().encode(entries) { UserDefaults.standard.set(d, forKey: vitalsKey) }
+        if let d = try? JSONEncoder().encode(entries) { UserDefaults.hs.set(d, forKey: vitalsKey) }
         bp = ""; chol = ""; a1c = ""; next = ""
     }
     private func remove(_ i: Int) {
         guard entries.indices.contains(i) else { return }
         entries.remove(at: i)
-        if let d = try? JSONEncoder().encode(entries) { UserDefaults.standard.set(d, forKey: vitalsKey) }
+        if let d = try? JSONEncoder().encode(entries) { UserDefaults.hs.set(d, forKey: vitalsKey) }
     }
 }
 
@@ -258,7 +258,7 @@ private struct AngerEntry: Codable { var date: String; var trigger: String; var 
 struct MensAngerJournalView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var entries: [AngerEntry] = {
-        guard let d = UserDefaults.standard.data(forKey: angerKey),
+        guard let d = UserDefaults.hs.data(forKey: angerKey),
               let v = try? JSONDecoder().decode([AngerEntry].self, from: d) else { return [] }
         return v
     }()
@@ -301,13 +301,13 @@ struct MensAngerJournalView: View {
     private func save() {
         let e = AngerEntry(date: AppStore.dayKey(), trigger: trigger, intensity: intensity, reflection: reflection)
         entries.append(e)
-        if let d = try? JSONEncoder().encode(entries) { UserDefaults.standard.set(d, forKey: angerKey) }
+        if let d = try? JSONEncoder().encode(entries) { UserDefaults.hs.set(d, forKey: angerKey) }
         trigger = ""; reflection = ""; intensity = 3
     }
     private func remove(_ i: Int) {
         guard entries.indices.contains(i) else { return }
         entries.remove(at: i)
-        if let d = try? JSONEncoder().encode(entries) { UserDefaults.standard.set(d, forKey: angerKey) }
+        if let d = try? JSONEncoder().encode(entries) { UserDefaults.hs.set(d, forKey: angerKey) }
     }
 }
 
@@ -366,7 +366,7 @@ private struct IntegrityEntry: Codable { var date: String; var streak: Int; var 
 struct MensIntegrityJournalView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var entries: [IntegrityEntry] = {
-        guard let d = UserDefaults.standard.data(forKey: integrityKey),
+        guard let d = UserDefaults.hs.data(forKey: integrityKey),
               let v = try? JSONDecoder().decode([IntegrityEntry].self, from: d) else { return [] }
         return v
     }()
@@ -422,14 +422,14 @@ struct MensIntegrityJournalView: View {
     private func undoToday() {
         guard entries.last?.date == AppStore.dayKey() else { return }
         entries.removeLast()
-        if let d = try? JSONEncoder().encode(entries) { UserDefaults.standard.set(d, forKey: integrityKey) }
+        if let d = try? JSONEncoder().encode(entries) { UserDefaults.hs.set(d, forKey: integrityKey) }
     }
     private func logDay(victory: Bool) {
         guard entries.last?.date != AppStore.dayKey() else { return }
         let newStreak = victory ? streak + 1 : 0
         let e = IntegrityEntry(date: AppStore.dayKey(), streak: newStreak, note: note, prayer: prayer)
         entries.append(e)
-        if let d = try? JSONEncoder().encode(entries) { UserDefaults.standard.set(d, forKey: integrityKey) }
+        if let d = try? JSONEncoder().encode(entries) { UserDefaults.hs.set(d, forKey: integrityKey) }
         note = ""; prayer = ""
     }
 }
@@ -445,7 +445,7 @@ struct MensMarriageCheckInView: View {
     @State private var ratings: [String: Int] = [:]
     @State private var note = ""
     @State private var history: [MarriageCheckIn] = {
-        guard let d = UserDefaults.standard.data(forKey: marriageKey),
+        guard let d = UserDefaults.hs.data(forKey: marriageKey),
               let v = try? JSONDecoder().decode([MarriageCheckIn].self, from: d) else { return [] }
         return v
     }()
@@ -495,13 +495,13 @@ struct MensMarriageCheckInView: View {
     private func save() {
         let c = MarriageCheckIn(date: AppStore.dayKey(), areas: ratings, note: note)
         history.append(c)
-        if let d = try? JSONEncoder().encode(history) { UserDefaults.standard.set(d, forKey: marriageKey) }
+        if let d = try? JSONEncoder().encode(history) { UserDefaults.hs.set(d, forKey: marriageKey) }
         ratings = [:]; note = ""
     }
     private func removeLast() {
         guard !history.isEmpty else { return }
         history.removeLast()
-        if let d = try? JSONEncoder().encode(history) { UserDefaults.standard.set(d, forKey: marriageKey) }
+        if let d = try? JSONEncoder().encode(history) { UserDefaults.hs.set(d, forKey: marriageKey) }
     }
 }
 
@@ -673,7 +673,7 @@ struct MensSleepApneaView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var snoring = false; @State private var gasping = false; @State private var fatigue = 3
     @State private var logs: [SleepLog] = {
-        guard let d = UserDefaults.standard.data(forKey: sleepApneaKey),
+        guard let d = UserDefaults.hs.data(forKey: sleepApneaKey),
               let v = try? JSONDecoder().decode([SleepLog].self, from: d) else { return [] }
         return v
     }()
@@ -723,12 +723,12 @@ struct MensSleepApneaView: View {
         // One log a night: logging again replaces tonight's.
         if logs.last?.date == l.date { logs.removeLast() }
         logs.append(l)
-        if let d = try? JSONEncoder().encode(logs) { UserDefaults.standard.set(d, forKey: sleepApneaKey) }
+        if let d = try? JSONEncoder().encode(logs) { UserDefaults.hs.set(d, forKey: sleepApneaKey) }
     }
     private func removeToday() {
         guard logs.last?.date == AppStore.dayKey() else { return }
         logs.removeLast()
-        if let d = try? JSONEncoder().encode(logs) { UserDefaults.standard.set(d, forKey: sleepApneaKey) }
+        if let d = try? JSONEncoder().encode(logs) { UserDefaults.hs.set(d, forKey: sleepApneaKey) }
     }
 }
 
@@ -742,7 +742,7 @@ struct MensBackPainView: View {
     @State private var pain = 0
     @State private var trigger = ""
     @State private var history: [BackEntry] = {
-        guard let d = UserDefaults.standard.data(forKey: backKey),
+        guard let d = UserDefaults.hs.data(forKey: backKey),
               let v = try? JSONDecoder().decode([BackEntry].self, from: d) else { return [] }
         return v
     }()
@@ -782,13 +782,13 @@ struct MensBackPainView: View {
     private func saveEntry() {
         let e = BackEntry(date: AppStore.dayKey(), pain: pain, trigger: trigger)
         history.append(e)
-        if let d = try? JSONEncoder().encode(history) { UserDefaults.standard.set(d, forKey: backKey) }
+        if let d = try? JSONEncoder().encode(history) { UserDefaults.hs.set(d, forKey: backKey) }
         pain = 0; trigger = ""
     }
     private func removeLast() {
         guard history.last?.date == AppStore.dayKey() else { return }
         history.removeLast()
-        if let d = try? JSONEncoder().encode(history) { UserDefaults.standard.set(d, forKey: backKey) }
+        if let d = try? JSONEncoder().encode(history) { UserDefaults.hs.set(d, forKey: backKey) }
     }
 }
 
@@ -872,7 +872,7 @@ struct MensFastingView: View {
     private let types = ["Intermittent (12:12)", "Intermittent (16:8)", "24-hour", "Daniel fast", "Non-food fast"]
     @State private var selectedType = "Intermittent (16:8)"; @State private var hours = 16; @State private var intention = ""
     @State private var history: [FastEntry] = {
-        guard let d = UserDefaults.standard.data(forKey: fastingKey),
+        guard let d = UserDefaults.hs.data(forKey: fastingKey),
               let v = try? JSONDecoder().decode([FastEntry].self, from: d) else { return [] }
         return v
     }()
@@ -939,13 +939,13 @@ struct MensFastingView: View {
         guard AdultCommunityAccess.confirmed || selectedType == "Non-food fast" else { return }
         let e = FastEntry(date: AppStore.dayKey(), type: selectedType, hours: hours, intention: intention, completed: completed)
         history.append(e)
-        if let d = try? JSONEncoder().encode(history) { UserDefaults.standard.set(d, forKey: fastingKey) }
+        if let d = try? JSONEncoder().encode(history) { UserDefaults.hs.set(d, forKey: fastingKey) }
         intention = ""
     }
     private func remove(_ i: Int) {
         guard history.indices.contains(i) else { return }
         history.remove(at: i)
-        if let d = try? JSONEncoder().encode(history) { UserDefaults.standard.set(d, forKey: fastingKey) }
+        if let d = try? JSONEncoder().encode(history) { UserDefaults.hs.set(d, forKey: fastingKey) }
     }
 }
 
@@ -1548,7 +1548,7 @@ struct MensMindView: View {
     /// The session Grace is reading now (played through the sermon player, like the stories).
     @State private var listen: Sermon?
     @State private var played: Set<String> = {
-        Set(UserDefaults.standard.stringArray(forKey: "mensMindPlayed") ?? [])
+        Set(UserDefaults.hs.stringArray(forKey: "mensMindPlayed") ?? [])
     }()
     @State private var selectedCat = "All"
     @State private var mindTab = 0
@@ -1591,7 +1591,7 @@ struct MensMindView: View {
     private func play(_ s: MensMindSession) {
         if !played.contains(s.id) { EngagementStore.shared.recordAudioPlay() }
         played.insert(s.id)
-        UserDefaults.standard.set(Array(played), forKey: "mensMindPlayed")
+        UserDefaults.hs.set(Array(played), forKey: "mensMindPlayed")
         listen = MindStories.session(id: s.id, title: s.title, subtitle: s.blurb, script: s.script, hub: "men")
     }
 

@@ -12,13 +12,13 @@ final class TeenSignOutTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        for k in keys { if let v = UserDefaults.standard.object(forKey: k) { saved[k] = v } }
-        for k in keys { UserDefaults.standard.removeObject(forKey: k) }
+        for k in keys { if let v = UserDefaults.hs.object(forKey: k) { saved[k] = v } }
+        for k in keys { UserDefaults.hs.removeObject(forKey: k) }
         UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
     }
     override func tearDown() {
-        for k in keys { UserDefaults.standard.removeObject(forKey: k) }
-        for (k, v) in saved { UserDefaults.standard.set(v, forKey: k) }
+        for k in keys { UserDefaults.hs.removeObject(forKey: k) }
+        for (k, v) in saved { UserDefaults.hs.set(v, forKey: k) }
         UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
         super.tearDown()
     }

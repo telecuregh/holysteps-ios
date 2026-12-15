@@ -75,7 +75,7 @@ final class AppleHealthIntro {
     /// Also true for someone who already answered iPhone's Health sheet in an earlier version (steps, rings and
     /// watches, temperature or HRV), so the explainer shows before the first request only.
     static var seen: Bool {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         return [seenKey, "healthAsked", "wearableOn", "tempHealthAsked", "spiritHrvAsked"].contains { d.bool(forKey: $0) }
     }
 
@@ -104,7 +104,7 @@ final class AppleHealthIntro {
     }
 
     private func finish(_ ok: Bool) {
-        if ok { UserDefaults.standard.set(true, forKey: Self.seenKey) }
+        if ok { UserDefaults.hs.set(true, forKey: Self.seenKey) }
         host?.dismiss(animated: true)
         host = nil
         let all = waiting

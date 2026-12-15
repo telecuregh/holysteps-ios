@@ -67,14 +67,14 @@ final class RecoveryMarkRestoredTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         saved = [:]
         for k in keys { if let v = d.object(forKey: k) { saved[k] = v } }
         for k in keys { d.removeObject(forKey: k) }
     }
 
     override func tearDown() {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         for k in keys { d.removeObject(forKey: k) }
         for (k, v) in saved { d.set(v, forKey: k) }
         super.tearDown()
@@ -91,7 +91,7 @@ final class RecoveryMarkRestoredTests: XCTestCase {
         XCTAssertTrue(s.on, "the Recovery card shows Email recovery is on")
         XCTAssertFalse(s.pending, "no reminder to verify the email again")
         // The one-time "Add your email" step counts as done.
-        XCTAssertTrue(UserDefaults.standard.bool(forKey: Recovery.askedKey))
+        XCTAssertTrue(UserDefaults.hs.bool(forKey: Recovery.askedKey))
     }
 
     func testCodeAsTypedMatchesTheStoredCode() {
@@ -113,13 +113,13 @@ final class RecoveryMarkRestoredTests: XCTestCase {
 final class SecureStoreRoundTripTests: XCTestCase {
     private let k = "secureStoreRoundTripTest"
 
-    override func tearDown() { UserDefaults.standard.removeObject(forKey: k); super.tearDown() }
+    override func tearDown() { UserDefaults.hs.removeObject(forKey: k); super.tearDown() }
 
     func testSealsAndOpensOnThisDevice() {
         XCTAssertTrue(SecureStore.keyAvailable)
         SecureStore.set("her.name@example.com", forKey: k)
-        XCTAssertNotNil(UserDefaults.standard.data(forKey: k), "stored sealed")
-        XCTAssertNil(UserDefaults.standard.string(forKey: k), "never as plain text")
+        XCTAssertNotNil(UserDefaults.hs.data(forKey: k), "stored sealed")
+        XCTAssertNil(UserDefaults.hs.string(forKey: k), "never as plain text")
         XCTAssertEqual(SecureStore.get(String.self, forKey: k), "her.name@example.com")
         SecureStore.set(String?.none, forKey: k)
         XCTAssertNil(SecureStore.get(String.self, forKey: k))

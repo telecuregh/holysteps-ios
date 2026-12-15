@@ -11,13 +11,13 @@ final class BloodPressureStore: ObservableObject {
     struct Avg { let sys: Int; let dia: Int; let sittings: Int }
     struct Alert { let urgent: Bool; let title: String; let words: String }
 
-    @Published private(set) var readings: [Reading] { didSet { UserDefaults.standard.set(try? JSONEncoder().encode(readings), forKey: "bpReadings") } }
-    @Published var remindOn: Bool { didSet { UserDefaults.standard.set(remindOn, forKey: "bpRemindOn"); schedule() } }
-    @Published var morning: Int { didSet { UserDefaults.standard.set(morning, forKey: "bpAM"); schedule() } }
-    @Published var evening: Int { didSet { UserDefaults.standard.set(evening, forKey: "bpPM"); schedule() } }
+    @Published private(set) var readings: [Reading] { didSet { UserDefaults.hs.set(try? JSONEncoder().encode(readings), forKey: "bpReadings") } }
+    @Published var remindOn: Bool { didSet { UserDefaults.hs.set(remindOn, forKey: "bpRemindOn"); schedule() } }
+    @Published var morning: Int { didSet { UserDefaults.hs.set(morning, forKey: "bpAM"); schedule() } }
+    @Published var evening: Int { didSet { UserDefaults.hs.set(evening, forKey: "bpPM"); schedule() } }
 
     private init() {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         readings = d.data(forKey: "bpReadings").flatMap { try? JSONDecoder().decode([Reading].self, from: $0) } ?? []
         remindOn = d.bool(forKey: "bpRemindOn")
         morning = d.object(forKey: "bpAM") as? Int ?? 7 * 60
@@ -140,7 +140,7 @@ struct BloodPressureView: View {
     @State private var note: String?
     private var perinatalStatus: PerinatalSafety.Status {
         PerinatalSafety.resolve(
-            goal: UserDefaults.standard.string(forKey: "cycleGoal") ?? "WELLNESS",
+            goal: UserDefaults.hs.string(forKey: "cycleGoal") ?? "WELLNESS",
             pregnancyMode: preg.on,
             babyBirths: baby.data.babies.map(\.birth),
             checks: Postpartum.checks

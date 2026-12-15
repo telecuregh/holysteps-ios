@@ -123,7 +123,7 @@ final class CheckInStore: ObservableObject {
             all = secure
         } else {
             // Mood/energy/clarity/peace and a gratitude line are personal; migrate an older plaintext save once.
-            let legacy = (UserDefaults.standard.data(forKey: "checkIns")).flatMap { try? JSONDecoder().decode([CheckIn].self, from: $0) } ?? []
+            let legacy = (UserDefaults.hs.data(forKey: "checkIns")).flatMap { try? JSONDecoder().decode([CheckIn].self, from: $0) } ?? []
             all = legacy
             if !legacy.isEmpty { SecureStore.set(legacy, forKey: "checkIns") }
         }
@@ -141,12 +141,12 @@ final class CheckInStore: ObservableObject {
 /// Workouts finished, by day and kind (Android's coachLog), so two hard days don't stack.
 final class CoachLog: ObservableObject {
     static let shared = CoachLog()
-    @Published private(set) var days: [String: String] { didSet { UserDefaults.standard.set(days, forKey: "coachLog") } }
+    @Published private(set) var days: [String: String] { didSet { UserDefaults.hs.set(days, forKey: "coachLog") } }
     /// Every finished workout by day as "KIND:minutes" (Android's coachLog sessions), for Vitality's weekly targets.
-    @Published private(set) var sessions: [String: [String]] { didSet { UserDefaults.standard.set(sessions, forKey: "coachSessions") } }
+    @Published private(set) var sessions: [String: [String]] { didSet { UserDefaults.hs.set(sessions, forKey: "coachSessions") } }
     private init() {
-        days = UserDefaults.standard.dictionary(forKey: "coachLog") as? [String: String] ?? [:]
-        sessions = UserDefaults.standard.dictionary(forKey: "coachSessions") as? [String: [String]] ?? [:]
+        days = UserDefaults.hs.dictionary(forKey: "coachLog") as? [String: String] ?? [:]
+        sessions = UserDefaults.hs.dictionary(forKey: "coachSessions") as? [String: [String]] ?? [:]
     }
     func finished(_ r: GuidedRoutine) {
         let k = AppStore.dayKey()

@@ -68,8 +68,8 @@ struct Rhythm {
         male = store.gender == "male"
         cycleLength = store.cycleLength
         mens = MensPhase.today(date)
-        postMeno = !male && UserDefaults.standard.string(forKey: "lifeStage") == "POSTMENOPAUSE"
-        let goal = UserDefaults.standard.string(forKey: "cycleGoal") ?? "WELLNESS"
+        postMeno = !male && UserDefaults.hs.string(forKey: "lifeStage") == "POSTMENOPAUSE"
+        let goal = UserDefaults.hs.string(forKey: "cycleGoal") ?? "WELLNESS"
         if postMeno || goal == "PREGNANT" || goal == "POSTPARTUM" {
             cycleDay = nil; phase = nil
         } else if let last = store.periodStarts.max() {
@@ -89,7 +89,7 @@ struct Rhythm {
             let f = Vitality.focus()
             return (f.zone, "\(f.emoji) \(f.description)")
         }
-        let goal = UserDefaults.standard.string(forKey: "cycleGoal") ?? "WELLNESS"
+        let goal = UserDefaults.hs.string(forKey: "cycleGoal") ?? "WELLNESS"
         if goal == "POSTPARTUM" {
             return (.recover, "🍼 After birth: rest when the baby rests, short easy walks, and pelvic-floor breathing. Wait for your doctor's okay (often around six weeks) before harder exercise.")
         }

@@ -141,7 +141,7 @@ enum ShareLinks {
     /// The sharer's referral code: the first 10 hex characters of SHA-256("holysteps-ref:" + account id). It names
     /// no one: the server matches it by hashing its own account ids the same way. nil before the account exists.
     static var refCode: String? {
-        guard let uid = UserDefaults.standard.string(forKey: "accountUid"), !uid.isEmpty else { return nil }
+        guard let uid = UserDefaults.hs.string(forKey: "accountUid"), !uid.isEmpty else { return nil }
         let digest = SHA256.hash(data: Data(("holysteps-ref:" + uid).utf8))
         return String(digest.map { String(format: "%02x", $0) }.joined().prefix(10))
     }

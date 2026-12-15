@@ -98,7 +98,7 @@ enum DeclarationPlanner {
         }
     }
 
-    private static let d = UserDefaults.standard
+    private static let d = UserDefaults.hs
 
     private static func timesKey(_ s: Slot) -> String { "declare.times.\(s.rawValue)" }
     private static func recentKey(_ s: Slot) -> String { "declare.recent.\(s.rawValue)" }

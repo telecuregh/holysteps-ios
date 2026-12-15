@@ -67,7 +67,7 @@ final class AvatarStore: ObservableObject {
     /// Earlier versions uploaded the photo to Firebase Storage. Download it once (if this phone doesn't have a photo
     /// yet), keep it here, then delete the uploaded copy. Retried at every launch until the delete succeeds.
     func migrateLegacy() async {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         guard let old = d.string(forKey: Self.legacyUrlKey), let url = URL(string: old), url.scheme == "https" else { return }
         if image == nil, let (data, resp) = try? await URLSession.shared.data(from: url),
            (resp as? HTTPURLResponse)?.statusCode == 200, let picked = UIImage(data: data),

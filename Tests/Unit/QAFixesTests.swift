@@ -17,7 +17,7 @@ final class QAFixesTests: XCTestCase {
     // MARK: Duel first-launch question (QA-DUEL-2)
 
     @MainActor func testDuelLinkAnswersTheFirstLaunchQuestion() {
-        let d = UserDefaults.standard, k = DuelChallengeFirstLaunch.shownKey
+        let d = UserDefaults.hs, k = DuelChallengeFirstLaunch.shownKey
         let was = d.object(forKey: k)
         d.removeObject(forKey: k)
         defer {

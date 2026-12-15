@@ -20,9 +20,9 @@ final class DuelModel: ObservableObject {
     @Published var ratingDelta: Int?
     /// When this search began (the clock on the searching screen).
     @Published var searchStarted: Date?
-    @AppStorage("duelRating") var rating = 1000
+    @SealedStorage("duelRating") var rating = 1000
     /// The kind of duel picked on the duel screen (DuelMode), kept between duels.
-    @AppStorage("duelMode") var modeId = "blanks"
+    @SealedStorage("duelMode") var modeId = "blanks"
     private var pairedUid = "", ready = false, skipUntil: [String: Int64] = [:], loop: Task<Void, Never>?, settled = Set<String>()
     private var searchMode = DuelMode.blanks
     var uid: String? { AccountStore.shared.uid }
@@ -231,7 +231,7 @@ struct DuelsView: View {
     @State private var answered: Set<Int> = []
     @State private var shareInfo: DuelShareInfo?
     @State private var confirmLeave = false
-    @AppStorage("duelAlertsOn") private var alerts = false
+    @SealedStorage("duelAlertsOn") private var alerts = false
     private static let amber = Color(hex: 0xFBBF24)
     private static let ink = Color(hex: 0x1F1B16)
     private var warning: Color { HS.ink(0xEA580C) }
@@ -631,10 +631,10 @@ struct BlanksWaiting: View {
 /// DuelAlerts: never at night (10 pm to 7 am), at most one alert every 20 minutes, never for your own search.
 @MainActor
 enum DuelAlertsLocal {
-    static var on: Bool { UserDefaults.standard.bool(forKey: "duelAlertsOn") }
+    static var on: Bool { UserDefaults.hs.bool(forKey: "duelAlertsOn") }
 
     static func set(_ on: Bool) {
-        UserDefaults.standard.set(on, forKey: "duelAlertsOn")
+        UserDefaults.hs.set(on, forKey: "duelAlertsOn")
         if on { UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in } }
         else { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["duelAlert"]) }
     }
@@ -642,7 +642,7 @@ enum DuelAlertsLocal {
     /// Looks at the queue once: someone else searching right now, and nothing told in the last 20 minutes.
     static func check() async {
         guard on, let uid = AccountStore.shared.uid else { return }
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         let now = Date()
         let h = Calendar.current.component(.hour, from: now)
         guard h >= 7 && h < 22, now.timeIntervalSince1970 - d.double(forKey: "duelAlertAt") >= 20 * 60 else { return }

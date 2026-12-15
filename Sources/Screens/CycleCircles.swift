@@ -66,10 +66,10 @@ final class CycleCirclesModel: ObservableObject {
         var wait: [FSDoc] = []
         let legacy = (try? await Firestore.query("cycleCircles", filters: [.init(field: "memberUids", op: "ARRAY_CONTAINS", value: .string(uid))], limit: 50)) ?? []
         for old in legacy {
-            if let moved = UserDefaults.standard.string(forKey: "sgMoved.cycleCircles.\(old.id)"), found.contains(where: { $0.gid == moved }) { continue }
+            if let moved = UserDefaults.hs.string(forKey: "sgMoved.cycleCircles.\(old.id)"), found.contains(where: { $0.gid == moved }) { continue }
             switch await SG.move(col: "cycleCircles", legacyId: old.id, copy: { await Self.legacyCopy(old, uid: uid) }) {
             case .moved(let g):
-                UserDefaults.standard.set(g.gid, forKey: "sgMoved.cycleCircles.\(old.id)")
+                UserDefaults.hs.set(g.gid, forKey: "sgMoved.cycleCircles.\(old.id)")
                 if !found.contains(where: { $0.gid == g.gid }) { found.append(g) }
                 await deleteMyLegacyPosts(old.id, uid: uid)
             case .waiting: wait.append(old)
@@ -99,7 +99,7 @@ final class CycleCirclesModel: ObservableObject {
     /// This member's own posts in the old circle (named, or without a name through postOwners): deleted once copied.
     private func deleteMyLegacyPosts(_ circle: String, uid: String) async {
         let doneKey = "sgLegacyCleared.cycleCircles.\(circle)"
-        guard !UserDefaults.standard.bool(forKey: doneKey) else { return }
+        guard !UserDefaults.hs.bool(forKey: doneKey) else { return }
         let docs = (try? await Firestore.query("posts", parent: "cycleCircles/\(circle)", limit: 300)) ?? []
         var ok = true
         for d in docs {
@@ -109,7 +109,7 @@ final class CycleCirclesModel: ObservableObject {
                 if (try? await Firestore.commit([.delete(d.path), .delete(owner.path)])) == nil { ok = false }
             }
         }
-        if ok { UserDefaults.standard.set(true, forKey: doneKey) }
+        if ok { UserDefaults.hs.set(true, forKey: doneKey) }
     }
 
     func create(name: String, displayName: String) async -> Bool {

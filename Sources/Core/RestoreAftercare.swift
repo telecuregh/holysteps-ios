@@ -12,7 +12,7 @@ enum RestoreAftercare {
     static let rearmKey = "restoreRearmPending"
 
     @MainActor static func didRestore(lookup: String, auth: String) {
-        UserDefaults.standard.set(true, forKey: rearmKey)
+        UserDefaults.hs.set(true, forKey: rearmKey)
         WidgetCenter.shared.reloadAllTimelines()
         PlanClaim.shared.begin(lookup: lookup, auth: auth)
         RestartCover.show()
@@ -20,8 +20,8 @@ enum RestoreAftercare {
 
     /// At every start of the app: finishes a restore from the last run, and retries a plan claim still pending.
     @MainActor static func launch() async {
-        if UserDefaults.standard.bool(forKey: rearmKey) {
-            UserDefaults.standard.removeObject(forKey: rearmKey)
+        if UserDefaults.hs.bool(forKey: rearmKey) {
+            UserDefaults.hs.removeObject(forKey: rearmKey)
             await rearm()
         }
         await PlanClaim.shared.resume()

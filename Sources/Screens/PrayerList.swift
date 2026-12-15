@@ -154,7 +154,7 @@ struct PrayerListView: View {
 
     /// Android's awardCapped: a few points the first few times a day, so the list can't be farmed.
     private static func awardCapped(_ key: String, max: Int, _ pts: Int) {
-        let d = UserDefaults.standard, k = "cap.\(key).\(AppStore.dayKey())"
+        let d = UserDefaults.hs, k = "cap.\(key).\(AppStore.dayKey())"
         guard d.integer(forKey: k) < max else { return }
         d.set(d.integer(forKey: k) + 1, forKey: k)
         Points.award(pts)
@@ -163,7 +163,7 @@ struct PrayerListView: View {
     private func add(_ text: String, _ who: String) {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return }
-        var r = PrayerItem(text: t, forWhom: who.trimmingCharacters(in: .whitespacesAndNewlines), bed: UserDefaults.standard.integer(forKey: "gardenBed"))
+        var r = PrayerItem(text: t, forWhom: who.trimmingCharacters(in: .whitespacesAndNewlines), bed: UserDefaults.hs.integer(forKey: "gardenBed"))
         r.daysPrayed = 1; r.lastPrayedDay = AppStore.dayKey()
         store.prayers.insert(r, at: 0)
         Self.awardCapped("prayer_add", max: 3, 5)
@@ -187,9 +187,9 @@ struct PrayerListView: View {
         store.prayers[i].answeredAt = Date()
         store.prayers[i].testimony = String(testimony.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
         // Once per prayer, even if it is marked answered again after being taken back.
-        var paid = Set(UserDefaults.standard.stringArray(forKey: "prayerAnsweredPaid") ?? [])
+        var paid = Set(UserDefaults.hs.stringArray(forKey: "prayerAnsweredPaid") ?? [])
         if paid.insert(r.id.uuidString).inserted {
-            UserDefaults.standard.set(Array(paid), forKey: "prayerAnsweredPaid")
+            UserDefaults.hs.set(Array(paid), forKey: "prayerAnsweredPaid")
             Points.award(25)
             ReviewPrompt.positiveMoment()
         }

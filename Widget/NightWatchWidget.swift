@@ -13,7 +13,7 @@ struct NightEntry: TimelineEntry {
 struct NightProvider: TimelineProvider {
     private func entry(_ date: Date) -> NightEntry {
         NightEntry(date: date, verse: DailyVerses.forDay(date), steps: SharedState.steps, goal: SharedState.stepGoal,
-                   prayed: SharedState.prayedToday, streak: SharedState.streak, faith: SharedState.faith)
+                   prayed: SharedState.prayedToday, streak: SharedState.streak, faith: SharedState.faith(at: date))
     }
     func placeholder(in context: Context) -> NightEntry {
         NightEntry(date: Date(), verse: DailyVerses.forDay(), steps: 6200, goal: 8000, prayed: true, streak: 5, faith: true)
@@ -21,7 +21,10 @@ struct NightProvider: TimelineProvider {
     func getSnapshot(in context: Context, completion: @escaping (NightEntry) -> Void) { completion(context.isPreview ? placeholder(in: context) : entry(Date())) }
     func getTimeline(in context: Context, completion: @escaping (Timeline<NightEntry>) -> Void) {
         let next = Calendar.current.startOfDay(for: Date().addingTimeInterval(86400))
-        completion(Timeline(entries: [entry(Date()), entry(next)], policy: .after(Date().addingTimeInterval(30 * 60))))
+        var entries = [entry(Date()), entry(next)]
+        // The moment the Faith plan ends, Night Watch closes even if the app isn't opened (plan-lapse M2).
+        if let end = SharedState.faithUntil, end > Date(), end < next { entries.insert(entry(end.addingTimeInterval(1)), at: 1) }
+        completion(Timeline(entries: entries, policy: .after(Date().addingTimeInterval(30 * 60))))
     }
 }
 

@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Profile › Faith and content: "Faith in Fitness" with Full, Light and Fitness only. Faith mode only; never locked.
 struct FitnessFaithRow: View {
-    @AppStorage(FitnessFaith.key) private var raw = FitnessFaith.full.rawValue
+    @SealedStorage(FitnessFaith.key) private var raw = FitnessFaith.full.rawValue
     @State private var open = false
 
     var body: some View {
@@ -51,7 +51,7 @@ struct FitnessFaithRow: View {
 /// The quick "Scripture cues" switch on Start a Walk, mirroring Profile › Faith in Fitness. On is Full. Off is Light (a
 /// verse at the finish only) unless the person already chose Fitness only, which it leaves as it is.
 struct ScriptureCuesToggle: View {
-    @AppStorage(FitnessFaith.key) private var raw = FitnessFaith.full.rawValue
+    @SealedStorage(FitnessFaith.key) private var raw = FitnessFaith.full.rawValue
 
     var body: some View {
         let level = FitnessFaith.fromName(raw)

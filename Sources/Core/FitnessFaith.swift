@@ -44,8 +44,8 @@ enum FitnessFaith: String, CaseIterable, Identifiable {
 
     /// What the person chose (Full unless they picked otherwise).
     static var setting: FitnessFaith {
-        get { fromName(UserDefaults.standard.string(forKey: key)) }
-        set { UserDefaults.standard.set(newValue.rawValue, forKey: key) }
+        get { fromName(UserDefaults.hs.string(forKey: key)) }
+        set { UserDefaults.hs.set(newValue.rawValue, forKey: key) }
     }
 
     /// The level that actually applies: Wellness mode means no faith in Fitness, whatever the setting says.

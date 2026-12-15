@@ -5,7 +5,7 @@ import SwiftUI
 /// mode keeps the Faith tab (FaithView) exactly as it was. "Turn on faith content" switches back, and nothing is lost.
 struct MindView: View {
     @EnvironmentObject var store: AppStore
-    @AppStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
+    @SealedStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
 
     var body: some View {
         NavigationStack {
@@ -92,7 +92,7 @@ struct MindView: View {
 /// Switching sets every reminder again in the new mode's words, and deletes nothing.
 struct FaithContentRow: View {
     @EnvironmentObject var store: AppStore
-    @AppStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
+    @SealedStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
 
     private var faithOn: Bool { contentMode != ContentMode.wellness.rawValue }
 

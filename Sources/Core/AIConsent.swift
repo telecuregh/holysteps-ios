@@ -12,20 +12,20 @@ enum AIConsent {
     static let useMyDataKey = "aiUseMyData"
     /// What may be sent right now (AIDataScope).
     static var scope: AIDataScope {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         return .stored(smartFeatures: d.object(forKey: "aiFeaturesOn") as? Bool, useMyData: d.object(forKey: useMyDataKey) as? Bool,
                        healthInfo: d.object(forKey: key) as? Bool)
     }
     /// Name, faith walk, practice, goals, steps, step goal and today's workout may go to the AI.
     static var useMyData: Bool { scope.personal }
     static func setUseMyData(_ on: Bool) {
-        UserDefaults.standard.set(on, forKey: useMyDataKey)
+        UserDefaults.hs.set(on, forKey: useMyDataKey)
         // Health info rides on top of it: turning "Use my data" off turns that off too.
-        if !on { UserDefaults.standard.set(false, forKey: key) }
+        if !on { UserDefaults.hs.set(false, forKey: key) }
     }
     /// Owner rule (Dec 8): someone who already used AI keeps it on; only "Use my data" starts off, and they are told
     /// once. Run at launch (HolyStepsApp.init): notes, the first time only, whether this person had AI on before.
-    static func noteEarlierUse(_ d: UserDefaults = .standard) {
+    static func noteEarlierUse(_ d: UserDefaults = .hs) {
         guard !d.bool(forKey: "aiDefaultsSorted_2026_12") else { return }
         if d.object(forKey: "aiFeaturesOn") as? Bool == true, d.object(forKey: useMyDataKey) == nil, !scope.personal {
             d.set(true, forKey: "aiDataNoticePending")
@@ -33,7 +33,7 @@ enum AIConsent {
         d.set(true, forKey: "aiDefaultsSorted_2026_12")
     }
     /// The one-time notice for that person (nil once shown, or for anyone else).
-    static func keptOnNoticeOnce(_ d: UserDefaults = .standard) -> String? {
+    static func keptOnNoticeOnce(_ d: UserDefaults = .hs) -> String? {
         guard d.bool(forKey: "aiDataNoticePending") else { return nil }
         d.set(false, forKey: "aiDataNoticePending")
         return tr("AI chat is still on. It sends only what you type in the chat.")
@@ -43,10 +43,10 @@ enum AIConsent {
     static let label = "AI, not a person. Not therapy or medical advice."
     /// Off until the person taps Allow on the AI consent sheet (AIConsentSheet) or turns it on in Profile: nothing is sent
     /// to an AI service before that (App Review 5.1.2(i)).
-    static var smartFeaturesOn: Bool { UserDefaults.standard.object(forKey: "aiFeaturesOn") as? Bool ?? false }
+    static var smartFeaturesOn: Bool { UserDefaults.hs.object(forKey: "aiFeaturesOn") as? Bool ?? false }
     /// true until the person makes a choice in Profile (turned smart features on or off there, or tapped Allow). While
     /// nothing is decided, AI surfaces stay visible and ask with the consent sheet on first use.
-    static var undecided: Bool { UserDefaults.standard.object(forKey: "aiFeaturesOn") == nil }
+    static var undecided: Bool { UserDefaults.hs.object(forKey: "aiFeaturesOn") == nil }
     /// AI surfaces (Faith Chat entry points) show while smart features are on or nobody has turned them off yet.
     static var offered: Bool { smartFeaturesOn || undecided }
     /// Who writes the replies today (the server's order, ai.ts): Google's Gemini API, on its free tier for now, with Groq
@@ -82,7 +82,7 @@ struct AILabel: View {
 
 /// "Use my data in AI replies": off until turned on here. Lists exactly what it adds to AI requests.
 struct AIUseMyDataRow: View {
-    @AppStorage("aiFeaturesOn") private var aiOn = false
+    @SealedStorage("aiFeaturesOn") private var aiOn = false
     @State private var on = AIConsent.useMyData
     var body: some View {
         Toggle(isOn: Binding(get: { on }, set: { v in on = v; AIConsent.setUseMyData(v); if v { aiOn = true } })) {
@@ -102,9 +102,9 @@ struct AIUseMyDataRow: View {
 
 /// The settings row for health context: shows the current choice and opens the consent screen.
 struct AIHealthConsentRow: View {
-    @AppStorage(AIConsent.key) private var stored = false
+    @SealedStorage(AIConsent.key) private var stored = false
     /// Only so the row redraws when "Use my data" changes (health info needs it).
-    @AppStorage(AIConsent.useMyDataKey) private var dataFlag: Bool?
+    @SealedStorage(AIConsent.useMyDataKey) private var dataFlag: Bool?
     @State private var open = false
     private var on: Bool { stored && AIConsent.healthContext }
     var body: some View {
@@ -129,8 +129,8 @@ struct AIHealthConsentRow: View {
 
 /// The separate consent screen: lists exactly what is sent, where, and how to stop it.
 struct AIHealthConsentView: View {
-    @AppStorage(AIConsent.key) private var on = false
-    @AppStorage("aiFeaturesOn") private var aiOn = false
+    @SealedStorage(AIConsent.key) private var on = false
+    @SealedStorage("aiFeaturesOn") private var aiOn = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -186,7 +186,7 @@ struct AIHealthConsentView: View {
 /// aiFeaturesOn = true; Not now (or Close) leaves it off and the surface keeps its plain, on-phone fallback.
 struct AIConsentSheet: View {
     var onAllow: () -> Void = {}
-    @AppStorage("aiFeaturesOn") private var aiOn = false
+    @SealedStorage("aiFeaturesOn") private var aiOn = false
     @Environment(\.dismiss) private var dismiss
     /// The 18+ question comes before Allow (AIAge), once.
     @State private var adult = AIAge.confirmed

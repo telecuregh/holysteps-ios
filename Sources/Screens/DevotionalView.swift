@@ -29,7 +29,7 @@ struct DevotionalPlan: Identifiable, Decodable {
 @MainActor
 final class DevotionalState: ObservableObject {
     static let shared = DevotionalState()
-    private let d = UserDefaults.standard
+    private let d = UserDefaults.hs
 
     @Published private(set) var planId: String { didSet { d.set(planId, forKey: "devotionalPlan") } }
     @Published private(set) var day: Int { didSet { d.set(day, forKey: "devotionalDay") } }

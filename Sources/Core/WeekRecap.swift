@@ -53,7 +53,7 @@ enum WeekRecap {
     /// A screen opened by its title (Learning.recordOpen). Only the kind and the time are kept, on this phone, for two weeks.
     static func noteOpen(_ title: String, at date: Date = Date()) {
         guard let k = titles[title] else { return }
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         var all = (d.dictionary(forKey: useKey) as? [String: [Double]]) ?? [:]
         let t = date.timeIntervalSince1970, cut = t - 14 * 86400
         var list = (all[k] ?? []).filter { $0 >= cut }
@@ -63,8 +63,8 @@ enum WeekRecap {
     }
 
     static func erase() {
-        UserDefaults.standard.removeObject(forKey: useKey)
-        UserDefaults.standard.removeObject(forKey: closedKey)
+        UserDefaults.hs.removeObject(forKey: useKey)
+        UserDefaults.hs.removeObject(forKey: closedKey)
     }
 
     /// "Once" / "On 3 days".
@@ -125,9 +125,9 @@ enum WeekRecap {
     }
 
     @MainActor static func offer(store: AppStore, now: Date = Date()) -> Offer? {
-        guard !UserDefaults.standard.bool(forKey: closedKey), let start = due(now: now) else { return nil }
+        guard !UserDefaults.hs.bool(forKey: closedKey), let start = due(now: now) else { return nil }
         return build(start: start, now: now, faith: ContentMode.isFaith, male: store.gender == "male",
-                     opens: (UserDefaults.standard.dictionary(forKey: useKey) as? [String: [Double]]) ?? [:],
+                     opens: (UserDefaults.hs.dictionary(forKey: useKey) as? [String: [Double]]) ?? [:],
                      activity: ActivityLog.shared.days)
     }
 }
@@ -137,7 +137,7 @@ enum WeekRecap {
 struct WeekRecapCard: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject private var account = AccountStore.shared
-    @AppStorage(WeekRecap.closedKey) private var closed = false
+    @SealedStorage(WeekRecap.closedKey) private var closed = false
     @State private var plans = false
 
     var body: some View {

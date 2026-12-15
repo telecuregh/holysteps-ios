@@ -10,11 +10,11 @@ final class TeenProfileTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        for k in keys { if let v = UserDefaults.standard.object(forKey: k) { saved[k] = v } }
+        for k in keys { if let v = UserDefaults.hs.object(forKey: k) { saved[k] = v } }
     }
     override func tearDown() {
-        for k in keys { UserDefaults.standard.removeObject(forKey: k) }
-        for (k, v) in saved { UserDefaults.standard.set(v, forKey: k) }
+        for k in keys { UserDefaults.hs.removeObject(forKey: k) }
+        for (k, v) in saved { UserDefaults.hs.set(v, forKey: k) }
         super.tearDown()
     }
 
@@ -198,9 +198,9 @@ final class TeenProfileTests: XCTestCase {
 
     /// Faith Chat keeps no memory between chats (legal must-fix): an older saved chat is deleted.
     func testFaithChatKeepsNoMemory() {
-        UserDefaults.standard.set(Data([1, 2, 3]), forKey: FaithChatMemory.key)
+        UserDefaults.hs.set(Data([1, 2, 3]), forKey: FaithChatMemory.key)
         FaithChatMemory.forgetSaved()
-        XCTAssertNil(UserDefaults.standard.object(forKey: FaithChatMemory.key))
+        XCTAssertNil(UserDefaults.hs.object(forKey: FaithChatMemory.key))
     }
 
     /// Kids profiles: while a child's space is open, nothing is counted or sent.

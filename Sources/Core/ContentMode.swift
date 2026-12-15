@@ -16,8 +16,8 @@ enum ContentMode: String, CaseIterable, Identifiable {
 
     static let key = "contentMode"
     static var current: ContentMode {
-        get { ContentMode(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .faith }
-        set { UserDefaults.standard.set(newValue.rawValue, forKey: key) }
+        get { ContentMode(rawValue: UserDefaults.hs.string(forKey: key) ?? "") ?? .faith }
+        set { UserDefaults.hs.set(newValue.rawValue, forKey: key) }
     }
     /// Android's `state.user.contentMode.isFaith`.
     static var isFaith: Bool { current == .faith }

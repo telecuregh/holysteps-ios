@@ -531,7 +531,7 @@ enum LivingHome {
 
     /// Days on which something happened that no other store keeps by date (the devotional, a Perfect Day).
     static func mark(_ kind: String, on date: Date = Date()) {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         var all = d.dictionary(forKey: dayLogKey) as? [String: [String]] ?? [:]
         let k = AppStore.dayKey(date), cut = AppStore.dayKey(date.addingTimeInterval(-120 * 86_400))
         var list = (all[kind] ?? []).filter { $0 >= cut }
@@ -542,30 +542,30 @@ enum LivingHome {
 
     /// Takes a day back off (a devotional marked done by mistake).
     static func unmark(_ kind: String, on date: Date = Date()) {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         var all = d.dictionary(forKey: dayLogKey) as? [String: [String]] ?? [:]
         all[kind] = (all[kind] ?? []).filter { $0 != AppStore.dayKey(date) }
         d.set(all, forKey: dayLogKey)
     }
 
     static func days(_ kind: String) -> Set<String> {
-        Set((UserDefaults.standard.dictionary(forKey: dayLogKey) as? [String: [String]] ?? [:])[kind] ?? [])
+        Set((UserDefaults.hs.dictionary(forKey: dayLogKey) as? [String: [String]] ?? [:])[kind] ?? [])
     }
 
     /// A tap on a feeling, kept 28 days, for the order of the feelings.
     static func recordFeeling(_ label: String, at date: Date = Date()) {
         let ms = Int64(date.timeIntervalSince1970 * 1000), cut = ms - 28 * 86_400_000
         let list = (feelingTaps() + [Tap(label: label, ms: ms)]).filter { $0.ms >= cut }.suffix(400)
-        if let data = try? JSONEncoder().encode(Array(list)) { UserDefaults.standard.set(data, forKey: tapsKey) }
+        if let data = try? JSONEncoder().encode(Array(list)) { UserDefaults.hs.set(data, forKey: tapsKey) }
     }
 
     static func feelingTaps() -> [Tap] {
-        (UserDefaults.standard.data(forKey: tapsKey)).flatMap { try? JSONDecoder().decode([Tap].self, from: $0) } ?? []
+        (UserDefaults.hs.data(forKey: tapsKey)).flatMap { try? JSONDecoder().decode([Tap].self, from: $0) } ?? []
     }
 
     /// Today's verse: once chosen it stays all day. nil need = the usual rotation (no reason line).
     static func chosenVerse(need: Need?, date: Date = Date()) -> (verse: TaggedVerse, need: Need)? {
-        let d = UserDefaults.standard, today = AppStore.dayKey(date)
+        let d = UserDefaults.hs, today = AppStore.dayKey(date)
         if let saved = d.string(forKey: verseKey)?.split(separator: "|").map(String.init), saved.count == 2, saved[0] == today {
             guard let n = Need(rawValue: saved[1]) else { return nil }
             return (verse: verse(for: n, date: date), need: n)
@@ -596,21 +596,21 @@ extension LivingHome {
 
     /// Steps per day: what Health gave this week, plus what WholeYou keeps for 120 days.
     @MainActor static func stepHistory() -> [String: Int] {
-        var h = UserDefaults.standard.dictionary(forKey: "wyStepHistory") as? [String: Int] ?? [:]
+        var h = UserDefaults.hs.dictionary(forKey: "wyStepHistory") as? [String: Int] ?? [:]
         for (k, v) in StepsModel.shared.stepsByDay { h[k] = max(h[k] ?? 0, v) }
         h[AppStore.dayKey()] = StepsModel.shared.today
         return h
     }
 
     @MainActor static func sabbathToday(_ date: Date = Date()) -> Bool {
-        let d = UserDefaults.standard.integer(forKey: "sabbathDay")
+        let d = UserDefaults.hs.integer(forKey: "sabbathDay")
         return d != 0 && Calendar.current.component(.weekday, from: date) == d
     }
 
     /// The walking streak as Fitness counts it (rest days and the Sabbath keep it).
     @MainActor static func walkStreak(history: [String: Int], goal: Int) -> Int {
         var rest = PacingStore.shared.restDays
-        let sd = UserDefaults.standard.integer(forKey: "sabbathDay")
+        let sd = UserDefaults.hs.integer(forKey: "sabbathDay")
         if sd != 0 {
             for back in 0..<120 {
                 if let d = Calendar.current.date(byAdding: .day, value: -back, to: Date()), Calendar.current.component(.weekday, from: d) == sd { rest.insert(AppStore.dayKey(d)) }

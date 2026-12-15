@@ -109,7 +109,7 @@ enum SG {
         await touch(g)
         // Let in by a member after waiting with a key-only card: now write the full (sealed) card.
         if let mine = try? await Firestore.get("\(g.path)/members/\(uid)"), mine["box"].string.isEmpty,
-           let w = cardWrite(gid: g.gid, uid: uid, kid: g.keyEpoch, card: ["name": UserDefaults.standard.string(forKey: "name") ?? ""]) {
+           let w = cardWrite(gid: g.gid, uid: uid, kid: g.keyEpoch, card: ["name": UserDefaults.hs.string(forKey: "name") ?? ""]) {
             try? await Firestore.commit([w])
         }
         if g.ownerUid == uid { await rotateIfSomeoneLeft(g, me: uid) }
@@ -120,10 +120,10 @@ enum SG {
     /// Pushes the group's `exp` forward (at most once a day from this phone), so only abandoned groups expire.
     static func touch(_ g: SGGroup) async {
         let k = "sgTouched.\(g.gid)", today = AppStore.dayKey()
-        guard UserDefaults.standard.string(forKey: k) != today else { return }
+        guard UserDefaults.hs.string(forKey: k) != today else { return }
         let now = Firestore.nowMs
         if (try? await Firestore.commit([.update(g.path, ["at": .int(now), "exp": .timestamp(Firestore.expMs(groupTTL, from: now))])])) != nil {
-            UserDefaults.standard.set(today, forKey: k)
+            UserDefaults.hs.set(today, forKey: k)
         }
     }
 
@@ -214,7 +214,7 @@ enum SG {
                                         .delete("sg/\(g.gid)/members/\(uid)")])
         }
         SGKeys.remove(g.gid)
-        UserDefaults.standard.removeObject(forKey: "sgMembers.\(g.gid)")
+        UserDefaults.hs.removeObject(forKey: "sgMembers.\(g.gid)")
     }
 
     /// The owner removes one member, then rotates the key so they can't read anything new.
@@ -226,12 +226,12 @@ enum SG {
     // MARK: Rotation
 
     private static func rememberMembers(_ gid: String, _ uids: [String]) {
-        UserDefaults.standard.set(uids.sorted(), forKey: "sgMembers.\(gid)")
+        UserDefaults.hs.set(uids.sorted(), forKey: "sgMembers.\(gid)")
     }
 
     /// The owner rotates when a member this phone saw before is gone.
     static func rotateIfSomeoneLeft(_ g: SGGroup, me: String) async {
-        let seen = Set(UserDefaults.standard.stringArray(forKey: "sgMembers.\(g.gid)") ?? g.memberUids)
+        let seen = Set(UserDefaults.hs.stringArray(forKey: "sgMembers.\(g.gid)") ?? g.memberUids)
         rememberMembers(g.gid, g.memberUids)
         guard !seen.subtracting(g.memberUids).isEmpty else { return }
         try? await rotate(g)
@@ -432,13 +432,13 @@ enum SG {
         do { existing = try await Firestore.get(movePath) } catch { return .failed }
         // The pointer's TTL removed it, but this phone already moved here: point it at the same sealed group again, so
         // the next member never makes a second one (a church's sealed side would split; REVIEW 5, must-fix 3).
-        if existing == nil, let known = UserDefaults.standard.string(forKey: movedKey(col, legacyId)), let g = await refresh(known) {
+        if existing == nil, let known = UserDefaults.hs.string(forKey: movedKey(col, legacyId)), let g = await refresh(known) {
             await keepPointer(g, col: col, legacyId: legacyId)
             return .moved(g)
         }
         if let mv = existing {
             let gid = mv["to"].string
-            if let g = await refresh(gid) { UserDefaults.standard.set(gid, forKey: movedKey(col, legacyId)); return .moved(g) }
+            if let g = await refresh(gid) { UserDefaults.hs.set(gid, forKey: movedKey(col, legacyId)); return .moved(g) }
             // Not in it yet: join with the code from sgMove and publish a key-only card.
             let code = mv["code"].string
             if !code.isEmpty {
@@ -449,7 +449,7 @@ enum SG {
             try? await Firestore.commit([.set("sg/\(gid)/members/\(uid)", ["v": .int(2), "pub": .string(SGCrypto.publicKeyB64(SGKeys.deviceKey())),
                                                                           "at": .int(now), "exp": .timestamp(Firestore.expMs(cardTTL, from: now))])])
             await pickUpKeys(gid, uid: uid)
-            if let g = await refresh(gid) { UserDefaults.standard.set(gid, forKey: movedKey(col, legacyId)); return .moved(g) }
+            if let g = await refresh(gid) { UserDefaults.hs.set(gid, forKey: movedKey(col, legacyId)); return .moved(g) }
             return .waiting
         }
         var c = await copy()
@@ -473,7 +473,7 @@ enum SG {
         }
         let g = SGGroup(gid: gid, memberUids: [uid], ownerUid: uid, inviteCode: code, keyEpoch: 0, gate: c.gate, meta: c.meta.mapValues(fs))
         rememberMembers(gid, [uid])
-        UserDefaults.standard.set(gid, forKey: movedKey(col, legacyId))
+        UserDefaults.hs.set(gid, forKey: movedKey(col, legacyId))
         var batch: [FSWrite] = []
         for it in c.items { if let w = itemWrite(g, channel: it.channel, payload: it.payload, ttl: it.ttl, withToken: false) { batch.append(w.write) } }
         for st in c.states { if let w = stateWrite(g, labels: st.labels, payload: st.payload, ttl: st.ttl) { batch.append(w) } }
@@ -546,7 +546,7 @@ enum SG {
 
     // MARK: Legacy clean-up
 
-    static func legacyCleared(_ key: String) -> Bool { UserDefaults.standard.bool(forKey: "sgLegacyCleared.\(key)") }
+    static func legacyCleared(_ key: String) -> Bool { UserDefaults.hs.bool(forKey: "sgLegacyCleared.\(key)") }
 
     /// Before this member's own legacy items go: each one is kept on the phone (LegacyArchive) and, when the sealed
     /// group doesn't have it yet (written after the group moved, so the first mover couldn't copy it), posted there
@@ -569,12 +569,12 @@ enum SG {
     /// Deletes this member's own documents in a moved legacy group (once): [docs] are already filtered to theirs.
     static func deleteOwnLegacy(_ key: String, _ paths: [String]) async {
         let doneKey = "sgLegacyCleared.\(key)"
-        guard !UserDefaults.standard.bool(forKey: doneKey) else { return }
+        guard !UserDefaults.hs.bool(forKey: doneKey) else { return }
         var ok = true
         for chunk in stride(from: 0, to: paths.count, by: 400) {
             if (try? await Firestore.commit(paths[chunk..<min(chunk + 400, paths.count)].map { FSWrite.delete($0) })) == nil { ok = false }
         }
-        if ok { UserDefaults.standard.set(true, forKey: doneKey) }
+        if ok { UserDefaults.hs.set(true, forKey: doneKey) }
     }
 
     /// Loads the sealed groups of [kind] and moves every legacy group in [col] this account is in. Returns the groups
@@ -589,10 +589,10 @@ enum SG {
         let legacy = (try? await Firestore.query(col, filters: [.init(field: "memberUids", op: "ARRAY_CONTAINS", value: .string(uid))], limit: 50)) ?? []
         for old in legacy {
             let movedKey = "sgMoved.\(col).\(old.id)"
-            if let moved = UserDefaults.standard.string(forKey: movedKey), found.contains(where: { $0.gid == moved }) { continue }
+            if let moved = UserDefaults.hs.string(forKey: movedKey), found.contains(where: { $0.gid == moved }) { continue }
             switch await move(col: col, legacyId: old.id, copy: { await copy(old, uid) }) {
             case .moved(let g):
-                UserDefaults.standard.set(g.gid, forKey: movedKey)
+                UserDefaults.hs.set(g.gid, forKey: movedKey)
                 if !found.contains(where: { $0.gid == g.gid }) { found.append(g) }
                 // Their own words are kept (phone and sealed group) before the plain copies go; if that fails, they wait.
                 if !legacyCleared("\(col).\(old.id)"), let keep, !(await keep(old, uid, g)) { continue }

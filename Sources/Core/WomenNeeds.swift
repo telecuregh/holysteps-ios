@@ -177,7 +177,7 @@ final class PregnancyLoss: ObservableObject {
         if let ts = SecureStore.load(Double.self, forKey: key) {
             since = Date(timeIntervalSince1970: ts)
         }
-        paused = since != nil && UserDefaults.standard.bool(forKey: pausedKey)
+        paused = since != nil && UserDefaults.hs.bool(forKey: pausedKey)
     }
 
     var isActive: Bool { since != nil }
@@ -206,13 +206,13 @@ final class PregnancyLoss: ObservableObject {
     /// Leaves this path entirely and removes the date.
     func clear() {
         since = nil; paused = false
-        UserDefaults.standard.removeObject(forKey: key)
-        UserDefaults.standard.removeObject(forKey: pausedKey)
+        UserDefaults.hs.removeObject(forKey: key)
+        UserDefaults.hs.removeObject(forKey: pausedKey)
     }
 
     private func save() {
         if let d = since { SecureStore.set(d.timeIntervalSince1970, forKey: key) }
-        UserDefaults.standard.set(paused, forKey: pausedKey)
+        UserDefaults.hs.set(paused, forKey: pausedKey)
     }
 
     // MARK: Content (Android's wording)

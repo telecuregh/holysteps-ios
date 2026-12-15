@@ -289,7 +289,7 @@ final class StepMilestonesTests: XCTestCase {
     }
 
     func testWalkAfterMealsIsOffByDefault() {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         let saved = d.object(forKey: MealWalk.onKey)
         d.removeObject(forKey: MealWalk.onKey)
         XCTAssertFalse(MealWalk.on)

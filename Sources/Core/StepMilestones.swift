@@ -336,8 +336,8 @@ enum StepMilestones {
     static let onKey = "stepMilestonesOn"
     static let stateKey = "stepMilestoneState"
     static var enabled: Bool {
-        get { UserDefaults.standard.object(forKey: onKey) as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: onKey) }
+        get { UserDefaults.hs.object(forKey: onKey) as? Bool ?? true }
+        set { UserDefaults.hs.set(newValue, forKey: onKey) }
     }
 
     struct State: Codable, Equatable {
@@ -376,14 +376,14 @@ enum StepMilestones {
     }
 
     static func load() -> State {
-        guard let d = UserDefaults.standard.data(forKey: stateKey), let s = try? JSONDecoder().decode(State.self, from: d) else { return State() }
+        guard let d = UserDefaults.hs.data(forKey: stateKey), let s = try? JSONDecoder().decode(State.self, from: d) else { return State() }
         return s
     }
-    static func save(_ s: State) { if let d = try? JSONEncoder().encode(s) { UserDefaults.standard.set(d, forKey: stateKey) } }
+    static func save(_ s: State) { if let d = try? JSONEncoder().encode(s) { UserDefaults.hs.set(d, forKey: stateKey) } }
 
     /// The person as this phone knows them: Teen Mode, the optional birth year, and the sex chosen at setup.
     static var currentPerson: Person {
-        let g = UserDefaults.standard.string(forKey: "gender") ?? ""
+        let g = UserDefaults.hs.string(forKey: "gender") ?? ""
         return Person(teen: TeenProfile.isTeen, age: WorkoutSafety.age, female: g.isEmpty ? nil : g == "female")
     }
 
@@ -493,13 +493,13 @@ enum MealWalk {
     static let idPrefix = "mealWalk."
     static let maxTimes = 4
 
-    static var on: Bool { UserDefaults.standard.bool(forKey: onKey) }
+    static var on: Bool { UserDefaults.hs.bool(forKey: onKey) }
     /// Minutes after midnight, sorted.
-    static var times: [Int] { (UserDefaults.standard.array(forKey: timesKey) as? [Int] ?? []).sorted() }
+    static var times: [Int] { (UserDefaults.hs.array(forKey: timesKey) as? [Int] ?? []).sorted() }
 
     static func set(on: Bool, times: [Int]) {
-        UserDefaults.standard.set(on, forKey: onKey)
-        UserDefaults.standard.set(Array(Set(times)).sorted().prefix(maxTimes).map { $0 }, forKey: timesKey)
+        UserDefaults.hs.set(on, forKey: onKey)
+        UserDefaults.hs.set(Array(Set(times)).sorted().prefix(maxTimes).map { $0 }, forKey: timesKey)
         schedule()
     }
 

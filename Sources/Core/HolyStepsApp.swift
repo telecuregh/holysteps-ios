@@ -13,9 +13,9 @@ struct HolyStepsApp: App {
     @UIApplicationDelegateAdaptor(FreedomAppDelegate.self) private var freedomDelegate
     @Environment(\.scenePhase) private var phase
     /// Someone who already used the app before setup existed (a name saved) skips it.
-    @AppStorage("onboarded") private var onboarded = UserDefaults.standard.object(forKey: "name") != nil
+    @SealedStorage("onboarded") private var onboarded = UserDefaults.hs.object(forKey: "name") != nil
     /// The Terms and Privacy Policy version accepted on this phone (see Legal); a new version asks again.
-    @AppStorage("legalAcceptedVersion") private var legalAccepted = ""
+    @SealedStorage("legalAcceptedVersion") private var legalAccepted = ""
     /// The neutral age gate (Teen Mode, AgeGateView) comes before everything else, once; under 13 it stays.
     @State private var gateOpen = true
     /// Kids mode (Kids.swift) was open when the app last closed: the child's space opens first, above the age gate and the
@@ -25,12 +25,12 @@ struct HolyStepsApp: App {
     /// Launch work that may reach the server waits for the age gate and for a reopened child's space to close.
     private var held: Bool { gateOpen || kidsFromLaunch }
     /// Empty only until the person confirms the language suggested from their phone on first launch.
-    @AppStorage(I18n.preferenceKey) private var languageChoice = ""
+    @SealedStorage(I18n.preferenceKey) private var languageChoice = ""
 
     init() {
         // UI tests start each run from a fresh install's data (the arguments themselves live in their own domain).
         if ProcessInfo.processInfo.arguments.contains("-uiTestReset"), let id = Bundle.main.bundleIdentifier {
-            UserDefaults.standard.removePersistentDomain(forName: id)
+            UserDefaults.hs.removePersistentDomain(forName: id)
             #if DEBUG
             // UI tests that start past setup accept the current Terms here, so a new Legal.version never has to be copied
             // into the tests. Only with both test arguments, and only in Debug builds.
@@ -66,7 +66,7 @@ struct HolyStepsApp: App {
         // AI stays on for someone who already used it; "Use my data" starts off and they are told once (FaithCoachView).
         AIConsent.noteEarlierUse()
         // People who already added a recovery email never see the one-time "Add your email" step.
-        if Recovery.hasEmail { UserDefaults.standard.set(true, forKey: Recovery.askedKey) }
+        if Recovery.hasEmail { UserDefaults.hs.set(true, forKey: Recovery.askedKey) }
         // Read after the test arguments and the earlier-answer check above.
         _gateOpen = State(initialValue: AgeGate.needsCheck || AgeGate.blocked)
         // Read after "-uiTestReset" cleared the saved data, so UI tests never start inside a child's space.

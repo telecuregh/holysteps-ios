@@ -158,17 +158,17 @@ enum Account {
     /// keeps it and no backup carries it (Backup.isDeviceKey).
     private static let existingKey = "usernameAccountExisting"
 
-    static var username: String? { UserDefaults.standard.string(forKey: userKey) }
+    static var username: String? { UserDefaults.hs.string(forKey: userKey) }
 
     /// Signed in on this phone to an account that existed before, so setup's questions aren't asked again
     /// (ExistingAccountSetup). Android's Account.signedInToExisting.
-    static var signedInToExisting: Bool { UserDefaults.standard.bool(forKey: existingKey) }
+    static var signedInToExisting: Bool { UserDefaults.hs.bool(forKey: existingKey) }
 
     static var status: Status {
         let user = username
-        let ownerUid = UserDefaults.standard.string(forKey: uidKey)
+        let ownerUid = UserDefaults.hs.string(forKey: uidKey)
         let signedIn = user != nil && ownerUid != nil && AccountStore.shared.uid == ownerUid
-        let fp = UserDefaults.standard.string(forKey: codeFpKey)
+        let fp = UserDefaults.hs.string(forKey: codeFpKey)
         let code = Backup.code
         return Status(username: user, signedIn: signedIn,
                       needsReseal: signedIn && fp != nil && (code == nil || AccountRules.codeFingerprint(code!) != fp))
@@ -193,7 +193,7 @@ enum Account {
         } else {
             guard let c = newCode.flatMap(Backup.normalize) else { return "Turn on backup first." }
             Backup.code = c
-            guard await Backup.backUpNow() else { return UserDefaults.standard.string(forKey: "lastBackupError") ?? "Backup failed. Try again." }
+            guard await Backup.backUpNow() else { return UserDefaults.hs.string(forKey: "lastBackupError") ?? "Backup failed. Try again." }
             code = c
         }
         let d = await Task.detached(priority: .userInitiated) { AccountRules.derive(username: username, password: password) }.value
@@ -220,7 +220,7 @@ enum Account {
         }
         AccountStore.shared.adoptIdentity(uid: localId, idToken: newIdToken, refreshToken: refresh, expiresIn: obj?["expiresIn"] as? String)
         AppTelemetry.signedIn(method: "password", signup: true)
-        UserDefaults.standard.set(false, forKey: existingKey)   // a new account: setup still asks its questions
+        UserDefaults.hs.set(false, forKey: existingKey)   // a new account: setup still asks its questions
         remember(username: username, uid: localId, code: code, wrapKey: d.wrapKey)
         await uploadPendingKey()
         await AccountStore.shared.refreshAccount()
@@ -237,7 +237,7 @@ enum Account {
         case .failed(let m): return .failed(m)
         case .success(let uid):
             AppTelemetry.signedIn(method: "password")
-            UserDefaults.standard.set(true, forKey: existingKey)
+            UserDefaults.hs.set(true, forKey: existingKey)
             return await afterSignedIn(username: username, uid: uid, d: d)
         }
     }
@@ -262,7 +262,7 @@ enum Account {
     static func adoptThisPhone(code: String) async -> String? {
         Backup.code = code
         if await Backup.backUpNow() { return nil }
-        return UserDefaults.standard.string(forKey: "lastBackupError") ?? "Backup failed. Try again."
+        return UserDefaults.hs.string(forKey: "lastBackupError") ?? "Backup failed. Try again."
     }
 
     private static func afterSignedIn(username: String, uid: String, d: AccountRules.Derived) async -> SignInOutcome {
@@ -318,7 +318,7 @@ enum Account {
         case .failed(let m): return .failed(m)
         case .success(let uid):
             AppTelemetry.signedIn(method: "password")
-            UserDefaults.standard.set(true, forKey: existingKey)
+            UserDefaults.hs.set(true, forKey: existingKey)
             // The key saved on the server was sealed with the OLD password, so it can't be opened now: we already
             // hold the code (it just proved the account is ours), so re-seal it with the new password and restore
             // with it, the same as Android. (afterSignedIn here would always end in "needs recovery code".)
@@ -334,7 +334,7 @@ enum Account {
     // MARK: Signed in
 
     static func changePassword(oldPassword: String, newPassword: String) async -> String? {
-        guard let username, let uid = AccountStore.shared.uid, uid == UserDefaults.standard.string(forKey: uidKey) else { return "You're not signed in." }
+        guard let username, let uid = AccountStore.shared.uid, uid == UserDefaults.hs.string(forKey: uidKey) else { return "You're not signed in." }
         if let p = AccountRules.passwordProblem(newPassword, username) { return p }
         if newPassword == oldPassword { return "Choose a password you haven't used here." }
         guard let code = Backup.code else { return "Turn backup on again first." }
@@ -375,10 +375,10 @@ enum Account {
 
     /// Forgets the username/password link on this phone. See the type's doc comment: this does not erase data.
     static func signOut() {
-        UserDefaults.standard.removeObject(forKey: userKey)
-        UserDefaults.standard.removeObject(forKey: uidKey)
-        UserDefaults.standard.removeObject(forKey: codeFpKey)
-        UserDefaults.standard.removeObject(forKey: existingKey)
+        UserDefaults.hs.removeObject(forKey: userKey)
+        UserDefaults.hs.removeObject(forKey: uidKey)
+        UserDefaults.hs.removeObject(forKey: codeFpKey)
+        UserDefaults.hs.removeObject(forKey: existingKey)
         Keychain.set(nil, for: pendingKey)
     }
 
@@ -390,9 +390,9 @@ enum Account {
     // MARK: Internals
 
     private static func remember(username: String, uid: String, code: String, wrapKey: SymmetricKey) {
-        UserDefaults.standard.set(username, forKey: userKey)
-        UserDefaults.standard.set(uid, forKey: uidKey)
-        UserDefaults.standard.set(AccountRules.codeFingerprint(code), forKey: codeFpKey)
+        UserDefaults.hs.set(username, forKey: userKey)
+        UserDefaults.hs.set(uid, forKey: uidKey)
+        UserDefaults.hs.set(AccountRules.codeFingerprint(code), forKey: codeFpKey)
         guard let sealed = AccountRules.sealCode(wrapKey: wrapKey, username: username, recoveryCode: code) else { return }
         let pending = ["wrapped": sealed.base64EncodedString(), "reset": AccountRules.resetProof(code)]
         if let data = try? JSONSerialization.data(withJSONObject: pending), let json = String(data: data, encoding: .utf8) {

@@ -195,7 +195,7 @@ enum SeasonDates {
 /// Keeps the best step count seen for each day, so a 21-day walk survives HealthKit's short look-back and relaunches.
 @MainActor final class SeasonSteps: ObservableObject {
     static let shared = SeasonSteps()
-    @Published private(set) var history: [String: Int] = UserDefaults.standard.dictionary(forKey: "seasonSteps") as? [String: Int] ?? [:]
+    @Published private(set) var history: [String: Int] = UserDefaults.hs.dictionary(forKey: "seasonSteps") as? [String: Int] ?? [:]
     func absorb(_ byDay: [String: Int], today: Int) {
         var h = history
         for (k, v) in byDay where v > (h[k] ?? 0) { h[k] = v }
@@ -203,7 +203,7 @@ enum SeasonDates {
         if today > (h[t] ?? 0) { h[t] = today }
         guard h != history else { return }
         history = h
-        UserDefaults.standard.set(h.filter { $0.key >= SeasonDates.plusDays(t, -400) }, forKey: "seasonSteps")
+        UserDefaults.hs.set(h.filter { $0.key >= SeasonDates.plusDays(t, -400) }, forKey: "seasonSteps")
     }
 }
 

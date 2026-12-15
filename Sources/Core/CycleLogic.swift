@@ -202,14 +202,14 @@ final class CycleLog: ObservableObject {
             symptoms = s
         } else {
             // Symptoms and flow by day are health data; migrate an older plaintext save once.
-            let legacy = UserDefaults.standard.dictionary(forKey: "cycleSymptoms") as? [String: [String]] ?? [:]
+            let legacy = UserDefaults.hs.dictionary(forKey: "cycleSymptoms") as? [String: [String]] ?? [:]
             symptoms = legacy
             if !legacy.isEmpty { SecureStore.set(legacy, forKey: "cycleSymptoms") }
         }
         if let f = SecureStore.get([String: String].self, forKey: "cycleFlow") {
             flow = f
         } else {
-            let legacy = UserDefaults.standard.dictionary(forKey: "cycleFlow") as? [String: String] ?? [:]
+            let legacy = UserDefaults.hs.dictionary(forKey: "cycleFlow") as? [String: String] ?? [:]
             flow = legacy
             if !legacy.isEmpty { SecureStore.set(legacy, forKey: "cycleFlow") }
         }

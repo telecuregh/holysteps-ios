@@ -175,7 +175,7 @@ enum CircleMath {
     @MainActor static func proofMet(_ p: HabitProof) -> Bool? {
         let today = AppStore.dayKey()
         let log = ActivityLog.shared
-        let prayerSlots = (UserDefaults.standard.dictionary(forKey: "prayerLog") as? [String: [Bool]])?[today] ?? []
+        let prayerSlots = (UserDefaults.hs.dictionary(forKey: "prayerLog") as? [String: [Bool]])?[today] ?? []
         let prayed = prayerSlots.contains(true)
         // Android's habitProofMet checks `checkIns.any { it.date == today && it.gratitude.isNotBlank() }` — the
         // Gratitude Circle is verified by today's daily check-in having a real gratitude line, now that CheckIn
@@ -189,9 +189,9 @@ enum CircleMath {
         // devotional (DevotionalView/DevotionalState, a real daily-reading feature) is just as much "read today's
         // word" as a Bible verse, so it must count here or "Daily Word Together" and friend streaks would stay
         // stuck on "not seen yet" for anyone who only ever does their devotional.
-        let read = (UserDefaults.standard.stringArray(forKey: "readDays") ?? []).contains(today) || log.did(.verse, on: today) || DevotionalState.shared.readToday
+        let read = (UserDefaults.hs.stringArray(forKey: "readDays") ?? []).contains(today) || log.did(.verse, on: today) || DevotionalState.shared.readToday
         let steps = StepsModel.shared.stepsByDay[today] ?? 0
-        let goal = max(1, UserDefaults.standard.integer(forKey: "stepGoal") > 0 ? UserDefaults.standard.integer(forKey: "stepGoal") : 8000)
+        let goal = max(1, UserDefaults.hs.integer(forKey: "stepGoal") > 0 ? UserDefaults.hs.integer(forKey: "stepGoal") : 8000)
         let moved = log.did(.workoutSet, on: today) || log.did(.walk, on: today)
         switch p {
         case .MANUAL: return nil
@@ -212,7 +212,7 @@ enum CircleMath {
         guard p == .STEP_GOAL else { return nil }
         let today = AppStore.dayKey()
         let steps = StepsModel.shared.stepsByDay[today] ?? 0
-        let goal = max(1, UserDefaults.standard.integer(forKey: "stepGoal") > 0 ? UserDefaults.standard.integer(forKey: "stepGoal") : 8000)
+        let goal = max(1, UserDefaults.hs.integer(forKey: "stepGoal") > 0 ? UserDefaults.hs.integer(forKey: "stepGoal") : 8000)
         return min(100, Int((Double(steps) / Double(goal) * 100).rounded()))
     }
 

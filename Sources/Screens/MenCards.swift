@@ -101,7 +101,7 @@ enum Readiness {
 /// Android's ReadinessCard.
 struct ReadinessCard: View {
     @ObservedObject private var checkIns = CheckInStore.shared
-    @AppStorage("stepGoal") private var goal = 8000
+    @SealedStorage("stepGoal") private var goal = 8000
     @State private var open = false
     @State private var checkIn = false
 

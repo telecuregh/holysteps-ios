@@ -11,16 +11,16 @@ enum FreeAiQuota {
     /// gave a free user 3 fresh Faith Chat questions every day forever instead of the intended one-time
     /// allowance Android grants (FREE_AI_QUERIES, set once at onboarding and decremented per message).
     static var queriesLeft: Int {
-        if UserDefaults.standard.object(forKey: countKey) == nil {
-            UserDefaults.standard.set(freeAllowance, forKey: countKey)
+        if UserDefaults.hs.object(forKey: countKey) == nil {
+            UserDefaults.hs.set(freeAllowance, forKey: countKey)
         }
-        return UserDefaults.standard.integer(forKey: countKey)
+        return UserDefaults.hs.integer(forKey: countKey)
     }
 
     /// Takes one question after an answer arrives.
     static func consume() {
         _ = queriesLeft
-        UserDefaults.standard.set(max(0, UserDefaults.standard.integer(forKey: countKey) - 1), forKey: countKey)
+        UserDefaults.hs.set(max(0, UserDefaults.hs.integer(forKey: countKey) - 1), forKey: countKey)
     }
 }
 
@@ -209,7 +209,7 @@ struct FaithCoachMessage: Identifiable, Equatable, Codable {
 enum FaithChatMemory {
     static let key = "faithChat"
     static func forgetSaved() {
-        if UserDefaults.standard.object(forKey: key) != nil { UserDefaults.standard.removeObject(forKey: key) }
+        if UserDefaults.hs.object(forKey: key) != nil { UserDefaults.hs.removeObject(forKey: key) }
     }
 }
 
@@ -242,7 +242,7 @@ struct FaithCoachView: View {
     }
 
     private var unlimited: Bool { account.canUse(.aiUnlimited) }
-    @AppStorage("aiFeaturesOn") private var aiOn = false
+    @SealedStorage("aiFeaturesOn") private var aiOn = false
     /// The AI consent sheet (AIConsentSheet), before the first message is sent; [pending] is sent once allowed.
     @State private var askAI = false
     @State private var pending: String?

@@ -26,7 +26,7 @@ final class EngagementStore: ObservableObject {
     @Published private(set) var audioPlayCount:  Int
 
     init() {
-        let ud = UserDefaults.standard
+        let ud = UserDefaults.hs
         moodCheckCount = ud.integer(forKey: Key.moodChecks)
         periodLogCount  = ud.integer(forKey: Key.periodLogs)
         audioPlayCount  = ud.integer(forKey: Key.audioPlays)
@@ -39,17 +39,17 @@ final class EngagementStore: ObservableObject {
 
     func recordMoodCheck() {
         moodCheckCount += 1
-        UserDefaults.standard.set(moodCheckCount, forKey: Key.moodChecks)
+        UserDefaults.hs.set(moodCheckCount, forKey: Key.moodChecks)
     }
 
     func recordPeriodLog() {
         periodLogCount += 1
-        UserDefaults.standard.set(periodLogCount, forKey: Key.periodLogs)
+        UserDefaults.hs.set(periodLogCount, forKey: Key.periodLogs)
     }
 
     func recordAudioPlay() {
         audioPlayCount += 1
-        UserDefaults.standard.set(audioPlayCount, forKey: Key.audioPlays)
+        UserDefaults.hs.set(audioPlayCount, forKey: Key.audioPlays)
     }
 
     // MARK: Unlock gates (progressive disclosure)
@@ -87,23 +87,23 @@ final class EngagementStore: ObservableObject {
     }
 
     static var persona: Persona {
-        Persona(rawValue: UserDefaults.standard.string(forKey: "hsPersona") ?? "") ?? .unset
+        Persona(rawValue: UserDefaults.hs.string(forKey: "hsPersona") ?? "") ?? .unset
     }
 
     static func setPersona(_ p: Persona) {
-        UserDefaults.standard.set(p.rawValue, forKey: "hsPersona")
+        UserDefaults.hs.set(p.rawValue, forKey: "hsPersona")
     }
 
     /// Everything picked in "What brings you here?", in the order chosen (several are allowed).
     static var personas: [Persona] {
-        let saved = (UserDefaults.standard.string(forKey: "hsPersonas") ?? "").split(separator: ",").compactMap { Persona(rawValue: String($0)) }
+        let saved = (UserDefaults.hs.string(forKey: "hsPersonas") ?? "").split(separator: ",").compactMap { Persona(rawValue: String($0)) }
         return saved.isEmpty ? (persona == .unset ? [] : [persona]) : saved
     }
 
     /// Saves every pick; the first one is the persona that decides the opening tab.
     static func setPersonas(_ list: [Persona]) {
         let clean = list.filter { $0 != .unset }
-        UserDefaults.standard.set(clean.map(\.rawValue).joined(separator: ","), forKey: "hsPersonas")
+        UserDefaults.hs.set(clean.map(\.rawValue).joined(separator: ","), forKey: "hsPersonas")
         setPersona(clean.first ?? .unset)
     }
 

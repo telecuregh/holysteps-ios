@@ -18,7 +18,7 @@ final class TeenHealthGuideTests: XCTestCase {
     }
 
     override func tearDown() {
-        UserDefaults.standard.removeObject(forKey: TeenServer.reviewKey)
+        UserDefaults.hs.removeObject(forKey: TeenServer.reviewKey)
         super.tearDown()
     }
 
@@ -32,13 +32,13 @@ final class TeenHealthGuideTests: XCTestCase {
     }
 
     @MainActor func testGuidesHiddenAndNoAwaitingLineUntilSignedOff() {
-        UserDefaults.standard.removeObject(forKey: TeenServer.reviewKey)
+        UserDefaults.hs.removeObject(forKey: TeenServer.reviewKey)
         XCTAssertFalse(TeenContent.healthGuidesSignedOff)
         for pack in [TeenContent.readyPack, TeenContent.bodyImagePack, TeenContent.sleepPack] { XCTAssertFalse(TeenContent.shows(pack), pack) }
         for pack in [TeenContent.gracePack, TeenContent.examPack, TeenContent.phoneFastPack, TeenContent.walkPrayPack] { XCTAssertTrue(TeenContent.shows(pack), pack) }
         XCTAssertNil(TeenServer.reviewLine(for: "ready_normal_01"), "never \"Awaiting medical review\"")
 
-        UserDefaults.standard.set(profile(reviewer: true, statuses: ["reviewed"]), forKey: TeenServer.reviewKey)
+        UserDefaults.hs.set(profile(reviewer: true, statuses: ["reviewed"]), forKey: TeenServer.reviewKey)
         XCTAssertTrue(TeenContent.healthGuidesSignedOff)
         XCTAssertTrue(TeenContent.shows(TeenContent.readyPack))
         XCTAssertEqual(TeenServer.reviewLine(for: "ready_normal_01")?.hasPrefix("Reviewed by A. Clinician, MD"), true)

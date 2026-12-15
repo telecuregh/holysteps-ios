@@ -321,9 +321,9 @@ final class FaithFamilyTests: XCTestCase {
 
     func testLinksCarryFtOnlyWhereAllowed() throws {
         // The owner's switch as the app-config would set it (default on), put back afterwards.
-        let saved = UserDefaults.standard.object(forKey: FaithFamilyFlag.key)
-        UserDefaults.standard.set(true, forKey: FaithFamilyFlag.key)
-        defer { UserDefaults.standard.set(saved, forKey: FaithFamilyFlag.key) }
+        let saved = UserDefaults.hs.object(forKey: FaithFamilyFlag.key)
+        UserDefaults.hs.set(true, forKey: FaithFamilyFlag.key)
+        defer { UserDefaults.hs.set(saved, forKey: FaithFamilyFlag.key) }
         // family
         let family = try XCTUnwrap(FaithFamilyLinks.familyLink(ref: "3f9a0c12bd", allowed: true, suite))
         XCTAssertTrue(family.absoluteString.hasPrefix("https://holysteps.org/family#t="))

@@ -69,21 +69,21 @@ final class FertilitySigns: ObservableObject {
         if let v = SecureStore.get([String: Double].self, forKey: "signsBBT") {
             bbt = v
         } else {
-            let legacy = UserDefaults.standard.dictionary(forKey: "signsBBT") as? [String: Double] ?? [:]
+            let legacy = UserDefaults.hs.dictionary(forKey: "signsBBT") as? [String: Double] ?? [:]
             bbt = legacy
             if !legacy.isEmpty { SecureStore.set(legacy, forKey: "signsBBT") }
         }
         if let v = SecureStore.get([String: Int].self, forKey: "signsMucus") {
             mucusDay = v
         } else {
-            let legacy = UserDefaults.standard.dictionary(forKey: "signsMucus") as? [String: Int] ?? [:]
+            let legacy = UserDefaults.hs.dictionary(forKey: "signsMucus") as? [String: Int] ?? [:]
             mucusDay = legacy
             if !legacy.isEmpty { SecureStore.set(legacy, forKey: "signsMucus") }
         }
         if let v = SecureStore.get([String].self, forKey: "signsLH") {
             lhPositive = Set(v)
         } else {
-            let legacy = UserDefaults.standard.stringArray(forKey: "signsLH") ?? []
+            let legacy = UserDefaults.hs.stringArray(forKey: "signsLH") ?? []
             lhPositive = Set(legacy)
             if !legacy.isEmpty { SecureStore.set(legacy, forKey: "signsLH") }
         }
@@ -209,7 +209,7 @@ enum BcMethod: String, CaseIterable, Identifiable {
 
 final class BirthControl: ObservableObject {
     static let shared = BirthControl()
-    private let d = UserDefaults.standard
+    private let d = UserDefaults.hs
     @Published var method: BcMethod { didSet { SecureStore.set(method == .none ? String?.none : method.rawValue, forKey: "bcMethod"); reschedule() } }
     @Published var start: Date? { didSet { SecureStore.set(start?.timeIntervalSince1970, forKey: "bcStart"); reschedule() } }
     /// Reminder time, minutes after midnight.
@@ -519,7 +519,7 @@ final class PeriodProducts: ObservableObject {
     static func maxHours(_ p: String) -> Int { collects(p) ? 12 : 8 }
     static func defaultHours(_ p: String) -> Int { ["tampon": 4, "pad": 4, "cup": 8, "disc": 8][p] ?? 6 }
 
-    private let d = UserDefaults.standard
+    private let d = UserDefaults.hs
     @Published var using: Set<String> { didSet { SecureStore.set(Array(using).sorted(), forKey: "ppUsing"); if ready { rearm() } } }
     @Published var hours: [String: Int] { didSet { d.set(hours, forKey: "ppHours"); if ready { rearm() } } }
     private var ready = false
@@ -590,7 +590,7 @@ final class PeriodProducts: ObservableObject {
         }
     }
     /// Android's PeriodCare.remindersOn: change and empty reminders can be switched off.
-    @Published var remindersOn: Bool = UserDefaults.standard.object(forKey: "ppRemindersOn") as? Bool ?? true {
+    @Published var remindersOn: Bool = UserDefaults.hs.object(forKey: "ppRemindersOn") as? Bool ?? true {
         didSet {
             d.set(remindersOn, forKey: "ppRemindersOn")
             rearm()
@@ -752,7 +752,7 @@ final class PregnancyMode: ObservableObject {
         if let t = SecureStore.get(Double.self, forKey: "pregnancyDue") {
             due = t > 0 ? Date(timeIntervalSince1970: t) : nil
         } else {
-            let t = UserDefaults.standard.double(forKey: "pregnancyDue")
+            let t = UserDefaults.hs.double(forKey: "pregnancyDue")
             due = t > 0 ? Date(timeIntervalSince1970: t) : nil
             if t > 0 { SecureStore.set(t, forKey: "pregnancyDue") }
         }

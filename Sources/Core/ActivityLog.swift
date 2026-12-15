@@ -11,11 +11,11 @@ final class ActivityLog: ObservableObject {
     }
 
     @Published private(set) var days: [String: [String]] {
-        didSet { UserDefaults.standard.set(days, forKey: "activityLog") }
+        didSet { UserDefaults.hs.set(days, forKey: "activityLog") }
     }
 
     private init() {
-        days = UserDefaults.standard.dictionary(forKey: "activityLog") as? [String: [String]] ?? [:]
+        days = UserDefaults.hs.dictionary(forKey: "activityLog") as? [String: [String]] ?? [:]
     }
 
     func add(_ e: Event, on date: Date = Date()) {
@@ -59,8 +59,8 @@ extension ActivityLog.Event {
 
 /// Lifetime points (they never go down) and Android's nine levels.
 enum Points {
-    static var total: Int { UserDefaults.standard.integer(forKey: "rewardPoints") }
-    static func award(_ n: Int) { if n > 0 { UserDefaults.standard.set(total + n, forKey: "rewardPoints") } }
+    static var total: Int { UserDefaults.hs.integer(forKey: "rewardPoints") }
+    static func award(_ n: Int) { if n > 0 { UserDefaults.hs.set(total + n, forKey: "rewardPoints") } }
     static let levels: [(Int, String, String, Int)] = [
         (1, "Seeker", "🌱", 0), (2, "Believer", "🌿", 100), (3, "Disciple", "📖", 300), (4, "Faithful", "🕊️", 700), (5, "Steward", "🌳", 1500),
         (6, "Light", "🕯️", 3000), (7, "Shepherd", "🐑", 5500), (8, "Pillar", "🏛️", 9000), (9, "Overcomer", "👑", 14000),

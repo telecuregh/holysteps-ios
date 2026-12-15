@@ -151,7 +151,7 @@ struct TeenHomeView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var teen = TeenStore.shared
     @ObservedObject private var bible = BibleState.shared
-    @AppStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
+    @SealedStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showTeenMode = false
     @State private var showSearch = false

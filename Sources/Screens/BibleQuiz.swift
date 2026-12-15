@@ -99,10 +99,10 @@ final class QuizLog: ObservableObject {
     @Published private(set) var log: [String: Int] {
         didSet {
             let keep = log.keys.sorted().suffix(90)
-            UserDefaults.standard.set(log.filter { keep.contains($0.key) }, forKey: "quizLog")
+            UserDefaults.hs.set(log.filter { keep.contains($0.key) }, forKey: "quizLog")
         }
     }
-    private init() { log = UserDefaults.standard.dictionary(forKey: "quizLog") as? [String: Int] ?? [:] }
+    private init() { log = UserDefaults.hs.dictionary(forKey: "quizLog") as? [String: Int] ?? [:] }
 
     /// Saves today's quiz (once a day) and awards its points, mirroring Android's finishDailyQuiz: 5 points per
     /// correct answer, plus a 10-point bonus for a perfect score. The quiz card's NavigationLink stays reachable

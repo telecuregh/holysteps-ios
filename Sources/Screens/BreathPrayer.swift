@@ -117,7 +117,7 @@ final class BreathHaptics {
 /// a part of the day comes first there next time. An optional daily breath break arrives at their chosen time.
 enum BreathAdvisor {
     struct Advice { let pattern: BreathPattern; let minutes: Int; let why: String }
-    private static let d = UserDefaults.standard
+    private static let d = UserDefaults.hs
     private static func window(_ h: Int) -> String { switch h { case 5...10: "morning"; case 11...16: "midday"; case 17...20: "evening"; default: "night" } }
     private static func p(_ id: String) -> BreathPattern { BreathPattern.all.first { $0.id == id } ?? BreathPattern.all[0] }
 

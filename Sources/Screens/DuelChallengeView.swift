@@ -53,7 +53,7 @@ enum DuelChallengeClient {
         e.added = Firestore.nowMs
         DuelChallengeStore.upsert(e)
         DuelChallengeStore.noteCreated()
-        UserDefaults.standard.set(clean, forKey: DuelChallengeStore.nameKey)
+        UserDefaults.hs.set(clean, forKey: DuelChallengeStore.nameKey)
         FeatureUse.shared.use("duel_challenge_created")
         return e
     }
@@ -212,7 +212,7 @@ final class DuelChallengeModel: ObservableObject {
         if e.status != "playing" { e.answers = []; e.roundsDone = 0 }
         e.name = DuelChallenge.cleanName(name)
         e.status = "playing"
-        UserDefaults.standard.set(e.name, forKey: DuelChallengeStore.nameKey)
+        UserDefaults.hs.set(e.name, forKey: DuelChallengeStore.nameKey)
         entry = e
         DuelChallengeStore.upsert(e)
         rounds = DuelChallenge.rounds(pool: pool, mode: e.mode, code: code)
@@ -355,7 +355,7 @@ struct DuelChallengeScreen: View {
     let code: String
     @StateObject private var m: DuelChallengeModel
     @Environment(\.dismiss) private var dismiss
-    @State private var name = UserDefaults.standard.string(forKey: DuelChallengeStore.nameKey) ?? ""
+    @State private var name = UserDefaults.hs.string(forKey: DuelChallengeStore.nameKey) ?? ""
     @State private var nameProblem = ""
     @State private var confirmLeave = false
     @State private var shareInfo: DuelShareInfo?
@@ -839,7 +839,7 @@ struct DCCreateSheet: View {
     let modeId: String
     let onCreated: (String) -> Void
     @State private var size = 20
-    @State private var name = UserDefaults.standard.string(forKey: DuelChallengeStore.nameKey) ?? ""
+    @State private var name = UserDefaults.hs.string(forKey: DuelChallengeStore.nameKey) ?? ""
     @State private var problem = ""
     @State private var busy = false
     @State private var shareText: String?

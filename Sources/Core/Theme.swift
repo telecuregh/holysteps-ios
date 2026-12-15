@@ -30,19 +30,19 @@ final class Appearance: ObservableObject {
     static let shared = Appearance()
     static let key = "themeMode"
     @Published var mode: ThemeMode {
-        didSet { HS.mode = mode; UserDefaults.standard.set(mode.rawValue, forKey: Self.key) }
+        didSet { HS.mode = mode; UserDefaults.hs.set(mode.rawValue, forKey: Self.key) }
     }
     private init() {
         let args = ProcessInfo.processInfo.arguments
         if let i = args.firstIndex(of: "-themeMode"), i + 1 < args.count, let m = ThemeMode(rawValue: args[i + 1]) {
-            UserDefaults.standard.set(m.rawValue, forKey: Self.key)
+            UserDefaults.hs.set(m.rawValue, forKey: Self.key)
         }
         // "light" and "pearl" are retired raw values from before this install's update; Android's own migration
         // folds both into Canvas Light, so a returning user keeps a light look instead of waking up to Dark.
-        let stored = UserDefaults.standard.string(forKey: Self.key) ?? ""
+        let stored = UserDefaults.hs.string(forKey: Self.key) ?? ""
         let resolved = ThemeMode(rawValue: stored) ?? (stored == "light" || stored == "pearl" ? .canvasLight : .dark)
         mode = resolved
-        UserDefaults.standard.set(resolved.rawValue, forKey: Self.key)
+        UserDefaults.hs.set(resolved.rawValue, forKey: Self.key)
         HS.mode = mode
     }
 }

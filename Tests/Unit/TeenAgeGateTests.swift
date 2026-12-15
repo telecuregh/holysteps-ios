@@ -11,12 +11,12 @@ final class TeenAgeGateTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        for k in keys { if let v = UserDefaults.standard.object(forKey: k) { saved[k] = v } }
-        for k in keys { UserDefaults.standard.removeObject(forKey: k) }
+        for k in keys { if let v = UserDefaults.hs.object(forKey: k) { saved[k] = v } }
+        for k in keys { UserDefaults.hs.removeObject(forKey: k) }
     }
     override func tearDown() {
-        for k in keys { UserDefaults.standard.removeObject(forKey: k) }
-        for (k, v) in saved { UserDefaults.standard.set(v, forKey: k) }
+        for k in keys { UserDefaults.hs.removeObject(forKey: k) }
+        for (k, v) in saved { UserDefaults.hs.set(v, forKey: k) }
         super.tearDown()
     }
 
@@ -62,10 +62,10 @@ final class TeenAgeGateTests: XCTestCase {
         let now = Date()
         AgeGate.record(.under13, source: .typed, now: now)
         XCTAssertNil(AgeGate.band)
-        XCTAssertNil(UserDefaults.standard.string(forKey: AgeGate.bandKey))
+        XCTAssertNil(UserDefaults.hs.string(forKey: AgeGate.bandKey))
         XCTAssertTrue(AgeGate.blocked)
         XCTAssertFalse(TeenProfile.isTeen)
-        let until = UserDefaults.standard.double(forKey: AgeGate.blockedUntilKey)
+        let until = UserDefaults.hs.double(forKey: AgeGate.blockedUntilKey)
         XCTAssertEqual(until - now.timeIntervalSince1970, 24 * 3600, accuracy: 1)
         XCTAssertTrue(AgeGate.isBlocked(blockedUntil: until, now: now.addingTimeInterval(23 * 3600)))
         XCTAssertFalse(AgeGate.isBlocked(blockedUntil: until, now: now.addingTimeInterval(25 * 3600)))
@@ -74,19 +74,19 @@ final class TeenAgeGateTests: XCTestCase {
     /// Only "13-17" or "18+" and the day are kept (TEEN-CONTRACT §1.1); a teen answer can't be typed away.
     func testOnlyTheBandIsKept() {
         AgeGate.record(.teen, source: .typed)
-        XCTAssertEqual(UserDefaults.standard.string(forKey: AgeGate.bandKey), "13-17")
-        XCTAssertNotNil(UserDefaults.standard.string(forKey: AgeGate.checkedKey))
+        XCTAssertEqual(UserDefaults.hs.string(forKey: AgeGate.bandKey), "13-17")
+        XCTAssertNotNil(UserDefaults.hs.string(forKey: AgeGate.checkedKey))
         XCTAssertTrue(TeenProfile.isTeen)
-        XCTAssertEqual(UserDefaults.standard.string(forKey: "lifeStage"), "CYCLING")
+        XCTAssertEqual(UserDefaults.hs.string(forKey: "lifeStage"), "CYCLING")
         XCTAssertFalse(AIAge.confirmed)
         // Typing an adult date later doesn't leave Teen Mode; only the server's raise at 18 does.
         AgeGate.record(.adult, source: .typed)
         XCTAssertEqual(AgeGate.band, .teen)
         AgeGate.record(.adult, source: .raised)
         XCTAssertEqual(AgeGate.band, .adult)
-        XCTAssertEqual(UserDefaults.standard.string(forKey: AgeGate.bandKey), "18+")
+        XCTAssertEqual(UserDefaults.hs.string(forKey: AgeGate.bandKey), "18+")
         // No birth date of any kind is stored.
-        let all = UserDefaults.standard.dictionaryRepresentation().keys
+        let all = UserDefaults.hs.dictionaryRepresentation().keys
         XCTAssertFalse(all.contains { $0.lowercased().contains("birthmonth") || $0 == "ageGateBirthYear" })
     }
 

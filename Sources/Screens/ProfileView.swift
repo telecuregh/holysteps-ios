@@ -7,37 +7,37 @@ struct ProfileView: View {
     @EnvironmentObject var i18n: I18n
     @ObservedObject private var listening = BibleListening.shared
     @Environment(\.openURL) private var openURL
-    @AppStorage("stepGoal") private var stepGoal = 8000
+    @SealedStorage("stepGoal") private var stepGoal = 8000
     @State private var confirmErase = false
     /// Teen Mode's "Sign out of this phone" (TeenSignOut): asked first, with what it erases.
     @State private var confirmTeenSignOut = false
     @State private var genderLocked = false
     @State private var sheet: Sheet?
-    @AppStorage("faithStage") private var faithStage = "GROWING"
-    @AppStorage("distanceUnit") private var distanceUnit = "mi"
-    @AppStorage("aiFeaturesOn") private var aiOn = false
+    @SealedStorage("faithStage") private var faithStage = "GROWING"
+    @SealedStorage("distanceUnit") private var distanceUnit = "mi"
+    @SealedStorage("aiFeaturesOn") private var aiOn = false
     @State private var askAI = false
     /// Android's AiAgeSwitch: the 18+ answer for AI chat (AIAge), so it can be undone.
-    @AppStorage(AIAge.okKey) private var aiAgeOk = false
+    @SealedStorage(AIAge.okKey) private var aiAgeOk = false
     @State private var askAge = false
-    @AppStorage("sabbathDay") private var sabbathDay = 0
+    @SealedStorage("sabbathDay") private var sabbathDay = 0
     @ObservedObject private var steps = StepsModel.shared
-    @AppStorage("faithTradition") private var faithTradition = "NON_DENOMINATIONAL"
-    @AppStorage("reminderTime") private var reminderTime = "MORNING"
+    @SealedStorage("faithTradition") private var faithTradition = "NON_DENOMINATIONAL"
+    @SealedStorage("reminderTime") private var reminderTime = "MORNING"
     @ObservedObject private var bible = BibleState.shared
-    @AppStorage("dayNudgesOn") private var dayNudgesOn = true
-    @AppStorage("morningStretchOn") private var morningStretchOn = true
-    @AppStorage(StepMilestones.onKey) private var milestonesOn = true
+    @SealedStorage("dayNudgesOn") private var dayNudgesOn = true
+    @SealedStorage("morningStretchOn") private var morningStretchOn = true
+    @SealedStorage(StepMilestones.onKey) private var milestonesOn = true
 
     enum Sheet: String, Identifiable { case name, gender, language, cycleLength, periodLength, stepGoal, narrator, sermon, bibleLanguage, faithWalk, tradition, units, season, reminder, healthProfile, milestones; var id: String { rawValue } }
-    @AppStorage("lifeStage") private var lifeStage = "CYCLING"
+    @SealedStorage("lifeStage") private var lifeStage = "CYCLING"
 
     /// Settings in four tabs, so the screen isn't one long list (Android ProfileScreen).
     /// Kept per scene so changing the look or language (which rebuilds every screen) doesn't jump back to the first tab.
     @SceneStorage("profileTab") private var profileTab = 0
     @ObservedObject private var sleepListener = SleepSoundsListener.shared
     @State private var askSleepMic = false
-    @AppStorage("checkupBirthYear") private var birthYear = 0
+    @SealedStorage("checkupBirthYear") private var birthYear = 0
     @State private var showBirthYear = false
     @State private var birthYearText = ""
 
@@ -316,7 +316,7 @@ struct ProfileView: View {
         // This phone's own copy of the sealed backup file (the copy in the person's folder is theirs to keep or delete).
         try? FileManager.default.removeItem(at: OwnBackup.privateURL)
         for k in ["rewardPoints", "bodyDays", "bodyConditions", "headaches", "tempLog", "calmChecks", "breathReadings", "ppChecks", "gardenBed", PastorCare.storeKey] {
-            UserDefaults.standard.removeObject(forKey: k)
+            UserDefaults.hs.removeObject(forKey: k)
         }
     }
 
@@ -373,7 +373,7 @@ struct ProfileView: View {
                         selected: faithStage) { faithStage = $0 }
         case .season:
             ChoiceSheet(title: "Your season", options: Profile.seasons.map { ($0.id, "\($0.emoji)  \(tr($0.label)) — \(tr($0.description))") },
-                        selected: Profile.season) { Profile.setSeason($0); lifeStage = UserDefaults.standard.string(forKey: "lifeStage") ?? "CYCLING" }
+                        selected: Profile.season) { Profile.setSeason($0); lifeStage = UserDefaults.hs.string(forKey: "lifeStage") ?? "CYCLING" }
         case .tradition:
             ChoiceSheet(title: "Your faith tradition", options: Profile.traditions.map { ($0.0, "\($0.1)  \(tr($0.2)) — \(tr($0.3))") },
                         selected: faithTradition) { faithTradition = $0 }

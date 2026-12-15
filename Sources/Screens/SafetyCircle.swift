@@ -17,14 +17,14 @@ import UserNotifications
 @MainActor
 final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
     static let shared = SafetyModel()
-    @AppStorage("safetyCircleId") var circleId = ""
-    @AppStorage("safetyOwner") var owner = ""
-    @AppStorage("safetySharing") var sharing = false
-    @AppStorage("safetyShareStarted") var startedAt = 0.0
-    @AppStorage("safetyShareUntil") var shareUntil = 0.0
-    @AppStorage("safetyDueAt") var dueAt = 0.0
-    @AppStorage("safetySos") var sosActive = false
-    @AppStorage("safetyEmergency") var emergency = ""
+    @SealedStorage("safetyCircleId") var circleId = ""
+    @SealedStorage("safetyOwner") var owner = ""
+    @SealedStorage("safetySharing") var sharing = false
+    @SealedStorage("safetyShareStarted") var startedAt = 0.0
+    @SealedStorage("safetyShareUntil") var shareUntil = 0.0
+    @SealedStorage("safetyDueAt") var dueAt = 0.0
+    @SealedStorage("safetySos") var sosActive = false
+    @SealedStorage("safetyEmergency") var emergency = ""
     @Published var members: [FSDoc] = []
     @Published var walks: [FSDoc] = []
     @Published var alerts: [FSDoc] = []
@@ -209,15 +209,15 @@ final class SafetyModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         f["pub"] = .string(SGCrypto.publicKeyB64(SGKeys.deviceKey()))
         try? await Firestore.commit([.set(path, f)])
     }
-    private var myCardName: String { myName.isEmpty ? (UserDefaults.standard.string(forKey: "name") ?? "") : myName }
+    private var myCardName: String { myName.isEmpty ? (UserDefaults.hs.string(forKey: "name") ?? "") : myName }
 
     /// The starter wraps the circle key for every member whose card is under an older (or no) epoch, and rotates the
     /// key when someone this phone saw before has left.
     private func shareKey(cards: [FSDoc], members: [String], uid: String) async {
         // (A new key always gets a number above every one on the cards, so it never collides with one members hold.)
         let seenKey = "safetySeen.\(circleId)"
-        let seen = Set(UserDefaults.standard.stringArray(forKey: seenKey) ?? members)
-        UserDefaults.standard.set(members, forKey: seenKey)
+        let seen = Set(UserDefaults.hs.stringArray(forKey: seenKey) ?? members)
+        UserDefaults.hs.set(members, forKey: seenKey)
         guard var ck = SGKeys.get(Self.scope(circleId))?.newest else { return }
         if !seen.subtracting(members).isEmpty {
             let next = Self.freshKid(cards.compactMap(Self.cardKid) + [ck.kid]), s = PairCrypto.newSecret()
@@ -552,7 +552,7 @@ struct SafetyCircleView: View {
     @ObservedObject private var s = SafetyModel.shared
     @Environment(\.openURL) private var openURL
     /// The person's own emergency number (no default: HolySteps is used worldwide).
-    @AppStorage("safetyEmergency") private var emergency = ""
+    @SealedStorage("safetyEmergency") private var emergency = ""
     @State private var joining = false
     /// Filled in when this screen was opened from an invite link (JoinInviteView).
     @State private var code = InviteInbox.take("safety")

@@ -56,7 +56,7 @@ struct BibleStudiesView: View {
     @State private var group = BibleStudies.groups[0]
     @State private var playing: BibleStudies.Study?
     @State private var paywall = false
-    @State private var done: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "bibleStudiesDone") ?? [])
+    @State private var done: Set<String> = Set(UserDefaults.hs.stringArray(forKey: "bibleStudiesDone") ?? [])
 
     private func open(_ s: BibleStudies.Study) { if BibleStudies.locked(s) { paywall = true } else { playing = s } }
 
@@ -65,7 +65,7 @@ struct BibleStudiesView: View {
             HSBackground()
             if let s = playing {
                 AudioPlayerView(session: BibleStudies.session(s), isCompleted: done.contains(s.id),
-                                onComplete: { done.insert(s.id); UserDefaults.standard.set(Array(done), forKey: "bibleStudiesDone"); ActivityLog.shared.add(.prayerAudio) },
+                                onComplete: { done.insert(s.id); UserDefaults.hs.set(Array(done), forKey: "bibleStudiesDone"); ActivityLog.shared.add(.prayerAudio) },
                                 onClose: { playing = nil })
             } else {
                 ScrollView {

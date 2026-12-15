@@ -111,7 +111,7 @@ enum TeenSignOut {
     /// At the very start of the app (HolyStepsApp.init, before anything reads a setting): a sign-out's erase runs once
     /// more for anything written back before the app closed, then the first start goes on with the band already set.
     static func finishIfPending() {
-        guard UserDefaults.standard.bool(forKey: pendingKey) else { return }
+        guard UserDefaults.hs.bool(forKey: pendingKey) else { return }
         eraseStorage(pending: false)
     }
 
@@ -121,7 +121,7 @@ enum TeenSignOut {
     }
 
     private static func eraseStorage(pending: Bool) {
-        guard let id = Bundle.main.bundleIdentifier, eraseSettings(.standard, domain: id, pending: pending) else { return }
+        guard let id = Bundle.main.bundleIdentifier, eraseSettings(.hs, domain: id, pending: pending) else { return }
         UserDefaults(suiteName: SharedState.group)?.removePersistentDomain(forName: SharedState.group)
         for f in folders(home: URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)) { empty(f) }
         let center = UNUserNotificationCenter.current()

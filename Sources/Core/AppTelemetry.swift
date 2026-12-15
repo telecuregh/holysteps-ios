@@ -180,7 +180,7 @@ enum AppTelemetry {
 
     /// Made once per install and kept on this phone (never in a backup: Backup.isDeviceKey), so it survives updates.
     static let installId: String = {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         if let id = d.string(forKey: K.installId), !id.isEmpty { return id }
         let id = UUID().uuidString.lowercased()
         d.set(id, forKey: K.installId)
@@ -199,14 +199,14 @@ enum AppTelemetry {
     /// "Share app activity with HolySteps" (the 90-day screen timeline): OFF until the person turns it on, as the
     /// privacy policy and the store answers say (owner decision, legal audit L-01). Device, version, sign-ins and the
     /// city and country of the connection are kept either way, for account security.
-    static var shareActivity: Bool { shareActivity(stored: UserDefaults.standard.object(forKey: K.share) as? Bool) }
+    static var shareActivity: Bool { shareActivity(stored: UserDefaults.hs.object(forKey: K.share) as? Bool) }
     /// The per-account timeline is gone: nothing about which screens a person opens is ever tied to their account,
     /// whatever they chose before.
     static func shareActivity(stored: Bool?) -> Bool { false }
 
     static func setShareActivity(_ on: Bool) {
         FeatureUse.shared.setShare(on)
-        UserDefaults.standard.set(Double(nowMs()), forKey: K.shareSetAt)
+        UserDefaults.hs.set(Double(nowMs()), forKey: K.shareSetAt)
         if !on { recorder.dropScreens() }
     }
 
@@ -217,7 +217,7 @@ enum AppTelemetry {
     /// A cold start (after the account has started): "launch", or "update" on the first start of a new version.
     static func launched() {
         guard running, recorder.markLaunched() else { return }
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         if d.object(forKey: K.firstSeen) == nil { d.set(Double(nowMs()), forKey: K.firstSeen) }
         let hadData = d.bool(forKey: "onboarded") || !(d.string(forKey: "legalAcceptedVersion") ?? "").isEmpty || d.object(forKey: "name") != nil
         let kind = launchKind(stored: d.string(forKey: K.version), current: versionMark, hadData: hadData)
@@ -256,7 +256,7 @@ enum AppTelemetry {
 
     /// A tab was chosen (or showed first). On Faith, the section showing.
     static func tab(_ i: Int, faithSection: Int = 0) {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         let name = tabName(i, male: d.string(forKey: "gender") == "male", postMenopause: d.string(forKey: "lifeStage") == "POSTMENOPAUSE")
         let k = key(name)
         recorder.setHealthArea(k == "health")
@@ -330,7 +330,7 @@ enum AppTelemetry {
     static func installedAt() -> Date {
         if let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first,
            let values = try? docs.resourceValues(forKeys: [.creationDateKey]), let created = values.creationDate { return created }
-        if let ms = UserDefaults.standard.object(forKey: K.firstSeen) as? Double { return Date(timeIntervalSince1970: ms / 1000) }
+        if let ms = UserDefaults.hs.object(forKey: K.firstSeen) as? Double { return Date(timeIntervalSince1970: ms / 1000) }
         return Date()
     }
 
@@ -346,7 +346,7 @@ enum AppTelemetry {
     /// StoreKit's word for where this copy came from, remembered for the version once known; "unknown" if StoreKit
     /// doesn't answer within a few seconds (it's asked again next time).
     private static func storeEnv() async -> String {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         if d.string(forKey: K.storeEnvFor) == versionMark, let s = d.string(forKey: K.storeEnv) { return s }
         let s = await firstOf(seconds: 5) { await readStoreEnv() } ?? "unknown"
         if s != "unknown" { d.set(s, forKey: K.storeEnv); d.set(versionMark, forKey: K.storeEnvFor) }

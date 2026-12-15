@@ -10,19 +10,33 @@ enum SharedState {
     static var stepGoal: Int { max(1, defaults.integer(forKey: "w.goal")) }
     static var prayedToday: Bool { defaults.string(forKey: "w.prayedDay") == dayKey(Date()) }
     static var streak: Int { defaults.integer(forKey: "w.streak") }
-    static var faith: Bool { defaults.bool(forKey: "w.faith") }
+    /// Whether the Faith plan is on now: the plan's end time (ms) is compared with the clock here, so the widget closes
+    /// Night Watch when the plan ends even if the app isn't opened (plan-lapse M2). Older saves kept only a flag.
+    static var faith: Bool { faith(at: Date()) }
+    static func faith(at date: Date) -> Bool { faithOpen(untilMs: (defaults.object(forKey: "w.faithUntil") as? NSNumber)?.int64Value, now: date) }
+    static var faithUntil: Date? {
+        guard let ms = (defaults.object(forKey: "w.faithUntil") as? NSNumber)?.int64Value, ms > 0 else { return nil }
+        return Date(timeIntervalSince1970: Double(ms) / 1000)
+    }
+    static func faithOpen(untilMs: Int64?, now: Date) -> Bool {
+        guard let ms = untilMs, ms > 0 else { return false }
+        return Double(ms) / 1000 > now.timeIntervalSince1970
+    }
     /// Wellness mode: no verse, prayer or other faith content in the widgets either.
     static var wellness: Bool { defaults.bool(forKey: "w.wellness") }
     /// Teen Mode: the verse widget uses the teen pool (only the band's yes/no is here, nothing else).
     static var teen: Bool { defaults.bool(forKey: "w.teen") }
 
-    static func save(steps: Int, goal: Int, prayedToday: Bool, streak: Int, faith: Bool) {
+    /// Called from the app. Only what the widgets show is written here (the app's own settings are sealed and the widget
+    /// can't open them): steps, goal, prayed today, the streak (none in Teen Mode), when the Faith plan ends (ms, 0 = none),
+    /// Wellness mode and whether this is Teen Mode.
+    static func save(steps: Int, goal: Int, prayedToday: Bool, streak: Int, faithUntilMs: Int64, wellness: Bool, teen: Bool) {
         let d = defaults
-        // Called from the app, so its own settings say which mode it's in (ContentMode's "contentMode" key).
-        let wellness = UserDefaults.standard.string(forKey: "contentMode") == "WELLNESS"
-        d.set(steps, forKey: "w.steps"); d.set(goal, forKey: "w.goal"); d.set(streak, forKey: "w.streak"); d.set(faith && !wellness, forKey: "w.faith")
+        d.set(steps, forKey: "w.steps"); d.set(goal, forKey: "w.goal"); d.set(streak, forKey: "w.streak")
+        d.set(NSNumber(value: wellness ? 0 : faithUntilMs), forKey: "w.faithUntil")
+        d.removeObject(forKey: "w.faith")
         d.set(wellness, forKey: "w.wellness")
-        d.set(UserDefaults.standard.string(forKey: "ageBand") == "13-17", forKey: "w.teen")
+        d.set(teen, forKey: "w.teen")
         if prayedToday { d.set(dayKey(Date()), forKey: "w.prayedDay") }
     }
 

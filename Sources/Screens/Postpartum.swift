@@ -75,8 +75,8 @@ enum Postpartum {
     }
 
     static var checks: [Check] {
-        get { UserDefaults.standard.data(forKey: "ppChecks").flatMap { try? JSONDecoder().decode([Check].self, from: $0) } ?? [] }
-        set { if let d = try? JSONEncoder().encode(Array(newValue.suffix(200))) { UserDefaults.standard.set(d, forKey: "ppChecks") } }
+        get { UserDefaults.hs.data(forKey: "ppChecks").flatMap { try? JSONDecoder().decode([Check].self, from: $0) } ?? [] }
+        set { if let d = try? JSONEncoder().encode(Array(newValue.suffix(200))) { UserDefaults.hs.set(d, forKey: "ppChecks") } }
     }
 
     /// No hotline names or numbers (HolySteps is used worldwide): where to turn, in words, wherever you live.
@@ -89,7 +89,7 @@ enum Postpartum {
 
 struct PostpartumView: View {
     @EnvironmentObject var store: AppStore
-    @AppStorage("ppRole") private var roleRaw = Postpartum.Role.MOM.rawValue
+    @SealedStorage("ppRole") private var roleRaw = Postpartum.Role.MOM.rawValue
     @State private var tab = 0
     @State private var checking = false
     @State private var justSaved: Postpartum.Check?

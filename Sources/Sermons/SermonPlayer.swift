@@ -246,7 +246,7 @@ final class SermonPlayer: NSObject, ObservableObject {
         // A child's space streams nothing (KidsMode): the phone's own voice reads the story. The recordings are English.
         guard !s.recorded.isEmpty, I18n.shared.language == "en", !KidsMode.active else { return nil }
         let k = "sermonTake.\(s.id)"
-        let n = UserDefaults.standard.integer(forKey: k)
+        let n = UserDefaults.hs.integer(forKey: k)
         let raw = s.recorded[n % s.recorded.count]
         // Every recording comes from holysteps.org, encrypted per file (SermonAudio); none ship as plain files in the app.
         guard let u = URL(string: raw), u.scheme == "https", u.host == "holysteps.org" else { return nil }
@@ -319,7 +319,7 @@ final class SermonPlayer: NSObject, ObservableObject {
         }
         if Task.isCancelled { return true }
         recording = nil
-        UserDefaults.standard.set(UserDefaults.standard.integer(forKey: "sermonTake.\(s.id)") + 1, forKey: "sermonTake.\(s.id)")
+        UserDefaults.hs.set(UserDefaults.hs.integer(forKey: "sermonTake.\(s.id)") + 1, forKey: "sermonTake.\(s.id)")
         index = max(0, segments.count - 1)
         finished = true
         if let s = sermon { NightResume.shared.onStopped(s, line: index, lines: segments.count, finished: true) }

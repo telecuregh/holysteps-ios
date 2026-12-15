@@ -21,7 +21,7 @@ enum AppActive {
 
     static func sendIfDue() async {
         let today = day()
-        guard due(lastSentDay: UserDefaults.standard.string(forKey: dayKey), today: today), !running, !KidsMode.active else { return }
+        guard due(lastSentDay: UserDefaults.hs.string(forKey: dayKey), today: today), !running, !KidsMode.active else { return }
         running = true
         defer { running = false }
         guard AccountStore.shared.uid != nil else { return }
@@ -32,7 +32,7 @@ enum AppActive {
             r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
             guard let (_, resp) = try? await URLSession.shared.data(for: r), let code = (resp as? HTTPURLResponse)?.statusCode else { return }
             if code == 401 && attempt == 0 { continue }
-            if (200..<300).contains(code) { UserDefaults.standard.set(today, forKey: dayKey) }
+            if (200..<300).contains(code) { UserDefaults.hs.set(today, forKey: dayKey) }
             return
         }
     }

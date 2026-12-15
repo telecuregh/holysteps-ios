@@ -13,7 +13,7 @@ enum SafetyPushRegistry {
     private static let syncedUidKey = "safetyApnsSyncedUid"
     private static let syncedAtKey = "safetyApnsSyncedAt"
     private static let refreshMs = 7.0 * 86_400_000
-    private static var needed: Bool { UserDefaults.standard.bool(forKey: neededKey) }
+    private static var needed: Bool { UserDefaults.hs.bool(forKey: neededKey) }
 
     static func resume() async {
         guard needed else { return }
@@ -27,16 +27,16 @@ enum SafetyPushRegistry {
             if on { await sync() }
             return
         }
-        UserDefaults.standard.set(on, forKey: neededKey)
+        UserDefaults.hs.set(on, forKey: neededKey)
         if on {
             await requestAndRegister()
             await sync()
         } else {
             if let uid = AccountStore.shared.uid { try? await Firestore.commit([.delete("safetyDevices/\(uid)")]) }
-            UserDefaults.standard.removeObject(forKey: tokenKey)
-            UserDefaults.standard.removeObject(forKey: syncedTokenKey)
-            UserDefaults.standard.removeObject(forKey: syncedUidKey)
-            UserDefaults.standard.removeObject(forKey: syncedAtKey)
+            UserDefaults.hs.removeObject(forKey: tokenKey)
+            UserDefaults.hs.removeObject(forKey: syncedTokenKey)
+            UserDefaults.hs.removeObject(forKey: syncedUidKey)
+            UserDefaults.hs.removeObject(forKey: syncedAtKey)
         }
     }
 
@@ -60,7 +60,7 @@ enum SafetyPushRegistry {
     static func didRegister(deviceToken: Data) async {
         let token = deviceToken.map { String(format: "%02x", $0) }.joined()
         guard !token.isEmpty else { return }
-        UserDefaults.standard.set(token, forKey: tokenKey)
+        UserDefaults.hs.set(token, forKey: tokenKey)
         await sync(force: true)
     }
 
@@ -71,9 +71,9 @@ enum SafetyPushRegistry {
 
     static func sync(force: Bool = false) async {
         guard needed,
-              let token = UserDefaults.standard.string(forKey: tokenKey), !token.isEmpty,
+              let token = UserDefaults.hs.string(forKey: tokenKey), !token.isEmpty,
               let uid = AccountStore.shared.uid else { return }
-        let defaults = UserDefaults.standard
+        let defaults = UserDefaults.hs
         let fresh = defaults.string(forKey: syncedTokenKey) == token
             && defaults.string(forKey: syncedUidKey) == uid
             && Date().timeIntervalSince1970 * 1000 - defaults.double(forKey: syncedAtKey) < refreshMs

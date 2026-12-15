@@ -448,12 +448,12 @@ enum DuelChallengeStore {
 
     enum Limit: Equatable { case open(Int), daily }
 
-    static func load(_ d: UserDefaults = .standard) -> [DuelChallengeEntry] {
+    static func load(_ d: UserDefaults = .hs) -> [DuelChallengeEntry] {
         guard let s = d.string(forKey: key), let data = s.data(using: .utf8),
               let list = try? JSONDecoder().decode([DuelChallengeEntry].self, from: data) else { return [] }
         return list
     }
-    static func save(_ list: [DuelChallengeEntry], _ d: UserDefaults = .standard) {
+    static func save(_ list: [DuelChallengeEntry], _ d: UserDefaults = .hs) {
         let kept = Array(list.prefix(limit))
         guard let data = try? JSONEncoder().encode(kept), let s = String(data: data, encoding: .utf8) else { return }
         d.set(s, forKey: key)
@@ -466,31 +466,31 @@ enum DuelChallengeStore {
         }
     }
     /// Newest first, at most 30, expired ones dropped.
-    static func entries(_ d: UserDefaults = .standard, now: Int64 = DuelChallenge.nowMs) -> [DuelChallengeEntry] {
+    static func entries(_ d: UserDefaults = .hs, now: Int64 = DuelChallenge.nowMs) -> [DuelChallengeEntry] {
         Array(pruned(load(d), now: now).sorted { $0.added > $1.added }.prefix(limit))
     }
-    static func entry(_ cid: String, _ d: UserDefaults = .standard) -> DuelChallengeEntry? { load(d).first { $0.cid == cid } }
-    static func upsert(_ e: DuelChallengeEntry, _ d: UserDefaults = .standard, now: Int64 = DuelChallenge.nowMs) {
+    static func entry(_ cid: String, _ d: UserDefaults = .hs) -> DuelChallengeEntry? { load(d).first { $0.cid == cid } }
+    static func upsert(_ e: DuelChallengeEntry, _ d: UserDefaults = .hs, now: Int64 = DuelChallenge.nowMs) {
         var list = pruned(load(d), now: now).filter { $0.cid != e.cid }
         list.append(e)
         save(list.sorted { $0.added > $1.added }, d)
     }
-    static func forget(_ cid: String, _ d: UserDefaults = .standard) { save(load(d).filter { $0.cid != cid }, d) }
+    static func forget(_ cid: String, _ d: UserDefaults = .hs) { save(load(d).filter { $0.cid != cid }, d) }
 
     /// Hosted challenges still open (not past `exp`).
-    static func openHosted(_ d: UserDefaults = .standard, now: Int64 = DuelChallenge.nowMs) -> Int {
+    static func openHosted(_ d: UserDefaults = .hs, now: Int64 = DuelChallenge.nowMs) -> Int {
         load(d).filter { $0.host && $0.exp > now }.count
     }
     private static func recent(_ d: UserDefaults, _ now: Int64) -> [Int64] {
         ((d.array(forKey: createdKey) as? [NSNumber]) ?? []).map(\.int64Value).filter { now - $0 < 86_400_000 }
     }
     /// Creation times in the last 24 hours (kept apart so "Forget" can't be used to dodge the limit).
-    static func createdLast24h(_ d: UserDefaults = .standard, now: Int64 = DuelChallenge.nowMs) -> Int { recent(d, now).count }
-    static func noteCreated(_ d: UserDefaults = .standard, now: Int64 = DuelChallenge.nowMs) {
+    static func createdLast24h(_ d: UserDefaults = .hs, now: Int64 = DuelChallenge.nowMs) -> Int { recent(d, now).count }
+    static func noteCreated(_ d: UserDefaults = .hs, now: Int64 = DuelChallenge.nowMs) {
         d.set((recent(d, now) + [now]).map { NSNumber(value: $0) }, forKey: createdKey)
     }
     /// nil when another challenge may be made.
-    static func limitReached(_ d: UserDefaults = .standard, now: Int64 = DuelChallenge.nowMs) -> Limit? {
+    static func limitReached(_ d: UserDefaults = .hs, now: Int64 = DuelChallenge.nowMs) -> Limit? {
         let open = openHosted(d, now: now)
         if open >= DuelChallenge.maxOpenHosted { return .open(open) }
         if createdLast24h(d, now: now) >= DuelChallenge.maxCreatedPer24h { return .daily }
@@ -504,18 +504,18 @@ enum DuelChallengeFlag {
     static let flag = "duel_challenges"
     static let key = "duelChallenges.flagOn"
     /// On until the app-config says otherwise (the server's default is on); off hides the buttons and shows "paused".
-    static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
-    static func set(fromFlags flags: [String], _ d: UserDefaults = .standard) { d.set(flags.contains(flag), forKey: key) }
+    static var isOn: Bool { UserDefaults.hs.object(forKey: key) as? Bool ?? true }
+    static func set(fromFlags flags: [String], _ d: UserDefaults = .hs) { d.set(flags.contains(flag), forKey: key) }
 }
 
 enum DuelChallengeFirstLaunch {
     static let shownKey = "duelChallenges.firstSheetShown"
     /// Once, on a recent install only (so nobody who has used the app for a while gets a new sheet), for adults, with the
     /// switch on. Calling it records that it was shown.
-    static func shouldShow(teen: Bool, flagOn: Bool, installAgeDays: Double, _ d: UserDefaults = .standard) -> Bool {
+    static func shouldShow(teen: Bool, flagOn: Bool, installAgeDays: Double, _ d: UserDefaults = .hs) -> Bool {
         guard !teen, flagOn, installAgeDays <= 3, !d.bool(forKey: shownKey) else { return false }
         d.set(true, forKey: shownKey)
         return true
     }
-    static func dismissForever(_ d: UserDefaults = .standard) { d.set(true, forKey: shownKey) }
+    static func dismissForever(_ d: UserDefaults = .hs) { d.set(true, forKey: shownKey) }
 }

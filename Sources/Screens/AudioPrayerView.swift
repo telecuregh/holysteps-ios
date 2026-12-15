@@ -52,7 +52,7 @@ enum ListenPlanner {
     static let feelings: [(category: String, label: String, emoji: String)] = [
         ("Crisis", "Anxious", "🫂"), ("Strength", "Need strength", "🛡️"), ("Relationships", "Hurting in a relationship", "💞"),
     ]
-    private static let d = UserDefaults.standard
+    private static let d = UserDefaults.hs
 
     static func isOn(_ s: Slot) -> Bool { d.bool(forKey: "listen.on.\(s.rawValue)") }
     static func minute(_ s: Slot) -> Int { d.object(forKey: "listen.min.\(s.rawValue)") as? Int ?? s.defaultMinute }
@@ -190,7 +190,7 @@ enum ListenPlanner {
 struct AudioPrayerView: View {
     @State private var activeSession: AudioPrayerSession?
     @State private var completed: Set<String> = {
-        let raw = UserDefaults.standard.stringArray(forKey: "audioPrayerCompleted") ?? []
+        let raw = UserDefaults.hs.stringArray(forKey: "audioPrayerCompleted") ?? []
         return Set(raw)
     }()
     @State private var plans: [ListenPlanner.Slot: (on: Bool, minute: Int)] = Dictionary(uniqueKeysWithValues: ListenPlanner.Slot.allCases.map { ($0, (ListenPlanner.isOn($0), ListenPlanner.minute($0))) })
@@ -211,7 +211,7 @@ struct AudioPrayerView: View {
                     isCompleted: completed.contains(session.id),
                     onComplete: {
                         completed.insert(session.id)
-                        UserDefaults.standard.set(Array(completed), forKey: "audioPrayerCompleted")
+                        UserDefaults.hs.set(Array(completed), forKey: "audioPrayerCompleted")
                         ActivityLog.shared.add(.prayerAudio)
                     },
                     onClose: { activeSession = nil }
@@ -278,8 +278,8 @@ struct AudioPrayerView: View {
             .padding(.bottom, 32)
         }
         .onAppear {
-            if let id = UserDefaults.standard.string(forKey: "listen.autoplay") {
-                UserDefaults.standard.removeObject(forKey: "listen.autoplay")
+            if let id = UserDefaults.hs.string(forKey: "listen.autoplay") {
+                UserDefaults.hs.removeObject(forKey: "listen.autoplay")
                 // A Sanctuary session or a declaration (Home's cards and the reminders both come this way).
                 if let s = AudioPrayerSession.find(id) { open(s) }
             }

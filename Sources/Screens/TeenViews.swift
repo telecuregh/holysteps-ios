@@ -170,7 +170,7 @@ struct TeenHomeCard: View {
 struct TeenHubView: View {
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var teen = TeenStore.shared
-    @AppStorage(FitnessFaith.key) private var fitnessFaith = FitnessFaith.full.rawValue
+    @SealedStorage(FitnessFaith.key) private var fitnessFaith = FitnessFaith.full.rawValue
 
     var body: some View {
         TeenScreen("teen_hub", title: "For you") {
@@ -754,9 +754,9 @@ enum TeenNarration {
 struct TeenDaysView: View {
     let pack: String
     @ObservedObject private var teen = TeenStore.shared
-    @AppStorage(FitnessFaith.key) private var fitnessFaith = FitnessFaith.full.rawValue
+    @SealedStorage(FitnessFaith.key) private var fitnessFaith = FitnessFaith.full.rawValue
     /// Wellness mode has no faith anywhere: the walk challenge is the walk only (teen Home's "Walk challenge" tile).
-    @AppStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
+    @SealedStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
     @State private var walking = false
     @State private var shareImage: Image?
 
@@ -903,7 +903,7 @@ enum TeenWalkCard {
 // MARK: - Seasons (feature F7)
 
 struct TeenSeasonsView: View {
-    @AppStorage(FitnessFaith.key) private var fitnessFaith = FitnessFaith.full.rawValue
+    @SealedStorage(FitnessFaith.key) private var fitnessFaith = FitnessFaith.full.rawValue
     private static let symbols: [String: String] = [
         "season_school_week": "backpack", "season_finals_week": "pencil.and.list.clipboard", "season_game_day": "figure.run",
         "season_tryouts": "figure.walk", "season_team_losses": "person.3",

@@ -44,8 +44,8 @@ enum BabyGuide {
 enum BabyFeedReminder {
     static let choices = [0, 120, 150, 180, 240]
     static var minutes: Int {
-        get { UserDefaults.standard.integer(forKey: "babyFeedReminderMin") }
-        set { UserDefaults.standard.set(newValue, forKey: "babyFeedReminderMin") }
+        get { UserDefaults.hs.integer(forKey: "babyFeedReminderMin") }
+        set { UserDefaults.hs.set(newValue, forKey: "babyFeedReminderMin") }
     }
     static func label(_ m: Int) -> String { m == 0 ? tr("Off") : m % 60 == 0 ? "\(m / 60) h" : "\(m / 60)½ h" }
 

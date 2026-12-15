@@ -97,29 +97,29 @@ final class AdaptiveCoachModel: ObservableObject {
     // encrypted bytes), while the day stamps alongside them stay in plain UserDefaults since they carry no content.
     @Published private(set) var note: String = {
         if let v = SecureStore.get(String.self, forKey: "coachNote") { return v }
-        let legacy = UserDefaults.standard.string(forKey: "coachNote") ?? ""
+        let legacy = UserDefaults.hs.string(forKey: "coachNote") ?? ""
         if !legacy.isEmpty { SecureStore.set(legacy, forKey: "coachNote") }
         return legacy
     }()
-    @Published private(set) var noteDate = UserDefaults.standard.string(forKey: "coachNoteDate") ?? ""
+    @Published private(set) var noteDate = UserDefaults.hs.string(forKey: "coachNoteDate") ?? ""
     @Published private(set) var loading = false
     @Published private(set) var sleepToday: String = {
-        guard UserDefaults.standard.string(forKey: "coachSleepDate") == AppStore.dayKey() else { return "" }
+        guard UserDefaults.hs.string(forKey: "coachSleepDate") == AppStore.dayKey() else { return "" }
         if let v = SecureStore.get(String.self, forKey: "coachSleep") { return v }
-        let legacy = UserDefaults.standard.string(forKey: "coachSleep") ?? ""
+        let legacy = UserDefaults.hs.string(forKey: "coachSleep") ?? ""
         if !legacy.isEmpty { SecureStore.set(legacy, forKey: "coachSleep") }
         return legacy
     }()
     @Published private(set) var stressors: [Stressor] = {
         if let v = SecureStore.get([Stressor].self, forKey: "coachStressors") { return v }
-        let legacy = (UserDefaults.standard.data(forKey: "coachStressors")).flatMap { try? JSONDecoder().decode([Stressor].self, from: $0) } ?? []
+        let legacy = (UserDefaults.hs.data(forKey: "coachStressors")).flatMap { try? JSONDecoder().decode([Stressor].self, from: $0) } ?? []
         if !legacy.isEmpty { SecureStore.set(legacy, forKey: "coachStressors") }
         return legacy
     }()
 
     func logSleep(_ q: String, store: AppStore) {
         sleepToday = q
-        SecureStore.set(q, forKey: "coachSleep"); UserDefaults.standard.set(AppStore.dayKey(), forKey: "coachSleepDate")
+        SecureStore.set(q, forKey: "coachSleep"); UserDefaults.hs.set(AppStore.dayKey(), forKey: "coachSleepDate")
         Task { await refresh(store: store, force: true) }
     }
 
@@ -144,7 +144,7 @@ final class AdaptiveCoachModel: ObservableObject {
         let health = AIConsent.healthContext
         let deep = AccountStore.shared.canUse(.adaptiveCoach) && health
         let check = CheckInStore.shared.today
-        let goal = UserDefaults.standard.integer(forKey: "stepGoal").nonZero ?? 8000
+        let goal = UserDefaults.hs.integer(forKey: "stepGoal").nonZero ?? 8000
         var s = "Today's real signals for this user:\n"
         var h = ""   // health details: only in the healthContext field (AIProxy), never in the message itself
         if health { h += "- Body rhythm: \(rhythm.zone.reason)\n" }
@@ -219,9 +219,9 @@ struct AdaptiveCoachView: View {
     @ObservedObject private var account = AccountStore.shared
     @State private var stressor = ""
     @State private var paywall = false
-    @AppStorage(AIConsent.key) private var healthOn = false
-    @AppStorage("aiFeaturesOn") private var aiOn = false
-    @AppStorage(AIConsent.useMyDataKey) private var dataFlag: Bool?
+    @SealedStorage(AIConsent.key) private var healthOn = false
+    @SealedStorage("aiFeaturesOn") private var aiOn = false
+    @SealedStorage(AIConsent.useMyDataKey) private var dataFlag: Bool?
     @State private var askAI = false
 
     var body: some View { TeenGuard(screen: "AdaptiveCoachView") { teenGuardedBody } }

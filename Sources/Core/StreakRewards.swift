@@ -35,13 +35,13 @@ enum LegacyStreakBadges {
         finished.filter { StreakRewards.finishingCounts($0.kind) || s.stepsFinished.contains($0.id) }.count
     }
 
-    static func load(_ d: UserDefaults = .standard) -> Snapshot {
+    static func load(_ d: UserDefaults = .hs) -> Snapshot {
         guard let data = d.data(forKey: key), let s = try? JSONDecoder().decode(Snapshot.self, from: data) else { return Snapshot() }
         return s
     }
 
     /// Saves [make]'s snapshot the first time only; later calls change nothing.
-    static func saveOnce(_ d: UserDefaults = .standard, _ make: () -> Snapshot) {
+    static func saveOnce(_ d: UserDefaults = .hs, _ make: () -> Snapshot) {
         guard d.data(forKey: key) == nil, let data = try? JSONEncoder().encode(make()) else { return }
         d.set(data, forKey: key)
     }

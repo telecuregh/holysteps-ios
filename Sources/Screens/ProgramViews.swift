@@ -4,16 +4,16 @@ import SwiftUI
 @MainActor
 final class ProgramStore: ObservableObject {
     static let shared = ProgramStore()
-    @Published private(set) var done: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "programDone") ?? [])
-    @Published var active: String? = UserDefaults.standard.string(forKey: "programActive") {
-        didSet { UserDefaults.standard.set(active, forKey: "programActive") }
+    @Published private(set) var done: Set<String> = Set(UserDefaults.hs.stringArray(forKey: "programDone") ?? [])
+    @Published var active: String? = UserDefaults.hs.string(forKey: "programActive") {
+        didSet { UserDefaults.hs.set(active, forKey: "programActive") }
     }
     func complete(_ p: Program, day: Int) {
         done.insert("\(p.id):\(day)"); save()
         ActivityLog.shared.add(.walk)
     }
     func restart(_ p: Program) { done = done.filter { !$0.hasPrefix(p.id + ":") }; save() }
-    private func save() { UserDefaults.standard.set(Array(done), forKey: "programDone") }
+    private func save() { UserDefaults.hs.set(Array(done), forKey: "programDone") }
 }
 
 /// Fitness › Train: the program in progress, or a way into the programs (Android ProgramsEntryCard).

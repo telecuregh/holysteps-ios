@@ -12,7 +12,7 @@ enum ProfileSync {
 
     /// At most every few hours, unless the name just changed.
     static func run(store: AppStore, force: Bool = false) async {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         let last = d.double(forKey: "profileSyncAt")
         let name = store.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard force || Date().timeIntervalSince1970 - last > 3 * 3600 || d.string(forKey: "profileSyncName") != name, !running else { return }

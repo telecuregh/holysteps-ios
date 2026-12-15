@@ -35,8 +35,8 @@ final class WearableModel: ObservableObject {
     private let health = HKHealthStore()
     private static let onKey = "wearableOn", syncKey = "wearableSync"
 
-    @Published var on = UserDefaults.standard.bool(forKey: onKey) { didSet { UserDefaults.standard.set(on, forKey: Self.onKey) } }
-    @Published private(set) var lastSync = UserDefaults.standard.object(forKey: syncKey) as? Date
+    @Published var on = UserDefaults.hs.bool(forKey: onKey) { didSet { UserDefaults.hs.set(on, forKey: Self.onKey) } }
+    @Published private(set) var lastSync = UserDefaults.hs.object(forKey: syncKey) as? Date
     @Published private(set) var sources: [String] = []
     @Published private(set) var restingHR: Int?
     @Published private(set) var restingHRUsual: Int?
@@ -65,10 +65,10 @@ final class WearableModel: ObservableObject {
     /// its sheet for kinds not asked about before.
     private static let askedKey = "wearableAskedSpo2"
     func askNewKindsIfNeeded() async {
-        guard on, available, !UserDefaults.standard.bool(forKey: Self.askedKey) else { return }
+        guard on, available, !UserDefaults.hs.bool(forKey: Self.askedKey) else { return }
         guard await AppleHealthIntro.shared.confirm() else { return }
         try? await health.requestAuthorization(toShare: [], read: [HKQuantityType(.oxygenSaturation)])
-        UserDefaults.standard.set(true, forKey: Self.askedKey)
+        UserDefaults.hs.set(true, forKey: Self.askedKey)
         await refresh()
     }
 
@@ -76,7 +76,7 @@ final class WearableModel: ObservableObject {
         guard available else { return }
         guard await AppleHealthIntro.shared.confirm() else { return }
         do { try await health.requestAuthorization(toShare: [], read: readTypes) } catch { return }
-        UserDefaults.standard.set(true, forKey: Self.askedKey)
+        UserDefaults.hs.set(true, forKey: Self.askedKey)
         on = true
         await refresh()
         await StepsModel.shared.refresh()
@@ -86,7 +86,7 @@ final class WearableModel: ObservableObject {
     func disconnect() {
         on = false
         sources = []; restingHR = nil; restingHRUsual = nil; hrv = nil; hrvUsual = nil; sleepMinutes = nil; spo2 = nil; avgHRToday = nil; workouts = []
-        lastSync = nil; UserDefaults.standard.removeObject(forKey: Self.syncKey)
+        lastSync = nil; UserDefaults.hs.removeObject(forKey: Self.syncKey)
     }
 
     func refresh() async {
@@ -113,7 +113,7 @@ final class WearableModel: ObservableObject {
         sources = await src
         await StepsModel.shared.refresh()
         sleepMinutes = StepsModel.shared.sleepLastNight
-        lastSync = Date(); UserDefaults.standard.set(lastSync, forKey: Self.syncKey)
+        lastSync = Date(); UserDefaults.hs.set(lastSync, forKey: Self.syncKey)
     }
 
     /// Android's walk advice from the ring's numbers: better / usual / off.

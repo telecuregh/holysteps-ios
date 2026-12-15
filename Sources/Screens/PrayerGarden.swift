@@ -94,7 +94,7 @@ enum PrayerGarden {
 
 struct PrayerGardenView: View {
     @EnvironmentObject var store: AppStore
-    @AppStorage("gardenBed") private var bed = 0
+    @SealedStorage("gardenBed") private var bed = 0
     @State private var selectedId: UUID?
     @State private var showAdd = false
     @State private var answering: PrayerItem?
@@ -465,7 +465,7 @@ struct AnsweredSheet: View {
 /// The garden's picture in small, at the top of Faith → Pray.
 struct PrayerGardenCard: View {
     @EnvironmentObject var store: AppStore
-    @AppStorage("gardenBed") private var bed = 0
+    @SealedStorage("gardenBed") private var bed = 0
     var body: some View {
         let plants = PrayerGarden.plants(store.prayers, bed: bed)
         let t = PrayerGarden.tally(plants)

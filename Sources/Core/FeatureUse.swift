@@ -18,7 +18,7 @@ final class FeatureUse: @unchecked Sendable {
     static let flag = "usage_analytics"
 
     private let lock = NSLock()
-    private let d = UserDefaults.standard
+    private let d = UserDefaults.hs
     private var counts: [String: Int]
     private var problems: [[String: String]]
     /// People who share: (screen, time in ms) not yet sent.
@@ -249,7 +249,7 @@ final class FeatureUse: @unchecked Sendable {
 /// DuelAlerts.announce). The server sends the push; at most one announcement every 5 minutes from this phone.
 enum DuelAnnounce {
     static func searching() {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         let now = Date().timeIntervalSince1970
         guard now - d.double(forKey: "duelAnnouncedAt") >= 5 * 60 else { return }
         d.set(now, forKey: "duelAnnouncedAt")

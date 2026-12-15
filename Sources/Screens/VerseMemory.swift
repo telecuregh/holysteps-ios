@@ -10,8 +10,8 @@ enum VerseMemory {
         return (try? JSONDecoder().decode([MemoryVerse].self, from: d)) ?? []
     }()
     static var mastered: Set<String> {
-        get { Set(UserDefaults.standard.stringArray(forKey: "memorizedVerses") ?? []) }
-        set { UserDefaults.standard.set(Array(newValue), forKey: "memorizedVerses") }
+        get { Set(UserDefaults.hs.stringArray(forKey: "memorizedVerses") ?? []) }
+        set { UserDefaults.hs.set(Array(newValue), forKey: "memorizedVerses") }
     }
 }
 

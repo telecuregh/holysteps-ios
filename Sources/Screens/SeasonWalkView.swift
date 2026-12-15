@@ -82,7 +82,7 @@ struct SeasonWalkView: View {
 
     init(walk: SeasonWalk) {
         self.walk = walk
-        let saved = UserDefaults.standard.array(forKey: "seasonPrayed_" + walk.id) as? [Int] ?? []
+        let saved = UserDefaults.hs.array(forKey: "seasonPrayed_" + walk.id) as? [Int] ?? []
         _prayed = State(initialValue: Set(saved))
     }
 
@@ -203,6 +203,6 @@ struct SeasonWalkView: View {
 
     private func togglePrayed(_ n: Int) {
         if prayed.contains(n) { prayed.remove(n) } else { prayed.insert(n) }
-        UserDefaults.standard.set(Array(prayed), forKey: "seasonPrayed_" + walk.id)
+        UserDefaults.hs.set(Array(prayed), forKey: "seasonPrayed_" + walk.id)
     }
 }

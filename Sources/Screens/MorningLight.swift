@@ -27,16 +27,16 @@ enum MorningLight {
         switch lux { case ..<1_000: .indoor; case ..<10_000: .dim; case ..<30_000: .bright; default: .sun }
     }
 
-    static var days: Set<String> { Set(UserDefaults.standard.stringArray(forKey: "morningLightDays") ?? []) }
+    static var days: Set<String> { Set(UserDefaults.hs.stringArray(forKey: "morningLightDays") ?? []) }
     /// Takes today back off (marked by mistake).
     static func unnote() {
         let d = days.filter { $0 != AppStore.dayKey() }
-        UserDefaults.standard.set(Array(d.sorted().suffix(120)), forKey: "morningLightDays")
+        UserDefaults.hs.set(Array(d.sorted().suffix(120)), forKey: "morningLightDays")
     }
 
     static func note() {
         var d = days; d.insert(AppStore.dayKey())
-        UserDefaults.standard.set(Array(d.sorted().suffix(120)), forKey: "morningLightDays")
+        UserDefaults.hs.set(Array(d.sorted().suffix(120)), forKey: "morningLightDays")
     }
 
     private static func plus(_ day: String, _ n: Int) -> String {

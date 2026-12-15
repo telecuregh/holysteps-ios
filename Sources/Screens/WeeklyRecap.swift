@@ -105,13 +105,13 @@ struct WeeklyRecap {
 /// same as Android's own "hasEnough" check.
 enum RecapReminder {
     static let id = "weeklyRecap"
-    static var on: Bool { UserDefaults.standard.object(forKey: "recapOn") as? Bool ?? true }
+    static var on: Bool { UserDefaults.hs.object(forKey: "recapOn") as? Bool ?? true }
     /// 1 = Sunday … 7 = Saturday.
-    static var weekday: Int { let w = UserDefaults.standard.integer(forKey: "recapWeekday"); return (1...7).contains(w) ? w : 1 }
+    static var weekday: Int { let w = UserDefaults.hs.integer(forKey: "recapWeekday"); return (1...7).contains(w) ? w : 1 }
 
     static func apply(on: Bool, weekday: Int, store: AppStore, steps: StepsModel) async {
-        UserDefaults.standard.set(on, forKey: "recapOn")
-        UserDefaults.standard.set(weekday, forKey: "recapWeekday")
+        UserDefaults.hs.set(on, forKey: "recapOn")
+        UserDefaults.hs.set(weekday, forKey: "recapWeekday")
         await refresh(store: store, steps: steps)
     }
 

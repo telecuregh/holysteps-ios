@@ -111,7 +111,7 @@ struct PlansView: View {
     /// Personal plans follow the profile: Cycle for women, Wellness for men. Complete still grants all
     /// four on the server, while the app keeps the opposite personal-health area out of that person's navigation.
     private var availablePlans: [Plan] {
-        switch UserDefaults.standard.string(forKey: "gender") ?? "" {
+        switch UserDefaults.hs.string(forKey: "gender") ?? "" {
         case "male": Plan.allCases.filter { $0 != .cycle }
         case "female": Plan.allCases.filter { $0 != .wellness }
         default: Plan.allCases
@@ -502,11 +502,11 @@ struct FreeWeekLine: View {
 @MainActor enum LegacyTrackers {
     private static let key = "legacyTrackers"
     static var granted: Set<String> {
-        if let saved = UserDefaults.standard.array(forKey: key) as? [String] { return Set(saved) }
+        if let saved = UserDefaults.hs.array(forKey: key) as? [String] { return Set(saved) }
         var legacy: Set<String> = []
         if !BabyStore.shared.data.babies.isEmpty { legacy.insert("baby") }
         if !BodyEnergy.days.isEmpty { legacy.insert("body") }
-        UserDefaults.standard.set(Array(legacy), forKey: key)
+        UserDefaults.hs.set(Array(legacy), forKey: key)
         return legacy
     }
 }

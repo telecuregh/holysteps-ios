@@ -139,7 +139,7 @@ final class Learning: ObservableObject {
     @Published private(set) var settings = Settings() { didSet { homeCache = nil } }
 
     private let keepDays = 120, maxEvents = 6000
-    private let defaults = UserDefaults.standard
+    private let defaults = UserDefaults.hs
 
     private init() {
         if let d = defaults.data(forKey: "learnEvents"), let e = try? JSONDecoder().decode([RhythmsLogic.Event].self, from: d) { events = e }
@@ -402,7 +402,7 @@ enum WholeYou {
 
     /// Steps and watch sleep only come 7 days at a time from Health, so they're kept here for 120 days.
     @MainActor static func keepHistory() {
-        let d = UserDefaults.standard, cut = AppStore.dayKey(Date().addingTimeInterval(-120 * 86_400))
+        let d = UserDefaults.hs, cut = AppStore.dayKey(Date().addingTimeInterval(-120 * 86_400))
         var steps = d.dictionary(forKey: "wyStepHistory") as? [String: Int] ?? [:]
         var sleep = d.dictionary(forKey: "wySleepHistory") as? [String: Int] ?? [:]
         for (k, v) in StepsModel.shared.stepsByDay where v > 0 && k != AppStore.dayKey() { steps[k] = v }
@@ -413,7 +413,7 @@ enum WholeYou {
 
     @MainActor static func rows(store: AppStore, days: Int = 90) -> [Row] {
         keepHistory()
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         let steps = d.dictionary(forKey: "wyStepHistory") as? [String: Int] ?? [:]
         let sleep = d.dictionary(forKey: "wySleepHistory") as? [String: Int] ?? [:]
         let cal = Calendar.current

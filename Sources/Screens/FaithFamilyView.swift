@@ -87,7 +87,7 @@ enum FaithFamilyBranches {
         let lock = CycleLock.shared
         var out = fromGroups(groups, cycleNamesShown: !lock.enabled || lock.isUnlocked)
         let played = DuelChallengeStore.entries().filter(\.played)
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         let league = (d.string(forKey: "leagueId") ?? "").isEmpty ? nil : (d.object(forKey: "leagueTier") as? Int ?? LeagueTiers.start)
         let safety = (d.string(forKey: "safetyCircleId") ?? "").isEmpty ? nil : SafetyModel.shared.members.count
         out += local(challengesPlayed: played.count, rivals: played.filter { !$0.host }.count, leagueTier: league, safetyMembers: safety)

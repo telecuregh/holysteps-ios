@@ -167,7 +167,7 @@ final class FaithFamilyRunner: ObservableObject {
 
     private func run() async {
         guard FaithFamilySync.canCall() else { return }
-        let today = AppStore.dayKey(), d = UserDefaults.standard
+        let today = AppStore.dayKey(), d = UserDefaults.hs
         if d.string(forKey: Self.readDayKey) != today {
             d.set(today, forKey: Self.readDayKey)
             lastReadFailed = !(await FaithFamilySync.readAll(today: today))

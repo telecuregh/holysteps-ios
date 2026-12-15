@@ -94,7 +94,7 @@ struct RewardsView: View {
     /// (emoji, title, unlocked), from real progress only.
     private var badges: [(String, String, Bool)] {
         let streak = store.prayerStreak
-        let memorized = (UserDefaults.standard.stringArray(forKey: "memorizedVerses") ?? []).count
+        let memorized = (UserDefaults.hs.stringArray(forKey: "memorizedVerses") ?? []).count
         // Patent design-around P2 (StreakRewards.swift): a step challenge finished from now on earns no badge, and the
         // walking-day run earns none; what was earned before the change stays (LegacyStreakBadges).
         let legacy = LegacyStreakBadges.load()

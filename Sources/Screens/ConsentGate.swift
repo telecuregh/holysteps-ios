@@ -23,12 +23,12 @@ enum Legal {
     private static let acceptedKey = "legalAcceptedVersion"
     private static let syncedKey = "legalSyncedVersion"
 
-    static var accepted: Bool { UserDefaults.standard.string(forKey: acceptedKey) == version }
-    static func accept() { UserDefaults.standard.set(version, forKey: acceptedKey) }
+    static var accepted: Bool { UserDefaults.hs.string(forKey: acceptedKey) == version }
+    static func accept() { UserDefaults.hs.set(version, forKey: acceptedKey) }
 
     /// Writes the acceptance to the account once it has a signed-in identity. Safe to call often.
     static func syncIfNeeded() async {
-        guard accepted, UserDefaults.standard.string(forKey: syncedKey) != version,
+        guard accepted, UserDefaults.hs.string(forKey: syncedKey) != version,
               let uid = await AccountStore.shared.uid else { return }
         let app = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "").prefix(24)
         do {
@@ -36,7 +36,7 @@ enum Legal {
                 "uid": .string(uid), "version": .string(version),
                 "acceptedAt": .int(Firestore.nowMs), "appVersion": .string(String(app))
             ], mustNotExist: false)])
-            UserDefaults.standard.set(version, forKey: syncedKey)
+            UserDefaults.hs.set(version, forKey: syncedKey)
         } catch { /* tried again next launch */ }
     }
 }

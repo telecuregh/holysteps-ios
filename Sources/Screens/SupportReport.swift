@@ -51,7 +51,7 @@ enum SupportReport {
 
     /// What support needs to help, with nothing personal unless the person ticked it.
     @MainActor static func report(includeFeatures: Bool, includeHealth: Bool, note: String) -> [String: Any] {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         var r: [String: Any] = [
             "app": AppTelemetry.versionMark, "model": AppTelemetry.machine, "os": "iOS " + AppTelemetry.osVersion,
             "language": I18n.shared.spanish ? "es" : "en", "at": Firestore.nowMs,

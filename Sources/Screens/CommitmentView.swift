@@ -97,12 +97,12 @@ final class CommitmentStore: ObservableObject {
     init() { load() }
 
     private func load() {
-        guard let d = UserDefaults.standard.data(forKey: key),
+        guard let d = UserDefaults.hs.data(forKey: key),
               let v = try? JSONDecoder().decode([Commitment].self, from: d) else { return }
         commitments = v
     }
     private func save() {
-        if let d = try? JSONEncoder().encode(commitments) { UserDefaults.standard.set(d, forKey: key) }
+        if let d = try? JSONEncoder().encode(commitments) { UserDefaults.hs.set(d, forKey: key) }
     }
 
     func add(_ c: Commitment) { commitments.append(c); save() }

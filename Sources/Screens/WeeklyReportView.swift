@@ -16,7 +16,7 @@ struct WeeklyReportView: View {
         let today = AppStore.dayKey(now)
         // Apple Health gives steps and sleep 7 days at a time; the 120 days WholeYou keeps (Learning.swift) fill in last
         // week and the month "What helps you" compares, as Android's longer history does.
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         var history = WeeklyReport.withKept(steps.stepsByDay, kept: d.dictionary(forKey: "wyStepHistory") as? [String: Int] ?? [:])
         history[today] = max(history[today] ?? 0, steps.today)
         let sleep = WeeklyReport.withKept(steps.sleepByDay, kept: d.dictionary(forKey: "wySleepHistory") as? [String: Int] ?? [:])

@@ -29,7 +29,7 @@ struct FormCoachView: View {
     @State private var coachPhase: CoachPacedSet.Phase = .idle
     @State private var checks: [CoachPacedSet.Check] = []
     @State private var lostPause = false
-    @AppStorage("formCoachVoice") private var voiceOn = true
+    @SealedStorage("formCoachVoice") private var voiceOn = true
     /// The coach's clock (kept, not rebuilt each time the camera redraws the view).
     private let clock = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
     @ObservedObject private var account = AccountStore.shared
@@ -353,7 +353,7 @@ struct FormCoachView: View {
     /// Takes the set just saved back off the totals and returns to it with its reps.
     private func undoLastSet() {
         guard let last = lastSetReps, currentSet > 1 else { return }
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         d.set(max(0, d.integer(forKey: "formCoachSets") - 1), forKey: "formCoachSets")
         d.set(max(0, d.integer(forKey: "formCoachReps") - last), forKey: "formCoachReps")
         currentSet -= 1
@@ -371,7 +371,7 @@ struct FormCoachView: View {
         guard repCount > 0 else { return }
         stopTimer()
         ActivityLog.shared.add(.workoutSet)
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         d.set(d.integer(forKey: "formCoachSets") + 1, forKey: "formCoachSets")
         d.set(d.integer(forKey: "formCoachReps") + repCount, forKey: "formCoachReps")
         if currentSet >= sets {
@@ -425,11 +425,11 @@ struct FormCoachPickerView: View {
         Exercise(id: "Sit-ups", emoji: "🔥", instructions: "Lie down sideways-on to the phone, far enough back that your knees and shoulders are both in frame."),
     ]
     @ObservedObject private var account = AccountStore.shared
-    @AppStorage("formCoachSets") private var sets = 0
-    @AppStorage("formCoachReps") private var reps = 0
+    @SealedStorage("formCoachSets") private var sets = 0
+    @SealedStorage("formCoachReps") private var reps = 0
     @State private var paywall = false
     /// The one-time note about coach-paced reps for people who have Form Coach (FormCoachMode.whatChanged).
-    @AppStorage(FormCoachMode.whatChangedSeenKey) private var pacedNoteSeen = false
+    @SealedStorage(FormCoachMode.whatChangedSeenKey) private var pacedNoteSeen = false
 
     var body: some View {
         ScrollView {

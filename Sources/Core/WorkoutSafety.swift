@@ -37,7 +37,7 @@ enum WorkoutSafety {
 
     /// Age from the optional birth year (Profile's Birth Year, or the AI age question).
     static var age: Int? {
-        let y = UserDefaults.standard.integer(forKey: "checkupBirthYear")
+        let y = UserDefaults.hs.integer(forKey: "checkupBirthYear")
         let year = y > 1900 ? y : AIAge.birthYear
         return year.map { Calendar(identifier: .gregorian).component(.year, from: Date()) - $0 }
     }
@@ -46,7 +46,7 @@ enum WorkoutSafety {
     /// Week of pregnancy while pregnancy mode is on or the Cycle goal is "I'm pregnant" (week 1 when no due date).
     static var pregnancyWeek: Int? {
         if let w = PregnancyMode.shared.week { return w }
-        return UserDefaults.standard.string(forKey: "cycleGoal") == "PREGNANT" ? 1 : nil
+        return UserDefaults.hs.string(forKey: "cycleGoal") == "PREGNANT" ? 1 : nil
     }
 
     /// At 65+: three balance days a week (Mon/Wed/Fri; Tue/Wed/Sat after menopause so the Vitality strength days stay).

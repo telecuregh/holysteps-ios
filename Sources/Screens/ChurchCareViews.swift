@@ -11,7 +11,7 @@ final class ChurchCareModel: ObservableObject {
     @Published private(set) var buddies: [CareBuddyDoc] = []
     @Published private(set) var ready = false
     @Published var message: String?
-    @Published private(set) var pastor: [(day: String, answer: Int)] = PastorCare.parse(UserDefaults.standard.string(forKey: PastorCare.storeKey))
+    @Published private(set) var pastor: [(day: String, answer: Int)] = PastorCare.parse(UserDefaults.hs.string(forKey: PastorCare.storeKey))
     private var touched = false
 
     init(church: Church) { self.church = church }
@@ -136,8 +136,8 @@ final class ChurchCareModel: ObservableObject {
 
     /// A leader's private weekly check-in, on this phone only.
     func savePastorCheckIn(_ answer: Int) {
-        let raw = PastorCare.add(UserDefaults.standard.string(forKey: PastorCare.storeKey), day: Self.today, answer: answer)
-        UserDefaults.standard.set(raw, forKey: PastorCare.storeKey)
+        let raw = PastorCare.add(UserDefaults.hs.string(forKey: PastorCare.storeKey), day: Self.today, answer: answer)
+        UserDefaults.hs.set(raw, forKey: PastorCare.storeKey)
         pastor = PastorCare.parse(raw)
     }
 }

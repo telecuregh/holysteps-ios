@@ -170,7 +170,7 @@ final class QA2FixesTests: XCTestCase {
     /// Kids mode reopens at every launch, so a forgotten PIN locked the parent out of the whole app. After the phone's own
     /// lock proves a grown-up, the child's space closes, the PIN is cleared and the next launch opens the grown-up app.
     @MainActor func testForgotPinClosesKidsModeAndClearsThePin() {
-        let store = KidsStore.shared, d = UserDefaults.standard
+        let store = KidsStore.shared, d = UserDefaults.hs
         let hash = d.string(forKey: "kidsPinHash"), salt = d.string(forKey: "kidsPinSalt"), was = store.active
         defer {
             store.active = was

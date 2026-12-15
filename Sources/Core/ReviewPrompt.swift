@@ -13,7 +13,7 @@ enum ReviewPrompt {
     private static let settle: TimeInterval = 2 * 86_400
 
     static func positiveMoment() {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         let now = Date().timeIntervalSince1970
         let first = d.double(forKey: firstSeenKey)
         if first == 0 { d.set(now, forKey: firstSeenKey); return }
@@ -29,14 +29,14 @@ enum ReviewPrompt {
             guard let scene = UIApplication.shared.connectedScenes
                 .compactMap({ $0 as? UIWindowScene })
                 .first(where: { $0.activationState == .foregroundActive }) else { return }
-            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: lastKey)
+            UserDefaults.hs.set(Date().timeIntervalSince1970, forKey: lastKey)
             StoreKit.AppStore.requestReview(in: scene)
         }
     }
 
     /// Called once at launch so the two-day settling time counts from the first run.
     nonisolated static func noteLaunch() {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         if d.double(forKey: firstSeenKey) == 0 { d.set(Date().timeIntervalSince1970, forKey: firstSeenKey) }
     }
 }

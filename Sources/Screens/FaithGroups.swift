@@ -22,7 +22,7 @@ enum HealthSteps {
                                                 options: .cumulativeSum) { _, s, _ in c.resume(returning: Int(s?.sumQuantity()?.doubleValue(for: .count()) ?? 0)) })
             }
         }
-        let manual = (UserDefaults.standard.dictionary(forKey: "manualSteps") as? [String: Int] ?? [:]).filter { $0.key >= key }.values.reduce(0, +)
+        let manual = (UserDefaults.hs.dictionary(forKey: "manualSteps") as? [String: Int] ?? [:]).filter { $0.key >= key }.values.reduce(0, +)
         return total + manual
     }
 }
@@ -42,9 +42,9 @@ final class FaithGroupsModel: ObservableObject {
     @Published var mvpUid = ""
     @Published var loading = true
     @Published var message = ""
-    @AppStorage("groupsShareMine") var shareMine = false
+    @SealedStorage("groupsShareMine") var shareMine = false
     /// The separate yes to sending this person's numbers to their groups at all (ShareConsent). nil: not asked yet.
-    @AppStorage(ShareConsent.groupsKey) var shareConsent: Bool?
+    @SealedStorage(ShareConsent.groupsKey) var shareConsent: Bool?
     var uid: String? { AccountStore.shared.uid }
     var mayShare: Bool { ShareConsent.groupsAllowed(stored: shareConsent) }
     var groups: [FSDoc] { sealed.map(\.doc) }
@@ -66,7 +66,7 @@ final class FaithGroupsModel: ObservableObject {
         var meta: [String: Any] = [:]
         for k in ["name", "type", "missionName", "missionWhy", "missionStart"] { meta[k] = old[k].string }
         meta["missionKm"] = old["missionKm"].int
-        return SG.LegacyCopy(meta: meta, kind: "faith", prefix: "FAITH", gate: 1, card: ["name": UserDefaults.standard.string(forKey: "name") ?? ""])
+        return SG.LegacyCopy(meta: meta, kind: "faith", prefix: "FAITH", gate: 1, card: ["name": UserDefaults.hs.string(forKey: "name") ?? ""])
     }
 
     func create(name: String, kind: GroupKind) async {
@@ -75,14 +75,14 @@ final class FaithGroupsModel: ObservableObject {
         do {
             _ = try await SG.create(kind: "faith", prefix: "FAITH", gate: 1,
                                     meta: ["name": n, "type": kind.rawValue, "missionName": "", "missionKm": 0, "missionWhy": "", "missionStart": ""],
-                                    card: ["name": String((UserDefaults.standard.string(forKey: "name") ?? "").prefix(100))])
+                                    card: ["name": String((UserDefaults.hs.string(forKey: "name") ?? "").prefix(100))])
         } catch FSError.denied { message = tr("Starting a group needs a plan."); return }
         catch { message = error.togetherText(tr("Couldn't create the group. Check your connection and try again.")); return }
         await load()
     }
 
     func join(_ code: String) async {
-        switch await SG.join(code, card: ["name": String((UserDefaults.standard.string(forKey: "name") ?? "").prefix(100))]) {
+        switch await SG.join(code, card: ["name": String((UserDefaults.hs.string(forKey: "name") ?? "").prefix(100))]) {
         case .joined: break
         case .full: message = tr("Joining a group needs a plan."); return
         case .notFound: message = tr("That code wasn't found. Check it and try again."); return
@@ -122,7 +122,7 @@ final class FaithGroupsModel: ObservableObject {
     /// day-counts this used to compute (see the comments below).
     static func myWeek() -> (prayer: Int, devotional: Int, verse: Int, service: Int) {
         let w = LeagueTiers.weekStart(), log = ActivityLog.shared.days.filter { $0.key >= w }
-        let prayed = Set((UserDefaults.standard.dictionary(forKey: "prayerLog") as? [String: [Bool]] ?? [:]).filter { $0.key >= w && $0.value.contains(true) }.keys)
+        let prayed = Set((UserDefaults.hs.dictionary(forKey: "prayerLog") as? [String: [Bool]] ?? [:]).filter { $0.key >= w && $0.value.contains(true) }.keys)
             .union(log.filter { $0.value.contains("prayerAudio") }.keys).count
         // Android hardcodes this to 0 too, with its own comment: there's no accurate way to measure a devotional
         // completion across the week, so this is an honest 0 rather than a guess from an unrelated ActivityLog key.
@@ -131,25 +131,25 @@ final class FaithGroupsModel: ObservableObject {
         // BibleQuiz.weekCorrect), not a count of verse-read/quiz-played days — a confusing field name, but this
         // is what the group leaderboard on both apps is built from.
         let verse = QuizLog.shared.log.filter { $0.key >= w }.values.reduce(0, +)
-        let service = UserDefaults.standard.string(forKey: "serviceWeek") == w ? UserDefaults.standard.integer(forKey: "serviceActs") : 0
+        let service = UserDefaults.hs.string(forKey: "serviceWeek") == w ? UserDefaults.hs.integer(forKey: "serviceActs") : 0
         return (min(prayed, 7), dev, min(verse, 300), min(service, 300))
     }
     static func logService() {
         let w = LeagueTiers.weekStart()
-        let n = UserDefaults.standard.string(forKey: "serviceWeek") == w ? UserDefaults.standard.integer(forKey: "serviceActs") : 0
+        let n = UserDefaults.hs.string(forKey: "serviceWeek") == w ? UserDefaults.hs.integer(forKey: "serviceActs") : 0
         guard !servedToday else { return }   // one act of service a day
-        UserDefaults.standard.set(w, forKey: "serviceWeek"); UserDefaults.standard.set(n + 1, forKey: "serviceActs")
-        UserDefaults.standard.set(AppStore.dayKey(), forKey: "serviceLastDay")
+        UserDefaults.hs.set(w, forKey: "serviceWeek"); UserDefaults.hs.set(n + 1, forKey: "serviceActs")
+        UserDefaults.hs.set(AppStore.dayKey(), forKey: "serviceLastDay")
     }
     /// Whether today's act of service is already logged (one a day; it can be taken back today).
-    static var servedToday: Bool { UserDefaults.standard.string(forKey: "serviceLastDay") == AppStore.dayKey() }
+    static var servedToday: Bool { UserDefaults.hs.string(forKey: "serviceLastDay") == AppStore.dayKey() }
     /// Takes back today's act of service. The group's copy follows on the next open (it is written from these numbers).
     static func undoService() {
         guard servedToday else { return }
         let w = LeagueTiers.weekStart()
-        let n = UserDefaults.standard.string(forKey: "serviceWeek") == w ? UserDefaults.standard.integer(forKey: "serviceActs") : 0
-        UserDefaults.standard.set(w, forKey: "serviceWeek"); UserDefaults.standard.set(max(0, n - 1), forKey: "serviceActs")
-        UserDefaults.standard.removeObject(forKey: "serviceLastDay")
+        let n = UserDefaults.hs.string(forKey: "serviceWeek") == w ? UserDefaults.hs.integer(forKey: "serviceActs") : 0
+        UserDefaults.hs.set(w, forKey: "serviceWeek"); UserDefaults.hs.set(max(0, n - 1), forKey: "serviceActs")
+        UserDefaults.hs.removeObject(forKey: "serviceLastDay")
     }
 
     func open(_ d: FSDoc, name rawName: String) async {
@@ -288,7 +288,7 @@ private struct GroupDetailView: View {
     @State private var gKm = "50"
     @State private var gWhy = ""
     /// Redraws when the separate yes changes (the model's own copy doesn't announce it).
-    @AppStorage(ShareConsent.groupsKey) private var consentFlag: Bool?
+    @SealedStorage(ShareConsent.groupsKey) private var consentFlag: Bool?
 
     private var isOwner: Bool { group["createdBy"].string == m.uid }
 

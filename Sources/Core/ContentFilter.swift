@@ -101,8 +101,8 @@ enum ContentFilter {
 final class BlockList: ObservableObject {
     static let shared = BlockList()
     private static let key = "blockedUids"
-    @Published private(set) var people: [String: String] = (UserDefaults.standard.dictionary(forKey: BlockList.key) as? [String: String]) ?? [:] {
-        didSet { UserDefaults.standard.set(people, forKey: Self.key) }
+    @Published private(set) var people: [String: String] = (UserDefaults.hs.dictionary(forKey: BlockList.key) as? [String: String]) ?? [:] {
+        didSet { UserDefaults.hs.set(people, forKey: Self.key) }
     }
 
     func isBlocked(_ id: String) -> Bool { !id.isEmpty && people[id] != nil }

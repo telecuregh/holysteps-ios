@@ -9,10 +9,10 @@ struct WalkBody {
     var weightKg: Int
     var heightCm: Int
     static var current: WalkBody {
-        WalkBody(weightKg: UserDefaults.standard.integer(forKey: "walkWeightKg"), heightCm: UserDefaults.standard.integer(forKey: "walkHeightCm"))
+        WalkBody(weightKg: UserDefaults.hs.integer(forKey: "walkWeightKg"), heightCm: UserDefaults.hs.integer(forKey: "walkHeightCm"))
     }
     static func save(kg: Int, cm: Int) {
-        UserDefaults.standard.set(kg, forKey: "walkWeightKg"); UserDefaults.standard.set(cm, forKey: "walkHeightCm")
+        UserDefaults.hs.set(kg, forKey: "walkWeightKg"); UserDefaults.hs.set(cm, forKey: "walkHeightCm")
     }
     /// Kilograms used for calorie estimates.
     var kg: Double { (30...250).contains(weightKg) ? Double(weightKg) : 70 }
@@ -110,8 +110,8 @@ final class MotionNoticed: ObservableObject {
     static let shared = MotionNoticed()
     private let manager = CMMotionActivityManager()
     var on: Bool {
-        get { UserDefaults.standard.object(forKey: "autoNotice") as? Bool ?? true }
-        set { objectWillChange.send(); UserDefaults.standard.set(newValue, forKey: "autoNotice") }
+        get { UserDefaults.hs.object(forKey: "autoNotice") as? Bool ?? true }
+        set { objectWillChange.send(); UserDefaults.hs.set(newValue, forKey: "autoNotice") }
     }
     var available: Bool { CMMotionActivityManager.isActivityAvailable() }
     var authorized: Bool { CMMotionActivityManager.authorizationStatus() == .authorized }
@@ -155,7 +155,7 @@ private func minutesLabel(_ s: Int) -> String {
 struct WalkRowView: View {
     let walk: WalkRecord
     /// Steps unless the person chose to see pace (Statistics › Show pace).
-    @AppStorage("walkShowPace") private var showPace = false
+    @SealedStorage("walkShowPace") private var showPace = false
     var body: some View {
         NavigationLink { ZStack { HSBackground(); WalkSummaryView(record: walk) } } label: {
             HStack(spacing: 12) {
@@ -184,7 +184,7 @@ struct WalkDateStrip: View {
     let history: [String: Int]
     @ObservedObject private var walks = WalkStore.shared
     @ObservedObject private var steps = StepsModel.shared
-    @AppStorage("stepGoal") private var goal = 8000
+    @SealedStorage("stepGoal") private var goal = 8000
     @State private var selected = AppStore.dayKey()
     @State private var episodes: [NoticedEpisode] = []
 
@@ -275,7 +275,7 @@ struct WalkDateStrip: View {
 /// Fitness › Progress › Auto tracking: how walks, runs and drives are noticed on their own.
 struct WalkTrackingView: View {
     @ObservedObject private var noticed = MotionNoticed.shared
-    @AppStorage("autoOfferWalk") private var offerWalk = true
+    @SealedStorage("autoOfferWalk") private var offerWalk = true
     @State private var last: NoticedEpisode?
     @State private var tick = 0
 
@@ -342,8 +342,8 @@ struct WalkTrackingView: View {
 /// When the person opens Fitness while walking and "Offer a map walk" is on: offers to track it with the map.
 struct WalkDetectedBanner: View {
     let onTrack: () -> Void
-    @AppStorage("autoOfferWalk") private var offerWalk = true
-    @AppStorage("autoNotice") private var noticeOn = true
+    @SealedStorage("autoOfferWalk") private var offerWalk = true
+    @SealedStorage("autoNotice") private var noticeOn = true
     @State private var walking = false
     @State private var dismissed = false
     private let manager = CMMotionActivityManager()
@@ -434,7 +434,7 @@ struct WalkStatsView: View {
     @ObservedObject private var walks = WalkStore.shared
     @ObservedObject private var steps = StepsModel.shared
     @ObservedObject private var account = AccountStore.shared
-    @AppStorage("stepGoal") private var goal = 8000
+    @SealedStorage("stepGoal") private var goal = 8000
     @State private var period = 7
     @State private var history: [String: Int] = [:]
     @State private var noticed: [NoticedKind: Int] = [:]

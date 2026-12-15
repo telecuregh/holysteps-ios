@@ -64,21 +64,21 @@ enum Profile {
     }
     static func setSeason(_ id: String) {
         guard let s = seasons.first(where: { $0.id == id }) else { return }
-        UserDefaults.standard.set(s.stage, forKey: "lifeStage")
-        UserDefaults.standard.set(s.goal ?? (id == "PERIMENOPAUSE" ? "SYMPTOMS" : "WELLNESS"), forKey: "cycleGoal")
+        UserDefaults.hs.set(s.stage, forKey: "lifeStage")
+        UserDefaults.hs.set(s.goal ?? (id == "PERIMENOPAUSE" ? "SYMPTOMS" : "WELLNESS"), forKey: "cycleGoal")
         // A due date represents the current pregnancy, not historical data. Leaving pregnancy must also stop
         // pregnancy-only water and workout guidance elsewhere in the app.
         if id != "PREGNANT" { PregnancyMode.shared.end() }
     }
 
-    static var onboarded: Bool { UserDefaults.standard.bool(forKey: "onboarded") }
-    static var lifeStage: String { UserDefaults.standard.string(forKey: "lifeStage") ?? "CYCLING" }
-    static var faithStage: String { UserDefaults.standard.string(forKey: "faithStage") ?? "GROWING" }
-    static var tradition: String { UserDefaults.standard.string(forKey: "faithTradition") ?? "NON_DENOMINATIONAL" }
-    static var cycleGoal: String { UserDefaults.standard.string(forKey: "cycleGoal") ?? "WELLNESS" }
-    static var goals: [String] { UserDefaults.standard.stringArray(forKey: "goals") ?? [] }
+    static var onboarded: Bool { UserDefaults.hs.bool(forKey: "onboarded") }
+    static var lifeStage: String { UserDefaults.hs.string(forKey: "lifeStage") ?? "CYCLING" }
+    static var faithStage: String { UserDefaults.hs.string(forKey: "faithStage") ?? "GROWING" }
+    static var tradition: String { UserDefaults.hs.string(forKey: "faithTradition") ?? "NON_DENOMINATIONAL" }
+    static var cycleGoal: String { UserDefaults.hs.string(forKey: "cycleGoal") ?? "WELLNESS" }
+    static var goals: [String] { UserDefaults.hs.stringArray(forKey: "goals") ?? [] }
     /// The daily verse/streak reminder chosen in onboarding (Profile.reminders' key); changeable later in Profile.
-    static var reminderTime: String { UserDefaults.standard.string(forKey: "reminderTime") ?? "MORNING" }
+    static var reminderTime: String { UserDefaults.hs.string(forKey: "reminderTime") ?? "MORNING" }
 
     /// Plans.kt fittingPlans: their body plan, Faith (only in Faith mode: Wellness mode never suggests a faith plan), and
     /// Fitness when the goals or step goal point there; Fitness when nothing else fits.
@@ -544,7 +544,7 @@ struct OnboardingView: View {
     }
 
     private func finish() {
-        let ud = UserDefaults.standard
+        let ud = UserDefaults.hs
         let first = name.trimmingCharacters(in: .whitespaces)
         // Faith or Wellness first: everything set up below (the daily reminder's words, the tabs) follows it.
         ContentMode.current = contentMode

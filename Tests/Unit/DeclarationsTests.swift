@@ -97,7 +97,7 @@ final class DeclarationsTests: XCTestCase {
 
     /// Today's pick holds all day, and is never one from another mode.
     @MainActor func testTodaysPickHoldsAllDay() {
-        let d = UserDefaults.standard, key = "declare.pick.morning"
+        let d = UserDefaults.hs, key = "declare.pick.morning"
         let saved = d.object(forKey: key)
         defer { d.set(saved, forKey: key) }
         d.removeObject(forKey: key)

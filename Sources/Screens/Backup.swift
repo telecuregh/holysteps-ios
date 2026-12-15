@@ -68,6 +68,8 @@ enum Backup {
     static func isDeviceKey(_ k: String) -> Bool {
         let exact: Set<String> = [
             "accountUid", "lastBackupAt", "lastBackupError", "legalSyncedVersion", hereKey, RestoreAftercare.rearmKey,
+            // The sealed store's own bookkeeping (SealedDefaults): this phone's migration state.
+            SealedDefaults.migratedKey, "hs.sealed.lastMigration",
             // When this phone last backed up and what it sent (AutoBackup.swift), and backup turned off here by choice.
             hashKey, offKey,
             // Promised never to leave this phone.
@@ -132,7 +134,7 @@ enum Backup {
     ]
     static func isCycleKey(_ k: String) -> Bool { cycleKeys.contains(k) || k.hasPrefix("loss") }
     /// True while email recovery is on: the server could open the main backup, so cycle records stay out of it.
-    static var cycleLeftOut: Bool { Recovery.hasEmail || UserDefaults.standard.bool(forKey: Recovery.cycleOutPendingKey) }
+    static var cycleLeftOut: Bool { Recovery.hasEmail || UserDefaults.hs.bool(forKey: Recovery.cycleOutPendingKey) }
 
     /// The Cycle tab's "where your data lives" line, matching exactly what the backup does. Title and body.
     static func cyclePrivacyLine(backupOn: Bool, escrow: Bool) -> (String, String) {
@@ -190,7 +192,7 @@ enum Backup {
     /// one missing the walks, the baby log or the zones.
     static func snapshotParts(forLink: Bool = false) -> (body: [String: Any], unreadable: [String]) {
         var unreadable: [String] = []
-        var all = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
+        var all = UserDefaults.hs.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
         // SecureStore's fields are sealed with a key that never leaves this phone, so the raw bytes sitting in
         // UserDefaults would be unreadable on another device. Swap in the plaintext here instead — safe, since
         // this whole snapshot is about to be sealed end-to-end with the person's own recovery code below.
@@ -304,7 +306,7 @@ enum Backup {
     static var code: String? {
         get {
             guard let c = Keychain.get("backupCode") else { return nil }
-            let d = UserDefaults.standard
+            let d = UserDefaults.hs
             if d.bool(forKey: hereKey) { return c }
             // Installs from before this check: they've backed up (or tried to) from this install.
             if d.double(forKey: "lastBackupAt") > 0 || d.string(forKey: "lastBackupError") != nil { d.set(true, forKey: hereKey); return c }
@@ -317,7 +319,7 @@ enum Backup {
             // The default safe place for the code: the person's own iCloud Keychain (never our server).
             ICloudCode.save(ICloudCode.enabled ? newValue : nil)
             if let old, let new = newValue, old != new, rec.on, let e = rec.email { Recovery.rotateLater(email: e, old: old, new: new) }
-            let d = UserDefaults.standard
+            let d = UserDefaults.hs
             // Turning backup on (or a new code) ends an earlier "Turn off" here.
             if newValue != nil { d.set(true, forKey: hereKey); d.removeObject(forKey: offKey); Keychain.set(nil, for: previousKey) }
             else { d.removeObject(forKey: hereKey) }
@@ -436,7 +438,7 @@ enum Backup {
     /// "Turn off": stops the hourly backup on this phone until the person turns it on again, and deletes the backup.
     static func turnOff() async {
         // No automatic backup starts from here on, and one on its way ends first: none may land after the delete.
-        UserDefaults.standard.set(true, forKey: offKey)
+        UserDefaults.hs.set(true, forKey: offKey)
         await BackupRunner.shared.settle()
         // The copy of the code kept for email recovery would open nothing now: ask the server to erase it too.
         if let e = Recovery.state.email { _ = await Recovery.disable(e) }
@@ -491,7 +493,7 @@ enum Backup {
         await BackupRunner.shared.settle()
         let oldCode = code, rec = Recovery.state   // email recovery as it was before this restore
         let legalAccepted = Legal.accepted
-        let ud = UserDefaults.standard
+        let ud = UserDefaults.hs
         // The separately sealed cycle section opens with the key on this phone or in iCloud Keychain. A backup without
         // the cycle records (or whose section can't be opened here) keeps the ones already on this phone.
         var restored = dict
@@ -528,7 +530,7 @@ enum Backup {
         // After every restore: refresh the plan-recovery record for this code (PlanRecord), in the background.
         PlanRecord.changedSoon()
         // What the last backup sent no longer matches this phone's data.
-        UserDefaults.standard.removeObject(forKey: hashKey)
+        UserDefaults.hs.removeObject(forKey: hashKey)
         // This phone's recovery email protected the old code: keep it protecting the code now in use.
         if let old = oldCode, old != c, rec.on, let e = rec.email, Recovery.state.email == nil || Recovery.state.email == e {
             Recovery.carryOver(email: e, old: old, new: c)
@@ -551,7 +553,7 @@ enum Backup {
 /// turn it off in Backup & restore; email recovery (server escrow) stays a separate opt-in.
 enum ICloudCode {
     static let toggleKey = "recoveryCodeICloud"
-    static var enabled: Bool { UserDefaults.standard.object(forKey: toggleKey) as? Bool ?? true }
+    static var enabled: Bool { UserDefaults.hs.object(forKey: toggleKey) as? Bool ?? true }
     private static var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.holysteps.app.recovery",
          kSecAttrAccount as String: "backupCode", kSecAttrSynchronizable as String: kCFBooleanTrue as Any]
@@ -574,7 +576,7 @@ enum ICloudCode {
         return String(data: d, encoding: .utf8).flatMap(Backup.normalize)
     }
     static func setEnabled(_ on: Bool) {
-        UserDefaults.standard.set(on, forKey: toggleKey)
+        UserDefaults.hs.set(on, forKey: toggleKey)
         save(on ? Backup.code : nil)
     }
 }

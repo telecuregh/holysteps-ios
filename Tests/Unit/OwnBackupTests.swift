@@ -143,7 +143,7 @@ final class OwnBackupTests: XCTestCase {
     }
 
     func testWritesIntoTheChosenFolderAndNoticesWhenItsGone() throws {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         let keys = [OwnBackup.bookmarkKey, OwnBackup.folderNameKey, OwnBackup.accessLostKey, OwnBackup.locationKey, OwnBackup.providerKey, Backup.hashKey, "lastBackupError"]
         let saved = keys.map { d.object(forKey: $0) }
         defer { for (k, v) in zip(keys, saved) { if let v { d.set(v, forKey: k) } else { d.removeObject(forKey: k) } } }

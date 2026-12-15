@@ -35,7 +35,7 @@ enum TrustState {
     static var nowMs: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
     static func save(cap: Int, tier: String, key: String?, at: Int64 = nowMs) {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         d.set(min(max(cap, 0), StepTrust.full), forKey: capKey)
         d.set(String(tier.prefix(12)), forKey: tierKey)
         d.set(Double(at), forKey: atKey)
@@ -44,8 +44,8 @@ enum TrustState {
         if tier == "blocked" { Keychain.set(nil, for: keychainKey) }
     }
 
-    static var stored: Int? { UserDefaults.standard.object(forKey: capKey) as? Int }
-    static var at: Int64 { Int64(UserDefaults.standard.double(forKey: atKey)) }
+    static var stored: Int? { UserDefaults.hs.object(forKey: capKey) as? Int }
+    static var at: Int64 { Int64(UserDefaults.hs.double(forKey: atKey)) }
     static func fresh(_ now: Int64 = nowMs) -> Bool { at > 0 && (0...StepTrust.freshMs).contains(now - at) }
     /// The server's signing key, while its answer is current.
     static func key(_ now: Int64 = nowMs) -> String? { fresh(now) ? Keychain.get(keychainKey).flatMap { $0.count >= 32 ? $0 : nil } : nil }
@@ -54,7 +54,7 @@ enum TrustState {
     /// key, or as an iPhone record), otherwise the safe one (what an unsigned write from anywhere gets).
     static func allowance(best: Bool, now: Int64 = nowMs) -> Int {
         StepTrust.allowance(stored: stored, fresh: fresh(now), signed: best && key(now) != nil,
-                            iosRecord: best && UserDefaults.standard.bool(forKey: platformKey), nowMs: now)
+                            iosRecord: best && UserDefaults.hs.bool(forKey: platformKey), nowMs: now)
     }
 
     /// The signature the rules check: SHA-256 of "key:payload", lower-case hex (Android StepTrust.signature).
@@ -96,7 +96,7 @@ enum TrustReporter {
 
     /// Whether this person's step totals leave the phone at all (league opted in, or in a group).
     static var needed: Bool {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         return StepSharing.needed(leagueOptIn: LeagueOptIn.inLeague,
                                   inGroup: d.bool(forKey: GroupMembership.key) && ShareConsent.groupsAllowed(stored: d.object(forKey: ShareConsent.groupsKey) as? Bool))
     }
@@ -105,7 +105,7 @@ enum TrustReporter {
     static func reportIfDue(force: Bool = false) async {
         guard needed, !running else { return }
         let now = TrustState.nowMs
-        let last = Int64(UserDefaults.standard.double(forKey: sentKey))
+        let last = Int64(UserDefaults.hs.double(forKey: sentKey))
         guard force || last <= 0 || now - last >= everyMs || now < last else { return }
         running = true
         defer { running = false }
@@ -130,19 +130,19 @@ enum TrustReporter {
         guard code == 200, let j = (try? JSONSerialization.jsonObject(with: reply)) as? [String: Any] else { return }
         if let cap = j["cap"] as? Int { TrustState.save(cap: cap, tier: j["tier"] as? String ?? "", key: j["key"] as? String, at: now) }
         switch j["appAttest"] as? String {
-        case "ok": UserDefaults.standard.set(true, forKey: attestAcceptedKey)
-        case "attest": UserDefaults.standard.set(false, forKey: attestAcceptedKey)
+        case "ok": UserDefaults.hs.set(true, forKey: attestAcceptedKey)
+        case "attest": UserDefaults.hs.set(false, forKey: attestAcceptedKey)
         case "rejected": dropAttestKey()
         default: break
         }
-        UserDefaults.standard.set(Double(now), forKey: sentKey)
+        UserDefaults.hs.set(Double(now), forKey: sentKey)
     }
 
     // MARK: App Attest
 
     private static func dropAttestKey() {
         Keychain.set(nil, for: attestKeyIdKey)
-        UserDefaults.standard.set(false, forKey: attestAcceptedKey)
+        UserDefaults.hs.set(false, forKey: attestAcceptedKey)
     }
 
     /// The proof for this report, or nil (not supported, Apple unreachable, or an attestation already tried today).
@@ -151,7 +151,7 @@ enum TrustReporter {
         let service = DCAppAttestService.shared
         guard service.isSupported else { return nil }
         let hash = Data(SHA256.hash(data: Data(nonce.utf8)))
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         do {
             if let keyId = Keychain.get(attestKeyIdKey), d.bool(forKey: attestAcceptedKey) {
                 let assertion = try await service.generateAssertion(keyId, clientDataHash: hash)
@@ -189,7 +189,7 @@ enum TrustReporter {
         let days = (0..<8).reversed().map { DayMath.plus(today, -$0) }
         var walked: [String: Int] = [:]
         for w in WalkStore.shared.walks where w.outdoor && w.route.count >= 2 { walked[AppStore.dayKey(w.start), default: 0] += w.steps }
-        let manual = UserDefaults.standard.dictionary(forKey: "manualSteps") as? [String: Int] ?? [:]
+        let manual = UserDefaults.hs.dictionary(forKey: "manualSteps") as? [String: Int] ?? [:]
         return StepTrust.reportDays(stepsByDay: StepsModel.shared.stepsByDay, manualByDay: manual, walkStepsByDay: walked, days: days)
     }
 
@@ -214,5 +214,5 @@ enum TrustReporter {
 /// up to date when the groups screen loads.
 enum GroupMembership {
     static let key = "community.inGroup"
-    static func set(_ inGroup: Bool) { UserDefaults.standard.set(inGroup, forKey: key) }
+    static func set(_ inGroup: Bool) { UserDefaults.hs.set(inGroup, forKey: key) }
 }

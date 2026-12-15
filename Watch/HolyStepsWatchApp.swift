@@ -17,7 +17,13 @@ private func L(_ en: String, _ es: String) -> String { spanish ? es : en }
 
 final class WatchPlans: NSObject, ObservableObject, WCSessionDelegate {
     static let shared = WatchPlans()
-    @Published var fitness = UserDefaults.standard.bool(forKey: "fitness")
+    /// When the walk tools' plan ends (ms), as the iPhone sent it; checked against the watch's own clock (plan-lapse M2).
+    @Published var fitnessUntil = (UserDefaults.standard.object(forKey: "fitnessUntil") as? NSNumber)?.int64Value
+    @Published var fitnessFlag = UserDefaults.standard.bool(forKey: "fitness")
+    var fitness: Bool {
+        if let until = fitnessUntil { return Double(until) / 1000 > Date().timeIntervalSince1970 }
+        return fitnessFlag
+    }
     /// Faith in Fitness as the iPhone sent it ("FULL", "LIGHT", "OFF"); nil, and so neutral, until it has.
     @Published var faith = UserDefaults.standard.string(forKey: "faith")
 
@@ -30,8 +36,11 @@ final class WatchPlans: NSObject, ObservableObject, WCSessionDelegate {
         if let level = c["faith"] as? String {
             DispatchQueue.main.async { self.faith = level; UserDefaults.standard.set(level, forKey: "faith") }
         }
+        if let until = (c["fitnessUntil"] as? NSNumber)?.int64Value {
+            DispatchQueue.main.async { self.fitnessUntil = until; UserDefaults.standard.set(NSNumber(value: until), forKey: "fitnessUntil") }
+        }
         guard let f = c["fitness"] as? Bool else { return }
-        DispatchQueue.main.async { self.fitness = f; UserDefaults.standard.set(f, forKey: "fitness") }
+        DispatchQueue.main.async { self.fitnessFlag = f; UserDefaults.standard.set(f, forKey: "fitness") }
     }
     func session(_ s: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) { apply(s.receivedApplicationContext) }
     func session(_ s: WCSession, didReceiveApplicationContext c: [String: Any]) { apply(c) }

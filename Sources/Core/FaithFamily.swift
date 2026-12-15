@@ -484,18 +484,18 @@ enum FaithFamilyStore {
     private static let lock = NSLock()
     static let changed = Notification.Name("faithFamilyChanged")
 
-    static func load(_ d: UserDefaults = .standard) -> FFState? {
+    static func load(_ d: UserDefaults = .hs) -> FFState? {
         guard let data = d.data(forKey: FaithFamily.key) else { return nil }
         return try? JSONDecoder().decode(FFState.self, from: data)
     }
-    static func save(_ s: FFState, _ d: UserDefaults = .standard) {
+    static func save(_ s: FFState, _ d: UserDefaults = .hs) {
         guard let data = try? JSONEncoder().encode(s) else { return }
         d.set(data, forKey: FaithFamily.key)
     }
 
     /// The first day this phone ran HolySteps: the earlier of the install date and the first-week start (both restored or
     /// kept on an update), so an existing user is never "new".
-    static func firstRunDay(_ d: UserDefaults = .standard) -> String {
+    static func firstRunDay(_ d: UserDefaults = .hs) -> String {
         var day = AppStore.dayKey(AppTelemetry.installedAt())
         if let fw = d.string(forKey: "firstWeekStart"), fw.count == 10, fw < day { day = fw }
         return day
@@ -503,7 +503,7 @@ enum FaithFamilyStore {
 
     /// The state, made once (firstOpenDay is set the first time this code runs and never again).
     @discardableResult
-    static func state(_ d: UserDefaults = .standard) -> FFState {
+    static func state(_ d: UserDefaults = .hs) -> FFState {
         lock.lock(); defer { lock.unlock() }
         if let s = load(d) { return s }
         let s = FFState(firstOpenDay: firstRunDay(d))
@@ -512,11 +512,11 @@ enum FaithFamilyStore {
     }
 
     /// The state as it is, without writing anything (a teen's phone never gets one written).
-    static func peek(_ d: UserDefaults = .standard) -> FFState { load(d) ?? FFState(firstOpenDay: firstRunDay(d)) }
+    static func peek(_ d: UserDefaults = .hs) -> FFState { load(d) ?? FFState(firstOpenDay: firstRunDay(d)) }
 
     /// Changes the state and saves it.
     @discardableResult
-    static func update<T>(_ d: UserDefaults = .standard, _ change: (inout FFState) -> T) -> T {
+    static func update<T>(_ d: UserDefaults = .hs, _ change: (inout FFState) -> T) -> T {
         lock.lock()
         var s = load(d) ?? FFState(firstOpenDay: firstRunDay(d))
         let out = change(&s)
@@ -526,7 +526,7 @@ enum FaithFamilyStore {
         return out
     }
 
-    static func erase(_ d: UserDefaults = .standard) {
+    static func erase(_ d: UserDefaults = .hs) {
         lock.lock(); d.removeObject(forKey: FaithFamily.key); lock.unlock()
         NotificationCenter.default.post(name: changed, object: nil)
     }
@@ -537,8 +537,8 @@ enum FaithFamilyStore {
 enum FaithFamilyFlag {
     static let flag = "faith_family"
     static let key = "faithFamily.flagOn"
-    static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
-    static func set(fromFlags flags: [String], _ d: UserDefaults = .standard) { d.set(flags.contains(flag), forKey: key) }
+    static var isOn: Bool { UserDefaults.hs.object(forKey: key) as? Bool ?? true }
+    static func set(fromFlags flags: [String], _ d: UserDefaults = .hs) { d.set(flags.contains(flag), forKey: key) }
 }
 
 // MARK: - `ft` in invite links (3.1)
@@ -568,7 +568,7 @@ enum FaithFamilyLinks {
     }
 
     /// A token for [scope] (the link it goes in), made and saved as an invite; nil when not allowed.
-    static func token(via: String, scope: String, allowed ok: Bool = FaithFamilyLinks.allowed(), now: Date = Date(), _ d: UserDefaults = .standard) -> String? {
+    static func token(via: String, scope: String, allowed ok: Bool = FaithFamilyLinks.allowed(), now: Date = Date(), _ d: UserDefaults = .hs) -> String? {
         guard ok else { return nil }
         lock.lock(); defer { lock.unlock() }
         if let r = recent[scope], now.timeIntervalSince(r.at) < reuseWindow { return r.t }
@@ -578,19 +578,19 @@ enum FaithFamilyLinks {
     }
 
     /// A fresh token every time (the Faith Family screen's "Invite someone" and the share card).
-    static func freshToken(allowed ok: Bool = FaithFamilyLinks.allowed(), _ d: UserDefaults = .standard) -> String? {
+    static func freshToken(allowed ok: Bool = FaithFamilyLinks.allowed(), _ d: UserDefaults = .hs) -> String? {
         guard ok else { return nil }
         return FaithFamilyStore.update(d) { FaithFamily.newInvite(&$0, via: "family", today: AppStore.dayKey()) }
     }
 
     /// An invite link with `ft` added where allowed.
-    static func invite(_ url: URL, via: String?, allowed ok: Bool = FaithFamilyLinks.allowed(), _ d: UserDefaults = .standard) -> URL {
+    static func invite(_ url: URL, via: String?, allowed ok: Bool = FaithFamilyLinks.allowed(), _ d: UserDefaults = .hs) -> URL {
         guard let via else { return url }
         return FaithFamily.appending(ft: token(via: via, scope: url.absoluteString, allowed: ok, d), to: url)
     }
 
     /// The family link with the referral ref where today's referral share would add it.
-    static func familyLink(ref: String?, allowed ok: Bool = FaithFamilyLinks.allowed(), _ d: UserDefaults = .standard) -> URL? {
+    static func familyLink(ref: String?, allowed ok: Bool = FaithFamilyLinks.allowed(), _ d: UserDefaults = .hs) -> URL? {
         freshToken(allowed: ok, d).map { FaithFamily.familyURL(token: $0, ref: ref) }
     }
 }

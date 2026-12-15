@@ -45,7 +45,7 @@ final class ChurchModel: ObservableObject {
 
     /// The church's sealed group: made from the old plain documents the first time, then opened (or asked for).
     private func openSealed(_ c: Church, uid: String) async {
-        let name = UserDefaults.standard.string(forKey: "name") ?? ""
+        let name = UserDefaults.hs.string(forKey: "name") ?? ""
         let r = await SG.move(col: "churches", legacyId: c.id) {
             let mine = try? await Firestore.get("churches/\(c.id)/members/\(uid)")
             var copy = SG.LegacyCopy(meta: ["name": c.name, "churchId": c.id], kind: "church", prefix: "CHURCH", gate: 0,

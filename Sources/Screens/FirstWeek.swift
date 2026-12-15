@@ -4,14 +4,14 @@ import SwiftUI
 /// done; a missed day never resets anything, the card just offers that day again. Kept on this phone.
 final class FirstWeek: ObservableObject {
     static let shared = FirstWeek()
-    private let d = UserDefaults.standard
+    private let d = UserDefaults.hs
 
     @Published private(set) var start: String { didSet { d.set(start, forKey: "firstWeekStart") } }
     @Published private(set) var done: Set<Int> { didSet { d.set(Array(done), forKey: "firstWeekDone") } }
     @Published private(set) var dismissed: Bool { didSet { d.set(dismissed, forKey: "firstWeekDismissed") } }
 
     private init() {
-        let ud = UserDefaults.standard
+        let ud = UserDefaults.hs
         let today = AppStore.dayKey()
         if let s = ud.string(forKey: "firstWeekStart") {
             start = s

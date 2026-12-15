@@ -33,11 +33,11 @@ enum WakeAlarm {
         return (s, l)
     }
 
-    static var on: Bool { UserDefaults.standard.bool(forKey: "wakeOn") }
-    static var minutes: Int { (UserDefaults.standard.object(forKey: "wakeMinutes") as? Int) ?? 6 * 60 + 30 }
-    static var days: Set<Int> { Set((UserDefaults.standard.array(forKey: "wakeDays") as? [Int]) ?? [2, 3, 4, 5, 6]) }   // Calendar weekdays, Sunday = 1
-    static var style: Style { Style(rawValue: UserDefaults.standard.string(forKey: "wakeStyle") ?? "") ?? .PRAYER }
-    static var snooze: Int { (UserDefaults.standard.object(forKey: "wakeSnooze") as? Int) ?? 9 }
+    static var on: Bool { UserDefaults.hs.bool(forKey: "wakeOn") }
+    static var minutes: Int { (UserDefaults.hs.object(forKey: "wakeMinutes") as? Int) ?? 6 * 60 + 30 }
+    static var days: Set<Int> { Set((UserDefaults.hs.array(forKey: "wakeDays") as? [Int]) ?? [2, 3, 4, 5, 6]) }   // Calendar weekdays, Sunday = 1
+    static var style: Style { Style(rawValue: UserDefaults.hs.string(forKey: "wakeStyle") ?? "") ?? .PRAYER }
+    static var snooze: Int { (UserDefaults.hs.object(forKey: "wakeSnooze") as? Int) ?? 9 }
 
     /// The bundled alarm sound (26 seconds: notification sounds are cut at 30).
     static let soundName = "wake_chime.wav"
@@ -234,7 +234,7 @@ struct WakeAlarmView: View {
     }
 
     private func save() {
-        let ud = UserDefaults.standard, c = Calendar.current.dateComponents([.hour, .minute], from: time)
+        let ud = UserDefaults.hs, c = Calendar.current.dateComponents([.hour, .minute], from: time)
         ud.set(on, forKey: "wakeOn"); ud.set((c.hour ?? 6) * 60 + (c.minute ?? 30), forKey: "wakeMinutes")
         ud.set(Array(days), forKey: "wakeDays"); ud.set(style.rawValue, forKey: "wakeStyle"); ud.set(snooze, forKey: "wakeSnooze")
         Task { let ok = await WakeAlarm.schedule(); await MainActor.run { denied = !ok; if !ok { on = false } } }
@@ -302,10 +302,10 @@ enum WakeSystemAlarm {
 
     static func schedule(on: Bool, minutes: Int, days: Set<Int>) async -> Bool {
         let m = AlarmManager.shared
-        for s in UserDefaults.standard.stringArray(forKey: idsKey) ?? [] {
+        for s in UserDefaults.hs.stringArray(forKey: idsKey) ?? [] {
             if let id = UUID(uuidString: s) { try? m.cancel(id: id) }
         }
-        UserDefaults.standard.removeObject(forKey: idsKey)
+        UserDefaults.hs.removeObject(forKey: idsKey)
         guard on, !days.isEmpty else { return false }
         let state: AlarmManager.AuthorizationState
         switch m.authorizationState {
@@ -326,7 +326,7 @@ enum WakeSystemAlarm {
         let config = AlarmManager.AlarmConfiguration<Meta>.alarm(schedule: .relative(relative), attributes: attributes,
                                                                   stopIntent: nil, secondaryIntent: nil, sound: .default)
         guard (try? await m.schedule(id: id, configuration: config)) != nil else { return false }
-        UserDefaults.standard.set([id.uuidString], forKey: idsKey)
+        UserDefaults.hs.set([id.uuidString], forKey: idsKey)
         return true
     }
 }

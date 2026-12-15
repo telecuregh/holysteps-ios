@@ -17,11 +17,11 @@ final class CycleLock: ObservableObject {
     static let grace: TimeInterval = 120
     static let discreetIconName = "AppIconNotes"
 
-    @Published var enabled: Bool { didSet { UserDefaults.standard.set(enabled, forKey: "cycleLockOn"); if !enabled { unlockedAt = nil } } }
+    @Published var enabled: Bool { didSet { UserDefaults.hs.set(enabled, forKey: "cycleLockOn"); if !enabled { unlockedAt = nil } } }
     @Published var discreetIcon: Bool = UIApplication.shared.alternateIconName == CycleLock.discreetIconName
     private var unlockedAt: Date?
 
-    private init() { enabled = UserDefaults.standard.bool(forKey: "cycleLockOn") }
+    private init() { enabled = UserDefaults.hs.bool(forKey: "cycleLockOn") }
 
     var isUnlocked: Bool { if let t = unlockedAt { return Date().timeIntervalSince(t) < Self.grace }; return false }
     func markUnlocked() { unlockedAt = Date() }
@@ -262,7 +262,7 @@ struct CycleMoodTestsView: View {
 
 final class PregTools: ObservableObject {
     static let shared = PregTools()
-    private let d = UserDefaults.standard
+    private let d = UserDefaults.hs
 
     /// [date, minutes to reach 10 movements], last 30.
     @Published private(set) var kicks: [[String]] { didSet { SecureStore.set(kicks, forKey: "pregKicks") } }
@@ -599,8 +599,8 @@ enum CycleExport {
             rows.append((at, "period_product_change", c[0] + (c.count > 2 && !c[2].isEmpty ? " (\(c[2]))" : "")))
         }
         for (d, f) in products.flags where !f.isEmpty { rows.append((d, "heavy_flow_signs", f.sorted().joined(separator: "; "))) }
-        rows.append(("", "cycle_goal", UserDefaults.standard.string(forKey: "cycleGoal") ?? "WELLNESS"))
-        if let stage = UserDefaults.standard.string(forKey: "lifeStage") { rows.append(("", "life_stage", stage)) }
+        rows.append(("", "cycle_goal", UserDefaults.hs.string(forKey: "cycleGoal") ?? "WELLNESS"))
+        if let stage = UserDefaults.hs.string(forKey: "lifeStage") { rows.append(("", "life_stage", stage)) }
         if let due = PregnancyMode.shared.due { rows.append((AppStore.dayKey(due), "pregnancy_due_date", "")) }
         if let since = PregnancyLoss.shared.since { rows.append((AppStore.dayKey(since), "pregnancy_loss", "")) }
         let preg = PregTools.shared

@@ -10,7 +10,7 @@ import UserNotifications
 
 final class BodyStore: ObservableObject {
     static let shared = BodyStore()
-    private let d = UserDefaults.standard
+    private let d = UserDefaults.hs
 
     /// date -> [water glasses (8 oz), protein servings]
     @Published private(set) var food: [String: [Int]] { didSet { d.set(food, forKey: "bodyFood") } }
@@ -111,13 +111,13 @@ final class Medicines: ObservableObject {
     struct Med: Codable, Identifiable, Equatable { var id = UUID().uuidString; var name: String; var minutes: [Int] }
     @Published private(set) var meds: [Med] { didSet { save() } }
     /// date -> [med id] taken that day (one entry per dose)
-    @Published private(set) var taken: [String: [String]] { didSet { UserDefaults.standard.set(taken, forKey: "medTaken") } }
+    @Published private(set) var taken: [String: [String]] { didSet { UserDefaults.hs.set(taken, forKey: "medTaken") } }
 
     private init() {
-        meds = (UserDefaults.standard.data(forKey: "medList")).flatMap { try? JSONDecoder().decode([Med].self, from: $0) } ?? []
-        taken = UserDefaults.standard.dictionary(forKey: "medTaken") as? [String: [String]] ?? [:]
+        meds = (UserDefaults.hs.data(forKey: "medList")).flatMap { try? JSONDecoder().decode([Med].self, from: $0) } ?? []
+        taken = UserDefaults.hs.dictionary(forKey: "medTaken") as? [String: [String]] ?? [:]
     }
-    private func save() { UserDefaults.standard.set(try? JSONEncoder().encode(meds), forKey: "medList"); reschedule() }
+    private func save() { UserDefaults.hs.set(try? JSONEncoder().encode(meds), forKey: "medList"); reschedule() }
 
     func upsert(_ m: Med) { if let i = meds.firstIndex(where: { $0.id == m.id }) { meds[i] = m } else { meds.append(m) } }
     func delete(_ id: String) { meds.removeAll { $0.id == id } }
@@ -288,7 +288,7 @@ struct BodyBasicsView: View {
                             ForEach(Array(b.readings.enumerated().reversed().prefix(8)), id: \.offset) { i, r in
                                 if let k = NumberKind(rawValue: r[safe: 1] ?? ""), let x = Double(r[safe: 2] ?? "") {
                                     let y = Double(r[safe: 3] ?? "")
-                                    let v = Numbers.judge(k, x, y, male: male, heightIn: b.heightIn, perinatal: preg.on || UserDefaults.standard.string(forKey: "cycleGoal") == "POSTPARTUM")
+                                    let v = Numbers.judge(k, x, y, male: male, heightIn: b.heightIn, perinatal: preg.on || UserDefaults.hs.string(forKey: "cycleGoal") == "POSTPARTUM")
                                     VStack(alignment: .leading, spacing: 2) {
                                         HStack {
                                             D("\(r.first ?? "") · \(tr(k.label)): \(k == .bp ? "\(Int(x))/\(Int(y ?? 0))" : String(format: x.rounded() == x ? "%.0f" : "%.1f", x)) \(k.unit)").font(.hs(12, .semibold)).foregroundStyle(HS.text)

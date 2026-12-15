@@ -10,9 +10,9 @@ struct RootTabView: View {
     @EnvironmentObject var appearance: Appearance
     @ObservedObject private var router = TabRouter.shared
     @Environment(\.horizontalSizeClass) private var hSizeClass
-    @AppStorage("lifeStage") private var lifeStage = "CYCLING"
+    @SealedStorage("lifeStage") private var lifeStage = "CYCLING"
     /// Wellness mode: the second tab is "Mind" with a neutral icon, never "Faith" with a cross (Android Navigation.kt).
-    @AppStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
+    @SealedStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
     private var tab: Int { router.tab }
     /// Bumped once when the tabs first appear, so every page is built fresh outside any launch animation.
     @State private var pagesBuilt = 0
@@ -200,7 +200,7 @@ final class TabRouter: ObservableObject {
         case 1: return "faith"
         case 2: return "walk"
         case 3:
-            let d = UserDefaults.standard
+            let d = UserDefaults.hs
             if TeenProfile.isTeen { return d.string(forKey: "gender") == "female" ? "cycle" : "teen_body_mind" }
             if d.string(forKey: "gender") == "male" { return "mens_health" }
             return d.string(forKey: "lifeStage") == "POSTMENOPAUSE" ? "vitality" : "cycle"
@@ -224,7 +224,7 @@ final class TabRouter: ObservableObject {
         if route == "walk" { open(tab: 2); return }
         // A daily listening or declarations reminder: open the Audio Sanctuary and start that day's session.
         if route.hasPrefix("listen:") {
-            UserDefaults.standard.set(String(route.dropFirst("listen:".count)), forKey: "listen.autoplay")
+            UserDefaults.hs.set(String(route.dropFirst("listen:".count)), forKey: "listen.autoplay")
             open(route: "feature:Audio Sanctuary"); return
         }
         if route.hasPrefix("tab:"), let n = Int(route.dropFirst(4)), (0...4).contains(n) { open(tab: n); return }
@@ -235,7 +235,7 @@ final class TabRouter: ObservableObject {
         guard route.hasPrefix("feature:") else { return }
         // Reminders scheduled before the rename still say "Sleep stories".
         let title = AppFeature.renamed(String(route.dropFirst("feature:".count)))
-        let gender = UserDefaults.standard.string(forKey: "gender") ?? ""
+        let gender = UserDefaults.hs.string(forKey: "gender") ?? ""
         guard let f = AppFeature.all(gender: gender).first(where: { $0.title == title }) else { return }
         switch f.target {
         case .tab(let t, let faith): open(tab: t, faith: faith)

@@ -48,7 +48,7 @@ struct EscrowRetireSheet: View {
         }
         .onAppear {
             // The code was shown on this phone: the one condition for the server's copy to go.
-            if !code.isEmpty { UserDefaults.standard.set(Double(Date().timeIntervalSince1970 * 1000), forKey: Recovery.codeShownKey) }
+            if !code.isEmpty { UserDefaults.hs.set(Double(Date().timeIntervalSince1970 * 1000), forKey: Recovery.codeShownKey) }
         }
     }
 

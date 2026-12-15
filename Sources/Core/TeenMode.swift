@@ -79,7 +79,7 @@ enum AgeGate {
 
     // MARK: On this phone
 
-    private static var d: UserDefaults { .standard }
+    private static var d: UserDefaults { .hs }
 
     /// The saved band; nil until the gate has been answered (new installs, and people who used the app before it).
     static var band: AgeBand? {
@@ -234,7 +234,7 @@ enum TeenProfile {
     /// adult content are reset, and sexual-activity logs are deleted (§4A: "Delete any value if an adult account is
     /// downgraded to teen"). Nothing is uploaded; it all happens on this phone.
     static func enteredTeenMode(from: AgeBand?) {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         d.set("CYCLING", forKey: "lifeStage")
         if let g = d.string(forKey: "cycleGoal"), !["TRACK", "SYMPTOMS", "WELLNESS"].contains(g) { d.set("TRACK", forKey: "cycleGoal") }
         d.removeObject(forKey: "signsSex")
@@ -281,7 +281,7 @@ enum TeenQuiet {
 @MainActor
 final class TeenStore: ObservableObject {
     static let shared = TeenStore()
-    private let d = UserDefaults.standard
+    private let d = UserDefaults.hs
 
     @Published var doneDays: Set<String> = []
     @Published var streakHidden = false

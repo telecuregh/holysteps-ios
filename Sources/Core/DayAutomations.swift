@@ -26,10 +26,10 @@ enum DayNudges {
     static let stepsTime = (hour: 15, minute: 30)
     static let streakTime = (hour: 21, minute: 0)
 
-    static var enabled: Bool { UserDefaults.standard.object(forKey: "dayNudgesOn") as? Bool ?? true }
+    static var enabled: Bool { UserDefaults.hs.object(forKey: "dayNudgesOn") as? Bool ?? true }
 
     static func setEnabled(_ on: Bool, store: AppStore, steps: StepsModel) {
-        UserDefaults.standard.set(on, forKey: "dayNudgesOn")
+        UserDefaults.hs.set(on, forKey: "dayNudgesOn")
         Task { await refresh(store: store, steps: steps) }
     }
 
@@ -149,18 +149,18 @@ enum MorningStretch {
         var lastCheckedMs: Double = 0
     }
 
-    static var enabled: Bool { UserDefaults.standard.object(forKey: "morningStretchOn") as? Bool ?? true }
+    static var enabled: Bool { UserDefaults.hs.object(forKey: "morningStretchOn") as? Bool ?? true }
 
     static func setEnabled(_ on: Bool) {
-        UserDefaults.standard.set(on, forKey: "morningStretchOn")
+        UserDefaults.hs.set(on, forKey: "morningStretchOn")
         var m = read(); m.ignoredInARow = 0; m.restUntilDay = nil; save(m)
     }
 
     private static func read() -> Memory {
-        guard let d = UserDefaults.standard.data(forKey: "morningStretchMemory"), let m = try? JSONDecoder().decode(Memory.self, from: d) else { return Memory() }
+        guard let d = UserDefaults.hs.data(forKey: "morningStretchMemory"), let m = try? JSONDecoder().decode(Memory.self, from: d) else { return Memory() }
         return m
     }
-    private static func save(_ m: Memory) { if let d = try? JSONEncoder().encode(m) { UserDefaults.standard.set(d, forKey: "morningStretchMemory") } }
+    private static func save(_ m: Memory) { if let d = try? JSONEncoder().encode(m) { UserDefaults.hs.set(d, forKey: "morningStretchMemory") } }
 
     // ---- pure logic (ported from Android's MorningStretch.kt) ----
 

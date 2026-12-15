@@ -52,7 +52,7 @@ enum Recovery {
     private static var storedEmail: String? {
         get {
             if let e = SecureStore.get(String.self, forKey: emailKey) { return e }
-            guard let legacy = UserDefaults.standard.string(forKey: emailKey) else { return nil }
+            guard let legacy = UserDefaults.hs.string(forKey: emailKey) else { return nil }
             SecureStore.set(legacy, forKey: emailKey)
             return legacy
         }
@@ -68,7 +68,7 @@ enum Recovery {
 
     /// The enrollment as it stands for [code], this phone's recovery code (read only when it matters).
     static func state(code: @autoclosure () -> String?) -> State {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         let email = storedEmail
         let fp = d.string(forKey: fpKey)
         // Enrollments from before the fingerprint was kept count as current.
@@ -79,7 +79,7 @@ enum Recovery {
     }
 
     private static func setLocal(_ email: String?, verified: Bool, code: String?, sent: Bool = true) {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         if let email {
             storedEmail = email; d.set(verified, forKey: verifiedKey); d.set(sent, forKey: sentKey)
             d.set(true, forKey: askedKey)
@@ -96,8 +96,8 @@ enum Recovery {
     static func saveEmail(_ emailInput: String) {
         let email = cleanEmail(emailInput)
         guard validEmail(email) else { return }
-        if let cur = storedEmail, cur == email { UserDefaults.standard.set(true, forKey: askedKey); return }
-        UserDefaults.standard.removeObject(forKey: fpKey)
+        if let cur = storedEmail, cur == email { UserDefaults.hs.set(true, forKey: askedKey); return }
+        UserDefaults.hs.removeObject(forKey: fpKey)
         setLocal(email, verified: false, code: nil, sent: false)
     }
 
@@ -155,9 +155,9 @@ enum Recovery {
         // Before the server gets a copy of the code: upload a backup with the cycle records taken out (Backup.cycleLeftOut),
         // so nothing the server could open holds them. If that fails, nothing is sent.
         if !Backup.cycleLeftOut {
-            UserDefaults.standard.set(true, forKey: cycleOutPendingKey)
+            UserDefaults.hs.set(true, forKey: cycleOutPendingKey)
             guard await Backup.backUpNow(force: true) else {
-                UserDefaults.standard.removeObject(forKey: cycleOutPendingKey)
+                UserDefaults.hs.removeObject(forKey: cycleOutPendingKey)
                 return "Couldn't update your backup first. Check your connection and try again."
             }
         }
@@ -242,7 +242,7 @@ enum Recovery {
     /// email (POST /recovery/disable, proof is the code; then /recovery/escrow/delete for anything this account still
     /// has pending). Only called from EscrowRetireSheet after the confirmation. Returns an error, or nil once it's gone.
     static func retireEscrow() async -> String? {
-        guard UserDefaults.standard.object(forKey: codeShownKey) != nil else { return "Save your recovery code first." }
+        guard UserDefaults.hs.object(forKey: codeShownKey) != nil else { return "Save your recovery code first." }
         let email = storedEmail.map(cleanEmail) ?? ""
         var ok = false
         if let code = Backup.code, !email.isEmpty {

@@ -73,18 +73,18 @@ enum SecureStore {
 
     /// Encrypts `value` and stores it under `key` in UserDefaults (as opaque Data). Pass nil to remove it.
     static func set<T: Encodable>(_ value: T?, forKey key: String) {
-        guard let value else { UserDefaults.standard.removeObject(forKey: key); return }
+        guard let value else { UserDefaults.hs.removeObject(forKey: key); return }
         // No key yet (phone still locked since a restart): leave what is stored as it is rather than lose it.
         guard let k = Self.key, let plain = try? JSONEncoder().encode(value),
               let sealed = Backup.seal(k, plain, context: "holysteps-local-v1:\(key)") else { return }
-        UserDefaults.standard.set(sealed, forKey: key)
+        UserDefaults.hs.set(sealed, forKey: key)
     }
 
     /// Reads and decrypts a value this device's own key sealed. Returns nil if nothing is stored, or if what's
     /// stored isn't ours to open (an older plaintext save from before a field moved here, say) — callers migrate
     /// by falling back to the old plaintext read once and calling `set` to encrypt it going forward.
     static func get<T: Decodable>(_ type: T.Type, forKey key: String) -> T? {
-        guard let k = Self.key, let sealed = UserDefaults.standard.data(forKey: key),
+        guard let k = Self.key, let sealed = UserDefaults.hs.data(forKey: key),
               let plain = Backup.open(k, sealed, context: "holysteps-local-v1:\(key)") else { return nil }
         return try? JSONDecoder().decode(T.self, from: plain)
     }
@@ -95,7 +95,7 @@ enum SecureStore {
     static func load<T: Codable>(_ type: T.Type, forKey key: String) -> T? {
         if let v = get(type, forKey: key) { return v }
         // Without the key, sealed bytes can't be told from an older plain save: don't guess (nil, as before).
-        guard Self.key != nil, let raw = UserDefaults.standard.object(forKey: key) else { return nil }
+        guard Self.key != nil, let raw = UserDefaults.hs.object(forKey: key) else { return nil }
         var legacy = raw as? T
         if legacy == nil, let d = raw as? Data { legacy = try? JSONDecoder().decode(T.self, from: d) }
         guard let legacy else { return nil }
@@ -133,7 +133,7 @@ enum SecureStore {
     /// in its own sealed snapshot. nil if nothing is stored yet, or it's still an older plaintext save (snapshot()
     /// then falls back to whatever plain value `persistentDomain` already handed it, same as before this file existed).
     static func plainJSON(forKey key: String) -> Data? {
-        guard let k = Self.key, let sealed = UserDefaults.standard.data(forKey: key) else { return nil }
+        guard let k = Self.key, let sealed = UserDefaults.hs.data(forKey: key) else { return nil }
         return Backup.open(k, sealed, context: "holysteps-local-v1:\(key)")
     }
 
@@ -143,10 +143,10 @@ enum SecureStore {
     /// few keys that were already JSON before this file existed) is picked up and sealed the normal way the next
     /// time that feature loads, the same as any other plaintext save from before this file existed.
     static func resealAfterRestore(_ key: String) {
-        guard let k = Self.key, let plain = UserDefaults.standard.data(forKey: key),
+        guard let k = Self.key, let plain = UserDefaults.hs.data(forKey: key),
               // Already sealed with this phone's key (an older backup restored on the phone that made it): leave it.
               Backup.open(k, plain, context: "holysteps-local-v1:\(key)") == nil,
               let sealed = Backup.seal(k, plain, context: "holysteps-local-v1:\(key)") else { return }
-        UserDefaults.standard.set(sealed, forKey: key)
+        UserDefaults.hs.set(sealed, forKey: key)
     }
 }

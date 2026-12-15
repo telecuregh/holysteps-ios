@@ -73,11 +73,11 @@ final class WallModel: ObservableObject {
     @Published private(set) var failed = false
     @Published private(set) var mine: Set<String> = []
     /// The posts this person prays for: on this phone only (and in the encrypted backup).
-    @Published private(set) var praying: Set<String> = Set(UserDefaults.standard.stringArray(forKey: WallModel.prayingKey) ?? []) {
-        didSet { UserDefaults.standard.set(Array(praying), forKey: Self.prayingKey) }
+    @Published private(set) var praying: Set<String> = Set(UserDefaults.hs.stringArray(forKey: WallModel.prayingKey) ?? []) {
+        didSet { UserDefaults.hs.set(Array(praying), forKey: Self.prayingKey) }
     }
-    @Published var hidden: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "wallHidden") ?? []) {
-        didSet { UserDefaults.standard.set(Array(hidden), forKey: "wallHidden") }
+    @Published var hidden: Set<String> = Set(UserDefaults.hs.stringArray(forKey: "wallHidden") ?? []) {
+        didSet { UserDefaults.hs.set(Array(hidden), forKey: "wallHidden") }
     }
     @Published var message: String?
     /// Older posts this account still owns through testimonyOwners (until adopted).
@@ -102,7 +102,7 @@ final class WallModel: ObservableObject {
     /// Once: takes over this account's posts and comments from earlier versions (an author token replaces the owner
     /// record, which is deleted) and brings the praying list down to the phone (the server records are deleted).
     private func adoptLegacy() async {
-        guard let uid, !UserDefaults.standard.bool(forKey: "wallAdopted.v2.\(uid)") else { return }
+        guard let uid, !UserDefaults.hs.bool(forKey: "wallAdopted.v2.\(uid)") else { return }
         var ok = true
         let now = Firestore.nowMs, exp = FSValue.timestamp(Firestore.expMs(Self.postTTL, from: now))
         let owners = (try? await Firestore.query("testimonyOwners", filters: [.init(field: "uid", op: "EQUAL", value: .string(uid))], limit: 500))
@@ -134,7 +134,7 @@ final class WallModel: ObservableObject {
             praying.formUnion(prayed.map(\.id))
             for d in prayed { if (try? await Firestore.commit([.delete(d.path)])) == nil { ok = false } }
         } else { ok = false }
-        if ok { UserDefaults.standard.set(true, forKey: "wallAdopted.v2.\(uid)") }
+        if ok { UserDefaults.hs.set(true, forKey: "wallAdopted.v2.\(uid)") }
     }
 
     func visible(_ filter: Int) -> [WallPost] {
@@ -243,7 +243,7 @@ final class WallModel: ObservableObject {
     func myComments(_ postId: String) async -> Set<String> {
         let list = await comments(postId)
         var out = Set(list.filter { AuthorTokens.isMine(path: Self.commentPath(postId, $0.id), ah: $0.ah) }.map(\.id))
-        if let uid, !UserDefaults.standard.bool(forKey: "wallAdopted.v2.\(uid)") {
+        if let uid, !UserDefaults.hs.bool(forKey: "wallAdopted.v2.\(uid)") {
             let d = (try? await Firestore.query("commentOwners", filters: [.init(field: "uid", op: "EQUAL", value: .string(uid)),
                                                                            .init(field: "postId", op: "EQUAL", value: .string(postId))], limit: 200)) ?? []
             out.formUnion(d.map(\.id))
@@ -293,7 +293,7 @@ final class WallModel: ObservableObject {
 enum PrayerNudge {
     static func prayedOnWall() {
         let k = "wallPrayed-" + AppStore.dayKey()
-        if !UserDefaults.standard.bool(forKey: k) { UserDefaults.standard.set(true, forKey: k); Points.award(5) }
+        if !UserDefaults.hs.bool(forKey: k) { UserDefaults.hs.set(true, forKey: k); Points.award(5) }
     }
 }
 

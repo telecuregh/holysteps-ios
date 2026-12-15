@@ -88,7 +88,7 @@ enum YearReview {
     /// The year from this phone's own data. `health`: Apple Health's daily steps since January 1 of `year`
     /// (StepsModel.dailySteps), when they have been read.
     @MainActor static func current(store: AppStore, year: Int, health: [String: Int] = [:]) -> YearStats {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         // Days with a prayer, a reading or any practice the activity log kept.
         let active = store.prayerDays.union(store.readDays).union(ActivityLog.shared.days.filter { !$0.value.isEmpty }.keys)
         let advent = (d.array(forKey: "seasonPrayed_advent_\(year)") as? [Int])?.count ?? 0

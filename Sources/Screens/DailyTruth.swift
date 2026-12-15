@@ -163,7 +163,7 @@ private struct DailyTruthPicture {
         let hrvBetter = wear.hrv != nil && wear.hrvUsual != nil && wear.hrvUsual! > 0 && Double(wear.hrv! - wear.hrvUsual!) / Double(wear.hrvUsual!) >= 0.15
         let result = DailyTruth.build(.init(
             steps: steps.today,
-            stepGoal: UserDefaults.standard.integer(forKey: "stepGoal").nonzero ?? 8_000,
+            stepGoal: UserDefaults.hs.integer(forKey: "stepGoal").nonzero ?? 8_000,
             hasTrustedSteps: steps.today > 0,
             sleepMinutes: steps.sleepLastNight ?? wear.sleepMinutes,
             sleepRating: check?.sleep ?? "",

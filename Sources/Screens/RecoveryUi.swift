@@ -582,7 +582,7 @@ struct RecoveryEmailStep: View {
 
     /// No email: backup still turns on (its code goes to iCloud Keychain, Backup.code), with no copy on our server.
     private func skip() {
-        UserDefaults.standard.set(true, forKey: Recovery.askedKey)
+        UserDefaults.hs.set(true, forKey: Recovery.askedKey)
         if !Self.offline { Task { _ = await Backup.ensureOn() } }
         onDone()
     }

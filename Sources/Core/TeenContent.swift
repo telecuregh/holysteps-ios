@@ -115,7 +115,7 @@ enum TeenContent {
     /// THE switch for those guides: on only once the console records the clinician sign-off, that is, the teen content
     /// profile (GET /teen/content, cached by TeenServer.refreshContentProfile) names a reviewer and marks every teen
     /// health item reviewed. Nothing cached (first launch, offline) keeps them hidden. No build is needed to flip it.
-    static var healthGuidesSignedOff: Bool { signedOff(UserDefaults.standard.data(forKey: TeenServer.reviewKey)) }
+    static var healthGuidesSignedOff: Bool { signedOff(UserDefaults.hs.data(forKey: TeenServer.reviewKey)) }
 
     /// Pure (TeenHealthGuideTests): the cached profile shows a named reviewer and every listed item "reviewed".
     static func signedOff(_ data: Data?) -> Bool {

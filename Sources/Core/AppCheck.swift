@@ -98,7 +98,7 @@ actor AppCheck {
     private static func debugToken() -> String {
         let env = ProcessInfo.processInfo.environment
         if let t = env["AppCheckDebugToken"] ?? env["FIRAAppCheckDebugToken"], !t.isEmpty { return t }
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         if let t = d.string(forKey: "appCheck.debugToken") { return t }
         let t = UUID().uuidString
         d.set(t, forKey: "appCheck.debugToken")
@@ -128,7 +128,7 @@ actor AppCheck {
                 return nil
             }
             // Attesting asks Apple's servers: at most once a day.
-            let d = UserDefaults.standard
+            let d = UserDefaults.hs
             let tried = d.double(forKey: attestTriedKey)
             guard tried <= 0 || Date().timeIntervalSince1970 - tried >= 86_400 else { return nil }
             d.set(Date().timeIntervalSince1970, forKey: attestTriedKey)

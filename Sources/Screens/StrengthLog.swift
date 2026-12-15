@@ -51,7 +51,7 @@ final class LiftStore: ObservableObject {
     static let shared = LiftStore()
     @Published private(set) var lifts: [Lift] = []
     private init() {
-        if let d = UserDefaults.standard.data(forKey: "strengthLifts"), let l = try? JSONDecoder().decode([Lift].self, from: d) { lifts = l }
+        if let d = UserDefaults.hs.data(forKey: "strengthLifts"), let l = try? JSONDecoder().decode([Lift].self, from: d) { lifts = l }
     }
     func add(_ exercise: String, _ sets: [LiftSet]) -> Lift {
         let l = Lift(exercise: exercise, date: AppStore.dayKey(), atMs: Date().timeIntervalSince1970 * 1000, sets: sets)
@@ -60,7 +60,7 @@ final class LiftStore: ObservableObject {
     func remove(_ atMs: Double) { lifts.removeAll { $0.atMs == atMs }; save() }
     private func save() {
         lifts = Array(lifts.suffix(1000))
-        if let d = try? JSONEncoder().encode(lifts) { UserDefaults.standard.set(d, forKey: "strengthLifts") }
+        if let d = try? JSONEncoder().encode(lifts) { UserDefaults.hs.set(d, forKey: "strengthLifts") }
     }
 }
 

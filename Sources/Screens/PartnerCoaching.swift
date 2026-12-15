@@ -59,10 +59,10 @@ enum PairKeys {
     static func secret(_ docId: String) -> String? {
         if let s = Keychain.get(k(docId)) { return s }
         // Migrate a secret an older version of the app left in plain UserDefaults, once, then scrub it from there.
-        guard var legacy = UserDefaults.standard.dictionary(forKey: legacyKey) as? [String: String], let s = legacy[docId] else { return nil }
+        guard var legacy = UserDefaults.hs.dictionary(forKey: legacyKey) as? [String: String], let s = legacy[docId] else { return nil }
         put(docId, s)
         legacy.removeValue(forKey: docId)
-        UserDefaults.standard.set(legacy, forKey: legacyKey)
+        UserDefaults.hs.set(legacy, forKey: legacyKey)
         return s
     }
 
@@ -82,7 +82,7 @@ final class PartnerCoachingModel: ObservableObject {
     @Published var today: PartnerTip?
     @Published var history: [PartnerTip] = []
     @Published var notice = ""
-    @AppStorage("partnerSharePredictions") var sharePredictions = false
+    @SealedStorage("partnerSharePredictions") var sharePredictions = false
     weak var store: AppStore?
 
     var status: String { link?["status"].string.uppercased() ?? "" }

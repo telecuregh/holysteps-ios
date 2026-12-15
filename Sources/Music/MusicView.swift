@@ -18,10 +18,10 @@ final class MyMusicStore: ObservableObject {
     @Published private(set) var tracks: [MyTrack] = []
 
     private init() {
-        if let d = UserDefaults.standard.data(forKey: "myMusic"), let list = try? JSONDecoder().decode([MyTrack].self, from: d) { tracks = list }
+        if let d = UserDefaults.hs.data(forKey: "myMusic"), let list = try? JSONDecoder().decode([MyTrack].self, from: d) { tracks = list }
     }
 
-    private func save() { if let d = try? JSONEncoder().encode(tracks) { UserDefaults.standard.set(d, forKey: "myMusic") } }
+    private func save() { if let d = try? JSONEncoder().encode(tracks) { UserDefaults.hs.set(d, forKey: "myMusic") } }
 
     /// "01_Great_Is_Thy_Faithfulness.mp3" → "01 Great Is Thy Faithfulness".
     nonisolated static func title(fromFileName name: String) -> String {
@@ -87,11 +87,11 @@ enum VoiceReplacements {
     private static let saved = "voiceReplacements"
     private static let savedLanguage = "voiceReplacementsLanguage"
     private static var urls: [String: URL] = load()
-    private static var loadedLanguage = UserDefaults.standard.string(forKey: savedLanguage) ?? ""
+    private static var loadedLanguage = UserDefaults.hs.string(forKey: savedLanguage) ?? ""
     private static var refreshedAt = Date.distantPast
 
     private static func load() -> [String: URL] {
-        (UserDefaults.standard.dictionary(forKey: saved) as? [String: String] ?? [:]).compactMapValues { URL(string: $0) }
+        (UserDefaults.hs.dictionary(forKey: saved) as? [String: String] ?? [:]).compactMapValues { URL(string: $0) }
     }
 
     /// The console's recording for this session id, if there is one in the app's language.
@@ -119,8 +119,8 @@ enum VoiceReplacements {
                   ((i["lang"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "en") == lang else { continue }
             next[target] = audio
         }
-        UserDefaults.standard.set(next, forKey: saved)
-        UserDefaults.standard.set(lang, forKey: savedLanguage)
+        UserDefaults.hs.set(next, forKey: saved)
+        UserDefaults.hs.set(lang, forKey: savedLanguage)
         loadedLanguage = lang
         urls = next.compactMapValues { URL(string: $0) }
     }

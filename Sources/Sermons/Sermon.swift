@@ -176,13 +176,13 @@ final class SermonWeek: ObservableObject {
     static let shared = SermonWeek()
     static let remindHour = 9
 
-    @Published var day: Int { didSet { UserDefaults.standard.set(day, forKey: "sermonDay"); SermonReminder.schedule() } }
-    @Published var remind: Bool { didSet { UserDefaults.standard.set(remind, forKey: "sermonRemind"); SermonReminder.schedule() } }
+    @Published var day: Int { didSet { UserDefaults.hs.set(day, forKey: "sermonDay"); SermonReminder.schedule() } }
+    @Published var remind: Bool { didSet { UserDefaults.hs.set(remind, forKey: "sermonRemind"); SermonReminder.schedule() } }
     /// Sermons heard to the end, by id.
-    @Published private(set) var heard: Set<String> { didSet { UserDefaults.standard.set(Array(heard), forKey: "sermonsHeard") } }
+    @Published private(set) var heard: Set<String> { didSet { UserDefaults.hs.set(Array(heard), forKey: "sermonsHeard") } }
 
     private init() {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         let saved = d.integer(forKey: "sermonDay")
         day = (1...7).contains(saved) ? saved : 7
         remind = d.object(forKey: "sermonRemind") as? Bool ?? true

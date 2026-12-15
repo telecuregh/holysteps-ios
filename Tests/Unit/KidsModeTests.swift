@@ -17,7 +17,7 @@ final class KidsModeTests: XCTestCase {
     }
 
     @MainActor func testOpenChildIsSavedUntilThePinClosesIt() {
-        let store = KidsStore.shared, d = UserDefaults.standard
+        let store = KidsStore.shared, d = UserDefaults.hs
         let was = store.active
         defer { store.active = was }
         store.active = a
@@ -35,7 +35,7 @@ final class KidsModeTests: XCTestCase {
     // MARK: Changing the parent PIN (QA-KIDS-4)
 
     @MainActor func testParentPinChangeNeedsTheCurrentPin() {
-        let store = KidsStore.shared, d = UserDefaults.standard
+        let store = KidsStore.shared, d = UserDefaults.hs
         let hash = d.string(forKey: "kidsPinHash"), salt = d.string(forKey: "kidsPinSalt")
         defer {
             if let hash { d.set(hash, forKey: "kidsPinHash") } else { d.removeObject(forKey: "kidsPinHash") }

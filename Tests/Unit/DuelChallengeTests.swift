@@ -349,13 +349,13 @@ final class DuelChallengeTests: XCTestCase {
     func test_challenge_result_never_changes_rating() throws {
         for f in ["Sources/Screens/DuelChallenge.swift", "Sources/Screens/DuelChallengeView.swift"] {
             let s = try source(f)
-            for forbidden in ["publicProfiles", "duelRating", "duelQueue", "\"settled\"", "lastDuelId", "\"duels/", "DuelModel", "@AppStorage(\"duelRating\")"] {
+            for forbidden in ["publicProfiles", "duelRating", "duelQueue", "\"settled\"", "lastDuelId", "\"duels/", "DuelModel", "@SealedStorage(\"duelRating\")"] {
                 XCTAssertFalse(s.contains(forbidden), "\(f) must not touch \(forbidden)")
             }
         }
-        let before = UserDefaults.standard.object(forKey: "duelRating")
+        let before = UserDefaults.hs.object(forKey: "duelRating")
         _ = DuelChallenge.totals(mode: "quiz", answers: [ChallengeAnswer(points: 10, right: 1, ms: 1000)])
-        XCTAssertEqual(UserDefaults.standard.object(forKey: "duelRating") as? Int, before as? Int)
+        XCTAssertEqual(UserDefaults.hs.object(forKey: "duelRating") as? Int, before as? Int)
         // The share card never prints a rating for a challenge.
         let share = try source("Sources/Screens/DuelShare.swift")
         XCTAssertTrue(share.contains("if info.challenge == nil { Text(rating)"))

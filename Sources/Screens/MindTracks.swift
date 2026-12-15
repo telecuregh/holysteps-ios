@@ -23,15 +23,15 @@ final class MindTrackProgress: ObservableObject {
     static let shared = MindTrackProgress()
     @Published private(set) var done: [String: Set<Int>] = [:]
     private init() {
-        if let d = UserDefaults.standard.dictionary(forKey: "mindTrackDays") as? [String: [Int]] { done = d.mapValues(Set.init) }
+        if let d = UserDefaults.hs.dictionary(forKey: "mindTrackDays") as? [String: [Int]] { done = d.mapValues(Set.init) }
     }
     func unmark(_ id: String, _ day: Int) {
         done[id, default: []].remove(day)
-        UserDefaults.standard.set(done.mapValues { Array($0).sorted() }, forKey: "mindTrackDays")
+        UserDefaults.hs.set(done.mapValues { Array($0).sorted() }, forKey: "mindTrackDays")
     }
     func mark(_ id: String, _ day: Int) {
         done[id, default: []].insert(day)
-        UserDefaults.standard.set(done.mapValues { Array($0).sorted() }, forKey: "mindTrackDays")
+        UserDefaults.hs.set(done.mapValues { Array($0).sorted() }, forKey: "mindTrackDays")
     }
 }
 

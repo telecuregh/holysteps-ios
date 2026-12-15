@@ -91,8 +91,8 @@ enum TempLog {
     static func cToF(_ c: Double) -> Double { c * 9 / 5 + 32 }
 
     static var entries: [Entry] {
-        get { UserDefaults.standard.data(forKey: "tempLog").flatMap { try? JSONDecoder().decode([Entry].self, from: $0) } ?? [] }
-        set { if let d = try? JSONEncoder().encode(Array(newValue.suffix(300))) { UserDefaults.standard.set(d, forKey: "tempLog") } }
+        get { UserDefaults.hs.data(forKey: "tempLog").flatMap { try? JSONDecoder().decode([Entry].self, from: $0) } ?? [] }
+        set { if let d = try? JSONEncoder().encode(Array(newValue.suffix(300))) { UserDefaults.hs.set(d, forKey: "tempLog") } }
     }
 }
 
@@ -103,7 +103,7 @@ struct TemperatureView: View {
     @State private var logging = false
     @State private var refresh = 0
     @StateObject private var health = HealthTemps()
-    @AppStorage("cycleGoal") private var cycleGoal = "WELLNESS"
+    @SealedStorage("cycleGoal") private var cycleGoal = "WELLNESS"
 
     private static let warm = Color(hex: 0xF97316)
 
@@ -357,7 +357,7 @@ struct LogTempSheet: View {
 final class HealthTemps: ObservableObject {
     private let store = HKHealthStore()
     private static let askedKey = "tempHealthAsked"
-    @Published var asked = UserDefaults.standard.bool(forKey: askedKey)
+    @Published var asked = UserDefaults.hs.bool(forKey: askedKey)
     @Published var body: [TempLog.Entry] = []
     @Published var nights: [(String, Double)] = []
 
@@ -367,7 +367,7 @@ final class HealthTemps: ObservableObject {
         guard HKHealthStore.isHealthDataAvailable() else { return }
         guard await AppleHealthIntro.shared.confirm() else { return }
         try? await store.requestAuthorization(toShare: [], read: types)
-        UserDefaults.standard.set(true, forKey: Self.askedKey)
+        UserDefaults.hs.set(true, forKey: Self.askedKey)
         asked = true
         await load()
     }

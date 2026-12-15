@@ -61,12 +61,12 @@ enum BodyEnergy {
     // MARK: Storage (on this phone)
 
     static var chosen: Set<String> {
-        get { Set(UserDefaults.standard.stringArray(forKey: "bodyConditions") ?? []) }
-        set { UserDefaults.standard.set(conditions.map(\.id).filter { newValue.contains($0) }, forKey: "bodyConditions") }
+        get { Set(UserDefaults.hs.stringArray(forKey: "bodyConditions") ?? []) }
+        set { UserDefaults.hs.set(conditions.map(\.id).filter { newValue.contains($0) }, forKey: "bodyConditions") }
     }
     static var days: [Day] {
-        get { UserDefaults.standard.data(forKey: "bodyDays").flatMap { try? JSONDecoder().decode([Day].self, from: $0) } ?? [] }
-        set { if let d = try? JSONEncoder().encode(Array(newValue.sorted { $0.date < $1.date }.suffix(730))) { UserDefaults.standard.set(d, forKey: "bodyDays") } }
+        get { UserDefaults.hs.data(forKey: "bodyDays").flatMap { try? JSONDecoder().decode([Day].self, from: $0) } ?? [] }
+        set { if let d = try? JSONEncoder().encode(Array(newValue.sorted { $0.date < $1.date }.suffix(730))) { UserDefaults.hs.set(d, forKey: "bodyDays") } }
     }
     static func today(_ key: String = AppStore.dayKey()) -> Day? { days.last { $0.date == key } }
     static func save(_ d: Day) { var all = days; all.removeAll { $0.date == d.date }; all.append(d); days = all; ActivityLog.shared.add(.tracker) }
@@ -477,7 +477,7 @@ struct BodyEnergyView: View {
 
 /// Android's DoseCard (thyroid): mark today's dose and a daily reminder that says only "daily dose".
 struct BodyDoseCard: View {
-    @AppStorage("bodyDoseMinute") private var doseMinute = -1
+    @SealedStorage("bodyDoseMinute") private var doseMinute = -1
     @State private var taken = BodyEnergy.today()?.dose == true
     @State private var picking = false
     @State private var pick = Calendar.current.date(bySettingHour: 7, minute: 0, second: 0, of: Date()) ?? Date()
@@ -547,7 +547,7 @@ struct BodyDoseCard: View {
 enum BodyDose {
     static let category = "DOSE"
     static let takenAction = "DOSE_TAKEN"
-    static var minute: Int { UserDefaults.standard.object(forKey: "bodyDoseMinute") as? Int ?? -1 }
+    static var minute: Int { UserDefaults.hs.object(forKey: "bodyDoseMinute") as? Int ?? -1 }
 
     static func schedule() {
         let c = UNUserNotificationCenter.current()

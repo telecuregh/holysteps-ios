@@ -228,7 +228,7 @@ struct AccountDoc: Codable, Equatable {
 final class AccountStore: ObservableObject {
     static let shared = AccountStore()
 
-    @Published private(set) var uid: String? = UserDefaults.standard.string(forKey: "accountUid") {
+    @Published private(set) var uid: String? = UserDefaults.hs.string(forKey: "accountUid") {
         // Another account on this phone: its free week has to be asked about again.
         didSet { if uid != oldValue { trialAvailable = nil } }
     }
@@ -267,7 +267,7 @@ final class AccountStore: ObservableObject {
         return fresh
     }
     private static func loadCachedDoc() -> AccountDoc? {
-        guard let stored = UserDefaults.standard.dictionary(forKey: docCacheKey),
+        guard let stored = UserDefaults.hs.dictionary(forKey: docCacheKey),
               let data = stored["data"] as? Data, let tagB64 = stored["mac"] as? String,
               let tag = Data(base64Encoded: tagB64) else { return nil }
         let expected = HMAC<SHA256>.authenticationCode(for: data, using: cacheHmacKey())
@@ -276,11 +276,11 @@ final class AccountStore: ObservableObject {
     }
     private static func cacheDoc(_ doc: AccountDoc?) {
         guard let doc, let data = try? JSONEncoder().encode(doc) else {
-            UserDefaults.standard.removeObject(forKey: docCacheKey)
+            UserDefaults.hs.removeObject(forKey: docCacheKey)
             return
         }
         let tag = HMAC<SHA256>.authenticationCode(for: data, using: cacheHmacKey())
-        UserDefaults.standard.set(["data": data, "mac": Data(tag).base64EncodedString()], forKey: docCacheKey)
+        UserDefaults.hs.set(["data": data, "mac": Data(tag).base64EncodedString()], forKey: docCacheKey)
     }
 
     var configured: Bool { FirebaseConfig.isConfigured }
@@ -385,7 +385,7 @@ final class AccountStore: ObservableObject {
     /// Setup is done (HolyStepsApp's "onboarded", which defaults to a saved name for people from before setup existed)
     /// and the current Terms and Privacy Policy are accepted.
     static var setUpAndAccepted: Bool {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         let setUp: Bool = d.object(forKey: "onboarded") != nil ? d.bool(forKey: "onboarded") : d.object(forKey: "name") != nil
         return setUp && Legal.accepted
     }
@@ -446,7 +446,7 @@ final class AccountStore: ObservableObject {
         Keychain.set(refresh, for: "refreshToken")
         setToken(id, expiresIn: j["expiresIn"] as? String)
         uid = local
-        UserDefaults.standard.set(local, forKey: "accountUid")
+        UserDefaults.hs.set(local, forKey: "accountUid")
         status = ""
     }
 
@@ -464,7 +464,7 @@ final class AccountStore: ObservableObject {
         Keychain.set(refreshToken, for: "refreshToken")
         setToken(idToken, expiresIn: expiresIn)
         uid = newUid
-        UserDefaults.standard.set(newUid, forKey: "accountUid")
+        UserDefaults.hs.set(newUid, forKey: "accountUid")
     }
 
     /// After "Delete my account" (AccountDeletion): this phone forgets the deleted account's sign-in, id and cached plan.
@@ -474,7 +474,7 @@ final class AccountStore: ObservableObject {
         idToken = nil
         idTokenExpires = Date.distantPast
         uid = nil
-        UserDefaults.standard.removeObject(forKey: "accountUid")
+        UserDefaults.hs.removeObject(forKey: "accountUid")
         doc = nil
         status = ""
     }
@@ -495,8 +495,8 @@ final class AccountStore: ObservableObject {
                 // phone, which signs every other phone out): keep the account's name here and say so, rather than
                 // quietly carrying on as a new nobody. The phone still gets an identity of its own so everything
                 // else keeps working; Account shows "Signed out" with Sign in again (Account.status.sessionEnded).
-                if let name = UserDefaults.standard.string(forKey: "usernameAccountName"),
-                   UserDefaults.standard.string(forKey: "usernameAccountUid") == uid {
+                if let name = UserDefaults.hs.string(forKey: "usernameAccountName"),
+                   UserDefaults.hs.string(forKey: "usernameAccountUid") == uid {
                     idToken = nil
                     await signUp()
                     status = tr("You were signed out of @\(name) on this phone, maybe because its password was changed. Sign in again in Profile → Account.")
@@ -508,7 +508,7 @@ final class AccountStore: ObservableObject {
         }
         if let id = j["id_token"] as? String { setToken(id, expiresIn: j["expires_in"] as? String) }
         if let r = j["refresh_token"] as? String { Keychain.set(r, for: "refreshToken") }
-        if let u = j["user_id"] as? String, u != uid { uid = u; UserDefaults.standard.set(u, forKey: "accountUid") }
+        if let u = j["user_id"] as? String, u != uid { uid = u; UserDefaults.hs.set(u, forKey: "accountUid") }
         return idToken
     }
 
@@ -717,8 +717,8 @@ final class StorePrices: ObservableObject {
 /// features put behind their plan. The saved copy is used at once; the server's answer replaces it in the background.
 enum PlanOverrides {
     private static let freeKey = "planOverridesFree", paidKey = "planOverridesPaid"
-    static var free: Set<String> { Set(UserDefaults.standard.stringArray(forKey: freeKey) ?? []) }
-    static var paid: Set<String> { Set(UserDefaults.standard.stringArray(forKey: paidKey) ?? []) }
+    static var free: Set<String> { Set(UserDefaults.hs.stringArray(forKey: freeKey) ?? []) }
+    static var paid: Set<String> { Set(UserDefaults.hs.stringArray(forKey: paidKey) ?? []) }
 
     /// The server's Ed25519 public key for /api/holysteps/app-config (appConfigSign.ts). Public keys are safe to
     /// embed — verification only ever needs this half of the pair, never the private key that signs responses.
@@ -766,7 +766,7 @@ enum PlanOverrides {
         FaithFamilyFlag.set(fromFlags: flagsRaw)
         let free = freeRaw.filter { $0.count < 40 }
         let paid = paidRaw.filter { $0.count < 40 && !free.contains($0) }
-        UserDefaults.standard.set(free, forKey: freeKey)
-        UserDefaults.standard.set(paid, forKey: paidKey)
+        UserDefaults.hs.set(free, forKey: freeKey)
+        UserDefaults.hs.set(paid, forKey: paidKey)
     }
 }

@@ -63,11 +63,11 @@ import SwiftUI
         if !min.isEmpty, Self.older(current, than: min) { required = true; return }
 
         let released = (app["currentVersionReleaseDate"] as? String).flatMap { ISO8601DateFormatter().date(from: $0) } ?? .distantPast
-        if Date().timeIntervalSince(released) > 86400, UserDefaults.standard.string(forKey: dismissedKey) != latest { offered = latest }
+        if Date().timeIntervalSince(released) > 86400, UserDefaults.hs.string(forKey: dismissedKey) != latest { offered = latest }
     }
 
     func later() {
-        if let v = offered { UserDefaults.standard.set(v, forKey: dismissedKey) }
+        if let v = offered { UserDefaults.hs.set(v, forKey: dismissedKey) }
         offered = nil
     }
 

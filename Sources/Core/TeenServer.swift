@@ -43,21 +43,21 @@ enum TeenServer {
     /// §2.1, once per band: called at every launch until the server answers 200. A teen on a registered account
     /// (`teen_needs_anonymous`) is moved to a fresh anonymous sign-in first: Teen Mode has no account.
     static func sendBandIfNeeded() async {
-        guard let band = AgeGate.band, !running, UserDefaults.standard.string(forKey: sentKey) != band.rawValue,
+        guard let band = AgeGate.band, !running, UserDefaults.hs.string(forKey: sentKey) != band.rawValue,
               !KidsMode.active else { return }
         running = true
         defer { running = false }
-        let src = AgeGate.Source(rawValue: UserDefaults.standard.string(forKey: AgeGate.sourceKey) ?? "") ?? .typed
+        let src = AgeGate.Source(rawValue: UserDefaults.hs.string(forKey: AgeGate.sourceKey) ?? "") ?? .typed
         guard let body = bandBody(band, source: src) else { return }
         if AccountStore.shared.uid == nil { guard await AccountStore.shared.ensureUid() != nil else { return } }
         guard let (code, data) = await post("/teen/age-band", body) else { return }
-        if (200..<300).contains(code) { UserDefaults.standard.set(band.rawValue, forKey: sentKey); return }
+        if (200..<300).contains(code) { UserDefaults.hs.set(band.rawValue, forKey: sentKey); return }
         let reply = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
         if code == 409, reply["code"] as? String == "teen_needs_anonymous", band.isTeen {
             Account.signOut()
             await AccountStore.shared.signUp()
             if let (again, _) = await post("/teen/age-band", body), (200..<300).contains(again) {
-                UserDefaults.standard.set(band.rawValue, forKey: sentKey)
+                UserDefaults.hs.set(band.rawValue, forKey: sentKey)
             }
         }
         // 409 band_locked on an adult phone whose store signal now says minor: the phone stays in Teen Mode anyway
@@ -74,7 +74,7 @@ enum TeenServer {
         switch code {
         case 200..<300:
             AgeGate.record(.adult, source: .raised)
-            UserDefaults.standard.set(AgeBand.adult.rawValue, forKey: sentKey)
+            UserDefaults.hs.set(AgeBand.adult.rawValue, forKey: sentKey)
             return .adult
         case 403: return .notYet
         case 422: return .inconsistent
@@ -91,12 +91,12 @@ enum TeenServer {
         let code = normalizeYouthCode(raw)
         guard !code.isEmpty else { return .notFound }
         let firstKey = "teen.youthRedeemed." + code
-        let first = !UserDefaults.standard.bool(forKey: firstKey)
+        let first = !UserDefaults.hs.bool(forKey: firstKey)
         let signedIn = AccountStore.shared.uid != nil
         guard let (status, data) = await post("/youth-codes/redeem", ["code": code, "first": first && signedIn], auth: signedIn) else { return .failed }
         if status == 404 { return .notFound }
         guard (200..<300).contains(status), let data, let reply = try? JSONDecoder().decode(YouthPlanReply.self, from: data) else { return .failed }
-        if signedIn { UserDefaults.standard.set(true, forKey: firstKey) }
+        if signedIn { UserDefaults.hs.set(true, forKey: firstKey) }
         return .ok(reply)
     }
 
@@ -140,13 +140,13 @@ enum TeenServer {
         guard let url = URL(string: base + "/teen/content"),
               let (data, resp) = try? await URLSession.shared.data(from: url), (resp as? HTTPURLResponse)?.statusCode == 200,
               (try? JSONDecoder().decode(ContentProfile.self, from: data)) != nil else { return }
-        UserDefaults.standard.set(data, forKey: reviewKey)
+        UserDefaults.hs.set(data, forKey: reviewKey)
     }
 
     /// "Reviewed by {name}, {credential} · {date}" once the clinician sign-off is recorded (TeenContent.healthGuidesSignedOff),
     /// otherwise nil: an "Awaiting medical review" line is never shown (App Review 1.4.1; the guides are hidden until then).
     static func reviewLine(for id: String) -> String? {
-        guard TeenContent.healthGuidesSignedOff, let data = UserDefaults.standard.data(forKey: reviewKey),
+        guard TeenContent.healthGuidesSignedOff, let data = UserDefaults.hs.data(forKey: reviewKey),
               let p = try? JSONDecoder().decode(ContentProfile.self, from: data), let h = p.health, let r = h.reviewer else { return nil }
         let on = h.items.first(where: { $0.id == id })?.reviewedOn ?? h.items.compactMap(\.reviewedOn).max()
         return tr("Reviewed by \(r.name), \(r.credential)") + (on.map { " · " + $0 } ?? "")

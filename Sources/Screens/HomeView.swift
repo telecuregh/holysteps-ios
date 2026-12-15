@@ -24,9 +24,9 @@ struct HomeView: View {
     @ObservedObject private var devState = DevotionalState.shared
     @ObservedObject private var checkIns = CheckInStore.shared
     @ObservedObject private var learning = Learning.shared
-    @AppStorage("cycleGoal") private var cycleGoal = "WELLNESS"
-    @AppStorage(OutcomeJourneys.doneKey) private var outcomeDoneRaw = ""
-    @AppStorage(OutcomeJourneys.startedKey) private var outcomeStartedRaw = ""
+    @SealedStorage("cycleGoal") private var cycleGoal = "WELLNESS"
+    @SealedStorage(OutcomeJourneys.doneKey) private var outcomeDoneRaw = ""
+    @SealedStorage(OutcomeJourneys.startedKey) private var outcomeStartedRaw = ""
     @State private var learned: Learning.Analysis?
     /// The feelings' order for this visit (Living Home): decided once when Home opens, so it never jumps while in view.
     @State private var feelingOrder: [String] = []
@@ -48,7 +48,7 @@ struct HomeView: View {
     @State private var clock = Date()
     /// "Show everything" at night (Android's showAllAtNight): kept as the night it was tapped on, so it survives the
     /// Home view being rebuilt (tab switches, the minute timer, a language or look change) and ends with the night.
-    @AppStorage("homeShowAllNight") private var showAllNightKey = ""
+    @SealedStorage("homeShowAllNight") private var showAllNightKey = ""
     /// Set by the button itself, so the full Home appears on the same tap even before the saved night is read back.
     @State private var showAllTapped = false
     /// The same choice held outside the view, so it also survives Home's own state being rebuilt on the tap.
@@ -246,7 +246,7 @@ struct HomeView: View {
     /// The hour Home is ordered for. UI tests run at any hour on the CI's clock: "-hs_dayHome YES" orders it as 9 AM
     /// (Android's forced hour), so their buttons are where the tests look for them.
     private var homeHour: Int {
-        if UserDefaults.standard.bool(forKey: "hs_dayHome") { return 9 }
+        if UserDefaults.hs.bool(forKey: "hs_dayHome") { return 9 }
         if let h = Self.testHour { return h }
         return Calendar.current.component(.hour, from: clock)
     }
@@ -254,8 +254,8 @@ struct HomeView: View {
     /// "-hs_hour 18" (UI tests only): Home runs as if it were that hour on the phone's clock, e.g. the evening a tester
     /// saw a bug in. The night screen follows it too (21 to 4).
     static var testHour: Int? {
-        guard UserDefaults.standard.object(forKey: "hs_hour") != nil else { return nil }
-        let h = UserDefaults.standard.integer(forKey: "hs_hour")
+        guard UserDefaults.hs.object(forKey: "hs_hour") != nil else { return nil }
+        let h = UserDefaults.hs.integer(forKey: "hs_hour")
         return (0...23).contains(h) ? h : nil
     }
 
@@ -592,7 +592,7 @@ struct HomeView: View {
 
     /// Tapping opens the Sanctuary, which starts the session (the "listen.autoplay" handoff).
     private func dueSessionCard(emoji: String, label: String, session s: AudioPrayerSession) -> some View {
-        Button { UserDefaults.standard.set(s.id, forKey: "listen.autoplay"); route = .sanctuary } label: {
+        Button { UserDefaults.hs.set(s.id, forKey: "listen.autoplay"); route = .sanctuary } label: {
             GlassCard(padding: 14) {
                 HStack(spacing: 12) {
                     T(emoji).font(.scaled(22)).foregroundStyle(HS.gold).frame(width: 28)
@@ -621,7 +621,7 @@ struct HomeView: View {
                     T("Tap one and the right audio starts.").font(.hs(12)).foregroundStyle(HS.textMuted)
                 }
                 if let sug = ListenPlanner.suggestion(), let s = ListenPlanner.forFeeling(sug.category) {
-                    Button { UserDefaults.standard.set(s.id, forKey: "listen.autoplay"); route = .sanctuary } label: {
+                    Button { UserDefaults.hs.set(s.id, forKey: "listen.autoplay"); route = .sanctuary } label: {
                         HStack(spacing: 8) {
                             ZStack {
                                 GoldSatin(shape: Circle())
@@ -652,7 +652,7 @@ struct HomeView: View {
                         ForEach(chips, id: \.0) { c in
                             Button {
                                 LivingHome.recordFeeling(c.0)
-                                if let cat = c.3, let s = ListenPlanner.forFeeling(cat) { UserDefaults.standard.set(s.id, forKey: "listen.autoplay"); route = .sanctuary }
+                                if let cat = c.3, let s = ListenPlanner.forFeeling(cat) { UserDefaults.hs.set(s.id, forKey: "listen.autoplay"); route = .sanctuary }
                                 else { route = .feature("Breath prayer") }
                             } label: {
                                 HStack(spacing: 6) {
@@ -766,8 +766,8 @@ struct HomeView: View {
     private var isNightNow: Bool {
         // UI tests run at any hour on the CI's clock: "-hs_dayHome YES" keeps the full dashboard for them.
         // "-hs_nightHome YES" (UI tests only) shows the night screen at any hour.
-        if UserDefaults.standard.bool(forKey: "hs_nightHome") { return true }
-        if UserDefaults.standard.bool(forKey: "hs_dayHome") { return false }
+        if UserDefaults.hs.bool(forKey: "hs_nightHome") { return true }
+        if UserDefaults.hs.bool(forKey: "hs_dayHome") { return false }
         let h = Self.testHour ?? Calendar.current.component(.hour, from: clock)
         return h >= 21 || h < 5
     }
@@ -798,7 +798,7 @@ struct HomeView: View {
         if let due = DeclarationPlanner.due() {
             let s = due.session
             let declarations = NightPick(emoji: due.slot.emoji, title: tr(due.slot.label), subtitle: tr(s.title) + " · " + s.durationLabel,
-                                         usualMinute: nil) { UserDefaults.standard.set(s.id, forKey: "listen.autoplay"); route = .sanctuary }
+                                         usualMinute: nil) { UserDefaults.hs.set(s.id, forKey: "listen.autoplay"); route = .sanctuary }
             out = [declarations] + Array(out.prefix(1))
         }
         return out
@@ -1038,7 +1038,7 @@ struct HomeView: View {
 
     /// Android's sabbath: the chosen weekday has no step goal (Fitness › Sabbath).
     private var sabbathToday: Bool {
-        let d = UserDefaults.standard.integer(forKey: "sabbathDay")
+        let d = UserDefaults.hs.integer(forKey: "sabbathDay")
         return d != 0 && Calendar.current.component(.weekday, from: Date()) == d
     }
 
@@ -1422,7 +1422,7 @@ final class VerseSpeaker {
 
 /// Day 4 of the first week for men (and anyone who hasn't set a gender): a daily step goal.
 struct StepGoalSheet: View {
-    @AppStorage("stepGoal") private var goal = 8000
+    @SealedStorage("stepGoal") private var goal = 8000
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         HSSheet(title: "Your step goal") {

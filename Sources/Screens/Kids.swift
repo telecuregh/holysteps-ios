@@ -83,17 +83,17 @@ final class KidsStore: ObservableObject {
     @Published var active: Kids.Profile? {
         didSet {
             KidsMode.active = active != nil
-            if let id = active?.id { UserDefaults.standard.set(id, forKey: KidsMode.activeKey) } else { UserDefaults.standard.removeObject(forKey: KidsMode.activeKey) }
+            if let id = active?.id { UserDefaults.hs.set(id, forKey: KidsMode.activeKey) } else { UserDefaults.hs.removeObject(forKey: KidsMode.activeKey) }
         }
     }
     private init() {
-        kids = (UserDefaults.standard.data(forKey: "kidsProfiles").flatMap { try? JSONDecoder().decode([Kids.Profile].self, from: $0) }) ?? []
+        kids = (UserDefaults.hs.data(forKey: "kidsProfiles").flatMap { try? JSONDecoder().decode([Kids.Profile].self, from: $0) }) ?? []
         // Kids mode was open when the app last closed: open it again before anything else (HolyStepsApp shows it first).
-        if let k = Self.resume(savedId: UserDefaults.standard.string(forKey: KidsMode.activeKey), kids: kids, pinSet: hasPin) {
+        if let k = Self.resume(savedId: UserDefaults.hs.string(forKey: KidsMode.activeKey), kids: kids, pinSet: hasPin) {
             active = k
             KidsMode.active = true
         } else {
-            UserDefaults.standard.removeObject(forKey: KidsMode.activeKey)
+            UserDefaults.hs.removeObject(forKey: KidsMode.activeKey)
         }
     }
     /// The child's space to reopen at launch: the saved child, while their profile and the parent PIN still exist.
@@ -101,15 +101,15 @@ final class KidsStore: ObservableObject {
         guard pinSet, let id = savedId else { return nil }
         return kids.first { $0.id == id }
     }
-    private func save() { UserDefaults.standard.set(try? JSONEncoder().encode(Array(kids.prefix(8))), forKey: "kidsProfiles") }
-    var hasPin: Bool { UserDefaults.standard.string(forKey: "kidsPinHash") != nil }
+    private func save() { UserDefaults.hs.set(try? JSONEncoder().encode(Array(kids.prefix(8))), forKey: "kidsProfiles") }
+    var hasPin: Bool { UserDefaults.hs.string(forKey: "kidsPinHash") != nil }
     func setPin(_ pin: String) {
         let salt = UUID().uuidString
-        UserDefaults.standard.set(salt, forKey: "kidsPinSalt"); UserDefaults.standard.set(Kids.hashPin(pin, salt: salt), forKey: "kidsPinHash")
+        UserDefaults.hs.set(salt, forKey: "kidsPinSalt"); UserDefaults.hs.set(Kids.hashPin(pin, salt: salt), forKey: "kidsPinHash")
         objectWillChange.send()   // the PIN row reads "Parent PIN is set"
     }
     func check(_ pin: String) -> Bool {
-        guard let h = UserDefaults.standard.string(forKey: "kidsPinHash"), let s = UserDefaults.standard.string(forKey: "kidsPinSalt") else { return true }
+        guard let h = UserDefaults.hs.string(forKey: "kidsPinHash"), let s = UserDefaults.hs.string(forKey: "kidsPinSalt") else { return true }
         return Kids.hashPin(pin, salt: s) == h
     }
     enum PinChange: Equatable { case changed, wrongCurrent, badNew }
@@ -124,7 +124,7 @@ final class KidsStore: ObservableObject {
     /// of the whole app. Once the phone's own lock (Face ID, Touch ID or its passcode) has proved a grown-up, the child's
     /// space closes and the PIN is cleared: a new one is set before a child's space opens again.
     func forgotPin() {
-        UserDefaults.standard.removeObject(forKey: "kidsPinHash"); UserDefaults.standard.removeObject(forKey: "kidsPinSalt")
+        UserDefaults.hs.removeObject(forKey: "kidsPinHash"); UserDefaults.hs.removeObject(forKey: "kidsPinSalt")
         active = nil
         objectWillChange.send()
     }

@@ -46,7 +46,7 @@ enum RightNow {
 
 struct RightNowCard: View {
     let onOpen: (RightNow.Route) -> Void
-    @AppStorage("right_now.minutes") private var minutes = 10
+    @SealedStorage("right_now.minutes") private var minutes = 10
     private let hour = Calendar.current.component(.hour, from: Date())
 
     var body: some View {

@@ -71,8 +71,8 @@ enum OutcomeJourneys {
 
 struct OutcomeJourneyView: View {
     let journey: OutcomeJourney
-    @AppStorage(OutcomeJourneys.doneKey) private var doneRaw = ""
-    @AppStorage(OutcomeJourneys.startedKey) private var startedRaw = ""
+    @SealedStorage(OutcomeJourneys.doneKey) private var doneRaw = ""
+    @SealedStorage(OutcomeJourneys.startedKey) private var startedRaw = ""
 
     private var done: Set<String> { OutcomeJourneys.values(doneRaw) }
     private var count: Int { journey.steps.filter { done.contains(OutcomeJourneys.key(journey, $0)) }.count }

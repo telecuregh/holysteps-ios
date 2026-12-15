@@ -4,7 +4,7 @@ import Foundation
 /// women no more than 3 drinks on any day and 7 a week; men no more than 4 on any day and 14 a week. Unknown sex gets
 /// the women's (lower) limits. In pregnancy no amount is known to be safe (CDC, ACOG). Same as Android's DrinkLimits.
 enum DrinkLimits {
-    static var male: Bool { UserDefaults.standard.string(forKey: "gender") == "male" }
+    static var male: Bool { UserDefaults.hs.string(forKey: "gender") == "male" }
     static func weekly(male: Bool) -> Int { male ? 14 : 7 }
     static func daily(male: Bool) -> Int { male ? 4 : 3 }
 

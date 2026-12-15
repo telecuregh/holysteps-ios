@@ -99,7 +99,7 @@ enum TrainerClips {
     static func isUnrecorded(_ key: String) -> Bool { unrecorded.contains(key) }
 
     /// Coach Kojo for men, Coach Amara for everyone else (Android Programs.photo).
-    static var isMale: Bool { UserDefaults.standard.string(forKey: "gender") == "male" }
+    static var isMale: Bool { UserDefaults.hs.string(forKey: "gender") == "male" }
     static var trainerName: String { isMale ? "Kojo" : "Amara" }
     /// Moves Coach Amara has recorded herself; on the rest, the server's women's set carries Coach Kojo's clip,
     /// so his name is shown with it (checked against every clip on the server, Nov 25, 2026).

@@ -56,7 +56,7 @@ enum Vitality {
     }
 
     static var isOn: Bool {
-        UserDefaults.standard.string(forKey: "gender") != "male" && UserDefaults.standard.string(forKey: "lifeStage") == "POSTMENOPAUSE"
+        UserDefaults.hs.string(forKey: "gender") != "male" && UserDefaults.hs.string(forKey: "lifeStage") == "POSTMENOPAUSE"
     }
 
     static let strengthTarget = 2      // muscle-strengthening days a week

@@ -16,13 +16,13 @@ enum FastLogic {
         pregnancyMode || goal == "PREGNANT" || goal == "POSTPARTUM"
     }
     static var foodFastsPausedNow: Bool {
-        foodFastsPaused(pregnancyMode: PregnancyMode.shared.on, goal: UserDefaults.standard.string(forKey: "cycleGoal") ?? "")
+        foodFastsPaused(pregnancyMode: PregnancyMode.shared.on, goal: UserDefaults.hs.string(forKey: "cycleGoal") ?? "")
     }
 }
 
 final class FastStore: ObservableObject {
     static let shared = FastStore()
-    private let d = UserDefaults.standard
+    private let d = UserDefaults.hs
     @Published private(set) var start: Date?
     @Published private(set) var goalHours: Int
     @Published private(set) var completed: Int
@@ -85,7 +85,7 @@ final class FastStore: ObservableObject {
 struct FastingView: View {
     @ObservedObject private var fast = FastStore.shared
     @ObservedObject private var preg = PregnancyMode.shared
-    @AppStorage("cycleGoal") private var cycleGoal = "WELLNESS"
+    @SealedStorage("cycleGoal") private var cycleGoal = "WELLNESS"
     @State private var now = Date()
     @State private var confirmEnd = false
     private let tick = Timer.publish(every: 30, on: .main, in: .common).autoconnect()

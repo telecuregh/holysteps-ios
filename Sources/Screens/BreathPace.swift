@@ -82,11 +82,11 @@ enum BreathPace {
 
     struct Reading: Codable { let at: Date; let perMinute: Double }
     static var log: [Reading] {
-        guard let d = UserDefaults.standard.data(forKey: "breathReadings") else { return [] }
+        guard let d = UserDefaults.hs.data(forKey: "breathReadings") else { return [] }
         return (try? JSONDecoder().decode([Reading].self, from: d)) ?? []
     }
     static func add(_ r: Reading) {
-        if let d = try? JSONEncoder().encode(Array((log + [r]).suffix(120))) { UserDefaults.standard.set(d, forKey: "breathReadings") }
+        if let d = try? JSONEncoder().encode(Array((log + [r]).suffix(120))) { UserDefaults.hs.set(d, forKey: "breathReadings") }
     }
     static func weekChange() -> (Double, Double)? {
         let now = Date(), w = 7 * 86400.0

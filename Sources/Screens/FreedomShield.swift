@@ -390,7 +390,7 @@ final class FreedomShield: ObservableObject {
     }
 
     private let store = ManagedSettingsStore(named: ManagedSettingsStore.Name("holysteps.freedom"))
-    private let d = UserDefaults.standard
+    private let d = UserDefaults.hs
     @Published private(set) var authorized = false
     @Published private(set) var dnsOn = false
     @Published private(set) var lockedUntil: Date?

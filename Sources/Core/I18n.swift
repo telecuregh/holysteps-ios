@@ -45,12 +45,12 @@ final class I18n: ObservableObject {
     }
 
     var choice: Choice {
-        let saved = UserDefaults.standard.string(forKey: I18n.preferenceKey) ?? ""
+        let saved = UserDefaults.hs.string(forKey: I18n.preferenceKey) ?? ""
         return saved == "es" ? .es419 : (Choice(rawValue: saved) ?? .system)
     }
 
     /// False only until the first-run language screen has been confirmed. Merely following the phone is not consent.
-    var hasExplicitChoice: Bool { UserDefaults.standard.object(forKey: I18n.preferenceKey) != nil }
+    var hasExplicitChoice: Bool { UserDefaults.hs.object(forKey: I18n.preferenceKey) != nil }
 
     var availableChoices: [Choice] {
         Choice.allCases.filter { $0 == .system || $0 == .en || hasPack(for: $0) }
@@ -65,7 +65,7 @@ final class I18n: ObservableObject {
     }
 
     func setChoice(_ c: Choice) {
-        UserDefaults.standard.set(c.rawValue, forKey: I18n.preferenceKey)
+        UserDefaults.hs.set(c.rawValue, forKey: I18n.preferenceKey)
         lock.lock(); cache.removeAll(); lock.unlock()
         language = resolvedLanguage(for: c, phoneLang: Locale.preferredLanguages.first ?? "en")
     }

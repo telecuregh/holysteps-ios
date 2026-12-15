@@ -33,17 +33,17 @@ enum SleepLibrary {
 /// The bedtime reminder: one local notification a day at the chosen time.
 enum BedtimeReminder {
     static let id = "bedtime"
-    static var on: Bool { UserDefaults.standard.bool(forKey: "bedtimeOn") }
-    static var minutes: Int { let m = UserDefaults.standard.object(forKey: "bedtimeMinutes") as? Int; return m ?? 21 * 60 + 30 }
+    static var on: Bool { UserDefaults.hs.bool(forKey: "bedtimeOn") }
+    static var minutes: Int { let m = UserDefaults.hs.object(forKey: "bedtimeMinutes") as? Int; return m ?? 21 * 60 + 30 }
 
     static func set(on: Bool, minutes: Int) async -> Bool {
-        UserDefaults.standard.set(on, forKey: "bedtimeOn")
-        UserDefaults.standard.set(minutes, forKey: "bedtimeMinutes")
+        UserDefaults.hs.set(on, forKey: "bedtimeOn")
+        UserDefaults.hs.set(minutes, forKey: "bedtimeMinutes")
         let c = UNUserNotificationCenter.current()
         c.removePendingNotificationRequests(withIdentifiers: [id])
         guard on else { return true }
         guard (try? await c.requestAuthorization(options: [.alert, .sound])) == true else {
-            UserDefaults.standard.set(false, forKey: "bedtimeOn"); return false
+            UserDefaults.hs.set(false, forKey: "bedtimeOn"); return false
         }
         let content = UNMutableNotificationContent()
         content.title = tr("Time to wind down")

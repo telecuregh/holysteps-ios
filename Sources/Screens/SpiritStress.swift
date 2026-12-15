@@ -28,19 +28,19 @@ final class SpiritStressModel: ObservableObject {
     struct Compare { let prayed: Double; let other: Double; let prayedDays: Int; let otherDays: Int }
     @Published private(set) var hrv: Compare?
     @Published private(set) var mood: Compare?
-    @Published private(set) var lastLogged: Date? = UserDefaults.standard.object(forKey: "spiritLogged") as? Date
+    @Published private(set) var lastLogged: Date? = UserDefaults.hs.object(forKey: "spiritLogged") as? Date
 
     var canLog: Bool { if #available(iOS 18.0, *) { return HKHealthStore.isHealthDataAvailable() } else { return false } }
 
     /// HRV is asked for on its own from this card, with its reason first (Android's HrvFromHealthConnect), so the
     /// comparison works on iOS 17 too and for people who never log a mood. iOS can't say whether reading was allowed,
     /// so this tracks whether Apple's sheet has been answered once.
-    @Published private(set) var hrvAsked = UserDefaults.standard.bool(forKey: "spiritHrvAsked")
+    @Published private(set) var hrvAsked = UserDefaults.hs.bool(forKey: "spiritHrvAsked")
     func askHRV() async {
         guard HKHealthStore.isHealthDataAvailable() else { return }
         guard await AppleHealthIntro.shared.confirm() else { return }
         try? await health.requestAuthorization(toShare: [], read: [HKQuantityType(.heartRateVariabilitySDNN)])
-        hrvAsked = true; UserDefaults.standard.set(true, forKey: "spiritHrvAsked")
+        hrvAsked = true; UserDefaults.hs.set(true, forKey: "spiritHrvAsked")
         await refresh()
     }
 
@@ -49,7 +49,7 @@ final class SpiritStressModel: ObservableObject {
         guard await AppleHealthIntro.shared.confirm() else { return false }
         let type = HKSampleType.stateOfMindType()
         do { try await health.requestAuthorization(toShare: [type], read: [type, HKQuantityType(.heartRateVariabilitySDNN)]) } catch { return false }
-        hrvAsked = true; UserDefaults.standard.set(true, forKey: "spiritHrvAsked")
+        hrvAsked = true; UserDefaults.hs.set(true, forKey: "spiritHrvAsked")
         let labels: [HKStateOfMind.Label] = {
             switch m.id {
             case 0: [.sad, .stressed]
@@ -61,7 +61,7 @@ final class SpiritStressModel: ObservableObject {
         }()
         let sample = HKStateOfMind(date: Date(), kind: .momentaryEmotion, valence: m.valence, labels: labels, associations: [.spirituality])
         do { try await health.save(sample) } catch { return false }
-        lastLogged = Date(); UserDefaults.standard.set(lastLogged, forKey: "spiritLogged")
+        lastLogged = Date(); UserDefaults.hs.set(lastLogged, forKey: "spiritLogged")
         await refresh()
         return true
     }
@@ -69,8 +69,8 @@ final class SpiritStressModel: ObservableObject {
     /// Days with prayer or Bible reading (from the app's own log) against the rest, over the last 30 days.
     func refresh() async {
         guard HKHealthStore.isHealthDataAvailable() else { return }
-        let faithDays = Set(UserDefaults.standard.stringArray(forKey: "readDays") ?? [])
-            .union(((UserDefaults.standard.dictionary(forKey: "prayerLog") as? [String: [Bool]]) ?? [:]).filter { $0.value.contains(true) }.keys)
+        let faithDays = Set(UserDefaults.hs.stringArray(forKey: "readDays") ?? [])
+            .union(((UserDefaults.hs.dictionary(forKey: "prayerLog") as? [String: [Bool]]) ?? [:]).filter { $0.value.contains(true) }.keys)
         let start = Calendar.current.startOfDay(for: Date().addingTimeInterval(-30 * 86400))
         let hrvDays = await dailyHRV(from: start)
         hrv = compare(hrvDays, faithDays)

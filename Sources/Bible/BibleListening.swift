@@ -36,15 +36,15 @@ final class BibleListening: NSObject, ObservableObject {
     /// The verse being read (1-based); 0 before the first.
     @Published private(set) var verse = 0
     @Published private(set) var verseCount = 0
-    @Published var speed: Float = 1.0 { didSet { UserDefaults.standard.set(speed, forKey: "bibleListenSpeed") } }
+    @Published var speed: Float = 1.0 { didSet { UserDefaults.hs.set(speed, forKey: "bibleListenSpeed") } }
     @Published private(set) var sleepMinutes = 0
     /// Android's Repeat: off, the same verse again, or the chapter again from verse 1. Kept across stop and start.
     enum RepeatMode: String { case off, verse, chapter
         var label: String { ["off": "Repeat: off", "verse": "Repeat: verse", "chapter": "Repeat: chapter"][rawValue]! }
         var next: RepeatMode { self == .off ? .verse : self == .verse ? .chapter : .off }
     }
-    @Published var repeatMode: RepeatMode = RepeatMode(rawValue: UserDefaults.standard.string(forKey: "bibleRepeat") ?? "") ?? .off {
-        didSet { UserDefaults.standard.set(repeatMode.rawValue, forKey: "bibleRepeat") }
+    @Published var repeatMode: RepeatMode = RepeatMode(rawValue: UserDefaults.hs.string(forKey: "bibleRepeat") ?? "") ?? .off {
+        didSet { UserDefaults.hs.set(repeatMode.rawValue, forKey: "bibleRepeat") }
     }
     func cycleRepeat() { repeatMode = repeatMode.next }
     @Published private(set) var sleepEndsAt: Date?
@@ -53,8 +53,8 @@ final class BibleListening: NSObject, ObservableObject {
     @Published private(set) var reader = ""
     /// The narrator chosen for the recorded chapters: a VoicePacks narrator id, or "device".
     /// A narrator set to the phone's voice in an older version moves to Grace: the phone's voice is no longer offered.
-    @Published var narrator: String = UserDefaults.standard.string(forKey: "bibleNarrator").flatMap { $0 == VoicePacks.deviceVoice ? nil : $0 } ?? "af_heart" {
-        didSet { UserDefaults.standard.set(narrator, forKey: "bibleNarrator") }
+    @Published var narrator: String = UserDefaults.hs.string(forKey: "bibleNarrator").flatMap { $0 == VoicePacks.deviceVoice ? nil : $0 } ?? "af_heart" {
+        didSet { UserDefaults.hs.set(narrator, forKey: "bibleNarrator") }
     }
 
     var title: String { book.isEmpty ? "" : "\(bookTitle.isEmpty ? book : bookTitle) \(ch + chShift)" }
@@ -71,7 +71,7 @@ final class BibleListening: NSObject, ObservableObject {
 
     override private init() {
         super.init()
-        let s = UserDefaults.standard.float(forKey: "bibleListenSpeed")
+        let s = UserDefaults.hs.float(forKey: "bibleListenSpeed")
         if s > 0 { speed = s }
         NotificationCenter.default.addObserver(self, selector: #selector(interrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
     }

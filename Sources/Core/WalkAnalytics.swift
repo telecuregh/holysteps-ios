@@ -118,8 +118,8 @@ struct WalkGoals: Equatable {
 
     static let key = "walkGoals"
     static var stored: WalkGoals {
-        get { parse(UserDefaults.standard.string(forKey: key)) }
-        set { UserDefaults.standard.set(newValue.serialize(), forKey: key) }
+        get { parse(UserDefaults.hs.string(forKey: key)) }
+        set { UserDefaults.hs.set(newValue.serialize(), forKey: key) }
     }
 }
 

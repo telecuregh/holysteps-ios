@@ -26,13 +26,13 @@ enum CoachToday {
     }
 
     private static let wordKey = "coachWordDate"
-    static var wordDoneToday: Bool { UserDefaults.standard.string(forKey: wordKey) == AppStore.dayKey() }
+    static var wordDoneToday: Bool { UserDefaults.hs.string(forKey: wordKey) == AppStore.dayKey() }
     /// Takes back today's Amen/Done.
-    static func unmarkWord() { if wordDoneToday { UserDefaults.standard.removeObject(forKey: wordKey) } }
+    static func unmarkWord() { if wordDoneToday { UserDefaults.hs.removeObject(forKey: wordKey) } }
 
     static func markWord() {
         guard !wordDoneToday else { return }
-        UserDefaults.standard.set(AppStore.dayKey(), forKey: wordKey)
+        UserDefaults.hs.set(AppStore.dayKey(), forKey: wordKey)
         Points.award(5)
     }
 

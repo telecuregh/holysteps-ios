@@ -242,7 +242,7 @@ enum MyDataExport {
     /// Everything on this phone, read now. Main thread: the stores live there.
     @MainActor static func gather(store: AppStore) -> Input {
         var input = Input()
-        var all = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
+        var all = UserDefaults.hs.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
         // Fields sealed with this phone's own key: their plain JSON, as the backup does.
         for key in SecureStore.managedKeys {
             if let p = SecureStore.plainJSON(forKey: key), let o = try? JSONSerialization.jsonObject(with: p, options: [.fragmentsAllowed]) { all[key] = o }

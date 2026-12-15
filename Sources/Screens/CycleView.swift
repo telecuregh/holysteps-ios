@@ -4,7 +4,7 @@ import SwiftUI
 struct CycleView: View {
     @EnvironmentObject var store: AppStore
     /// Android's wellnessScreen: men see Men, women past menopause see Vitality, everyone else sees the cycle.
-    @AppStorage("lifeStage") private var lifeStage = "CYCLING"
+    @SealedStorage("lifeStage") private var lifeStage = "CYCLING"
     var body: some View {
         // Teen Mode: "My Cycle" (on-phone tracker and the Ready guide) for girls, Teen Body & Mind for everyone else.
         if TeenProfile.isTeen {
@@ -40,14 +40,14 @@ struct WomensCycleView: View {
     /// Android's "New parents, sharing and loss" entry: those cards stay folded until she opens them.
     @State private var moreSupport = false
     /// Android's "Signs, history and cycle facts" entry: open from the start for someone trying to conceive.
-    @State private var moreInsights = UserDefaults.standard.string(forKey: "cycleGoal") == "CONCEIVE"
+    @State private var moreInsights = UserDefaults.hs.string(forKey: "cycleGoal") == "CONCEIVE"
     @State private var showMoreSymptoms = false
     @ObservedObject private var account = AccountStore.shared
     @State private var insightsPaywall = false
-    @AppStorage("cycleGoal") private var cycleGoal = "WELLNESS"
-    @AppStorage("lifeStage") private var lifeStage = "CYCLING"
-    @AppStorage("stepGoal") private var stepGoal = 8000
-    @AppStorage("sabbathDay") private var sabbathDay = 0
+    @SealedStorage("cycleGoal") private var cycleGoal = "WELLNESS"
+    @SealedStorage("lifeStage") private var lifeStage = "CYCLING"
+    @SealedStorage("stepGoal") private var stepGoal = 8000
+    @SealedStorage("sabbathDay") private var sabbathDay = 0
 
     // Progressive disclosure: cards appear as the user engages. Existing history counts,
     // a symptom-focused goal shows Severity at once, and every hidden card stays one tap away.
@@ -1360,7 +1360,7 @@ struct MensWellnessView: View {
 
     /// Days in a row at the step goal (today counts once it's reached).
     private var walkStreak: Int {
-        let goal = max(1, UserDefaults.standard.object(forKey: "stepGoal") as? Int ?? 8000)
+        let goal = max(1, UserDefaults.hs.object(forKey: "stepGoal") as? Int ?? 8000)
         var n = 0
         for offset in 0..<7 {
             guard let d = Calendar.current.date(byAdding: .day, value: -offset, to: Date()) else { break }
@@ -1514,8 +1514,8 @@ struct CyclePrivacySheet: View {
 /// lifeStage/cycleGoal settings as Profile › Your season (via Profile.setSeason), so both always agree.
 /// Pregnant and Postpartum pause predictions, so those ask first.
 struct CycleModeChips: View {
-    @AppStorage("lifeStage") private var lifeStage = "CYCLING"
-    @AppStorage("cycleGoal") private var cycleGoal = "WELLNESS"
+    @SealedStorage("lifeStage") private var lifeStage = "CYCLING"
+    @SealedStorage("cycleGoal") private var cycleGoal = "WELLNESS"
     @State private var confirm: String?
 
     static func label(_ id: String) -> String {
@@ -1543,14 +1543,14 @@ struct CycleModeChips: View {
     /// Android's seasonsOffered: perimenopause is rare under 35, so it stays back unless already chosen or her
     /// age isn't known (the only birth year iOS keeps is Checkups').
     private var showsPeri: Bool {
-        let y = UserDefaults.standard.integer(forKey: "checkupBirthYear")
+        let y = UserDefaults.hs.integer(forKey: "checkupBirthYear")
         return current == "PERIMENOPAUSE" || y < 1900 || Calendar.current.component(.year, from: Date()) - y >= 35
     }
 
     private func pick(_ id: String) {
         Profile.setSeason(id)
         // Perimenopause carries no goal of its own: clear any pregnancy/postpartum goal so predictions resume.
-        if id == "PERIMENOPAUSE" { UserDefaults.standard.set("SYMPTOMS", forKey: "cycleGoal") }
+        if id == "PERIMENOPAUSE" { UserDefaults.hs.set("SYMPTOMS", forKey: "cycleGoal") }
     }
 
     var body: some View {

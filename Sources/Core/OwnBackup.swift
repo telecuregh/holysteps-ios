@@ -76,9 +76,9 @@ enum OwnBackup {
     // MARK: The folder
 
     /// A folder is chosen (it may still turn out to be unreachable when the next backup is written).
-    static var hasFolder: Bool { UserDefaults.standard.data(forKey: bookmarkKey) != nil }
-    static var folderName: String? { UserDefaults.standard.string(forKey: folderNameKey) }
-    static var accessLost: Bool { UserDefaults.standard.bool(forKey: accessLostKey) }
+    static var hasFolder: Bool { UserDefaults.hs.data(forKey: bookmarkKey) != nil }
+    static var folderName: String? { UserDefaults.hs.string(forKey: folderNameKey) }
+    static var accessLost: Bool { UserDefaults.hs.bool(forKey: accessLostKey) }
 
     /// Keeps the folder the person picked (from the folder picker). False if iOS won't let HolySteps keep it.
     @discardableResult
@@ -86,7 +86,7 @@ enum OwnBackup {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         guard let bookmark = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) else { return false }
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         d.set(bookmark, forKey: bookmarkKey)
         d.set(url.lastPathComponent, forKey: folderNameKey)
         let place = location(of: url)
@@ -100,7 +100,7 @@ enum OwnBackup {
     }
 
     static func forgetFolder() {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         for k in [bookmarkKey, folderNameKey, accessLostKey, locationKey, providerKey] { d.removeObject(forKey: k) }
     }
 
@@ -118,8 +118,8 @@ enum OwnBackup {
         return ("phone", nil)
     }
 
-    static var place: String? { UserDefaults.standard.string(forKey: locationKey) }
-    static var providerName: String? { UserDefaults.standard.string(forKey: providerKey) }
+    static var place: String? { UserDefaults.hs.string(forKey: locationKey) }
+    static var providerName: String? { UserDefaults.hs.string(forKey: providerKey) }
 
     // MARK: This phone's own copy
 
@@ -140,7 +140,7 @@ enum OwnBackup {
 
     /// The folder from its bookmark, refreshing a stale bookmark; nil when it can't be resolved.
     static func resolveFolder() -> URL? {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         guard let bookmark = d.data(forKey: bookmarkKey) else { return nil }
         var stale = false
         guard let url = try? URL(resolvingBookmarkData: bookmark, options: [], relativeTo: nil, bookmarkDataIsStale: &stale) else { return nil }
@@ -191,7 +191,7 @@ enum OwnBackup {
             // Most often a cloud drive that's offline: the copy on this phone is kept, and the next backup tries again.
             return .failed(offlineMessage)
         }
-        UserDefaults.standard.removeObject(forKey: accessLostKey)
+        UserDefaults.hs.removeObject(forKey: accessLostKey)
         return .written
     }
 
@@ -220,7 +220,7 @@ enum OwnBackup {
         return n.domain == NSCocoaErrorDomain && codes.contains(n.code) || (n.domain == NSPOSIXErrorDomain && [1, 2, 13].contains(n.code))
     }
 
-    private static func markLost() { UserDefaults.standard.set(true, forKey: accessLostKey) }
+    private static func markLost() { UserDefaults.hs.set(true, forKey: accessLostKey) }
 
     // MARK: Retiring the server copy
 
@@ -228,7 +228,7 @@ enum OwnBackup {
     /// version kept there (same auth as before), and remembers it did. A plan still comes back on a new phone: the
     /// server keeps only its small hashed plan-recovery record (OWN-BACKUP-CONTRACT 5).
     static func retireServerCopy(_ k: Backup.Keys) async {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         guard d.string(forKey: serverDeletedKey) != k.lookup else { return }
         guard let (status, _) = try? await Backup.request(.delete, k) else { return }
         if (200..<300).contains(status) || status == 404 { d.set(k.lookup, forKey: serverDeletedKey) }
@@ -243,7 +243,7 @@ enum OwnBackup {
     /// so its older backup files still open (and a folder that holds one offers to restore it first).
     static func prepareCode() {
         if Backup.code != nil {
-            UserDefaults.standard.removeObject(forKey: Backup.offKey)
+            UserDefaults.hs.removeObject(forKey: Backup.offKey)
             return
         }
         Backup.code = Backup.previousInstallCode ?? Backup.newCode()
@@ -251,7 +251,7 @@ enum OwnBackup {
 
     /// Turns automatic backups off on this phone. The recovery code stays, so the files already saved still open.
     @MainActor static func turnOff() async {
-        UserDefaults.standard.set(true, forKey: Backup.offKey)
+        UserDefaults.hs.set(true, forKey: Backup.offKey)
         await BackupRunner.shared.settle()
         BackupSchedule.cancel()
         BackupRunner.shared.reload()
@@ -264,9 +264,9 @@ enum OwnBackup {
 enum OwnBackupIntro {
     static let stateKey = "ownBackup.intro"
     /// "due" (an earlier user, not shown yet), "skip" (a new install: setup asks) or "seen".
-    static var state: String { UserDefaults.standard.string(forKey: stateKey) ?? "" }
+    static var state: String { UserDefaults.hs.string(forKey: stateKey) ?? "" }
 
-    static func decide(defaults d: UserDefaults = .standard, uiTest: Bool = ProcessInfo.processInfo.arguments.contains("-uiTestReset")) {
+    static func decide(defaults d: UserDefaults = .hs, uiTest: Bool = ProcessInfo.processInfo.arguments.contains("-uiTestReset")) {
         guard d.string(forKey: stateKey) == nil else { return }
         if uiTest { d.set("skip", forKey: stateKey); return }
         let earlierUser = d.bool(forKey: "onboarded") || d.object(forKey: "name") != nil
@@ -274,9 +274,9 @@ enum OwnBackupIntro {
     }
 
     /// Whether the sheet shows now.
-    static func shows(defaults d: UserDefaults = .standard, uiTest: Bool = ProcessInfo.processInfo.arguments.contains("-uiTestReset")) -> Bool {
+    static func shows(defaults d: UserDefaults = .hs, uiTest: Bool = ProcessInfo.processInfo.arguments.contains("-uiTestReset")) -> Bool {
         !uiTest && !TeenProfile.isTeen && d.string(forKey: stateKey) == "due"
     }
 
-    static func markSeen(defaults d: UserDefaults = .standard) { d.set("seen", forKey: stateKey) }
+    static func markSeen(defaults d: UserDefaults = .hs) { d.set("seen", forKey: stateKey) }
 }

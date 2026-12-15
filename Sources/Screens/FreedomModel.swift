@@ -502,7 +502,7 @@ final class FreedomStore: ObservableObject {
     /// count starts over, then remove the old plain keys (they were part of cloud backups; Freedom no longer is).
     private static func migrateLegacy() -> FreedomState {
         var s = FreedomState()
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         let streak = SecureStore.get(Int.self, forKey: "freedom.streak") ?? d.integer(forKey: "freedom.streak")
         let note = SecureStore.get(String.self, forKey: "freedom.note") ?? d.string(forKey: "freedom.note") ?? ""
         let start = SecureStore.get(String.self, forKey: "freedom.startDay") ?? d.string(forKey: "freedom.startDay")
@@ -554,7 +554,7 @@ final class FreedomStore: ObservableObject {
         let before = state
         if FreedomShield.available { FreedomShield.shared.stopForErase() }
         state = FreedomState()
-        UserDefaults.standard.removeObject(forKey: Self.storageKey)
+        UserDefaults.hs.removeObject(forKey: Self.storageKey)
         saveFailed = false
         FreedomLock.shared.relock()
         sync(before, state)

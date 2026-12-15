@@ -34,13 +34,13 @@ enum SelfCare {
     struct Setting: Equatable { var on: Bool; var every: Int; var start: Int; var end: Int }
 
     static func setting(_ k: Kind) -> Setting {
-        let p = (UserDefaults.standard.string(forKey: "selfcare_\(k.rawValue)") ?? "").split(separator: "|").compactMap { Int($0) }
+        let p = (UserDefaults.hs.string(forKey: "selfcare_\(k.rawValue)") ?? "").split(separator: "|").compactMap { Int($0) }
         guard p.count == 4 else { return k.defaults }
         return Setting(on: p[0] == 1, every: min(3, max(1, p[1])), start: min(23, max(0, p[2])), end: min(23, max(0, p[3])))
     }
 
     static func save(_ k: Kind, _ s: Setting) {
-        UserDefaults.standard.set("\(s.on ? 1 : 0)|\(s.every)|\(s.start)|\(s.end)", forKey: "selfcare_\(k.rawValue)")
+        UserDefaults.hs.set("\(s.on ? 1 : 0)|\(s.every)|\(s.start)|\(s.end)", forKey: "selfcare_\(k.rawValue)")
         schedule(k, s)
     }
 

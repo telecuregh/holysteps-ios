@@ -518,7 +518,7 @@ struct WomenMindView: View {
     /// The session Grace is reading now (played through the sermon player, like the stories).
     @State private var listen: Sermon?
     @State private var played: Set<String> = {
-        Set(UserDefaults.standard.stringArray(forKey: "womenMindPlayed") ?? [])
+        Set(UserDefaults.hs.stringArray(forKey: "womenMindPlayed") ?? [])
     }()
     @State private var selectedCat = "All"
     @State private var mindTab = 0
@@ -570,7 +570,7 @@ struct WomenMindView: View {
     private func play(_ s: WomenMindSession) {
         if !played.contains(s.id) { EngagementStore.shared.recordAudioPlay() }
         played.insert(s.id)
-        UserDefaults.standard.set(Array(played), forKey: "womenMindPlayed")
+        UserDefaults.hs.set(Array(played), forKey: "womenMindPlayed")
         listen = MindStories.session(id: s.id, title: s.title, subtitle: s.blurb, script: s.script, hub: "women")
     }
 
@@ -585,10 +585,10 @@ struct WomenMindView: View {
     private var topics: [String] {
         var seen = Set<String>(); return ["All"] + items.map(\.category).filter { seen.insert($0).inserted }
     }
-    private var recent: [String] { UserDefaults.standard.stringArray(forKey: "womenMindRecent") ?? [] }
+    private var recent: [String] { UserDefaults.hs.stringArray(forKey: "womenMindRecent") ?? [] }
     private func heard(_ id: String) {
         let list = Array((recent.filter { $0 != id } + [id]).suffix(20))
-        UserDefaults.standard.set(list, forKey: "womenMindRecent")
+        UserDefaults.hs.set(list, forKey: "womenMindRecent")
     }
 
     /// One pick for right now, learned from her: new-parent season, the days before her period, or the topic

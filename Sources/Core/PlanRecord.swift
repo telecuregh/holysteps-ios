@@ -50,7 +50,7 @@ enum PlanRecord {
     private static var running = false
 
     /// A code was made or changed, or a backup was restored: send soon.
-    static func markChanged(defaults d: UserDefaults = .standard) {
+    static func markChanged(defaults d: UserDefaults = .hs) {
         d.set(true, forKey: pendingKey)
         d.removeObject(forKey: triedAtKey)
     }
@@ -64,7 +64,7 @@ enum PlanRecord {
     /// Sends the record if it's due. Off the main thread (the code's keys take a moment to make). Returns what happened,
     /// or nil when nothing was due.
     @discardableResult
-    static func sendIfDue(defaults d: UserDefaults = .standard, now: Date = Date()) async -> Result? {
+    static func sendIfDue(defaults d: UserDefaults = .hs, now: Date = Date()) async -> Result? {
         let t = now.timeIntervalSince1970
         let code = currentCode()
         guard isDue(teen: isTeen(), hasCode: code != nil, pending: d.bool(forKey: pendingKey),

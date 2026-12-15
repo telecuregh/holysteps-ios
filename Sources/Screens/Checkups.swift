@@ -80,7 +80,7 @@ enum CheckupRules {
 
 final class CheckupStore: ObservableObject {
     static let shared = CheckupStore()
-    private let d = UserDefaults.standard
+    private let d = UserDefaults.hs
     @Published var birthYear: Int { didSet { d.set(birthYear, forKey: "checkupBirthYear") } }
     @Published var flags: Set<String> { didSet { d.set(Array(flags), forKey: "checkupFlags") } }
     @Published private(set) var done: [String: Double] { didSet { d.set(done, forKey: "checkupDone") } }

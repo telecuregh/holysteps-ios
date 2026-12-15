@@ -217,7 +217,7 @@ struct NewJournalEntryView: View {
             // Android's awardCapped("journal", 2, 10): the first two entries of a day earn 10 points each.
             let first = !ActivityLog.shared.did(.journal, on: AppStore.dayKey())
             ActivityLog.shared.add(.journal)
-            let d = UserDefaults.standard, k = "cap.journal.\(AppStore.dayKey())"
+            let d = UserDefaults.hs, k = "cap.journal.\(AppStore.dayKey())"
             if !first, d.integer(forKey: k) < 1 { d.set(1, forKey: k); Points.award(10) }
             saving = false
             dismiss()

@@ -9,7 +9,7 @@ private typealias SM = StepMilestones
 /// The Fitness tab's ladder: one row per milestone this person qualifies for, checked once reached today.
 struct StepMilestoneLadderCard: View {
     @ObservedObject private var steps = StepsModel.shared
-    @AppStorage(StepMilestones.onKey) private var on = true
+    @SealedStorage(StepMilestones.onKey) private var on = true
     @State private var open: String?
     @State private var settings = false
 
@@ -187,7 +187,7 @@ struct NatureWalkTip: View {
 
 /// Settings: milestones on or off, and the optional walk-after-meals reminders at the times picked.
 struct StepMilestoneSettingsSheet: View {
-    @AppStorage(StepMilestones.onKey) private var on = true
+    @SealedStorage(StepMilestones.onKey) private var on = true
     @State private var mealOn = MealWalk.on
     @State private var times = MealWalk.times
     @State private var pick = Calendar.current.date(bySettingHour: 12, minute: 30, second: 0, of: Date()) ?? Date()

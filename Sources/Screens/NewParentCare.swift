@@ -27,8 +27,8 @@ final class NewParentCare: ObservableObject {
     /// people in the new-parent season see the baby and midwife wording: Cycle goal "Just had a baby", any postpartum
     /// check-in, or a new-parent daily mood. Same keys either way, so a saved plan stays put. Same rule as Android.
     static var inNewParentSeason: Bool {
-        UserDefaults.standard.string(forKey: "cycleGoal") == "POSTPARTUM"
-            || UserDefaults.standard.data(forKey: "ppChecks") != nil
+        UserDefaults.hs.string(forKey: "cycleGoal") == "POSTPARTUM"
+            || UserDefaults.hs.data(forKey: "ppChecks") != nil
             || !shared.moods.isEmpty
     }
 

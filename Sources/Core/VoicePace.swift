@@ -12,14 +12,14 @@ enum VoicePace: String, CaseIterable, Identifiable {
     private static let choiceKey = "voicePaceChoice", serverKey = "voicePaceServer"
 
     static var choice: VoicePace? {
-        get { UserDefaults.standard.string(forKey: choiceKey).flatMap(VoicePace.init(rawValue:)) }
-        set { UserDefaults.standard.set(newValue?.rawValue, forKey: choiceKey) }
+        get { UserDefaults.hs.string(forKey: choiceKey).flatMap(VoicePace.init(rawValue:)) }
+        set { UserDefaults.hs.set(newValue?.rawValue, forKey: choiceKey) }
     }
 
     /// The rate every recorded voice plays at.
     static var current: Float {
         if let c = choice { return c.rate }
-        let s = UserDefaults.standard.float(forKey: serverKey)
+        let s = UserDefaults.hs.float(forKey: serverKey)
         return s >= 0.7 && s <= 1.3 ? s : 1.0
     }
 
@@ -29,7 +29,7 @@ enum VoicePace: String, CaseIterable, Identifiable {
               let (d, _) = try? await URLSession.shared.data(from: url),
               let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
               let p = j["voicePace"] as? Double, p >= 0.7, p <= 1.3 else { return }
-        UserDefaults.standard.set(Float(p), forKey: serverKey)
+        UserDefaults.hs.set(Float(p), forKey: serverKey)
     }
 }
 

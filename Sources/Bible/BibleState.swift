@@ -40,10 +40,10 @@ final class BibleState: ObservableObject {
     @Published private(set) var readingDate: String { didSet { d.set(readingDate, forKey: "bibleReadingDate") } }
     @Published var prefs: ReaderPrefs { didSet { if let data = try? JSONEncoder().encode(prefs) { d.set(data, forKey: "bibleReaderPrefs") } } }
 
-    private let d = UserDefaults.standard
+    private let d = UserDefaults.hs
 
     private init() {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         translationId = d.string(forKey: "bibleTranslation") ?? "KJV"   // King James first for everyone; anyone can change it
         lastBook = d.string(forKey: "bibleLastBook") ?? "John"
         lastCh = max(1, d.integer(forKey: "bibleLastCh"))

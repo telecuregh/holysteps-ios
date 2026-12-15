@@ -10,12 +10,12 @@ private func pretty(_ d: Date) -> String { d.formatted(.dateTime.month(.abbrevia
 
 /// Android's CycleGoal.pausesPredictions: pregnant, postpartum, or the pregnancy-loss pause.
 enum CycleMode {
-    static var goal: String { UserDefaults.standard.string(forKey: "cycleGoal") ?? "WELLNESS" }
+    static var goal: String { UserDefaults.hs.string(forKey: "cycleGoal") ?? "WELLNESS" }
     static var pausesPredictions: Bool { goal == "PREGNANT" || goal == "POSTPARTUM" || PregnancyLoss.shared.pausing || userPaused }
     /// "Pause predictions" from the long-gap note: on until she logs a new period.
     static var userPaused: Bool {
-        get { UserDefaults.standard.bool(forKey: "cyclePredictionsPaused") }
-        set { UserDefaults.standard.set(newValue, forKey: "cyclePredictionsPaused") }
+        get { UserDefaults.hs.bool(forKey: "cyclePredictionsPaused") }
+        set { UserDefaults.hs.set(newValue, forKey: "cyclePredictionsPaused") }
     }
     static var perimenopause: Bool { Profile.lifeStage == "PERIMENOPAUSE" }
     static var ttc: Bool { goal == "CONCEIVE" }
@@ -835,9 +835,9 @@ struct CyclePrivacyCard: View {
     @EnvironmentObject var store: AppStore
     @State private var confirmDelete = false
     @State private var status: String?
-    @AppStorage("aiFeaturesOn") private var aiOn = false
-    @AppStorage(AIConsent.key) private var healthOn = false
-    @AppStorage("cycleGoal") private var cycleGoal = "WELLNESS"
+    @SealedStorage("aiFeaturesOn") private var aiOn = false
+    @SealedStorage(AIConsent.key) private var healthOn = false
+    @SealedStorage("cycleGoal") private var cycleGoal = "WELLNESS"
 
     var body: some View {
         GlassCard {
@@ -871,7 +871,7 @@ struct CyclePrivacyCard: View {
                 PregnancyLoss.shared.clear()
                 // Fertility goal and partner-shared cycle code too; BirthControl and PeriodProducts erase cancel their
                 // reminders ("bc-daily", "pp-…"), cancelled again here in case either was never opened this launch.
-                UserDefaults.standard.set("WELLNESS", forKey: "cycleGoal")
+                UserDefaults.hs.set("WELLNESS", forKey: "cycleGoal")
                 HerCycleCode.save(nil); Headache.entries = []
                 WomenReminders.cancel(["bc-daily"] + PeriodProducts.all.map { "pp-\($0.id)" })
                 status = "Your cycle data was deleted from this phone."

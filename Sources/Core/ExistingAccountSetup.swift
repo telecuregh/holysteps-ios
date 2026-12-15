@@ -47,7 +47,7 @@ enum ExistingAccountSetup {
     /// rest, and Home opens. [typedName], [gender] and [personas] are what was answered in setup before signing in.
     @MainActor
     static func finish(store: AppStore, typedName: String, gender: String?, personas: [EngagementStore.Persona]) {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         let username = Account.username
         store.name = name(current: store.name, typed: typedName, displayName: nil, username: username)
         if store.gender.isEmpty, let gender { store.gender = gender }
