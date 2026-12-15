@@ -103,6 +103,8 @@ enum TrustReporter {
 
     /// Reports if it is due (or [force]) and the person is in a league or group. Quiet; never throws.
     static func reportIfDue(force: Bool = false) async {
+        // Retired (local-only): no account, no device id, no step-trust report. Fair play is a per-submit App Attest check.
+        return
         guard needed, !running else { return }
         let now = TrustState.nowMs
         let last = Int64(UserDefaults.hs.double(forKey: sentKey))

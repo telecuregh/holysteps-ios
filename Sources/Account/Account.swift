@@ -400,6 +400,18 @@ final class AccountStore: ObservableObject {
     func token(force: Bool = false) async -> String? { nil }
     func serverToken() async -> String? { nil }
 
+    // Older username-account code (UsernameAccount.swift) still compiles against these, but there are no accounts:
+    // no endpoint is given, so nothing it would send is ever built.
+    func signUp() async {}
+    func endpoint(_ base: String) -> URL? { nil }
+    func request(_ url: URL, json: [String: Any]? = nil, form: String? = nil, token: String? = nil, method: String = "POST") -> URLRequest {
+        var r = URLRequest(url: url)
+        r.httpMethod = method
+        if let json { r.httpBody = try? JSONSerialization.data(withJSONObject: json) }
+        return r
+    }
+    func adoptIdentity(uid newUid: String, idToken: String, refreshToken: String, expiresIn: String?) {}
+
     /// After "Erase HolySteps on this phone" or the move of an older account: forget the member id and cached plan state.
     func forgetDeletedAccount() {
         doc = nil
