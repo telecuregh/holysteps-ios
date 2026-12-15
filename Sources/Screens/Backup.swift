@@ -134,7 +134,10 @@ enum Backup {
     ]
     static func isCycleKey(_ k: String) -> Bool { cycleKeys.contains(k) || k.hasPrefix("loss") }
     /// True while email recovery is on: the server could open the main backup, so cycle records stay out of it.
-    static var cycleLeftOut: Bool { Recovery.hasEmail || UserDefaults.hs.bool(forKey: Recovery.cycleOutPendingKey) }
+    /// Local-only: email recovery is retired and no server holds a copy of the recovery code, so cycle records go in
+    /// the main backup again, sealed only by the code. No new key goes to iCloud Keychain (owner decision 3: no iCloud
+    /// for health data); a key already there still opens older backups that left them out.
+    static var cycleLeftOut: Bool { false }
 
     /// The Cycle tab's "where your data lives" line, matching exactly what the backup does. Title and body.
     static func cyclePrivacyLine(backupOn: Bool, escrow: Bool) -> (String, String) {

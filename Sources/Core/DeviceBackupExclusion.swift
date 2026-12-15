@@ -17,6 +17,8 @@ enum DeviceBackupExclusion {
         var out: [URL] = []
         let lib = fm.urls(for: .libraryDirectory, in: .userDomainMask)[0]
         out.append(lib.appendingPathComponent("Preferences", isDirectory: true))
+        // The sealed store and relay replicas (SealedDefaults): their keys are ThisDeviceOnly anyway.
+        out.append(lib.appendingPathComponent("HolyStepsSealed", isDirectory: true))
         out.append(fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0])
         out.append(fm.urls(for: .documentDirectory, in: .userDomainMask)[0])
         if let group = fm.containerURL(forSecurityApplicationGroupIdentifier: SharedState.group) {

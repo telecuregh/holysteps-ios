@@ -8,6 +8,7 @@ import CryptoKit
 /// Keychain (end-to-end encrypted by Apple, synced only to their own devices), and never sent to HolySteps.
 enum CycleBackupKey {
     static let context = "holysteps-cycle-section-v1"
+    static let newKeysRetired = true
     private static var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.holysteps.app.cyclebackup",
          kSecAttrAccount as String: "cycleSectionKey", kSecAttrSynchronizable as String: kCFBooleanTrue as Any]
@@ -27,6 +28,8 @@ enum CycleBackupKey {
     /// (then the cycle records stay on this phone only and the backup leaves them out).
     static func forSealing() -> SymmetricKey? {
         if let k = find() { return k }
+        // Local-only (owner decision 3): no new health-data key goes to iCloud Keychain.
+        if newKeysRetired { return nil }
         let fresh = SymmetricKey(size: .bits256)
         var add = query
         add[kSecValueData as String] = fresh.withUnsafeBytes { Data($0) }
