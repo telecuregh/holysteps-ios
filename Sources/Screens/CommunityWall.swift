@@ -644,7 +644,7 @@ private struct WallCommentsSheet: View {
             let t = Consents.prayerWallTexts(spanish: I18n.shared.spanish)
             ScrollView {
                 ConsentCard(title: t.title, lines: t.body, yes: t.yes, no: t.no,
-                            onYes: { Consents.set(Consents.prayerWallKey, true); wallConsent = false; submit() },
+                            onYes: { Consents.set(Consents.prayerWallKey, true); wallConsent = false; sendComment() },
                             onNo: { Consents.set(Consents.prayerWallKey, false); wallConsent = false })
             }
         }
@@ -654,6 +654,10 @@ private struct WallCommentsSheet: View {
     private func sendComment() {
         guard AdultCommunityAccess.confirmed else { adultGate = true; return }
         guard account.hasAnyPlan else { plans = true; return }
+        // The first comment asks once too (B4 v2): the wall is public.
+        guard Consents.decision(Consents.prayerWallKey) == true || ProcessInfo.processInfo.arguments.contains("-uiTestAcceptLegal") else {
+            wallConsent = true; return
+        }
         let t = draft
         Task { if await wall.addComment(post.id, text: t, anonymous: anonymous, name: store.name) { draft = ""; await reload() } }
     }
