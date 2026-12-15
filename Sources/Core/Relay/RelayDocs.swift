@@ -235,9 +235,37 @@ actor RelayDocs {
                 if Self.kind(ofScope: s) == .group, infos[s] == nil { register(scope: s, secret: RelayCrypto.newSecret()) }
                 batch = batch.map(embedInviteSecret)
                 try await put(s, batch)
+                // A new invite also carries the group as it is now, so whoever joins sees it at once.
+                for case .set(let p, let f, _) in batch where p.hasPrefix("inviteCodes/") {
+                    if let col = Self.inviteTypes[f["type"]?.string ?? ""], let t = f["targetId"]?.string, !t.isEmpty {
+                        await putInviteSnapshot(group: col + "/" + t, code: String(p.dropFirst("inviteCodes/".count)))
+                    }
+                }
             }
         }
     }
+
+    /// The group's documents without its posts (root, members, cards, keyring, state), for its invite's mailbox.
+    private func inviteSnapshotDocs(_ group: String) -> [String: [String: Any]]? {
+        var out: [String: [String: Any]] = [:]
+        var size = 0
+        for (p, f) in replica(group) where !p.contains("/items/") && !RelayOps.expired(f, now: Firestore.nowMs) {
+            let j = RelayOps.fields(f)
+            size += ((try? JSONSerialization.data(withJSONObject: j))?.count ?? 0) + p.utf8.count
+            out[p] = j
+        }
+        return out.isEmpty || size > 58_000 ? nil : out
+    }
+
+    private func putInviteSnapshot(group: String, code: String) async {
+        guard !code.isEmpty, let docs = inviteSnapshotDocs(group) else { return }
+        let inv = "inviteCodes/" + code
+        let caps = RelayCrypto.caps(secret: "invite:" + code)
+        let item: [String: Any] = ["t": "gsnap", "id": UUID().uuidString, "from": me, "at": Firestore.nowMs, "scope": group, "docs": docs]
+        if await putItems(inv, caps: caps, [item]) != nil { infos[group]?.lastSnap = Date().timeIntervalSince1970; saveRegistry() }
+    }
+
+    private var inviteSnaps: [String: [String: [String: Any]]] = [:]
 
     // MARK: Invites carry the group's secret (only to someone who holds the code)
 
@@ -253,7 +281,13 @@ actor RelayDocs {
     private func adoptInvite(_ f: [String: FSValue]) {
         guard let col = Self.inviteTypes[f["type"]?.string ?? ""], let target = f["targetId"]?.string, !target.isEmpty,
               let rs = f["_rs"]?.string, !rs.isEmpty else { return }
-        register(scope: col + "/" + target, secret: rs)
+        let s = col + "/" + target
+        register(scope: s, secret: rs)
+        // Seen at once from the invite's copy; the exact state comes when a member answers this phone's "want".
+        if replica(s).isEmpty, let docs = inviteSnaps[s] {
+            replicas[s] = docs.mapValues { $0.mapValues { FSValue.from($0) } }
+            persist(s)
+        }
     }
 
     // MARK: Relay calls
@@ -276,19 +310,19 @@ actor RelayDocs {
         return f.string(from: d)
     }
 
-    /// Opens the mailbox (with the proof of work the server asks for).
-    private func open(_ s: String, caps: RelayCrypto.Caps) async -> Bool {
+    /// Opens the mailbox (with the proof of work the server asks for). Returns 201 (made here), 409 (already there) or nil.
+    private func open(_ s: String, caps: RelayCrypto.Caps) async -> Int? {
         let cap = Self.kind(ofScope: s) == .group ? (Self.inviteGated[Self.collection(ofScope: s)] ?? 50) : 0
         var bits = 20
         for _ in 0..<2 {
             let day = Self.utcDay()
             let pow = RelayCrypto.solvePow(mb: caps.mb, day: day, bits: bits)
-            guard let r = await call("open", ["mb": caps.mb, "w": caps.w, "r": caps.r, "cap": cap, "day": day, "pow": pow]) else { return false }
-            if r.code == 201 || r.code == 409 { return true }
+            guard let r = await call("open", ["mb": caps.mb, "w": caps.w, "r": caps.r, "cap": cap, "day": day, "pow": pow]) else { return nil }
+            if r.code == 201 || r.code == 409 { return r.code }
             if r.code == 403, let b = (r.json["bits"] as? NSNumber)?.intValue, b != bits, b <= 28 { bits = b; continue }
-            return false
+            return nil
         }
-        return false
+        return nil
     }
 
     /// Joins a group mailbox as a reader. A member that didn't make it waits for a snapshot from another member.
@@ -299,7 +333,7 @@ actor RelayDocs {
         guard r.code == 200 else { if r.code == 404 { return }; throw FSError.failed(r.code) }
         info.joined = true
         info.applied = (r.json["since"] as? NSNumber)?.intValue ?? 0
-        info.wanting = !creator && replica(s).isEmpty
+        info.wanting = !creator
         infos[s] = info
         saveRegistry()
         if info.wanting { await askForSnapshot(s, caps: caps) }
@@ -340,21 +374,26 @@ actor RelayDocs {
         if infos[s] == nil { infos[s] = Info(secret: secret); saveRegistry() }
         let caps = RelayCrypto.caps(secret: secret)
         let encoded = batch.map(RelayOps.encode)
-        // Settle against what this phone knows first (the same rule every replica applies).
+        let isGroup = Self.kind(ofScope: s) == .group
+        // A group this phone is joining: become a reader first (a missing mailbox leaves it unjoined: a new group).
+        if isGroup, !(infos[s]?.joined ?? false) { try await join(s, caps: caps, creator: false) }
+        // A link's mailbox never read here yet: read it first, so the check below sees what's there.
+        if !isGroup, lastSync[s] == nil { try? await sync(s, until: nil) }
+        // Settle against what this phone knows first (the same rule every replica applies). A member still waiting for
+        // its group's snapshot can't tell, so its batch goes and every replica decides.
         var probe = replica(s)
-        let fresh = probe.isEmpty
         if !(infos[s]?.wanting ?? false), !RelayOps.apply(encoded, to: &probe, at: Firestore.nowMs) { throw FSError.denied }
         let id = UUID().uuidString
         let item: [String: Any] = ["t": "ops", "id": id, "from": me, "at": Firestore.nowMs, "w": encoded]
         var seqs = await putItems(s, caps: caps, [item])
         if seqs == nil {
-            // No mailbox yet (a new group, invite or challenge): open it, then put again.
-            guard await open(s, caps: caps) else { throw URLError(.notConnectedToInternet) }
-            if Self.kind(ofScope: s) == .group { try await join(s, caps: caps, creator: fresh) }
+            // No mailbox yet (a new group, invite or challenge): open it, then put again. Only the phone that made the
+            // mailbox starts with the full (empty) state; anyone else waits for a snapshot.
+            guard let made = await open(s, caps: caps) else { throw URLError(.notConnectedToInternet) }
+            if isGroup, !(infos[s]?.joined ?? false) { try await join(s, caps: caps, creator: made == 201) }
             seqs = await putItems(s, caps: caps, [item])
         }
         guard let seq = seqs?.first else { throw URLError(.notConnectedToInternet) }
-        if Self.kind(ofScope: s) == .group, !(infos[s]?.joined ?? false) { try await join(s, caps: caps, creator: fresh) }
         // Apply it (and anything before it) in mailbox order.
         try await sync(s, until: seq)
         if let rejected = rejectedItems[id] { rejectedItems[id] = nil; if rejected { throw FSError.denied } }
@@ -431,6 +470,9 @@ actor RelayDocs {
             if from == me, let id = item["id"] as? String { rejectedItems[id] = !ok }
             if from != me && ok { newFromOthers += 1 }
             return ok
+        case "gsnap":
+            if let scope = item["scope"] as? String, let docs = item["docs"] as? [String: [String: Any]] { inviteSnaps[scope] = docs }
+            return false
         case "want":
             if from != me, !(infos[s]?.wanting ?? true) { wantedBy.insert(s) }
             return false
@@ -470,6 +512,12 @@ actor RelayDocs {
         // Public collections (the Prayer Wall) are never kept alive: posts last 7 days at most (consent B4 v2).
         guard !s.hasPrefix("pub:") else { wantedBy.remove(s); return }
         let quiet = Date().timeIntervalSince1970 - max(info.lastPut, info.lastSnap) > 5 * 86400 + Double.random(in: 0...86400)
+        // The invite's copy of the group: refreshed now and then by any member (it outlives the 7-day item limit).
+        if Self.kind(ofScope: s) == .group, quiet, let code = replica(s)[s]?["inviteCode"]?.string, !code.isEmpty,
+           !code.contains(" ") {
+            let bare = code.split(separator: "-").count > 2 ? code.split(separator: "-").prefix(2).joined(separator: "-") : code
+            await putInviteSnapshot(group: s, code: bare)
+        }
         guard wantedBy.contains(s) || (quiet && !replica(s).isEmpty) else { return }
         wantedBy.remove(s)
         let items = RelayOps.snapshotItems(replica(s), upTo: info.applied, from: me)
