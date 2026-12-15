@@ -101,7 +101,7 @@ struct PostpartumView: View {
 
     var body: some View { TeenGuard(screen: "PostpartumView") { teenGuardedBody } }
 
-    @ViewBuilder private var teenGuardedBody: some View {
+    @ViewBuilder private var teenGuardedBody: some View { FirstUseConsentGate(area: .pregnancy) {
         ZStack {
             HSBackground().appScreen("postpartum")
             ScrollView {
@@ -152,7 +152,7 @@ struct PostpartumView: View {
             Button(tr("Delete"), role: .destructive) { Postpartum.checks = []; justSaved = nil; refresh += 1 }
             Button(tr("Cancel"), role: .cancel) {}
         } message: { T("This removes every mood check-in saved on this phone. It can't be undone.") }
-    }
+    } }
 
     @ViewBuilder private var checkIn: some View {
         if role != .SUPPORTER {

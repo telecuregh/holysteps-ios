@@ -226,7 +226,7 @@ struct BodyEnergyView: View {
     /// The accent (named for its teal days): gold, the app's one accent.
     private var teal: Color { HS.gold }
 
-    var body: some View {
+    var body: some View { FirstUseConsentGate(area: .body) {
         ZStack {
             HSBackground()
             ScrollView {
@@ -243,7 +243,7 @@ struct BodyEnergyView: View {
             Button(tr("Delete"), role: .destructive) { BodyEnergy.days = []; day = .init(date: AppStore.dayKey()); saved = false }
             Button(tr("Cancel"), role: .cancel) {}
         } message: { T("This removes every day you've logged on this phone. It can't be undone.") }
-    }
+    } }
 
     @ViewBuilder private var picker: some View {
         GlassCard {

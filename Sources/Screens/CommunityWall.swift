@@ -66,7 +66,8 @@ enum DailyQuestion {
 @MainActor
 final class WallModel: ObservableObject {
     static let shared = WallModel()
-    nonisolated static let postTTL = SGCrypto.days(90)
+    /// Local-only: Prayer Wall posts are kept 7 days at most (the relay's limit; consent B4 v2 says so).
+    nonisolated static let postTTL = SGCrypto.days(7)
     static let prayingKey = "wallPraying"
     @Published private(set) var posts: [WallPost] = []
     @Published private(set) var loading = true
@@ -522,11 +523,24 @@ private struct ComposeWallSheet: View {
         }
         .sheet(isPresented: $plans) { PlansView(feature: .createGroup) }
         .sheet(isPresented: $adultGate) { AdultCommunityAgeSheet().environmentObject(store) }
+        .sheet(isPresented: $wallConsent) {
+            let t = Consents.prayerWallTexts(spanish: I18n.shared.spanish)
+            ScrollView {
+                ConsentCard(title: t.title, lines: t.body, yes: t.yes, no: t.no,
+                            onYes: { Consents.set(Consents.prayerWallKey, true); wallConsent = false; submit() },
+                            onNo: { Consents.set(Consents.prayerWallKey, false); wallConsent = false })
+            }
+        }
     }
+    @State private var wallConsent = false
 
     private func submit() {
         guard AdultCommunityAccess.confirmed else { adultGate = true; return }
         guard account.hasAnyPlan else { plans = true; return }
+        // The first post asks once (B4 v2): the wall is public and not end-to-end encrypted.
+        guard Consents.decision(Consents.prayerWallKey) == true || ProcessInfo.processInfo.arguments.contains("-uiTestAcceptLegal") else {
+            wallConsent = true; return
+        }
         sending = true
         Task {
             if await WallModel.shared.post(type: type, text: text, anonymous: anonymous, name: store.name) { dismiss() }
@@ -626,7 +640,16 @@ private struct WallCommentsSheet: View {
         }
         .sheet(isPresented: $plans) { PlansView(feature: .createGroup) }
         .sheet(isPresented: $adultGate) { AdultCommunityAgeSheet().environmentObject(store) }
+        .sheet(isPresented: $wallConsent) {
+            let t = Consents.prayerWallTexts(spanish: I18n.shared.spanish)
+            ScrollView {
+                ConsentCard(title: t.title, lines: t.body, yes: t.yes, no: t.no,
+                            onYes: { Consents.set(Consents.prayerWallKey, true); wallConsent = false; submit() },
+                            onNo: { Consents.set(Consents.prayerWallKey, false); wallConsent = false })
+            }
+        }
     }
+    @State private var wallConsent = false
 
     private func sendComment() {
         guard AdultCommunityAccess.confirmed else { adultGate = true; return }

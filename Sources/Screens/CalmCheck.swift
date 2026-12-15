@@ -221,7 +221,7 @@ struct CalmCheckView: View {
 
     var body: some View { TeenGuard(screen: "CalmCheckView") { teenGuardedBody } }
 
-    @ViewBuilder private var teenGuardedBody: some View {
+    @ViewBuilder private var teenGuardedBody: some View { FirstUseConsentGate(area: .calm) {
         ZStack {
             HSBackground()
             ScrollView {
@@ -262,7 +262,7 @@ struct CalmCheckView: View {
         }
         .sheet(isPresented: $paywall) { PlansView(feature: .wearableInsights) }
         .onDisappear { camera.stop() }
-    }
+    } }
 
     private var readyCard: some View {
         GlassCard {

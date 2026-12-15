@@ -5,7 +5,7 @@ struct CycleView: View {
     @EnvironmentObject var store: AppStore
     /// Android's wellnessScreen: men see Men, women past menopause see Vitality, everyone else sees the cycle.
     @SealedStorage("lifeStage") private var lifeStage = "CYCLING"
-    var body: some View {
+    var body: some View { FirstUseConsentGate(area: .cycle) {
         // Teen Mode: "My Cycle" (on-phone tracker and the Ready guide) for girls, Teen Body & Mind for everyone else.
         if TeenProfile.isTeen {
             NavigationStack { if store.gender == "female" { CycleLockGate { TeenCycleView() } } else { TeenBodyMindView() } }
@@ -13,7 +13,7 @@ struct CycleView: View {
         else if store.gender == "male" { MensWellnessView() }
         else if lifeStage == "POSTMENOPAUSE" { VitalityView() }
         else { CycleLockGate { WomensCycleView() } }
-    }
+    } }
 }
 
 private func prettyDate(_ d: Date) -> String { d.formatted(.dateTime.month(.abbreviated).day().locale(I18n.shared.locale)) }

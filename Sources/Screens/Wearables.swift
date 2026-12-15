@@ -219,7 +219,7 @@ struct RingsWatchesView: View {
     @Environment(\.openURL) private var openURL
     @State private var confirmOff = false
 
-    var body: some View {
+    var body: some View { FirstUseConsentGate(area: .wearables) {
         ZStack {
             HSBackground()
             ScrollView {
@@ -255,7 +255,7 @@ struct RingsWatchesView: View {
         } message: {
             T("HolySteps will stop reading from Apple Health and forget the last numbers it read. Steps already counted stay counted. To remove the permission too, go to Settings › Health › Data Access & Devices › HolySteps.")
         }
-    }
+    } }
 
     private var connected: some View {
         VStack(alignment: .leading, spacing: 14) {

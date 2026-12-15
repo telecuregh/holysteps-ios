@@ -80,7 +80,7 @@ struct HeadacheView: View {
     @State private var editing: Headache.Entry?
     @State private var refresh = 0
 
-    var body: some View {
+    var body: some View { FirstUseConsentGate(area: .headache) {
         let all = Headache.entries
         ZStack {
             HSBackground()
@@ -152,7 +152,7 @@ struct HeadacheView: View {
         .sheet(item: Binding(get: { editing.map { IdentifiedHeadache(e: $0) } }, set: { editing = $0?.e })) { h in
             HeadacheSheet(entry: h.e) { Headache.save($0); refresh += 1 } onDelete: { d in Headache.entries = Headache.entries.filter { $0.date != d }; refresh += 1 }
         }
-    }
+    } }
 
     /// True in the 2 days before and first 3 days of a period (as Android's menstrual-migraine window), nil with no periods logged.
     private func periodWindow(_ key: String) -> Bool? {

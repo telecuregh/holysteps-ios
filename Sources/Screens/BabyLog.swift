@@ -289,7 +289,7 @@ struct BabyView: View {
 
     var body: some View { TeenGuard(screen: "BabyView") { teenGuardedBody } }
 
-    @ViewBuilder private var teenGuardedBody: some View {
+    @ViewBuilder private var teenGuardedBody: some View { FirstUseConsentGate(area: .baby) {
         ZStack {
             HSBackground()
             ScrollView {
@@ -313,7 +313,7 @@ struct BabyView: View {
             Button(tr("Delete"), role: .destructive) { store.erase() }
             Button(tr("Cancel"), role: .cancel) {}
         } message: { T("This removes every baby and entry saved on this phone. It can't be undone.") }
-    }
+    } }
 
     private var empty: some View {
         GlassCard {

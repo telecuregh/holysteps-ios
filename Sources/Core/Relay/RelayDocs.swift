@@ -179,7 +179,7 @@ actor RelayDocs {
         guard let s = Self.scope(of: path) else { return nil }
         guard allowed(s, writing: false) else { throw FSError.notSignedIn }
         if Self.kind(ofScope: s) != .local { try await syncIfStale(s, wait: true) }
-        guard let f = replica(s)[path] else { return nil }
+        guard let f = replica(s)[path], !RelayOps.expired(f, now: Firestore.nowMs) else { return nil }
         if path.hasPrefix("inviteCodes/") { adoptInvite(f) }
         return FSDoc(path: path, fields: f)
     }
@@ -201,7 +201,9 @@ actor RelayDocs {
         for s in scopes {
             guard allowed(s, writing: false) else { if TeenProfile.isTeen || KidsMode.active { continue }; throw FSError.notSignedIn }
             if Self.kind(ofScope: s) != .local { try? await syncIfStale(s, wait: false) }
-            for (p, f) in replica(s) where p.hasPrefix(prefix) && p.split(separator: "/").count == depth {
+            let now = Firestore.nowMs
+            // Like Firestore's TTL: a document past its `exp` is gone.
+            for (p, f) in replica(s) where p.hasPrefix(prefix) && p.split(separator: "/").count == depth && !RelayOps.expired(f, now: now) {
                 if filters.allSatisfy({ RelayQuery.matches(f, $0) }) { out.append(FSDoc(path: p, fields: f)) }
             }
         }
@@ -465,6 +467,8 @@ actor RelayDocs {
             if let info = infos[s], info.wanting, Date().timeIntervalSince1970 - info.lastWant > 600 { await askForSnapshot(s, caps: caps) }
             return
         }
+        // Public collections (the Prayer Wall) are never kept alive: posts last 7 days at most (consent B4 v2).
+        guard !s.hasPrefix("pub:") else { wantedBy.remove(s); return }
         let quiet = Date().timeIntervalSince1970 - max(info.lastPut, info.lastSnap) > 5 * 86400 + Double.random(in: 0...86400)
         guard wantedBy.contains(s) || (quiet && !replica(s).isEmpty) else { return }
         wantedBy.remove(s)
@@ -601,6 +605,13 @@ enum RelayOps {
         }
         docs = work
         return true
+    }
+
+    /// A document whose `exp` (a TTL time, ms) has passed.
+    static func expired(_ f: [String: FSValue], now: Int64) -> Bool {
+        guard let e = f["exp"] else { return false }
+        let ms = e.int
+        return ms > 0 && ms < now
     }
 
     /// Whether a group's top document lists its members, and whether `id` is one of them.

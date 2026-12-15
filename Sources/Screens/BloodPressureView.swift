@@ -150,7 +150,7 @@ struct BloodPressureView: View {
 
     var body: some View { TeenGuard(screen: "BloodPressureView") { teenGuardedBody } }
 
-    @ViewBuilder private var teenGuardedBody: some View {
+    @ViewBuilder private var teenGuardedBody: some View { FirstUseConsentGate(area: .bp) {
         ZStack {
             HSBackground().appScreen("blood_pressure")
             ScrollView {
@@ -189,7 +189,7 @@ struct BloodPressureView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-    }
+    } }
 
     @ViewBuilder private var log: some View {
         if let w = BloodPressureStore.average(BloodPressureStore.window(bp.sittings, days: 7)) {

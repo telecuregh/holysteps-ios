@@ -720,7 +720,7 @@ struct SleepSoundsCard: View {
 
     private static let denied = "HolySteps needs the microphone to listen for sounds overnight. Allow it in Settings › HolySteps › Microphone."
 
-    var body: some View {
+    var body: some View { FirstUseConsentGate(area: .sleepsounds) {
         GlassCard(glow: nightTint.opacity(0.5)) {
             VStack(alignment: .leading, spacing: 8) {
                 T("🎙️ Sleep sounds").font(.hs(15, .bold)).foregroundStyle(HS.text)
@@ -768,7 +768,7 @@ struct SleepSoundsCard: View {
         }
         .sleepMicRequest($askForAuto) { ok in listener.autoListen = ok; if !ok { feedback = Self.denied } }
         .sheet(isPresented: $paywall) { PlansView(feature: .wearableInsights) }
-    }
+    } }
 
     @ViewBuilder private func lastNight(_ last: SleepSounds.Night) -> some View {
         let nights = listener.nights

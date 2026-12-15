@@ -121,7 +121,7 @@ struct TemperatureView: View {
 
     var body: some View { TeenGuard(screen: "TemperatureView") { teenGuardedBody } }
 
-    @ViewBuilder private var teenGuardedBody: some View {
+    @ViewBuilder private var teenGuardedBody: some View { FirstUseConsentGate(area: .temp) {
         let pregnancyYear = cycleGoal == "PREGNANT" || cycleGoal == "POSTPARTUM"
         let mine = TempLog.entries.map { ($0, false) }
         let all = (mine + health.body.map { ($0, true) }).sorted { $0.0.at < $1.0.at }
@@ -238,7 +238,7 @@ struct TemperatureView: View {
                 refresh += 1
             }
         }
-    }
+    } }
 
     private func card<C: View>(tint: Color? = nil, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 0) { content() }

@@ -7,7 +7,7 @@ struct MindView: View {
     @EnvironmentObject var store: AppStore
     @SealedStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
 
-    var body: some View {
+    var body: some View { FirstUseConsentGate(area: .mind) {
         NavigationStack {
             ZStack {
                 HSBackground()
@@ -33,7 +33,7 @@ struct MindView: View {
             .toolbar(.hidden, for: .navigationBar)
             .overlay(alignment: .topTrailing) { TabSearchButton() }
         }
-    }
+    } }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {

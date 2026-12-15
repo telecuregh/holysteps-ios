@@ -61,7 +61,7 @@ struct ProfileView: View {
                             }
                             link("trophy", "Rewards & Achievements", tr("\(Points.total.formatted()) pts"), 0xF59E0B) { RewardsView() }
                             link("creditcard", "Plans and pricing", tr("What's free, what each plan adds, and how paying works"), 0x8B5CF6) { PlansView() }
-                            link("gift", "Invite a friend", tr("Give days of Complete, get days"), 0xF59E0B) { ReferralView() }
+                            link("gift", "Invite a friend", tr("Share HolySteps with someone"), 0xF59E0B) { InviteFriendView() }
                             // My Faith Family (teens: "My groups"); hidden when the owner's switch is off.
                             if FaithFamilyFlag.isOn && !KidsMode.active {
                                 link("person.3", TeenProfile.isTeen ? "My groups" : "My Faith Family",
@@ -70,7 +70,8 @@ struct ProfileView: View {
                         }
                         group("Account") {
                             // Android's Account section: Account, Backup & restore, Bring your data, Language.
-                            link("person.badge.key", "Account", (Account.status.sessionEnded ? tr("Signed out. Sign in again to keep your account on this phone") : Account.status.username.map { tr("Signed in as") + " \($0)" } ?? tr("Sign in to bring your data to any phone, still private")), HS.goldEdgeHex) { AccountScreen() }
+                            // Local-only: no account. Privacy & security holds the lock, usage counts, crash reports and consents.
+                            link("lock.shield", "Privacy & security", tr("No account. Your data is encrypted on this phone"), HS.goldEdgeHex) { LocalPrivacyView() }
                             // Own backup (OWN-BACKUP-CONTRACT 3): a sealed file in a folder the person chooses. Not in Teen Mode (no backup).
                             if !TeenProfile.isTeen {
                                 link("lock.shield", "Backup", tr("A sealed backup file in a folder you choose, for a new phone"), 0x8B5CF6) { OwnBackupView() }
@@ -231,14 +232,13 @@ struct ProfileView: View {
                             item("envelope", "Email support", HelpLinks.supportEmail + " · " + tr("A person reads every message"), HS.goldEdgeHex) { openURL(HelpLinks.email) }
                             SupportReportRow()
                         }
-                        group("Talking with HolySteps support?") {
-                            SupportCodeCard()
-                        }
                         group("About") {
                             link("questionmark.circle", "How HolySteps works", "", HS.goldEdgeHex) { HowItWorksView() }
                             link("hand.raised", "Our promises to you", "", HS.goldEdgeHex) { TrustView() }
                             item("doc.text", "Terms of Service", "", 0x9F948B) { openURL(URL(string: AppLinks.site + "/terms")!) }
                             item("lock", "Privacy Policy", "", 0x9F948B) { openURL(URL(string: AppLinks.site + "/privacy")!) }
+                            // Legal notice (Germany, DDG § 5): "Impressum" in German.
+                            link("building.columns", "Imprint", "", 0x9F948B) { ImprintView() }
                         }
                         }
                         if profileTab == 0 {
@@ -247,7 +247,7 @@ struct ProfileView: View {
                                 VStack(alignment: .leading, spacing: 6) {
                                     T("Privacy").font(.hs(14, .semibold)).foregroundStyle(HS.text)
                                     PrivacyPromiseText(size: 13)
-                                    T("Your prayers, journal, cycle dates, Bible highlights and notes are stored only on this iPhone, and kept out of iCloud device backups. To keep them when you change phones, turn on the encrypted backup, which only your recovery code can open.")
+                                    T("HolySteps has no accounts. Your logs are on this phone, encrypted with keys that stay here, and our servers don't keep them. Group messages are end-to-end encrypted; Prayer Wall posts are public.")
                                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
                                 }
                             }
@@ -260,7 +260,6 @@ struct ProfileView: View {
                                     .frame(maxWidth: .infinity).padding(.vertical, 12)
                                     .background(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: 0xFCA5A5).opacity(0.5), lineWidth: 1))
                             }
-                            DeleteAccountRow(onDeleted: { () -> Void in eraseThisPhone() })
                         }
                         }
                         D("HolySteps \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")")
