@@ -28,7 +28,9 @@ struct Sermon: Identifiable, Decodable, Hashable {
     /// Sleep stories and night prayers were recorded a sentence group at a time (Android narrationItems), so they are
     /// split the same way here, or no line would find its recording. Sermons, stories and talks go by paragraph.
     var segments: [Segment] {
-        guard group == .sleep, !I18n.shared.spanish else { return Sermon.parse(script) }   // Spanish: translated captions go by paragraph
+        // Fine-grained items match English recordings. Other languages use paragraphs so certified translation keys
+        // match the captions, and no English recording is presented as localized narration.
+        guard group == .sleep, I18n.shared.language == "en" else { return Sermon.parse(script) }
         return GraceSessionReader.items(script).map { item in
             switch item { case .say(let t): return .speech(t); case .pause(let n): return .pause(n) }
         }

@@ -297,7 +297,7 @@ struct ProfileView: View {
             // Set once (at sign-up, or the first time an older account chooses); after that it can't be changed in the app.
             ChoiceSheet(title: "I am", options: [("female", "A woman"), ("male", "A man")], selected: store.gender) { if store.gender.isEmpty, !$0.isEmpty { store.gender = $0 } }
         case .language:
-            ChoiceSheet(title: "Language", options: I18n.Choice.allCases.map { ($0.rawValue, $0 == .system ? tr($0.label) : $0.label) },
+            ChoiceSheet(title: "Language", options: i18n.availableChoices.map { ($0.rawValue, $0 == .system ? tr($0.label) : $0.label) },
                         selected: i18n.choice.rawValue, note: "Automatic follows your iPhone's language.") {
                 if let c = I18n.Choice(rawValue: $0) { i18n.setChoice(c) }
             }

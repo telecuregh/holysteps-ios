@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "locale": "es-419",
+  "pack_sha256": "c04cfcffb535ff5002638d35bef3ef7de397c5e427cd106b8eb0ac6749006a34",
+  "required_keys_sha256": "410159ad665b3864eb2b3997905cbe10e92b25b12c9a79b9e28ea9389be54ecd",
+  "strings": 14953,
+  "review_batches": 187,
+  "terminology": {
+    "glossaryFile": "localization/glossary/seed.json",
+    "checked": 888,
+    "occurrenceChecked": 888,
+    "enforcedChecked": 7,
+    "violations": 0,
+    "unresolved": []
+  },
+  "certified_at": 1797337432
+}

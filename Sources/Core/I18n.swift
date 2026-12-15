@@ -1,86 +1,191 @@
 import Foundation
 import SwiftUI
 
-/// The app's languages, ported from the Android app's I18n.kt. English text stays in the code; the Spanish table
-/// (Resources/es.json.gz, the same file Android ships) maps each English line to its translation. Text built from
-/// parts ("Hi {0}, {1} steps today") is stored as a template and matched at run time, and each part is translated too.
-/// Strings that exist only in the iOS app are in Resources/ios_es.json.
+/// The app's languages, ported from the Android app's I18n.kt. English text stays in code. A certified Android pack
+/// can be added as Resources/<locale>.json(.gz), with optional iOS-only additions in ios_<locale>.json. Text built
+/// from parts ("Hi {0}, {1} steps today") is stored as a template and matched at run time. The old es.json.gz and
+/// ios_es.json names remain supported so existing Spanish installs and tests do not change.
 final class I18n: ObservableObject {
     enum Choice: String, CaseIterable, Identifiable {
-        case system, en, es
+        case system, en, de, es419 = "es-419", esES = "es-ES", ptBR = "pt-BR", fr, fil, it
+        /// Source compatibility for older call sites. Persisted `es` is normalized to es-419 by `choice`.
+        case es
         var id: String { rawValue }
         var label: String {
             switch self {
             case .system: return "Automatic"
             case .en: return "English"
-            case .es: return "Español"
+            case .de: return "Deutsch"
+            case .es, .es419: return "Español (Latinoamérica)"
+            case .esES: return "Español (España)"
+            case .ptBR: return "Português (Brasil)"
+            case .fr: return "Français"
+            case .fil: return "Filipino"
+            case .it: return "Italiano"
             }
         }
+
+        /// Languages appear in Settings only when their certified pack is actually in the app bundle.
+        static let allCases: [Choice] = [.system, .en, .de, .es419, .esES, .ptBR, .fr, .fil, .it]
     }
 
     static let shared = I18n()
     private static let key = "hs_lang"
 
-    /// "en" or "es": the language the app shows.
+    /// The exact language tag the app shows (for example `en`, `es`, `es-ES`, or `pt-BR`).
     @Published private(set) var language: String = "en"
-    var spanish: Bool { language == "es" }
+    var spanish: Bool { language == "es" || language.hasPrefix("es-") }
 
-    private var table: Table?
+    private var tables: [String: Table] = [:]
     private let lock = NSLock()
     private var cache: [String: String] = [:]
 
     private init() {
-        language = I18n.resolve(choice, phoneLang: Locale.preferredLanguages.first ?? "en")
+        language = resolvedLanguage(for: choice, phoneLang: Locale.preferredLanguages.first ?? "en")
     }
 
     var choice: Choice {
-        Choice(rawValue: UserDefaults.standard.string(forKey: I18n.key) ?? "") ?? .system
+        let saved = UserDefaults.standard.string(forKey: I18n.key) ?? ""
+        return saved == "es" ? .es419 : (Choice(rawValue: saved) ?? .system)
+    }
+
+    var availableChoices: [Choice] {
+        Choice.allCases.filter { $0 == .system || $0 == .en || hasPack(for: $0) }
     }
 
     func setChoice(_ c: Choice) {
         UserDefaults.standard.set(c.rawValue, forKey: I18n.key)
         lock.lock(); cache.removeAll(); lock.unlock()
-        language = I18n.resolve(c, phoneLang: Locale.preferredLanguages.first ?? "en")
+        language = resolvedLanguage(for: c, phoneLang: Locale.preferredLanguages.first ?? "en")
     }
 
     static func resolve(_ c: Choice, phoneLang: String) -> String {
         switch c {
         case .en: return "en"
-        case .es: return "es"
-        case .system: return phoneLang.lowercased().hasPrefix("es") ? "es" : "en"
+        case .de: return "de"
+        case .es, .es419: return "es"
+        case .esES: return "es-ES"
+        case .ptBR: return "pt-BR"
+        case .fr: return "fr"
+        case .fil: return "fil"
+        case .it: return "it"
+        case .system:
+            let tag = phoneLang.replacingOccurrences(of: "_", with: "-").lowercased()
+            if tag.hasPrefix("es-es") { return "es-ES" }
+            if tag.hasPrefix("es") { return "es" }
+            if tag.hasPrefix("pt-br") { return "pt-BR" }
+            if tag.hasPrefix("de") { return "de" }
+            if tag.hasPrefix("fr") { return "fr" }
+            if tag.hasPrefix("fil") || tag.hasPrefix("tl") { return "fil" }
+            if tag.hasPrefix("it") { return "it" }
+            return "en"
         }
+    }
+
+    private static func resourceNames(for language: String) -> [String] {
+        switch language {
+        case "es": return ["es-419.json.gz", "es-419.json", "es.json.gz", "es.json"]
+        default: return ["\(language).json.gz", "\(language).json"]
+        }
+    }
+
+    private static func overlayNames(for language: String) -> [String] {
+        guard language == "es" else { return ["ios_\(language).json"] }
+        // The legacy Spanish pack needed a large iOS-only overlay. A newly
+        // certified shared es-419 pack includes the iOS inventory itself, so
+        // loading the old overlay would silently replace certified wording.
+        let hasCertifiedPack = ["es-419.json.gz", "es-419.json"].contains {
+            Bundle.main.url(forResource: $0, withExtension: nil) != nil
+        }
+        return hasCertifiedPack ? ["ios_es-419.json"] : ["ios_es.json"]
+    }
+
+    private func hasPack(language: String) -> Bool {
+        language == "en" || I18n.resourceNames(for: language).contains { Bundle.main.url(forResource: $0, withExtension: nil) != nil }
+    }
+
+    private func hasPack(for choice: Choice) -> Bool { hasPack(language: I18n.resolve(choice, phoneLang: "en")) }
+
+    private func resolvedLanguage(for choice: Choice, phoneLang: String) -> String {
+        let wanted = I18n.resolve(choice, phoneLang: phoneLang)
+        return hasPack(language: wanted) ? wanted : "en"
     }
 
     /// The phone's language code to choose a Bible by: Spanish when the app is in Spanish.
     var bibleLang: String {
-        spanish ? "es" : (Locale.preferredLanguages.first.map { String($0.prefix(2)) } ?? "en")
+        spanish ? "es" : language.split(separator: "-").first.map(String.init) ?? "en"
     }
 
-    /// The locale for dates and numbers: US English or US Spanish.
-    var locale: Locale { Locale(identifier: spanish ? "es_US" : "en_US") }
+    /// The locale for dates and numbers follows the language selected in HolySteps.
+    var locale: Locale {
+        let identifiers = ["en": "en_US", "es": "es_US", "de": "de_DE", "es-ES": "es_ES",
+                           "pt-BR": "pt_BR", "fr": "fr_FR", "fil": "fil_PH", "it": "it_IT"]
+        return Locale(identifier: identifiers[language] ?? language)
+    }
 
     /// The voice to read prompts in.
-    var speechLanguage: String { spanish ? "es-US" : "en-US" }
+    var speechLanguage: String {
+        ["en": "en-US", "es": "es-US", "de": "de-DE", "es-ES": "es-ES", "pt-BR": "pt-BR",
+         "fr": "fr-FR", "fil": "fil-PH", "it": "it-IT"][language] ?? language
+    }
 
-    private func ensureTable() -> Table {
+    /// Exact language tag used by server-hosted catalogs. There is deliberately no silent English fallback: an
+    /// English recording beside translated captions would sound as if HolySteps had localized audio when it had not.
+    var contentLanguage: String { language }
+
+    /// Bundled/remote Grace voices currently verified for this language. Other languages show translated captions
+    /// and use the normal no-recording tone until a matching voice pack is released.
+    var narrationVoice: String? {
+        if language == "en" { return "af_heart" }
+        if spanish { return "es_heart" }
+        return nil
+    }
+
+    static func aiReplyInstruction(for language: String) -> String {
+        let name: String
+        switch language {
+        case "de": name = "German"
+        case "es": name = "natural, warm Latin American Spanish using the tú form"
+        case "es-ES": name = "natural, warm Spanish as used in Spain using the tú form"
+        case "pt-BR": name = "natural, warm Brazilian Portuguese"
+        case "fr": name = "natural, warm French"
+        case "fil": name = "natural, warm Filipino"
+        case "it": name = "natural, warm Italian"
+        default: return ""
+        }
+        let scripture = language.hasPrefix("es")
+            ? " Quote Scripture from Reina-Valera 1909 only when you are certain of its exact wording."
+            : " Do not invent a localized Scripture quotation; unless you are certain of exact public-domain wording, give the reference and clearly paraphrase it."
+        return "\n\nIMPORTANT: The user reads HolySteps in \(name). Always reply in that language, regardless of the language of the instructions above.\(scripture)"
+    }
+
+    private func ensureTable(language: String) -> Table {
         lock.lock(); defer { lock.unlock() }
-        if let t = table { return t }
+        if let t = tables[language] { return t }
         var exactJSON: [String: String] = [:]
-        if let data = Bundle.main.resourceData("es.json.gz"),
-           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: String] { exactJSON = obj }
-        if let data = Bundle.main.resourceData("ios_es.json"),
-           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: String] {
-            for (k, v) in obj { exactJSON[k] = v }
+        for name in I18n.resourceNames(for: language) {
+            if let data = Bundle.main.resourceData(name),
+               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: String] {
+                exactJSON = obj
+                break
+            }
+        }
+        for name in I18n.overlayNames(for: language) {
+            if let data = Bundle.main.resourceData(name),
+               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: String] {
+                for (k, v) in obj { exactJSON[k] = v }
+            }
         }
         let t = Table.parse(exactJSON)
-        table = t
+        tables[language] = t
         return t
     }
 
-    /// Loads the Spanish table off the main thread so the first Spanish screen doesn't wait for it.
+    /// Loads the selected language table off the main thread so its first screen doesn't wait for it.
     func warmUp() {
-        guard spanish else { return }
-        DispatchQueue.global(qos: .userInitiated).async { _ = self.ensureTable() }
+        let selected = language
+        guard selected != "en" else { return }
+        DispatchQueue.global(qos: .userInitiated).async { _ = self.ensureTable(language: selected) }
     }
 
     /// The text in the app's language. English, unknown text (names, numbers) and blanks come back unchanged.
@@ -89,7 +194,7 @@ final class I18n: ObservableObject {
         lock.lock()
         if let hit = cache[s] { lock.unlock(); return hit }
         lock.unlock()
-        let t = ensureTable()
+        let t = ensureTable(language: language)
         let out = t.translate(s, depth: 0)
         lock.lock()
         if cache.count < 20_000 { cache[s] = out }

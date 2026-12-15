@@ -243,7 +243,7 @@ final class SermonPlayer: NSObject, ObservableObject {
 
     /// One of the sermon's recorded takes, a different one each time it's played (Android's recordedTakes).
     private func take(_ s: Sermon) -> URL? {
-        guard !s.recorded.isEmpty, !I18n.shared.spanish else { return nil }
+        guard !s.recorded.isEmpty, I18n.shared.language == "en" else { return nil }
         let k = "sermonTake.\(s.id)"
         let n = UserDefaults.standard.integer(forKey: k)
         let raw = s.recorded[n % s.recorded.count]
@@ -334,8 +334,9 @@ final class SermonPlayer: NSObject, ObservableObject {
         // A recording uploaded in the admin console in place of this one plays first.
         if let url = VoiceReplacements.url(for: s.id) ?? take(s), await runRecording(s, url) { return }
         if Task.isCancelled { return }
-        if !(keepPack && pack != nil) && !I18n.shared.spanish {
-            // The preacher's recordings are in English; in Spanish the phone reads the translated words.
+        if !(keepPack && pack != nil) && I18n.shared.language == "en" {
+            // These preacher/Grace recordings are English. Other languages keep translated captions on screen
+            // without silently presenting English audio as localized narration.
             pack = await VoicePacks.shared.ensure(voice: s.voice ?? VoicePacks.preacher, packId: s.packId)
             // Not recorded in that voice yet: Grace has every recording, so she reads it rather than nobody.
             if pack == nil && (s.voice ?? VoicePacks.preacher) != "af_heart" {
@@ -351,7 +352,7 @@ final class SermonPlayer: NSObject, ObservableObject {
             if Task.isCancelled { return }
             switch segments[index] {
             case .speech(let text):
-                if !I18n.shared.spanish, let data = pack?.audio(for: text) {
+                if I18n.shared.language == "en", let data = pack?.audio(for: text) {
                     reader = s.voice == nil ? tr("Preacher") : "Grace"
                     _ = await clip.play(data)
                 } else {

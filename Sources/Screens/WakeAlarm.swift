@@ -139,8 +139,10 @@ final class WakeSpeaker: ObservableObject {
         try? AVAudioSession.sharedInstance().setActive(true)
         playing = true
         task = Task {
-            // Grace wakes you, in English or Spanish; the phone's own voice is never used.
-            let pack = await VoicePacks.shared.ensure(voice: I18n.shared.spanish ? "es_heart" : "af_heart", packId: "wake")
+            // Grace wakes you only when a matching language recording exists; the phone's voice is never used.
+            let pack: VoicePacks.Pack?
+            if let voice = I18n.shared.narrationVoice { pack = await VoicePacks.shared.ensure(voice: voice, packId: "wake") }
+            else { pack = nil }
             for l in lines where !Task.isCancelled {
                 line = tr(l)
                 if let d = (I18n.shared.spanish ? pack?.audio(for: tr(l)) : nil) ?? pack?.audio(for: l) { _ = await clip.play(d) }

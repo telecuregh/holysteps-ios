@@ -241,7 +241,7 @@ final class RoutineRunner: ObservableObject {
         try? AVAudioSession.sharedInstance().setActive(true)
         UIApplication.shared.isIdleTimerDisabled = true
         task = Task {
-            if !I18n.shared.spanish { pack = await VoicePacks.shared.ensure(voice: "af_heart", packId: routine.packId) }
+            if I18n.shared.language == "en" { pack = await VoicePacks.shared.ensure(voice: "af_heart", packId: routine.packId) }
             await say(routine.getReady)
             await run(from: 0)
         }

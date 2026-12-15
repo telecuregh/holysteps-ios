@@ -66,7 +66,7 @@ enum ContentLibrary {
         guard let u = URL(string: base + type),
               let r = try? await URLSession.shared.data(from: u), (r.1 as? HTTPURLResponse)?.statusCode == 200,
               let o = try? JSONSerialization.jsonObject(with: r.0) as? [String: Any], let items = o["items"] as? [[String: Any]] else { return [] }
-        let lang = I18n.shared.spanish ? "es" : "en"
+        let lang = I18n.shared.contentLanguage
         return items.compactMap { i in
             guard let id = i["id"] as? String, !id.isEmpty else { return nil }
             let audio = (i["audio"] as? String).flatMap { $0.isEmpty ? nil : URL(string: $0) }
@@ -85,7 +85,9 @@ enum ContentLibrary {
 @MainActor
 enum VoiceReplacements {
     private static let saved = "voiceReplacements"
+    private static let savedLanguage = "voiceReplacementsLanguage"
     private static var urls: [String: URL] = load()
+    private static var loadedLanguage = UserDefaults.standard.string(forKey: savedLanguage) ?? ""
     private static var refreshedAt = Date.distantPast
 
     private static func load() -> [String: URL] {
@@ -94,6 +96,10 @@ enum VoiceReplacements {
 
     /// The console's recording for this session id, if there is one in the app's language.
     static func url(for id: String) -> URL? {
+        guard loadedLanguage == I18n.shared.contentLanguage else {
+            Task { await refresh() }
+            return nil
+        }
         if Date().timeIntervalSince(refreshedAt) > 600 { Task { await refresh() } }
         return urls[id]
     }
@@ -105,7 +111,7 @@ enum VoiceReplacements {
         await HolyStepsSignIn.authorize(&req)
         guard let r = try? await URLSession.shared.data(for: req), (r.1 as? HTTPURLResponse)?.statusCode == 200,
               let o = try? JSONSerialization.jsonObject(with: r.0) as? [String: Any], let items = o["items"] as? [[String: Any]] else { return }
-        let lang = I18n.shared.spanish ? "es" : "en"
+        let lang = I18n.shared.contentLanguage
         var next: [String: String] = [:]
         for i in items {
             guard let target = i["replaces"] as? String, !target.isEmpty,
@@ -114,6 +120,8 @@ enum VoiceReplacements {
             next[target] = audio
         }
         UserDefaults.standard.set(next, forKey: saved)
+        UserDefaults.standard.set(lang, forKey: savedLanguage)
+        loadedLanguage = lang
         urls = next.compactMapValues { URL(string: $0) }
     }
 }

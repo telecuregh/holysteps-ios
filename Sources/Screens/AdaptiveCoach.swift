@@ -23,10 +23,8 @@ enum AIProxy {
         guard AIAge.confirmed, let birthYear = AIAge.birthYear else { return nil }
         let turns = conversation.suffix(10).filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         guard !turns.isEmpty else { return nil }
-        let spanish = I18n.shared.spanish
-        let sys = String(system.prefix(8000 - 300)) + (spanish
-            ? "\n\nIMPORTANT: The user reads this app in Spanish. Always reply in natural, warm Latin American Spanish (tú form), whatever language the instructions above are written in. Quote Scripture from the Reina-Valera 1909 wording when you quote it."
-            : "")
+        let languageRule = I18n.aiReplyInstruction(for: I18n.shared.language)
+        let sys = String(system.prefix(max(0, 8000 - languageRule.count))) + languageRule
         // Identifiers (emails, links, phone and card numbers, a full name) are stripped here too, before anything leaves.
         let msgs = turns.map { ["role": $0.mine ? "user" : "assistant", "content": AIRedact.strip(String($0.text.prefix(6000)))] }
         var payload: [String: Any] = ["system": AIRedact.strip(sys), "messages": msgs, "ageConfirmed": true, "birthYear": birthYear]
