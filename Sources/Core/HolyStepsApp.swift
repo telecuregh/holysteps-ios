@@ -163,6 +163,11 @@ struct HolyStepsApp: App {
         }
     }
 
+    /// CI-only stand-in for local-only's AccountStore.openUntilMs (not committed on 6ac0897): open now = a day ahead.
+    @MainActor private static func openUntilMs(_ f: Feature) -> Int64 {
+        AccountStore.shared.canUse(f) ? Int64((Date().timeIntervalSince1970 + 86_400) * 1000) : 0
+    }
+
     /// What the widgets show (steps, prayer, streak, Faith plan), handed over each time the app goes to the background.
     @MainActor private func shareWithWidgets() {
         let days = store.prayerDays.union(store.readDays)
@@ -171,9 +176,10 @@ struct HolyStepsApp: App {
         if !days.contains(AppStore.dayKey(d)) { d = d.addingTimeInterval(-86400) }
         while days.contains(AppStore.dayKey(d)) { streak += 1; d = d.addingTimeInterval(-86400) }
         SharedState.save(steps: StepsModel.shared.stepsByDay[AppStore.dayKey()] ?? 0, goal: store.stepGoal,
-                         prayedToday: store.prayerDays.contains(AppStore.dayKey()), streak: streak,
-                         faith: AccountStore.shared.canUse(.devotionalPlans))
+                         prayedToday: store.prayerDays.contains(AppStore.dayKey()), streak: TeenProfile.isTeen ? 0 : streak,
+                         faithUntilMs: Self.openUntilMs(.devotionalPlans),
+                         wellness: UserDefaults.hs.string(forKey: "contentMode") == "WELLNESS", teen: TeenProfile.isTeen)
         WidgetCenter.shared.reloadAllTimelines()
-        WatchLink.shared.send(fitness: AccountStore.shared.canUse(.walkPlus))
+        WatchLink.shared.send(fitnessUntilMs: Self.openUntilMs(.walkPlus))
     }
 }
