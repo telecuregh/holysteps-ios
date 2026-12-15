@@ -5,9 +5,9 @@ import Security
 /// Every Keychain item is this device only, except the recovery code's iCloud copy and the cycle section's key.
 final class KeychainAuditTests: XCTestCase {
     func testMovableClassesMapToThisDeviceOnly() {
-        XCTAssertEqual(KeychainAudit.thisDeviceOnly(for: kSecAttrAccessibleAfterFirstUnlock as String) as String?,
+        XCTAssertEqual(KeychainAudit.thisDeviceOnly(for: kSecAttrAccessibleAfterFirstUnlock as String,
                        kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String)
-        XCTAssertEqual(KeychainAudit.thisDeviceOnly(for: kSecAttrAccessibleWhenUnlocked as String) as String?,
+        XCTAssertEqual(KeychainAudit.thisDeviceOnly(for: kSecAttrAccessibleWhenUnlocked as String,
                        kSecAttrAccessibleWhenUnlockedThisDeviceOnly as String)
         XCTAssertNil(KeychainAudit.thisDeviceOnly(for: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly as String))
         XCTAssertNil(KeychainAudit.thisDeviceOnly(for: kSecAttrAccessibleWhenUnlockedThisDeviceOnly as String))
