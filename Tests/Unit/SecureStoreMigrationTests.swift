@@ -154,6 +154,14 @@ final class SecureStoreMigrationTests: XCTestCase {
         SealedKeys.countedThisLaunch = []
     }
 
+    func testOpenNowReportsWhetherAClassCanBeRead() {
+        make().set("x", forKey: "journal")
+        let locked = make(keyAvailable: false)
+        XCTAssertFalse(locked.openNow(.fg), "a store loaded now must count as loaded locked")
+        XCTAssertTrue(make().openNow(.fg))
+        XCTAssertTrue(SealedDefaults.fgReadable, "the app's own store is readable in tests")
+    }
+
     func testAppStoreIsSealed() {
         XCTAssertTrue(UserDefaults.hs is SealedDefaults)
     }

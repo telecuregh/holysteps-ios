@@ -127,7 +127,8 @@ enum Reminders {
         Learning.shared.scheduleRhythms()
         MonthlyCheck.rearm()
         MensReminders.rearmMonthly()
-        FreedomReminder.schedule(FreedomStore.shared.state)
+        // Not from a Freedom state read while the phone was locked (empty): that would drop its reminders.
+        if let freedom = FreedomStore.shared.readableState { FreedomReminder.schedule(freedom) }
         AccountStore.shared.scheduleEndingNotice()
         if let store {
             CycleNotice.schedule(store: store)

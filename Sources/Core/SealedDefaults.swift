@@ -141,6 +141,15 @@ final class SealedDefaults: UserDefaults {
     /// Whether class `c` is open (its file was read, or there is none yet).
     func isOpen(_ c: DataClass) -> Bool { lock.lock(); defer { lock.unlock() }; return opened.contains(c) }
 
+    /// Tries to open class `c` now (no retry delay). Returns whether it is open.
+    @discardableResult
+    func openNow(_ c: DataClass) -> Bool { tryOpen(c, force: true) }
+
+    /// For stores that keep an fg value in memory (CheckInStore, FreedomStore): whether the app's fg class can be read
+    /// now. A store loaded while it couldn't must load again before it changes anything, or its empty read would be
+    /// saved over the real data once the class opens.
+    static var fgReadable: Bool { (UserDefaults.hs as? SealedDefaults)?.openNow(.fg) ?? true }
+
     /// Tries to read class `c`'s file. Returns whether it is open now.
     @discardableResult
     private func tryOpen(_ c: DataClass, force: Bool = false) -> Bool {

@@ -263,7 +263,7 @@ enum DailyCheck {
                 // Freedom: the accountability partner's new messages, and the coming evenings' check-in reminders.
                 await PartnerModel.shared.pollForNotification()
                 await DuelAlertsLocal.check()   // "Tell me when someone wants a duel" (Duels.swift)
-                await MainActor.run { FreedomReminder.schedule(FreedomStore.shared.state) }
+                await MainActor.run { if let s = FreedomStore.shared.readableState { FreedomReminder.schedule(s) } }
                 // The rolling reminders (today's and tomorrow's) rolled on, then trimmed to what iOS keeps.
                 if !Task.isCancelled { await NotificationBudget.rebuild(store: nil) }
                 guard !Task.isCancelled else { return }
