@@ -28,7 +28,7 @@ enum LegacyArchive {
     }
 
     static func all(at url: URL = url) -> [Entry] {
-        guard let d = try? Data(contentsOf: url) else { return [] }
+        guard let d = SealedFile.read(url, migrateAs: .fg) else { return [] }
         return (try? JSONDecoder().decode([Entry].self, from: d)) ?? []
     }
 
@@ -44,7 +44,7 @@ enum LegacyArchive {
         guard let d = try? JSONEncoder().encode(list) else { return false }
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try d.write(to: url, options: [.atomic, .completeFileProtection])
+            try SealedFile.write(d, to: url, .fg)
         } catch { return false }
         DeviceBackupExclusion.exclude(url)
         return true

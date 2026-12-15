@@ -262,7 +262,7 @@ final class WalkStore: ObservableObject {
     @Published private(set) var walks: [WalkRecord] = []
     private var url: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("walks.json") }
     private init() {
-        if let d = try? Data(contentsOf: url), let w = try? JSONDecoder().decode([WalkRecord].self, from: d) { walks = w }
+        if let d = SealedFile.read(url, migrateAs: .fg), let w = try? JSONDecoder().decode([WalkRecord].self, from: d) { walks = w }
     }
     func add(_ r: WalkRecord) {
         walks.insert(r, at: 0)
@@ -278,7 +278,7 @@ final class WalkStore: ObservableObject {
     func erase() { walks = []; save() }
     private func save() {
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if let d = try? JSONEncoder().encode(walks) { try? d.write(to: url, options: [.atomic, .completeFileProtection]) }
+        if let d = try? JSONEncoder().encode(walks) { try? SealedFile.write(d, to: url, .fg) }
     }
     /// Moderate-or-harder minutes this week (Monday to today); power minutes count double.
     var weekActiveMinutes: Int {

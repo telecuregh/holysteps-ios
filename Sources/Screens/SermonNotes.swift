@@ -35,7 +35,7 @@ final class SermonNotesStore: ObservableObject {
     }
 
     private init() {
-        if let d = try? Data(contentsOf: file), let n = try? JSONDecoder().decode([SermonNote].self, from: d) { notes = n }
+        if let d = SealedFile.read(file, migrateAs: .fg), let n = try? JSONDecoder().decode([SermonNote].self, from: d) { notes = n }
     }
 
     /// Saves (or, if it's empty, drops) a note. Newest first.
@@ -51,7 +51,7 @@ final class SermonNotesStore: ObservableObject {
 
     private func write() {
         guard let d = try? JSONEncoder().encode(notes) else { return }
-        try? d.write(to: file, options: [.atomic, .completeFileProtection])
+        try? SealedFile.write(d, to: file, .fg)
         var u = file; var v = URLResourceValues(); v.isExcludedFromBackup = true; try? u.setResourceValues(v)
     }
 

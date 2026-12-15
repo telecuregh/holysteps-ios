@@ -250,7 +250,7 @@ enum MyDataExport {
         input.defaults = all
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         for name in Backup.backedUpFiles where name.hasSuffix(".json") {
-            if let d = try? Data(contentsOf: support.appendingPathComponent(name)) { input.files[name] = d }
+            if let d = SealedFile.read(support.appendingPathComponent(name)) { input.files[name] = d }
         }
         input.stepsByDay = StepsModel.shared.stepsByDay
         input.csv["cycle.csv"] = cycleCSV(store)

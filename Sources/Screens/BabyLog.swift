@@ -230,7 +230,7 @@ final class BabyStore: ObservableObject {
     private let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("baby.json")
 
     private init() {
-        if let d = try? Data(contentsOf: url), let s = try? JSONDecoder().decode(Saved.self, from: d) { data = s }
+        if let d = SealedFile.read(url, migrateAs: .fg), let s = try? JSONDecoder().decode(Saved.self, from: d) { data = s }
     }
 
     /// Changes read from the family log, applied without being sent back.
@@ -259,7 +259,7 @@ final class BabyStore: ObservableObject {
     }
     private func save() {
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if let d = try? JSONEncoder().encode(data) { try? d.write(to: url, options: [.atomic, .completeFileProtection]) }
+        if let d = try? JSONEncoder().encode(data) { try? SealedFile.write(d, to: url, .fg) }
     }
     var baby: BabyLog.Baby? { data.babies.first { $0.id == data.current } ?? data.babies.first }
     func add(_ e: BabyLog.Entry) { data.entries.append(e); data.entries = Array(data.entries.suffix(5000)); ActivityLog.shared.add(.tracker) }
