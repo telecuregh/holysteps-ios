@@ -287,6 +287,9 @@ enum Backup {
         c.timeoutIntervalForRequest = 30
         c.timeoutIntervalForResource = 300
         c.waitsForConnectivity = false
+        // Nothing from a backup or restore is kept in the on-disk URL cache.
+        c.urlCache = nil
+        c.requestCachePolicy = .reloadIgnoringLocalCacheData
         return URLSession(configuration: c)
     }()
 
