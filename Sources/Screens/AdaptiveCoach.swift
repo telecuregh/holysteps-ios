@@ -355,7 +355,7 @@ enum AIAccess {
     static func refusal(teen: Bool, kids: Bool, paid: Bool) -> String? {
         if kids { return "AI isn't part of a Kids Profile." }
         if teen { return "AI chat is for adults. It isn't part of Teen Mode." }
-        if !paid { return "Online chat is part of a paid plan. Pick any plan to use it." }
+        if !paid { return "AI Chat is part of HolySteps paid plans." }
         return nil
     }
     @MainActor static var refusal: String? {

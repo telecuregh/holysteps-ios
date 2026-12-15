@@ -14,6 +14,11 @@ struct PlanStatusNotices: ViewModifier {
         content
             .safeAreaInset(edge: .top) {
                 if let issue = account.paymentIssue, !TeenProfile.isTeen, !KidsMode.active { paymentCard(issue) }
+                else if PlanClock.needsCheckIn, account.doc.map({ !$0.running(now: account.now).isEmpty }) == true, !KidsMode.active {
+                    // Plan-lapse H1: plans wait for a check-in after 30 days without reaching Apple or HolySteps.
+                    T(PlanClock.checkInMessage).font(.hs(13)).foregroundStyle(HS.text).padding(12)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(HS.solidSurface)).padding(.horizontal, 12)
+                }
             }
             .sheet(isPresented: Binding(get: { !PlanLapseNotice.pendingPlans.isEmpty && !KidsMode.active },
                                         set: { if !$0 { PlanLapseNotice.dismiss() } })) { lapseSheet }
