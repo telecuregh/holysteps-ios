@@ -64,6 +64,14 @@ enum FreeWeekStatus {
             : ("Your free week ends in 3 days", "It ends on \(date). Everything you save stays yours either way.")
     }
 
+    /// "Your free week has ended", just after it ends when it doesn't turn into a paid plan (plan-lapse L8, Android's words).
+    static let endedId = "planFreeWeekEnded"
+    static func ended(spanish: Bool) -> (title: String, body: String) {
+        spanish
+            ? ("Tu semana gratis terminó", "Ahora usas la app gratis, y todo lo que guardaste sigue aquí.")
+            : ("Your free week has ended", "You're on the free app now, and everything you saved is still here.")
+    }
+
     /// Whether what this account has right now is only its free week: started, not over, and nothing bought (no older tier,
     /// no App Store subscription on this Apple ID, and no plan that runs past the free week's end).
     static func onlyFreeWeek(doc: AccountDoc, now: Int64, ownsStoreItems: Bool) -> Bool {

@@ -228,35 +228,39 @@ struct AccountDoc: Codable, Equatable {
 final class AccountStore: ObservableObject {
     static let shared = AccountStore()
 
-    @Published private(set) var uid: String? = UserDefaults.hs.string(forKey: "accountUid") {
-        // Another account on this phone: its free week has to be asked about again.
-        didSet { if uid != oldValue { trialAvailable = nil } }
-    }
-    /// Seeded from the last server response (Android seeds the same way from DataStore) so a returning paying
-    /// subscriber sees correct access immediately on a cold start, even fully offline — RootTabView renders
-    /// before start()'s network round trip resolves, and canUse() returns false while doc is nil, so without
-    /// this every gated feature looked locked until the refresh finished, or for the whole session if it never
-    /// could reach the server. refreshAccount() still overwrites this as soon as it succeeds.
+    // Local-only (LOCAL-ONLY-CONTRACT 4, owner decisions 1-2): HolySteps has no accounts. A plan is the App Store
+    // subscription this Apple ID holds, read and verified on this iPhone by StoreKit 2 (Transaction.currentEntitlements,
+    // Family Sharing included). Nothing about it is kept on HolySteps' server. `uid` is now this phone's own random member
+    // id, used only inside end-to-end encrypted group items (it is never sent to the server in the clear).
+
+    /// This phone's member id for groups (random, made once, sealed on the phone). Never an account id.
+    @Published private(set) var uid: String? = AccountStore.memberId()
+    /// The plan state worked out from this Apple ID's App Store entitlements (cached, MAC-protected, for a cold start).
     @Published private(set) var doc: AccountDoc? = AccountStore.loadCachedDoc() {
         didSet { AccountStore.cacheDoc(doc) }
     }
     @Published private(set) var status = ""
-    /// The server's answer to "can the free week still start for this account on this phone?" (POST
-    /// /holysteps/api/trial/status: once per account and once per phone). nil until it has answered (not asked yet,
-    /// offline, server busy): then the free week isn't started, and it's asked again next time.
+    /// Kept for older call sites: the free week is now the App Store's own introductory offer, so the server is never asked.
     @Published private(set) var trialAvailable: Bool?
-    /// A start is on its way (launch and a return to the app can both ask at once): never two at the same time.
-    private var trialStarting = false
-    private var idToken: String?
-    private var idTokenExpires = Date.distantPast
-    private let session = URLSession(configuration: .ephemeral)
+    /// Plans whose App Store subscription renews by itself (no "ends" reminder for those, plan-lapse M3).
+    @Published private(set) var renewingPlans: Set<Plan> = []
+    /// A payment problem the App Store reports (billing retry or grace period), with the date access lasts until.
+    @Published private(set) var paymentIssue: PaymentIssue?
+
+    struct PaymentIssue: Equatable { let inGrace: Bool; let accessUntil: Date? }
+
+    static let memberIdKey = "localMemberId"
+    private static func memberId() -> String {
+        if let id = UserDefaults.hs.string(forKey: memberIdKey), !id.isEmpty { return id }
+        let chars = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")
+        let id = String((0..<24).map { _ in chars.randomElement()! })
+        UserDefaults.hs.set(id, forKey: memberIdKey)
+        return id
+    }
+
     private static let docCacheKey = "accountDocCache"
-    /// UserDefaults is a plain plist: anyone with file access to the app's container (no jailbreak needed — a
-    /// backup-extraction tool is enough) can open and edit it directly, which would otherwise let someone grant
-    /// themselves premium offline just by rewriting this one cached doc. HMAC-tagging it with a key that only ever
-    /// lives in the Keychain means an edit that doesn't also know that key decodes into a mismatched tag and is
-    /// rejected — the server stays the actual source of truth (refreshAccount() always overwrites this on success);
-    /// this only raises the bar on the offline window between launches.
+    /// The cached plan state is HMAC-tagged with a key that lives only in this phone's Keychain (and is itself sealed in
+    /// SealedDefaults), so editing it can't open a plan. StoreKit replaces it at every launch.
     private static let docCacheMacKey = "accountDocCacheMacKey"
     private static func cacheHmacKey() -> SymmetricKey {
         if let existing = Keychain.get(docCacheMacKey), let data = Data(base64Encoded: existing) {
@@ -283,32 +287,48 @@ final class AccountStore: ObservableObject {
         UserDefaults.hs.set(["data": data, "mac": Data(tag).base64EncodedString()], forKey: docCacheKey)
     }
 
-    var configured: Bool { FirebaseConfig.isConfigured }
-    var now: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
+    /// Plans are enforced in every Release build. Only a Debug build without the store setup (CI's UI tests, a developer's
+    /// simulator) opens everything, so a release build can never ship with every feature open (plan-lapse L7).
+    var configured: Bool {
+        #if DEBUG
+        return FirebaseConfig.isConfigured
+        #else
+        return true
+        #endif
+    }
+    /// The plan clock: never goes back, and closes plans after 30 days without reaching Apple or HolySteps (plan-lapse H1).
+    var now: Int64 { PlanClock.nowMs() }
 
     // MARK: What this person can use
 
     func canUse(_ f: Feature) -> Bool {
-        guard configured else { return true }          // no Firebase file: a development build, everything open
-        // The admin console's "Free or paid" choices (PlanOverrides) come before the app's own rules.
+        guard configured else { return true }          // a Debug build without the store setup: everything open
         let key = f.serverKey
         if PlanOverrides.free.contains(key) { return true }
         if f.freeLikeBibleApps && !PlanOverrides.paid.contains(key) { return true }
-        guard let doc else { return false }
+        guard let doc, !PlanClock.needsCheckIn else { return false }
         if doc.runningTier(now: now) >= f.minTier { return true }
         let running = doc.running(now: now)
         return f.needsAll ? running.isSuperset(of: Plan.allCases) : !f.plans.isDisjoint(with: running)
     }
 
-    var runningPlans: Set<Plan> { doc?.running(now: now) ?? [] }
-    var hasAnyPlan: Bool { (doc?.runningTier(now: now) ?? 0) > 0 || !runningPlans.isEmpty }
-    /// Whether the free week starts by itself now: never used on this account, no plan running, and the server has said
-    /// this account on this phone can still start it. (Nothing in the app offers it: it just starts, or it doesn't.)
+    /// When `f` stops being open on this phone (ms), for the widgets and the watch: 0 when it isn't open, far ahead when
+    /// it's free or this is a Debug build.
+    func openUntilMs(_ f: Feature) -> Int64 {
+        guard canUse(f) else { return 0 }
+        guard configured, let doc, !(f.freeLikeBibleApps || PlanOverrides.free.contains(f.serverKey)) else { return now + 365 * 86_400_000 }
+        let ends = f.plans.map { doc.endsAt($0) }.filter { $0 > now }
+        return ends.max() ?? now + 86_400_000
+    }
+
+    var runningPlans: Set<Plan> { PlanClock.needsCheckIn ? [] : (doc?.running(now: now) ?? []) }
+    var hasAnyPlan: Bool { !runningPlans.isEmpty }
+    /// Kept for tests and older call sites; the server free week is gone (the App Store's introductory offer is the free week).
     nonisolated static func shouldStartTrial(trialUsedAt: Int64, hasPlan: Bool, serverAvailable: Bool?) -> Bool {
         trialUsedAt == 0 && !hasPlan && serverAvailable == true
     }
 
-    /// When this account's free week ends (or ended): the server gives all four plans for 7 days from trialUsedAt.
+    /// When this Apple ID's free week (the App Store introductory offer) ends or ended.
     var trialEnds: Date? {
         guard let used = doc?.trialUsedAt, used > 0 else { return nil }
         return Self.trialEnd(trialUsedAt: used)
@@ -318,19 +338,16 @@ final class AccountStore: ObservableObject {
         Date(timeIntervalSince1970: Double(trialUsedAt) / 1000 + 7 * 86400)
     }
 
-    /// The free week is on right now (it was started, and its plans haven't ended yet). Nothing in the app offers it; the
-    /// person who has it is told it's their free week and when it ends (freeWeekEnd), and never sees the word "trial". The
-    /// first-week path and the day-6 "Your week" card show only while this is true.
+    /// The free week is on right now.
     var trialRunning: Bool {
         guard let end = trialEnds else { return false }
         return end > Date() && hasAnyPlan
     }
 
-    /// When the free week ends, while it's all this account has (nothing bought): Profile's plan row, Plan and account and
-    /// the plans screen show "Free week · ends Dec 17" (FreeWeekStatus). nil otherwise.
+    /// When the free week ends, while it's all this person has (the only App Store entitlement is in its introductory
+    /// offer): "Free week · ends Dec 17" (FreeWeekStatus). nil otherwise.
     var freeWeekEnd: Date? {
-        guard configured, let doc, let end = trialEnds,
-              FreeWeekStatus.onlyFreeWeek(doc: doc, now: now, ownsStoreItems: !StoreKitManager.shared.ownedItems.isEmpty) else { return nil }
+        guard configured, let end = trialEnds, end > Date(), StoreKitManager.shared.onlyIntroOffer else { return nil }
         return end
     }
 
@@ -339,8 +356,6 @@ final class AccountStore: ObservableObject {
         let running = runningPlans
         if running.isSuperset(of: Plan.allCases) { return "Complete" }
         if !running.isEmpty { return Plan.allCases.filter { running.contains($0) }.map(\.name).joined(separator: " + ") }
-        let tier = doc?.runningTier(now: now) ?? 0
-        if tier > 0 { return ["Basic", "Plus", "Faith", "Fit", "Wellness", "Family", "Maximum"][tier - 1] }
         return "Free"
     }
 
@@ -351,293 +366,255 @@ final class AccountStore: ObservableObject {
         return ends.max().map { Date(timeIntervalSince1970: Double($0) / 1000) }
     }
 
-    // MARK: Sign-in (anonymous, like Android)
+    // MARK: Start
 
+    /// At launch: the App Store entitlements on this phone, then (once) the move of an older account's data
+    /// (LegacyAccountMigration). Nothing else reaches HolySteps' server.
     func start() async {
-        guard configured else { return }
-        if Keychain.get("refreshToken") == nil { await signUp() }
-        // After a reinstall the Keychain still holds the refresh token but UserDefaults lost the account id, and
-        // refreshAccount() needs the id before it would ever refresh the token: get the id back from the token first.
-        else if uid == nil { _ = await token(force: true) }
         await refreshAccount()
-        await autoStartTrial()
     }
 
-    /// A new person's free week of everything starts by itself: nobody taps to begin it, and nothing in the app offers
-    /// it. Once the account has arrived, at every launch and every return to the app: if it was never used on this
-    /// account and no plan runs, the server is asked whether it can still start for this account on this phone (once
-    /// per account, once per phone), and it's started when it can. When it can't, nothing is said. Nothing is
-    /// remembered on the phone, so a phone an admin frees again ("Allow free week") gets it at the next launch.
-    ///
-    /// Never before setup is finished and the Terms are accepted (the app's root starts the account under those screens).
-    /// Once the server has said no, it isn't asked again until the next launch or another account.
-    func autoStartTrial() async {
-        guard Self.setUpAndAccepted, !trialStarting, configured, trialAvailable != false,
-              let doc, doc.trialUsedAt == 0, !hasAnyPlan else { return }
-        trialStarting = true
-        defer { trialStarting = false }
-        await refreshTrialStatus()
-        guard let fresh = self.doc,
-              Self.shouldStartTrial(trialUsedAt: fresh.trialUsedAt, hasPlan: hasAnyPlan, serverAvailable: trialAvailable) else { return }
-        _ = await startTrial()
-    }
+    /// The server free week is gone: nothing starts by itself. Kept so older call sites compile.
+    func autoStartTrial() async {}
 
-    /// Setup is done (HolyStepsApp's "onboarded", which defaults to a saved name for people from before setup existed)
-    /// and the current Terms and Privacy Policy are accepted.
+    /// Setup is done and the current Terms are accepted.
     static var setUpAndAccepted: Bool {
         let d = UserDefaults.hs
         let setUp: Bool = d.object(forKey: "onboarded") != nil ? d.bool(forKey: "onboarded") : d.object(forKey: "name") != nil
         return setUp && Legal.accepted
     }
 
-    /// Asks the server whether the free week can still start for this account on this phone (nothing is started).
-    /// No answer (offline, server busy) keeps the last answer, or none.
-    func refreshTrialStatus() async {
-        guard configured, let doc, doc.trialUsedAt == 0, !hasAnyPlan else { return }
-        let asked = uid
-        guard let r = await post("/holysteps/api/trial/status", ["device": deviceHash]),
-              (200..<300).contains(r.status), let available = r.json["available"] as? Bool, uid == asked else { return }
-        trialAvailable = available
-    }
+    func refreshTrialStatus() async {}
 
-    /// The account id, signing in first when there isn't one yet (no connection at launch, or a reinstall).
-    /// Everything that writes shared data (partner link, circles, groups) asks this instead of giving up.
-    func ensureUid() async -> String? {
-        if let uid { return uid }
-        await start()
-        return uid
-    }
+    /// This phone's member id (made on the phone; nothing is asked of the server).
+    func ensureUid() async -> String? { uid }
 
-    /// Why ensureUid() came back empty, in words for the person.
+    /// Why a shared action couldn't run, in words for the person.
     var notConnectedMessage: String {
-        configured ? tr("Couldn't connect — check your internet connection and try again.")
-                   : tr("This build isn't connected to HolySteps accounts. Please update the app.")
+        tr("Couldn't connect — check your internet connection and try again.")
     }
 
-    /// Exposed (not private) so UsernameAccount.swift's Identity Toolkit calls (link/sign-in/update password) can
-    /// reuse the exact same request plumbing this file already uses for anonymous sign-up and token refresh.
-    func endpoint(_ base: String) -> URL? {
-        guard let key = FirebaseConfig.apiKey else { return nil }
-        return URL(string: "\(base)?key=\(key)")
-    }
+    /// There is no HolySteps account any more, so there is no sign-in token: every caller that used one goes on
+    /// without it (content uses the plan pass, groups use the encrypted relay). The one-time move of an older account
+    /// uses LegacyAccount.token() instead.
+    func token(force: Bool = false) async -> String? { nil }
+    func serverToken() async -> String? { nil }
 
-    func request(_ url: URL, json: [String: Any]? = nil, form: String? = nil, token: String? = nil, method: String = "POST") -> URLRequest {
-        var r = URLRequest(url: url)
-        r.httpMethod = method
-        r.timeoutInterval = 20
-        r.setValue(Bundle.main.bundleIdentifier, forHTTPHeaderField: "X-Ios-Bundle-Identifier")
-        // Firebase App Check (AppCheck.swift), monitor mode: sent when a token is at hand, never waited for here.
-        if let check = AppCheck.latest { r.setValue(check, forHTTPHeaderField: "X-Firebase-AppCheck") }
-        if let json { r.httpBody = try? JSONSerialization.data(withJSONObject: json); r.setValue("application/json", forHTTPHeaderField: "Content-Type") }
-        if let form { r.httpBody = form.data(using: .utf8); r.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type") }
-        if let token { r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        return r
-    }
-
-    /// Also used by UsernameAccount.swift to start a fresh anonymous identity before creating an account.
-    func signUp() async {
-        guard let url = endpoint("https://identitytoolkit.googleapis.com/v1/accounts:signUp") else { return }
-        guard let (data, resp) = try? await session.data(for: request(url, json: ["returnSecureToken": true])),
-              (resp as? HTTPURLResponse)?.statusCode == 200,
-              let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let id = j["idToken"] as? String, let refresh = j["refreshToken"] as? String, let local = j["localId"] as? String else {
-            status = tr("Couldn't connect — check your internet connection."); return
-        }
-        Keychain.set(refresh, for: "refreshToken")
-        setToken(id, expiresIn: j["expiresIn"] as? String)
-        uid = local
-        UserDefaults.hs.set(local, forKey: "accountUid")
-        status = ""
-    }
-
-    func setToken(_ t: String, expiresIn: String?) {
-        idToken = t
-        idTokenExpires = Date().addingTimeInterval((Double(expiresIn ?? "3600") ?? 3600) - 120)
-    }
-
-    /// Switches this phone to a different signed-in identity — the Firebase user a username/password account
-    /// resolves to — replacing whatever anonymous or previous identity it had. Mirrors Android's
-    /// auth.signInWithEmailAndPassword swapping the current FirebaseUser (data/Account.kt's signInWith).
-    /// Used by UsernameAccount.swift; refreshAccount() should be called right after so `doc` (and therefore
-    /// subscription access) reflects the new identity immediately.
-    func adoptIdentity(uid newUid: String, idToken: String, refreshToken: String, expiresIn: String?) {
-        Keychain.set(refreshToken, for: "refreshToken")
-        setToken(idToken, expiresIn: expiresIn)
-        uid = newUid
-        UserDefaults.hs.set(newUid, forKey: "accountUid")
-    }
-
-    /// After "Delete my account" (AccountDeletion): this phone forgets the deleted account's sign-in, id and cached plan.
-    /// The next launch (or the next thing that needs an account, ensureUid) starts a new one, as on a first install.
+    /// After "Erase HolySteps on this phone" or the move of an older account: forget the member id and cached plan state.
     func forgetDeletedAccount() {
-        Keychain.set(nil, for: "refreshToken")
-        idToken = nil
-        idTokenExpires = Date.distantPast
-        uid = nil
-        UserDefaults.hs.removeObject(forKey: "accountUid")
         doc = nil
         status = ""
+        UserDefaults.hs.removeObject(forKey: Self.memberIdKey)
+        uid = Self.memberId()
     }
 
-    /// A fresh ID token for HolySteps' server and Firestore (refreshed a couple of minutes before it runs out).
-    func token(force: Bool = false) async -> String? {
-        if !force, let idToken, Date() < idTokenExpires { return idToken }
-        guard let refresh = Keychain.get("refreshToken"),
-              let url = endpoint("https://securetoken.googleapis.com/v1/token") else { return nil }
-        let form = "grant_type=refresh_token&refresh_token=\(refresh.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? refresh)"
-        guard let (data, resp) = try? await session.data(for: request(url, form: form)),
-              let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-        if (resp as? HTTPURLResponse)?.statusCode != 200 {
-            // The account was removed (for example a deletion request): start a fresh one.
-            if (resp as? HTTPURLResponse)?.statusCode == 400 {
-                Keychain.set(nil, for: "refreshToken")
-                // A username account on this phone whose session was ended (its password was reset on another
-                // phone, which signs every other phone out): keep the account's name here and say so, rather than
-                // quietly carrying on as a new nobody. The phone still gets an identity of its own so everything
-                // else keeps working; Account shows "Signed out" with Sign in again (Account.status.sessionEnded).
-                if let name = UserDefaults.hs.string(forKey: "usernameAccountName"),
-                   UserDefaults.hs.string(forKey: "usernameAccountUid") == uid {
-                    idToken = nil
-                    await signUp()
-                    status = tr("You were signed out of @\(name) on this phone, maybe because its password was changed. Sign in again in Profile → Account.")
-                    return idToken
-                }
-                await signUp(); return idToken
-            }
-            return nil
-        }
-        if let id = j["id_token"] as? String { setToken(id, expiresIn: j["expires_in"] as? String) }
-        if let r = j["refresh_token"] as? String { Keychain.set(r, for: "refreshToken") }
-        if let u = j["user_id"] as? String, u != uid { uid = u; UserDefaults.hs.set(u, forKey: "accountUid") }
-        return idToken
-    }
-
-    /// Reads /users/{uid} from Firestore (only this account can read its own document).
+    /// The plans this Apple ID holds now, from StoreKit on this phone (no server).
     func refreshAccount() async {
-        guard configured, let project = FirebaseConfig.projectId, let uid, let tok = await token(),
-              let url = URL(string: "https://firestore.googleapis.com/v1/projects/\(project)/databases/(default)/documents/users/\(uid)") else { return }
-        guard let (data, resp) = try? await session.data(for: request(url, token: tok, method: "GET")) else { return }
-        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        if code == 404 { doc = AccountDoc(); return }
-        guard code == 200, let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let f = j["fields"] as? [String: [String: Any]] else { return }
-        func int(_ k: String) -> Int64 {
-            if let s = f[k]?["integerValue"] as? String { return Int64(s) ?? 0 }
-            if let d = f[k]?["doubleValue"] as? Double { return Int64(d) }
-            return 0
+        let sk = StoreKitManager.shared
+        await sk.refreshOwned()
+        var d = AccountDoc()
+        var renewing: Set<Plan> = []
+        for e in sk.entitlements {
+            let ms = Int64(e.accessUntil.timeIntervalSince1970 * 1000)
+            for p in StoreKitManager.plans(forItem: e.itemId) {
+                switch p {
+                case .faith: d.faithEndsAt = max(d.faithEndsAt, ms)
+                case .fitness: d.fitnessEndsAt = max(d.fitnessEndsAt, ms)
+                case .cycle: d.cycleEndsAt = max(d.cycleEndsAt, ms)
+                case .wellness: d.wellnessEndsAt = max(d.wellnessEndsAt, ms)
+                }
+                if e.willRenew { renewing.insert(p) }
+            }
+            // The free week is the App Store's introductory offer: its end is the offer period's end.
+            if e.introOffer { d.trialUsedAt = max(d.trialUsedAt, ms - FreeWeekStatus.lengthMs) }
         }
-        func bool(_ k: String) -> Bool { f[k]?["booleanValue"] as? Bool ?? false }
-        func str(_ k: String) -> String { f[k]?["stringValue"] as? String ?? "" }
-        doc = AccountDoc(isPremium: bool("isPremium"), adminGrantedPremium: bool("adminGrantedPremium"), redeemedLicenseCode: str("redeemedLicenseCode"),
-                         subscriptionTier: Int(int("subscriptionTier")), premiumExpiresAt: int("premiumExpiresAt"), playExpiresAt: int("playExpiresAt"),
-                         faithEndsAt: int("faithEndsAt"), fitnessEndsAt: int("fitnessEndsAt"), cycleEndsAt: int("cycleEndsAt"),
-                         wellnessEndsAt: int("wellnessEndsAt"), trialUsedAt: int("trialUsedAt"), banned: bool("banned"))
+        renewingPlans = renewing
+        paymentIssue = sk.paymentIssue
+        let before = doc
+        doc = d
+        if let before { PlanLapseNotice.noteChange(from: before, to: d, now: now) }
         scheduleEndingNotice()
     }
 
-    /// The soonest end among the running plans: the first one she'd lose.
+    /// The soonest end among the running plans that won't renew by themselves.
     var soonestEnd: Date? {
         guard let doc else { return nil }
-        let ends = Plan.allCases.map { doc.endsAt($0) }.filter { $0 > now }
+        let ends = Plan.allCases.filter { !renewingPlans.contains($0) }.map { doc.endsAt($0) }.filter { $0 > now }
         return ends.min().map { Date(timeIntervalSince1970: Double($0) / 1000) }
     }
 
-    /// Two plan notices for the soonest end, at 10 AM: three days before ("Your plan ends in 3 days") and on the day
-    /// ("Your plan has ended"). The words are the same for every plan. Plans that end with the free week get its own
-    /// reminder instead, three days before (FreeWeekStatus).
+    /// Plan notices for the soonest end of a plan that won't renew (plan-lapse M3): three days before, at 10 AM, and
+    /// just after it has ended (L9), saying the person's data is kept (M4). The free week gets its own two (L8).
     func scheduleEndingNotice() {
         let c = UNUserNotificationCenter.current()
-        c.removePendingNotificationRequests(withIdentifiers: ["planEnding", "planEnded", FreeWeekStatus.reminderId])
-        guard let end = soonestEnd else { return }
+        c.removePendingNotificationRequests(withIdentifiers: ["planEnding", "planEnded", FreeWeekStatus.reminderId, FreeWeekStatus.endedId])
+        // Teen Mode: no app-initiated notifications (decision 8).
+        guard !TeenProfile.isTeen, let end = soonestEnd else { return }
         if let t = trialEnds, abs(end.timeIntervalSince(t)) < 3600 {
             scheduleFreeWeekReminder(end: t)
             return
         }
         let cal = Calendar.current
         let endDay = cal.startOfDay(for: end)
-        let notes: [(String, Date, String, String)] = [
-            ("planEnding", CycleLogic.plus(endDay, -3), "Your plan ends in 3 days",
-             tr("It ends on") + " " + end.formatted(date: .long, time: .omitted) + ". " + tr("Manage it any time in the app, under Plan and account.")),
-            ("planEnded", endDay, "Your plan has ended", tr("You can choose a plan any time in the app, under Plan and account.")),
+        let ending = Notify.date(CycleLogic.plus(endDay, -3), minute: 600)
+        let words = PlanLapseNotice.endedWords(spanish: I18n.shared.spanish)
+        let notes: [(String, Date?, String, String)] = [
+            ("planEnding", ending, tr("Your plan ends in 3 days"),
+             tr("It ends on") + " " + end.formatted(date: .long, time: .omitted) + ". " + tr("Everything you saved stays on this phone either way. Manage it in App Store settings.")),
+            ("planEnded", end.addingTimeInterval(120), words.title, words.body),
         ]
-        let due = notes.filter { (Notify.date($0.1, minute: 600) ?? .distantPast) > Date() }
+        let due = notes.filter { ($0.1 ?? .distantPast) > Date() }
         guard !due.isEmpty else { return }
         Notify.whenAuthorized {
-            for (id, day, title, body) in due {
+            for (id, at, title, body) in due {
+                guard let at else { continue }
                 let n = UNMutableNotificationContent()
-                n.title = tr(title)
+                n.title = title
                 n.body = body
                 n.sound = .default
                 n.userInfo = ["route": "tab:4"]
-                c.add(UNNotificationRequest(identifier: id, content: n,
-                                            trigger: UNCalendarNotificationTrigger(dateMatching: Notify.components(day, minute: 600), repeats: false)))
+                let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: at)
+                c.add(UNNotificationRequest(identifier: id, content: n, trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
             }
             NotificationBudget.trimSoon()
         }
     }
 
-    /// "Your free week ends in 3 days", once, at 10 AM three days before it ends (outside quiet hours), in the app's
-    /// language. Only when notifications are already allowed: the free week never brings up the permission question.
+    /// "Your free week ends in 3 days" three days before, and "Your free week has ended" just after (plan-lapse L8).
+    /// Only when notifications are already allowed: the free week never brings up the permission question.
     private func scheduleFreeWeekReminder(end: Date) {
-        guard let at = FreeWeekStatus.reminderDate(end: end, now: Date()) else { return }
-        let words = FreeWeekStatus.reminder(end: end, spanish: I18n.shared.spanish)
-        let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: at)
+        let spanish = I18n.shared.spanish
+        var plan: [(String, Date, String, String)] = []
+        if let at = FreeWeekStatus.reminderDate(end: end, now: Date()) {
+            let w = FreeWeekStatus.reminder(end: end, spanish: spanish)
+            plan.append((FreeWeekStatus.reminderId, at, w.title, w.body))
+        }
+        if end > Date(), renewingPlans.isEmpty {
+            let w = FreeWeekStatus.ended(spanish: spanish)
+            plan.append((FreeWeekStatus.endedId, end.addingTimeInterval(120), w.title, w.body))
+        }
+        guard !plan.isEmpty else { return }
         Task {
             let c = UNUserNotificationCenter.current()
             switch await c.notificationSettings().authorizationStatus {
             case .authorized, .provisional, .ephemeral: break
             default: return
             }
-            let n = UNMutableNotificationContent()
-            n.title = words.title
-            n.body = words.body
-            n.sound = .default
-            n.userInfo = ["route": "tab:4"]
-            try? await c.add(UNNotificationRequest(identifier: FreeWeekStatus.reminderId, content: n,
-                                                   trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
+            for (id, at, title, body) in plan {
+                let n = UNMutableNotificationContent()
+                n.title = title
+                n.body = body
+                n.sound = .default
+                n.userInfo = ["route": "tab:4"]
+                let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: at)
+                try? await c.add(UNNotificationRequest(identifier: id, content: n,
+                                                       trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
+            }
             NotificationBudget.trimSoon()
         }
     }
 
-    // MARK: HolySteps' own server (holysteps.org/holysteps/api)
+    // MARK: HolySteps' own server (holysteps.org)
 
     static let site = "https://holysteps.org"
 
     struct Reply { let status: Int; let json: [String: Any] }
 
-    private func post(_ path: String, _ body: [String: Any]) async -> Reply? {
-        for attempt in 0..<2 {
-            guard let tok = await token(force: attempt == 1), let url = URL(string: Self.site + path) else { return nil }
-            guard let (data, resp) = try? await session.data(for: request(url, json: body, token: tok)) else { return nil }
-            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-            if code == 401 && attempt == 0 { continue }
-            return Reply(status: code, json: (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:])
-        }
-        return nil
+    // No web checkout and no license codes on iOS: every paid plan the iPhone app shows is an In-App Purchase
+    // (StoreKitManager.swift), App Review Guideline 3.1.1.
+}
+
+/// The plan clock (plan-lapse H1): plan end dates are compared with a time that never goes back, anchored to the
+/// newest time Apple or HolySteps' server vouched for (a signed transaction's date, an HTTPS Date header) and to the
+/// phone's uptime. Plans close after 30 days without reaching Apple or HolySteps, with "Connect to the internet once so
+/// HolySteps can confirm your plan." Kept in this phone's Keychain (ThisDeviceOnly).
+enum PlanClock {
+    static let checkInDays: Double = 30
+    private static let lastSeenKey = "planClockLastSeenMs", lastOnlineKey = "planClockLastOnlineMs"
+    private static let lock = NSLock()
+    private static var lastSeen: Int64 = Int64(Keychain.get(lastSeenKey) ?? "") ?? 0
+    private static var lastOnline: Int64 = Int64(Keychain.get(lastOnlineKey) ?? "") ?? 0
+    private static var lastPersist = Date.distantPast
+    static let checkInMessage = "Connect to the internet once so HolySteps can confirm your plan."
+
+    /// Pure rule: the time to use, from the wall clock and the newest trusted time seen.
+    static func anchored(wallMs: Int64, lastSeenMs: Int64) -> Int64 { max(wallMs, lastSeenMs) }
+
+    /// Pure rule: whether plans wait for a check-in.
+    static func needsCheckIn(nowMs: Int64, lastOnlineMs: Int64) -> Bool {
+        lastOnlineMs > 0 && Double(nowMs - lastOnlineMs) > checkInDays * 86_400_000
     }
 
-    // No web checkout on iOS: every paid plan the iPhone app shows is an In-App Purchase (StoreKitManager.swift).
-
-    /// A stable, private id for this phone (so a free week is given once per phone), never the raw identifier.
-    private var deviceHash: String {
-        let raw = (UIDevice.current.identifierForVendor?.uuidString ?? uid ?? "") + "holysteps"
-        return SHA256.hash(data: Data(raw.utf8)).map { String(format: "%02x", $0) }.joined()
+    static func nowMs() -> Int64 {
+        lock.lock(); defer { lock.unlock() }
+        let wall = Int64(Date().timeIntervalSince1970 * 1000)
+        let n = anchored(wallMs: wall, lastSeenMs: lastSeen)
+        if n > lastSeen { lastSeen = n; persistSoon() }
+        return n
     }
 
-    /// Starts the free week (only from autoStartTrial()). A refusal (used on this account or this phone, a plan already
-    /// running) is kept, so it isn't tried again until the server says otherwise.
-    private func startTrial() async -> String? {
-        guard let r = await post("/holysteps/api/trial/start", ["device": deviceHash]) else { return tr("Couldn't reach HolySteps. Try again in a moment.") }
-        // Started: never asked to start again (a refresh that still shows the old account can't send a second start).
-        if (200..<300).contains(r.status) { trialAvailable = false; await refreshAccount(); return nil }
-        if (400..<500).contains(r.status), r.status != 401, r.status != 429 { trialAvailable = false }
-        return tr((r.json["error"] as? String) ?? "Couldn't reach HolySteps. Try again in a moment.")
+    static var needsCheckIn: Bool {
+        let n = nowMs()
+        lock.lock(); defer { lock.unlock() }
+        if lastOnline == 0 { lastOnline = n; Keychain.set(String(n), for: lastOnlineKey) }
+        return needsCheckIn(nowMs: n, lastOnlineMs: lastOnline)
     }
 
-    // No license-key redemption on iOS: App Review Guideline 3.1.1 names license keys among the mechanisms an app
-    // may not use to unlock paid content in place of In-App Purchase, since a code paid for outside the app (on
-    // holysteps.org) would unlock the same plans StoreKit now sells. Android keeps /holysteps/api/license/redeem,
-    // since Google Play has no equivalent restriction.
+    /// A time Apple or HolySteps vouched for (an HTTPS answer's Date header, a signed transaction's date).
+    static func noteTrusted(_ date: Date) {
+        let ms = Int64(date.timeIntervalSince1970 * 1000)
+        lock.lock(); defer { lock.unlock() }
+        if ms > lastSeen { lastSeen = ms }
+        lastOnline = max(lastOnline, ms)
+        Keychain.set(String(lastSeen), for: lastSeenKey)
+        Keychain.set(String(lastOnline), for: lastOnlineKey)
+    }
+
+    /// Reads the Date header of an HTTPS answer from HolySteps or Apple.
+    static func observe(_ response: URLResponse?) {
+        guard let h = response as? HTTPURLResponse, let raw = h.value(forHTTPHeaderField: "Date") else { return }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = TimeZone(identifier: "GMT")
+        f.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+        if let d = f.date(from: raw) { noteTrusted(d) }
+    }
+
+    /// The App Store answered (the catalog loaded): online, without a server time.
+    static func noteOnline() {
+        let n = nowMs()
+        lock.lock(); defer { lock.unlock() }
+        lastOnline = max(lastOnline, n)
+        Keychain.set(String(lastOnline), for: lastOnlineKey)
+    }
+
+    private static func persistSoon() {
+        guard Date().timeIntervalSince(lastPersist) > 3600 else { return }
+        lastPersist = Date()
+        Keychain.set(String(lastSeen), for: lastSeenKey)
+    }
+}
+
+/// What the person is told when a plan or the free week ends (plan-lapse M4): their data is kept, features only lock.
+/// A one-time card on the first launch after a lapse lists what is now locked.
+enum PlanLapseNotice {
+    static let pendingKey = "planLapse.pendingCard"
+
+    static func endedWords(spanish: Bool) -> (title: String, body: String) {
+        spanish
+            ? ("Tu plan terminó", "Todo lo que guardaste sigue aquí, y todo vuelve en cuanto elijas un plan de nuevo. Toca para ver los planes.")
+            : ("Your plan has ended", "Everything you saved is still here, and it all comes back the moment you pick a plan again. Tap to see the plans.")
+    }
+
+    /// Plans that were running and now aren't: the one-time card names them.
+    @MainActor static func noteChange(from old: AccountDoc, to new: AccountDoc, now: Int64) {
+        let ended = old.running(now: now).subtracting(new.running(now: now))
+        guard !ended.isEmpty else { return }
+        UserDefaults.hs.set(ended.map(\.rawValue).sorted(), forKey: pendingKey)
+    }
+
+    static var pendingPlans: [Plan] { (UserDefaults.hs.stringArray(forKey: pendingKey) ?? []).compactMap(Plan.init(rawValue:)) }
+    static func dismiss() { UserDefaults.hs.removeObject(forKey: pendingKey) }
 }
 
 /// The website's price list (/api/holysteps/plans), with the store's own prices until it answers.

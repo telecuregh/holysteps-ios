@@ -1,17 +1,35 @@
 import XCTest
 @testable import HolySteps
 
-/// The appAccountToken every App Store purchase carries must be the server's UUIDv5 of the Firebase uid
-/// (appleCore.ts appAccountTokenFor, namespace 6f1c2b7e-1d0a-4b55-9b8e-2f6a3c9d4e10), or the server can't bind it.
+/// Owner decision 1 (local-only): an App Store purchase carries no appAccountToken derived from any HolySteps id, and
+/// nothing about it is sent with an account token. StoreKit 2 verifies entitlements on the phone.
 final class AppAccountTokenTests: XCTestCase {
-    @MainActor func testMatchesServerUUIDv5() {
-        // Same value as Node's appAccountTokenFor("abc123") and Python's uuid.uuid5(namespace, "abc123").
-        XCTAssertEqual(StoreKitManager.appAccountToken(forUid: "abc123").uuidString.lowercased(), "259d8ee1-c94c-54c4-ba9c-f59ee2219732")
+    private func source(_ path: String) throws -> String {
+        var root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        while root.path != "/", !FileManager.default.fileExists(atPath: root.appendingPathComponent("Sources").path) { root.deleteLastPathComponent() }
+        return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
     }
 
-    @MainActor func testRFCVectorForDNSNamespace() {
-        // RFC 9562 / Python: uuid5(NAMESPACE_DNS, "python.org") = 886313e1-3b8a-5372-9b90-0c9aee199e5d.
-        let dns = UUID(uuidString: "6ba7b810-9dad-11d1-80b4-00c04fd430c8")!
-        XCTAssertEqual(StoreKitManager.uuidV5(namespace: dns, name: "python.org").uuidString.lowercased(), "886313e1-3b8a-5372-9b90-0c9aee199e5d")
+    func testPurchaseCarriesNoAccountToken() throws {
+        let s = try source("Sources/Account/StoreKitManager.swift")
+        XCTAssertFalse(s.contains(".appAccountToken("), "no appAccountToken on purchases")
+        XCTAssertFalse(s.contains("Authorization"), "no account token with purchases")
+        XCTAssertFalse(s.contains("/apple/verify"), "the old account-binding verify is gone")
+    }
+
+    func testItemPlans() {
+        XCTAssertEqual(StoreKitManager.plans(forItem: "complete_yearly"), Set(Plan.allCases))
+        XCTAssertEqual(StoreKitManager.plans(forItem: "family_yearly"), Set(Plan.allCases))
+        XCTAssertEqual(StoreKitManager.plans(forItem: "couple_yearly"), [.faith, .cycle, .wellness])
+        XCTAssertEqual(StoreKitManager.plans(forItem: "faith_monthly"), [.faith])
+        XCTAssertEqual(StoreKitManager.plans(forItem: "choose2_yearly", chosenPair: ["fitness", "cycle"]), [.fitness, .cycle])
+    }
+
+    func testPlanClockNeverGoesBackAndAsksForACheckIn() {
+        XCTAssertEqual(PlanClock.anchored(wallMs: 1_000, lastSeenMs: 5_000), 5_000, "a clock set back doesn't reopen plans")
+        XCTAssertEqual(PlanClock.anchored(wallMs: 9_000, lastSeenMs: 5_000), 9_000)
+        let day: Int64 = 86_400_000
+        XCTAssertFalse(PlanClock.needsCheckIn(nowMs: 29 * day, lastOnlineMs: 1))
+        XCTAssertTrue(PlanClock.needsCheckIn(nowMs: 32 * day, lastOnlineMs: 1))
     }
 }

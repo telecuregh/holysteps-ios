@@ -12,16 +12,11 @@ final class QA2FixesTests: XCTestCase {
 
     // MARK: App Store purchases (QA2-IAP-1)
 
-    /// A purchase the server never confirmed stays unfinished, so StoreKit hands it over again at the next launch and the
-    /// plan still switches on; only an answer that settles it finishes the transaction.
-    func testServerUnreachableLeavesThePurchaseUnfinished() {
-        XCTAssertFalse(StoreKitManager.finishesTransaction(serverStatus: nil), "offline, or no sign-in yet")
-        for transient in [401, 408, 429, 500, 502, 503] {
-            XCTAssertFalse(StoreKitManager.finishesTransaction(serverStatus: transient), "\(transient)")
-        }
-        for settled in [200, 201, 400, 403, 409] {
-            XCTAssertTrue(StoreKitManager.finishesTransaction(serverStatus: settled), "\(settled)")
-        }
+    /// Local-only: a purchase Apple's signature verifies on the phone is finished at once (nothing waits on HolySteps'
+    /// server); one that fails verification is never finished or granted.
+    func testVerifiedPurchasesFinishOnThePhone() {
+        XCTAssertTrue(StoreKitManager.finishesTransaction(verified: true))
+        XCTAssertFalse(StoreKitManager.finishesTransaction(verified: false))
     }
 
     // MARK: Year in Review (QA2-YIR-1)
