@@ -204,6 +204,10 @@ enum Backup {
             if let plain = SecureStore.plainJSON(forKey: key) { all[key] = plain }
             else if !keyReady, all[key] is Data { unreadable.append("secure:" + key) }
         }
+        // A sealed class (SealedDefaults) that couldn't be opened just now — fg while the screen is locked, either one
+        // before the first unlock — is missing from `all`: such a snapshot would replace the last good backup with one
+        // without the journal, prayers or everything else, so it waits too (BackupGuard).
+        unreadable += BackupGuard.sealedUnreadable((UserDefaults.hs as? SealedDefaults)?.unreadableClasses.map(\.rawValue) ?? [])
         var mine = all.filter { !isDeviceKey($0.key) && !(forLink && isLinkExcludedKey($0.key)) }
         // Email recovery on: cycle records leave the main backup and go in their own sealed section (or nowhere).
         var cycleExtra: [String: Any] = [:]
