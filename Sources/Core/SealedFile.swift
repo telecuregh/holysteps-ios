@@ -53,7 +53,7 @@ enum SealedFile {
                      key: @escaping (SealedDefaults.DataClass) -> SymmetricKey? = { SealedKeys.key(for: $0) }) -> Data? {
         guard let raw = try? Data(contentsOf: url) else { return nil }
         if sealedClass(raw) != nil { return open(raw, name: url.lastPathComponent, key: key) }
-        if let c = migrateAs { migrate(raw, at: url, c, key: key) }
+        if let c { migrate(raw, at: url, c, key: key) }
         return raw
     }
 
