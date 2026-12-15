@@ -487,16 +487,39 @@ final class FreedomStore: ObservableObject {
     /// Set by the home-screen "Need help now" action: Freedom opens straight to the urge session.
     @Published var openUrge = false
 
+    /// Loaded while the phone was locked (the daily background check: the fg sealed class is closed then), so `state`
+    /// is empty, not the saved one. Nothing is saved, synced or scheduled from it until the real state is read.
+    private(set) var loadedLocked = false
+
     private init() {
+        // Asked before reading: a class that opens between the read and the check must still count as read locked.
+        let readable = SealedDefaults.fgReadable
         if let s = SecureStore.get(FreedomState.self, forKey: Self.storageKey) {
             state = s
+        } else if !readable {
+            // Never run the one-time legacy move (it removes the old keys) from a read that couldn't see anything.
+            state = FreedomState()
+            loadedLocked = true
         } else {
             state = Self.migrateLegacy()
         }
         _ = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             Task { @MainActor in FreedomStore.shared.foreground() }
         }
+        _ = NotificationCenter.default.addObserver(forName: .sealedDefaultsDidOpen, object: nil, queue: .main) { _ in
+            Task { @MainActor in FreedomStore.shared.reloadIfLoadedLocked() }
+        }
     }
+
+    /// Reads the saved state once the fg class opens, before anything changes it.
+    func reloadIfLoadedLocked() {
+        guard loadedLocked, SealedDefaults.fgReadable else { return }
+        loadedLocked = false
+        if let s = SecureStore.get(FreedomState.self, forKey: Self.storageKey) { state = s } else { state = Self.migrateLegacy() }
+    }
+
+    /// The state to schedule reminders from, or nil while it couldn't be read (a locked background run).
+    var readableState: FreedomState? { reloadIfLoadedLocked(); return loadedLocked ? nil : state }
 
     /// The first iOS Freedom kept only a day count, a check-in day and a note. Carry them into one struggle so nobody's
     /// count starts over, then remove the old plain keys (they were part of cloud backups; Freedom no longer is).
@@ -523,6 +546,8 @@ final class FreedomStore: ObservableObject {
 
     /// Applies `change` and seals the result.
     func update(_ change: (inout FreedomState) -> Void) {
+        reloadIfLoadedLocked()
+        guard !loadedLocked else { return }
         let before = state
         var after = state
         change(&after)
@@ -536,10 +561,11 @@ final class FreedomStore: ObservableObject {
     /// reward is handed out exactly once even on a quick double tap.
     @discardableResult
     func updateReturning<T>(_ change: (inout FreedomState) -> T) -> T {
+        reloadIfLoadedLocked()
         let before = state
         var after = state
         let r = change(&after)
-        if after != before { state = after; persist(); sync(before, after) }
+        if after != before, !loadedLocked { state = after; persist(); sync(before, after) }
         return r
     }
 
@@ -551,6 +577,7 @@ final class FreedomStore: ObservableObject {
 
     /// Deletes every trace of Freedom from the phone. The caller ends any partnership first.
     func erase() {
+        reloadIfLoadedLocked()
         let before = state
         if FreedomShield.available { FreedomShield.shared.stopForErase() }
         state = FreedomState()
@@ -584,6 +611,7 @@ final class FreedomStore: ObservableObject {
 
     /// Each time HolySteps comes to the front: the quick action, reminders for the coming days, and the shield's health.
     func foreground() {
+        guard let state = readableState else { return }
         FreedomQuickAction.set(state.isSetUp)
         FreedomReminder.schedule(state)
         if FreedomShield.available { FreedomShield.shared.checkHealth() }

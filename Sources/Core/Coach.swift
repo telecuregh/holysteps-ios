@@ -118,7 +118,11 @@ final class CheckInStore: ObservableObject {
     @Published private(set) var all: [CheckIn] {
         didSet { SecureStore.set(all, forKey: "checkIns") }
     }
+    /// Loaded while the phone was locked (a background start: fg sealed class closed), so `all` is not the saved list.
+    private var loadedLocked = false
     private init() {
+        // Asked before reading: a class that opens between the read and the check must still count as read locked.
+        let readable = SealedDefaults.fgReadable
         if let secure = SecureStore.get([CheckIn].self, forKey: "checkIns") {
             all = secure
         } else {
@@ -127,15 +131,26 @@ final class CheckInStore: ObservableObject {
             all = legacy
             if !legacy.isEmpty { SecureStore.set(legacy, forKey: "checkIns") }
         }
+        loadedLocked = !readable
+        NotificationCenter.default.addObserver(forName: .sealedDefaultsDidOpen, object: nil, queue: .main) { [weak self] _ in
+            self?.reloadIfLoadedLocked()
+        }
     }
     var today: CheckIn? { all.last { $0.date == AppStore.dayKey() } }
+    /// Reads the saved list once the fg class opens, before anything changes it.
+    private func reloadIfLoadedLocked() {
+        guard loadedLocked, SealedDefaults.fgReadable else { return }
+        loadedLocked = false
+        if let saved = SecureStore.get([CheckIn].self, forKey: "checkIns"), saved != all { all = saved }
+    }
     func save(_ c: CheckIn) {
+        reloadIfLoadedLocked()
         all.removeAll { $0.date == c.date }
         all.append(c)
         all = Array(all.suffix(120))
         ActivityLog.shared.add(.tracker)
     }
-    func erase() { all = [] }
+    func erase() { reloadIfLoadedLocked(); all = [] }
 }
 
 /// Workouts finished, by day and kind (Android's coachLog), so two hard days don't stack.
