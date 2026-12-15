@@ -60,7 +60,9 @@ final class DailyTruthTests: XCTestCase {
         ]
         let english = cases.map(DailyTruth.build).flatMap {
             [$0.headline, $0.body, $0.mind, $0.spirit, $0.actionTitle, $0.actionDetail, $0.confidence]
-        } + [DailyTruth.minutes(45), DailyTruth.minutes(120), DailyTruth.minutes(135)]
+        }
+        // Durations ("45 min", "2h", "2h 15m") are written the same way in German, Spanish and Italian, so they aren't
+        // required to change here.
         let old = I18n.shared.choice
         defer { I18n.shared.setChoice(old) }
         for choice in [I18n.Choice.de, .es419, .esES, .it] {

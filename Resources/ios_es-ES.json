@@ -8,5 +8,9 @@
   "Bringing back your plan…": "Recuperando tu plan…",
   "Sit back like into the bench, chest tall, then stand.": "Siéntate hacia atrás como en el banco, pecho erguido, luego levántate.",
   "Back up now": "Hacer copia de seguridad ahora",
-  "Bring back my data": "Recuperar mis datos"
+  "Bring back my data": "Recuperar mis datos",
+  "Home": "Inicio",
+  "John": "Juan",
+  "Shushing": "Shh shh",
+  "You have moved {0} steps today. HolySteps uses one trusted total, not phone and wearable totals added together.": "Hoy has caminado {0} pasos. HolySteps usa un solo total fiable; no suma los totales del teléfono y del reloj o anillo."
 }

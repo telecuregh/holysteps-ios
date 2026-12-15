@@ -188,9 +188,9 @@ final class I18n: ObservableObject {
     static func spanishEntries() -> [String: String] { entries(for: "es") }
 
     /// Every line of one language.
-    /// - es (Latin America): the shared Android es.json.gz, then the certified es-419 pack over it, then the iOS-only
-    ///   files over both (they hold the iOS screens' reviewed wording, e.g. "Back" is "Atrás", and the exact privacy
-    ///   lines App Review saw), then ios_es-419.json.
+    /// - es (Latin America): the shared Android es.json.gz, then the iOS-only files over it (they hold the iOS screens'
+    ///   reviewed wording, e.g. "Back" is "Atrás", and the exact privacy lines App Review saw), then the certified
+    ///   es-419 pack for lines neither has, then ios_es-419.json.
     /// - es-ES: the certified Spain pack; the Latin American lines above only fill what it doesn't have yet, so a Spain
     ///   line is never replaced; then ios_es-ES.json.
     /// - any other language: its certified pack, then ios_<language>.json.
@@ -210,10 +210,13 @@ final class I18n: ObservableObject {
         }
         if language == "es" {
             if let legacy = json("es.json.gz") ?? json("es.json") { exact = legacy }
-            if let certified = json("es-419.json.gz") ?? json("es-419.json") {
-                for (k, v) in certified { exact[k] = v }
-            }
             applyIOSSpanish(fillOnlyAll: false)
+            // The certified es-419 pack adds the lines the tables above don't have yet. It doesn't replace them: some
+            // of its short lines read wrongly on iOS screens ("Home" as "Casa", "John" left in English, "Back" as
+            // "de vuelta"), and the iOS lines are the ones the Spanish tests and App Review saw.
+            if let certified = json("es-419.json.gz") ?? json("es-419.json") {
+                for (k, v) in certified where exact[k] == nil { exact[k] = v }
+            }
         } else {
             for name in resourceNames(for: language) {
                 if let obj = json(name) { exact = obj; break }

@@ -1,0 +1,6 @@
+{
+  "__uncertified_fallback__": "iOS-only lines added on release-next for screens the certified pack doesn't cover yet. NOT certified: replace them when tools/sync_certified_locales.py brings a pack that has them.",
+  "You have moved {0} steps today.": "Du bist heute {0} Schritte gegangen.",
+  "HolySteps uses one trusted total, not phone and wearable totals added together.": "HolySteps verwendet eine verlässliche Gesamtzahl und addiert die Werte von Handy und Wearable nicht.",
+  "You have moved {0} steps today. HolySteps uses one trusted total, not phone and wearable totals added together.": "Du bist heute {0} Schritte gegangen. HolySteps verwendet eine verlässliche Gesamtzahl und addiert die Werte von Handy und Wearable nicht."
+}
