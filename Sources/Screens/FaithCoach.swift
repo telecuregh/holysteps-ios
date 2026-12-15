@@ -334,7 +334,7 @@ struct FaithCoachView: View {
                                             .textSelection(.enabled)
                                         if !m.mine && !m.local {
                                             HStack(spacing: 16) {
-                                                Button { UIPasteboard.general.string = m.text } label: { T("📋 Copy").font(.hs(13)).foregroundStyle(HS.textMuted) }
+                                                Button { PrivateCopy.copy(m.text) } label: { T("📋 Copy").font(.hs(13)).foregroundStyle(HS.textMuted) }
                                                 ShareLink(item: m.text) { T("↗ Share").font(.hs(13)).foregroundStyle(HS.textMuted) }
                                                 // Report an AI answer: the reply and the question go to the HolySteps team.
                                                 Menu {
