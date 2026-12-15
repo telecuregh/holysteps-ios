@@ -66,7 +66,7 @@ struct HomeView: View {
 
     enum HomeRoute: Hashable, Identifiable {
         case sleep, recap, prayer, journal, quiz, calmCheck, walk, memory, devotional, sanctuary, faithCoach, circles, season(String), bible(String?, Int?, Int?)
-        case feature(String), aboutYou
+        case feature(String), aboutYou, dailyTruth
         var id: String { "\(self)" }
     }
 
@@ -88,6 +88,7 @@ struct HomeView: View {
         case .bible: return "bible_reader"
         case .feature(let title): return AppTelemetry.titles[title] ?? title
         case .aboutYou: return "about_you"
+        case .dailyTruth: return "daily_truth"
         }
     }
 
@@ -125,6 +126,8 @@ struct HomeView: View {
                         let live = living()
                         hero(live.today)
                         holyStepCard(live).padding(.horizontal, 16)
+                        DailyTruthHomeCard(onOpen: { route = .dailyTruth }, onAction: performTruthAction)
+                            .padding(.horizontal, 16)
                         // Home follows the day (HomeOrder, same as Android): what fits this part of the day comes first,
                         // and as the day moves on the cards move with it. A new person's first week always leads; the week
                         // and the help footer always end it.
@@ -180,6 +183,7 @@ struct HomeView: View {
                         case .feature(let title):
                             if let f = AppFeature.all(gender: store.gender).first(where: { $0.title == title }), case .view(let make) = f.target { make() }
                         case .aboutYou: AboutYouView()
+                        case .dailyTruth: DailyTruthView(onAction: performTruthAction)
                         }
                     }
                     .onAppear { if case .feature(let title) = r { AppTelemetry.screen(title: title) } else { AppTelemetry.screen(Self.screenName(r)) } }
@@ -699,6 +703,19 @@ struct HomeView: View {
         case .journal: route = .journal
         case .sleep: route = .sleep
         case .morningLight: route = .feature("Morning light")
+        }
+    }
+
+    private func performTruthAction(_ action: DailyTruth.Action) {
+        switch action {
+        case .checkIn:
+            route = nil
+            DispatchQueue.main.async { showCheckIn = true }
+        case .calm: route = .calmCheck
+        case .walk: route = .walk
+        case .pray: route = .prayer
+        case .morningLight: route = .feature("Morning light")
+        case .journal: route = .journal
         }
     }
 

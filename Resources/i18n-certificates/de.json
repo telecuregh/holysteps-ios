@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "locale": "de",
-  "pack_sha256": "7bca99c8e31e38c9b52e7ca40d61b6840fc94e0c37d4cc770fb372433aa11c3f",
-  "required_keys_sha256": "410159ad665b3864eb2b3997905cbe10e92b25b12c9a79b9e28ea9389be54ecd",
-  "strings": 14953,
-  "review_batches": 187,
+  "pack_sha256": "c9ca7b48c33e0130bcfeb2e047676a32eb7fe75a464ecd7736934bd7cc7b23ba",
+  "required_keys_sha256": "2c110e82dc4b8dd8f5dc43318ed75de42b580eb6f6b0f991bddba936d7a1f6eb",
+  "strings": 15036,
+  "review_batches": 188,
   "terminology": {
     "glossaryFile": "localization/glossary/seed.json",
-    "checked": 888,
-    "occurrenceChecked": 888,
+    "checked": 897,
+    "occurrenceChecked": 897,
     "enforcedChecked": 7,
     "violations": 0,
     "unresolved": []
   },
-  "certified_at": 1797337433
+  "certified_at": 1797355051
 }
