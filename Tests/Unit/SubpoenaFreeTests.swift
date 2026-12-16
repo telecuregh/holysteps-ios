@@ -138,13 +138,15 @@ final class SubpoenaFreeTests: XCTestCase {
 
     /// The Prayer Wall is Android's board: posts, praying (+1/-1), answers by the author, comments and tombs.
     @MainActor func testWallBoardItemsAsAndroidWritesThem() {
+        // The post's `ah` and the next value down its chain (what its own author proves next, to answer or tomb it).
+        let nextAh = BoardCap.h("test-wall-seed"), postAh = BoardCap.h(nextAh)
         let items: [String: RelayJSON] = [
-            "p1": ["t": "post", "id": "p1", "ah": "A", "authorName": "Kofi", "anonymous": false, "type": "PRAYER_REQUEST", "text": "Pray for my mum",
+            "p1": ["t": "post", "id": "p1", "ah": postAh, "authorName": "Kofi", "anonymous": false, "type": "PRAYER_REQUEST", "text": "Pray for my mum",
                    "createdAt": 10, "exp": 99_999, "flagged": false, "v": 3],
             "pray:1": ["t": "pray", "id": "pray:1", "post": "p1", "d": 1], "pray:2": ["t": "pray", "id": "pray:2", "post": "p1", "d": 1],
             "pray:3": ["t": "pray", "id": "pray:3", "post": "p1", "d": -1],
             "c:x": ["t": "c", "id": "c:x", "post": "p1", "text": "Praying", "createdAt": 11, "ah": "B"],
-            "ans:p1": ["t": "ans", "id": "ans:p1", "post": "p1", "answered": true, "note": "She is home", "ah": "A"],
+            "ans:p1": ["t": "ans", "id": "ans:p1", "post": "p1", "answered": true, "note": "She is home", "ah": nextAh],
         ]
         let p = WallModel.posts(from: items).first!
         XCTAssertEqual(p.id, "p1"); XCTAssertEqual(p.prayingCount, 1); XCTAssertEqual(p.commentCount, 1)
@@ -155,7 +157,7 @@ final class SubpoenaFreeTests: XCTestCase {
         board.applyItem(items["p1"]!)
         board.applyItem(["t": "tomb", "id": "p1", "ah": "Z"])
         XCTAssertNotNil(board.items["p1"], "not the author")
-        board.applyItem(["t": "tomb", "id": "p1", "ah": "A"])
+        board.applyItem(["t": "tomb", "id": "p1", "ah": nextAh])
         XCTAssertNil(board.items["p1"])
         board.applyItem(items["p1"]!)
         XCTAssertNil(board.items["p1"], "a tombed id never comes back")
