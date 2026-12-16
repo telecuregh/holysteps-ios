@@ -108,6 +108,7 @@ struct HolyStepsApp: App {
                     // Nothing reaches the server before the age gate is answered (under 13: never), or while a child's
                     // space reopened at launch is still open.
                     guard !held else { return }
+                    _ = Firestore.purgeSharedURLCacheOnce
                     // Local-only: no account. The App Store plans on this phone, then (once) the move of an older
                     // account's server-held data to this phone (LegacyAccountMigration), then the content pass.
                     await AccountStore.shared.start(); AppTelemetry.launched(); BackupRunner.shared.autoIfDue()
