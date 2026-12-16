@@ -284,12 +284,19 @@ enum RelayAPI {
         RJ.long(try await call("join", ["mb": c.mb, "r": c.r, "rt": rt])["since"])
     }
 
+    /// Puts sealed boxes (16 per call). [ah]: a board item's author-cap hash, kept by the server so only its author can
+    /// delete it early (`unput`); a server that doesn't know the field ignores it.
     @discardableResult
-    static func put(_ c: RelayCrypto.Caps, _ boxes: [(box: String, ttl: Int)]) async throws -> [Int64] {
+    static func put(_ c: RelayCrypto.Caps, _ boxes: [(box: String, ttl: Int)], ah: [String?]? = nil) async throws -> [Int64] {
         var out: [Int64] = []
         for start in stride(from: 0, to: boxes.count, by: 16) {
             let chunk = boxes[start..<min(start + 16, boxes.count)]
-            let j = try await call("put", ["mb": c.mb, "w": c.w, "items": chunk.map { ["box": $0.box, "ttl": $0.ttl] as RelayJSON }])
+            let items: [RelayJSON] = chunk.enumerated().map { i, b in
+                var o: RelayJSON = ["box": b.box, "ttl": b.ttl]
+                if let a = ah, start + i < a.count, let h = a[start + i] { o["ah"] = h }
+                return o
+            }
+            let j = try await call("put", ["mb": c.mb, "w": c.w, "items": items])
             out += ((j["seqs"] as? [Any]) ?? []).map { RJ.long($0) }
         }
         return out
@@ -307,6 +314,8 @@ enum RelayAPI {
         return (out, closed)
     }
 
+    /// Deletes one board item early with its author cap ([ac] hashes to the `ah` it was put with).
+    static func unput(_ c: RelayCrypto.Caps, seq: Int64, ac: String) async throws { try await call("unput", ["mb": c.mb, "seq": seq, "ac": ac]) }
     static func ack(_ c: RelayCrypto.Caps, rt: String, seq: Int64) async throws { try await call("ack", ["mb": c.mb, "r": c.r, "rt": rt, "seq": seq]) }
     static func leave(_ c: RelayCrypto.Caps, rt: String) async throws { try await call("leave", ["mb": c.mb, "r": c.r, "rt": rt]) }
     static func close(_ c: RelayCrypto.Caps) async throws { try await call("close", ["mb": c.mb, "w": c.w]) }
@@ -452,7 +461,7 @@ final class RelayGroups: ObservableObject {
         }
         SGKeys.addEpoch(gid, kid: epoch, secret: secret)
         var m = meta; m["kind"] = kind; m["gid"] = gid
-        let pub = SGCrypto.publicKeyB64(SGKeys.deviceKey())
+        let pub = (RelaySign.myPub ?? "")
         let g = LocalGroup(gid: gid, kind: kind, epoch: epoch, owner: me, admins: [], members: [me], inviteCode: code, gate: gate,
                            meta: m, at: Self.now(), cap: cap, cards: [me: ["data": card, "pub": pub, "kid": epoch]], items: [:], state: [:])
         save(g)
@@ -476,7 +485,7 @@ final class RelayGroups: ObservableObject {
             g.epoch = e; g.removed = false
             if !g.members.contains(me) { g.members.append(me) }
             save(g)
-            await send(gid, ["t": "card", "data": card, "pub": SGCrypto.publicKeyB64(SGKeys.deviceKey())])
+            await send(gid, ["t": "card", "data": card, "pub": (RelaySign.myPub ?? "")])
             // A member may be online: look for the snapshot a couple of times before giving the screen back.
             for _ in 0..<2 where get(gid)?.meta == nil {
                 try? await Task.sleep(nanoseconds: 1_500_000_000)
@@ -602,7 +611,7 @@ final class RelayGroups: ObservableObject {
         _ = try? await RelayAPI.join(nc, rt: rt(nc))
         var ng = g; ng.epoch = kid; ng.lastSeq = 0
         save(ng)
-        await send(gid, ["t": "card", "data": RJ.obj(g.cards[me]?["data"]) ?? [:], "pub": SGCrypto.publicKeyB64(SGKeys.deviceKey())])
+        await send(gid, ["t": "card", "data": RJ.obj(g.cards[me]?["data"]) ?? [:], "pub": (RelaySign.myPub ?? "")])
     }
 
     private var lastAll = Date.distantPast

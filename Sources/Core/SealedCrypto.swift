@@ -216,13 +216,26 @@ enum SGKeys {
     static func remove(_ scope: String) { SealedKeychain.set(nil, for: prefix + scope) }
 
     /// This phone's P-256 key for receiving new group keys after a rotation (made once, kept in the backup).
-    static func deviceKey() -> P256.KeyAgreement.PrivateKey {
+    /// The phone's identity key (its member id is this key's hash, RelaySign). Never replaced once made: when the
+    /// Keychain can't be read right now (locked, a Keychain error), nil, so the phone never silently becomes someone else.
+    static let identityMadeKey = "hs.identityMade"
+    static func identityKey() -> P256.KeyAgreement.PrivateKey? {
         if let s = SealedKeychain.get(deviceKeyName), let d = Data(base64Encoded: s),
-           let k = try? P256.KeyAgreement.PrivateKey(rawRepresentation: d) { return k }
+           let k = try? P256.KeyAgreement.PrivateKey(rawRepresentation: d) {
+            if !UserDefaults.hs.bool(forKey: identityMadeKey) { UserDefaults.hs.set(true, forKey: identityMadeKey) }
+            return k
+        }
+        if UserDefaults.hs.bool(forKey: identityMadeKey) { return nil }
         let k = P256.KeyAgreement.PrivateKey()
         SealedKeychain.set(k.rawRepresentation.base64EncodedString(), for: deviceKeyName)
+        guard SealedKeychain.get(deviceKeyName) != nil else { return nil }   // couldn't be kept: not used
+        UserDefaults.hs.set(true, forKey: identityMadeKey)
         return k
     }
+
+    /// The identity key, or (only while the Keychain can't be read) a one-off key that is never saved: whatever it
+    /// opens or signs simply doesn't count, and the real key is untouched.
+    static func deviceKey() -> P256.KeyAgreement.PrivateKey { identityKey() ?? P256.KeyAgreement.PrivateKey() }
 }
 
 /// Author tokens (CONTRACT 2.4) by document path, kept on the phone (Keychain, carried by the encrypted backup). The

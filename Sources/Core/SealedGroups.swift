@@ -191,7 +191,7 @@ enum SG {
     }
 
     static func writeCard(_ g: SGGroup, _ card: [String: Any]) async throws {
-        await relay.send(g.gid, ["t": "card", "data": card, "pub": SGCrypto.publicKeyB64(SGKeys.deviceKey())])
+        await relay.send(g.gid, ["t": "card", "data": card, "pub": (RelaySign.myPub ?? "")])
     }
 
     // MARK: Items

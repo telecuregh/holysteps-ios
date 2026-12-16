@@ -48,7 +48,7 @@ final class SealedDefaults: UserDefaults {
 
     /// The only app keys kept in the plain plist: they say nothing about the person (the app's language and theme), and
     /// the migration flag itself. Everything else HolySteps writes is sealed.
-    static let plainKeys: Set<String> = Set(["hs_lang", "themeMode", migratedKey, "hs.sealed.lastMigration"])
+    static let plainKeys: Set<String> = Set(["hs_lang", "themeMode", migratedKey, "hs.sealed.lastMigration", "hs.identityMade", "hs.appLock.on"])
         .union(DataClass.allCases.map { SealedKeys.unwrapFailKey($0) })
 
     /// Keys written by iOS and Apple frameworks in the app's own domain (AppleLanguages, NSLanguages, WebKit…) start with

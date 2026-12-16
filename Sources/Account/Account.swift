@@ -250,7 +250,11 @@ final class AccountStore: ObservableObject {
     struct PaymentIssue: Equatable { let inGrace: Bool; let accessUntil: Date? }
 
     static let memberIdKey = "localMemberId"
+    /// This phone's member id: the hash of its identity key (RelaySign), so every signed group message names its
+    /// sender (RELAY-API "Message types v1 / signing"). The random id of earlier builds is kept as a fallback only while
+    /// the Keychain can't be read.
     private static func memberId() -> String {
+        if let id = RelaySign.myId { return id }
         if let id = UserDefaults.hs.string(forKey: memberIdKey), !id.isEmpty { return id }
         let chars = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")
         let id = String((0..<24).map { _ in chars.randomElement()! })
