@@ -4,7 +4,7 @@ import Security
 
 /// Groups on the end-to-end encrypted relay, in the one message format iPhone and Android share (RELAY-API.md "Message
 /// types v1"; Android `data/relay/RelayGroups.kt`, field for field). Each phone keeps its own copy of every group it is
-/// in ([LocalGroup]) and changes it only by applying sealed messages in mailbox order ([RelayModel], pure and tested), so
+/// in ([LocalGroup]) and changes it only by applying sealed messages in mailbox order ([RelayGroupModel], pure and tested), so
 /// every phone, on either platform, ends with the same group. The server holds ciphertext until every member has it.
 typealias RelayJSON = [String: Any]
 
@@ -87,9 +87,9 @@ struct LocalGroup {
     }
 }
 
-/// How a group changes when a message arrives (Android `RelayModel`). Pure and deterministic.
+/// How a group changes when a message arrives (Android `RelayModel`; renamed here because FamilyRelay.swift has its own RelayModel). Pure and deterministic.
 /// Message types: card, meta, post, tomb, state, unstate, leave, remove, rekey, snap. "from" is the sender's member id.
-enum RelayModel {
+enum RelayGroupModel {
     static let maxSnapshotItems = 40
     static let defaultKeepMs: Int64 = 400 * 86_400_000
 
@@ -409,7 +409,7 @@ final class RelayGroups: ObservableObject {
         m["from"] = me
         if m["at"] == nil { m["at"] = Self.now() }
         guard let g = get(gid) else { return false }
-        if let ng = RelayModel.apply(g, m, me: me, now: Self.now()).group { save(ng) }
+        if let ng = RelayGroupModel.apply(g, m, me: me, now: Self.now()).group { save(ng) }
         Outbox.add(gid, m)
         guard Self.allowed else { return true }
         return await flush(gid, max: max)
@@ -517,7 +517,7 @@ final class RelayGroups: ObservableObject {
         var ng = cur; ng.epoch = kid; ng.lastSeq = 0; ng.snapFor = []
         save(ng)
         await send(gid, ["t": "meta", "meta": cur.meta ?? [:], "owner": cur.owner, "admins": cur.admins])
-        if let g2 = get(gid) { await send(gid, RelayModel.snapshot(g2, from: me, now: Self.now()), max: Self.maxSnapshot) }
+        if let g2 = get(gid) { await send(gid, RelayGroupModel.snapshot(g2, from: me, now: Self.now()), max: Self.maxSnapshot) }
         return secret
     }
 
@@ -565,7 +565,7 @@ final class RelayGroups: ObservableObject {
             let t = RJ.str(msg["t"])
             if RJ.str(msg["from"]) == me && t != "snap" { continue }   // my own, applied when sent
             if t == "snap" && g.meta == nil { let sg = RJ.str(msg["gid"]); if !sg.isEmpty && sg != gid { renameTo = sg } }
-            let eff = RelayModel.apply(g, msg, me: me, now: Self.now())
+            let eff = RelayGroupModel.apply(g, msg, me: me, now: Self.now())
             g = eff.group ?? g
             if let who = eff.sendSnapshotFor { snapshotsFor.append(who); g.snapFor.insert(who) }
             if let r = eff.rekey { rekeys.append(r) }
@@ -575,7 +575,7 @@ final class RelayGroups: ObservableObject {
         save(g)
         if maxSeq > g0.lastSeq { try? await RelayAPI.ack(c, rt: tag, seq: maxSeq) }
         if let to = renameTo { rename(gid, to: to); return n }
-        if !snapshotsFor.isEmpty, let g2 = get(gid) { await send(gid, RelayModel.snapshot(g2, from: me, now: Self.now()), max: Self.maxSnapshot) }
+        if !snapshotsFor.isEmpty, let g2 = get(gid) { await send(gid, RelayGroupModel.snapshot(g2, from: me, now: Self.now()), max: Self.maxSnapshot) }
         for r in rekeys { await takeRekey(gid, r) }
         if get(gid)?.removed == true { forget(gid) }
         return n

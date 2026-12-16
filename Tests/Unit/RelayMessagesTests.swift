@@ -3,7 +3,7 @@ import CryptoKit
 @testable import HolySteps
 
 /// iPhone and Android groups share one message format (RELAY-API.md "Message types v1"): the same mailbox, the same
-/// sealed box and the same typed messages, applied by the same rules (Android RelayModel). These vectors are in
+/// sealed box and the same typed messages, applied by the same rules (Android RelayGroupModel). These vectors are in
 /// audit/local-only/vectors: relay_messages_ios_v1.json (this encoder) and relay_messages_android_v1.json (Android's).
 final class RelayMessagesTests: XCTestCase {
     private static let testsDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
@@ -55,7 +55,7 @@ final class RelayMessagesTests: XCTestCase {
         var g = empty()
         g.members = [me]
         // meta, card, post, state
-        for i in 0..<4 { g = RelayModel.apply(g, m[i], me: me, now: 1_765_800_000_100).group ?? g }
+        for i in 0..<4 { g = RelayGroupModel.apply(g, m[i], me: me, now: 1_765_800_000_100).group ?? g }
         XCTAssertEqual(g.meta.map { RJ.str($0["name"]) }, "Our family")
         XCTAssertEqual(g.kind, "family")
         XCTAssertTrue(g.members.contains(android))
@@ -66,47 +66,47 @@ final class RelayMessagesTests: XCTestCase {
         let data = SG.normalize(RJ.obj(g.items["0123456789abcdef0123"]?["data"]) ?? [:])
         XCTAssertEqual(data["displayName"] as? String, "Kofi")
         // tomb (its author), unstate
-        g = RelayModel.apply(g, m[4], me: me, now: 1).group ?? g
+        g = RelayGroupModel.apply(g, m[4], me: me, now: 1).group ?? g
         XCTAssertNil(g.items["0123456789abcdef0123"]); XCTAssertTrue(g.tombs.contains("0123456789abcdef0123"))
-        g = RelayModel.apply(g, m[5], me: me, now: 1).group ?? g
+        g = RelayGroupModel.apply(g, m[5], me: me, now: 1).group ?? g
         XCTAssertNil(g.state["baton-tag"])
         // rekey to someone else: not for this phone
-        XCTAssertNil(RelayModel.apply(g, m[8], me: me, now: 1).rekey)
-        XCTAssertNotNil(RelayModel.apply(g, m[8], me: "ffffeeeeddddccccbbbb", now: 1).rekey, "for that member, from the steward")
+        XCTAssertNil(RelayGroupModel.apply(g, m[8], me: me, now: 1).rekey)
+        XCTAssertNotNil(RelayGroupModel.apply(g, m[8], me: "ffffeeeeddddccccbbbb", now: 1).rekey, "for that member, from the steward")
         // A snapshot fills in a newcomer.
-        let joined = RelayModel.apply(empty(), m[9], me: "new", now: 1).group!
+        let joined = RelayGroupModel.apply(empty(), m[9], me: "new", now: 1).group!
         XCTAssertEqual(joined.owner, android)
         XCTAssertEqual(joined.kind, "family")
         // leave: the owner leaving hands the group on.
         var two = g; two.members = [android, me]; two.owner = android
-        XCTAssertEqual(RelayModel.apply(two, m[6], me: me, now: 1).group?.owner, me)
+        XCTAssertEqual(RelayGroupModel.apply(two, m[6], me: me, now: 1).group?.owner, me)
     }
 
     /// The rules Android's LocalOnlyTest checks, on the iPhone's port.
     func testTheSameRulesAsAndroid() throws {
         var g = empty("g1"); g.owner = "a"; g.members = ["a"]; g.meta = ["name": "G"]; g.kind = "faith"
-        g = RelayModel.apply(g, ["t": "card", "from": "b", "data": ["name": "Bea"], "pub": "p"], me: "a", now: 1).group!
+        g = RelayGroupModel.apply(g, ["t": "card", "from": "b", "data": ["name": "Bea"], "pub": "p"], me: "a", now: 1).group!
         XCTAssertEqual(g.members, ["a", "b"])
-        g = RelayModel.apply(g, ["t": "post", "from": "b", "id": "i1", "ch": "post", "data": ["text": "hi"], "at": 5], me: "a", now: 6).group!
+        g = RelayGroupModel.apply(g, ["t": "post", "from": "b", "id": "i1", "ch": "post", "data": ["text": "hi"], "at": 5], me: "a", now: 6).group!
         XCTAssertNotNil(g.items["i1"])
-        XCTAssertNotNil(RelayModel.apply(g, ["t": "tomb", "from": "c", "id": "i1"], me: "a", now: 7).group!.items["i1"], "not the author")
-        XCTAssertNil(RelayModel.apply(g, ["t": "tomb", "from": "b", "id": "i1"], me: "a", now: 7).group!.items["i1"])
-        XCTAssertEqual(RJ.str(RelayModel.apply(g, ["t": "meta", "from": "b", "meta": ["name": "Mine"]], me: "a", now: 8).group!.meta?["name"]), "G")
-        XCTAssertEqual(RJ.str(RelayModel.apply(g, ["t": "meta", "from": "a", "meta": ["name": "New"]], me: "a", now: 8).group!.meta?["name"]), "New")
-        let eff = RelayModel.apply(g, ["t": "card", "from": "c", "pub": "q"], me: "a", now: 9)
+        XCTAssertNotNil(RelayGroupModel.apply(g, ["t": "tomb", "from": "c", "id": "i1"], me: "a", now: 7).group!.items["i1"], "not the author")
+        XCTAssertNil(RelayGroupModel.apply(g, ["t": "tomb", "from": "b", "id": "i1"], me: "a", now: 7).group!.items["i1"])
+        XCTAssertEqual(RJ.str(RelayGroupModel.apply(g, ["t": "meta", "from": "b", "meta": ["name": "Mine"]], me: "a", now: 8).group!.meta?["name"]), "G")
+        XCTAssertEqual(RJ.str(RelayGroupModel.apply(g, ["t": "meta", "from": "a", "meta": ["name": "New"]], me: "a", now: 8).group!.meta?["name"]), "New")
+        let eff = RelayGroupModel.apply(g, ["t": "card", "from": "c", "pub": "q"], me: "a", now: 9)
         XCTAssertEqual(eff.sendSnapshotFor, "c")
-        let moved = RelayModel.apply(g, ["t": "card", "from": "b2", "was": "b", "pub": "p"], me: "a", now: 10).group!
+        let moved = RelayGroupModel.apply(g, ["t": "card", "from": "b2", "was": "b", "pub": "p"], me: "a", now: 10).group!
         XCTAssertEqual(moved.members, ["a", "b2"])
-        XCTAssertEqual(RelayModel.apply(g, ["t": "leave", "from": "a"], me: "b", now: 11).group!.owner, "b")
-        XCTAssertTrue(RelayModel.apply(g, ["t": "remove", "from": "a", "member": "b"], me: "b", now: 12).group!.removed)
+        XCTAssertEqual(RelayGroupModel.apply(g, ["t": "leave", "from": "a"], me: "b", now: 11).group!.owner, "b")
+        XCTAssertTrue(RelayGroupModel.apply(g, ["t": "remove", "from": "a", "member": "b"], me: "b", now: 12).group!.removed)
         // State: last writer wins.
-        let s1 = RelayModel.apply(g, ["t": "state", "from": "a", "sid": "s", "data": ["v": 2], "at": 20], me: "a", now: 20).group!
-        XCTAssertEqual(RJ.int(RJ.obj(RelayModel.apply(s1, ["t": "state", "from": "b", "sid": "s", "data": ["v": 1], "at": 10], me: "a", now: 21)
+        let s1 = RelayGroupModel.apply(g, ["t": "state", "from": "a", "sid": "s", "data": ["v": 2], "at": 20], me: "a", now: 20).group!
+        XCTAssertEqual(RJ.int(RJ.obj(RelayGroupModel.apply(s1, ["t": "state", "from": "b", "sid": "s", "data": ["v": 1], "at": 10], me: "a", now: 21)
             .group!.state["s"]?["data"])?["v"]), 2)
         // A snapshot round-trips into an empty phone, under 64 KB.
-        let snap = RelayModel.snapshot(g, from: "a", now: 30)
+        let snap = RelayGroupModel.snapshot(g, from: "a", now: 30)
         XCTAssertLessThan(RJ.data(snap)!.count, RelayGroups.maxSnapshot)
-        let rebuilt = RelayModel.apply(empty("g1"), snap, me: "z", now: 31).group!
+        let rebuilt = RelayGroupModel.apply(empty("g1"), snap, me: "z", now: 31).group!
         XCTAssertEqual(rebuilt.members, g.members)
         XCTAssertEqual(RJ.str(rebuilt.meta?["name"]), "G")
         // The stored copy keeps every field (Android's toJson names).
