@@ -226,7 +226,24 @@ final class SealedDefaults: UserDefaults {
     private var arguments: [String: Any]
 
     /// "-key value" pairs, as UserDefaults reads them: a value that parses as an old-style property list ("(en)", "{…}")
-    /// is that list, anything else is its string ("YES", "8000"; bool/integer accessors read those).
+    /// is that list; "YES"/"NO"/"true"/"false" (any case) becomes a bool NSNumber and a plain integer or decimal becomes a
+    /// numeric NSNumber, the same values `UserDefaults.standard.bool/integer/double(forKey:)` would read from the same
+    /// argument — needed here because `@SealedStorage` reads through `object(forKey:)`, not a typed accessor, so a
+    /// `Bool`/`Int`/`Double` property only recognizes an `NSNumber`, never the raw argument string. Anything else
+    /// (`"male"`, `"KJV"`) stays its string.
+    static func parseArgValue(_ raw: String) -> Any {
+        if (raw.hasPrefix("(") && raw.hasSuffix(")")) || (raw.hasPrefix("{") && raw.hasSuffix("}")),
+           let p = try? PropertyListSerialization.propertyList(from: Data(raw.utf8), format: nil) { return p }
+        switch raw.lowercased() {
+        case "yes", "true": return NSNumber(value: true)
+        case "no", "false": return NSNumber(value: false)
+        default: break
+        }
+        if let i = Int(raw) { return NSNumber(value: i) }
+        if let d = Double(raw) { return NSNumber(value: d) }
+        return raw
+    }
+
     static func launchArguments(_ args: [String]) -> [String: Any] {
         var out: [String: Any] = [:]
         var i = 0
@@ -236,10 +253,7 @@ final class SealedDefaults: UserDefaults {
             // A bare flag ("-uiTestReset") is followed by the next "-key": it has no value of its own.
             let nextIsKey = next.hasPrefix("-") && Double(next) == nil
             if a.count > 1, a.hasPrefix("-"), !a.hasPrefix("--"), !nextIsKey {
-                let key = String(a.dropFirst()), raw = args[i + 1]
-                if (raw.hasPrefix("(") && raw.hasSuffix(")")) || (raw.hasPrefix("{") && raw.hasSuffix("}")),
-                   let p = try? PropertyListSerialization.propertyList(from: Data(raw.utf8), format: nil) { out[key] = p }
-                else { out[key] = raw }
+                out[String(a.dropFirst())] = parseArgValue(next)
                 i += 2
             } else { i += 1 }
         }
