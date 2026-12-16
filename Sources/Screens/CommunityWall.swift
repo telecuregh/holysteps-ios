@@ -88,8 +88,8 @@ final class WallModel: ObservableObject {
     /// The Prayer Wall board (RelayBoard "prayer-wall", the same items as Android's FirebaseRepository wall).
     private var wall: RelayBoard { RelayBoard.wall }
 
-    static func path(_ postId: String) -> String { "testimonies/\(postId)" }
-    static func commentPath(_ postId: String, _ cid: String) -> String { "testimonies/\(postId)/comments/\(cid)" }
+    nonisolated static func path(_ postId: String) -> String { "testimonies/\(postId)" }
+    nonisolated static func commentPath(_ postId: String, _ cid: String) -> String { "testimonies/\(postId)/comments/\(cid)" }
 
     /// Pure (tested): the board's items as posts, with praying and comment counts and the author's answer.
     nonisolated static func posts(from items: [String: RelayJSON], limit: Int = 100) -> [WallPost] {

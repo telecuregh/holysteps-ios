@@ -135,7 +135,7 @@ enum SG {
     static func join(_ input: String, card: [String: Any]) async -> JoinResult {
         guard let inv = SGInvite.parse(input) else { return .notSealed }
         guard RelayGroups.allowed else { return .failed(tr("Groups aren't part of Teen Mode.")) }
-        let kind = kind(forCode: inv.code)
+        let kind = Self.kind(forCode: inv.code)
         do {
             guard let gid = try await relay.join(secret: inv.secret, code: inv.code, kind: kind, card: card, gid: inv.gid,
                                                  epoch: inv.kid, cap: capFor(kind)) else { return .notFound }
