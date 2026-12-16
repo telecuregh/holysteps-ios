@@ -112,7 +112,9 @@ struct HolyStepsApp: App {
                     // account's server-held data to this phone (LegacyAccountMigration), then the content pass.
                     await AccountStore.shared.start(); AppTelemetry.launched(); BackupRunner.shared.autoIfDue()
                     await LegacyAccountMigration.runIfNeeded()
-                    await EntPass.refreshIfDue()
+                    // Remote control first (a build too old or blocked locks paid features), then the live plan check.
+                    await ConfigGate.refresh(force: true)
+                    await EntPass.refreshFromStore(force: true)
                     UsageCounts.shared.sendIfDue()
                     // My Faith Family: its state is made once (first-open day), then the sealed counts sync if due.
                     if !KidsMode.active { FaithFamilyRunner.shared.appForeground() }
@@ -151,7 +153,8 @@ struct HolyStepsApp: App {
                     if p == .active && !KidsMode.active && !gateOpen {
                         AppTelemetry.foreground(); BackupRunner.shared.autoIfDue()
                         // The App Store plans as they are now (on the phone), and the content pass once a day.
-                        Task { await AccountStore.shared.refreshAccount(); await EntPass.refreshIfDue() }
+                        // Each time the app is back and online: StoreKit, the remote config, the server's live check.
+                        Task { await AccountStore.shared.refreshAccount(); await ConfigGate.refresh(); await EntPass.refreshIfDue() }
                         UsageCounts.shared.sendIfDue()
                         // Groups, duels and circles: new end-to-end encrypted items from the relay.
                         RelaySync.shared.startForeground()
