@@ -280,6 +280,7 @@ struct ConsentsView: View {
                         D(es ? "Chat con IA" : "AI Chat").font(.hs(15)).foregroundStyle(HS.text)
                     }
                     .disabled(!AIAccess.allowed)
+                    T(AIConsent.providerLine).font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .padding(20)

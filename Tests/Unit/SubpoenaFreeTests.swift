@@ -135,7 +135,8 @@ final class SubpoenaFreeTests: XCTestCase {
         for banned in ["authorKey", "authorUid", "uid", "reportCount"] { XCTAssertNil(f[banned], banned) }
         XCTAssertEqual(f["authorName"], .string(""), "anonymous: no name")
         XCTAssertEqual(f["v"], .int(2))
-        XCTAssertEqual(f["exp"], .timestamp(1_000 + 90 * 86_400_000 - 3_600_000), "90 days, an hour short of the rules' ceiling")
+        XCTAssertEqual(f["exp"], .timestamp(Firestore.expMs(WallModel.postTTL, from: 1_000)), "local-only: 7 days, the relay's limit")
+        XCTAssertLessThanOrEqual(Firestore.expMs(WallModel.postTTL, from: 1_000), 1_000 + 7 * 86_400_000)
     }
 
     // MARK: AI
@@ -296,10 +297,8 @@ final class SubpoenaReviewFixTests: XCTestCase {
         XCTAssertFalse(PrivacyPromise.text.contains("can't hand over"))
         XCTAssertTrue(PrivacyPromise.text.contains("could be required to hand them over"))
         XCTAssertFalse(ConsentText.activity.contains("no log of when you open the app"))
-        // The consent names who really writes the replies today: Gemini (free tier) with Groq as the backup.
-        for name in ["Gemini", "Groq"] { XCTAssertTrue(AIConsent.providers.contains(name), name) }
-        for name in ["OpenAI", "xAI", "Grok)"] { XCTAssertFalse(AIConsent.providers.contains(name), name) }
-        XCTAssertTrue(AIConsent.freeTierNote.contains("improve its services"))
+        // Owner, Dec 15: the app never names the AI provider or its terms; one neutral line says where AI chat goes.
+        XCTAssertEqual(AIConsent.providerLine, "AI chat is sent to our AI provider to answer you. HolySteps doesn't keep it.")
         XCTAssertTrue(AIConsent.baseItems.contains { $0.hasPrefix("Journal reflections:") })
         let data = try XCTUnwrap(Bundle.main.resourceData("ios_es_subpoena.json"))
         let table = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])

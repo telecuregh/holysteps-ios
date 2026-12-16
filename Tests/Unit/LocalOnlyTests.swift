@@ -186,3 +186,36 @@ final class LocalOnlyRulesTests: XCTestCase {
         XCTAssertNotNil(AIAccess.refusal(teen: false, kids: KidsMode.active, paid: true))
     }
 }
+
+/// Owner, Dec 15: no AI provider is named anywhere in the app, in code strings or in any bundled text, and the one
+/// neutral line is there in English and Spanish.
+final class NoAIProviderNamesTests: XCTestCase {
+    private func root() -> URL { URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent() }
+
+    func testNoProviderNamesInStringsOrResources() throws {
+        let names = try NSRegularExpression(pattern: "\\b(Gemini|Groq|OpenAI|ChatGPT|Anthropic|Mistral|DeepSeek)\\b|Google may keep")
+        let literal = try NSRegularExpression(pattern: "\"(?:[^\"\\\\\\n]|\\\\.)*\"")
+        let fm = FileManager.default
+        for dir in ["Sources", "Resources", "Widget", "Watch"] {
+            guard let e = fm.enumerator(at: root().appendingPathComponent(dir), includingPropertiesForKeys: nil) else { continue }
+            for case let url as URL in e where ["swift", "json", "strings"].contains(url.pathExtension) {
+                guard let text = try? String(contentsOf: url, encoding: .utf8) else { continue }
+                let ns = text as NSString
+                // Swift: only string literals (what a person can see); bundled texts: all of it.
+                let spans = url.pathExtension == "swift"
+                    ? literal.matches(in: text, range: NSRange(location: 0, length: ns.length)).map { ns.substring(with: $0.range) }
+                    : [text]
+                for s in spans {
+                    let m = names.firstMatch(in: s, range: NSRange(location: 0, length: (s as NSString).length))
+                    XCTAssertNil(m, "\(url.lastPathComponent): \(s.prefix(120))")
+                }
+            }
+        }
+    }
+
+    func testProviderLineInBothLanguages() {
+        let table = I18n.Table.parse(I18n.spanishEntries())
+        XCTAssertEqual(table.translate(AIConsent.providerLine, depth: 0),
+                       "El chat con IA se envía a nuestro proveedor de IA para responderte. HolySteps no lo guarda.")
+    }
+}

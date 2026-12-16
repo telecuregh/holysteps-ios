@@ -147,7 +147,7 @@ struct ProfileView: View {
                                 Toggle(isOn: Binding(get: { aiOn }, set: { on in if on { askAI = true } else { aiOn = false } })) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         T("Use smart features").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                                        T(aiOn ? "On: Faith Chat and journal reflections are written by an AI service (Google's Gemini, or Groq when Gemini is busy). Faith Chat sends only what you type; journal entries are sent only with the health switch below."
+                                        T(aiOn ? "On: Faith Chat and journal reflections are written by an AI service. Faith Chat sends only what you type; journal entries are sent only with the health switch below."
                                               : "Off: none of these run, and nothing you write is sent to the service.")
                                             .font(.hs(12)).foregroundStyle(HS.textMuted)
                                     }
