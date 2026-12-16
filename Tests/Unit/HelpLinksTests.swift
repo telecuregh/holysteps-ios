@@ -70,20 +70,18 @@ final class HelpLinksTests: XCTestCase {
         }
     }
 
-    /// A report has no contact on it, so the reply path is said right after sending, in both languages.
+    /// Local-only: a report goes from the person's own mail app (HolySteps' server no longer takes reports), and the
+    /// screen says so right after, in both languages.
     func testSentReportSaysHowToGetAnAnswer() throws {
         let src = try source("Sources/Screens/SupportReport.swift")
-        let withRef = "Sent. Your reference is {0}. This report has no name or contact on it, so we can't reply to it. To get an answer, email support@holysteps.org and include {0}."
-        XCTAssertTrue(src.contains(withRef))
+        let opened = "Your mail app opened with the sealed report. Send it to get an answer from support."
+        XCTAssertTrue(src.contains(opened))
+        XCTAssertTrue(src.contains("c.scheme = \"mailto\"; c.path = \"support@holysteps.org\""))
+        XCTAssertFalse(src.contains("await SupportReport.send(sealed)"), "no report goes through HolySteps' server")
         let data = try XCTUnwrap(Bundle.main.resourceData("ios_es_cx.json"))
         let es = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])
-        let spanish = try XCTUnwrap(es[withRef])
-        XCTAssertEqual(spanish.components(separatedBy: "{0}").count, 3)
-        // Through the app's own table, the reference lands in both places.
         let table = I18n.Table.parse(I18n.spanishEntries())
-        let shown = table.translate(withRef, depth: 0).replacingOccurrences(of: "{0}", with: "K7Q2")
-        XCTAssertTrue(shown.hasPrefix("Enviado. Tu referencia es K7Q2."), shown)
-        XCTAssertTrue(shown.hasSuffix("e incluye K7Q2."), shown)
+        XCTAssertTrue(table.translate(opened, depth: 0).hasPrefix("Tu app de correo"), table.translate(opened, depth: 0))
         for k in ["Get help", "Help center", "Email support", "Talking with HolySteps support?", "A person reads every message",
                   "Answers to common questions", "Give this code to the person helping you:"] {
             XCTAssertNotNil(es[k], k)
