@@ -212,8 +212,17 @@ final class SealedDefaults: UserDefaults {
     private var plainLeftovers: Set<String> = []
 
     override func object(forKey defaultName: String) -> Any? {
-        Self.isPlain(defaultName) ? plain.object(forKey: defaultName) : sealedObject(defaultName)
+        if Self.isPlain(defaultName) { return plain.object(forKey: defaultName) }
+        #if DEBUG
+        // Like plain UserDefaults, launch arguments ("-onboarded YES") win over stored values, so UI tests can start
+        // past setup. Debug builds only: in Release a launch argument never reaches the sealed settings.
+        if let v = Self.launchArguments[defaultName] { return v }
+        #endif
+        return sealedObject(defaultName)
     }
+    #if DEBUG
+    private static let launchArguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+    #endif
     override func value(forKey key: String) -> Any? { object(forKey: key) }
 
     override func string(forKey defaultName: String) -> String? {
