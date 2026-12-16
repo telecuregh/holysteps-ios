@@ -18,7 +18,8 @@ final class RelaySync {
         guard !running, !KidsMode.active, !TeenProfile.isTeen else { return 0 }
         running = true
         defer { running = false }
-        return await RelayDocs.shared.syncAll()
+        let groups = await RelayGroups.shared.syncAll(force: true)
+        return groups + (await RelayDocs.shared.syncAll())
     }
 
     /// While the app is on screen.

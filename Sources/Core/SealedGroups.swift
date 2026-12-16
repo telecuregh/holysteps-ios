@@ -2,7 +2,7 @@ import Foundation
 import CryptoKit
 import SwiftUI
 
-/// One sealed group (CONTRACT 2.1): what this phone opened from `sg/{gid}`.
+/// One group on the relay (Android SealedGroups.Group): this phone's copy, read from RelayGroups.
 struct SGGroup: Identifiable, Equatable {
     let gid: String
     let memberUids: [String]
@@ -10,14 +10,21 @@ struct SGGroup: Identifiable, Equatable {
     let inviteCode: String
     let keyEpoch: Int
     let gate: Int
-    /// The opened `meta` box: {kind, name, emoji?, habit?, mission?, planId?, startDate?, tagSeed, legacy?, …}.
+    /// The group's meta: {kind, name, emoji?, habit?, mission?, planId?, startDate?, …}. Empty until a member's
+    /// snapshot reaches this phone (right after joining).
     let meta: [String: FSValue]
-    /// Members the owner named as stewards (CONTRACT 2.1 keyring, review fix S6): they may hand out keys too.
     var adminUids: [String] = []
+    /// The feature this group belongs to (known before the meta arrives).
+    var groupKind: String = ""
     var id: String { gid }
-    var kind: String { meta["kind"]?.string ?? "" }
+    var kind: String { meta["kind"]?.string ?? groupKind }
     var name: String { meta["name"]?.string ?? "" }
-    var tagSeed: String { meta["tagSeed"]?.string ?? "" }
+    /// The seed of the opaque ids (state ids, item ids): the keyset's seed for a group moved from an older version, else
+    /// the group id, as Android's SealedGroups.tag does (SealedKeys.seed(gid) ?: gid).
+    var tagSeed: String {
+        if let s = SGKeys.get(gid)?.tagSeed, !s.isEmpty { return s }
+        return gid
+    }
     var path: String { "sg/\(gid)" }
 
     func tag(_ labels: String...) -> String { SGCrypto.tag(tagSeed: tagSeed, gid: gid, labels) }
@@ -34,244 +41,310 @@ struct SGGroup: Identifiable, Equatable {
         var f = meta
         f["memberUids"] = .array(memberUids.map { .string($0) })
         f["ownerUid"] = .string(ownerUid)
-        // The invite to share is the typed form with the key (CODE-SECRET); the bare code alone opens nothing.
         f["inviteCode"] = .string(invite?.typed ?? inviteCode)
         return FSDoc(path: path, fields: f)
     }
+
+    init(gid: String, memberUids: [String], ownerUid: String, inviteCode: String, keyEpoch: Int, gate: Int,
+         meta: [String: FSValue], adminUids: [String] = [], groupKind: String = "") {
+        self.gid = gid; self.memberUids = memberUids; self.ownerUid = ownerUid; self.inviteCode = inviteCode
+        self.keyEpoch = keyEpoch; self.gate = gate; self.meta = meta; self.adminUids = adminUids; self.groupKind = groupKind
+    }
+
+    init(_ g: LocalGroup) {
+        self.init(gid: g.gid, memberUids: g.members, ownerUid: g.owner, inviteCode: g.inviteCode, keyEpoch: g.epoch, gate: g.gate,
+                  meta: (g.meta ?? [:]).mapValues(SG.fs), adminUids: g.admins, groupKind: g.kind)
+    }
 }
 
-/// One opened item (post, note, check-in, cheer, comment, baton log entry).
+/// One item (post, note, check-in, cheer, comment, baton entry).
 struct SGItem: Identifiable, Equatable {
     let id: String
     let at: Int64
+    /// "me" for this phone's own items, else the sender's member id (Android Item.ah).
     let ah: String
     let payload: [String: FSValue]
     var path: String
     /// When it was first written (a migrated item keeps its original time as `ot`).
     var time: Int64 { let ot = payload["ot"]?.int ?? 0; return ot > 0 ? ot : at }
     var from: String { payload["from"]?.string ?? "" }
-    var mine: Bool { AuthorTokens.isMine(path: path, ah: ah) }
+    var mine: Bool { ah == "me" }
     subscript(_ k: String) -> FSValue { payload[k] ?? .null }
 }
 
 enum SGError: Error { case noKey, notMember, sealFailed, full, notFound }
 
-/// The client side of sealed groups (CONTRACT 2.1-2.3, 5): create, join, leave, key rotation, items, state, member
-/// cards and the move of a legacy group. The server and Firestore hold only ciphertext, opaque tags and member uids.
+/// Groups on the end-to-end encrypted relay (Android SealedGroups, local-only): the API the screens already used, with
+/// RelayGroups doing the work in the message format both platforms share (RELAY-API.md "Message types v1").
 @MainActor
 enum SG {
-    static let groupTTL = SGCrypto.days(400)
-    static let cardTTL = SGCrypto.days(400)
-    static let keyringTTL = SGCrypto.days(30)
-    static let inviteTTL = SGCrypto.days(30)
     static let maxMembers = 50
+    static var relay: RelayGroups { RelayGroups.shared }
 
-    // MARK: Keys
-
-    static func key(_ gid: String, _ kid: Int) -> SymmetricKey? {
-        SGKeys.get(gid)?.secret(kid).map { SGCrypto.groupKey(secret: $0, gid: gid, kid: kid) }
+    /// Group sizes (contract 6.3): churches 200, pairs 2, groups 50 (Android capFor).
+    nonisolated static func capFor(_ kind: String) -> Int {
+        switch kind { case "church": return 200; case "partner", "pair", "duel": return 2; default: return 50 }
     }
 
-    // MARK: Opening
-
-    /// Opens a `sg/{gid}` document with this phone's keys. Nil without a key for its `meta`.
-    static func open(_ d: FSDoc) -> SGGroup? {
-        let meta = d["meta"].map
-        let kid = Int(meta["kid"]?.int ?? 0)
-        guard let k = key(d.id, kid), let box = meta["box"]?.string,
-              let m = PairCrypto.open(k, box, context: "sg/\(d.id)#meta") else { return nil }
-        let fields = m.mapValues(fs)
-        if let seed = fields["tagSeed"]?.string { SGKeys.setTagSeed(d.id, seed) }
-        return SGGroup(gid: d.id, memberUids: d["memberUids"].array.map(\.string), ownerUid: d["ownerUid"].string,
-                       inviteCode: d["inviteCode"].string, keyEpoch: Int(d["keyEpoch"].int), gate: Int(d["gate"].int), meta: fields,
-                       adminUids: d["adminUids"].array.map(\.string))
+    /// The feature an invite's prefix belongs to.
+    nonisolated static func kind(forCode code: String) -> String {
+        switch code.prefix { $0 != "-" } {
+        case "FAITH": return "faith"
+        case "RELAY": return "family"
+        case "CIRCLE": return "cycle"
+        case "HABIT", "FRIEND": return "habit"
+        case "READ": return "reading"
+        case "CHURCH": return "church"
+        default: return ""
+        }
     }
 
-    /// Every sealed group of [kind] this account is in, after picking up new keys and pushing `exp` forward.
+    static func now() -> Int64 { RelayGroups.now() }
+    static func exp(_ ttl: TimeInterval) -> Int64 { now() + Int64(min(max(ttl, 0.05 * 86_400), 399 * 86_400) * 1000) }
+
+    // MARK: Reading
+
+    /// Every group of [kind] this phone is in (groups waiting for their snapshot are kept, with no meta).
     static func mine(kind: String) async -> [SGGroup] {
-        guard let uid = await AccountStore.shared.ensureUid() else { return [] }
-        let docs = (try? await Firestore.query("sg", filters: [.init(field: "memberUids", op: "ARRAY_CONTAINS", value: .string(uid))], limit: 100)) ?? []
-        var out: [SGGroup] = []
-        for d in docs where !SGCrypto.expired(d) {
-            if SGKeys.get(d.id)?.secret(Int(d["keyEpoch"].int)) == nil { await pickUpKeys(d.id, uid: uid) }
-            guard let g = open(d), g.kind == kind else { continue }
-            out.append(g)
-        }
-        return out
+        await relay.syncAll()
+        return relay.groups.values.filter { $0.kind == kind && !$0.removed }.sorted { $0.at > $1.at }.map(SGGroup.init)
     }
 
-    /// One group, fresh: new keys picked up, `exp` pushed forward, departed members' access cut by a rotation (owner),
-    /// legacy members waiting to be let in admitted.
+    /// One group, fresh from the relay.
     static func refresh(_ gid: String) async -> SGGroup? {
-        guard let uid = await AccountStore.shared.ensureUid(), let d = try? await Firestore.get("sg/\(gid)") else { return nil }
-        if SGKeys.get(gid)?.secret(Int(d["keyEpoch"].int)) == nil { await pickUpKeys(gid, uid: uid) }
-        guard let g = open(d) else { return nil }
-        await touch(g)
-        // Let in by a member after waiting with a key-only card: now write the full (sealed) card.
-        if let mine = try? await Firestore.get("\(g.path)/members/\(uid)"), mine["box"].string.isEmpty,
-           let w = cardWrite(gid: g.gid, uid: uid, kid: g.keyEpoch, card: ["name": UserDefaults.hs.string(forKey: "name") ?? ""]) {
-            try? await Firestore.commit([w])
-        }
-        if g.ownerUid == uid { await rotateIfSomeoneLeft(g, me: uid) }
-        await admitWaiting(g)
-        return g
+        await relay.sync(gid)
+        return relay.get(gid).map(SGGroup.init)
     }
 
-    /// Pushes the group's `exp` forward (at most once a day from this phone), so only abandoned groups expire.
-    static func touch(_ g: SGGroup) async {
-        let k = "sgTouched.\(g.gid)", today = AppStore.dayKey()
-        guard UserDefaults.hs.string(forKey: k) != today else { return }
-        let now = Firestore.nowMs
-        if (try? await Firestore.commit([.update(g.path, ["at": .int(now), "exp": .timestamp(Firestore.expMs(groupTTL, from: now))])])) != nil {
-            UserDefaults.hs.set(today, forKey: k)
-        }
-    }
+    static func touch(_ g: SGGroup) async { await relay.sync(g.gid) }
 
     // MARK: Create, join, leave
 
-    /// Makes a new sealed group. [meta] holds everything personal (name, habit, mission …); [card] is this member's
-    /// own card ({name, figure?, role?}). Returns the group and its invite.
+    /// A new group made on this phone. [gate] is the paywall hint (0 free, 1 any plan, 2 Faith plan).
     static func create(kind: String, prefix: String, gate: Int, meta: [String: Any], card: [String: Any]) async throws -> SGGroup {
-        guard let uid = await AccountStore.shared.ensureUid() else { throw FSError.notSignedIn }
-        let gid = Firestore.newId(), secret = PairCrypto.newSecret(), seed = PairCrypto.newSecret()
+        guard RelayGroups.allowed else { throw SGError.notMember }
         let code = InviteCode.make(prefix)
-        SGKeys.put(gid, SGKeys.Keyset(tagSeed: seed, epochs: ["0": secret]))
-        var m = meta; m["kind"] = kind; m["tagSeed"] = seed
-        guard let writes = createWrites(gid: gid, uid: uid, code: code, gate: gate, meta: m, card: card) else { throw SGError.sealFailed }
-        do { try await Firestore.commit(writes) } catch { SGKeys.remove(gid); throw error }
-        rememberMembers(gid, [uid])
-        return SGGroup(gid: gid, memberUids: [uid], ownerUid: uid, inviteCode: code, keyEpoch: 0, gate: gate, meta: m.mapValues(fs))
-    }
-
-    /// The writes that make a group: the group doc, its invite and the creator's card.
-    static func createWrites(gid: String, uid: String, code: String, gate: Int, meta: [String: Any], card: [String: Any],
-                             now: Int64 = Firestore.nowMs) -> [FSWrite]? {
-        guard let k = key(gid, 0), let metaBox = PairCrypto.seal(k, meta, context: "sg/\(gid)#meta"),
-              let cardW = cardWrite(gid: gid, uid: uid, kid: 0, card: card) else { return nil }
-        let exp = FSValue.timestamp(Firestore.expMs(groupTTL, from: now))
-        return [
-            .set("sg/\(gid)", ["v": .int(2), "memberUids": .array([.string(uid)]), "ownerUid": .string(uid), "inviteCode": .string(code),
-                               "gate": .int(Int64(gate)), "keyEpoch": .int(0),
-                               "meta": .map(["v": .int(2), "kid": .int(0), "box": .string(metaBox)]), "at": .int(now), "exp": exp],
-                 mustNotExist: true),
-            .set("inviteCodes/\(code)", ["type": .string("sg"), "targetId": .string(gid), "createdAt": .int(now),
-                                         "exp": .timestamp(Firestore.expMs(inviteTTL, from: now))], mustNotExist: true),
-            cardW,
-        ]
-    }
-
-    static func cardWrite(gid: String, uid: String, kid: Int, card: [String: Any]) -> FSWrite? {
-        guard let k = key(gid, kid) else { return nil }
-        var c = card; if c["joinedAt"] == nil { c["joinedAt"] = Firestore.nowMs }
-        let path = "sg/\(gid)/members/\(uid)"
-        guard var f = SGCrypto.envelope(key: k, kid: kid, payload: c, path: path, ttl: cardTTL) else { return nil }
-        f["pub"] = .string(SGCrypto.publicKeyB64(SGKeys.deviceKey()))
-        return .set(path, f)
+        let r = try await relay.create(kind: kind, code: code, meta: meta, card: card, gate: gate, cap: capFor(kind))
+        return SGGroup(r.group)
     }
 
     enum JoinResult: Equatable { case joined(SGGroup), notSealed, notFound, full, failed(String) }
 
-    /// Joins with a sealed invite (link or CODE-SECRET). `.notSealed` for an older group's code: the caller joins
-    /// the legacy group the old way, and its move to a sealed group follows.
+    /// Joins with an invite (link or CODE-SECRET). `.notSealed` for a code without its secret.
     static func join(_ input: String, card: [String: Any]) async -> JoinResult {
         guard let inv = SGInvite.parse(input) else { return .notSealed }
-        guard let uid = await AccountStore.shared.ensureUid() else { return .failed(AccountStore.shared.notConnectedMessage) }
-        guard let res = await InviteCode.resolve(inv.code) else { return .notFound }
-        guard res.type == "sg" else { return .notSealed }
-        let gid = inv.gid ?? res.target
-        guard gid == res.target else { return .notFound }
-        // The epoch the invite was made for: assumed to be the current one (a rotation makes a new invite).
-        let kid = inv.kid ?? 0
-        SGKeys.addEpoch(gid, kid: kid, secret: inv.secret)
+        guard RelayGroups.allowed else { return .failed(tr("Groups aren't part of Teen Mode.")) }
+        let kind = kind(forCode: inv.code)
         do {
-            try await Firestore.commit([.update("sg/\(gid)", ["joinCode": .string(inv.code), "at": .int(Firestore.nowMs)],
-                                                unions: ["memberUids": [.string(uid)]])])
-        } catch FSError.denied { return .full }
-        catch { return .failed(error.togetherText(tr("Couldn't join. Check your connection and try again."), denied: TogetherText.codeRefused)) }
-        guard let d = try? await Firestore.get("sg/\(gid)") else { return .notFound }
-        let current = Int(d["keyEpoch"].int)
-        if inv.kid == nil, current != kid {
-            // A typed code: the key is for the group's current epoch.
-            var ks = SGKeys.get(gid) ?? SGKeys.Keyset(); ks.epochs.removeValue(forKey: String(kid)); ks.epochs[String(current)] = inv.secret
-            SGKeys.put(gid, ks)
+            guard let gid = try await relay.join(secret: inv.secret, code: inv.code, kind: kind, card: card, gid: inv.gid,
+                                                 epoch: inv.kid, cap: capFor(kind)) else { return .notFound }
+            guard let g = relay.get(gid) else { return .notFound }
+            // A snapshot that says this is another kind of group: step back out.
+            if g.meta != nil, !kind.isEmpty, g.kind != kind { await relay.leave(gid); return .notFound }
+            return .joined(SGGroup(g))
+        } catch let e as RelayAPI.Failure where e.code == 409 {
+            return .full
+        } catch {
+            return .failed(tr("Couldn't join. Check your connection and try again."))
         }
-        guard let g = open(d) else { return .failed(tr("That invite's key doesn't open this group. Ask for a new invite.")) }
-        if let w = cardWrite(gid: gid, uid: uid, kid: g.keyEpoch, card: card) { try? await Firestore.commit([w]) }
-        rememberMembers(gid, g.memberUids)
-        return .joined(g)
     }
 
-    /// Leaves the group: an owner hands it to another member first; the last one out deletes it.
-    static func leave(_ g: SGGroup) async throws {
-        guard let uid = await AccountStore.shared.ensureUid() else { throw FSError.notSignedIn }
-        let others = g.memberUids.filter { $0 != uid }
-        if others.isEmpty {
-            try await Firestore.commit([.delete("sg/\(g.gid)/members/\(uid)"), .delete(g.path)])
-        } else {
-            var fields: [String: FSValue] = ["at": .int(Firestore.nowMs)]
-            if g.ownerUid == uid { fields["ownerUid"] = .string(others[0]) }
-            try await Firestore.commit([.update(g.path, fields, removals: ["memberUids": [.string(uid)]]),
-                                        .delete("sg/\(g.gid)/members/\(uid)")])
-        }
-        SGKeys.remove(g.gid)
-        UserDefaults.hs.removeObject(forKey: "sgMembers.\(g.gid)")
-    }
+    static func leave(_ g: SGGroup) async throws { await relay.leave(g.gid) }
 
-    /// The owner removes one member, then rotates the key so they can't read anything new.
+    /// The steward removes [member]; the key changes right away, so they can't read anything new.
     static func remove(_ member: String, from g: SGGroup) async throws {
-        try await Firestore.commit([.update(g.path, ["at": .int(Firestore.nowMs)], removals: ["memberUids": [.string(member)]])])
-        if let fresh = try? await Firestore.get(g.path), let g2 = open(fresh) { try await rotate(g2) }
+        guard await relay.rekey(g.gid, removing: member) != nil else { throw SGError.notMember }
+        relay.get(g.gid).map { var x = $0; x.inviteCode = InviteCode.make(String(g.inviteCode.prefix { $0 != "-" })); relay.save(x) }
     }
 
-    // MARK: Rotation
-
-    private static func rememberMembers(_ gid: String, _ uids: [String]) {
-        UserDefaults.hs.set(uids.sorted(), forKey: "sgMembers.\(gid)")
-    }
-
-    /// The owner rotates when a member this phone saw before is gone.
-    static func rotateIfSomeoneLeft(_ g: SGGroup, me: String) async {
-        let seen = Set(UserDefaults.hs.stringArray(forKey: "sgMembers.\(g.gid)") ?? g.memberUids)
-        rememberMembers(g.gid, g.memberUids)
-        guard !seen.subtracting(g.memberUids).isEmpty else { return }
-        try? await rotate(g)
-    }
-
-    /// A new key epoch: new secret, `meta` re-sealed, a new invite, and the new secret wrapped for every remaining
-    /// member who has a public key on their card (CONTRACT 2.3 step 4).
+    /// A new key for the group (and so a new invite).
     static func rotate(_ g: SGGroup) async throws {
-        guard let uid = await AccountStore.shared.ensureUid() else { throw FSError.notSignedIn }
-        let next = g.keyEpoch + 1, secret = PairCrypto.newSecret()
-        SGKeys.addEpoch(g.gid, kid: next, secret: secret)
-        guard let k = key(g.gid, next) else { throw SGError.noKey }
-        var meta = g.meta.mapValues(\.any)
-        meta["tagSeed"] = g.tagSeed
-        guard let metaBox = PairCrypto.seal(k, meta, context: "sg/\(g.gid)#meta") else { throw SGError.sealFailed }
-        let code = InviteCode.make(String(g.inviteCode.prefix { $0 != "-" }))
-        let now = Firestore.nowMs
-        var writes: [FSWrite] = [
-            .update(g.path, ["keyEpoch": .int(Int64(next)), "meta": .map(["v": .int(2), "kid": .int(Int64(next)), "box": .string(metaBox)]),
-                             "inviteCode": .string(code), "at": .int(now)]),
-            .set("inviteCodes/\(code)", ["type": .string("sg"), "targetId": .string(g.gid), "createdAt": .int(now),
-                                         "exp": .timestamp(Firestore.expMs(inviteTTL, from: now))], mustNotExist: true),
-        ]
-        let cards = (try? await Firestore.query("members", parent: g.path, limit: 100)) ?? []
-        // Only members who already held the key (a sealed card); a key-only card waits for admitWaiting's check.
-        for c in cards where c.id != uid && g.memberUids.contains(c.id) && !c["box"].string.isEmpty {
-            if let w = keyringWrite(scope: g.gid, base: g.path, kid: next, to: c.id, pub: c["pub"].string, secret: secret) { writes.append(w) }
-        }
-        try await Firestore.commit(writes)
-        let legacy = g.meta["legacy"]?.map ?? [:]
-        if let col = legacy["col"]?.string, let lid = legacy["id"]?.string, !col.isEmpty {
-            try? await Firestore.commit([.update("sgMove/\(col)/groups/\(lid)", ["code": .string(code), "at": .int(now),
-                                                                               "exp": .timestamp(Firestore.expMs(moveTTL, from: now))])])
-        }
-        // My own card under the new epoch, so others can still read my name.
-        if let mineDoc = cards.first(where: { $0.id == uid }), let oldK = key(g.gid, Int(mineDoc["kid"].int)),
-           let card = SGCrypto.open(key: oldK, doc: mineDoc), let w = cardWrite(gid: g.gid, uid: uid, kid: next, card: card) {
-            try? await Firestore.commit([w])
+        guard await relay.rekey(g.gid) != nil else { throw SGError.notMember }
+        relay.get(g.gid).map { var x = $0; x.inviteCode = InviteCode.make(String(g.inviteCode.prefix { $0 != "-" })); relay.save(x) }
+    }
+
+    /// Keys now arrive inside the mailbox (rekey messages): opening the group picks them up.
+    static func pickUpKeys(_ gid: String, uid: String) async { await relay.sync(gid) }
+
+    /// Changes the meta (rename, mission, habit…): a steward's change reaches everyone.
+    static func updateMeta(_ g: SGGroup, _ changes: [String: Any]) async throws {
+        guard let lg = relay.get(g.gid), var m = lg.meta else { throw SGError.notFound }
+        for (k, v) in changes { m[k] = v }
+        await relay.send(g.gid, ["t": "meta", "meta": m, "owner": lg.owner, "admins": lg.admins])
+    }
+
+    /// Sets who leads the group (owner only).
+    static func setAdmins(_ g: SGGroup, _ admins: [String]) async {
+        guard let lg = relay.get(g.gid) else { return }
+        await relay.send(g.gid, ["t": "meta", "meta": lg.meta ?? [:], "owner": lg.owner, "admins": admins])
+    }
+
+    // MARK: Member cards
+
+    /// Each member's card data ({name, figure?, role?, joinedAt}), by member id.
+    static func cards(_ g: SGGroup) async -> [String: [String: FSValue]] {
+        guard let lg = relay.get(g.gid) else { return [:] }
+        var out: [String: [String: FSValue]] = [:]
+        for (uid, c) in lg.cards where lg.members.contains(uid) { out[uid] = (RJ.obj(c["data"]) ?? [:]).mapValues(fs) }
+        return out
+    }
+
+    static func writeCard(_ g: SGGroup, _ card: [String: Any]) async throws {
+        await relay.send(g.gid, ["t": "card", "data": card, "pub": SGCrypto.publicKeyB64(SGKeys.deviceKey())])
+    }
+
+    // MARK: Items
+
+    /// Both apps' spellings of who wrote it (Android SealedGroups.normalize), so either app reads the other's items.
+    nonisolated static func normalize(_ o: [String: Any]) -> [String: Any] {
+        var o = o
+        let uidKeys = ["from", "uid", "authorUid", "fromUid"], nameKeys = ["name", "displayName", "authorName", "fromName"]
+        let uid = uidKeys.lazy.compactMap { k in (o[k] as? String).flatMap { $0.isEmpty ? nil : $0 } }.first
+        let name = nameKeys.lazy.compactMap { k in (o[k] as? String).flatMap { $0.isEmpty ? nil : $0 } }.first
+        if let uid, o["pseudonym"] == nil { for k in uidKeys where o[k] == nil { o[k] = uid } }
+        if let name { for k in nameKeys where o[k] == nil { o[k] = name } }
+        return o
+    }
+
+    /// Android SealedGroups.withFrom: "from" and "name" filled from the other spellings before sending.
+    nonisolated static func withFrom(_ o: [String: Any]) -> [String: Any] {
+        var o = o
+        if o["pseudonym"] != nil { return o }
+        if o["from"] == nil, let u = ["uid", "authorUid", "fromUid"].lazy.compactMap({ (o[$0] as? String).flatMap { $0.isEmpty ? nil : $0 } }).first { o["from"] = u }
+        if o["name"] == nil, let n = ["displayName", "authorName", "fromName"].lazy.compactMap({ (o[$0] as? String).flatMap { $0.isEmpty ? nil : $0 } }).first { o["name"] = n }
+        return o
+    }
+
+    /// The channel name in messages: the labels joined with "|" (one label, as Android's channels: "post", "checkin").
+    nonisolated static func channelName(_ labels: [String]) -> String { labels.joined(separator: "|") }
+
+    /// A post, as a write the screens can batch: committed through Firestore.commit, which hands sg/ paths to RelayGroups.
+    static func itemWrite(_ g: SGGroup, channel: [String], payload: [String: Any], ttl: TimeInterval, id: String = String(RelayGroups.newItemId().prefix(20)),
+                          withToken: Bool = true) -> (write: FSWrite, path: String)? {
+        guard relay.get(g.gid) != nil else { return nil }
+        let path = "\(g.path)/items/\(id)"
+        let f: [String: FSValue] = ["ch": .string(channelName(channel)), "data": fs(withFrom(payload)), "exp": .int(exp(ttl))]
+        return (.set(path, f, mustNotExist: true), path)
+    }
+
+    @discardableResult
+    static func post(_ g: SGGroup, channel: [String], payload: [String: Any], ttl: TimeInterval) async throws -> String {
+        guard let w = itemWrite(g, channel: channel, payload: payload, ttl: ttl) else { throw SGError.noKey }
+        try await Firestore.commit([w.write])
+        return w.path
+    }
+
+    /// The newest items on one channel, newest first. The phone keeps them; the server only passed them along.
+    static func items(_ g: SGGroup, channel: [String], limit: Int = 100) async -> [SGItem] {
+        guard let lg = relay.get(g.gid)?.live(now()) else { return [] }
+        let ch = channelName(channel)
+        return lg.items.filter { RJ.str($0.value["ch"]) == ch }.map { id, v in
+            SGItem(id: id, at: RJ.long(v["at"]), ah: RJ.bool(v["mine"]) ? "me" : RJ.str(v["from"]),
+                   payload: normalize(RJ.obj(v["data"]) ?? [:]).mapValues(fs), path: "\(g.path)/items/\(id)")
+        }.sorted { $0.time > $1.time }.prefix(limit).map { $0 }
+    }
+
+    /// Deletes an item: as its author, or as the group's steward.
+    static func delete(_ g: SGGroup, _ item: SGItem) async throws {
+        await relay.send(g.gid, ["t": "tomb", "id": item.id])
+    }
+
+    // MARK: State
+
+    static func stateId(_ g: SGGroup, _ labels: [String]) -> String { g.tag(labels) }
+
+    static func stateWrite(_ g: SGGroup, labels: [String], payload: [String: Any], ttl: TimeInterval) -> FSWrite? {
+        stateWrite(g, id: stateId(g, labels), payload: payload, ttl: ttl)
+    }
+
+    /// A state entry by the id it already has (Android's setState(gid, sid, …)).
+    static func stateWrite(_ g: SGGroup, id: String, payload: [String: Any], ttl: TimeInterval) -> FSWrite? {
+        guard relay.get(g.gid) != nil else { return nil }
+        return .set("\(g.path)/state/\(id)", ["data": fs(payload), "exp": .int(exp(ttl))])
+    }
+
+    static func setState(_ g: SGGroup, labels: [String], payload: [String: Any], ttl: TimeInterval) async throws {
+        guard let w = stateWrite(g, labels: labels, payload: payload, ttl: ttl) else { throw SGError.noKey }
+        try await Firestore.commit([w])
+    }
+
+    /// Every live state entry, by its id.
+    static func states(_ g: SGGroup) async -> [String: [String: FSValue]] {
+        guard let lg = relay.get(g.gid)?.live(now()) else { return [:] }
+        return lg.state.mapValues { (RJ.obj($0["data"]) ?? [:]).mapValues(fs) }
+    }
+
+    /// Firestore.commit hands writes under sg/ here: items become "post", deletes "tomb"/"unstate", state "state".
+    static func commit(_ writes: [FSWrite]) async throws {
+        for w in writes {
+            switch w {
+            case .set(let path, let f, _), .merge(let path, let f):
+                let parts = path.split(separator: "/").map(String.init)
+                guard parts.count == 4, parts[0] == "sg", relay.get(parts[1]) != nil else { throw SGError.notFound }
+                let data = f["data"]?.any as? [String: Any] ?? [:], until = f["exp"]?.int ?? Self.exp(SGCrypto.days(400))
+                if parts[2] == "items" {
+                    await relay.send(parts[1], ["t": "post", "id": parts[3], "ch": f["ch"]?.string ?? "", "data": data, "exp": until])
+                } else if parts[2] == "state" {
+                    await relay.send(parts[1], ["t": "state", "sid": parts[3], "data": data, "exp": until])
+                }
+            case .delete(let path):
+                let parts = path.split(separator: "/").map(String.init)
+                guard parts.count == 4, parts[0] == "sg" else { continue }
+                await relay.send(parts[1], parts[2] == "state" ? ["t": "unstate", "sid": parts[3]] : ["t": "tomb", "id": parts[3]])
+            default:
+                continue
+            }
         }
     }
+
+    // MARK: Groups from before local-only
+
+    enum MoveResult: Equatable { case moved(SGGroup), waiting, failed }
+
+    struct LegacyCopy {
+        var meta: [String: Any]
+        var kind: String
+        var prefix: String
+        var gate: Int
+        var card: [String: Any]
+        var items: [(channel: [String], payload: [String: Any], ttl: TimeInterval)] = []
+        var states: [(labels: [String], payload: [String: Any], ttl: TimeInterval)] = []
+    }
+
+    /// Server-held groups from before local-only were brought onto the phone by the one-time move
+    /// (LegacyAccountMigration); there is nothing left on a server to move from.
+    static func move(col: String, legacyId: String, copy: () async -> LegacyCopy) async -> MoveResult { .failed }
+    static func admitWaiting(_ g: SGGroup) async {}
+    static func movedKey(_ col: String, _ legacyId: String) -> String { "sgMoved.\(col).\(legacyId)" }
+
+    /// Who may hand out keys (the steward, CONTRACT 2.1 and Android's stewardRule).
+    nonisolated static func mayWrapKeys(_ g: SGGroup, me: String) -> Bool {
+        guard g.memberUids.contains(me) else { return false }
+        return g.ownerUid == me || g.adminUids.contains(me) || !g.memberUids.contains(g.ownerUid)
+    }
+
+    nonisolated static func moveGate(_ gate: Int, anyPlan: Bool, faith: Bool) -> Int {
+        switch gate {
+        case 1: return anyPlan ? 1 : 0
+        case 2: return faith ? 2 : 0
+        default: return gate
+        }
+    }
+
+    static func legacyCleared(_ key: String) -> Bool { true }
+    static func carryOwn(_ g: SGGroup, channel: [String], own: [(payload: [String: Any], archive: LegacyArchive.Entry)], ttl: TimeInterval) async -> Bool {
+        guard !own.isEmpty else { return true }
+        return LegacyArchive.keep(own.map(\.archive))
+    }
+    static func deleteOwnLegacy(_ key: String, _ paths: [String]) async {}
+
+    static func loadWithMoves(kind: String, col: String, copy: @escaping (FSDoc, String) async -> LegacyCopy,
+                              mine: @escaping (FSDoc, String) async -> [String],
+                              keep: ((FSDoc, String, SGGroup) async -> Bool)? = nil) async -> (groups: [SGGroup], waiting: [FSDoc]) {
+        (await self.mine(kind: kind), [])
+    }
+
+    // MARK: Walk Safety circles (still keyed by their own keyring documents)
 
     /// `{base}/keyring/{kid}_{to}`: the new secret sealed for one member with a fresh ephemeral ECDH key.
     static func keyringWrite(scope: String, base: String, kid: Int, to: String, pub: String, secret: String) -> FSWrite? {
@@ -279,15 +352,11 @@ enum SG {
         let eph = P256.KeyAgreement.PrivateKey()
         guard let wk = SGCrypto.wrapKey(mine: eph, theirs: theirs, scope: scope, kid: kid, uid: to) else { return nil }
         let path = "\(base)/keyring/\(kid)_\(to)"
-        guard var f = SGCrypto.envelope(key: wk, kid: kid, payload: ["s": secret], path: path, ttl: keyringTTL) else { return nil }
+        guard var f = SGCrypto.envelope(key: wk, kid: kid, payload: ["s": secret], path: path, ttl: SGCrypto.days(30)) else { return nil }
         f["to"] = .string(to); f["epk"] = .string(SGCrypto.publicKeyB64(eph))
         return .set(path, f)
     }
 
-    /// Picks up the keys other members wrapped for this phone, then deletes them.
-    static func pickUpKeys(_ gid: String, uid: String) async {
-        await pickUpKeys(scope: gid, base: "sg/\(gid)", uid: uid)
-    }
     static func pickUpKeys(scope: String, base: String, uid: String) async {
         let docs = (try? await Firestore.query("keyring", parent: base, filters: [.init(field: "to", op: "EQUAL", value: .string(uid))], limit: 20)) ?? []
         let mine = SGKeys.deviceKey()
@@ -299,309 +368,6 @@ enum SG {
             SGKeys.addEpoch(scope, kid: kid, secret: s)
             try? await Firestore.commit([.delete(d.path)])
         }
-    }
-
-    /// Changes fields inside `meta` (re-sealed under the current epoch, the same tagSeed). The rules decide who may.
-    static func updateMeta(_ g: SGGroup, _ changes: [String: Any]) async throws {
-        guard let k = key(g.gid, g.keyEpoch) else { throw SGError.noKey }
-        var m = g.meta.mapValues(\.any)
-        for (key, v) in changes { m[key] = v }
-        m["tagSeed"] = g.tagSeed
-        guard let box = PairCrypto.seal(k, m, context: "sg/\(g.gid)#meta") else { throw SGError.sealFailed }
-        try await Firestore.commit([.update(g.path, ["meta": .map(["v": .int(2), "kid": .int(Int64(g.keyEpoch)), "box": .string(box)]),
-                                                     "at": .int(Firestore.nowMs)])])
-    }
-
-    // MARK: Member cards
-
-    /// Each member's opened card ({name, figure?, role?, joinedAt}), by uid.
-    static func cards(_ g: SGGroup) async -> [String: [String: FSValue]] {
-        let docs = (try? await Firestore.query("members", parent: g.path, limit: 100)) ?? []
-        var out: [String: [String: FSValue]] = [:]
-        for d in docs where g.memberUids.contains(d.id) {
-            guard let k = key(g.gid, Int(d["kid"].int)), let c = SGCrypto.open(key: k, doc: d) else { continue }
-            out[d.id] = c.mapValues(fs)
-        }
-        return out
-    }
-
-    static func writeCard(_ g: SGGroup, _ card: [String: Any]) async throws {
-        guard let uid = await AccountStore.shared.ensureUid(), let w = cardWrite(gid: g.gid, uid: uid, kid: g.keyEpoch, card: card) else { throw SGError.noKey }
-        try await Firestore.commit([w])
-    }
-
-    // MARK: Items
-
-    static func itemWrite(_ g: SGGroup, channel: [String], payload: [String: Any], ttl: TimeInterval, id: String = Firestore.newId(),
-                          withToken: Bool = true) -> (write: FSWrite, path: String)? {
-        guard let k = key(g.gid, g.keyEpoch) else { return nil }
-        let path = "\(g.path)/items/\(id)"
-        guard var f = SGCrypto.envelope(key: k, kid: g.keyEpoch, payload: payload, path: path, ttl: ttl) else { return nil }
-        f["ch"] = .string(g.tag(channel))
-        if withToken { f["ah"] = .string(AuthorTokens.make(for: path).ah) }
-        return (.set(path, f, mustNotExist: true), path)
-    }
-
-    @discardableResult
-    static func post(_ g: SGGroup, channel: [String], payload: [String: Any], ttl: TimeInterval) async throws -> String {
-        guard let w = itemWrite(g, channel: channel, payload: payload, ttl: ttl) else { throw SGError.noKey }
-        do { try await Firestore.commit([w.write]) } catch { AuthorTokens.forget(w.path); throw error }
-        return w.path
-    }
-
-    /// The newest items on one channel (opened; expired and unreadable ones skipped), newest first.
-    static func items(_ g: SGGroup, channel: [String], limit: Int = 100) async -> [SGItem] {
-        let docs = (try? await Firestore.query("items", parent: g.path, filters: [.init(field: "ch", op: "EQUAL", value: .string(g.tag(channel)))],
-                                               orderBy: "at", limit: limit)) ?? []
-        return docs.compactMap { d in
-            guard !SGCrypto.expired(d), let k = key(g.gid, Int(d["kid"].int)), let p = SGCrypto.open(key: k, doc: d) else { return nil }
-            return SGItem(id: d.id, at: d["at"].int, ah: d["ah"].string, payload: p.mapValues(fs), path: d.path)
-        }.sorted { $0.time > $1.time }
-    }
-
-    /// Deletes an item: the author proves it with the token (same batch), the owner just deletes.
-    static func delete(_ g: SGGroup, _ item: SGItem) async throws {
-        if let t = AuthorTokens.token(for: item.path), SGCrypto.authorHash(t) == item.ah {
-            try await Firestore.commit([.set("\(g.path)/proofs/\(item.id)", ["t": .string(t)], mustNotExist: true), .delete(item.path)])
-            AuthorTokens.forget(item.path)
-        } else {
-            try await Firestore.commit([.delete(item.path)])
-        }
-    }
-
-    // MARK: State
-
-    static func stateId(_ g: SGGroup, _ labels: [String]) -> String { g.tag(labels) }
-
-    static func stateWrite(_ g: SGGroup, labels: [String], payload: [String: Any], ttl: TimeInterval) -> FSWrite? {
-        guard let k = key(g.gid, g.keyEpoch) else { return nil }
-        let path = "\(g.path)/state/\(stateId(g, labels))"
-        guard let f = SGCrypto.envelope(key: k, kid: g.keyEpoch, payload: payload, path: path, ttl: ttl) else { return nil }
-        return .set(path, f)
-    }
-
-    /// A state document by the id it already has (a pairing made with a random label, as Android's setState(gid, sid, …)).
-    static func stateWrite(_ g: SGGroup, id: String, payload: [String: Any], ttl: TimeInterval) -> FSWrite? {
-        guard let k = key(g.gid, g.keyEpoch) else { return nil }
-        let path = "\(g.path)/state/\(id)"
-        guard let f = SGCrypto.envelope(key: k, kid: g.keyEpoch, payload: payload, path: path, ttl: ttl) else { return nil }
-        return .set(path, f)
-    }
-
-    static func setState(_ g: SGGroup, labels: [String], payload: [String: Any], ttl: TimeInterval) async throws {
-        guard let w = stateWrite(g, labels: labels, payload: payload, ttl: ttl) else { throw SGError.noKey }
-        try await Firestore.commit([w])
-    }
-
-    /// Every readable state document, by its id.
-    static func states(_ g: SGGroup) async -> [String: [String: FSValue]] {
-        let docs = (try? await Firestore.query("state", parent: g.path, limit: 300)) ?? []
-        var out: [String: [String: FSValue]] = [:]
-        for d in docs where !SGCrypto.expired(d) {
-            guard let k = key(g.gid, Int(d["kid"].int)), let p = SGCrypto.open(key: k, doc: d) else { continue }
-            out[d.id] = p.mapValues(fs)
-        }
-        return out
-    }
-
-    // MARK: Moving a legacy group (CONTRACT 5)
-
-    enum MoveResult: Equatable { case moved(SGGroup), waiting, failed }
-
-    struct LegacyCopy {
-        var meta: [String: Any]
-        var kind: String
-        var prefix: String
-        var gate: Int
-        var card: [String: Any]
-        /// Items to copy: (channel labels, payload with `ot` = original time, ttl).
-        var items: [(channel: [String], payload: [String: Any], ttl: TimeInterval)] = []
-        /// State to copy: (labels, payload, ttl).
-        var states: [(labels: [String], payload: [String: Any], ttl: TimeInterval)] = []
-    }
-
-    static let moveTTL = SGCrypto.days(120)
-
-    /// The legacy group [legacyId] in [col] as a sealed group (CONTRACT 5): the one another member already made, or a
-    /// new one made from [copy]. Not let in yet: this phone joins with the code from `sgMove`, puts its public key on
-    /// its member card, and answers `.waiting` until a member who holds the key wraps it for this phone.
-    static func move(col: String, legacyId: String, copy: () async -> LegacyCopy) async -> MoveResult {
-        guard let uid = await AccountStore.shared.ensureUid() else { return .failed }
-        let movePath = "sgMove/\(col)/groups/\(legacyId)"
-        let existing: FSDoc?
-        do { existing = try await Firestore.get(movePath) } catch { return .failed }
-        // The pointer's TTL removed it, but this phone already moved here: point it at the same sealed group again, so
-        // the next member never makes a second one (a church's sealed side would split; REVIEW 5, must-fix 3).
-        if existing == nil, let known = UserDefaults.hs.string(forKey: movedKey(col, legacyId)), let g = await refresh(known) {
-            await keepPointer(g, col: col, legacyId: legacyId)
-            return .moved(g)
-        }
-        if let mv = existing {
-            let gid = mv["to"].string
-            if let g = await refresh(gid) { UserDefaults.hs.set(gid, forKey: movedKey(col, legacyId)); return .moved(g) }
-            // Not in it yet: join with the code from sgMove and publish a key-only card.
-            let code = mv["code"].string
-            if !code.isEmpty {
-                _ = try? await Firestore.commit([.update("sg/\(gid)", ["joinCode": .string(code), "at": .int(Firestore.nowMs)],
-                                                         unions: ["memberUids": [.string(uid)]])])
-            }
-            let now = Firestore.nowMs
-            try? await Firestore.commit([.set("sg/\(gid)/members/\(uid)", ["v": .int(2), "pub": .string(SGCrypto.publicKeyB64(SGKeys.deviceKey())),
-                                                                          "at": .int(now), "exp": .timestamp(Firestore.expMs(cardTTL, from: now))])])
-            await pickUpKeys(gid, uid: uid)
-            if let g = await refresh(gid) { UserDefaults.hs.set(gid, forKey: movedKey(col, legacyId)); return .moved(g) }
-            return .waiting
-        }
-        var c = await copy()
-        let acct = AccountStore.shared
-        // The same test as the rules' sfGateOk: any plan for gate 1; full access or the Faith plan for gate 2.
-        let fullAccess = (acct.doc?.runningTier(now: acct.now) ?? 0) > 0
-        c.gate = moveGate(c.gate, anyPlan: acct.hasAnyPlan, faith: fullAccess || acct.runningPlans.contains(.faith))
-        let gid = Firestore.newId(), secret = PairCrypto.newSecret(), seed = PairCrypto.newSecret()
-        SGKeys.put(gid, SGKeys.Keyset(tagSeed: seed, epochs: ["0": secret]))
-        c.meta["kind"] = c.kind; c.meta["tagSeed"] = seed; c.meta["legacy"] = ["col": col, "id": legacyId]
-        let code = InviteCode.make(c.prefix)
-        guard var writes = createWrites(gid: gid, uid: uid, code: code, gate: c.gate, meta: c.meta, card: c.card) else { return .failed }
-        let now = Firestore.nowMs
-        writes.append(.set(movePath, ["to": .string(gid), "code": .string(code), "at": .int(now), "exp": .timestamp(Firestore.expMs(moveTTL, from: now))],
-                           mustNotExist: true))
-        do { try await Firestore.commit(writes) } catch {
-            SGKeys.remove(gid)
-            // Another member moved it at the same moment: use theirs.
-            if (try? await Firestore.get(movePath)) != nil { return await move(col: col, legacyId: legacyId, copy: copy) }
-            return .failed
-        }
-        let g = SGGroup(gid: gid, memberUids: [uid], ownerUid: uid, inviteCode: code, keyEpoch: 0, gate: c.gate, meta: c.meta.mapValues(fs))
-        rememberMembers(gid, [uid])
-        UserDefaults.hs.set(gid, forKey: movedKey(col, legacyId))
-        var batch: [FSWrite] = []
-        for it in c.items { if let w = itemWrite(g, channel: it.channel, payload: it.payload, ttl: it.ttl, withToken: false) { batch.append(w.write) } }
-        for st in c.states { if let w = stateWrite(g, labels: st.labels, payload: st.payload, ttl: st.ttl) { batch.append(w) } }
-        for chunk in stride(from: 0, to: batch.count, by: 400) { try? await Firestore.commit(Array(batch[chunk..<min(chunk + 400, batch.count)])) }
-        return .moved(g)
-    }
-
-    /// Lets in members of the legacy group who joined with the sgMove code and published only a public key: a member
-    /// holding the key wraps it for them, but only for uids in the legacy doc's member list (checked here, on the phone;
-    /// someone who only has the code must not get the key). Also keeps sgMove's code current after a rotation.
-    static func admitWaiting(_ g: SGGroup) async {
-        let legacy = g.meta["legacy"]?.map ?? [:]
-        let col = legacy["col"]?.string ?? "", lid = legacy["id"]?.string ?? ""
-        guard !col.isEmpty, !lid.isEmpty else { return }
-        await keepPointer(g, col: col, legacyId: lid)
-        guard let s = SGKeys.get(g.gid)?.secret(g.keyEpoch), let me = AccountStore.shared.uid else { return }
-        let cards = (try? await Firestore.query("members", parent: g.path, limit: 100)) ?? []
-        let keyless = cards.filter { $0["box"].string.isEmpty && !$0["pub"].string.isEmpty && g.memberUids.contains($0.id) }
-        guard !keyless.isEmpty, let legacyDoc = try? await Firestore.get("\(col)/\(lid)") else { return }
-        // Only the group's steward hands out the key (REVIEW 3.5, S6; the rules refuse anyone else): a member can't slip
-        // a bogus key in first and lock someone out.
-        guard mayWrapKeys(g, me: me) else { return }
-        let allowed = Set(legacyDoc["memberUids"].array.map(\.string))
-        let have = Set(((try? await Firestore.query("keyring", parent: g.path, limit: 100)) ?? []).map(\.id))
-        var writes: [FSWrite] = []
-        for c in keyless where allowed.contains(c.id) && !have.contains("\(g.keyEpoch)_\(c.id)") {
-            if let w = keyringWrite(scope: g.gid, base: g.path, kid: g.keyEpoch, to: c.id, pub: c["pub"].string, secret: s) { writes.append(w) }
-        }
-        if !writes.isEmpty { try? await Firestore.commit(writes) }
-    }
-
-    static func movedKey(_ col: String, _ legacyId: String) -> String { "sgMoved.\(col).\(legacyId)" }
-
-    /// Who may write keyring entries for a group (its steward, CONTRACT 2.1): the owner, a member in `adminUids`, or any
-    /// member once the owner has left. Everyone else waits for one of them.
-    nonisolated static func mayWrapKeys(_ g: SGGroup, me: String) -> Bool {
-        guard g.memberUids.contains(me) else { return false }
-        return g.ownerUid == me || g.adminUids.contains(me) || !g.memberUids.contains(g.ownerUid)
-    }
-
-    /// The paywall hint a moved group is made with: the feature's own gate when the mover has that plan, else 0 (the old
-    /// group was paid for when it was made, and its members must not be locked out; CONTRACT "Review fixes").
-    nonisolated static func moveGate(_ gate: Int, anyPlan: Bool, faith: Bool) -> Int {
-        switch gate {
-        case 1: return anyPlan ? 1 : 0
-        case 2: return faith ? 2 : 0
-        default: return gate
-        }
-    }
-
-    /// Keeps `sgMove/{col}/groups/{id}` alive and current: every open pushes `exp` forward (TTL would otherwise remove it
-    /// after 120 days, and the next member would start a second sealed group) and carries the current invite code. If the
-    /// TTL already removed it, it is made again, pointing at this same group (CONTRACT "Review fixes").
-    static func keepPointer(_ g: SGGroup, col: String, legacyId: String) async {
-        let movePath = "sgMove/\(col)/groups/\(legacyId)"
-        let existing: FSDoc?
-        do { existing = try await Firestore.get(movePath) } catch { return }
-        let now = Firestore.nowMs
-        let fields: [String: FSValue] = ["code": .string(g.inviteCode), "at": .int(now), "exp": .timestamp(Firestore.expMs(moveTTL, from: now))]
-        let w: FSWrite
-        if let mv = existing {
-            guard mv["to"].string == g.gid else { return }   // it points at another group: never move it
-            w = .update(movePath, fields)
-        } else {
-            var f = fields; f["to"] = .string(g.gid)
-            w = .set(movePath, f, mustNotExist: true)
-        }
-        try? await Firestore.commit([w])
-    }
-
-    // MARK: Legacy clean-up
-
-    static func legacyCleared(_ key: String) -> Bool { UserDefaults.hs.bool(forKey: "sgLegacyCleared.\(key)") }
-
-    /// Before this member's own legacy items go: each one is kept on the phone (LegacyArchive) and, when the sealed
-    /// group doesn't have it yet (written after the group moved, so the first mover couldn't copy it), posted there
-    /// with its original time. Matched by author and original time. Returns false if the phone copy couldn't be saved.
-    static func carryOwn(_ g: SGGroup, channel: [String], own: [(payload: [String: Any], archive: LegacyArchive.Entry)], ttl: TimeInterval) async -> Bool {
-        guard !own.isEmpty else { return true }
-        guard LegacyArchive.keep(own.map(\.archive)) else { return false }
-        let present = await items(g, channel: channel, limit: 500)
-        let have = Set(present.map { "\($0.from)|\($0["ot"].int)" })
-        var batch: [FSWrite] = []
-        for o in own {
-            let from = o.payload["from"] as? String ?? "", ot = (o.payload["ot"] as? Int64) ?? Int64(o.payload["ot"] as? Int ?? 0)
-            guard !have.contains("\(from)|\(ot)") else { continue }
-            if let w = itemWrite(g, channel: channel, payload: o.payload, ttl: ttl, withToken: false) { batch.append(w.write) }
-        }
-        for chunk in stride(from: 0, to: batch.count, by: 400) { try? await Firestore.commit(Array(batch[chunk..<min(chunk + 400, batch.count)])) }
-        return true
-    }
-
-    /// Deletes this member's own documents in a moved legacy group (once): [docs] are already filtered to theirs.
-    static func deleteOwnLegacy(_ key: String, _ paths: [String]) async {
-        let doneKey = "sgLegacyCleared.\(key)"
-        guard !UserDefaults.hs.bool(forKey: doneKey) else { return }
-        var ok = true
-        for chunk in stride(from: 0, to: paths.count, by: 400) {
-            if (try? await Firestore.commit(paths[chunk..<min(chunk + 400, paths.count)].map { FSWrite.delete($0) })) == nil { ok = false }
-        }
-        if ok { UserDefaults.hs.set(true, forKey: doneKey) }
-    }
-
-    /// Loads the sealed groups of [kind] and moves every legacy group in [col] this account is in. Returns the groups
-    /// and the legacy docs still waiting to be let in. [copy] builds a legacy group's sealed copy; [mine] lists this
-    /// member's own legacy documents to delete once moved.
-    static func loadWithMoves(kind: String, col: String, copy: @escaping (FSDoc, String) async -> LegacyCopy,
-                              mine: @escaping (FSDoc, String) async -> [String],
-                              keep: ((FSDoc, String, SGGroup) async -> Bool)? = nil) async -> (groups: [SGGroup], waiting: [FSDoc]) {
-        guard let uid = await AccountStore.shared.ensureUid() else { return ([], []) }
-        var found = await self.mine(kind: kind)
-        var wait: [FSDoc] = []
-        let legacy = (try? await Firestore.query(col, filters: [.init(field: "memberUids", op: "ARRAY_CONTAINS", value: .string(uid))], limit: 50)) ?? []
-        for old in legacy {
-            let movedKey = "sgMoved.\(col).\(old.id)"
-            if let moved = UserDefaults.hs.string(forKey: movedKey), found.contains(where: { $0.gid == moved }) { continue }
-            switch await move(col: col, legacyId: old.id, copy: { await copy(old, uid) }) {
-            case .moved(let g):
-                UserDefaults.hs.set(g.gid, forKey: movedKey)
-                if !found.contains(where: { $0.gid == g.gid }) { found.append(g) }
-                // Their own words are kept (phone and sealed group) before the plain copies go; if that fails, they wait.
-                if !legacyCleared("\(col).\(old.id)"), let keep, !(await keep(old, uid, g)) { continue }
-                await deleteOwnLegacy("\(col).\(old.id)", await mine(old, uid))
-            case .waiting: wait.append(old)
-            case .failed: break
-            }
-        }
-        return (found, wait)
     }
 
     // MARK: Values

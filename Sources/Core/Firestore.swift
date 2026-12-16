@@ -108,7 +108,18 @@ enum Firestore {
 
     /// The writes land together per group (each group's mailbox applies them as one batch, or not at all).
     static func commit(_ writes: [FSWrite]) async throws {
-        try await RelayDocs.shared.commit(writes)
+        // Groups (sg/…) travel as typed relay messages shared with Android (RelayGroups); the rest stays in RelayDocs.
+        let groups = writes.filter { Self.path(of: $0).hasPrefix("sg/") }
+        let rest = writes.filter { !Self.path(of: $0).hasPrefix("sg/") }
+        if !groups.isEmpty { try await SG.commit(groups) }
+        if !rest.isEmpty { try await RelayDocs.shared.commit(rest) }
+    }
+
+    static func path(of w: FSWrite) -> String {
+        switch w {
+        case .set(let p, _, _), .update(let p, _, _, _, _, _), .delete(let p), .merge(let p, _), .createStamped(let p, _, _),
+             .removeFromArray(let p, _, _): return p
+        }
     }
 
     static var nowMs: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }

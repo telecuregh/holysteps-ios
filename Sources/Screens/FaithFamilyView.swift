@@ -78,12 +78,9 @@ enum FaithFamilyBranches {
     @MainActor static func load(teen: Bool) async -> [FFBranch] {
         if teen { return Self.teen(youthLabel: TeenStore.shared.youthPlan.map { $0.label ?? "" }) }
         var groups: [(kind: String, name: String, members: Int)] = []
-        if let uid = AccountStore.shared.uid,
-           let docs = try? await Firestore.query("sg", filters: [.init(field: "memberUids", op: "ARRAY_CONTAINS", value: .string(uid))], limit: 100) {
-            for d in docs where !SGCrypto.expired(d) {
-                if let g = SG.open(d) { groups.append((g.kind, g.name, g.memberUids.count)) }
-            }
-        }
+        // The groups this phone is in, from its own copies (RelayGroups).
+        RelayGroups.shared.load()
+        for g in RelayGroups.shared.groups.values.map(SGGroup.init) { groups.append((g.kind, g.name, g.memberUids.count)) }
         let lock = CycleLock.shared
         var out = fromGroups(groups, cycleNamesShown: !lock.enabled || lock.isUnlocked)
         let played = DuelChallengeStore.entries().filter(\.played)
