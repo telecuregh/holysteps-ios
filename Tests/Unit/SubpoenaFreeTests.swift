@@ -106,25 +106,22 @@ final class SubpoenaFreeTests: XCTestCase {
 
     // MARK: Ciphertext-only group documents
 
-    @MainActor func testNewGroupDocsHoldNoNamesOrText() throws {
-        let gid = "TestGroupAbCdEfGhIjK", uid = "uid-test"
-        SGKeys.put(gid, SGKeys.Keyset(tagSeed: "STUVWXYZ23456789", epochs: ["0": "ABCDEFGHJKLMNPQR"]))
-        defer { SGKeys.remove(gid) }
-        let writes = try XCTUnwrap(SG.createWrites(gid: gid, uid: uid, code: "CIRCLE-ABCDEFGHJK", gate: 1,
-                                                   meta: ["kind": "cycle", "name": "Endo sisters", "tagSeed": "STUVWXYZ23456789"],
-                                                   card: ["name": "Ama"], now: 1_000))
-        var plain = ""
-        for w in writes {
-            guard case .set(let path, let f, _) = w else { continue }
-            plain += "\(f)"
-            if path == "sg/\(gid)" {
-                XCTAssertEqual(Set(f.keys), ["v", "memberUids", "ownerUid", "inviteCode", "gate", "keyEpoch", "meta", "at", "exp"])
-                XCTAssertNotNil(SG.open(FSDoc(path: path, fields: f)), "the meta opens with the key")
-                XCTAssertEqual(SG.open(FSDoc(path: path, fields: f))?.name, "Endo sisters")
-            }
-            if path.hasPrefix("inviteCodes/") { XCTAssertNil(f["createdBy"]); XCTAssertNotNil(f["exp"]) }
+    /// A group's meta and cards travel only inside sealed relay boxes (RelayGroups): nothing readable reaches the server.
+    func testNewGroupMessagesHoldNoNamesOrText() throws {
+        let c = RelayCrypto.caps(secret: "ABCDEFGHJKLMNPQRSTUVWXYZ23", epoch: 0)
+        let meta: RelayJSON = ["t": "meta", "from": "uid-test", "at": 1_000, "meta": ["kind": "cycle", "name": "Endo sisters"], "owner": "uid-test", "admins": [String]()]
+        let card: RelayJSON = ["t": "card", "from": "uid-test", "at": 1_001, "data": ["name": "Ama"], "pub": "P"]
+        var wire = ""
+        for m in [meta, card] {
+            let box = try XCTUnwrap(RelayCrypto.sealMessage(m, caps: c))
+            wire += box
+            XCTAssertEqual(RJ.str(RelayCrypto.openMessage(box, caps: c)?["t"]), RJ.str(m["t"]))
+            XCTAssertEqual(Data(base64Encoded: box)?.count, 1024, "padded to a bucket")
         }
-        for secret in ["Endo sisters", "Ama", "cycle"] { XCTAssertFalse(plain.contains(secret), secret) }
+        for secret in ["Endo sisters", "Ama", "cycle", "uid-test"] {
+            XCTAssertFalse(wire.contains(secret), secret)
+            XCTAssertFalse(wire.contains(Data(secret.utf8).base64EncodedString()), secret)
+        }
     }
 
     // MARK: Prayer Wall
