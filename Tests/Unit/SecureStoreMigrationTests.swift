@@ -164,12 +164,26 @@ final class SecureStoreMigrationTests: XCTestCase {
 
     func testLaunchArgumentsAreReadLikeUserDefaults() {
         let a = SealedDefaults.launchArguments(["/path/HolySteps", "-onboarded", "YES", "-AppleLanguages", "(en)",
-                                                "-uiTestReset", "-stepGoal", "9000", "--flag"])
-        XCTAssertEqual(a["onboarded"] as? String, "YES")
+                                                "-uiTestReset", "-stepGoal", "9000", "-gender", "male", "--flag"])
+        // "YES"/numeric strings become an NSNumber, the value @SealedStorage's Bool/Int need from `object(forKey:)`
+        // (a typed accessor like `.bool(forKey:)` already parses either form itself).
+        XCTAssertEqual(a["onboarded"] as? Bool, true)
         XCTAssertEqual(a["AppleLanguages"] as? [String], ["en"])
         XCTAssertNil(a["uiTestReset"], "a bare flag has no value")
-        XCTAssertEqual(a["stepGoal"] as? String, "9000")
+        XCTAssertEqual(a["stepGoal"] as? Int, 9000)
+        XCTAssertEqual(a["gender"] as? String, "male", "a non-numeric, non-bool value stays a string")
         XCTAssertNil(a["flag"])
+    }
+
+    func testArgumentBoolAndNumberReachASealedStorageProperty() {
+        let s = make()
+        s.flush()
+        // @SealedStorage reads through `object(forKey:)`: without the NSNumber conversion the stock "YES"/"9000"
+        // argument strings never matched Bool/Int's `fromPlist` and the property silently kept its default.
+        XCTAssertEqual(SealedDefaults.parseArgValue("YES") as? Bool, true)
+        XCTAssertEqual(SealedDefaults.parseArgValue("NO") as? Bool, false)
+        XCTAssertEqual(SealedDefaults.parseArgValue("9000") as? Int, 9000)
+        XCTAssertEqual(SealedDefaults.parseArgValue("male") as? String, "male")
     }
 
     func testAppStoreIsSealed() {
