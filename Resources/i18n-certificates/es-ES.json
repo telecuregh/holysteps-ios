@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "locale": "es-ES",
-  "pack_sha256": "a3074a852b8180e9e68c3e3a8ee34952357437ae4e2c2fbe4f2e206b5a47d18c",
+  "pack_sha256": "1f6725486e19165262a6871f91948b9f259ad67711f7d8d9e436e274c4729841",
   "required_keys_sha256": "2c110e82dc4b8dd8f5dc43318ed75de42b580eb6f6b0f991bddba936d7a1f6eb",
   "strings": 15036,
   "review_batches": 188,
@@ -13,5 +13,5 @@
     "violations": 0,
     "unresolved": []
   },
-  "certified_at": 1797355074
+  "certified_at": 1797436537
 }

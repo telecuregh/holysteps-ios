@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "locale": "es-419",
-  "pack_sha256": "dd1f61a5eaff8f546bc52326aff24abbb0ea8035ce34a24f523ac3d8f6fe9106",
+  "pack_sha256": "4e4e29f3c5509e6d22d685b71817ef441a29c98f30b57a35f4a01116fc53327f",
   "required_keys_sha256": "2c110e82dc4b8dd8f5dc43318ed75de42b580eb6f6b0f991bddba936d7a1f6eb",
   "strings": 15036,
   "review_batches": 188,
@@ -13,5 +13,5 @@
     "violations": 0,
     "unresolved": []
   },
-  "certified_at": 1797355063
+  "certified_at": 1797436507
 }

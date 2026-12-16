@@ -6,8 +6,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.4.410"
-    CURRENT_PROJECT_VERSION: "431"
+    MARKETING_VERSION: "1.4.411"
+    CURRENT_PROJECT_VERSION: "432"
 packages:
   LiveKit:
     url: https://github.com/livekit/client-sdk-swift

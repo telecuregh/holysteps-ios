@@ -12,23 +12,23 @@
     },
     "es-419": {
       "asset": "es-419.json.gz",
-      "asset_sha256": "b4da8093d741c1adaf34b754abb67e483aa3af09a74d6eed2edd6ead3bed11be",
+      "asset_sha256": "efc0332b12abaac34998a2d24794d6cdd66daa274e07bb76abd6bd2fa8a705c6",
       "certificate": "i18n-certificates/es-419.json",
-      "certificate_sha256": "ceed9de062f5886b599eaad93f725d8a24cb1b8d7a6d4cb4ebc88ea7ff4ac2c4",
+      "certificate_sha256": "55a8f162a9cf42c2fb891cd51d9341f9137cd5b43a6dd9fe38f0dc3b776abcaf",
       "review_batches": 188,
       "status": "complete",
       "strings": 15036,
-      "uncompressed_sha256": "dd1f61a5eaff8f546bc52326aff24abbb0ea8035ce34a24f523ac3d8f6fe9106"
+      "uncompressed_sha256": "4e4e29f3c5509e6d22d685b71817ef441a29c98f30b57a35f4a01116fc53327f"
     },
     "es-ES": {
       "asset": "es-ES.json.gz",
-      "asset_sha256": "ef4e73c05778f2edc55793e71cba7dd3f39cfc0b4e3910bf0d335ff78c2b5607",
+      "asset_sha256": "979d52f431e5b5fe87fdf487ddf489f7f619d36b37e81f1b8aeff672f6c006c4",
       "certificate": "i18n-certificates/es-ES.json",
-      "certificate_sha256": "b88d1efc9272e6809a64e3a306cf714e01128d33faeb66e4d6ec3f22d344e2f0",
+      "certificate_sha256": "1006681897ed0ef0fecb99d450400d4f1858e4b6d6ccde7cae5614135fa70bfb",
       "review_batches": 188,
       "status": "complete",
       "strings": 15036,
-      "uncompressed_sha256": "a3074a852b8180e9e68c3e3a8ee34952357437ae4e2c2fbe4f2e206b5a47d18c"
+      "uncompressed_sha256": "1f6725486e19165262a6871f91948b9f259ad67711f7d8d9e436e274c4729841"
     },
     "it": {
       "asset": "it.json.gz",
