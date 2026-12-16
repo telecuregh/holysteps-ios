@@ -109,6 +109,23 @@ final class NoIdentifierInRequestsTests: XCTestCase {
         XCTAssertEqual(UsageCounts.countedName("Pregnancy week 12"), "cycle_opened")
         XCTAssertEqual(UsageCounts.countedName("Faith journal"), "journal_opened")
         XCTAssertEqual(UsageCounts.countedName("Bible Quiz"), "bible_quiz")
+        // Sensitive areas: one "opened" flag each, never a sub-feature.
+        XCTAssertEqual(UsageCounts.countedName("Baby feeding log"), "baby_opened")
+        XCTAssertEqual(UsageCounts.countedName("Freedom urge check"), "freedom_opened")
+        XCTAssertEqual(UsageCounts.countedName("Sleep tracker"), "wellness_opened")
+        XCTAssertEqual(UsageCounts.areaFlags, ["cycle_opened", "baby_opened", "freedom_opened", "wellness_opened"])
+    }
+
+    /// An area flag is 0/1 a day however often the area is opened; other features count.
+    func testAreaFlagsAreOncePerDay() throws {
+        guard !UsageCounts.excluded else { return }
+        let name = "usage-test-\(UUID().uuidString)"
+        let d = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { d.removePersistentDomain(forName: name) }
+        let u = UsageCounts(defaults: d)
+        for _ in 0..<5 { u.count("Period days", day: "2026-12-15"); u.count("Baby feeding", day: "2026-12-15"); u.count("Bible Quiz", day: "2026-12-15") }
+        let today = (d.dictionary(forKey: UsageCounts.countsKey) as? [String: [String: Int]])?["2026-12-15"] ?? [:]
+        XCTAssertEqual(today["cycle_opened"], 1); XCTAssertEqual(today["baby_opened"], 1); XCTAssertEqual(today["bible_quiz"], 5)
     }
 
     func testPassAndMigrationBodiesCarryNoId() {

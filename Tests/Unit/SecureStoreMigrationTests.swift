@@ -196,7 +196,7 @@ final class NoPersonalUserDefaultsTests: XCTestCase {
     }
 
     func testOnlyUiSettingsArePlain() {
-        XCTAssertEqual(SealedDefaults.plainKeys, Set(["hs_lang", "themeMode", SealedDefaults.migratedKey, "hs.sealed.lastMigration"])
+        XCTAssertEqual(SealedDefaults.plainKeys, Set(["hs_lang", "themeMode", SealedDefaults.migratedKey, "hs.sealed.lastMigration", "hs.identityMade", "hs.appLock.on"])
             .union(SealedDefaults.DataClass.allCases.map { SealedKeys.unwrapFailKey($0) }))
         for personal in ["name", "journal", "prayers", "periodDays", "ageBand", "readDays", "walks", "faithFamily.v1"] {
             XCTAssertFalse(SealedDefaults.isPlain(personal), personal)

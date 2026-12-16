@@ -1,0 +1,211 @@
+{
+ "v": 1,
+ "mb": "e51b66ed76d127c37cc98e05057aa854",
+ "otherMb": "00112233445566778899aabbccddeeff",
+ "sigInput": "UTF8(\"hs-relay-sig-v1|\" + mb + \"|\" + m)",
+ "alg": "ECDSA P-256 SHA-256, raw r||s (64 bytes) base64url without padding",
+ "memberId": "hex(SHA256(65-byte uncompressed pub))[0:20]",
+ "keys": {
+  "owner": {
+   "d": "d6ec48c8d8b1eba3219c2a564d2b038dc74a0b1446d99c0a8e3081a7b425cff5",
+   "pub": "BMwSljx7qh7oMupCW03+J4euqYz698inT7Xjwu3cW6kkdB9w1lEEe1+qh6g5uU+g+sIRfrjkI0805/FOYiKXg6A=",
+   "id": "066988c2429f5ebccc26"
+  },
+  "member": {
+   "d": "b9989aa05183e4a9ecfcd58733f694ddb4c4a80869195f873eb1e45bd61ef979",
+   "pub": "BAK/Sxb5reBfcRtRZjDAMaolTVyExlry5g0IkPNTe7U+chl8GLB6V74b1iunudx4JZeo7UMvtIZVVLf5rR4ZyGc=",
+   "id": "a47ceed8e5fd6a98d8df"
+  },
+  "attacker": {
+   "d": "9dec5501855ed302bf308efb40d7ef9e008a4d09296d0e7a68ef68b598581ce1",
+   "pub": "BHUHdGumaWQtOHKgmFE+wXuEK4OCBtFeFhY628KPsdB5l0aHrDLDlXyXqTs4jH29+d9c9dQ+f7Lx4GDOLaV/kqI=",
+   "id": "1a72ef8481e9f1da0ac1"
+  }
+ },
+ "valid": [
+  {
+   "name": "meta",
+   "env": {
+    "v": 1,
+    "m": "{\"t\":\"meta\",\"from\":\"066988c2429f5ebccc26\",\"at\":1765800000000,\"meta\":{\"kind\":\"family\",\"name\":\"Our family\",\"gid\":\"70498fbd47a752678d86\"},\"owner\":\"066988c2429f5ebccc26\",\"admins\":[],\"_id\":\"4f1c\"}",
+    "k": "BMwSljx7qh7oMupCW03+J4euqYz698inT7Xjwu3cW6kkdB9w1lEEe1+qh6g5uU+g+sIRfrjkI0805/FOYiKXg6A=",
+    "s": "noD6ZX5Lvp9C1_wq_6VC_7ySVTZj7y-s7KkJYhj9pGWSkCKUyai-3-RYcochIiHJ0nyQZV_6L-MdHStu0Of9yA"
+   }
+  },
+  {
+   "name": "card owner",
+   "env": {
+    "v": 1,
+    "m": "{\"t\":\"card\",\"from\":\"066988c2429f5ebccc26\",\"at\":1765800000001,\"data\":{\"name\":\"Ama\"},\"pub\":\"BMwSljx7qh7oMupCW03+J4euqYz698inT7Xjwu3cW6kkdB9w1lEEe1+qh6g5uU+g+sIRfrjkI0805/FOYiKXg6A=\",\"_id\":\"4f1d\"}",
+    "k": "BMwSljx7qh7oMupCW03+J4euqYz698inT7Xjwu3cW6kkdB9w1lEEe1+qh6g5uU+g+sIRfrjkI0805/FOYiKXg6A=",
+    "s": "wqnA0Y8jSS_v-6A0YfNpUX7xCCxezX6G0x_csMcC6pFG52-s5RGVRHiTlAllDEhwwbdUNPMjsx7tbO-Cxt7grg"
+   }
+  },
+  {
+   "name": "card member",
+   "env": {
+    "v": 1,
+    "m": "{\"t\":\"card\",\"from\":\"a47ceed8e5fd6a98d8df\",\"at\":1765800000002,\"data\":{\"name\":\"Kofi\"},\"pub\":\"BAK/Sxb5reBfcRtRZjDAMaolTVyExlry5g0IkPNTe7U+chl8GLB6V74b1iunudx4JZeo7UMvtIZVVLf5rR4ZyGc=\",\"_id\":\"4f1e\"}",
+    "k": "BAK/Sxb5reBfcRtRZjDAMaolTVyExlry5g0IkPNTe7U+chl8GLB6V74b1iunudx4JZeo7UMvtIZVVLf5rR4ZyGc=",
+    "s": "svftQVaVAlUvNg7lCTYoY5jvSVs4u-OK8uaObaIZXGKgM2oZ7tA5W6ZFD1ISq-Lv7R3Si7KDxSZbAFEKf825lA"
+   }
+  },
+  {
+   "name": "post",
+   "env": {
+    "v": 1,
+    "m": "{\"t\":\"post\",\"from\":\"a47ceed8e5fd6a98d8df\",\"at\":1765800000003,\"id\":\"0123456789abcdef0123\",\"ch\":\"post\",\"data\":{\"from\":\"a47ceed8e5fd6a98d8df\",\"name\":\"Kofi\",\"text\":\"Amen\"},\"exp\":1800360000003,\"_id\":\"4f1f\"}",
+    "k": "BAK/Sxb5reBfcRtRZjDAMaolTVyExlry5g0IkPNTe7U+chl8GLB6V74b1iunudx4JZeo7UMvtIZVVLf5rR4ZyGc=",
+    "s": "U6d1v9c_7ayDhgWSJsYJ5q-AnkTqGHiDYGtKwryCforb3FhKxB8aY-kSvWulfExOba0CQhTovupZCeYATnSkHA"
+   }
+  },
+  {
+   "name": "owner transfer signed by the owner",
+   "env": {
+    "v": 1,
+    "m": "{\"t\":\"meta\",\"from\":\"066988c2429f5ebccc26\",\"at\":1765800000004,\"meta\":{\"kind\":\"family\",\"name\":\"Our family\",\"gid\":\"70498fbd47a752678d86\"},\"owner\":\"a47ceed8e5fd6a98d8df\",\"admins\":[\"066988c2429f5ebccc26\"],\"_id\":\"4f20\"}",
+    "k": "BMwSljx7qh7oMupCW03+J4euqYz698inT7Xjwu3cW6kkdB9w1lEEe1+qh6g5uU+g+sIRfrjkI0805/FOYiKXg6A=",
+    "s": "218_oGvawJCj3nLuA0nGf8Oi71MlFRpOgzB2rC_Byz7EuIePeaqMzZ7dnwhCey9opFM1tBCQuJG_1rf9D5yBjQ"
+   }
+  }
+ ],
+ "invalid": [
+  {
+   "name": "m changed after signing",
+   "reason": "bad_signature",
+   "env": {
+    "v": 1,
+    "m": "{\"t\":\"post\",\"from\":\"a47ceed8e5fd6a98d8df\",\"at\":1765800000003,\"id\":\"0123456789abcdef0123\",\"ch\":\"post\",\"data\":{\"from\":\"a47ceed8e5fd6a98d8df\",\"name\":\"Kofi\",\"text\":\"Amen!\"},\"exp\":1800360000003,\"_id\":\"4f1f\"}",
+    "k": "BAK/Sxb5reBfcRtRZjDAMaolTVyExlry5g0IkPNTe7U+chl8GLB6V74b1iunudx4JZeo7UMvtIZVVLf5rR4ZyGc=",
+    "s": "W9U2egUuV-E3RyBIYxdlaesglJsOU3nHvJL_ZCPn5xpM-5wAm2wxjOMjkdqD2mUDRmUxmmkPISosvPWuUVwl_g"
+   }
+  },
+  {
+   "name": "signed for another mailbox",
+   "reason": "bad_signature",
+   "env": {
+    "v": 1,
+    "m": "{\"t\":\"post\",\"from\":\"a47ceed8e5fd6a98d8df\",\"at\":1765800000003,\"id\":\"0123456789abcdef0123\",\"ch\":\"post\",\"data\":{\"from\":\"a47ceed8e5fd6a98d8df\",\"name\":\"Kofi\",\"text\":\"Amen\"},\"exp\":1800360000003,\"_id\":\"4f1f\"}",
+    "k": "BAK/Sxb5reBfcRtRZjDAMaolTVyExlry5g0IkPNTe7U+chl8GLB6V74b1iunudx4JZeo7UMvtIZVVLf5rR4ZyGc=",
+    "s": "pwS1RFDItee5dKw1VMqyBhiysT8MvdJiOWY8-M36jnPS_IEYNYDHIbWu8YmJtBmlOeHU__op_R5FZpclyPfWvw"
+   }
+  },
+  {
+   "name": "from = owner's id, signed by the attacker key",
+   "reason": "id_mismatch",
+   "env": {
+    "v": 1,
+    "m": "{\"t\":\"meta\",\"from\":\"066988c2429f5ebccc26\",\"at\":1765800000005,\"meta\":{\"kind\":\"family\",\"name\":\"Our family\",\"gid\":\"70498fbd47a752678d86\"},\"owner\":\"1a72ef8481e9f1da0ac1\",\"admins\":[],\"_id\":\"4f1c\"}",
+    "k": "BHUHdGumaWQtOHKgmFE+wXuEK4OCBtFeFhY628KPsdB5l0aHrDLDlXyXqTs4jH29+d9c9dQ+f7Lx4GDOLaV/kqI=",
+    "s": "TG1ToPBqUmMwgcEGFGDdQLe0kUCDd0renN3g7EEs-9JB4RCVVZfQ1UNyDNyJwE62ZwynApbY68E_yuNVWfl20w"
+   }
+  },
+  {
+   "name": "unsigned message (no envelope)",
+   "reason": "unsigned",
+   "env": {
+    "t": "post",
+    "from": "a47ceed8e5fd6a98d8df",
+    "at": 1765800000003,
+    "id": "0123456789abcdef0123",
+    "ch": "post",
+    "data": {
+     "from": "a47ceed8e5fd6a98d8df",
+     "name": "Kofi",
+     "text": "Amen"
+    },
+    "exp": 1800360000003,
+    "_id": "4f1f"
+   }
+  },
+  {
+   "name": "card for the member's id carrying the attacker's pub",
+   "reason": "id_mismatch",
+   "env": {
+    "v": 1,
+    "m": "{\"t\":\"card\",\"from\":\"a47ceed8e5fd6a98d8df\",\"at\":1765800000002,\"data\":{\"name\":\"Kofi\"},\"pub\":\"BHUHdGumaWQtOHKgmFE+wXuEK4OCBtFeFhY628KPsdB5l0aHrDLDlXyXqTs4jH29+d9c9dQ+f7Lx4GDOLaV/kqI=\",\"_id\":\"4f1e\"}",
+    "k": "BHUHdGumaWQtOHKgmFE+wXuEK4OCBtFeFhY628KPsdB5l0aHrDLDlXyXqTs4jH29+d9c9dQ+f7Lx4GDOLaV/kqI=",
+    "s": "eXKK4y7-U0dVNgBCqV84WJBmIWnf6hri6n_diV9NWGoiJiI183oQz68ToXNpiEa_1CumEB6jg3LsEj1MzsrLYA"
+   }
+  },
+  {
+   "name": "card whose pub differs from the signing key",
+   "reason": "card_pub_mismatch",
+   "env": {
+    "v": 1,
+    "m": "{\"t\":\"card\",\"from\":\"a47ceed8e5fd6a98d8df\",\"at\":1765800000002,\"data\":{\"name\":\"Kofi\"},\"pub\":\"BHUHdGumaWQtOHKgmFE+wXuEK4OCBtFeFhY628KPsdB5l0aHrDLDlXyXqTs4jH29+d9c9dQ+f7Lx4GDOLaV/kqI=\",\"_id\":\"4f1e\"}",
+    "k": "BAK/Sxb5reBfcRtRZjDAMaolTVyExlry5g0IkPNTe7U+chl8GLB6V74b1iunudx4JZeo7UMvtIZVVLf5rR4ZyGc=",
+    "s": "A50M-jH29gdzFFDbFYcOfpYapgv9FlIgef7dRxWPObdb4NUTFdci2g1nwWm7DxqiOaTGUayiJaOKe2RCYrIT_A"
+   }
+  },
+  {
+   "name": "signature bytes changed",
+   "reason": "bad_signature",
+   "env": {
+    "v": 1,
+    "m": "{\"t\":\"post\",\"from\":\"a47ceed8e5fd6a98d8df\",\"at\":1765800000003,\"id\":\"0123456789abcdef0123\",\"ch\":\"post\",\"data\":{\"from\":\"a47ceed8e5fd6a98d8df\",\"name\":\"Kofi\",\"text\":\"Amen\"},\"exp\":1800360000003,\"_id\":\"4f1f\"}",
+    "k": "BAK/Sxb5reBfcRtRZjDAMaolTVyExlry5g0IkPNTe7U+chl8GLB6V74b1iunudx4JZeo7UMvtIZVVLf5rR4ZyGc=",
+    "s": "MB75H5n0JfM9DdX0zQb8paO38m0_5ktH_ZUKQFMLEM3toG1MPXnSM8WfunNkWE8EStBa38r48eDl0qVUGDAAAA"
+   }
+  }
+ ],
+ "rules": [
+  {
+   "name": "meta changing owner, signed by an admin who isn't the owner",
+   "expect": "ignored",
+   "env": {
+    "v": 1,
+    "m": "{\"t\":\"meta\",\"from\":\"a47ceed8e5fd6a98d8df\",\"at\":1765800000006,\"meta\":{\"kind\":\"family\",\"name\":\"Our family\",\"gid\":\"70498fbd47a752678d86\"},\"owner\":\"a47ceed8e5fd6a98d8df\",\"admins\":[],\"_id\":\"4f21\"}",
+    "k": "BAK/Sxb5reBfcRtRZjDAMaolTVyExlry5g0IkPNTe7U+chl8GLB6V74b1iunudx4JZeo7UMvtIZVVLf5rR4ZyGc=",
+    "s": "SMYXCjjboRqCFsWAD3dYU3ld40BGXk6nlv0eTR4JaYRqjMsuljN0H8Mm0PH2txwdwBZ0Xjj-DgXCV03dVTqLag"
+   },
+   "note": "envelope verifies; the group model must refuse the effect"
+  },
+  {
+   "name": "card from the attacker naming was = owner id (old card has another pub)",
+   "expect": "new member, no takeover",
+   "env": {
+    "v": 1,
+    "m": "{\"t\":\"card\",\"from\":\"1a72ef8481e9f1da0ac1\",\"at\":1765800000007,\"data\":{\"name\":\"X\"},\"pub\":\"BHUHdGumaWQtOHKgmFE+wXuEK4OCBtFeFhY628KPsdB5l0aHrDLDlXyXqTs4jH29+d9c9dQ+f7Lx4GDOLaV/kqI=\",\"was\":\"066988c2429f5ebccc26\",\"_id\":\"4f22\"}",
+    "k": "BHUHdGumaWQtOHKgmFE+wXuEK4OCBtFeFhY628KPsdB5l0aHrDLDlXyXqTs4jH29+d9c9dQ+f7Lx4GDOLaV/kqI=",
+    "s": "_1DvTpeaEMAT65B7tDvRzc_8eHEDaflm4i1_OXx5lMGiTSYTalhRbFa4Nc9LRfZHzDCcVXlVXJx3sB-GImq1JQ"
+   },
+   "note": "envelope verifies; the group model must refuse the effect"
+  },
+  {
+   "name": "unstate of a state written by someone else, from a non-steward",
+   "expect": "ignored",
+   "env": {
+    "v": 1,
+    "m": "{\"t\":\"unstate\",\"from\":\"1a72ef8481e9f1da0ac1\",\"at\":1765800000008,\"sid\":\"baton\",\"_id\":\"4f23\"}",
+    "k": "BHUHdGumaWQtOHKgmFE+wXuEK4OCBtFeFhY628KPsdB5l0aHrDLDlXyXqTs4jH29+d9c9dQ+f7Lx4GDOLaV/kqI=",
+    "s": "hs3s2OKOFXmheHJV91m9AbidBWSDbe5n6sUrLhVjYvLcCER4Ql93gOMP6MFYcYzTACH1DyRPGmzmBx_zf-O7QA"
+   },
+   "note": "envelope verifies; the group model must refuse the effect"
+  },
+  {
+   "name": "remove of the owner by a non-owner admin",
+   "expect": "ignored",
+   "env": {
+    "v": 1,
+    "m": "{\"t\":\"remove\",\"from\":\"a47ceed8e5fd6a98d8df\",\"at\":1765800000009,\"member\":\"066988c2429f5ebccc26\",\"_id\":\"4f24\"}",
+    "k": "BAK/Sxb5reBfcRtRZjDAMaolTVyExlry5g0IkPNTe7U+chl8GLB6V74b1iunudx4JZeo7UMvtIZVVLf5rR4ZyGc=",
+    "s": "QUI3ktdPurG2FDAs4J7K4Kt-QgF8uf3F_d97mWq2Qp7p9_Jfxhf0TOpBzZBb_OUsXzeLSo_QeRfhZXtkkw6OQg"
+   },
+   "note": "envelope verifies; the group model must refuse the effect"
+  }
+ ],
+ "boardChain": {
+  "N": 4,
+  "cap0": "964e8b8470469e8742688380cc1e4dd040ba271b5f2b62d4d8c16fa8f50ddf98",
+  "H": "hex(SHA256(UTF8(s))) lowercase",
+  "chain": {
+   "H^0": "964e8b8470469e8742688380cc1e4dd040ba271b5f2b62d4d8c16fa8f50ddf98",
+   "H^1": "b10fe127162c8e011a145755915551c38f1b591969fefd61ea7a9343fdc4f30b",
+   "H^2": "5ad83a775196c10be7c43987e24973264d1739641567b6aedb3d9d7b2fc38289",
+   "H^3": "97a8ceb49d396feacd89691b9b2a675ee16e331d40e0e77d994e0dba5d55c33c",
+   "H^4": "0ef3c1a9ff44da07561070c96715d30ba0322f7613136dbaba465301c516d44a"
+  },
+  "note": "version 0 publishes ah=H^N(cap0); version k (edit or tomb) carries ah=H^(N-k)(cap0); server put ah = the item's ah; unput ac = H^(N-k-1)(cap0)"
+ }
+}
