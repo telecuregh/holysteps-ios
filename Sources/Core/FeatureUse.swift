@@ -21,7 +21,10 @@ final class FeatureUse: @unchecked Sendable {
     func use(_ name: String) { UsageCounts.shared.count(Self.key(name)) }
 
     /// A problem the app ran into: counted by kind only (no detail, which could name content).
-    func problem(_ kind: String, _ detail: String = "") { UsageCounts.shared.count("problem_" + Self.key(kind)) }
+    func problem(_ kind: String, _ detail: String = "") {
+        UsageCounts.shared.count("problem_" + Self.key(kind))
+        ErrorCodes.record(kind)
+    }
 
     func appForeground() {}
     func appBackground() {}

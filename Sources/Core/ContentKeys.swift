@@ -114,7 +114,7 @@ enum ContentKeys {
             let names = Set(running.map(\.rawValue))
             set.keys = set.keys.filter { names.contains(String($0.key.split(separator: "|").last ?? "")) }
             save(set)
-        case 401, 402, 403: drop()
+        case 401, 402, 403: drop(); ErrorCodes.record("content_keys_\((resp as? HTTPURLResponse)?.statusCode ?? 0)")
         case 426: drop(); ConfigGate.setLocked(true)
         default: break
         }

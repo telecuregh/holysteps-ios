@@ -18,8 +18,9 @@ actor Integrity {
     func current() async -> String? {
         let now = Int64(Date().timeIntervalSince1970 * 1000)
         if let p = pass, p.exp - 300_000 > now { return p.value }
-        guard !KidsMode.active, DCAppAttestService.shared.isSupported else { return nil }
-        guard let nonce = await post("nonce", [:])?["nonce"] as? String else { return nil }
+        guard !KidsMode.active else { return nil }
+        guard DCAppAttestService.shared.isSupported else { Self.note("unsupported"); return nil }
+        guard let nonce = await post("nonce", [:])?["nonce"] as? String else { Self.note("no_server"); return nil }
         let hash = Data(SHA256.hash(data: Data(nonce.utf8)))
         let service = DCAppAttestService.shared
         var keyId = UserDefaults.hs.string(forKey: Self.keyIdKey)
@@ -40,10 +41,24 @@ actor Integrity {
         guard let ip = answer?["ipass"] as? String, let exp = (answer?["exp"] as? NSNumber)?.int64Value else {
             // The server lost this key ("attest_first"): attest again next time.
             if answer?["code"] as? String == "attest_first" { UserDefaults.hs.set(false, forKey: Self.attestedKey) }
+            let code = (answer?["code"] as? String).map { FeatureUse.key($0) } ?? "failed"
+            Self.note("refused_" + code)
+            ErrorCodes.record("attest_" + code)
             return nil
         }
+        Self.note("ok")
         pass = (ip, exp)
         return ip
+    }
+
+    /// The last App Attest result, for the diagnostic summary only ("ok", "unsupported", "refused_<code>"…).
+    static let resultKey = "diag.attestResult"
+    nonisolated static func note(_ r: String) {
+        UserDefaults.hs.set(["r": r, "t": NSNumber(value: Int64(Date().timeIntervalSince1970 * 1000))], forKey: resultKey)
+    }
+    nonisolated static var lastResult: (result: String, at: Int64)? {
+        guard let d = UserDefaults.hs.dictionary(forKey: resultKey), let r = d["r"] as? String else { return nil }
+        return (r, (d["t"] as? NSNumber)?.int64Value ?? 0)
     }
 
     private func post(_ route: String, _ body: [String: Any]) async -> [String: Any]? {
