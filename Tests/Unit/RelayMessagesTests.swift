@@ -175,7 +175,7 @@ final class RelayMessagesTests: XCTestCase {
     }
 
     /// Board author caps (Boards v1): Android's chain vector, and a reader's checks.
-    func testBoardChain() throws {
+    @MainActor func testBoardChain() throws {
         let v = try vectors("relay_signing_v1")
         let bc = try XCTUnwrap(RJ.obj(v["boardChain"]))
         let chain = try XCTUnwrap(RJ.obj(bc["chain"]))

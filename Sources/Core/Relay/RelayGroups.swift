@@ -62,11 +62,14 @@ struct LocalGroup {
     var closed = false
     var removed = false
     var snapFor: Set<String> = []
+    /// The `at` of the last meta this phone accepted (SECURITY-REVIEW: a meta that isn't newer is a replay).
+    var metaAt: Int64 = 0
 
     func toJSON() -> RelayJSON {
         ["gid": gid, "kind": kind, "epoch": epoch, "owner": owner, "admins": admins, "members": members, "code": inviteCode,
          "gate": gate, "meta": meta ?? NSNull(), "at": at, "cap": cap, "cards": cards, "items": items, "state": state,
-         "tombs": Array(tombs).sorted(), "seq": lastSeq, "closed": closed, "removed": removed, "snapFor": Array(snapFor).sorted()]
+         "tombs": Array(tombs).sorted(), "seq": lastSeq, "closed": closed, "removed": removed, "snapFor": Array(snapFor).sorted(),
+         "metaAt": metaAt]
     }
 
     static func from(_ j: RelayJSON) -> LocalGroup {
@@ -74,7 +77,8 @@ struct LocalGroup {
                    admins: RJ.strs(j["admins"]), members: RJ.strs(j["members"]), inviteCode: RJ.str(j["code"]), gate: RJ.int(j["gate"]),
                    meta: RJ.obj(j["meta"]), at: RJ.long(j["at"]), cap: RJ.int(j["cap"], 50), cards: RJ.objs(j["cards"]),
                    items: RJ.objs(j["items"]), state: RJ.objs(j["state"]), tombs: Set(RJ.strs(j["tombs"])), lastSeq: RJ.long(j["seq"]),
-                   closed: RJ.bool(j["closed"]), removed: RJ.bool(j["removed"]), snapFor: Set(RJ.strs(j["snapFor"])))
+                   closed: RJ.bool(j["closed"]), removed: RJ.bool(j["removed"]), snapFor: Set(RJ.strs(j["snapFor"])),
+                   metaAt: RJ.long(j["metaAt"]))
     }
 
     func isSteward(_ uid: String) -> Bool { members.contains(uid) && (uid == owner || admins.contains(uid) || !members.contains(owner)) }
@@ -95,15 +99,31 @@ enum RelayGroupModel {
 
     struct Effect { var group: LocalGroup?; var rekey: RelayJSON? = nil; var sendSnapshotFor: String? = nil }
 
+    /// post/state: the item's author is the proven sender, not whatever the payload claims. Overwrites `from` (always)
+    /// and `uid`/`authorUid`/`fromUid` (only when present) with it, so a forged author field never sticks.
+    private static func withProvenAuthor(_ data: RelayJSON, _ from: String) -> RelayJSON {
+        var d = data
+        d["from"] = from
+        for f in ["uid", "authorUid", "fromUid"] where d[f] != nil { d[f] = from }
+        return d
+    }
+
     static func apply(_ g: LocalGroup, _ m: RelayJSON, me: String, now: Int64) -> Effect {
         let from = RJ.str(m["from"])
         let at = RJ.long(m["at"], now)
         switch RJ.str(m["t"]) {
         case "card":
-            let card: RelayJSON = ["data": RJ.obj(m["data"]) ?? [:], "pub": RJ.str(m["pub"]), "kid": g.epoch]
-            // A member who moved from an old account names their old id once ("was"): they take its place.
+            let pub = RJ.str(m["pub"])
+            // A member's key never changes: the id is the key's hash (checked here too, not only at the signing
+            // layer, since this is the pure model Android and the tests call directly).
+            guard RelaySign.verifiedCard(from, pub) else { return Effect(group: g) }
+            let existingPub = RJ.str(g.cards[from]?["pub"])
+            if !existingPub.isEmpty && existingPub != pub { return Effect(group: g) }
+            let card: RelayJSON = ["data": RJ.obj(m["data"]) ?? [:], "pub": pub, "kid": g.epoch]
+            // A member who moved from an old account names their old id once ("was"): honoured only when the old
+            // id's stored card holds the very same key (otherwise it's a takeover attempt, ignored).
             let was = RJ.str(m["was"])
-            if !was.isEmpty, was != from, g.members.contains(was) {
+            if !was.isEmpty, was != from, g.members.contains(was), RJ.str(g.cards[was]?["pub"]) == pub {
                 let swap = { (u: String) in u == was ? from : u }
                 var ng = g
                 ng.members = RJ.distinct(g.members.map(swap)); ng.owner = swap(g.owner); ng.admins = g.admins.map(swap)
@@ -123,20 +143,27 @@ enum RelayGroupModel {
         case "meta":
             // Only a steward (or the very first meta, from the creator) may change the name, owner and leaders.
             if g.meta != nil && !g.isSteward(from) { return Effect(group: g) }
+            // A meta that isn't newer than the last one this phone applied is a replay; dropped.
+            if g.meta != nil && at <= g.metaAt { return Effect(group: g) }
             guard let meta = RJ.obj(m["meta"]) else { return Effect(group: g) }
             var ng = g
-            let owner = RJ.str(m["owner"])
             ng.meta = meta
-            ng.owner = owner.isEmpty ? g.owner : owner
-            if let a = m["admins"] as? [Any] { ng.admins = a.map { RJ.str($0) } }
+            // Changing the owner or the admin list needs from == the current owner (or no owner yet): an admin
+            // may rename the group but can't hand it to themselves or anyone else.
+            if g.owner.isEmpty || from == g.owner {
+                let owner = RJ.str(m["owner"])
+                ng.owner = owner.isEmpty ? g.owner : owner
+                if let a = m["admins"] as? [Any] { ng.admins = a.map { RJ.str($0) } }
+            }
             let kind = RJ.str(meta["kind"])
             ng.kind = kind.isEmpty ? g.kind : kind
             ng.at = max(g.at, at)
+            ng.metaAt = at
             return Effect(group: ng)
         case "post":
             let id = RJ.str(m["id"])
             if id.isEmpty || g.tombs.contains(id) { return Effect(group: g) }
-            let item: RelayJSON = ["ch": RJ.str(m["ch"]), "data": RJ.obj(m["data"]) ?? [:], "at": at, "from": from,
+            let item: RelayJSON = ["ch": RJ.str(m["ch"]), "data": Self.withProvenAuthor(RJ.obj(m["data"]) ?? [:], from), "at": at, "from": from,
                                    "exp": RJ.long(m["exp"], at + defaultKeepMs), "mine": from == me]
             var ng = g
             ng.items[id] = item
@@ -155,11 +182,14 @@ enum RelayGroupModel {
             if sid.isEmpty { return Effect(group: g) }
             if let prev = g.state[sid], RJ.long(prev["at"]) > at { return Effect(group: g) }   // last writer wins
             var ng = g
-            ng.state[sid] = ["data": RJ.obj(m["data"]) ?? [:], "at": at, "from": from, "exp": RJ.long(m["exp"], at + defaultKeepMs)]
+            ng.state[sid] = ["data": Self.withProvenAuthor(RJ.obj(m["data"]) ?? [:], from), "at": at, "from": from, "exp": RJ.long(m["exp"], at + defaultKeepMs)]
             return Effect(group: ng)
         case "unstate":
+            let sid = RJ.str(m["sid"])
+            guard let cur = g.state[sid] else { return Effect(group: g) }
+            guard RJ.str(cur["from"]) == from || g.isSteward(from) else { return Effect(group: g) }
             var ng = g
-            ng.state.removeValue(forKey: RJ.str(m["sid"]))
+            ng.state.removeValue(forKey: sid)
             return Effect(group: ng)
         case "leave":
             var ng = g
@@ -173,6 +203,8 @@ enum RelayGroupModel {
         case "remove":
             let who = RJ.str(m["member"])
             if !g.isSteward(from) || who.isEmpty { return Effect(group: g) }
+            // Removing the owner or an admin needs from == the owner; another admin can't do it.
+            if (who == g.owner || g.admins.contains(who)) && from != g.owner { return Effect(group: g) }
             var ng = g
             ng.members = g.members.filter { $0 != who }
             if who == me { ng.removed = true; return Effect(group: ng) }
@@ -207,7 +239,11 @@ enum RelayGroupModel {
         }
         if takeMeta, let a = roster?["admins"] as? [Any] { ng.admins = a.map { RJ.str($0) } }
         ng.members = Array(newMembers.prefix(g.cap))
-        ng.cards = cards.merging(g.cards) { _, mine in mine }
+        // A 20-character id's card is taken only when it verifies (its id is the key's hash); an older, longer
+        // (migrated) id's card is kept as-is, only so a later signed `was` can match it. What this phone already
+        // holds is never replaced.
+        let verifiedCards = cards.filter { k, v in k.count != 20 || RelaySign.verifiedCard(k, RJ.str(v["pub"])) }
+        ng.cards = verifiedCards.merging(g.cards) { _, mine in mine }
         for (k, v) in state where g.state[k] == nil || RJ.long(v["at"]) > RJ.long(g.state[k]?["at"]) { ng.state[k] = v }
         ng.items = items.filter { !g.tombs.contains($0.key) }.merging(g.items) { _, mine in mine }
         return ng
@@ -426,13 +462,16 @@ final class RelayGroups: ObservableObject {
 
     @discardableResult
     func flush(_ gid: String, max: Int = RelayGroups.maxSnapshot) async -> Bool {
-        guard Self.allowed, let g = get(gid), let c = caps(g) else { return false }
+        // Every outgoing item is signed with this phone's identity key first (RELAY-API "Message types v1 /
+        // signing"); with no readable key, nothing goes out (the Outbox keeps it for later, never sent in the clear).
+        guard Self.allowed, let g = get(gid), let c = caps(g), let key = RelaySign.signingKey else { return false }
         let pending = Outbox.list(gid)
         if pending.isEmpty { return true }
         let sealed: [(box: String, ttl: Int)] = pending.compactMap { id, m in
             var x = m; x["_id"] = id
             let limit = RJ.str(m["t"]) == "snap" ? RelayGroups.maxSnapshot : max
-            return RelayCrypto.sealMessage(x, caps: c, max: limit).map { ($0, 7 * 86_400) }
+            guard let env = RelaySign.sign(key, mb: c.mb, msg: x) else { return nil }
+            return RelayCrypto.sealMessage(env, caps: c, max: limit).map { ($0, 7 * 86_400) }
         }
         do {
             try await RelayAPI.put(c, sealed)
@@ -514,8 +553,10 @@ final class RelayGroups: ObservableObject {
         guard let cur = get(gid) else { return nil }
         let kid = cur.epoch + 1
         let secret = RelayCrypto.newSecret()
+        // Wraps only to verified cards: the member's card key hashes to their id. The removed member and anyone
+        // without such a card are skipped; they need a new invite (SECURITY-REVIEW finding 1).
         for m in cur.members where m != me {
-            guard let pub = RJ.obj(cur.cards[m]).map({ RJ.str($0["pub"]) }), pub.count == 88,
+            guard let pub = RJ.obj(cur.cards[m]).map({ RJ.str($0["pub"]) }), RelaySign.verifiedCard(m, pub),
                   let w = Self.wrap(secret: secret, toPub: pub, gid: gid, kid: kid, uid: m) else { continue }
             await send(gid, ["t": "rekey", "to": m, "kid": kid, "epk": w.epk, "box": w.box])
         }
@@ -570,7 +611,9 @@ final class RelayGroups: ObservableObject {
         guard var g = get(gid) else { return 0 }
         for it in got {
             maxSeq = Swift.max(maxSeq, it.seq)
-            guard let msg = RelayCrypto.openMessage(it.box, caps: c) else { continue }
+            // Dropped, not applied, unless its envelope verifies for this mailbox (RELAY-API "Message types v1 /
+            // signing"): an unsigned or badly signed item never reaches the group model.
+            guard let env = RelayCrypto.openMessage(it.box, caps: c), let msg = RelaySign.verified(mb: c.mb, env: env) else { continue }
             let t = RJ.str(msg["t"])
             if RJ.str(msg["from"]) == me && t != "snap" { continue }   // my own, applied when sent
             if t == "snap" && g.meta == nil { let sg = RJ.str(msg["gid"]); if !sg.isEmpty && sg != gid { renameTo = sg } }
