@@ -42,12 +42,18 @@ final class UsageCounts: @unchecked Sendable {
 
     /// Pure (tested): the name a use is counted under. Anything about the cycle, pregnancy or fertility becomes the one
     /// coarse "cycle_opened"; anything about the journal becomes "journal_opened".
+    static let areaFlags: Set<String> = ["cycle_opened", "baby_opened", "freedom_opened", "wellness_opened"]
+
     static func countedName(_ raw: String) -> String? {
         let k = FeatureUse.key(raw)
         guard !k.isEmpty else { return nil }
         let cycleWords = ["cycle", "period", "pregnan", "fertil", "ovulat", "postpartum", "bbt", "mucus", "contraction",
                           "kick", "birth_control", "her_cycle", "menstru", "pms", "loss"]
         if cycleWords.contains(where: { k.contains($0) }) { return "cycle_opened" }
+        // Sensitive areas: one "opened" flag per area, never a sub-feature (owner, Dec 15).
+        if ["baby", "infant", "diaper", "nursing", "breastfe", "bottle_feed", "newborn"].contains(where: { k.contains($0) }) { return "baby_opened" }
+        if ["freedom", "porn", "urge", "relapse", "sobriety", "addiction", "temptation"].contains(where: { k.contains($0) }) { return "freedom_opened" }
+        if ["wellness", "mood", "sleep", "skin", "body_energy", "body_basics", "symptom", "weight", "menopause", "anxiety"].contains(where: { k.contains($0) }) { return "wellness_opened" }
         if k.contains("journal") || k.contains("diary") { return "journal_opened" }
         return k
     }
@@ -59,7 +65,8 @@ final class UsageCounts: @unchecked Sendable {
         var all = (d.dictionary(forKey: Self.countsKey) as? [String: [String: Int]]) ?? [:]
         var today = all[day] ?? [:]
         guard today[name] != nil || today.count < Self.maxNames else { return }
-        today[name] = min(Self.maxCount, (today[name] ?? 0) + 1)
+        // The area flags are a once-a-day 0/1 "opened", never a count of what was done inside.
+        today[name] = Self.areaFlags.contains(name) ? 1 : min(Self.maxCount, (today[name] ?? 0) + 1)
         all[day] = today
         d.set(all, forKey: Self.countsKey)
     }
