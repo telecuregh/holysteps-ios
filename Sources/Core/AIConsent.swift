@@ -43,12 +43,13 @@ enum AIConsent {
     static let label = "AI, not a person. Not therapy or medical advice."
     /// Off until the person taps Allow on the AI consent sheet (AIConsentSheet) or turns it on in Profile: nothing is sent
     /// to an AI service before that (App Review 5.1.2(i)).
-    static var smartFeaturesOn: Bool { UserDefaults.hs.object(forKey: "aiFeaturesOn") as? Bool ?? false }
+    /// On only with the signed AI Chat authorization (A5a `auth.ai.chat.v3`), within its year.
+    static var smartFeaturesOn: Bool { (UserDefaults.hs.object(forKey: "aiFeaturesOn") as? Bool ?? false) && AIAuthorization.chat.valid }
     /// true until the person makes a choice in Profile (turned smart features on or off there, or tapped Allow). While
     /// nothing is decided, AI surfaces stay visible and ask with the consent sheet on first use.
     static var undecided: Bool { UserDefaults.hs.object(forKey: "aiFeaturesOn") == nil }
     /// AI surfaces (Faith Chat entry points) show while smart features are on or nobody has turned them off yet.
-    static var offered: Bool { smartFeaturesOn || undecided }
+    static var offered: Bool { smartFeaturesOn || undecided || (UserDefaults.hs.object(forKey: "aiFeaturesOn") as? Bool ?? false) }
     /// The one line about where AI chat goes (owner, Dec 15): no provider name, no provider terms, in English and Spanish.
     static let providerLine = "AI chat is sent to our AI provider to answer you. HolySteps doesn't keep it."
     /// Exactly what is sent (AIProxy sends only these; Faith Chat's request carries no name, steps or health details).
@@ -58,7 +59,7 @@ enum AIConsent {
         "Nothing else from the app: not your account ID, name, steps, cycle or other health logs",
     ]
     /// true only when smart features are on and the person agreed to share their data and health context.
-    static var healthContext: Bool { scope.health }
+    static var healthContext: Bool { scope.health && AIAuthorization.chat.valid && AIAuthorization.journal.valid }
     /// What "Use my health info in coaching" adds to what is sent: the journal entry, for its reflection. Nothing else.
     static let sentItems = [
         "The text of each journal entry you save, so the AI can write a reflection on it",
@@ -134,43 +135,22 @@ struct AIHealthConsentView: View {
         HSSheet(title: "Health info in coaching") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    T("Use my health info in coaching").font(.hs(22, .semibold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
-                    T("Off unless you turn it on. When it's on, HolySteps also sends this to the AI service:")
-                        .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(AIConsent.sentItems, id: \.self) { item in
-                            HStack(alignment: .top, spacing: 8) {
-                                T("•").font(.hs(13)).foregroundStyle(HS.gold)
-                                T(item).font(.hs(13)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                    .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-                    T("Your cycle, mood, sleep, pregnancy details and ring or watch numbers are never sent.")
-                        .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
-                    T(AIConsent.providerLine)
-                        .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
-                    T("When it's off, no journal text is sent, and each entry gets a scripture reflection made on this phone.")
-                        .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
-                    if !aiOn || !AIConsent.useMyData {
-                        T("Turning this on also turns on smart features (Faith Chat sends the messages you type) and \"Use my data in AI replies\".")
-                            .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
-                    }
-                    AILabel()
                     if on && AIConsent.healthContext {
+                        T("Use my health info in coaching").font(.hs(22, .semibold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
+                        D(AIAuthorization.journal.title(I18n.shared.spanish)).font(.hs(13)).foregroundStyle(HS.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
                         GoldButton(title: "Turn it off") {
-                            // Keep "Use my data" as it is now (it may have followed this switch until it was set).
+                            AIAuthorization.journal.revoke()
                             AIConsent.setUseMyData(AIConsent.useMyData); on = false; dismiss()
                         }
+                    } else if !AIAuthorization.chat.valid {
+                        // A5b is shown only after A5a is signed.
+                        AIAuthorizationForm(kind: .chat, onSigned: { aiOn = true }, onCancel: { dismiss() })
                     } else {
-                        GoldButton(title: "Yes, use my health info") { aiOn = true; AIConsent.setUseMyData(true); on = true; dismiss() }
-                        Button { dismiss() } label: {
-                            T("Not now").font(.hs(14)).foregroundStyle(HS.textMuted).frame(maxWidth: .infinity).padding(.vertical, 10)
-                        }
-                        .buttonStyle(.plain)
+                        AIAuthorizationForm(kind: .journal, onSigned: { aiOn = true; AIConsent.setUseMyData(true); on = true; dismiss() },
+                                            onCancel: { dismiss() })
                     }
-                    T("You can change this any time in Profile, under Faith and content.").font(.hs(11)).foregroundStyle(HS.textSubtle)
+                    AILabel()
                 }
                 .padding(20)
             }
@@ -193,35 +173,14 @@ struct AIConsentSheet: View {
         HSSheet(title: "Smart features") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    T("Use AI to write replies?").font(.hs(22, .semibold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
-                    T("Faith Chat and journal reflections are written by an AI service. To write a reply, HolySteps sends only what's listed below:")
-                        .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true)
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(AIConsent.baseItems, id: \.self) { item in
-                            HStack(alignment: .top, spacing: 8) {
-                                T("•").font(.hs(13)).foregroundStyle(HS.gold)
-                                T(item).font(.hs(13)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                    .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-                    T(AIConsent.providerLine)
-                        .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
-                    T("Nothing is sent until you tap Allow, and you can turn this off any time in Profile, under Faith and content.")
-                        .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
-                    AILabel()
                     if adult {
-                        GoldButton(title: "Allow") { aiOn = true; dismiss(); onAllow() }
+                        AIAuthorizationForm(kind: .chat, onSigned: { aiOn = true; dismiss(); onAllow() }, onCancel: { dismiss() })
+                        AILabel()
                     } else if under {
                         T(AIAge.underAge).font(.hs(14)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
                     } else {
                         AIAgeQuestion { ok in if ok { adult = true } else { under = true } }
                     }
-                    Button { dismiss() } label: {
-                        T("Not now").font(.hs(14)).foregroundStyle(HS.textMuted).frame(maxWidth: .infinity).padding(.vertical, 10)
-                    }
-                    .buttonStyle(.plain)
                 }
                 .padding(20)
             }

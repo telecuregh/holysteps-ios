@@ -236,3 +236,24 @@ final class NoAIProviderNamesTests: XCTestCase {
                        "El chat con IA se envía a nuestro proveedor de IA para responderte. HolySteps no lo guarda.")
     }
 }
+
+/// The AI authorizations A5a/A5b v3 (IN-APP-STRINGS.md): neutral texts, a year, then asked again.
+final class AIAuthorizationTests: XCTestCase {
+    func testTextsNameNoProviderOrRetentionAndExpireAfterAYear() {
+        for a in AIAuthorization.allCases {
+            for es in [false, true] {
+                let all = ([a.title(es), AIAuthorization.intro(es)] + a.rows(es, expiry: "X").map { $0.0 + " " + $0.1 }).joined(separator: " ")
+                for bad in ["Gemini", "Groq", "OpenAI", "{providerName}", "{retentionDays}", " days.", "train"] { XCTAssertFalse(all.contains(bad), "\(a) \(es) \(bad)") }
+                XCTAssertTrue(all.contains(es ? "nuestro proveedor de servicios de IA" : "our AI service provider"))
+            }
+        }
+        XCTAssertEqual(AIAuthorization.chat.rawValue, "auth.ai.chat.v3")
+        XCTAssertEqual(AIAuthorization.journal.rawValue, "auth.ai.journal.v3")
+        let now: Int64 = 1_000_000
+        let rec: [String: Any] = ["sig": "AM", "at": now, "exp": now + AIAuthorization.yearMs]
+        XCTAssertTrue(AIAuthorization.valid(rec, now: now + 1))
+        XCTAssertFalse(AIAuthorization.valid(rec, now: now + AIAuthorization.yearMs), "asked again after a year")
+        XCTAssertFalse(AIAuthorization.valid(["sig": " ", "exp": now * 2], now: now), "a signature is needed")
+        XCTAssertFalse(AIAuthorization.valid(nil, now: now))
+    }
+}

@@ -253,9 +253,12 @@ struct ConsentsView: View {
     @ObservedObject private var box = SealedKeyBox.box(Consents.storeKey)
     @State private var askDelete: ConsentArea?
     @State private var usage = UsageCounts.shared.enabled
+    /// Bumped when an authorization is revoked, so the list redraws.
+    @State private var revoked = 0
 
     var body: some View {
         let es = I18n.shared.spanish
+        let _ = revoked
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 D(es ? "Tus consentimientos" : "Your consents").font(.hs(24, .bold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
@@ -276,11 +279,38 @@ struct ConsentsView: View {
                 }
                 .disabled(UsageCounts.excluded)
                 if !TeenProfile.isTeen && !KidsMode.active {
-                    Toggle(isOn: Binding(get: { AIConsent.smartFeaturesOn }, set: { UserDefaults.hs.set($0, forKey: "aiFeaturesOn") })) {
+                    Toggle(isOn: Binding(get: { AIConsent.smartFeaturesOn }, set: { on in
+                        UserDefaults.hs.set(on, forKey: "aiFeaturesOn")
+                        // Off revokes the AI authorizations; on asks to sign A5a at the first AI use.
+                        if !on { AIAuthorization.chat.revoke(); AIAuthorization.journal.revoke() }
+                    })) {
                         D(es ? "Chat con IA" : "AI Chat").font(.hs(15)).foregroundStyle(HS.text)
                     }
                     .disabled(!AIAccess.allowed)
                     T(AIConsent.providerLine).font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
+                    // My authorizations: each signed AI authorization, its date, and a way to revoke it.
+                    D(es ? "Mis autorizaciones" : "My authorizations").font(.hs(15, .semibold)).foregroundStyle(HS.text).padding(.top, 6)
+                    ForEach(AIAuthorization.allCases, id: \.rawValue) { a in
+                        if a.valid {
+                            HStack(alignment: .top) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    D(a.title(es)).font(.hs(13)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
+                                    D((es ? "Firmada el " : "Signed ") + FreeWeekStatus.longDate(Date(timeIntervalSince1970: Double(a.signedAt) / 1000), spanish: es))
+                                        .font(.hs(11)).foregroundStyle(HS.textMuted)
+                                }
+                                Spacer(minLength: 8)
+                                Button(es ? "Revocar" : "Revoke") {
+                                    a.revoke()
+                                    if a == .chat { AIAuthorization.journal.revoke(); UserDefaults.hs.set(false, forKey: "aiFeaturesOn") }
+                                    revoked += 1
+                                }
+                                .font(.hs(13, .semibold))
+                            }
+                        }
+                    }
+                    if !AIAuthorization.allCases.contains(where: \.valid) {
+                        D(es ? "No has firmado ninguna autorización." : "You haven't signed any authorizations.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                    }
                 }
             }
             .padding(20)
