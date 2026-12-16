@@ -130,10 +130,36 @@ final class SubpoenaFreeTests: XCTestCase {
         let f = WallModel.postFields(ah: String(repeating: "0", count: 64), name: "Ama", anonymous: true, type: .PRAYER_REQUEST,
                                      text: "Please pray", flagged: false, now: 1_000)
         for banned in ["authorKey", "authorUid", "uid", "reportCount"] { XCTAssertNil(f[banned], banned) }
-        XCTAssertEqual(f["authorName"], .string(""), "anonymous: no name")
-        XCTAssertEqual(f["v"], .int(2))
-        XCTAssertEqual(f["exp"], .timestamp(Firestore.expMs(WallModel.postTTL, from: 1_000)), "local-only: 7 days, the relay's limit")
-        XCTAssertLessThanOrEqual(Firestore.expMs(WallModel.postTTL, from: 1_000), 1_000 + 7 * 86_400_000)
+        XCTAssertEqual(f["authorName"] as? String, "", "anonymous: no name")
+        XCTAssertEqual(RJ.int(f["v"]), 3, "Android's wallPostFields")
+        XCTAssertEqual(RJ.long(f["exp"]), 1_000 + 7 * 86_400_000, "7 days, the relay's limit")
+        XCTAssertEqual(Set(f.keys), ["v", "ah", "authorName", "anonymous", "type", "text", "createdAt", "exp", "flagged"])
+    }
+
+    /// The Prayer Wall is Android's board: posts, praying (+1/-1), answers by the author, comments and tombs.
+    @MainActor func testWallBoardItemsAsAndroidWritesThem() {
+        let items: [String: RelayJSON] = [
+            "p1": ["t": "post", "id": "p1", "ah": "A", "authorName": "Kofi", "anonymous": false, "type": "PRAYER_REQUEST", "text": "Pray for my mum",
+                   "createdAt": 10, "exp": 99_999, "flagged": false, "v": 3],
+            "pray:1": ["t": "pray", "id": "pray:1", "post": "p1", "d": 1], "pray:2": ["t": "pray", "id": "pray:2", "post": "p1", "d": 1],
+            "pray:3": ["t": "pray", "id": "pray:3", "post": "p1", "d": -1],
+            "c:x": ["t": "c", "id": "c:x", "post": "p1", "text": "Praying", "createdAt": 11, "ah": "B"],
+            "ans:p1": ["t": "ans", "id": "ans:p1", "post": "p1", "answered": true, "note": "She is home", "ah": "A"],
+        ]
+        let p = WallModel.posts(from: items).first!
+        XCTAssertEqual(p.id, "p1"); XCTAssertEqual(p.prayingCount, 1); XCTAssertEqual(p.commentCount, 1)
+        XCTAssertTrue(p.answered); XCTAssertEqual(p.answeredNote, "She is home")
+        var forged = items; forged["ans:p1"]?["ah"] = "Z"
+        XCTAssertFalse(WallModel.posts(from: forged).first!.answered, "only the author marks it answered")
+        let board = RelayBoard(name: "test-\(UUID().uuidString)", secret: "TEST-BOARD", keepDays: 7)
+        board.applyItem(items["p1"]!)
+        board.applyItem(["t": "tomb", "id": "p1", "ah": "Z"])
+        XCTAssertNotNil(board.items["p1"], "not the author")
+        board.applyItem(["t": "tomb", "id": "p1", "ah": "A"])
+        XCTAssertNil(board.items["p1"])
+        board.applyItem(items["p1"]!)
+        XCTAssertNil(board.items["p1"], "a tombed id never comes back")
+        XCTAssertEqual(RelayBoard.wallSecret, "HOLYSTEPS-PRAYER-WALL-V1")
     }
 
     // MARK: AI

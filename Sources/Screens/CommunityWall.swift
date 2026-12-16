@@ -85,62 +85,44 @@ final class WallModel: ObservableObject {
     private var legacyMine: Set<String> = []
 
     private var uid: String? { AccountStore.shared.uid }
+    /// The Prayer Wall board (RelayBoard "prayer-wall", the same items as Android's FirebaseRepository wall).
+    private var wall: RelayBoard { RelayBoard.wall }
 
     static func path(_ postId: String) -> String { "testimonies/\(postId)" }
     static func commentPath(_ postId: String, _ cid: String) -> String { "testimonies/\(postId)/comments/\(cid)" }
 
-    func load() async {
-        do {
-            let docs = try await Firestore.query("testimonies", orderBy: "createdAt", limit: 100)
-            posts = docs.filter { !SGCrypto.expired($0) }.map(WallPost.init)
-            failed = false
-            if uid != nil { await adoptLegacy() }
-            mine = Set(posts.filter { AuthorTokens.isMine(path: Self.path($0.id), ah: $0.ah) }.map(\.id)).union(legacyMine)
-        } catch { failed = posts.isEmpty }
-        loading = false
+    /// Pure (tested): the board's items as posts, with praying and comment counts and the author's answer.
+    nonisolated static func posts(from items: [String: RelayJSON], limit: Int = 100) -> [WallPost] {
+        let all = Array(items.values)
+        let praying = Dictionary(grouping: all.filter { RJ.str($0["t"]) == "pray" }) { RJ.str($0["post"]) }
+        let comments = Dictionary(grouping: all.filter { RJ.str($0["t"]) == "c" }) { RJ.str($0["post"]) }
+        let answers = Dictionary(all.filter { RJ.str($0["t"]) == "ans" }.map { (RJ.str($0["post"]), $0) }) { a, _ in a }
+        return all.filter { RJ.str($0["t"]) == "post" }.map { o in
+            let id = RJ.str(o["id"])
+            let ans = answers[id].flatMap { RJ.str($0["ah"]) == RJ.str(o["ah"]) ? $0 : nil }
+            let pr = max(0, (praying[id] ?? []).reduce(0) { $0 + RJ.int($1["d"], 1) })
+            let f: [String: FSValue] = [
+                "ah": .string(RJ.str(o["ah"])), "authorName": .string(RJ.str(o["authorName"])), "anonymous": .bool(RJ.bool(o["anonymous"])),
+                "type": .string(RJ.str(o["type"])), "text": .string(String(RJ.str(o["text"]).prefix(600))), "createdAt": .int(RJ.long(o["createdAt"])),
+                "prayingCount": .int(Int64(pr)), "commentCount": .int(Int64(comments[id]?.count ?? 0)), "flagged": .bool(RJ.bool(o["flagged"])),
+                "answered": .bool(ans.map { RJ.bool($0["answered"]) } ?? false), "answeredNote": .string(ans.map { RJ.str($0["note"]) } ?? ""),
+                "exp": .int(RJ.long(o["exp"])),
+            ]
+            return WallPost(FSDoc(path: path(id), fields: f))
+        }.sorted { $0.createdAt > $1.createdAt }.prefix(limit).map { $0 }
     }
 
-    /// Once: takes over this account's posts and comments from earlier versions (an author token replaces the owner
-    /// record, which is deleted) and brings the praying list down to the phone (the server records are deleted).
-    private func adoptLegacy() async {
-        guard let uid, !UserDefaults.hs.bool(forKey: "wallAdopted.v2.\(uid)") else { return }
-        var ok = true
-        let now = Firestore.nowMs, exp = FSValue.timestamp(Firestore.expMs(Self.postTTL, from: now))
-        let owners = (try? await Firestore.query("testimonyOwners", filters: [.init(field: "uid", op: "EQUAL", value: .string(uid))], limit: 500))
-        if owners == nil { ok = false }
-        var postExp: [String: Int64] = [:]
-        for o in owners ?? [] {
-            let path = Self.path(o.id), t = AuthorTokens.make(for: path)
-            do {
-                try await Firestore.commit([.update(path, ["v": .int(2), "ah": .string(t.ah), "exp": exp], deleting: ["authorKey"]), .delete(o.path)])
-                postExp[o.id] = Firestore.expMs(Self.postTTL, from: now)
-            } catch FSError.failed(404) {
-                try? await Firestore.commit([.delete(o.path)])   // the post is already gone
-                AuthorTokens.forget(path)
-            } catch { AuthorTokens.forget(path); ok = false; legacyMine.insert(o.id) }
-        }
-        let cOwners = (try? await Firestore.query("commentOwners", filters: [.init(field: "uid", op: "EQUAL", value: .string(uid))], limit: 500))
-        if cOwners == nil { ok = false }
-        for o in cOwners ?? [] {
-            let postId = o["postId"].string
-            guard !postId.isEmpty else { try? await Firestore.commit([.delete(o.path)]); continue }
-            let path = Self.commentPath(postId, o.id), t = AuthorTokens.make(for: path)
-            var pe = postExp[postId] ?? 0
-            if pe == 0 { pe = (try? await Firestore.get(Self.path(postId)))?["exp"].int ?? 0 }
-            let cExp = pe > 0 ? min(pe + 86_400_000, Firestore.expMs(Self.postTTL, from: now)) : Firestore.expMs(Self.postTTL, from: now)
-            do { try await Firestore.commit([.update(path, ["v": .int(2), "ah": .string(t.ah), "exp": .timestamp(cExp)], deleting: ["authorKey"]), .delete(o.path)]) }
-            catch { AuthorTokens.forget(path); if (try? await Firestore.get(path)) == nil { try? await Firestore.commit([.delete(o.path)]) } else { ok = false } }
-        }
-        if let prayed = try? await Firestore.query("posts", parent: "testimonyPraying/\(uid)", limit: 500) {
-            praying.formUnion(prayed.map(\.id))
-            for d in prayed { if (try? await Firestore.commit([.delete(d.path)])) == nil { ok = false } }
-        } else { ok = false }
-        if ok { UserDefaults.hs.set(true, forKey: "wallAdopted.v2.\(uid)") }
+    func load() async {
+        await wall.sync()
+        posts = Self.posts(from: wall.current)
+        failed = false
+        mine = Set(posts.filter { AuthorTokens.isMine(path: Self.path($0.id), ah: $0.ah) }.map(\.id))
+        loading = false
     }
 
     func visible(_ filter: Int) -> [WallPost] {
         posts.filter { p in
-            !hidden.contains(p.hideKey) && (mine.contains(p.id) || p.reportCount < 3) && {
+            !hidden.contains(p.hideKey) && {
                 switch filter {
                 case 1: p.type == "DISCUSSION" && DailyQuestion.isToday(p.createdAt)
                 case 2: p.type == "TESTIMONY"
@@ -153,77 +135,57 @@ final class WallModel: ObservableObject {
     }
 
     func post(type: WallType, text: String, anonymous: Bool, name: String) async -> Bool {
-        guard uid != nil else { message = tr("Couldn't reach HolySteps. Try again in a moment."); return false }
         let t = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(600))
         guard !t.isEmpty else { return false }
         if let why = ContentFilter.problem(t) ?? (anonymous ? nil : ContentFilter.problem(name)) { message = why; return false }
-        let id = Firestore.newId(), now = Firestore.nowMs
+        let id = String(RelayGroups.newItemId().prefix(20)), now = RelayGroups.now()
         // Every post type is checked with the one shared crisis list; a flagged post reaches the moderation queue,
         // shows the support note, and earns no points or celebration.
         let flagged = CrisisWords.matches(t)
         let token = AuthorTokens.make(for: Self.path(id))
-        let fields = Self.postFields(ah: token.ah, name: name, anonymous: anonymous, type: type, text: t, flagged: flagged, now: now)
-        do {
-            try await Firestore.commit([.set(Self.path(id), fields, mustNotExist: true)])
-            await load(); return true
-        } catch { AuthorTokens.forget(Self.path(id)); message = error.wallText; return false }
+        var o = Self.postFields(ah: token.ah, name: name, anonymous: anonymous, type: type, text: t, flagged: flagged, now: now)
+        o["t"] = "post"; o["id"] = id
+        let sent = await wall.put(o)
+        await load()
+        if !sent { message = tr("Couldn't reach HolySteps. Your post is saved and will be sent when you're online.") }
+        return true
     }
 
-    /// A v2 post (CONTRACT 2.5): the author's token hash, never an account id or wall key.
+    /// A post's fields (Android wallPostFields, v 3): the author's token hash, never an account id or wall key.
     nonisolated static func postFields(ah: String, name: String, anonymous: Bool, type: WallType, text: String, flagged: Bool,
-                                       now: Int64) -> [String: FSValue] {
-        ["v": .int(2), "ah": .string(ah), "authorName": .string(anonymous ? "" : String(name.prefix(100))),
-         "anonymous": .bool(anonymous), "type": .string(type.rawValue), "text": .string(text), "createdAt": .int(now),
-         "exp": .timestamp(Firestore.expMs(postTTL, from: now)),
-         "prayingCount": .int(0), "commentCount": .int(0), "lastCommentId": .string(""),
-         "flagged": .bool(flagged), "answered": .bool(false), "answeredNote": .string(""), "ev": .int(0)]
+                                       now: Int64) -> RelayJSON {
+        ["v": 3, "ah": ah, "authorName": anonymous ? "" : String(name.prefix(100)), "anonymous": anonymous, "type": type.rawValue,
+         "text": String(text.prefix(600)), "createdAt": now, "exp": now + 7 * 86_400_000, "flagged": flagged]
     }
 
+    /// "I'm praying": +1 or -1 on the board; who prays is kept only on this phone.
     func togglePraying(_ p: WallPost) async {
         let on = praying.contains(p.id)
-        // Show it at once; only the count changes on the server, with no record of who.
         if on { praying.remove(p.id) } else { praying.insert(p.id) }
         if let i = posts.firstIndex(of: p) { posts[i].prayingCount = max(0, posts[i].prayingCount + (on ? -1 : 1)) }
-        if on && p.prayingCount <= 0 { return }   // never below zero
-        do {
-            try await Firestore.commit([.update(Self.path(p.id), [:], increments: ["prayingCount": on ? -1 : 1])])
-            if !on { PrayerNudge.prayedOnWall() }
-        } catch { message = error.wallText; await load() }
+        await wall.put(["t": "pray", "id": "pray:" + String(RelayGroups.newItemId().prefix(16)), "post": p.id, "d": on ? -1 : 1])
+        if !on { PrayerNudge.prayedOnWall() }
     }
 
     func delete(_ p: WallPost) async {
         let path = Self.path(p.id)
-        if let t = AuthorTokens.token(for: path), SGCrypto.authorHash(t) == p.ah {
-            do {
-                try await Firestore.commit([.set("wallAuth/\(p.id)/p/d", ["t": .string(t)], mustNotExist: true), .delete(path)])
-                AuthorTokens.forget(path)
-            } catch { message = error.wallText }
-        } else {
-            // An older post still owned through testimonyOwners (adoption not finished).
-            do { try await Firestore.commit([.delete(path), .delete("testimonyOwners/\(p.id)")]) } catch { message = error.wallText }
-        }
+        if let t = AuthorTokens.token(for: path) { await wall.put(["t": "tomb", "id": p.id, "ah": SGCrypto.authorHash(t)]) }
+        AuthorTokens.forget(path)
         await load()
     }
 
     func markAnswered(_ p: WallPost, note: String) async {
         if let why = ContentFilter.problem(note) { message = why; return }
-        let path = Self.path(p.id)
-        let fields: [String: FSValue] = ["answered": .bool(true), "answeredNote": .string(String(note.prefix(300)))]
-        do {
-            if let t = AuthorTokens.token(for: path), SGCrypto.authorHash(t) == p.ah {
-                let ev = p.ev + 1
-                var f = fields; f["ev"] = .int(ev)
-                try await Firestore.commit([.update(path, f), .set("wallAuth/\(p.id)/p/\(ev)", ["t": .string(t)], mustNotExist: true)])
-            } else {
-                try await Firestore.commit([.update(path, fields)])
-            }
-        } catch { message = error.wallText }
+        guard let t = AuthorTokens.token(for: Self.path(p.id)) else { return }
+        await wall.put(["t": "ans", "id": "ans:" + p.id, "post": p.id, "answered": true, "note": String(note.prefix(300)),
+                        "ah": SGCrypto.authorHash(t)])
         await load()
     }
 
-    /// A report goes to the moderation queue only; nothing records which account reported which post.
+    /// A report goes sealed to the moderators only (relay/report); the item is hidden here at once.
     func report(_ p: WallPost) async {
         _ = await ContentReports.send(kind: "testimony", refPath: Self.path(p.id), authorUid: "", excerpt: p.text)
+        wall.hideLocally(p.id)
         message = tr("Thanks. The HolySteps team will look at it.")
         await load()
     }
@@ -231,62 +193,38 @@ final class WallModel: ObservableObject {
     // MARK: Comments
 
     func comments(_ postId: String) async -> [WallComment] {
-        let docs = (try? await Firestore.query("comments", parent: Self.path(postId), orderBy: "createdAt", descending: false, limit: 200)) ?? []
-        return docs.filter { !SGCrypto.expired($0) }.map { d in
-            let anon = d["anonymous"].bool, name = d["authorName"].string
-            return WallComment(id: d.id, authorKey: d["authorKey"].string,
-                               who: anon ? tr("Anonymous") : (name.isEmpty ? tr("A believer") : name), text: d["text"].string,
-                               createdAt: d["createdAt"].int, ah: d["ah"].string)
-        }
+        await wall.sync()
+        return wall.current.values.filter { RJ.str($0["t"]) == "c" && RJ.str($0["post"]) == postId }.map { o in
+            let anon = RJ.bool(o["anonymous"]), name = RJ.str(o["authorName"])
+            let cid = String(RJ.str(o["id"]).split(separator: ":").last ?? "")
+            return WallComment(id: cid, authorKey: "", who: anon ? tr("Anonymous") : (name.isEmpty ? tr("A believer") : name),
+                               text: String(RJ.str(o["text"]).prefix(600)), createdAt: RJ.long(o["createdAt"]), ah: RJ.str(o["ah"]))
+        }.sorted { $0.createdAt < $1.createdAt }
     }
 
-    /// The comments on [postId] this phone wrote (its author tokens), plus older ones still owned through commentOwners.
+    /// The comments on [postId] this phone wrote (its author tokens).
     func myComments(_ postId: String) async -> Set<String> {
-        let list = await comments(postId)
-        var out = Set(list.filter { AuthorTokens.isMine(path: Self.commentPath(postId, $0.id), ah: $0.ah) }.map(\.id))
-        if let uid, !UserDefaults.hs.bool(forKey: "wallAdopted.v2.\(uid)") {
-            let d = (try? await Firestore.query("commentOwners", filters: [.init(field: "uid", op: "EQUAL", value: .string(uid)),
-                                                                           .init(field: "postId", op: "EQUAL", value: .string(postId))], limit: 200)) ?? []
-            out.formUnion(d.map(\.id))
-        }
-        return out
+        Set(await comments(postId).filter { AuthorTokens.isMine(path: Self.commentPath(postId, $0.id), ah: $0.ah) }.map(\.id))
     }
 
     func addComment(_ postId: String, text: String, anonymous: Bool, name: String) async -> Bool {
-        guard uid != nil else { return false }
         let t = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(300))
         guard !t.isEmpty else { return false }
         if let why = ContentFilter.problem(t) ?? (anonymous ? nil : ContentFilter.problem(name)) { message = why; return false }
-        let cid = Firestore.newId(), now = Firestore.nowMs, path = Self.commentPath(postId, cid)
-        let postExp = posts.first { $0.id == postId }?.exp ?? 0
-        let cExp = postExp > 0 ? min(postExp + 86_400_000, Firestore.expMs(Self.postTTL, from: now)) : Firestore.expMs(Self.postTTL, from: now)
-        let token = AuthorTokens.make(for: path)
-        do {
-            try await Firestore.commit([
-                .set(path, ["v": .int(2), "ah": .string(token.ah),
-                     "authorName": .string(anonymous ? "" : String(name.prefix(100))), "anonymous": .bool(anonymous),
-                     "text": .string(t), "createdAt": .int(now), "flagged": .bool(CrisisWords.matches(t)), "exp": .timestamp(cExp)], mustNotExist: true),
-                .update(Self.path(postId), ["lastCommentId": .string(cid)], increments: ["commentCount": 1]),
-            ])
-            if let i = posts.firstIndex(where: { $0.id == postId }) { posts[i].commentCount += 1 }
-            return true
-        } catch { AuthorTokens.forget(path); message = error.wallText; return false }
+        let cid = String(RelayGroups.newItemId().prefix(20)), now = RelayGroups.now()
+        let token = AuthorTokens.make(for: Self.commentPath(postId, cid))
+        await wall.put(["t": "c", "id": "c:" + cid, "post": postId, "authorName": anonymous ? "" : String(name.prefix(100)),
+                        "anonymous": anonymous, "text": t, "createdAt": now, "flagged": CrisisWords.matches(t), "ah": token.ah])
+        if let i = posts.firstIndex(where: { $0.id == postId }) { posts[i].commentCount += 1 }
+        return true
     }
 
     func deleteComment(_ postId: String, _ cid: String, mineComment: Bool) async {
         let path = Self.commentPath(postId, cid)
-        var w: [FSWrite] = []
-        if let t = AuthorTokens.token(for: path) {
-            w.append(.set("wallAuth/\(postId)/c/\(cid)", ["t": .string(t)], mustNotExist: true))
-        }
-        w.append(.delete(path))
-        if mineComment && AuthorTokens.token(for: path) == nil { w.append(.delete("commentOwners/\(cid)")) }
-        w.append(.update(Self.path(postId), ["lastCommentId": .string(cid)], increments: ["commentCount": -1]))
-        do {
-            try await Firestore.commit(w)
-            AuthorTokens.forget(path)
-            if let i = posts.firstIndex(where: { $0.id == postId }) { posts[i].commentCount -= 1 }
-        } catch { message = error.wallText }
+        guard let t = AuthorTokens.token(for: path) else { return }
+        await wall.put(["t": "tomb", "id": "c:" + cid, "ah": SGCrypto.authorHash(t)])
+        AuthorTokens.forget(path)
+        if let i = posts.firstIndex(where: { $0.id == postId }) { posts[i].commentCount -= 1 }
     }
 }
 

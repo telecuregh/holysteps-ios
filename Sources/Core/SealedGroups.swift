@@ -23,6 +23,7 @@ struct SGGroup: Identifiable, Equatable {
     /// the group id, as Android's SealedGroups.tag does (SealedKeys.seed(gid) ?: gid).
     var tagSeed: String {
         if let s = SGKeys.get(gid)?.tagSeed, !s.isEmpty { return s }
+        if let s = meta["tagSeed"]?.string, !s.isEmpty { return s }   // a moved group's seed travels in its meta
         return gid
     }
     var path: String { "sg/\(gid)" }
