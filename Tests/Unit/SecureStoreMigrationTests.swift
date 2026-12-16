@@ -162,6 +162,16 @@ final class SecureStoreMigrationTests: XCTestCase {
         XCTAssertTrue(SealedDefaults.fgReadable, "the app's own store is readable in tests")
     }
 
+    func testLaunchArgumentsAreReadLikeUserDefaults() {
+        let a = SealedDefaults.launchArguments(["/path/HolySteps", "-onboarded", "YES", "-AppleLanguages", "(en)",
+                                                "-uiTestReset", "-stepGoal", "9000", "--flag"])
+        XCTAssertEqual(a["onboarded"] as? String, "YES")
+        XCTAssertEqual(a["AppleLanguages"] as? [String], ["en"])
+        XCTAssertNil(a["uiTestReset"], "a bare flag has no value")
+        XCTAssertEqual(a["stepGoal"] as? String, "9000")
+        XCTAssertNil(a["flag"])
+    }
+
     func testAppStoreIsSealed() {
         XCTAssertTrue(UserDefaults.hs is SealedDefaults)
     }
