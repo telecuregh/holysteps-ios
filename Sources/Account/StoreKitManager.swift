@@ -106,6 +106,8 @@ final class StoreKitManager: ObservableObject {
         let introOffer: Bool
         /// Renews by itself (no "ends" reminder).
         let willRenew: Bool
+        /// Apple's original transaction id: shown only in the diagnostic summary the person sends to support themselves.
+        var originalId: UInt64 = 0
     }
 
     /// Every HolySteps entitlement this Apple ID holds now, bought or shared through Family Sharing.
@@ -197,7 +199,8 @@ final class StoreKitManager: ObservableObject {
             owned.insert(itemId)
             productIds.insert(t.productID)
             list.append(Entitlement(itemId: itemId, productId: t.productID, accessUntil: until,
-                                    introOffer: t.offerType == .introductory, willRenew: renews.contains(t.originalID)))
+                                    introOffer: t.offerType == .introductory, willRenew: renews.contains(t.originalID),
+                                    originalId: t.originalID))
         }
         // Refunds and revocations (Family Sharing stopped, Apple refunded): the newest signed transaction says so.
         var revoked: Set<String> = []

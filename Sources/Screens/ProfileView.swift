@@ -229,7 +229,8 @@ struct ProfileView: View {
                         // One place for help, first on this tab (WCAG 3.2.6 Consistent Help). There's no phone line.
                         group("Get help") {
                             item("questionmark.circle", "Help center", tr("Answers to common questions"), HS.goldEdgeHex) { openURL(HelpLinks.helpCenter) }
-                            item("envelope", "Email support", HelpLinks.supportEmail + " · " + tr("A person reads every message"), HS.goldEdgeHex) { openURL(HelpLinks.email) }
+                            // Email support opens the person's own Mail with a visible, editable diagnostic summary.
+                            SupportMailRows()
                             SupportReportRow()
                         }
                         group("About") {
