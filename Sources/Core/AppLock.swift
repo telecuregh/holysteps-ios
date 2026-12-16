@@ -12,7 +12,11 @@ final class AppLock: ObservableObject {
     @Published private(set) var locked = false
     private var authenticating = false
 
-    static var enabled: Bool { UserDefaults.hs.bool(forKey: enabledKey) }
+    /// Kept as a plain flag too ("the lock is on" says nothing personal): a sealed store that can't be opened right now
+    /// (a Keychain error, the phone just restarted) must never turn the lock off (SECURITY-REVIEW).
+    static let plainKey = "hs.appLock.on"
+    static var enabled: Bool { UserDefaults.hs.bool(forKey: plainKey) || UserDefaults.hs.bool(forKey: enabledKey) }
+    static func store(_ on: Bool) { UserDefaults.hs.set(on, forKey: plainKey); UserDefaults.hs.set(on, forKey: enabledKey) }
 
     /// At launch (HolyStepsApp.init): covered until the person unlocks. UI tests start unlocked.
     static func lockAtLaunch() {
@@ -36,10 +40,10 @@ final class AppLock: ObservableObject {
 
     /// Turns the lock on (after the phone confirms it's the owner) or off.
     func set(_ on: Bool) async -> Bool {
-        if !on { UserDefaults.hs.set(false, forKey: Self.enabledKey); locked = false; return true }
+        if !on { Self.store(false); locked = false; return true }
         guard Self.available else { return false }
         let ok = (try? await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: tr("Turn on the HolySteps lock"))) ?? false
-        if ok { UserDefaults.hs.set(true, forKey: Self.enabledKey) }
+        if ok { Self.store(true) }
         return ok
     }
 }
