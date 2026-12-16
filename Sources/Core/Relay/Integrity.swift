@@ -66,9 +66,14 @@ actor Integrity {
         var r = URLRequest(url: url, timeoutInterval: 20)
         r.httpMethod = "POST"
         r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        // The server applies the minimum version and blocked builds to tamper checks too (RELAY-API.md "App control").
+        r.setValue(ConfigGate.appVersion, forHTTPHeaderField: ContentKeys.versionHeader)
         r.httpBody = try? JSONSerialization.data(withJSONObject: body)
         guard let (data, resp) = try? await URLSession.shared.data(for: r) else { return nil }
         PlanClock.observe(resp)
+        if (resp as? HTTPURLResponse)?.statusCode == 403, String(data: data, encoding: .utf8)?.contains("update_required") == true {
+            ConfigGate.setLocked(true)
+        }
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
     }
 }
