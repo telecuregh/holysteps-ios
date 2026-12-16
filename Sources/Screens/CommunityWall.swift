@@ -99,7 +99,7 @@ final class WallModel: ObservableObject {
         let answers = Dictionary(all.filter { RJ.str($0["t"]) == "ans" }.map { (RJ.str($0["post"]), $0) }) { a, _ in a }
         return all.filter { RJ.str($0["t"]) == "post" }.map { o in
             let id = RJ.str(o["id"])
-            let ans = answers[id].flatMap { RJ.str($0["ah"]) == RJ.str(o["ah"]) ? $0 : nil }
+            let ans = answers[id].flatMap { BoardCap.accepts(held: RJ.str(o["ah"]), proof: RJ.str($0["ah"])) ? $0 : nil }
             let pr = max(0, (praying[id] ?? []).reduce(0) { $0 + RJ.int($1["d"], 1) })
             let f: [String: FSValue] = [
                 "ah": .string(RJ.str(o["ah"])), "authorName": .string(RJ.str(o["authorName"])), "anonymous": .bool(RJ.bool(o["anonymous"])),
@@ -116,7 +116,7 @@ final class WallModel: ObservableObject {
         await wall.sync()
         posts = Self.posts(from: wall.current)
         failed = false
-        mine = Set(posts.filter { AuthorTokens.isMine(path: Self.path($0.id), ah: $0.ah) }.map(\.id))
+        mine = Set(posts.filter { wall.ownsCap($0.id) || AuthorTokens.isMine(path: Self.path($0.id), ah: $0.ah) }.map(\.id))
         loading = false
     }
 
@@ -142,10 +142,10 @@ final class WallModel: ObservableObject {
         // Every post type is checked with the one shared crisis list; a flagged post reaches the moderation queue,
         // shows the support note, and earns no points or celebration.
         let flagged = CrisisWords.matches(t)
-        let token = AuthorTokens.make(for: Self.path(id))
-        var o = Self.postFields(ah: token.ah, name: name, anonymous: anonymous, type: type, text: t, flagged: flagged, now: now)
+        // The author cap (Boards v1): putMine sets `ah` = H^N(cap0) and keeps cap0 sealed on this phone.
+        var o = Self.postFields(ah: "", name: name, anonymous: anonymous, type: type, text: t, flagged: flagged, now: now)
         o["t"] = "post"; o["id"] = id
-        let sent = await wall.put(o)
+        let sent = await wall.putMine(o)
         await load()
         if !sent { message = tr("Couldn't reach HolySteps. Your post is saved and will be sent when you're online.") }
         return true
@@ -169,16 +169,18 @@ final class WallModel: ObservableObject {
 
     func delete(_ p: WallPost) async {
         let path = Self.path(p.id)
-        if let t = AuthorTokens.token(for: path) { await wall.put(["t": "tomb", "id": p.id, "ah": SGCrypto.authorHash(t)]) }
+        // An older post (ah = H(token)) is adopted as a 1-step chain; then the tomb carries the next value down.
+        if !wall.ownsCap(p.id), let t = AuthorTokens.token(for: path) { BoardCap.adopt(wall.name, p.id, cap0: t, n: 1) }
+        await wall.tombMine(p.id)
         AuthorTokens.forget(path)
         await load()
     }
 
     func markAnswered(_ p: WallPost, note: String) async {
         if let why = ContentFilter.problem(note) { message = why; return }
-        guard let t = AuthorTokens.token(for: Self.path(p.id)) else { return }
-        await wall.put(["t": "ans", "id": "ans:" + p.id, "post": p.id, "answered": true, "note": String(note.prefix(300)),
-                        "ah": SGCrypto.authorHash(t)])
+        // Proven with the post's own chain: the answer's `ah` walks up to the post's.
+        guard wall.ownsCap(p.id), let v = BoardCap.next(wall.name, p.id) else { return }
+        await wall.put(["t": "ans", "id": "ans:" + p.id, "post": p.id, "answered": true, "note": String(note.prefix(300)), "ah": v.ah])
         await load()
     }
 
@@ -204,7 +206,7 @@ final class WallModel: ObservableObject {
 
     /// The comments on [postId] this phone wrote (its author tokens).
     func myComments(_ postId: String) async -> Set<String> {
-        Set(await comments(postId).filter { AuthorTokens.isMine(path: Self.commentPath(postId, $0.id), ah: $0.ah) }.map(\.id))
+        Set(await comments(postId).filter { wall.ownsCap("c:" + $0.id) || AuthorTokens.isMine(path: Self.commentPath(postId, $0.id), ah: $0.ah) }.map(\.id))
     }
 
     func addComment(_ postId: String, text: String, anonymous: Bool, name: String) async -> Bool {
@@ -212,17 +214,16 @@ final class WallModel: ObservableObject {
         guard !t.isEmpty else { return false }
         if let why = ContentFilter.problem(t) ?? (anonymous ? nil : ContentFilter.problem(name)) { message = why; return false }
         let cid = String(RelayGroups.newItemId().prefix(20)), now = RelayGroups.now()
-        let token = AuthorTokens.make(for: Self.commentPath(postId, cid))
-        await wall.put(["t": "c", "id": "c:" + cid, "post": postId, "authorName": anonymous ? "" : String(name.prefix(100)),
-                        "anonymous": anonymous, "text": t, "createdAt": now, "flagged": CrisisWords.matches(t), "ah": token.ah])
+        await wall.putMine(["t": "c", "id": "c:" + cid, "post": postId, "authorName": anonymous ? "" : String(name.prefix(100)),
+                            "anonymous": anonymous, "text": t, "createdAt": now, "flagged": CrisisWords.matches(t)])
         if let i = posts.firstIndex(where: { $0.id == postId }) { posts[i].commentCount += 1 }
         return true
     }
 
     func deleteComment(_ postId: String, _ cid: String, mineComment: Bool) async {
         let path = Self.commentPath(postId, cid)
-        guard let t = AuthorTokens.token(for: path) else { return }
-        await wall.put(["t": "tomb", "id": "c:" + cid, "ah": SGCrypto.authorHash(t)])
+        if !wall.ownsCap("c:" + cid), let t = AuthorTokens.token(for: path) { BoardCap.adopt(wall.name, "c:" + cid, cap0: t, n: 1) }
+        await wall.tombMine("c:" + cid)
         AuthorTokens.forget(path)
         if let i = posts.firstIndex(where: { $0.id == postId }) { posts[i].commentCount -= 1 }
     }
