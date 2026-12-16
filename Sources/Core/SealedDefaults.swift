@@ -112,6 +112,7 @@ final class SealedDefaults: UserDefaults {
         self.plainDomain = plainDomain
         self.directory = directory
         self.keyFor = keyFor
+        self.arguments = plain.volatileDomain(forName: UserDefaults.argumentDomain)
         super.init(suiteName: "com.holysteps.app.sealed-shim")
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         DeviceBackupExclusion.exclude(directory)
@@ -213,16 +214,14 @@ final class SealedDefaults: UserDefaults {
 
     override func object(forKey defaultName: String) -> Any? {
         if Self.isPlain(defaultName) { return plain.object(forKey: defaultName) }
-        #if DEBUG
-        // Like plain UserDefaults, launch arguments ("-onboarded YES") win over stored values, so UI tests can start
-        // past setup. Debug builds only: in Release a launch argument never reaches the sealed settings.
-        if let v = Self.launchArguments[defaultName] { return v }
-        #endif
+        // Launch arguments ("-onboarded YES": the UI tests, Xcode schemes) win over saved values, as in UserDefaults.
+        // They live only in memory for this run (the argument domain) and are never written to the sealed files.
+        if let a = arguments[defaultName] { return a }
         return sealedObject(defaultName)
     }
-    #if DEBUG
-    private static let launchArguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
-    #endif
+
+    /// The launch arguments' domain, read once at init.
+    private let arguments: [String: Any]
     override func value(forKey key: String) -> Any? { object(forKey: key) }
 
     override func string(forKey defaultName: String) -> String? {
