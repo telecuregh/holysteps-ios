@@ -1,0 +1,649 @@
+import Foundation
+import CryptoKit
+import Security
+
+/// Groups on the end-to-end encrypted relay, in the one message format iPhone and Android share (RELAY-API.md "Message
+/// types v1"; Android `data/relay/RelayGroups.kt`, field for field). Each phone keeps its own copy of every group it is
+/// in ([LocalGroup]) and changes it only by applying sealed messages in mailbox order ([RelayModel], pure and tested), so
+/// every phone, on either platform, ends with the same group. The server holds ciphertext until every member has it.
+typealias RelayJSON = [String: Any]
+
+/// org.json-like readers, so the Swift port reads values exactly as Android's optString/optLong/optInt do.
+enum RJ {
+    static func str(_ v: Any?) -> String {
+        switch v {
+        case let s as String: return s
+        case let n as NSNumber: return n.stringValue
+        default: return ""
+        }
+    }
+    static func long(_ v: Any?, _ def: Int64 = 0) -> Int64 {
+        switch v {
+        case let n as NSNumber: return n.int64Value
+        case let s as String: return Int64(s) ?? Int64(Double(s) ?? Double(def))
+        default: return def
+        }
+    }
+    static func int(_ v: Any?, _ def: Int = 0) -> Int { Int(long(v, Int64(def))) }
+    static func bool(_ v: Any?) -> Bool {
+        if let n = v as? NSNumber { return n.boolValue }
+        if let s = v as? String { return s.lowercased() == "true" }
+        return false
+    }
+    static func obj(_ v: Any?) -> RelayJSON? { v as? RelayJSON }
+    static func objs(_ v: Any?) -> [String: RelayJSON] { (v as? RelayJSON)?.compactMapValues { $0 as? RelayJSON } ?? [:] }
+    static func strs(_ v: Any?) -> [String] { ((v as? [Any]) ?? []).map { str($0) }.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty } }
+    /// Distinct, first occurrence kept (Kotlin's distinct()).
+    static func distinct(_ a: [String]) -> [String] { var seen = Set<String>(); return a.filter { seen.insert($0).inserted } }
+    static func data(_ j: RelayJSON) -> Data? { try? JSONSerialization.data(withJSONObject: j, options: [.sortedKeys]) }
+    static func parse(_ d: Data) -> RelayJSON? { (try? JSONSerialization.jsonObject(with: d)) as? RelayJSON }
+    /// A deep copy (JSON values are value types in Swift already; kept for symmetry with Android's JSONObject(toString())).
+    static func copy(_ j: RelayJSON) -> RelayJSON { data(j).flatMap(parse) ?? j }
+}
+
+/// This phone's copy of one group (Android `LocalGroup`, same JSON field names in its sealed file).
+struct LocalGroup {
+    var gid: String
+    var kind: String
+    var epoch: Int
+    var owner: String
+    var admins: [String]
+    var members: [String]
+    var inviteCode: String
+    var gate: Int
+    var meta: RelayJSON?
+    var at: Int64
+    var cap: Int
+    var cards: [String: RelayJSON]      // uid → {data, pub, kid}
+    var items: [String: RelayJSON]      // id → {ch, data, at, from, exp, mine}
+    var state: [String: RelayJSON]      // sid → {data, at, from, exp}
+    var tombs: Set<String> = []
+    var lastSeq: Int64 = 0
+    var closed = false
+    var removed = false
+    var snapFor: Set<String> = []
+
+    func toJSON() -> RelayJSON {
+        ["gid": gid, "kind": kind, "epoch": epoch, "owner": owner, "admins": admins, "members": members, "code": inviteCode,
+         "gate": gate, "meta": meta ?? NSNull(), "at": at, "cap": cap, "cards": cards, "items": items, "state": state,
+         "tombs": Array(tombs).sorted(), "seq": lastSeq, "closed": closed, "removed": removed, "snapFor": Array(snapFor).sorted()]
+    }
+
+    static func from(_ j: RelayJSON) -> LocalGroup {
+        LocalGroup(gid: RJ.str(j["gid"]), kind: RJ.str(j["kind"]), epoch: RJ.int(j["epoch"]), owner: RJ.str(j["owner"]),
+                   admins: RJ.strs(j["admins"]), members: RJ.strs(j["members"]), inviteCode: RJ.str(j["code"]), gate: RJ.int(j["gate"]),
+                   meta: RJ.obj(j["meta"]), at: RJ.long(j["at"]), cap: RJ.int(j["cap"], 50), cards: RJ.objs(j["cards"]),
+                   items: RJ.objs(j["items"]), state: RJ.objs(j["state"]), tombs: Set(RJ.strs(j["tombs"])), lastSeq: RJ.long(j["seq"]),
+                   closed: RJ.bool(j["closed"]), removed: RJ.bool(j["removed"]), snapFor: Set(RJ.strs(j["snapFor"])))
+    }
+
+    func isSteward(_ uid: String) -> Bool { members.contains(uid) && (uid == owner || admins.contains(uid) || !members.contains(owner)) }
+
+    func live(_ now: Int64) -> LocalGroup {
+        var g = self
+        g.items = items.filter { RJ.long($0.value["exp"], Int64.max) > now }
+        g.state = state.filter { RJ.long($0.value["exp"], Int64.max) > now }
+        return g
+    }
+}
+
+/// How a group changes when a message arrives (Android `RelayModel`). Pure and deterministic.
+/// Message types: card, meta, post, tomb, state, unstate, leave, remove, rekey, snap. "from" is the sender's member id.
+enum RelayModel {
+    static let maxSnapshotItems = 40
+    static let defaultKeepMs: Int64 = 400 * 86_400_000
+
+    struct Effect { var group: LocalGroup?; var rekey: RelayJSON? = nil; var sendSnapshotFor: String? = nil }
+
+    static func apply(_ g: LocalGroup, _ m: RelayJSON, me: String, now: Int64) -> Effect {
+        let from = RJ.str(m["from"])
+        let at = RJ.long(m["at"], now)
+        switch RJ.str(m["t"]) {
+        case "card":
+            let card: RelayJSON = ["data": RJ.obj(m["data"]) ?? [:], "pub": RJ.str(m["pub"]), "kid": g.epoch]
+            // A member who moved from an old account names their old id once ("was"): they take its place.
+            let was = RJ.str(m["was"])
+            if !was.isEmpty, was != from, g.members.contains(was) {
+                let swap = { (u: String) in u == was ? from : u }
+                var ng = g
+                ng.members = RJ.distinct(g.members.map(swap)); ng.owner = swap(g.owner); ng.admins = g.admins.map(swap)
+                ng.cards.removeValue(forKey: was); ng.cards[from] = card
+                return Effect(group: ng)
+            }
+            let isNew = !g.members.contains(from)
+            if isNew && g.members.count >= g.cap { return Effect(group: g) }
+            var ng = g
+            ng.cards[from] = card
+            if isNew { ng.members.append(from) }
+            if ng.owner.isEmpty { ng.owner = from }
+            ng.at = max(g.at, at)
+            // Someone new: a member who holds the group's state sends a snapshot (once per newcomer per phone).
+            let snap = (from != me && !g.snapFor.contains(from) && g.meta != nil && g.members.contains(me)) ? from : nil
+            return Effect(group: ng, sendSnapshotFor: snap)
+        case "meta":
+            // Only a steward (or the very first meta, from the creator) may change the name, owner and leaders.
+            if g.meta != nil && !g.isSteward(from) { return Effect(group: g) }
+            guard let meta = RJ.obj(m["meta"]) else { return Effect(group: g) }
+            var ng = g
+            let owner = RJ.str(m["owner"])
+            ng.meta = meta
+            ng.owner = owner.isEmpty ? g.owner : owner
+            if let a = m["admins"] as? [Any] { ng.admins = a.map { RJ.str($0) } }
+            let kind = RJ.str(meta["kind"])
+            ng.kind = kind.isEmpty ? g.kind : kind
+            ng.at = max(g.at, at)
+            return Effect(group: ng)
+        case "post":
+            let id = RJ.str(m["id"])
+            if id.isEmpty || g.tombs.contains(id) { return Effect(group: g) }
+            let item: RelayJSON = ["ch": RJ.str(m["ch"]), "data": RJ.obj(m["data"]) ?? [:], "at": at, "from": from,
+                                   "exp": RJ.long(m["exp"], at + defaultKeepMs), "mine": from == me]
+            var ng = g
+            ng.items[id] = item
+            ng.at = max(g.at, at)
+            return Effect(group: ng)
+        case "tomb":
+            let id = RJ.str(m["id"])
+            let item = g.items[id]
+            let allowed = item == nil || RJ.str(item?["from"]) == from || g.isSteward(from)
+            if !allowed { return Effect(group: g) }
+            var ng = g
+            ng.items.removeValue(forKey: id); ng.tombs.insert(id)
+            return Effect(group: ng)
+        case "state":
+            let sid = RJ.str(m["sid"])
+            if sid.isEmpty { return Effect(group: g) }
+            if let prev = g.state[sid], RJ.long(prev["at"]) > at { return Effect(group: g) }   // last writer wins
+            var ng = g
+            ng.state[sid] = ["data": RJ.obj(m["data"]) ?? [:], "at": at, "from": from, "exp": RJ.long(m["exp"], at + defaultKeepMs)]
+            return Effect(group: ng)
+        case "unstate":
+            var ng = g
+            ng.state.removeValue(forKey: RJ.str(m["sid"]))
+            return Effect(group: ng)
+        case "leave":
+            var ng = g
+            let rest = g.members.filter { $0 != from }
+            ng.members = rest
+            if rest.isEmpty { return Effect(group: ng) }
+            ng.cards.removeValue(forKey: from)
+            if g.owner == from { ng.owner = rest[0] }
+            ng.admins = g.admins.filter { $0 != from }
+            return Effect(group: ng)
+        case "remove":
+            let who = RJ.str(m["member"])
+            if !g.isSteward(from) || who.isEmpty { return Effect(group: g) }
+            var ng = g
+            ng.members = g.members.filter { $0 != who }
+            if who == me { ng.removed = true; return Effect(group: ng) }
+            ng.cards.removeValue(forKey: who); ng.admins = g.admins.filter { $0 != who }
+            return Effect(group: ng)
+        case "rekey":
+            return RJ.str(m["to"]) == me && g.isSteward(from) ? Effect(group: g, rekey: m) : Effect(group: g)
+        case "snap":
+            return Effect(group: mergeSnapshot(g, m, me: me))
+        default:
+            return Effect(group: g)
+        }
+    }
+
+    /// A snapshot fills in what this phone is missing; what it already holds wins unless the snapshot is newer.
+    static func mergeSnapshot(_ g: LocalGroup, _ s: RelayJSON, me: String) -> LocalGroup {
+        let meta = RJ.obj(s["meta"])
+        let roster = RJ.obj(s["roster"])
+        let members = (roster?["members"] as? [Any])?.map { RJ.str($0) }
+        let cards = RJ.objs(s["cards"])
+        let state = RJ.objs(s["state"])
+        var items = RJ.objs(s["items"])
+        for (k, v) in items { var x = v; x["mine"] = RJ.str(v["from"]) == me; items[k] = x }
+        let takeMeta = g.meta == nil && meta != nil
+        let newMembers = RJ.distinct((members ?? []) + g.members).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        var ng = g
+        ng.meta = takeMeta ? meta : g.meta
+        if takeMeta, let k = meta.map({ RJ.str($0["kind"]) }), !k.isEmpty { ng.kind = k }
+        if takeMeta || g.owner.isEmpty {
+            let o = RJ.str(roster?["owner"])
+            ng.owner = o.isEmpty ? g.owner : o
+        }
+        if takeMeta, let a = roster?["admins"] as? [Any] { ng.admins = a.map { RJ.str($0) } }
+        ng.members = Array(newMembers.prefix(g.cap))
+        ng.cards = cards.merging(g.cards) { _, mine in mine }
+        for (k, v) in state where g.state[k] == nil || RJ.long(v["at"]) > RJ.long(g.state[k]?["at"]) { ng.state[k] = v }
+        ng.items = items.filter { !g.tombs.contains($0.key) }.merging(g.items) { _, mine in mine }
+        return ng
+    }
+
+    /// The snapshot this phone sends for a newcomer: roster, meta, cards, state and the latest items, under 64 KB.
+    static func snapshot(_ g: LocalGroup, from: String, now: Int64) -> RelayJSON {
+        var n = maxSnapshotItems
+        while true {
+            let recent = g.items.sorted { RJ.long($0.value["at"]) > RJ.long($1.value["at"]) }.prefix(n)
+            var items: RelayJSON = [:]
+            for (k, v) in recent { var x = v; x.removeValue(forKey: "mine"); items[k] = x }
+            let o: RelayJSON = ["t": "snap", "from": from, "at": now, "gid": g.gid, "meta": g.meta ?? NSNull(),
+                                "roster": ["owner": g.owner, "admins": g.admins, "members": g.members] as RelayJSON,
+                                "cards": g.cards, "state": g.state, "items": items]
+            if (RJ.data(o)?.count ?? 0) < RelayGroups.maxSnapshot - 1024 || n == 0 { return o }
+            n /= 2
+        }
+    }
+}
+
+/// The relay's HTTP calls for groups and boards (server relay.ts). No account, no cookie; caps only in the body.
+enum RelayAPI {
+    struct Failure: Error { let code: Int; let message: String }
+    struct Got { let seq: Int64; let box: String }
+
+    private static let session: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.urlCache = nil; c.httpCookieStorage = nil; c.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: c)
+    }()
+    private static var powNeed = 20
+
+    @discardableResult
+    static func call(_ route: String, _ body: RelayJSON) async throws -> RelayJSON {
+        guard let url = URL(string: AppLinks.site + "/holysteps/api/v2/relay/" + route) else { throw Failure(code: 0, message: "url") }
+        var r = URLRequest(url: url, timeoutInterval: 20)
+        r.httpMethod = "POST"
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if let ip = await Integrity.shared.current() { r.setValue(ip, forHTTPHeaderField: Integrity.header) }
+        r.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        let data: Data, resp: URLResponse
+        do { (data, resp) = try await session.data(for: r) } catch { ErrorCodes.record("relay_offline"); throw Failure(code: 0, message: "offline") }
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        let j = RJ.parse(data) ?? [:]
+        guard (200..<300).contains(code) else {
+            ErrorCodes.record("relay_\(route)_\(code)")
+            throw Failure(code: code, message: RJ.str(j["code"]).isEmpty ? "http \(code)" : RJ.str(j["code"]))
+        }
+        return j
+    }
+
+    static func today() -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone(identifier: "UTC"); f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: Date())
+    }
+
+    /// Opens a mailbox (cap 2-200 readers; 0 = a public board). Already open is fine.
+    static func open(_ c: RelayCrypto.Caps, cap: Int, live: Bool = false) async throws {
+        let day = today(), need = powNeed
+        let pow = await Task.detached(priority: .utility) { RelayCrypto.solvePow(mb: c.mb, day: day, bits: need) }.value
+        var body: RelayJSON = ["mb": c.mb, "w": c.w, "r": c.r, "cap": cap, "day": day, "pow": pow]
+        if live { body["l"] = c.live }
+        do { try await call("open", body) } catch let e as Failure {
+            if e.code == 409 { return }
+            if e.code == 403 && e.message == "pow_required" && powNeed < 28 { powNeed += 2; try await open(c, cap: cap, live: live); return }
+            throw e
+        }
+    }
+
+    @discardableResult
+    static func join(_ c: RelayCrypto.Caps, rt: String) async throws -> Int64 {
+        RJ.long(try await call("join", ["mb": c.mb, "r": c.r, "rt": rt])["since"])
+    }
+
+    @discardableResult
+    static func put(_ c: RelayCrypto.Caps, _ boxes: [(box: String, ttl: Int)]) async throws -> [Int64] {
+        var out: [Int64] = []
+        for start in stride(from: 0, to: boxes.count, by: 16) {
+            let chunk = boxes[start..<min(start + 16, boxes.count)]
+            let j = try await call("put", ["mb": c.mb, "w": c.w, "items": chunk.map { ["box": $0.box, "ttl": $0.ttl] as RelayJSON }])
+            out += ((j["seqs"] as? [Any]) ?? []).map { RJ.long($0) }
+        }
+        return out
+    }
+
+    static func get(_ c: RelayCrypto.Caps, rt: String, since: Int64) async throws -> (items: [Got], closed: Bool) {
+        var out: [Got] = [], from = since, closed = false
+        for _ in 0..<20 {
+            let j = try await call("get", ["mb": c.mb, "r": c.r, "rt": rt, "since": from])
+            let arr = (j["items"] as? [RelayJSON]) ?? []
+            for o in arr { let s = RJ.long(o["seq"]); out.append(Got(seq: s, box: RJ.str(o["box"]))); from = max(from, s) }
+            closed = RJ.bool(j["closed"])
+            if !RJ.bool(j["more"]) || arr.isEmpty { break }
+        }
+        return (out, closed)
+    }
+
+    static func ack(_ c: RelayCrypto.Caps, rt: String, seq: Int64) async throws { try await call("ack", ["mb": c.mb, "r": c.r, "rt": rt, "seq": seq]) }
+    static func leave(_ c: RelayCrypto.Caps, rt: String) async throws { try await call("leave", ["mb": c.mb, "r": c.r, "rt": rt]) }
+    static func close(_ c: RelayCrypto.Caps) async throws { try await call("close", ["mb": c.mb, "w": c.w]) }
+}
+
+extension RelayCrypto.Caps {
+    /// The live capability (`l` on open), as Android's Box.live.
+    var live: String { RelayCrypto.b64url(RelayCrypto.mac(kg, "live")) }
+    /// The group id every member uses for a group made from this secret (Android Box.groupId()).
+    var groupId: String { String(RelayCrypto.hex(RelayCrypto.mac(kg, "gid")).prefix(20)) }
+    /// Android's reader tag form: HMAC(Kg, "reader|" + seed string).
+    func readerTag(seedString: String) -> String { RelayCrypto.b64url(RelayCrypto.mac(kg, "reader|" + seedString)) }
+}
+
+extension RelayCrypto {
+    /// Seals one message JSON into the smallest bucket that fits, refusing anything above `max` (Android RelayCrypto.seal).
+    static func sealMessage(_ m: RelayJSON, caps: Caps, max: Int = RelayGroups.maxItem) -> String? {
+        guard let d = try? JSONSerialization.data(withJSONObject: m), let b = bucket(forJSON: d.count), b <= max else { return nil }
+        return seal(d, caps: caps)
+    }
+    static func openMessage(_ box: String, caps: Caps) -> RelayJSON? { open(box, caps: caps).flatMap(RJ.parse) }
+}
+
+/// The relay client for groups (Android `RelayGroups`): keeps [LocalGroup]s sealed on this phone and moves sealed
+/// messages through the server's mailboxes.
+@MainActor
+final class RelayGroups: ObservableObject {
+    static let shared = RelayGroups()
+    nonisolated static let maxItem = 8192
+    nonisolated static let maxSnapshot = 65536
+
+    @Published private(set) var groups: [String: LocalGroup] = [:]
+    private var loaded = false
+
+    /// Teen Mode and a Kids Profile never fetch or send (decisions 8 and 9).
+    static var allowed: Bool { !TeenProfile.isTeen && !KidsMode.active && !ConfigGate.locked }
+
+    static func now() -> Int64 { PlanClock.nowMs() }
+    var me: String { AccountStore.shared.uid ?? "" }
+
+    private static let seedKey = "relayGroups.readerSeed"
+    static var readerSeed: String {
+        if let s = UserDefaults.hs.string(forKey: seedKey), !s.isEmpty { return s }
+        var b = [UInt8](repeating: 0, count: 32); _ = SecRandomCopyBytes(kSecRandomDefault, 32, &b)
+        let s = RelayCrypto.hex(Data(b)); UserDefaults.hs.set(s, forKey: seedKey); return s
+    }
+
+    // MARK: Storage (sealed files, one per group)
+
+    private var dir: URL {
+        let d = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("relay_groups", isDirectory: true)
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        DeviceBackupExclusion.exclude(d)
+        return d
+    }
+    private func file(_ gid: String) -> URL {
+        dir.appendingPathComponent(String(RelayCrypto.hex(Data(SHA256.hash(data: Data(gid.utf8)))).prefix(24)) + ".g")
+    }
+
+    func load() {
+        guard !loaded else { return }
+        loaded = true
+        var m: [String: LocalGroup] = [:]
+        for u in (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? [] where u.pathExtension == "g" {
+            guard let d = SealedFile.read(u), let j = RJ.parse(d) else { continue }   // locked now: kept for later
+            let g = LocalGroup.from(j)
+            if !g.removed { m[g.gid] = g }
+        }
+        groups = m
+    }
+
+    func get(_ gid: String) -> LocalGroup? { load(); return groups[gid] }
+
+    func save(_ g: LocalGroup) {
+        load()
+        if g.removed { forget(g.gid); return }
+        if let d = RJ.data(g.toJSON()) { try? SealedFile.write(d, to: file(g.gid), .bg) }
+        groups[g.gid] = g
+    }
+
+    func forget(_ gid: String) {
+        load()
+        try? FileManager.default.removeItem(at: file(gid))
+        SGKeys.remove(gid)
+        Outbox.clear(gid)
+        groups.removeValue(forKey: gid)
+    }
+
+    func caps(_ g: LocalGroup) -> RelayCrypto.Caps? {
+        SGKeys.get(g.gid)?.secret(g.epoch).map { RelayCrypto.caps(secret: $0, epoch: g.epoch) }
+    }
+    private func rt(_ c: RelayCrypto.Caps) -> String { c.readerTag(seedString: Self.readerSeed) }
+
+    // MARK: Sending
+
+    /// Applies one message here first (the person sees it at once), queues it sealed, and sends what's waiting.
+    @discardableResult
+    func send(_ gid: String, _ msg: RelayJSON, max: Int = RelayGroups.maxItem) async -> Bool {
+        var m = msg
+        m["from"] = me
+        if m["at"] == nil { m["at"] = Self.now() }
+        guard let g = get(gid) else { return false }
+        if let ng = RelayModel.apply(g, m, me: me, now: Self.now()).group { save(ng) }
+        Outbox.add(gid, m)
+        guard Self.allowed else { return true }
+        return await flush(gid, max: max)
+    }
+
+    @discardableResult
+    func flush(_ gid: String, max: Int = RelayGroups.maxSnapshot) async -> Bool {
+        guard Self.allowed, let g = get(gid), let c = caps(g) else { return false }
+        let pending = Outbox.list(gid)
+        if pending.isEmpty { return true }
+        let sealed: [(box: String, ttl: Int)] = pending.compactMap { id, m in
+            var x = m; x["_id"] = id
+            let limit = RJ.str(m["t"]) == "snap" ? RelayGroups.maxSnapshot : max
+            return RelayCrypto.sealMessage(x, caps: c, max: limit).map { ($0, 7 * 86_400) }
+        }
+        do {
+            try await RelayAPI.put(c, sealed)
+            Outbox.remove(gid, Set(pending.map(\.id)))
+            return true
+        } catch let e as RelayAPI.Failure {
+            if e.code == 404 { try? await RelayAPI.open(c, cap: g.cap) }
+            else if e.code == 410 { markClosed(gid) }
+            return false
+        } catch { return false }
+    }
+
+    private func markClosed(_ gid: String) { if var g = get(gid) { g.closed = true; save(g) } }
+
+    // MARK: Creating and joining
+
+    /// Makes a group: its mailbox, this phone's card and the first meta.
+    func create(kind: String, code: String, meta: RelayJSON, card: RelayJSON, gate: Int, cap: Int,
+                secret secretIn: String? = nil, gid gidIn: String? = nil, epoch: Int = 0) async throws -> (group: LocalGroup, secret: String) {
+        let secret = secretIn ?? RelayCrypto.newSecret()
+        let c = RelayCrypto.caps(secret: secret, epoch: epoch)
+        let gid = gidIn ?? c.groupId
+        if Self.allowed {
+            try await RelayAPI.open(c, cap: cap, live: true)
+            _ = try? await RelayAPI.join(c, rt: rt(c))
+        }
+        SGKeys.addEpoch(gid, kid: epoch, secret: secret)
+        var m = meta; m["kind"] = kind; m["gid"] = gid
+        let pub = SGCrypto.publicKeyB64(SGKeys.deviceKey())
+        let g = LocalGroup(gid: gid, kind: kind, epoch: epoch, owner: me, admins: [], members: [me], inviteCode: code, gate: gate,
+                           meta: m, at: Self.now(), cap: cap, cards: [me: ["data": card, "pub": pub, "kid": epoch]], items: [:], state: [:])
+        save(g)
+        await send(gid, ["t": "meta", "meta": m, "owner": me, "admins": [String]()])
+        await send(gid, ["t": "card", "data": card, "pub": pub])
+        return (g, secret)
+    }
+
+    /// Joins with an invite. A typed invite has no gid or epoch, so the epochs are tried in turn. The group's name
+    /// arrives with the next snapshot a member sends.
+    func join(secret: String, code: String, kind: String, card: RelayJSON, gid gidIn: String?, epoch epochIn: Int?, cap: Int) async throws -> String? {
+        guard Self.allowed else { return nil }
+        let epochs = epochIn.map { [$0] } ?? Array(0...12)
+        for e in epochs {
+            let c = RelayCrypto.caps(secret: secret, epoch: e)
+            do { try await RelayAPI.join(c, rt: rt(c)) } catch let x as RelayAPI.Failure where x.code == 404 { continue }
+            let gid = gidIn ?? c.groupId
+            SGKeys.addEpoch(gid, kid: e, secret: secret)
+            var g = get(gid) ?? LocalGroup(gid: gid, kind: kind, epoch: e, owner: "", admins: [], members: [], inviteCode: code, gate: 0,
+                                           meta: nil, at: Self.now(), cap: cap, cards: [:], items: [:], state: [:])
+            g.epoch = e; g.removed = false
+            if !g.members.contains(me) { g.members.append(me) }
+            save(g)
+            await send(gid, ["t": "card", "data": card, "pub": SGCrypto.publicKeyB64(SGKeys.deviceKey())])
+            // A member may be online: look for the snapshot a couple of times before giving the screen back.
+            for _ in 0..<2 where get(gid)?.meta == nil {
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                _ = await sync(gid)
+            }
+            return groups[gid] != nil ? gid : groups.first { $0.value.inviteCode == code }?.key ?? gid
+        }
+        return nil
+    }
+
+    func leave(_ gid: String) async {
+        guard let g = get(gid) else { return }
+        await send(gid, ["t": "leave"])
+        if let c = caps(g) {
+            try? await RelayAPI.leave(c, rt: rt(c))
+            if g.members.count <= 1 { try? await RelayAPI.close(c) }
+        }
+        forget(gid)
+    }
+
+    /// Rekey (contract 6.3): a new secret for the next epoch, wrapped to every remaining member's public key and put in
+    /// the old mailbox; the new mailbox is opened and the meta and a snapshot go there. Returns the new secret.
+    func rekey(_ gid: String, removing: String? = nil) async -> String? {
+        guard let g = get(gid), g.isSteward(me) else { return nil }
+        if let removing { await send(gid, ["t": "remove", "member": removing]) }
+        guard let cur = get(gid) else { return nil }
+        let kid = cur.epoch + 1
+        let secret = RelayCrypto.newSecret()
+        for m in cur.members where m != me {
+            guard let pub = RJ.obj(cur.cards[m]).map({ RJ.str($0["pub"]) }), pub.count == 88,
+                  let w = Self.wrap(secret: secret, toPub: pub, gid: gid, kid: kid, uid: m) else { continue }
+            await send(gid, ["t": "rekey", "to": m, "kid": kid, "epk": w.epk, "box": w.box])
+        }
+        let nc = RelayCrypto.caps(secret: secret, epoch: kid)
+        do { try await RelayAPI.open(nc, cap: cur.cap, live: true) } catch { return nil }
+        _ = try? await RelayAPI.join(nc, rt: rt(nc))
+        SGKeys.addEpoch(gid, kid: kid, secret: secret)
+        var ng = cur; ng.epoch = kid; ng.lastSeq = 0; ng.snapFor = []
+        save(ng)
+        await send(gid, ["t": "meta", "meta": cur.meta ?? [:], "owner": cur.owner, "admins": cur.admins])
+        if let g2 = get(gid) { await send(gid, RelayModel.snapshot(g2, from: me, now: Self.now()), max: Self.maxSnapshot) }
+        return secret
+    }
+
+    /// The keyring box Android's SealedCrypto.wrap makes: an ephemeral P-256 key, wrapKey(shared, gid, kid, uid), and
+    /// {"s": secret} sealed with PairCrypto under the context "relay/{gid}/rekey/{kid}".
+    nonisolated static func wrap(secret: String, toPub: String, gid: String, kid: Int, uid: String) -> (epk: String, box: String)? {
+        guard let theirs = SGCrypto.publicKey(toPub) else { return nil }
+        let eph = P256.KeyAgreement.PrivateKey()
+        guard let wk = SGCrypto.wrapKey(mine: eph, theirs: theirs, scope: gid, kid: kid, uid: uid),
+              let box = PairCrypto.seal(wk, ["s": secret], context: "relay/\(gid)/rekey/\(kid)") else { return nil }
+        return (SGCrypto.publicKeyB64(eph), box)
+    }
+
+    nonisolated static func unwrap(_ m: RelayJSON, gid: String, me: String) -> String? {
+        let kid = RJ.int(m["kid"])
+        guard let epk = SGCrypto.publicKey(RJ.str(m["epk"])),
+              let wk = SGCrypto.wrapKey(mine: SGKeys.deviceKey(), theirs: epk, scope: gid, kid: kid, uid: me),
+              let o = PairCrypto.open(wk, RJ.str(m["box"]), context: "relay/\(gid)/rekey/\(kid)") else { return nil }
+        let s = o["s"] as? String ?? ""
+        return s.isEmpty ? nil : s
+    }
+
+    // MARK: Receiving
+
+    /// Fetches and applies new messages for one group; returns how many arrived.
+    @discardableResult
+    func sync(_ gid: String) async -> Int {
+        guard Self.allowed else { return 0 }
+        await flush(gid)
+        guard let g0 = get(gid), let c = caps(g0) else { return 0 }
+        let tag = rt(c)
+        let got: [RelayAPI.Got], closed: Bool
+        do { (got, closed) = try await RelayAPI.get(c, rt: tag, since: g0.lastSeq) } catch let e as RelayAPI.Failure {
+            if e.code == 410 { markClosed(gid) }
+            if e.code == 403 || e.code == 404 { _ = try? await RelayAPI.join(c, rt: tag) }
+            return 0
+        } catch { return 0 }
+        var n = 0, maxSeq = g0.lastSeq
+        var snapshotsFor: [String] = [], rekeys: [RelayJSON] = []
+        var renameTo: String?
+        guard var g = get(gid) else { return 0 }
+        for it in got {
+            maxSeq = Swift.max(maxSeq, it.seq)
+            guard let msg = RelayCrypto.openMessage(it.box, caps: c) else { continue }
+            let t = RJ.str(msg["t"])
+            if RJ.str(msg["from"]) == me && t != "snap" { continue }   // my own, applied when sent
+            if t == "snap" && g.meta == nil { let sg = RJ.str(msg["gid"]); if !sg.isEmpty && sg != gid { renameTo = sg } }
+            let eff = RelayModel.apply(g, msg, me: me, now: Self.now())
+            g = eff.group ?? g
+            if let who = eff.sendSnapshotFor { snapshotsFor.append(who); g.snapFor.insert(who) }
+            if let r = eff.rekey { rekeys.append(r) }
+            n += 1
+        }
+        g.lastSeq = maxSeq; g.closed = g.closed || closed
+        save(g)
+        if maxSeq > g0.lastSeq { try? await RelayAPI.ack(c, rt: tag, seq: maxSeq) }
+        if let to = renameTo { rename(gid, to: to); return n }
+        if !snapshotsFor.isEmpty, let g2 = get(gid) { await send(gid, RelayModel.snapshot(g2, from: me, now: Self.now()), max: Self.maxSnapshot) }
+        for r in rekeys { await takeRekey(gid, r) }
+        if get(gid)?.removed == true { forget(gid) }
+        return n
+    }
+
+    /// A typed invite gave this phone a stand-in id; the group's real id came with its snapshot.
+    private func rename(_ from: String, to: String) {
+        guard var g = get(from) else { return }
+        if let ks = SGKeys.get(from) { SGKeys.put(to, ks) }
+        for (_, m) in Outbox.list(from) { Outbox.add(to, m) }
+        Outbox.clear(from)
+        try? FileManager.default.removeItem(at: file(from))
+        groups.removeValue(forKey: from)
+        SGKeys.remove(from)
+        g.gid = to
+        save(g)
+    }
+
+    private func takeRekey(_ gid: String, _ r: RelayJSON) async {
+        let kid = RJ.int(r["kid"])
+        guard let g = get(gid), kid > g.epoch, let secret = Self.unwrap(r, gid: gid, me: me) else { return }
+        SGKeys.addEpoch(gid, kid: kid, secret: secret)
+        let nc = RelayCrypto.caps(secret: secret, epoch: kid)
+        _ = try? await RelayAPI.join(nc, rt: rt(nc))
+        var ng = g; ng.epoch = kid; ng.lastSeq = 0
+        save(ng)
+        await send(gid, ["t": "card", "data": RJ.obj(g.cards[me]?["data"]) ?? [:], "pub": SGCrypto.publicKeyB64(SGKeys.deviceKey())])
+    }
+
+    private var lastAll = Date.distantPast
+    /// Every group: on app open, the foreground loop and the background refresh. Returns messages from others.
+    @discardableResult
+    func syncAll(force: Bool = false) async -> Int {
+        load()
+        guard Self.allowed, force || Date().timeIntervalSince(lastAll) > 15 else { return 0 }
+        lastAll = Date()
+        var n = 0
+        for gid in Array(groups.keys) { n += await sync(gid) }
+        return n
+    }
+
+    /// Messages waiting for each group, kept sealed until the server has them, so nothing written offline is lost.
+    enum Outbox {
+        static let key = "relayOutbox.v1"
+        private static var all: [String: [RelayJSON]] {
+            get { (UserDefaults.hs.dictionary(forKey: key) as? [String: [RelayJSON]]) ?? [:] }
+            set { UserDefaults.hs.set(newValue, forKey: key) }
+        }
+        static func add(_ gid: String, _ m: RelayJSON) {
+            var a = all
+            a[gid, default: []].append(["id": RelayGroups.newItemId(), "m": m])
+            all = a
+        }
+        static func list(_ gid: String) -> [(id: String, m: RelayJSON)] {
+            (all[gid] ?? []).compactMap { e in RJ.obj(e["m"]).map { (RJ.str(e["id"]), $0) } }
+        }
+        static func remove(_ gid: String, _ ids: Set<String>) {
+            var a = all
+            a[gid] = (a[gid] ?? []).filter { !ids.contains(RJ.str($0["id"])) }
+            if a[gid]?.isEmpty == true { a.removeValue(forKey: gid) }
+            all = a
+        }
+        static func clear(_ gid: String) { var a = all; a.removeValue(forKey: gid); all = a }
+    }
+
+    /// A random item id (inside the box) for dedupe and deletes: 32 hex characters.
+    nonisolated static func newItemId() -> String {
+        var b = [UInt8](repeating: 0, count: 16); _ = SecRandomCopyBytes(kSecRandomDefault, 16, &b)
+        return RelayCrypto.hex(Data(b))
+    }
+}

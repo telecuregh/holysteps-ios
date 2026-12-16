@@ -50,14 +50,14 @@ enum RelayCrypto {
     static func bucket(forJSON n: Int) -> Int? { buckets.first { $0 - overhead - 4 >= n } }
 
     /// Seals JSON into a bucket-sized box (standard base64).
-    static func seal(_ json: Data, caps: Caps) -> String? {
+    static func seal(_ json: Data, caps: Caps, nonce: AES.GCM.Nonce? = nil) -> String? {
         guard let size = bucket(forJSON: json.count) else { return nil }
         var plain = Data()
         var len = UInt32(json.count).bigEndian
         plain.append(Data(bytes: &len, count: 4))
         plain.append(json)
         plain.append(Data(count: size - overhead - plain.count))
-        guard let box = try? AES.GCM.seal(plain, using: caps.sealKey, authenticating: Data("relay|\(caps.mb)".utf8)) else { return nil }
+        guard let box = try? AES.GCM.seal(plain, using: caps.sealKey, nonce: nonce ?? AES.GCM.Nonce(), authenticating: Data("relay|\(caps.mb)".utf8)) else { return nil }
         let out = Data(magic) + Data(box.nonce) + box.ciphertext + box.tag
         return out.count == size ? out.base64EncodedString() : nil
     }
