@@ -27,39 +27,78 @@ enum EntPass {
         if let p = current { r.setValue(p, forHTTPHeaderField: header) }
     }
 
-    /// Pure (tested): the body sent. Only the signed transaction Apple made; nothing about the person or the phone.
-    static func body(jws: String) -> [String: Any] { ["jws": jws] }
+    /// Pure (tested): the body sent. Only the signed transaction Apple made (and, for Choose 2, the two plans chosen on
+    /// this phone); nothing about the person or the phone.
+    static func body(jws: String, pair: [String]? = nil) -> [String: Any] {
+        guard let pair, pair.count == 2 else { return ["jws": jws] }
+        return ["jws": jws, "pair": pair]
+    }
 
-    /// Asks the server for a fresh pass from one signed transaction. Best effort: without it, free content still loads
-    /// and on-device features still open (StoreKit decides those).
-    static func refresh(jws: String) async {
-        guard !KidsMode.active else { return }
+    /// What the server's live check says about one App Store purchase.
+    enum Verdict: Equatable { case entitled, notEntitled, unknown }
+
+    /// Pure (tested): the online answer. "Not entitled" (Apple says it lapsed, was refunded, or doesn't know it) and a
+    /// signed transaction the server can't verify (a forged one) both lock; anything else (offline, the server not set
+    /// up, slow down, a sandbox purchase in TestFlight) leaves the phone's own StoreKit check in charge.
+    static func verdict(code: Int, json: [String: Any]?) -> Verdict {
+        if code == 200, let e = json?["entitled"] as? Bool { return e ? .entitled : .notEntitled }
+        if code == 400, let c = json?["code"] as? String, ["not_verified", "other_app"].contains(c) { return .notEntitled }
+        return .unknown
+    }
+
+    /// Asks the server about one signed transaction (owner, Dec 15: "the online answer always overrides the cache").
+    /// "Not entitled" puts the product on the sealed deny list and locks its plans at once; "entitled" clears it and
+    /// brings a fresh pass for paid content. Without an answer, StoreKit on the phone alone decides.
+    @discardableResult
+    static func refresh(jws: String, productId: String = "") async -> Verdict {
+        guard !KidsMode.active else { return .unknown }
         var r = URLRequest(url: url, timeoutInterval: 20)
         r.httpMethod = "POST"
         r.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        r.httpBody = try? JSONSerialization.data(withJSONObject: body(jws: jws))
-        guard let (data, resp) = try? await URLSession.shared.data(for: r) else { return }
+        let pair = productId.contains("choose2") ? UserDefaults.hs.stringArray(forKey: StoreKitManager.chooseTwoKey) : nil
+        r.httpBody = try? JSONSerialization.data(withJSONObject: body(jws: jws, pair: pair))
+        guard let (data, resp) = try? await URLSession(configuration: .ephemeral).data(for: r) else { return .unknown }
         PlanClock.observe(resp)
-        guard (resp as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) == true,
-              let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let pass = j["pass"] as? String, let exp = (j["passExp"] as? NSNumber)?.int64Value else { return }
-        UserDefaults.hs.set(["pass": pass, "exp": NSNumber(value: exp), "day": AppStore.dayKey()], forKey: key)
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        let v = verdict(code: code, json: j)
+        if !productId.isEmpty, v != .unknown { EntitlementGate.setDenied(productId, v == .notEntitled) }
+        switch v {
+        case .entitled:
+            if let pass = j?["pass"] as? String, let exp = (j?["passExp"] as? NSNumber)?.int64Value {
+                UserDefaults.hs.set(["pass": pass, "exp": NSNumber(value: exp), "day": AppStore.dayKey()], forKey: key)
+            }
+        case .notEntitled:
+            UserDefaults.hs.removeObject(forKey: key)
+            ContentKeys.drop()
+        case .unknown: break
+        }
+        return v
     }
 
-    /// Once a day when online: a new pass from the newest App Store entitlement on this phone.
-    @MainActor static func refreshFromStore() async {
+    private static let lastCheckKey = "entPass.lastCheckMs"
+    static let recheckMs: Int64 = 10 * 60_000
+
+    /// Every time the app is online (launch, foreground, Transaction.updates, the 24-hour check): each App Store purchase
+    /// on this phone is checked live again, at most every 10 minutes. A verdict changes the plans at once.
+    @MainActor static func refreshFromStore(force: Bool = false) async {
         guard !KidsMode.active else { return }
+        let now = PlanClock.nowMs(), last = Int64(UserDefaults.hs.double(forKey: lastCheckKey))
+        guard force || now - last >= recheckMs || current == nil else { return }
+        var any = false, changed = false
         for await result in Transaction.currentEntitlements {
             guard case .verified(let t) = result, StoreKitManager.allProductIds.contains(t.productID),
                   StoreKitManager.grantsAccess(t), t.revocationDate == nil else { continue }
-            await refresh(jws: result.jwsRepresentation)
-            return
+            any = true
+            let wasDenied = EntitlementGate.deniedProducts.contains(t.productID)
+            let v = await refresh(jws: result.jwsRepresentation, productId: t.productID)
+            if v != .unknown { UserDefaults.hs.set(Double(now), forKey: lastCheckKey) }
+            if (v == .notEntitled) != wasDenied && v != .unknown { changed = true }
         }
-        UserDefaults.hs.removeObject(forKey: key)
+        if !any { UserDefaults.hs.removeObject(forKey: key) }
+        if changed { await AccountStore.shared.refreshAccount() }
+        await ContentKeys.refreshIfNeeded()
     }
 
-    @MainActor static func refreshIfDue() async {
-        let day = UserDefaults.hs.dictionary(forKey: key)?["day"] as? String
-        if day != AppStore.dayKey() || current == nil { await refreshFromStore() }
-    }
+    @MainActor static func refreshIfDue() async { await refreshFromStore() }
 }

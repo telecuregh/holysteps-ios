@@ -301,14 +301,21 @@ final class AccountStore: ObservableObject {
 
     // MARK: What this person can use
 
+    /// Every paid check goes through EntitlementGate (owner, Dec 15): StoreKit-verified ends cached sealed, the
+    /// forward-only plan clock, 3 days of offline grace, refunds and server "not entitled" lock at once, ConfigGate.
+    var gateInputs: EntitlementGate.Inputs {
+        var ends: [Plan: Int64] = [:]
+        if let doc { for p in Plan.allCases { ends[p] = doc.endsAt(p) } }
+        return .init(ends: ends, now: now, lastOnline: PlanClock.lastOnlineMs, denied: deniedPlans,
+                     revoked: EntitlementGate.revokedPlans, configLocked: ConfigGate.locked)
+    }
+
     func canUse(_ f: Feature) -> Bool {
         guard configured else { return true }          // a Debug build without the store setup: everything open
         let key = f.serverKey
         if PlanOverrides.free.contains(key) { return true }
         if f.freeLikeBibleApps && !PlanOverrides.paid.contains(key) { return true }
-        guard let doc, !PlanClock.needsCheckIn else { return false }
-        if doc.runningTier(now: now) >= f.minTier { return true }
-        let running = doc.running(now: now)
+        let running = runningPlans
         return f.needsAll ? running.isSuperset(of: Plan.allCases) : !f.plans.isDisjoint(with: running)
     }
 
@@ -316,12 +323,17 @@ final class AccountStore: ObservableObject {
     /// it's free or this is a Debug build.
     func openUntilMs(_ f: Feature) -> Int64 {
         guard canUse(f) else { return 0 }
-        guard configured, let doc, !(f.freeLikeBibleApps || PlanOverrides.free.contains(f.serverKey)) else { return now + 365 * 86_400_000 }
-        let ends = f.plans.map { doc.endsAt($0) }.filter { $0 > now }
+        guard configured, doc != nil, !(f.freeLikeBibleApps || PlanOverrides.free.contains(f.serverKey)) else { return now + 365 * 86_400_000 }
+        let i = gateInputs
+        let ends = f.plans.map { EntitlementGate.openUntil($0, i) }.filter { $0 > now }
         return ends.max() ?? now + 86_400_000
     }
 
-    var runningPlans: Set<Plan> { PlanClock.needsCheckIn ? [] : (doc?.running(now: now) ?? []) }
+    var runningPlans: Set<Plan> { EntitlementGate.running(gateInputs) }
+    /// Plans open only through the 3-day offline grace.
+    var plansInGrace: Set<Plan> { EntitlementGate.inGrace(gateInputs) }
+    /// Plans the server's live check said aren't paid for (their products are on the sealed deny list).
+    @Published private(set) var deniedPlans: Set<Plan> = []
     var hasAnyPlan: Bool { !runningPlans.isEmpty }
     /// Kept for tests and older call sites; the server free week is gone (the App Store's introductory offer is the free week).
     nonisolated static func shouldStartTrial(trialUsedAt: Int64, hasPlan: Bool, serverAvailable: Bool?) -> Bool {
@@ -372,7 +384,18 @@ final class AccountStore: ObservableObject {
     /// (LegacyAccountMigration). Nothing else reaches HolySteps' server.
     func start() async {
         await refreshAccount()
+        guard !dailyStarted else { return }
+        dailyStarted = true
+        // Every 24 hours while the app stays open: StoreKit again, then the server's live check (owner, Dec 15).
+        Task { @MainActor in
+            while true {
+                try? await Task.sleep(nanoseconds: 24 * 3600 * 1_000_000_000)
+                await self.refreshAccount()
+                await EntPass.refreshFromStore(force: true)
+            }
+        }
     }
+    private var dailyStarted = false
 
     /// The server free week is gone: nothing starts by itself. Kept so older call sites compile.
     func autoStartTrial() async {}
@@ -425,7 +448,17 @@ final class AccountStore: ObservableObject {
         await sk.refreshOwned()
         var d = AccountDoc()
         var renewing: Set<Plan> = []
-        for e in sk.entitlements {
+        let denied = EntitlementGate.deniedProducts
+        // Only verified StoreKit entitlements the server hasn't turned down open plans.
+        let allowed = sk.entitlements.filter { !denied.contains($0.productId) }
+        let storeOpen = Set(allowed.flatMap { StoreKitManager.plans(forItem: $0.itemId) })
+        deniedPlans = Set(sk.entitlements.filter { denied.contains($0.productId) }.flatMap { StoreKitManager.plans(forItem: $0.itemId) })
+            .subtracting(storeOpen)
+        // Refunds and revocations lock at once and get no grace; a fresh verified purchase opens the plan again.
+        let revoked = EntitlementGate.revokedPlans.union(sk.revokedItems.flatMap { StoreKitManager.plans(forItem: $0) })
+            .subtracting(storeOpen)
+        EntitlementGate.setRevoked(revoked)
+        for e in allowed {
             let ms = Int64(e.accessUntil.timeIntervalSince1970 * 1000)
             for p in StoreKitManager.plans(forItem: e.itemId) {
                 switch p {
@@ -439,12 +472,29 @@ final class AccountStore: ObservableObject {
             // The free week is the App Store's introductory offer: its end is the offer period's end.
             if e.introOffer { d.trialUsedAt = max(d.trialUsedAt, ms - FreeWeekStatus.lengthMs) }
         }
+        // Offline: a plan whose end passed while this phone couldn't reach Apple keeps its cached end for 3 days (a renewal
+        // it can't see yet), never after a refund, a revocation or a server "not entitled".
+        if let old = doc {
+            let n = now, online = PlanClock.lastOnlineMs
+            for p in Plan.allCases where !storeOpen.contains(p) && !deniedPlans.contains(p) {
+                let end = old.endsAt(p)
+                guard EntitlementGate.keepsCachedEnd(end, now: n, lastOnline: online, revoked: revoked.contains(p)) else { continue }
+                switch p {
+                case .faith: d.faithEndsAt = end
+                case .fitness: d.fitnessEndsAt = end
+                case .cycle: d.cycleEndsAt = end
+                case .wellness: d.wellnessEndsAt = end
+                }
+            }
+        }
         renewingPlans = renewing
         paymentIssue = sk.paymentIssue
-        let before = doc
+        let before = doc == nil ? nil : runningPlans
         doc = d
-        if let before { PlanLapseNotice.noteChange(from: before, to: d, now: now) }
+        if let before { PlanLapseNotice.noteChange(from: before, to: runningPlans) }
         scheduleEndingNotice()
+        // Paid-content keys go with the plans: a plan that closed takes its keys with it.
+        ContentKeys.keepOnly(runningPlans)
     }
 
     /// The soonest end among the running plans that won't renew by themselves.
@@ -564,6 +614,12 @@ enum PlanClock {
         return n
     }
 
+    /// The last time Apple or HolySteps answered (Keychain, ThisDeviceOnly). 0 = never.
+    static var lastOnlineMs: Int64 {
+        lock.lock(); defer { lock.unlock() }
+        return lastOnline
+    }
+
     static var needsCheckIn: Bool {
         let n = nowMs()
         lock.lock(); defer { lock.unlock() }
@@ -618,8 +674,8 @@ enum PlanLapseNotice {
     }
 
     /// Plans that were running and now aren't: the one-time card names them.
-    @MainActor static func noteChange(from old: AccountDoc, to new: AccountDoc, now: Int64) {
-        let ended = old.running(now: now).subtracting(new.running(now: now))
+    @MainActor static func noteChange(from old: Set<Plan>, to new: Set<Plan>) {
+        let ended = old.subtracting(new)
         guard !ended.isEmpty else { return }
         UserDefaults.hs.set(ended.map(\.rawValue).sorted(), forKey: pendingKey)
     }

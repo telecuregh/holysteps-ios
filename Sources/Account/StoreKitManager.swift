@@ -110,6 +110,8 @@ final class StoreKitManager: ObservableObject {
 
     /// Every HolySteps entitlement this Apple ID holds now, bought or shared through Family Sharing.
     @Published private(set) var entitlements: [Entitlement] = []
+    /// Items whose newest App Store transaction was refunded or revoked (they lock at once, with no offline grace).
+    @Published private(set) var revokedItems: Set<String> = []
     /// A payment problem the App Store reports (billing retry or grace period), plan-lapse M5.
     @Published private(set) var paymentIssue: AccountStore.PaymentIssue?
 
@@ -197,6 +199,14 @@ final class StoreKitManager: ObservableObject {
             list.append(Entitlement(itemId: itemId, productId: t.productID, accessUntil: until,
                                     introOffer: t.offerType == .introductory, willRenew: renews.contains(t.originalID)))
         }
+        // Refunds and revocations (Family Sharing stopped, Apple refunded): the newest signed transaction says so.
+        var revoked: Set<String> = []
+        for pid in Self.allProductIds {
+            guard let latest = await Transaction.latest(for: pid), case .verified(let t) = latest, t.revocationDate != nil,
+                  let itemId = Self.itemId(forProductId: pid) else { continue }
+            revoked.insert(itemId)
+        }
+        revokedItems = revoked.subtracting(owned)
         ownedItems = owned
         ownedProductIds = productIds
         entitlements = list
@@ -293,17 +303,23 @@ final class StoreKitManager: ObservableObject {
         await transaction.finish()
         await refreshOwned()
         // Paid content downloads use a short-lived pass the server mints from this signed transaction and forgets.
-        await EntPass.refresh(jws: verification.jwsRepresentation)
+        await EntPass.refresh(jws: verification.jwsRepresentation, productId: transaction.productID)
         return .granted
     }
 
     /// Renewals, refunds and Family Sharing changes StoreKit learns about by itself.
+    /// A refund or revocation locks the item's plans at once (no grace); then StoreKit and the server's live check run.
     private func handleUpdate(_ update: VerificationResult<Transaction>) async {
         guard case .verified(let transaction) = update else { return }
         await transaction.finish()
+        PlanClock.noteTrusted(transaction.signedDate)
+        if transaction.revocationDate != nil, let itemId = Self.itemId(forProductId: transaction.productID) {
+            EntitlementGate.setRevoked(EntitlementGate.revokedPlans.union(Self.plans(forItem: itemId)))
+        }
         await AccountStore.shared.refreshAccount()
         if Self.allProductIds.contains(transaction.productID), Self.grantsAccess(transaction), transaction.revocationDate == nil {
-            await EntPass.refresh(jws: update.jwsRepresentation)
+            await EntPass.refresh(jws: update.jwsRepresentation, productId: transaction.productID)
+            await AccountStore.shared.refreshAccount()
         }
     }
 
