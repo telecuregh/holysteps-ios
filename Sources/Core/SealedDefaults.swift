@@ -112,7 +112,7 @@ final class SealedDefaults: UserDefaults {
         self.plainDomain = plainDomain
         self.directory = directory
         self.keyFor = keyFor
-        self.arguments = plain.volatileDomain(forName: UserDefaults.argumentDomain)
+        self.arguments = plain === UserDefaults.standard ? Self.launchArguments(ProcessInfo.processInfo.arguments) : [:]
         super.init(suiteName: "com.holysteps.app.sealed-shim")
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         DeviceBackupExclusion.exclude(directory)
@@ -216,12 +216,35 @@ final class SealedDefaults: UserDefaults {
         if Self.isPlain(defaultName) { return plain.object(forKey: defaultName) }
         // Launch arguments ("-onboarded YES": the UI tests, Xcode schemes) win over saved values, as in UserDefaults.
         // They live only in memory for this run (the argument domain) and are never written to the sealed files.
-        if let a = arguments[defaultName] { return a }
+        lock.lock(); let a = arguments[defaultName]; lock.unlock()
+        if let a { return a }
         return sealedObject(defaultName)
     }
 
-    /// The launch arguments' domain, read once at init.
-    private let arguments: [String: Any]
+    /// Launch arguments for sealed keys, read once at init; a key the app writes or removes in this run stops following
+    /// its argument (so "-onboarded NO" still lets setup finish).
+    private var arguments: [String: Any]
+
+    /// "-key value" pairs, as UserDefaults reads them: a value that parses as an old-style property list ("(en)", "{…}")
+    /// is that list, anything else is its string ("YES", "8000"; bool/integer accessors read those).
+    static func launchArguments(_ args: [String]) -> [String: Any] {
+        var out: [String: Any] = [:]
+        var i = 0
+        while i + 1 < args.count {
+            let a = args[i]
+            let next = args[i + 1]
+            // A bare flag ("-uiTestReset") is followed by the next "-key": it has no value of its own.
+            let nextIsKey = next.hasPrefix("-") && Double(next) == nil
+            if a.count > 1, a.hasPrefix("-"), !a.hasPrefix("--"), !nextIsKey {
+                let key = String(a.dropFirst()), raw = args[i + 1]
+                if (raw.hasPrefix("(") && raw.hasSuffix(")")) || (raw.hasPrefix("{") && raw.hasSuffix("}")),
+                   let p = try? PropertyListSerialization.propertyList(from: Data(raw.utf8), format: nil) { out[key] = p }
+                else { out[key] = raw }
+                i += 2
+            } else { i += 1 }
+        }
+        return out
+    }
     override func value(forKey key: String) -> Any? { object(forKey: key) }
 
     override func string(forKey defaultName: String) -> String? {
@@ -273,6 +296,7 @@ final class SealedDefaults: UserDefaults {
         guard PropertyListSerialization.propertyList(value, isValidFor: .binary) else { return }
         let c = Self.dataClass(for: defaultName)
         lock.lock()
+        arguments[defaultName] = nil
         if !opened.contains(c) { tryOpen(c) }
         if opened.contains(c) { values[c]?[defaultName] = value; dirty.insert(c); scheduleSave() }
         else { if pending[c] == nil { pending[c] = [:] }; pending[c]?[defaultName] = .some(value) }
@@ -291,6 +315,7 @@ final class SealedDefaults: UserDefaults {
         if Self.isPlain(defaultName) { plain.removeObject(forKey: defaultName); onChange?(defaultName); return }
         let c = Self.dataClass(for: defaultName)
         lock.lock()
+        arguments[defaultName] = nil
         if !opened.contains(c) { tryOpen(c) }
         if opened.contains(c) { values[c]?[defaultName] = nil; dirty.insert(c); scheduleSave() }
         else { if pending[c] == nil { pending[c] = [:] }; pending[c]?[defaultName] = .some(nil) }
