@@ -182,6 +182,8 @@ struct HolyStepsApp: App {
                          prayedToday: store.prayerDays.contains(AppStore.dayKey()), streak: TeenProfile.isTeen ? 0 : streak,
                          faithUntilMs: AccountStore.shared.openUntilMs(.devotionalPlans),
                          wellness: UserDefaults.hs.string(forKey: "contentMode") == "WELLNESS", teen: TeenProfile.isTeen)
+        // Daily motivation's choice, the app's language and the mode, for the verse widget.
+        MotivationSettings.mirrorToWidget()
         WidgetCenter.shared.reloadAllTimelines()
         WatchLink.shared.send(fitnessUntilMs: AccountStore.shared.openUntilMs(.walkPlus))
     }

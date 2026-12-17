@@ -29,7 +29,7 @@ struct ProfileView: View {
     @SealedStorage("morningStretchOn") private var morningStretchOn = true
     @SealedStorage(StepMilestones.onKey) private var milestonesOn = true
 
-    enum Sheet: String, Identifiable { case name, gender, language, cycleLength, periodLength, stepGoal, narrator, sermon, bibleLanguage, faithWalk, tradition, units, season, reminder, healthProfile, milestones; var id: String { rawValue } }
+    enum Sheet: String, Identifiable { case name, gender, language, cycleLength, periodLength, stepGoal, narrator, sermon, bibleLanguage, faithWalk, tradition, units, season, reminder, motivation, healthProfile, milestones; var id: String { rawValue } }
     @SealedStorage("lifeStage") private var lifeStage = "CYCLING"
 
     /// Settings in four tabs, so the screen isn't one long list (Android ProfileScreen).
@@ -188,6 +188,10 @@ struct ProfileView: View {
                         group("Reminders and routines") {
                             let rem = Profile.reminders.first { $0.0 == reminderTime } ?? Profile.reminders[0]
                             item("bell", "Daily reminder", "\(rem.1) \(tr(rem.2))", 0xF59E0B) { sheet = .reminder }
+                            // Chosen at sign-up: a motivational message on the verse widget, from the topics picked.
+                            if MotivationSettings.available {
+                                item("quote.bubble", "Daily motivation widget", MotivationSettings.summary, 0xF59E0B) { sheet = .motivation }
+                            }
                             item("bell.badge", "Notifications", tr("App alerts"), 0xF59E0B) {
                                 openURL(URL(string: "app-settings:")!)
                             }
@@ -383,6 +387,7 @@ struct ProfileView: View {
                 reminderTime = picked
                 Task { await Profile.scheduleDaily(picked) }
             }
+        case .motivation: MotivationSheet()
         case .healthProfile: HealthProfileSheet(male: store.gender == "male")
         case .milestones: StepMilestoneSettingsSheet()
         }

@@ -31,5 +31,18 @@
   "Imprint": "Impressum",
   "status.open": "Offen",
   "mode.light": "Leicht",
-  "mode.full": "Voll"
+  "mode.full": "Voll",
+  "Choose at least one topic.": "Wähle mindestens ein Thema.",
+  "Daily motivation": "Tägliche Motivation",
+  "Daily motivation on\nyour Home Screen": "Tägliche Motivation auf\ndeinem Home-Bildschirm",
+  "Daily motivation on your Home Screen": "Tägliche Motivation auf deinem Home-Bildschirm",
+  "Daily motivation widget": "Widget für tägliche Motivation",
+  "Off: the widget shows only today's verse.": "Aus: Das Widget zeigt nur den Vers des Tages.",
+  "On your Home Screen widget, from the topics you picked": "Auf deinem Home-Bildschirm-Widget, zu den Themen, die du gewählt hast",
+  "On: the HolySteps widget shows a short message from the topics you pick.": "An: Das HolySteps-Widget zeigt eine kurze Botschaft zu den Themen, die du wählst.",
+  "Pick one or more topics": "Wähle ein oder mehrere Themen",
+  "Show daily motivation": "Tägliche Motivation zeigen",
+  "Stays on this phone. Nothing is sent anywhere.": "Bleibt auf diesem Telefon. Es wird nichts gesendet.",
+  "The HolySteps widget can also show a short message of encouragement from topics you choose. It's off unless you turn it on, and you can change it anytime in Profile.": "Das HolySteps-Widget kann auch eine kurze ermutigende Botschaft zu Themen zeigen, die du auswählst. Es ist aus, bis du es einschaltest, und du kannst es jederzeit im Profil ändern.",
+  "To see it, add the HolySteps widget: touch and hold your Home Screen, tap Edit, then Add Widget.": "So siehst du es: Füge das HolySteps-Widget hinzu. Halte den Home-Bildschirm gedrückt, tippe auf „Bearbeiten“ und dann auf „Widget hinzufügen“."
 }

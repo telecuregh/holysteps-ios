@@ -35,6 +35,8 @@ enum RestoreAftercare {
         // the baby's next feed (Reminders.rearmAll), then trimmed to what iOS keeps.
         await NotificationBudget.rebuild(store: nil)
         await DuelAlertsLocal.check()
+        // The restored daily-motivation choice goes back to the widget.
+        MotivationSettings.mirrorToWidget()
         WidgetCenter.shared.reloadAllTimelines()
     }
 }

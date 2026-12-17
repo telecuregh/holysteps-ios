@@ -123,6 +123,9 @@ targets:
         buildPhase: resources
       - path: Resources/fonts/Inter-Medium.ttf
         buildPhase: resources
+      # Daily motivation's messages (Sources/Shared/Motivation.swift), shared with Android; the app bundles the same file.
+      - path: Resources/motivation_v1.json
+        buildPhase: resources
       # The widget's own privacy manifest: it reads the App Group's UserDefaults (SharedState, reason 1C8F.1).
       - path: WidgetPrivacy/PrivacyInfo.xcprivacy
         buildPhase: resources

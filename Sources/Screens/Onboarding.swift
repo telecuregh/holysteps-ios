@@ -168,7 +168,7 @@ struct OnboardingView: View {
     @EnvironmentObject var store: AppStore
     let onDone: () -> Void
 
-    enum Step: CaseIterable { case welcome, persona, gender, name, lifeStage, periodStart, cycleDetails, cycleGoal, faith, tradition, activity, fitnessFaith, goals, reminder, email, ready }
+    enum Step: CaseIterable { case welcome, persona, gender, name, lifeStage, periodStart, cycleDetails, cycleGoal, faith, tradition, activity, fitnessFaith, goals, reminder, motivation, email, ready }
 
     @State private var step = Step.welcome
     @State private var forward = true
@@ -192,6 +192,9 @@ struct OnboardingView: View {
     @State private var fitnessFaith = FitnessFaith.full
     @State private var goals: [String] = []
     @State private var reminder = "MORNING"
+    /// Daily motivation on the widget: off unless they turn it on, then one or more topics (MotivationSettings).
+    @State private var motivationOn = false
+    @State private var motivationTopics: [String] = []
     @State private var restoringBackup = false
     @State private var signingIn = false
     /// This phone already has an email (a restored backup, or signed in to an account that has one): no email step.
@@ -212,6 +215,7 @@ struct OnboardingView: View {
         return Step.allCases.filter { (s: Step) -> Bool in
             // The email step is now the backup step (recovery email has ended); skipped when backup is already on.
             if s == .email && skipBackup { return false }
+            if s == .motivation && !MotivationSettings.available { return false }
             // Wellness mode: no faith-walk, tradition or faith-in-workouts questions.
             if !faith && [.faith, .tradition, .fitnessFaith].contains(s) { return false }
             // Teen Mode: no life-stage or goal questions (always cycling; never "conceive" or "pregnant"), and no backup
@@ -372,6 +376,12 @@ struct OnboardingView: View {
             Scaffold(title: SetupCopy.reminderTitle(faith: faith), subtitle: SetupCopy.reminderSubtitle(faith: faith), next: next) {
                 ForEach(Profile.reminders, id: \.0) { r in option(r.1, r.2, "", reminder == r.0) { reminder = r.0 } }
             }
+        case .motivation:
+            Scaffold(title: "Daily motivation on\nyour Home Screen",
+                     subtitle: "The HolySteps widget can also show a short message of encouragement from topics you choose. It's off unless you turn it on, and you can change it anytime in Profile.",
+                     enabled: MotivationChooser.valid(on: motivationOn, topics: motivationTopics), next: next) {
+                MotivationChooser(on: $motivationOn, topics: $motivationTopics)
+            }
         case .email:
             // Encrypted backup and the recovery code (owner plan, Dec 9 2026); "Not now" reminds once after 7 days.
             BackupSetupStep(onDone: next)
@@ -477,6 +487,7 @@ struct OnboardingView: View {
                         subtitle: "Here's how HolySteps will walk with you every day.", button: SetupCopy.startButton(faith: faith), next: finish) {
             Image("welcome_shoes").resizable().scaledToFill().frame(height: 150).frame(maxWidth: .infinity).clipped()
                 .clipShape(RoundedRectangle(cornerRadius: 20)).accessibilityHidden(true).padding(.bottom, 6)
+            if motivationOn { planRow("💬", "Daily motivation", "On your Home Screen widget, from the topics you picked") }
             if faith {
                 planRow("🙏", "Daily prayer", tr("4 guided moments · reminder") + " " + reminderText)
                 planRow("📖", "Devotional plan", gender == "male" ? "30 days of strength for men" : "30 days of strength for women")
@@ -563,6 +574,7 @@ struct OnboardingView: View {
         ud.set(regularity, forKey: "cycleRegularity")
         ud.set(goals, forKey: "goals")
         ud.set(reminder, forKey: "reminderTime")
+        MotivationSettings.save(on: motivationOn, topics: motivationTopics.filter { id in MotivationSettings.offered.contains { $0.id == id } })
         EngagementStore.setPersonas(faith ? personas : personas.filter { (p: EngagementStore.Persona) -> Bool in p != .faith })
         TabRouter.shared.tab = EngagementStore.openingTabIndex
         ud.set(true, forKey: "onboarded")

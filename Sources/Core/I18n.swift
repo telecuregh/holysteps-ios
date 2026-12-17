@@ -68,6 +68,8 @@ final class I18n: ObservableObject {
         UserDefaults.hs.set(c.rawValue, forKey: I18n.preferenceKey)
         lock.lock(); cache.removeAll(); lock.unlock()
         language = resolvedLanguage(for: c, phoneLang: Locale.preferredLanguages.first ?? "en")
+        // The widget's motivational message follows the app's language.
+        MotivationSettings.mirrorToWidget()
     }
 
     static func resolve(_ c: Choice, phoneLang: String) -> String {
