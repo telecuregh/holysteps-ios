@@ -140,6 +140,8 @@ struct HomeView: View {
                         holyStepCard(live).padding(.horizontal, 16)
                         DailyTruthHomeCard(onOpen: { route = .dailyTruth }, onAction: performTruthAction)
                             .padding(.horizontal, 16)
+                        // Daily motivation (Profile > Reminders and routines): the widget's message, closable for the day.
+                        MotivationHomeCard(now: clock).padding(.horizontal, 16)
                         // Home follows the day (HomeOrder, same as Android): what fits this part of the day comes first,
                         // and as the day moves on the cards move with it. A new person's first week always leads; the week
                         // and the help footer always end it.

@@ -163,5 +163,8 @@
   "Couldn't connect. Wake the cuff (many switch Bluetooth on with a button or by starting a measurement), stand near it, close other apps that use it, and try again.": "Verbindung nicht möglich. Wecke das Messgerät (viele schalten Bluetooth per Taste oder beim Start einer Messung ein), stelle dich in die Nähe, schließe andere Apps, die es nutzen, und versuche es erneut.",
   "This device doesn't offer the standard blood-pressure data. Use the reading you type in instead.": "Dieses Gerät bietet die standardisierten Blutdruckdaten nicht an. Trage den Wert stattdessen von Hand ein.",
   "This cuff doesn't send readings over Bluetooth the standard way. Use the reading you type in instead.": "Dieses Messgerät sendet Werte nicht auf dem Bluetooth-Standardweg. Trage den Wert stattdessen von Hand ein.",
-  "The cuff wouldn't share its readings. If your phone asked to pair, accept; otherwise close other apps that use the cuff and try again.": "Das Messgerät wollte seine Werte nicht teilen. Wenn dein Handy nach dem Koppeln gefragt hat, bestätige; schließe sonst andere Apps, die es nutzen, und versuche es erneut."
+  "The cuff wouldn't share its readings. If your phone asked to pair, accept; otherwise close other apps that use the cuff and try again.": "Das Messgerät wollte seine Werte nicht teilen. Wenn dein Handy nach dem Koppeln gefragt hat, bestätige; schließe sonst andere Apps, die es nutzen, und versuche es erneut.",
+  "MOTIVATION": "MOTIVATION",
+  "Hide for today": "Für heute ausblenden",
+  "It also shows on Home. Close it there with the X to hide it for the day.": "Sie erscheint auch auf der Startseite. Schließe sie dort mit dem X, um sie für heute auszublenden."
 }
