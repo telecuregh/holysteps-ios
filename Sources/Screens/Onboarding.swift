@@ -127,12 +127,12 @@ enum SetupCopy {
                  "🌸  Cycle-synced fitness & wellness"]
     }
     static func genderSubtitle(faith: Bool) -> String {
-        faith ? "We'll personalize your devotionals, wellness tracking, and prayer content just for you."
-              : "We'll personalize your fitness, wellness tracking and coaching just for you."
+        faith ? "We'll personalize your devotionals, wellness plans and prayer content just for you."
+              : "We'll personalize your fitness, wellness plans and coaching just for you."
     }
     static func womanBlurb(faith: Bool) -> String {
-        faith ? "Women's devotionals, cycle wellness tracking, and faith for every phase of life."
-              : "Cycle tracking, fitness and wellness coaching for every phase of life."
+        faith ? "Women's devotionals, cycle wellness, and faith for every phase of life."
+              : "Cycle insights, fitness and wellness coaching for every phase of life."
     }
     static func manBlurb(faith: Bool) -> String {
         faith ? "Men's devotionals, purpose-driven wellness, and faith for the man God called you to be."
