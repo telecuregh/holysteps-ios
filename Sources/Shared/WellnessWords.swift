@@ -65,6 +65,13 @@ enum WellnessWords {
         return l[MotivationPicker.floorMod(day + slot.rawValue * 5, l.count)]
     }
 
+    /// Night Watch in Wellness mode (iOS only; Android has no StandBy widget): the evening reflection for the night
+    /// `date` falls in. The night runs from 5 PM to 5 AM, so the hours after midnight keep the evening before's word,
+    /// the same word the verse widget shows that evening.
+    static func nightWord(at date: Date, calendar: Calendar = .current) -> WellnessWord {
+        word(.evening, day: MotivationPicker.slotNow(date, calendar: calendar).day)
+    }
+
     /// The English words in a library language (MotivationLibrary.languages); English and unknown text come back as is.
     static func tr(_ s: String, _ lang: String) -> String { translations[lang]?[s] ?? s }
 

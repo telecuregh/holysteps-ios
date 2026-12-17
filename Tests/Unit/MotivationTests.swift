@@ -281,6 +281,18 @@ final class MotivationTests: XCTestCase {
         }
     }
 
+    /// Night Watch in Wellness mode: the evening's reflection, kept through the night until 5 AM.
+    func testNightWatchUsesTheEveningReflection() {
+        let (evening, cal) = at(21)
+        XCTAssertEqual(WellnessWords.nightWord(at: evening, calendar: cal), WellnessWords.word(.evening, day: 20_803))
+        let (afterMidnight, c2) = at(2, day: 17)
+        XCTAssertEqual(WellnessWords.nightWord(at: afterMidnight, calendar: c2), WellnessWords.word(.evening, day: 20_803),
+                       "after midnight keeps the evening before's word")
+        let (morning, c3) = at(6, day: 17)
+        XCTAssertEqual(WellnessWords.nightWord(at: morning, calendar: c3), WellnessWords.word(.evening, day: 20_804))
+        XCTAssertTrue(WellnessWords.evening.contains(WellnessWords.nightWord(at: morning, calendar: c3)))
+    }
+
     func testWellnessWordsHaveNoFaithWordsAndAreTranslated() {
         let faithWords = ["god", "jesus", "christ", "lord", "bible", "scripture", "pray", "prayer", "psalm", "amen", "verse"]
         let all = WellnessWords.morning + WellnessWords.afternoon + WellnessWords.evening
