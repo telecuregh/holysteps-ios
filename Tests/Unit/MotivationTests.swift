@@ -316,7 +316,7 @@ final class MotivationTests: XCTestCase {
 
     func testOnNeedsATopicAndTheWidgetGetsTheChoice() throws {
         let lib = try bundled()
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         let old = (d.object(forKey: MotivationSettings.onKey), d.object(forKey: MotivationSettings.topicsKey))
         defer {
             d.set(old.0, forKey: MotivationSettings.onKey); d.set(old.1, forKey: MotivationSettings.topicsKey)

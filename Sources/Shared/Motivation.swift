@@ -214,15 +214,26 @@ enum MotivationShared {
         var header: String = ""
     }
 
-    static func read(_ d: UserDefaults = SharedState.defaults) -> Settings {
-        Settings(on: d.bool(forKey: onKey), topics: d.stringArray(forKey: topicsKey) ?? [],
-                 lang: d.string(forKey: langKey) ?? MotivationLibrary.key(forAppLanguage: Locale.preferredLanguages.first ?? "en"),
-                 wellness: d.bool(forKey: wellnessKey), teen: d.bool(forKey: teenKey), header: d.string(forKey: headerKey) ?? "")
+    /// The widget's view of the choice: opened from the sealed widget state (SharedState), like steps and the mode. Nothing
+    /// about the person's topics is in the app group in the clear.
+    static func read(_ v: [String: Any] = SharedState.values()) -> Settings {
+        Settings(on: (v[onKey] as? NSNumber)?.boolValue ?? false, topics: v[topicsKey] as? [String] ?? [],
+                 lang: v[langKey] as? String ?? MotivationLibrary.key(forAppLanguage: Locale.preferredLanguages.first ?? "en"),
+                 wellness: (v[wellnessKey] as? NSNumber)?.boolValue ?? false, teen: (v[teenKey] as? NSNumber)?.boolValue ?? false,
+                 header: v[headerKey] as? String ?? "")
     }
 
-    static func write(_ s: Settings, to d: UserDefaults = SharedState.defaults) {
-        d.set(s.on, forKey: onKey); d.set(s.topics, forKey: topicsKey); d.set(s.lang, forKey: langKey)
-        d.set(s.wellness, forKey: wellnessKey); d.set(s.teen, forKey: teenKey); d.set(s.header, forKey: headerKey)
+    /// `v` with the choice set (pure).
+    static func applying(_ s: Settings, to v: [String: Any]) -> [String: Any] {
+        var out = v
+        out[onKey] = NSNumber(value: s.on); out[topicsKey] = s.topics; out[langKey] = s.lang
+        out[wellnessKey] = NSNumber(value: s.wellness); out[teenKey] = NSNumber(value: s.teen); out[headerKey] = s.header
+        return out
+    }
+
+    /// Called from the app: adds the choice to the sealed widget state (the other values stay).
+    static func write(_ s: Settings) {
+        SharedState.write(applying(s, to: SharedState.values()), to: SharedState.defaults, key: SharedKey.key(create: true))
     }
 
     /// The label over the message until the app has handed over its own (the widget can't use the app's tables).
