@@ -30,6 +30,8 @@ struct LocalPrivacyView: View {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 8) {
                             UsageCountsToggle()
+                            // Only while the server has "Screens and features I use" on (and for an adult with counts on).
+                            LinkedUsageToggle()
                             Button(es ? "Qué se envía" : "What's sent") { showSent.toggle() }.font(.hs(13))
                             if showSent {
                                 D(es ? "Una vez al día: versión de la app, la versión principal del sistema, el país de la tienda o la región del teléfono, si tienes un plan, y cuántas veces abriste las funciones principales ese día. Nunca se envía: ningún identificador, nada de lo que escribes o registras, tus áreas de bienestar ni tu ubicación."

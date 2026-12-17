@@ -49,7 +49,7 @@ enum UsageLists {
 /// How the phone's day dictionary is laid out: plain keys are the v1 counters; "e:<kind>.<id>" feature events;
 /// "h:<id>.<hh>" opens by hour; "x:crash" a crash on that day.
 enum UsageLogic {
-    static let evPrefix = "e:", hrPrefix = "h:", crashKey = "x:crash"
+    static let evPrefix = "e:", hrPrefix = "h:", attPrefix = "a:", crashKey = "x:crash"
 
     // MARK: Plans
 
@@ -335,7 +335,7 @@ enum UsageLogic {
 
     /// A day's dictionary split into what the batch carries.
     struct Split: Equatable {
-        var counts: [String: Int] = [:], ev: [String: Int] = [:], hr: [String: Int] = [:], crash = false
+        var counts: [String: Int] = [:], ev: [String: Int] = [:], hr: [String: Int] = [:], att: [String: Int] = [:], crash = false
     }
     static func split(_ day: [String: Int]) -> Split {
         var s = Split()
@@ -343,6 +343,7 @@ enum UsageLogic {
             let n = min(UsageLists.maxValue, v)
             if k.hasPrefix(evPrefix) { s.ev[String(k.dropFirst(evPrefix.count))] = n }
             else if k.hasPrefix(hrPrefix) { s.hr[String(k.dropFirst(hrPrefix.count))] = n }
+            else if k.hasPrefix(attPrefix) { s.att[String(k.dropFirst(attPrefix.count))] = n }
             else if k == crashKey { s.crash = true }
             else if !k.contains(":") { s.counts[k] = n }
         }
@@ -351,13 +352,14 @@ enum UsageLogic {
 
     /// The v2 request body for a day. The 7 v1 fields are always there; seg/ev/hr/crash only when there is something.
     static func body(day: String, counts: [String: Int], version: String, osMajor: Int, country: String, paid: Bool,
-                     seg: [String: String]?, ev: [String: Int], hr: [String: Int], crash: Bool) -> [String: Any] {
+                     seg: [String: String]?, ev: [String: Int], hr: [String: Int], crash: Bool, att: [String: Any]? = nil) -> [String: Any] {
         var b: [String: Any] = ["day": day, "app": "ios", "ver": version, "os": String(osMajor), "cc": country, "plan": paid ? "paid" : "free",
                                 "counts": counts.mapValues { min(UsageLists.maxValue, $0) }]
         if let seg { b["seg"] = seg }
         if !ev.isEmpty { b["ev"] = ev }
         if !hr.isEmpty { b["hr"] = hr }
         if crash { b["crash"] = 1 }
+        if let att { b["att"] = att }   // the campaign slug the owner made and once-per-install counts (AttributionLogic.body)
         return b
     }
 
