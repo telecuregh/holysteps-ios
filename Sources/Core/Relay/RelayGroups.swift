@@ -546,7 +546,7 @@ final class RelayGroups: ObservableObject {
         await send(gid, ["t": "leave"])
         if let c = caps(g) {
             try? await RelayAPI.leave(c, rt: rt(c))
-            if g.members.count <= 1 { try? await RelayAPI.close(c) }
+            if g.members.count <= 1, let oc = CloseCaps.get(gid, g.epoch) { try? await RelayAPI.close(c, oc: oc); CloseCaps.remove(gid, g.epoch) }
         }
         forget(gid)
     }
