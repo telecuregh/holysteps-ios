@@ -588,7 +588,7 @@ struct PremiumLockCard: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     perk("Everything in the plan that includes this")
-                    perk("No ads, ever")
+                    perk("Your information is never sold")
                     perk("Cancel anytime in Settings")
                 }
 
