@@ -98,6 +98,7 @@ struct ProfileView: View {
                         group("About you") {
                             item(store.gender == "male" ? "person" : "person", "I am",
                                  store.gender == "male" ? tr("A man") : (store.gender == "female" ? tr("A woman") : tr("Tap to choose")), 0x14B8A6) { if store.gender.isEmpty { sheet = .gender } else { genderLocked = true } }
+                            AgeCatchUpRow()
                             // Android's Birth Year (shared with Checkups' year, so the two always agree).
                             item("gift", "Birth Year", birthYear > 0 ? "\(birthYear)" : tr("Optional — helps pick content for your age"), 0x14B8A6) {
                                 birthYearText = birthYear > 0 ? "\(birthYear)" : ""; showBirthYear = true

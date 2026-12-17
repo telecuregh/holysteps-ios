@@ -276,5 +276,10 @@
   "Sign out and erase": "Cerrar sesión y borrar",
   "You're signed out": "Cerraste sesión",
   "HolySteps' data on this iPhone is erased. To start fresh, close HolySteps and open it again.": "Los datos de HolySteps en este iPhone están borrados. Para empezar de cero, cierra HolySteps y vuelve a abrirlo.",
-  "Swipe HolySteps up and away in the app switcher, then tap HolySteps on your Home Screen.": "En el selector de apps, desliza HolySteps hacia arriba para cerrarlo y luego toca HolySteps en tu pantalla de inicio."
+  "Swipe HolySteps up and away in the app switcher, then tap HolySteps on your Home Screen.": "En el selector de apps, desliza HolySteps hacia arriba para cerrarlo y luego toca HolySteps en tu pantalla de inicio.",
+ "Confirm your age group": "Confirma tu grupo de edad",
+ "HolySteps now sets itself up by age group, so teens get Teen Mode. It takes a few seconds, and we keep only the group, never your birth date.": "HolySteps ahora se adapta según el grupo de edad, para que los adolescentes tengan el Modo Adolescente. Toma unos segundos y solo guardamos el grupo, nunca tu fecha de nacimiento.",
+ "Confirm": "Confirmar",
+ "Age group": "Grupo de edad",
+ "Not set. Tap to confirm": "Sin definir. Toca para confirmar"
 }

@@ -135,6 +135,8 @@ struct HomeView: View {
                         // Living Home: today's tailoring variables and four steps, gathered once per drawing.
                         let live = living()
                         hero(live.today)
+                        // Only an install from before the age gate, and only until its age group is answered (non-blocking).
+                        AgeCatchUpCard()
                         holyStepCard(live).padding(.horizontal, 16)
                         DailyTruthHomeCard(onOpen: { route = .dailyTruth }, onAction: performTruthAction)
                             .padding(.horizontal, 16)

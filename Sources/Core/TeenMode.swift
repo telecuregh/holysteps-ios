@@ -87,7 +87,8 @@ enum AgeGate {
         return b
     }
     static var blocked: Bool { isBlocked(blockedUntil: d.double(forKey: blockedUntilKey)) }
-    static var needsCheck: Bool { band == nil }
+    /// New installs only: an existing install without a band keeps the adult app until it answers (FirstRun, grace).
+    static var needsCheck: Bool { FirstRunPlan.needsBlockingAgeGate(bandPresent: band != nil, graceActive: FirstRun.ageGraceActive) }
 
     /// Records the answer. Under 13 keeps nothing but the 24-hour "check failed" flag on this phone.
     @discardableResult
