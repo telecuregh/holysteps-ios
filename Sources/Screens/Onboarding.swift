@@ -168,7 +168,7 @@ struct OnboardingView: View {
     @EnvironmentObject var store: AppStore
     let onDone: () -> Void
 
-    enum Step: CaseIterable { case welcome, persona, gender, name, lifeStage, periodStart, cycleDetails, cycleGoal, faith, tradition, activity, fitnessFaith, goals, reminder, motivation, email, ready }
+    enum Step: CaseIterable { case welcome, persona, gender, name, lifeStage, periodStart, cycleDetails, cycleGoal, faith, tradition, activity, fitnessFaith, goals, reminder, motivation, heard, email, ready }
 
     @State private var step = Step.welcome
     @State private var forward = true
@@ -195,6 +195,8 @@ struct OnboardingView: View {
     /// Daily motivation on the widget: off unless they turn it on, then one or more topics (MotivationSettings).
     @State private var motivationOn = false
     @State private var motivationTopics: [String] = []
+    /// "How did you hear about HolySteps?": a key from AttributionLogic.heardFrom, or nil when skipped.
+    @State private var heard: String?
     @State private var restoringBackup = false
     @State private var signingIn = false
     /// This phone already has an email (a restored backup, or signed in to an account that has one): no email step.
@@ -216,6 +218,8 @@ struct OnboardingView: View {
             // The email step is now the backup step (recovery email has ended); skipped when backup is already on.
             if s == .email && skipBackup { return false }
             if s == .motivation && !MotivationSettings.available { return false }
+            // "How did you hear about HolySteps?" is not asked in Teen Mode (Teen Mode is unchanged).
+            if s == .heard && teen { return false }
             // Wellness mode: no faith-walk, tradition or faith-in-workouts questions.
             if !faith && [.faith, .tradition, .fitnessFaith].contains(s) { return false }
             // Teen Mode: no life-stage or goal questions (always cycling; never "conceive" or "pregnant"), and no backup
@@ -381,6 +385,14 @@ struct OnboardingView: View {
                      subtitle: "The HolySteps widget can also show a short message of encouragement from topics you choose. It's off unless you turn it on, and you can change it anytime in Profile.",
                      enabled: MotivationChooser.valid(on: motivationOn, topics: motivationTopics), next: next) {
                 MotivationChooser(on: $motivationOn, topics: $motivationTopics)
+            }
+        case .heard:
+            // Optional; one tap saves it on this phone only (the same closed list as Android's). Nothing is sent.
+            Scaffold(title: "How did you hear about HolySteps?",
+                     subtitle: "Optional. Your answer stays on this iPhone; nothing is sent.", next: next) {
+                ForEach(AttributionLogic.heardOptions(faith: faith), id: \.key) { o in
+                    option("", o.label, "", heard == o.key) { heard = heard == o.key ? nil : o.key }
+                }
             }
         case .email:
             // Encrypted backup and the recovery code (owner plan, Dec 9 2026); "Not now" reminds once after 7 days.
@@ -577,7 +589,10 @@ struct OnboardingView: View {
         MotivationSettings.save(on: motivationOn, topics: motivationTopics.filter { id in MotivationSettings.offered.contains { $0.id == id } })
         EngagementStore.setPersonas(faith ? personas : personas.filter { (p: EngagementStore.Persona) -> Bool in p != .faith })
         TabRouter.shared.tab = EngagementStore.openingTabIndex
+        InstallCampaign.setHeard(heard)
         ud.set(true, forKey: "onboarded")
+        // Setup finished: counted once for the campaign on file, if there is one (UsageCounts decides whether it may).
+        InstallCampaign.setupDone(faith: faith)
         let r = reminder
         Task { await Profile.scheduleDaily(r) }
         // Signed in during setup: these answers go into the account's backup now (as on Android), so signing in on

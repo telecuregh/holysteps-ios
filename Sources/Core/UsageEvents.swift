@@ -47,6 +47,7 @@ enum UsageEvents {
         lastScreen = (id, Date())
         gate.unlock()
         let h = hour, t = now
+        LinkedUsage.shared.screenOpened(id)   // only when "Screens and features I use" is on (never a route's arguments)
         UsageCounts.shared.record { e, day in
             e.screenOpen(id, hour: h, &day)
             // Plans opened: attributed to the screen shown before it.
@@ -183,6 +184,14 @@ extension UsageCounts {
         var engine = UsageEngine.from(stored: d.dictionary(forKey: Self.engineKey))
         let (before, was) = (today, engine)
         change(&engine, &today)
+        // The campaign counts (only with a campaign on file) and the linked details (only when allowed) follow the same events.
+        let events = today
+        var memo = InstallCampaign.load(d)
+        let memoBefore = memo
+        let kinds = AttributionLogic.kinds(before: before, after: today)
+        if !kinds.isEmpty { AttributionLogic.add(kinds, to: &today, memo: &memo, now: Date().timeIntervalSince1970) }
+        if memo != memoBefore { InstallCampaign.save(memo, d) }
+        LinkedUsage.shared.observe(before: before, after: events, screen: engine.current)
         if today != before { all[day] = today; d.set(all, forKey: Self.countsKey) }
         if engine != was { d.set(engine.stored(), forKey: Self.engineKey) }
     }

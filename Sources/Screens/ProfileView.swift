@@ -237,6 +237,8 @@ struct ProfileView: View {
                             // Email support opens the person's own Mail with a visible, editable diagnostic summary.
                             SupportMailRows()
                             SupportReportRow()
+                            // Only while "Screens and features I use" is on: the random ID support can look up (copy on tap).
+                            SupportIDRow()
                         }
                         group("About") {
                             link("questionmark.circle", "How HolySteps works", "", HS.goldEdgeHex) { HowItWorksView() }
@@ -318,6 +320,9 @@ struct ProfileView: View {
         // My Faith Family: leave the tree of whoever brought this phone (best effort), then forget it.
         Task { await FaithFamilySync.leaveAndForget() }
         BabyStore.shared.erase()
+        // The campaign on file and the linked usage ID: the server is asked to delete the ID, then it is forgotten here.
+        InstallCampaign.forget()
+        Task { await LinkedUsage.shared.eraseData() }
         // This phone's own copy of the sealed backup file (the copy in the person's folder is theirs to keep or delete).
         try? FileManager.default.removeItem(at: OwnBackup.privateURL)
         for k in ["rewardPoints", "bodyDays", "bodyConditions", "headaches", "tempLog", "calmChecks", "breathReadings", "ppChecks", "gardenBed", PastorCare.storeKey] {

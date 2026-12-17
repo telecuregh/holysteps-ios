@@ -25,6 +25,8 @@ enum DeepLinks {
     @MainActor @discardableResult
     static func open(_ url: URL) -> Bool {
         guard isOurs(url) else { return false }
+        // A campaign code on the link (?c=<slug>) is remembered on this phone, once, for the first-open counts (InstallCampaign).
+        InstallCampaign.noteLink(url)
         // HolySteps Link: the computer's code opened as a link. Nothing is sent until Send is tapped.
         // Teen Mode: a link opens only what Teen Mode shows (no invites, computer links or adult screens).
         if HSLink.isLinkURL(url) { if !TeenProfile.isTeen { TabRouter.shared.quick = .link(HSLink.parse(url: url)) }; return true }

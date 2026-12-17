@@ -94,7 +94,7 @@ struct HolyStepsApp: App {
                 else if gateOpen { AgeGateView { gateOpen = false } }
                 else if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version; Task { await AccountStore.shared.autoStartTrial() } } }
                 // The recovery email is optional (Backup & restore offers it); nothing stands between anyone and the app.
-                else if onboarded { RootTabView().id(rootEpoch).escrowRetirePrompt().ownBackupIntro().deviceBackupNotice().duelChallengeFirstLaunch().faithFamilyOffers().legacyMoveNotice().usageCountsNotice().faithModeConsent().planStatusNotices() }
+                else if onboarded { RootTabView().id(rootEpoch).escrowRetirePrompt().ownBackupIntro().deviceBackupNotice().duelChallengeFirstLaunch().faithFamilyOffers().legacyMoveNotice().usageCountsNotice().linkedUsageNotice().faithModeConsent().planStatusNotices() }
                 else { OnboardingView { withAnimation { onboarded = true }; Task { await AccountStore.shared.autoStartTrial() } } }
             }
                 // An existing install answered its age group from Home or Profile: the gate is read again (an under-13
@@ -129,6 +129,10 @@ struct HolyStepsApp: App {
                     await EntPass.refreshFromStore(force: true)
                     UsageEvents.appOpened()
                     UsageCounts.shared.sendIfDue()
+                    // Linked usage details: only if the server says on; nothing else happens while it is off.
+                    InstallCampaign.purgeIfNeeded(); LinkedUsage.shared.ageOrModeChanged()
+                    await LinkedUsage.shared.checkServer(force: true)
+                    await LinkedUsage.shared.flush()
                     // My Faith Family: its state is made once (first-open day), then the sealed counts sync if due.
                     if !KidsMode.active { FaithFamilyRunner.shared.appForeground() }
                 }
@@ -161,6 +165,7 @@ struct HolyStepsApp: App {
                 .fullScreenCover(isPresented: $notifications.ringing) { WakeRingView { notifications.ringing = false }.environmentObject(i18n) }
                 .onChange(of: phase) { _, p in
                     if p != .active { shareWithWidgets() }
+                    if p == .background { Task { await LinkedUsage.shared.flush(force: true); LinkedUsage.shared.persistNow() } }
                     if p == .background { AppLock.shared.didBackground(); RelaySync.shared.stopForeground(); BackupRunner.shared.autoIfDue(leaving: true); BackupSchedule.schedule(); AppTelemetry.background(); DailyCheck.schedule(); RelayRefresh.schedule() }
                     // A child's space (KidsMode) sends nothing, and nothing reaches the server before the age gate.
                     if p == .active && !KidsMode.active && !gateOpen {
@@ -170,6 +175,8 @@ struct HolyStepsApp: App {
                         Task { await AccountStore.shared.refreshAccount(); await ConfigGate.refresh(); await EntPass.refreshIfDue() }
                         UsageEvents.appOpened()
                         UsageCounts.shared.sendIfDue()
+                        InstallCampaign.purgeIfNeeded(); LinkedUsage.shared.ageOrModeChanged()
+                        Task { await LinkedUsage.shared.checkServer(); await LinkedUsage.shared.flush() }
                         // Groups, duels and circles: new end-to-end encrypted items from the relay.
                         RelaySync.shared.startForeground()
                         FaithFamilyRunner.shared.appForeground()

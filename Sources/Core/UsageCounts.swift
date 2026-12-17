@@ -46,6 +46,9 @@ final class UsageCounts: @unchecked Sendable {
             if !newValue {
                 d.removeObject(forKey: Self.countsKey)
                 d.removeObject(forKey: Self.retryAfterKey)
+                // The campaign on file and the linked details (their ID is deleted on the server too) go with the counts.
+                InstallCampaign.forget(d)
+                LinkedUsage.shared.countsTurnedOff()
                 // What opened Plans and which purchase was started: not kept either (the once-per-install memory stays).
                 lock.lock(); defer { lock.unlock() }
                 var e = UsageEngine.from(stored: d.dictionary(forKey: Self.engineKey))
@@ -156,10 +159,11 @@ final class UsageCounts: @unchecked Sendable {
                 guard enabled, !Self.excluded else { return }
                 let split = UsageLogic.split(all[day] ?? [:])
                 // Nothing to report that day (only a marker): nothing to send, and nothing to keep.
-                if split.counts.isEmpty && split.ev.isEmpty { d.set(day, forKey: Self.sentKey); continue }
+                if split.counts.isEmpty && split.ev.isEmpty && split.att.isEmpty { d.set(day, forKey: Self.sentKey); continue }
+                let att = AttributionLogic.body(ev: split.att, memo: InstallCampaign.load(d), now: Date().timeIntervalSince1970)
                 let seg = await UsageEvents.segments(day: day)
                 let body = UsageLogic.body(day: day, counts: split.counts, version: version, osMajor: os, country: cc, paid: paid,
-                                           seg: seg, ev: split.ev, hr: split.hr, crash: split.crash)
+                                           seg: seg, ev: split.ev, hr: split.hr, crash: split.crash, att: att)
                 guard let data = try? JSONSerialization.data(withJSONObject: body) else { break }
                 let decision = await Self.deliver(data, pass: pass, version: version)
                 guard decision == .remove else {
