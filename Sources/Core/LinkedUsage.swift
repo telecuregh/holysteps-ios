@@ -25,6 +25,7 @@ final class LinkedUsage: @unchecked Sendable {
     static let checkedKey = "linked.checkedAt"
     static let eventsURL = URL(string: AppLinks.site + LinkedLogic.eventsPath)!
     static let deleteURL = URL(string: AppLinks.site + LinkedLogic.deletePath)!
+    static let nameURL = URL(string: AppLinks.site + LinkedLogic.namePath)!
     static let configURL = URL(string: AppLinks.site + LinkedLogic.configPath)!
 
     private let lock = NSLock()
@@ -83,6 +84,56 @@ final class LinkedUsage: @unchecked Sendable {
 
     /// The Privacy switch is shown only while the server has the feature on, for an adult, with counts on.
     var switchShown: Bool { serverOn && adult && countsOn }
+
+    /// The optional "Name for support" field is shown only when linked usage is allowed right now (the server has it on, an adult,
+    /// usage counts on, the person tapped OK, the switch is on) and the ID exists.
+    var nameFieldShown: Bool { allowed && installID != nil }
+    /// The name the person saved, if any (kept with the ID, cleared with it).
+    var savedName: String? { read()?.name }
+
+    /// What saving a name did, for the screen.
+    enum NameOutcome: Equatable {
+        case saved, cleared, rejected(LinkedNameProblem), serverRefused, unavailable, failed
+    }
+
+    /// Checks the typed name, sends it (an empty one clears it) and keeps it here only after the server said 204. A 404 means the
+    /// owner's switch is off: the field goes away and the local name is dropped.
+    func saveName(_ raw: String) async -> NameOutcome {
+        guard nameFieldShown, let id = installID else { return .unavailable }
+        let clean: String
+        switch LinkedName.check(raw) {
+        case .empty: clean = ""
+        case .ok(let n): clean = n
+        case .rejected(let why): return .rejected(why)
+        }
+        guard let data = try? JSONSerialization.data(withJSONObject: LinkedName.body(id: id, name: clean)) else { return .failed }
+        var r = URLRequest(url: Self.nameURL, timeoutInterval: 15)
+        r.httpMethod = "POST"
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        r.setValue(ConfigGate.appVersion, forHTTPHeaderField: "X-HS-App-Version")
+        r.httpBody = data
+        let (status, _) = await UsageCounts.perform(r)
+        switch LinkedName.decide(status: status) {
+        case .saved:
+            setLocalName(clean.isEmpty ? nil : clean, forID: id)
+            changed()
+            return clean.isEmpty ? .cleared : .saved
+        case .invalid: return .serverRefused
+        case .off:
+            d.set(false, forKey: Self.serverKey)
+            setLocalName(nil, forID: id)
+            dropQueue(); changed()
+            return .unavailable
+        case .failed: return .failed
+        }
+    }
+
+    private func setLocalName(_ name: String?, forID id: String) {
+        lock.lock()
+        if var s = loadLocked(), s.id == id { s.name = name; cache = .some(s); dirty = true }
+        lock.unlock()
+        persistNow()
+    }
 
     private func changed() {
         DispatchQueue.main.async { NotificationCenter.default.post(name: .linkedUsageChanged, object: nil) }

@@ -27,12 +27,85 @@ struct LinkedState: Codable, Equatable, Sendable {
     var q: [LinkedEvent] = []
     var lastAt: Double = 0
     var screen: LinkedScreenMemo?
+    /// The optional name for support, only if the person typed and saved one (never read from contacts or the account). Kept with the ID and never put in events.
+    var name: String?
+}
+
+/// Why a typed name for support isn't accepted (the screen turns each into a friendly line).
+enum LinkedNameProblem: Equatable, Sendable {
+    case tooShort, tooLong, badCharacters, looksLikeContact
+}
+
+/// The result of checking a typed name: nothing typed (which clears it), a clean name to send, or the reason it isn't allowed.
+enum LinkedNameCheck: Equatable, Sendable {
+    case empty
+    case ok(String)
+    case rejected(LinkedNameProblem)
+}
+
+/// The optional "Name for support" (contract: people-contract.md). Same rules as the server: Unicode NFC, trimmed, spaces collapsed,
+/// 2 to 24 characters, letters of any language, digits and space . _ - ' only; never an email, a link, a run of 6 or more digits or
+/// only digits.
+enum LinkedName {
+    static let minLength = 2
+    static let maxLength = 24
+    static let allowedPunctuation: Set<Character> = [" ", ".", "_", "-", "'"]
+
+    static func isDigit(_ c: Character) -> Bool { c.unicodeScalars.allSatisfy { $0.properties.numericType == .decimal } }
+    static func isLetterLike(_ c: Character) -> Bool {
+        c.isLetter || c.unicodeScalars.allSatisfy { $0.properties.generalCategory == .nonspacingMark || $0.properties.generalCategory == .spacingMark }
+    }
+
+    /// NFC, curly apostrophes made straight, trimmed, runs of whitespace made one space.
+    static func normalize(_ raw: String) -> String {
+        let nfc = raw.precomposedStringWithCanonicalMapping.replacingOccurrences(of: "\u{2019}", with: "'").replacingOccurrences(of: "\u{2018}", with: "'")
+        let parts = nfc.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        return parts.joined(separator: " ")
+    }
+
+    static func check(_ raw: String) -> LinkedNameCheck {
+        let n = normalize(raw)
+        if n.isEmpty { return .empty }
+        let lower = n.lowercased()
+        if lower.contains("@") || lower.contains("://") || lower.contains("www.") { return .rejected(.looksLikeContact) }
+        var run = 0, longest = 0
+        for c in n { if isDigit(c) { run += 1; longest = max(longest, run) } else { run = 0 } }
+        if longest >= 6 { return .rejected(.looksLikeContact) }
+        for c in n where !(isLetterLike(c) || isDigit(c) || allowedPunctuation.contains(c)) { return .rejected(.badCharacters) }
+        if n.count < minLength { return .rejected(.tooShort) }
+        if n.count > maxLength { return .rejected(.tooLong) }
+        if n.allSatisfy({ isDigit($0) || $0 == " " }) { return .rejected(.looksLikeContact) }
+        return .ok(n)
+    }
+
+    /// The JSON body of POST /la/name: exactly id, app and name ("" clears it).
+    static func body(id: String, name: String) -> [String: String] { ["id": id, "app": "ios", "name": name] }
+
+    enum Reply: Equatable, Sendable {
+        /// 204: saved (or cleared).
+        case saved
+        /// 400: the server refused this name.
+        case invalid
+        /// 404: the owner's switch is off, so the field goes away.
+        case off
+        /// Anything else, or no answer: nothing changed, try again later.
+        case failed
+    }
+    static func decide(status: Int?) -> Reply {
+        switch status {
+        case 204: return .saved
+        case 400: return .invalid
+        case 404: return .off
+        default: return .failed
+        }
+    }
 }
 
 enum LinkedLogic {
     static let configPath = "/holysteps/api/v2/config"
     static let eventsPath = "/holysteps/api/v2/la/events"
     static let deletePath = "/holysteps/api/v2/la/delete"
+    static let namePath = "/holysteps/api/v2/la/name"
     static let maxQueue = 500
     static let batch = 200
     static let flushAt = 40
