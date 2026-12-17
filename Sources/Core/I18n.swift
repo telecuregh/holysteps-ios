@@ -188,7 +188,7 @@ final class I18n: ObservableObject {
     /// ios_es_qa.json holds the lines the Dec 10 QA pass found in English (tools/es_missing.py lists any still missing).
     /// ios_es_cx.json holds the Dec 10 customer-experience lines (free week, help, Faith or Wellness setup, the short
     /// privacy summary).
-    static let iosSpanishFiles = ["ios_es.json", "ios_es_privacy.json", "ios_es_patent.json", "ios_es_subpoena.json", "ios_es_walkcard.json", "ios_es_teen.json", "ios_es_duelchallenge.json", "ios_es_qa.json", "ios_es_faithfamily.json", "ios_es_kidsyear.json", "ios_es_parity.json", "ios_es_cx.json", "ios_es_ownbackup.json", "ios_es_milestones.json", "ios_es_localonly.json"]
+    static let iosSpanishFiles = ["ios_es.json", "ios_es_privacy.json", "ios_es_patent.json", "ios_es_subpoena.json", "ios_es_walkcard.json", "ios_es_teen.json", "ios_es_duelchallenge.json", "ios_es_qa.json", "ios_es_faithfamily.json", "ios_es_kidsyear.json", "ios_es_parity.json", "ios_es_cx.json", "ios_es_ownbackup.json", "ios_es_milestones.json", "ios_es_localonly.json", "ios_es_treadmill.json"]
 
     private static func json(_ name: String) -> [String: String]? {
         guard let data = Bundle.main.resourceData(name) else { return nil }
