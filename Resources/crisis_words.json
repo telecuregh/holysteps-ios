@@ -118,7 +118,9 @@
   "\\b((want|wanted|wanting|wanna) to|urges? to|thoughts? (of|about)|thinking (of|about)|(afraid|scared|terrified) (that )?i('ll| will| might| would|'d)) (hurt|harm|hurting|harming|shake|shaking|smother|smothering) (my|the|our) (baby|babies|newborn|child|children|kids?)\\b",
   "\\b(quiero|ganas de|miedo de|pensamientos de|pienso en) (hacerle dano|hacer dano|lastimar|danar) a (mi|mis|el|la) (bebe|bebes|hijo|hija|hijos|nino|nina)\\b",
   "\\b(everyone|everybody|my family|my kids|my children|my partner|the world)(?: would| will|'d)? be better off\\s*([.!?,;…]|$)",
-  "\\b(estarian|estaran|estarias|estaria) mejor sin mi\\b"
+  "\\b(estarian|estaran|estarias|estaria) mejor sin mi\\b",
+  "\\b(give up and die|giving up and dying|just (want to|wanna) die|wish i could (just )?die|ready to die|let me die|i should (just )?die|i deserve to die|i'd rather (be dead|die)|id rather (be dead|die))\\b",
+  "\\b(rendirme y morir|solo quiero morir|merezco morir|dejarme morir|prefiero (estar muerto|estar muerta|morir))\\b"
  ],
  "directory": "https://findahelpline.com"
 }
