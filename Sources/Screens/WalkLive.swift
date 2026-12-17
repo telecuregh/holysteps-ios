@@ -585,6 +585,8 @@ struct WalkSetupView: View {
                     T("Indoor walks use your steps and stride to estimate speed and distance (\(String(format: "%.2f", usesKm ? WalkBody.current.strideM : WalkBody.current.strideM * 3.28084)) \(usesKm ? "m" : "ft") a step).")
                         .font(.hs(11)).foregroundStyle(HS.textSubtle)
                 }
+                // On a treadmill: connect it (Bluetooth or Wi-Fi), bring its app's workout in, or type it in. Not in Teen Mode.
+                if !outdoor && !TeenProfile.isTeen { TreadmillEntryRow() }
                 WalkBodyCard()
                 // Faith in Fitness, in context: scripture cues during the walk on or off (off keeps a verse for the finish).
                 if ContentMode.isFaith { ScriptureCuesToggle() }

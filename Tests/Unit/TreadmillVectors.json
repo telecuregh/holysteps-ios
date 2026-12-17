@@ -1,0 +1,154 @@
+{
+  "note": "FTMS Treadmill Data 0x2ACD test vectors (shared by web, Android, iPhone). Hand-built, little-endian. Flags uint16: bit0 More Data (when 0, Instantaneous Speed IS present, uint16, 0.01 km/h), bit1 Average Speed uint16 0.01 km/h, bit2 Total Distance uint24 m, bit3 Inclination sint16 0.1 % + Ramp Angle sint16 0.1 deg, bit4 Positive Elevation Gain uint16 0.1 m + Negative uint16 0.1 m, bit5 Instantaneous Pace uint8 0.1 (min/km), bit6 Average Pace uint8 0.1, bit7 Total Energy uint16 kcal + Energy/Hour uint16 kcal + Energy/Minute uint8 kcal, bit8 Heart Rate uint8 bpm, bit9 Metabolic Equivalent uint8 0.1, bit10 Elapsed Time uint16 s, bit11 Remaining Time uint16 s, bit12 Force on Belt sint16 N + Power Output sint16 W, bits13-15 reserved. Fields appear in that order, only when their bit is set. Not-available sentinels: inclination/ramp 0x7FFF, total energy/energy per hour 0xFFFF, energy per minute 0xFF, heart rate 0 and pace 0 -> null. A field missing from 'expect' is null. Truncated packets (flags cut or a flagged field cut) must be rejected (error/nil), never crash. Source: Bluetooth SIG Fitness Machine Service 1.0 section 4.9 and the SIG GATT XML org.bluetooth.characteristic.treadmill_data.xml. Created by the web agent; verify against the SIG spec and fix if wrong.",
+  "vectors": [
+    {
+      "name": "speed only, 5.00 km/h",
+      "hex": "0000F401",
+      "expect": {
+        "speedKmh": 5
+      }
+    },
+    {
+      "name": "More Data set, no speed, nothing else",
+      "hex": "0100",
+      "expect": {}
+    },
+    {
+      "name": "speed + distance + incline/ramp + elapsed",
+      "hex": "0C048A02D2040019000E00F202",
+      "expect": {
+        "speedKmh": 6.5,
+        "distanceM": 1234,
+        "inclinePct": 2.5,
+        "rampDeg": 1.4,
+        "elapsedS": 754
+      }
+    },
+    {
+      "name": "speed + distance + heart rate + elapsed",
+      "hex": "0405E001300200849001",
+      "expect": {
+        "speedKmh": 4.8,
+        "distanceM": 560,
+        "heartRate": 132,
+        "elapsedS": 400
+      }
+    },
+    {
+      "name": "24-bit distance 100000 m",
+      "hex": "0400E803A08601",
+      "expect": {
+        "speedKmh": 10,
+        "distanceM": 100000
+      }
+    },
+    {
+      "name": "24-bit distance max 16777215 m, speed 0",
+      "hex": "04000000FFFFFF",
+      "expect": {
+        "speedKmh": 0,
+        "distanceM": 16777215
+      }
+    },
+    {
+      "name": "negative incline and ramp",
+      "hex": "08002C01F1FFF7FF",
+      "expect": {
+        "speedKmh": 3,
+        "inclinePct": -1.5,
+        "rampDeg": -0.9
+      }
+    },
+    {
+      "name": "every field present (flags 0x1FFE)",
+      "hex": "FE1F2003EE02D007001E00110034000A004B507800C20107782DDC052C0164005A00",
+      "expect": {
+        "speedKmh": 8,
+        "avgSpeedKmh": 7.5,
+        "distanceM": 2000,
+        "inclinePct": 3,
+        "rampDeg": 1.7,
+        "posGainM": 5.2,
+        "negGainM": 1,
+        "paceMinPerKm": 7.5,
+        "avgPaceMinPerKm": 8,
+        "energyKcal": 120,
+        "energyPerHour": 450,
+        "energyPerMin": 7,
+        "heartRate": 120,
+        "met": 4.5,
+        "elapsedS": 1500,
+        "remainingS": 300,
+        "forceN": 100,
+        "powerW": 90
+      }
+    },
+    {
+      "name": "not-available sentinels",
+      "hex": "88000000FF7FFF7FFFFFFFFFFF",
+      "expect": {
+        "speedKmh": 0
+      }
+    },
+    {
+      "name": "extra trailing bytes are ignored",
+      "hex": "0000F401AABB",
+      "expect": {
+        "speedKmh": 5
+      }
+    }
+  ],
+  "reject": [
+    {
+      "name": "empty",
+      "hex": ""
+    },
+    {
+      "name": "one byte",
+      "hex": "00"
+    },
+    {
+      "name": "speed cut in half",
+      "hex": "0000F4"
+    },
+    {
+      "name": "distance cut (2 of 3 bytes)",
+      "hex": "0C048A02D204"
+    },
+    {
+      "name": "elapsed cut (1 of 2 bytes)",
+      "hex": "0405E0013002008490"
+    }
+  ],
+  "heartRateMeasurement_0x2A37": [
+    {
+      "name": "uint8 format",
+      "hex": "0078",
+      "expectBpm": 120
+    },
+    {
+      "name": "uint16 format",
+      "hex": "019000",
+      "expectBpm": 144
+    },
+    {
+      "name": "truncated uint16",
+      "hex": "0190",
+      "expectBpm": null
+    }
+  ],
+  "fitnessMachineFeature_0x2ACC": [
+    {
+      "name": "avg speed, total distance, inclination, heart rate, elapsed time",
+      "hex": "0D14000000000000",
+      "expect": {
+        "averageSpeed": true,
+        "totalDistance": true,
+        "inclination": true,
+        "heartRate": true,
+        "elapsedTime": true,
+        "expendedEnergy": false
+      }
+    }
+  ]
+}

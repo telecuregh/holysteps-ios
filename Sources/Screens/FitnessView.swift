@@ -29,6 +29,20 @@ final class StepsModel: ObservableObject {
         StepMilestones.seen(steps: today)
     }
 
+    /// A treadmill walk's estimated steps (distance over the person's step length), added to today like a walk logged by hand.
+    func logTreadmill(steps n: Int) {
+        let k = AppStore.dayKey()
+        let added = min(60_000, max(0, n))
+        guard added > 0 else { return }
+        manual[k, default: 0] += added
+        UserDefaults.hs.set(manual, forKey: "manualSteps")
+        today += added
+        stepsByDay[k] = today
+        if !week.isEmpty { week[week.count - 1].steps = today }
+        objectWillChange.send()
+        StepMilestones.seen(steps: today)
+    }
+
     /// The steps of the last walk added by hand today, while it can still be taken back.
     var lastManualWalk: Int? {
         guard let a = UserDefaults.hs.stringArray(forKey: "manualLastWalk"), a.count == 2, a[0] == AppStore.dayKey(),
@@ -439,6 +453,8 @@ struct FitnessView: View {
             }
         }
         .buttonStyle(.plain).padding(.horizontal, 20).padding(.top, 14)
+        // Treadmill: its own row so it is seen without hunting (Bluetooth, Wi-Fi, from its app, or typed in). Not in Teen Mode.
+        if !TeenProfile.isTeen { TreadmillEntryRow().padding(.horizontal, 20).padding(.top, 12) }
         if pacing.on {
             PacingCard(goal: goal, target: target).padding(.horizontal, 20).padding(.top, 14)
         }
