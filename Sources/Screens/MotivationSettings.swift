@@ -69,7 +69,8 @@ struct MotivationChooser: View {
                 VStack(alignment: .leading, spacing: 2) {
                     T("Show daily motivation").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                     T(on ? "On: the HolySteps widget shows a short message from the topics you pick."
-                         : "Off: the widget shows only today's verse.")
+                         : (ContentMode.isFaith ? "Off: the widget shows only today's verse."
+                                                : "Off: the widget shows only the day's reflection."))
                         .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                 }
             }

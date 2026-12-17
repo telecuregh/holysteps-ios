@@ -6,11 +6,11 @@ import XCTest
 final class WellnessWordingTests: XCTestCase {
     func testWellnessLadderHasTheSameThresholdsAndNoFaithNames() {
         XCTAssertEqual(Points.faithLevels.map(\.3), Points.wellnessLevels.map(\.3))
-        let names = Points.levels(faith: false).map(\.1)
+        let names = Points.levelsFor(faith: false).map(\.1)
         for faithWord in ["Believer", "Disciple", "Faithful", "Shepherd", "Overcomer", "Seeker"] {
             XCTAssertFalse(names.contains(faithWord), faithWord)
         }
-        XCTAssertEqual(Points.levels(faith: true).first?.1, "Seeker")
+        XCTAssertEqual(Points.levelsFor(faith: true).first?.1, "Seeker")
     }
 
     func testCorrectionsOverlayKeepsPlaceholdersAndFixesKnownLines() throws {

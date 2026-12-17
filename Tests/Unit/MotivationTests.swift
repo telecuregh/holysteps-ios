@@ -359,6 +359,7 @@ final class MotivationTests: XCTestCase {
         "Show daily motivation",
         "On: the HolySteps widget shows a short message from the topics you pick.",
         "Off: the widget shows only today's verse.",
+        "Off: the widget shows only the day's reflection.",
         "Pick one or more topics",
         "Choose at least one topic.",
         "To see it, add the HolySteps widget: touch and hold your Home Screen, tap Edit, then Add Widget.",
@@ -376,6 +377,16 @@ final class MotivationTests: XCTestCase {
                 XCTAssertNotEqual(line, tr(line), "\(choice.rawValue) has no translation for: \(line)")
             }
         }
+    }
+
+    /// The choice rides in the sealed widget state (SharedState), next to what is already there, never in the clear.
+    func testSharedChoiceKeepsTheOtherWidgetValues() {
+        let s = MotivationShared.Settings(on: true, topics: ["a", "b"], lang: "de", wellness: true, teen: false, header: "MOTIVATION")
+        let v = MotivationShared.applying(s, to: ["w.steps": NSNumber(value: 5), "w.faithUntil": NSNumber(value: 0)])
+        XCTAssertEqual(MotivationShared.read(v), s)
+        XCTAssertEqual((v["w.steps"] as? NSNumber)?.intValue, 5)
+        XCTAssertEqual((v["w.wellness"] as? NSNumber)?.boolValue, true)
+        XCTAssertFalse(MotivationShared.read([:]).on, "nothing handed over: off")
     }
 
     func testWidgetHeaderInEveryLanguage() {
