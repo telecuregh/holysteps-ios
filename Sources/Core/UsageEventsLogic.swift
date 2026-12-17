@@ -218,6 +218,7 @@ enum UsageLogic {
         case "listen_session": return "audio_sanctuary"
         case "listen_stories": return "stories"
         case "duel_challenge_created", "duel_challenge_played": return "duels"
+        case "treadmill": return "treadmill"
         default: return nil
         }
     }
