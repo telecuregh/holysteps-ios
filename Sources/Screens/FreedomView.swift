@@ -274,7 +274,8 @@ struct FreedomHomeView: View {
                     tipsCard(active)
                     if let note = Freedom.profile(active.kind).safetyNote { safetyNote(note) }
                     FreedomPartnerCard()
-                    if FreedomShield.available { SiteBlockCard() }
+                    // The on-phone blocker once Apple approves Family Controls; until then the step-by-step guide (BlockGuide).
+                    if FreedomShield.available { SiteBlockCard() } else if BlockGuide.shows(shieldAvailable: FreedomShield.available) { BlockGuideCard() }
                     musicCard
                     peopleCard(fs, active)
                     FreedomPrivacyFooter().padding(.top, 4)
