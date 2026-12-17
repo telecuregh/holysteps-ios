@@ -128,6 +128,7 @@ final class CycleCirclesModel: ObservableObject {
             if g.memberUids.count > Self.maxMembers { try? await SG.leave(g); message = tr("That circle is full (12 members), or joining it needs a plan."); return }
         case .full: message = tr("That circle is full (12 members), or joining it needs a plan."); return
         case .notFound: message = tr("That code wasn't found. Check it and try again."); return
+        case .inviteGone: message = tr(SG.inviteGoneText); return
         case .failed(let why): message = why; return
         case .notSealed: await joinLegacy(code: code, displayName: displayName)
         }

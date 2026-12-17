@@ -129,7 +129,12 @@ enum SG {
         return SGGroup(r.group)
     }
 
-    enum JoinResult: Equatable { case joined(SGGroup), notSealed, notFound, full, failed(String) }
+    /// [inviteGone]: the invite's mailbox is closed or missing (the group changed its key, e.g. after removing someone,
+    /// so the old invite no longer works). [notFound]: the invite led somewhere else (another kind of group).
+    enum JoinResult: Equatable { case joined(SGGroup), notSealed, notFound, inviteGone, full, failed(String) }
+
+    /// What a person sees when an invite's mailbox is closed or missing (shared spec "Invite revocation").
+    static let inviteGoneText = "That invite no longer works. Ask the group for a new one."
 
     /// Joins with an invite (link or CODE-SECRET). `.notSealed` for a code without its secret.
     static func join(_ input: String, card: [String: Any]) async -> JoinResult {
@@ -138,7 +143,7 @@ enum SG {
         let kind = Self.kind(forCode: inv.code)
         do {
             guard let gid = try await relay.join(secret: inv.secret, code: inv.code, kind: kind, card: card, gid: inv.gid,
-                                                 epoch: inv.kid, cap: capFor(kind)) else { return .notFound }
+                                                 epoch: inv.kid, cap: capFor(kind)) else { return .inviteGone }
             guard let g = relay.get(gid) else { return .notFound }
             // A snapshot that says this is another kind of group: step back out.
             if g.meta != nil, !kind.isEmpty, g.kind != kind { await relay.leave(gid); return .notFound }

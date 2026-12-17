@@ -104,6 +104,7 @@ final class RelayModel: ObservableObject {
         switch await SG.join(code, card: ["name": String((me.isEmpty ? tr("A family member") : me).prefix(100))]) {
         case .joined: break
         case .full, .notFound: message = tr("That code wasn't found. Check it and try again.")
+        case .inviteGone: message = tr(SG.inviteGoneText)
         case .failed(let why): message = why
         case .notSealed:
             guard let uid = await AccountStore.shared.ensureUid() else { return }
