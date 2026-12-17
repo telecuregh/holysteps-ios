@@ -111,6 +111,7 @@ final class ReadingTogetherModel: ObservableObject {
         case .joined: break
         case .full: message = tr("Joining a reading group needs a plan."); return
         case .notFound: message = tr("That code wasn't found. Check it and try again."); return
+        case .inviteGone: message = tr(SG.inviteGoneText); return
         case .failed(let why): message = why; return
         case .notSealed:
             // An invite from an earlier version: join the old group; it moves to a sealed group on load.

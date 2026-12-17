@@ -1,5 +1,7 @@
 import SwiftUI
 import AVFoundation
+import Combine
+import CryptoKit
 import LiveKit
 
 /// Live Rooms: voice rooms inside your circles, the same rooms as Android. HolySteps' server
@@ -104,7 +106,30 @@ enum LiveAPI {
     }
 }
 
-struct LivePerson: Identifiable { let id: String; let name: String; let speaking: Bool; let mic: Bool }
+struct LivePerson: Identifiable {
+    let id: String; let name: String; let speaking: Bool; let mic: Bool
+    /// Their audio can't be decrypted here (LiveKit reported a decryption failure or a missing key for them).
+    var cantDecrypt = false
+}
+
+/// LiveKit's per-track encryption state, handed to the room session on the main actor. Never falls back to plaintext:
+/// a failure only marks the person.
+final class LiveE2EEWatcher: NSObject, RoomDelegate, @unchecked Sendable {
+    private let onState: @Sendable (_ identity: String?, _ local: Bool, _ ok: Bool?) -> Void
+    init(_ onState: @escaping @Sendable (_ identity: String?, _ local: Bool, _ ok: Bool?) -> Void) { self.onState = onState }
+
+    func room(_ room: Room, trackPublication: TrackPublication, didUpdateE2EEState state: E2EEState) {
+        let ok: Bool?
+        switch state {
+        case .ok, .key_ratcheted: ok = true
+        case .decryption_failed, .missing_key, .encryption_failed, .internal_error: ok = false
+        default: ok = nil
+        }
+        let local = room.localParticipant.trackPublications[trackPublication.sid] != nil
+        let owner = room.remoteParticipants.values.first { $0.trackPublications[trackPublication.sid] != nil }
+        onState(owner?.identity?.stringValue, local, ok)
+    }
+}
 
 @MainActor
 final class LiveRoomSession: ObservableObject {
@@ -118,9 +143,24 @@ final class LiveRoomSession: ObservableObject {
     @Published private(set) var isHost = false
     @Published private(set) var handUp = false
     @Published var notice: String?
+    /// Always true for a room this phone is in: a room without the group's key never opens.
+    @Published private(set) var encrypted = false
     private var room: Room?
     private(set) var circleId = "", rid = ""
     private var poll: Timer?
+    /// End-to-end encryption (LiveE2EE): the shared key provider, the LiveKit room name and the epoch its key is from.
+    private var keyProvider: BaseKeyProvider?
+    private var watcher: LiveE2EEWatcher?
+    private var lkRoom = ""
+    private var keyEpoch = -1
+    private var undecryptable = Set<String>()
+    private var groupWatch: AnyCancellable?
+
+    /// The group's current relay key (Kg) and its epoch, or nil when this phone has no key for the group.
+    private static func groupKey(_ gid: String) -> (kg: SymmetricKey, epoch: Int)? {
+        guard let g = RelayGroups.shared.get(gid), let c = RelayGroups.shared.caps(g) else { return nil }
+        return (c.kg, g.epoch)
+    }
 
     func join(_ r: LiveRoomInfo) async {
         await start(LiveAPI.body("join", circle: r.circleId, rid: r.id, legacy: r.legacyId), circle: r.circleId, title: r.title)
@@ -139,6 +179,8 @@ final class LiveRoomSession: ObservableObject {
 
     private func start(_ body: [String: Any], circle: String, title shownTitle: String) async {
         guard AdultCommunityAccess.confirmed else { notice = tr(AdultCommunityAccess.message); return }
+        // No group key, no room: it would not be end-to-end encrypted, and there is no plaintext fallback.
+        guard Self.groupKey(circle) != nil else { notice = tr(Self.noKeyText); return }
         if inRoom { await leave() }
         connecting = true
         defer { connecting = false }
@@ -149,10 +191,25 @@ final class LiveRoomSession: ObservableObject {
             return
         }
         guard let p = LiveAPI.pass(j) else { notice = tr("Couldn't open the room's voice link."); return }
+        guard let name = LiveE2EE.roomName(fromToken: p.token), let gk = Self.groupKey(circle),
+              let key = LiveE2EE.roomKey(kg: gk.kg, roomName: name) else { notice = tr(Self.noKeyText); return }
         try? AVAudioSession.sharedInstance().setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetooth])
-        let r = Room()
-        do { try await r.connect(url: p.url, token: p.token) }
+        // LiveKit's frame encryption with one shared key, default ratchet settings (the same as the web and Android).
+        let kp = BaseKeyProvider(isSharedKey: true, sharedKey: key)
+        let w = LiveE2EEWatcher { [weak self] identity, local, ok in
+            Task { @MainActor in self?.e2eeChanged(identity: identity, local: local, ok: ok) }
+        }
+        undecryptable = []
+        let r = Room(delegate: w)
+        do { try await r.connect(url: p.url, token: p.token, roomOptions: RoomOptions(e2eeOptions: E2EEOptions(keyProvider: kp))) }
         catch { notice = tr("Couldn't connect to the room. Check your connection and try again."); return }
+        keyProvider = kp; watcher = w; lkRoom = name; keyEpoch = gk.epoch; encrypted = true
+        // The room the server actually put us in decides the key (it is the token's room; this only guards a mismatch).
+        if let actual = r.name, !actual.isEmpty, actual != name, let k2 = LiveE2EE.roomKey(kg: gk.kg, roomName: actual) {
+            lkRoom = actual; kp.setKey(key: k2)
+        }
+        // A rekey during the room (someone was removed): members who got the new group key switch to the new room key.
+        groupWatch = RelayGroups.shared.$groups.sink { [weak self] _ in Task { @MainActor in self?.rekeyIfNeeded() } }
         room = r; circleId = circle; rid = p.rid; title = shownTitle.isEmpty ? p.title : shownTitle
         isHost = p.role == "host" || p.role == "cohost"
         canSpeak = p.role != "listener" || p.openMic
@@ -161,12 +218,34 @@ final class LiveRoomSession: ObservableObject {
         poll = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in Task { @MainActor in self?.refresh() } }
     }
 
+    /// Shown when a room would have no group key (and so couldn't be end-to-end encrypted).
+    static let noKeyText = "This room can't be end-to-end encrypted on this phone yet. Open the group once and try again."
+
+    private func e2eeChanged(identity: String?, local: Bool, ok: Bool?) {
+        guard let ok else { return }
+        if local {
+            if !ok { notice = tr("Couldn't encrypt your audio, so it isn't being sent.") }
+            return
+        }
+        guard let identity else { return }
+        if ok { undecryptable.remove(identity) } else { undecryptable.insert(identity) }
+        refresh()
+    }
+
+    private func rekeyIfNeeded() {
+        guard inRoom, let kp = keyProvider, let gk = Self.groupKey(circleId), gk.epoch != keyEpoch,
+              let key = LiveE2EE.roomKey(kg: gk.kg, roomName: lkRoom) else { return }
+        kp.setKey(key: key)
+        keyEpoch = gk.epoch
+    }
+
     private func refresh() {
         guard let room else { return }
         var list: [LivePerson] = [LivePerson(id: "me", name: tr("You"), speaking: room.localParticipant.isSpeaking, mic: micOn)]
         for p in room.remoteParticipants.values {
-            list.append(LivePerson(id: p.identity?.stringValue ?? UUID().uuidString, name: (p.name ?? "").isEmpty ? tr("Someone") : p.name!,
-                                   speaking: p.isSpeaking, mic: p.isMicrophoneEnabled()))
+            let id = p.identity?.stringValue ?? UUID().uuidString
+            list.append(LivePerson(id: id, name: (p.name ?? "").isEmpty ? tr("Someone") : p.name!,
+                                   speaking: p.isSpeaking, mic: p.isMicrophoneEnabled(), cantDecrypt: undecryptable.contains(id)))
         }
         people = list
         if room.connectionState == .disconnected && inRoom { Task { await leave(ended: true) } }
@@ -214,8 +293,10 @@ final class LiveRoomSession: ObservableObject {
 
     func leave(ended: Bool = false) async {
         poll?.invalidate(); poll = nil
+        groupWatch?.cancel(); groupWatch = nil
         await room?.disconnect()
         room = nil; inRoom = false; people = []; micOn = false
+        keyProvider = nil; watcher = nil; lkRoom = ""; keyEpoch = -1; undecryptable = []; encrypted = false
         try? AVAudioSession.sharedInstance().setCategory(.playback)
         if ended { notice = tr("The room has ended.") }
     }
@@ -395,6 +476,14 @@ struct LiveRoomScreen: View {
                     .accessibilityLabel(tr("More"))
                 }
                 .padding(.top, 50)
+                if s.encrypted {
+                    HStack(spacing: 4) {
+                        Image(systemName: "lock.fill").font(.scaled(10)).accessibilityHidden(true)
+                        T("End-to-end encrypted").font(.hs(11, .semibold))
+                    }
+                    .foregroundStyle(HS.textMuted)
+                    .accessibilityElement(children: .combine)
+                }
                 if let n = s.notice { D(n).font(.hs(12)).foregroundStyle(HS.gold).onTapGesture { s.notice = nil } }
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 90))], spacing: 16) {
@@ -406,6 +495,10 @@ struct LiveRoomScreen: View {
                                 HStack(spacing: 3) {
                                     if !p.mic { Image(systemName: "mic.slash.fill").font(.scaled(10)).foregroundStyle(HS.textMuted) }
                                     D(p.name).font(.hs(12)).foregroundStyle(HS.text).lineLimit(1)
+                                }
+                                if p.cantDecrypt {
+                                    T("Can't decrypt audio from this person").font(.hs(10)).foregroundStyle(HS.gold)
+                                        .multilineTextAlignment(.center).lineLimit(3)
                                 }
                             }
                             // Long-press someone to report what they said, or block them (hidden here and in room lists).

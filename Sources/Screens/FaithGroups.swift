@@ -86,6 +86,7 @@ final class FaithGroupsModel: ObservableObject {
         case .joined: break
         case .full: message = tr("Joining a group needs a plan."); return
         case .notFound: message = tr("That code wasn't found. Check it and try again."); return
+        case .inviteGone: message = tr(SG.inviteGoneText); return
         case .failed(let why): message = why; return
         case .notSealed:
             guard let uid = await AccountStore.shared.ensureUid() else { message = AccountStore.shared.notConnectedMessage; return }

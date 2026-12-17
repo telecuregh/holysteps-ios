@@ -54,5 +54,10 @@
  "Copied. Paste it into your email to support.": "Copiado. Pégalo en tu correo a soporte.",
  "No personal content: no journal, cycle, prayers, names or places": "Sin contenido personal: ni diario, ni ciclo, ni oraciones, ni nombres, ni lugares",
  "Groups aren't part of Teen Mode.": "Los grupos no forman parte del Modo Adolescente.",
- "Couldn't reach HolySteps. Your post is saved and will be sent when you're online.": "No se pudo conectar con HolySteps. Tu publicación está guardada y se enviará cuando tengas conexión."
+ "Couldn't reach HolySteps. Your post is saved and will be sent when you're online.": "No se pudo conectar con HolySteps. Tu publicación está guardada y se enviará cuando tengas conexión.",
+ "That invite no longer works. Ask the group for a new one.": "Esa invitación ya no funciona. Pídele al grupo una nueva.",
+ "End-to-end encrypted": "Cifrado de extremo a extremo",
+ "Can't decrypt audio from this person": "No se puede descifrar el audio de esta persona",
+ "This room can't be end-to-end encrypted on this phone yet. Open the group once and try again.": "Esta sala todavía no se puede cifrar de extremo a extremo en este teléfono. Abre el grupo una vez y vuelve a intentarlo.",
+ "Couldn't encrypt your audio, so it isn't being sent.": "No se pudo cifrar tu audio, así que no se está enviando."
 }

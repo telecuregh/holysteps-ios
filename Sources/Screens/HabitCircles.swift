@@ -331,6 +331,7 @@ final class CirclesModel: ObservableObject {
         case .joined: break
         case .full: message = tr("That circle is full, or joining it needs a plan."); return false
         case .notFound: message = tr("That code wasn't found. Check it and try again."); return false
+        case .inviteGone: message = tr(SG.inviteGoneText); return false
         case .failed(let why): message = why; return false
         case .notSealed:
             // An invite from an earlier version: join the old circle; it moves to a sealed circle on load.
