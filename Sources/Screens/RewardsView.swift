@@ -8,6 +8,8 @@ struct RewardsView: View {
     @ObservedObject private var log = ActivityLog.shared
     @ObservedObject private var commitments = CommitmentStore.shared
 
+    private var faith: Bool { ContentMode.isFaith }
+
     var body: some View {
         let total = Points.total
         let lvl = Points.level
@@ -19,7 +21,8 @@ struct RewardsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(spacing: 4) {
                         T("🏆 REWARDS").font(.hs(11, .semibold)).tracking(1.4).foregroundStyle(HS.peach)
-                        ItalicAccent(text: "every faithful step counts", size: 20)
+                        // Wellness (Faith content off) has no faith wording, as on Android.
+                        ItalicAccent(text: faith ? "every faithful step counts" : "every step counts", size: 20)
                     }
                     .frame(maxWidth: .infinity)
                     GlassCard {
@@ -59,12 +62,12 @@ struct RewardsView: View {
                     GlassCard {
                         VStack(spacing: 10) {
                             earn("🚶", "A walk or a workout", 20)
-                            earn("🎧", "A guided prayer", 20)
-                            earn("📣", "A sermon or a sleep story", 15)
+                            earn("🎧", faith ? "A guided prayer" : "A guided session", 20)
+                            earn("📣", faith ? "A sermon or a sleep story" : "A sleep story", 15)
                             earn("🕊️", "A Freedom check-in", 15)
-                            earn("📓", "A journal entry or the Bible quiz", 10)
+                            earn("📓", faith ? "A journal entry or the Bible quiz" : "A journal entry", 10)
                             earn("🎯", "A challenge check-in", 10)
-                            earn("📖", "Today's verse or a wellness log", 5)
+                            earn("📖", faith ? "Today's verse or a wellness log" : "A wellness log", 5)
                             T("Each counts once a day. Levels use lifetime points.").font(.hs(11)).foregroundStyle(HS.textMuted)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -101,9 +104,14 @@ struct RewardsView: View {
         let won = LegacyStreakBadges.won(commitments.commitments.filter(\.isComplete).map { (id: $0.id, kind: $0.kind.rawValue) }, legacy)
         let walks = WalkStore.shared.walks.count
         let setDays = log.days.filter { $0.value.contains(ActivityLog.Event.workoutSet.rawValue) }.count
-        var out: [(String, String, Bool)] = [
+        let answered = store.prayers.contains(where: \.answered)
+        var list: [(String, String, Bool)] = [
             ("🔥", "7-Day Streak", streak >= 7), ("💎", "30-Day Streak", streak >= 30), ("👑", "100-Day Streak", streak >= 100),
-            ("🧠", "5 Verses", memorized >= 5), ("🙌", "Answered Prayer", store.prayers.contains(where: \.answered)),
+        ]
+        // Wellness (Faith content off): no verse badge, and the prayer list is a list of intentions (Android's twins).
+        if faith { list.append(("🧠", "5 Verses", memorized >= 5)) }
+        list.append(faith ? ("🙌", "Answered Prayer", answered) : ("🙌", "Intention Achieved", answered))
+        var out = list + [
             ("📓", "10 Journal Entries", store.journal.count >= 10), ("✍️", "25 Journal Entries", store.journal.count >= 25),
             ("🚶", "10 Walks", walks >= 10), ("🏅", "50 Walks", walks >= 50),
             ("🏋️", "First Form Coach Set", setDays >= 1),

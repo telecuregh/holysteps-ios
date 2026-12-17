@@ -5,6 +5,14 @@ import SwiftUI
 struct Explainer: Identifiable { let id, emoji, title, what, why: String; let how: [String]; let privacy: String }
 
 enum Explainers {
+    /// Wellness (Faith content off): Challenges says "daily practice" instead of "prayer days", as on Android.
+    static func forMode(faith: Bool) -> [Explainer] {
+        faith ? all : all.map { e in
+            e.id == "challenges" ? Explainer(id: e.id, emoji: e.emoji, title: e.title, what: e.what, why: e.why,
+                                             how: e.how.map { $0 == "Pick a goal (like steps or prayer days) and how many days." ? "Pick a goal (like steps or daily practice) and how many days." : $0 },
+                                             privacy: e.privacy) : e
+        }
+    }
     static let all: [Explainer] = [
         .init(id: "cycle", emoji: "🌸", title: "Cycle tracker",
               what: "Tracks where you are in your menstrual cycle and predicts your next period.",
@@ -108,7 +116,7 @@ struct HowItWorksView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     T("How HolySteps works").font(.hs(22)).foregroundStyle(HS.text)
                     T("Tap any feature to see what it's for and who can see what.").font(.hs(12)).foregroundStyle(HS.textMuted).padding(.bottom, 6)
-                    ForEach(Explainers.all) { e in
+                    ForEach(Explainers.forMode(faith: ContentMode.isFaith)) { e in
                         Button { withAnimation { open = open == e.id ? nil : e.id } } label: {
                             GlassCard {
                                 VStack(alignment: .leading, spacing: 8) {

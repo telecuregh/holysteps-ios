@@ -39,11 +39,12 @@ let audioPrayerSessions: [AudioPrayerSession] = {
 enum ListenPlanner {
     enum Slot: String, CaseIterable {
         case morning = "Morning", midday = "Midday", evening = "Evening"
-        var label: String { switch self { case .morning: "Morning prayer"; case .midday: "Midday reset"; case .evening: "Evening wind-down" } }
+        /// Wellness (Faith content off) has no prayer wording: the morning slot is "Morning calm" there, as on Android.
+        var label: String { switch self { case .morning: ContentMode.isFaith ? "Morning prayer" : "Morning calm"; case .midday: "Midday reset"; case .evening: "Evening wind-down" } }
         var emoji: String { switch self { case .morning: "☀️"; case .midday: "🌤️"; case .evening: "🌙" } }
         var defaultMinute: Int { switch self { case .morning: 7 * 60; case .midday: 12 * 60 + 30; case .evening: 20 * 60 + 30 } }
         var range: ClosedRange<Int> { switch self { case .morning: 300...660; case .midday: 660...1020; case .evening: 1020...1410 } }
-        var notifyTitle: String { switch self { case .morning: "Your morning prayer is ready"; case .midday: "Time for a midday reset"; case .evening: "Your evening wind-down is ready" } }
+        var notifyTitle: String { switch self { case .morning: ContentMode.isFaith ? "Your morning prayer is ready" : "Your morning calm is ready"; case .midday: "Time for a midday reset"; case .evening: "Your evening wind-down is ready" } }
         static func now(_ date: Date = Date()) -> Slot {
             switch Calendar.current.component(.hour, from: date) { case 5...10: .morning; case 11...16: .midday; default: .evening }
         }

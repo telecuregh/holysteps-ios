@@ -61,9 +61,16 @@ extension ActivityLog.Event {
 enum Points {
     static var total: Int { UserDefaults.hs.integer(forKey: "rewardPoints") }
     static func award(_ n: Int) { if n > 0 { UserDefaults.hs.set(total + n, forKey: "rewardPoints") } }
-    static let levels: [(Int, String, String, Int)] = [
+    static let faithLevels: [(Int, String, String, Int)] = [
         (1, "Seeker", "🌱", 0), (2, "Believer", "🌿", 100), (3, "Disciple", "📖", 300), (4, "Faithful", "🕊️", 700), (5, "Steward", "🌳", 1500),
         (6, "Light", "🕯️", 3000), (7, "Shepherd", "🐑", 5500), (8, "Pillar", "🏛️", 9000), (9, "Overcomer", "👑", 14000),
     ]
+    /// Android's WELLNESS_LEVELS: the same thresholds with no faith names, for Wellness (Faith content off).
+    static let wellnessLevels: [(Int, String, String, Int)] = [
+        (1, "Beginner", "🌱", 0), (2, "Mover", "🌿", 100), (3, "Regular", "👟", 300), (4, "Consistent", "🔥", 700), (5, "Builder", "🌳", 1500),
+        (6, "Beacon", "💡", 3000), (7, "Guide", "🧭", 5500), (8, "Pillar", "🏛️", 9000), (9, "Champion", "👑", 14000),
+    ]
+    static func levels(faith: Bool) -> [(Int, String, String, Int)] { faith ? faithLevels : wellnessLevels }
+    static var levels: [(Int, String, String, Int)] { levels(faith: ContentMode.isFaith) }
     static var level: (Int, String, String, Int) { levels.last { total >= $0.3 } ?? levels[0] }
 }

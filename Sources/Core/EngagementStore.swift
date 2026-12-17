@@ -80,7 +80,9 @@ final class EngagementStore: ObservableObject {
             case .cycle: return ("🌸", "Cycle & women's wellness", "Periods, fertility, pregnancy, and how you feel through every phase.")
             case .mensHealth: return ("💚", "Men's Wellness", "Screenings, fitness, and mental health built for men.")
             case .faith: return ("🕊️", "Faith & prayer", "Daily devotionals, scripture, sermons, and prayer.")
-            case .fitness: return ("👣", "Fitness & steps", "Walking goals, workouts, and faith on the move.")
+            // Wellness (Faith content off) has no faith wording: plain movement there.
+            case .fitness: return ("👣", "Fitness & steps", ContentMode.isFaith ? "Walking goals, workouts, and faith on the move."
+                                                                                  : "Walking goals, workouts, and staying active every day.")
             case .unset: return ("", "", "")
             }
         }
