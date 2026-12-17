@@ -138,6 +138,7 @@ struct BloodPressureView: View {
     @State private var dia = ""
     @State private var pulse = ""
     @State private var note: String?
+    @State private var showCuff = false
     private var perinatalStatus: PerinatalSafety.Status {
         PerinatalSafety.resolve(
             goal: UserDefaults.hs.string(forKey: "cycleGoal") ?? "WELLNESS",
@@ -189,6 +190,7 @@ struct BloodPressureView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showCuff) { BloodPressureCuffView(perinatal: perinatal) { note = $0 } }
     } }
 
     @ViewBuilder private var log: some View {
@@ -199,6 +201,17 @@ struct BloodPressureView: View {
                 D(tr(BloodPressureStore.category(w.sys, w.dia)) + " · \(w.sittings) " + tr("sittings")).font(.hs(13)).foregroundStyle(HS.textSecondary)
             }.frame(maxWidth: .infinity, alignment: .leading) }
         }
+        GlassCard { VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                IconBadge(symbol: "dot.radiowaves.left.and.right", size: 36)
+                VStack(alignment: .leading, spacing: 2) {
+                    T("Connect a cuff").font(.hs(15, .semibold)).foregroundStyle(HS.text)
+                    T("Take a reading with a Bluetooth cuff and it saves here.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                }
+                Spacer(minLength: 0)
+            }
+            GoldButton(title: "Connect a cuff") { showCuff = true }
+        }.frame(maxWidth: .infinity, alignment: .leading) }
         GlassCard { VStack(alignment: .leading, spacing: 8) {
             T("Add a reading").font(.hs(15, .semibold)).foregroundStyle(HS.text)
             T("Take 2 readings 1 minute apart and add both; they count as one sitting.").font(.hs(12)).foregroundStyle(HS.textMuted)
