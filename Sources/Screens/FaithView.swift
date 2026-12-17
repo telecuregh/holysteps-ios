@@ -286,6 +286,9 @@ struct FaithView: View {
         ] : []) + [
             ToolItem(symbol: "heart", color: HS.cycle, title: "Prayer Wall", sub: "Testimonies, requests and today's question", destination: AnyView(PrayerWallView())),
             ToolItem(symbol: "person.3", color: HS.faith, title: "Faith Leagues", sub: "Weekly board with your group", destination: AnyView(FaithGroupsView())),
+            // Live Rooms were reachable only from Fitness > Habit Circles and search; Android opens them from every circle screen.
+            ToolItem(symbol: "dot.radiowaves.left.and.right", color: HS.faith, title: "Live rooms", sub: "",
+                     destination: AnyView(ScrollView { LiveRoomsView().padding(.top, 12) }.background(HSBackground()).navigationTitle(tr("Live rooms")))),
             ToolItem(symbol: "bolt", color: HS.peach, title: "Scripture Duels", sub: "Head-to-head verse recall", destination: AnyView(DuelsView())),
         ])
         Spacer().frame(height: 10)
@@ -330,10 +333,9 @@ struct FaithView: View {
 
     /// Android's Reflect › Faith Chat: the free questions left, or "Ask anything" with a plan.
     private var faithChatItem: ToolItem {
-        let unlimited = AccountStore.shared.canUse(.aiUnlimited)
         return ToolItem(symbol: "bubble.left.and.text.bubble.right", color: HS.peach, title: "Faith Chat",
-                        sub: unlimited ? "Ask anything about faith" : "\(FreeAiQuota.queriesLeft) free questions left",
-                        badge: unlimited ? nil : "FREE", destination: AnyView(FaithCoachView()))
+                        sub: "Ask anything about faith",   // AI chat is paid-only (AIAccess): no "free questions left" or FREE badge
+                        badge: nil, destination: AnyView(FaithCoachView()))
     }
 
     @ViewBuilder private var listen: some View {
