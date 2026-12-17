@@ -34,16 +34,37 @@ enum RelayCrypto {
 
     struct Caps: Equatable {
         let mb: String, w: String, r: String, sealKey: SymmetricKey, kg: SymmetricKey
+        /// The reader cap the mailbox id is bound to (0 = a public board; groups 2, 50 or 200).
+        var cap = 0
         static func == (a: Caps, b: Caps) -> Bool { a.mb == b.mb && a.w == b.w && a.r == b.r }
         func readerTag(seed: Data) -> String {
             RelayCrypto.b64url(Data(HMAC<SHA256>.authenticationCode(for: Data("reader|".utf8) + seed, using: kg)))
         }
     }
 
-    static func caps(secret: String, epoch: Int = 0) -> Caps {
+    /// The mailbox id the server knows (relayCore.ts mbFor): hex(SHA256("hs-mb-v1|cap|w|r|ch"))[0:32], ch = "" for
+    /// every mailbox a member can compute from an invite (the owner's close cap `oc` is not part of the id).
+    static func mailboxId(cap: Int, w: String, r: String) -> String {
+        String(hex(Data(SHA256.hash(data: Data("hs-mb-v1|\(cap)|\(w)|\(r)|".utf8)))).prefix(32))
+    }
+
+    /// [cap]: the mailbox's reader cap (0 public; 2, 50 or 200 for groups); every member must use the same one.
+    static func caps(secret: String, epoch: Int = 0, cap: Int = 0) -> Caps {
         let kg = k(secret, "relay/g@\(epoch)")
-        return Caps(mb: String(hex(mac(kg, "mbox")).prefix(32)), w: b64url(mac(kg, "write")), r: b64url(mac(kg, "read")),
-                    sealKey: SymmetricKey(data: mac(kg, "seal")), kg: kg)
+        let w = b64url(mac(kg, "write")), r = b64url(mac(kg, "read"))
+        return Caps(mb: mailboxId(cap: cap, w: w, r: r), w: w, r: r, sealKey: SymmetricKey(data: mac(kg, "seal")), kg: kg, cap: cap)
+    }
+
+    /// The Dec 15 id, hex(HMAC(Kg, "mbox"))[0:32], which the server no longer opens: only the old vectors use it.
+    static func legacyCaps(secret: String, epoch: Int = 0) -> Caps {
+        let c = caps(secret: secret, epoch: epoch)
+        return Caps(mb: String(hex(mac(c.kg, "mbox")).prefix(32)), w: c.w, r: c.r, sealKey: c.sealKey, kg: c.kg)
+    }
+
+    /// A new owner close cap: 32 random bytes, base64url (43 characters). Never derived from the group secret.
+    static func newCloseCap() -> String {
+        var b = [UInt8](repeating: 0, count: 32); _ = SecRandomCopyBytes(kSecRandomDefault, 32, &b)
+        return b64url(Data(b))
     }
 
     /// The smallest bucket a JSON body of `n` bytes fits in, or nil when it's too big for one item.

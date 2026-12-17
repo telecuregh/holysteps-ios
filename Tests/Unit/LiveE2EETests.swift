@@ -44,6 +44,41 @@ final class LiveE2EETests: XCTestCase {
         XCTAssertNil(PendingClose.from(["gid": "", "epoch": 0, "at": 1]))
     }
 
+    /// The server's id (relayCore.ts mbFor), computed independently for secret ABCDEFGHJKLMNPQRSTUVWXYZ23, epoch 0.
+    func testMailboxIdIsBoundToCapsLikeTheServer() {
+        let s = "ABCDEFGHJKLMNPQRSTUVWXYZ23"
+        let want = [0: "78daf250f6ce7c35a1f745b727ea9c45", 2: "78ab4cea83f31e88ef4f2d50dd31eefe",
+                    50: "b9a61bc2263b7443806bbe61106cbc93", 200: "de852b14d318f98d40243981a101a011"]
+        for (cap, mb) in want {
+            let c = RelayCrypto.caps(secret: s, cap: cap)
+            XCTAssertEqual(c.mb, mb, "cap \(cap)")
+            XCTAssertEqual(c.cap, cap)
+        }
+        XCTAssertEqual(RelayCrypto.caps(secret: s, cap: 50).w, "orzWDtAH_aKyNsWPmMmhPWUdnUC-OP8d-NyEhHfekHg")
+        XCTAssertNotEqual(RelayCrypto.legacyCaps(secret: s).mb, RelayCrypto.caps(secret: s).mb, "the Dec 15 id is not used any more")
+        // The seal's AAD is "relay|" + the id the server knows, so a different cap can't open the box.
+        let c50 = RelayCrypto.caps(secret: s, cap: 50), c2 = RelayCrypto.caps(secret: s, cap: 2)
+        let box = RelayCrypto.seal(Data("{}".utf8), caps: c50)!
+        XCTAssertNotNil(RelayCrypto.open(box, caps: c50))
+        XCTAssertNil(RelayCrypto.open(box, caps: c2))
+    }
+
+    func testCloseCapIsRandomAndNotTheIdOrAnyCap() {
+        let a = RelayCrypto.newCloseCap(), b = RelayCrypto.newCloseCap()
+        XCTAssertNotEqual(a, b)
+        XCTAssertNotNil(a.range(of: "^[A-Za-z0-9_-]{43}$", options: .regularExpression))
+        let c = RelayCrypto.caps(secret: "ABCDEFGHJKLMNPQRSTUVWXYZ23", cap: 50)
+        XCTAssertFalse([c.w, c.r, c.live].contains(a))
+    }
+
+    func testRoomsAndGroupsUseTheirCaps() {
+        XCTAssertEqual(RelayDocs.cap(ofScope: "sg/abc"), 50)
+        XCTAssertEqual(RelayDocs.cap(ofScope: "partnerLinks/x"), 2)
+        XCTAssertEqual(RelayDocs.cap(ofScope: "churches/x"), 200)
+        XCTAssertEqual(RelayDocs.cap(ofScope: "pub:testimonies"), 0)
+        XCTAssertEqual(RelayDocs.cap(ofScope: "inviteCodes/HABIT-X"), 0)
+    }
+
     @MainActor func testInviteGoneWording() {
         XCTAssertEqual(SG.inviteGoneText, "That invite no longer works. Ask the group for a new one.")
         XCTAssertEqual(LiveRoomSession.noKeyText.contains("end-to-end"), true)

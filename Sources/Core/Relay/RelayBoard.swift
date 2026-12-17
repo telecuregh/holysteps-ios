@@ -24,7 +24,7 @@ final class RelayBoard {
 
     init(name: String, secret: String, keepDays: Int) {
         self.name = name
-        caps = RelayCrypto.caps(secret: secret, epoch: 0)
+        caps = RelayCrypto.caps(secret: secret, epoch: 0, cap: 0)
         keepMs = Int64(keepDays) * 86_400_000
     }
 
