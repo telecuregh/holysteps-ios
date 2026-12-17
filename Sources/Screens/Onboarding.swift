@@ -11,9 +11,9 @@ enum Profile {
         ("ROOTED", "🌳", "Rooted", "Faith is central to my daily life"),
     ]
     static let traditions: [(String, String, String, String)] = [
-        ("CATHOLIC", "📿", "Rosary and saints", "Daily Rosary mystery, saints, and the Hail Mary / Glory Be."),
+        ("CATHOLIC", "📿", "Prayer beads and saints", "Daily prayer-bead prayers, stories of the saints and short repeated prayers."),
         ("PROTESTANT", "📖", "Scripture-first", "Scripture-first prayer with the ACTS model, Adoration, Confession, Thanksgiving, Supplication."),
-        ("ORTHODOX", "🕯️", "Jesus Prayer and saints", "The Jesus Prayer, the Trisagion, and the saints of the Church."),
+        ("ORTHODOX", "🕯️", "Short prayer and saints", "A short repeated prayer, chants of praise and stories of the saints."),
         ("NON_DENOMINATIONAL", "🙏", "Simply Christian", "A simple, broadly Christian daily walk with God."),
     ]
     static let cycleGoals: [(String, String, String)] = [
@@ -348,7 +348,7 @@ struct OnboardingView: View {
             choice("Where are you\nin your faith walk?", "No wrong answers, devotionals will meet you right here.",
                    Profile.faithStages, $faithStage)
         case .tradition:
-            choice("Which tradition\nfeels like home?", "Your Rosary, Jesus Prayer, or scripture-first content will follow this, change it anytime in Profile.",
+            choice("Which tradition\nfeels like home?", "Your prayers and content will follow this. Change it anytime in Profile.",
                    Profile.traditions, $tradition)
         case .activity:
             let levels: [(String, String, String, Int)] = [("🪑", "Getting started", "5,000 steps a day", 5000), ("🚶", "Lightly active", "8,000 steps a day", 8000),
