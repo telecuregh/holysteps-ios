@@ -22,6 +22,8 @@ struct HolyStepsApp: App {
     /// tabs, and only the parent PIN leaves it. Kids mode opened later from Profile keeps its own full-screen cover.
     @StateObject private var kids = KidsStore.shared
     @State private var kidsFromLaunch = false
+    /// Bumped when an existing install answers its age group later, so the tabs are built again for Teen Mode.
+    @State private var rootEpoch = 0
     /// Launch work that may reach the server waits for the age gate and for a reopened child's space to close.
     private var held: Bool { gateOpen || kidsFromLaunch }
     /// Empty only until the person confirms the language suggested from their phone on first launch.
@@ -43,6 +45,9 @@ struct HolyStepsApp: App {
         }
         // Teen Mode's "Sign out of this phone": its erase runs once more before anything reads a setting (TeenSignOut).
         TeenSignOut.finishIfPending()
+        // First-run steps are for a NEW install only: an install from before this version is told apart once, here, before
+        // anything reads the language, the age band or setup (FirstRunMigration.swift).
+        FirstRun.migrate()
         // Personal data stays out of iCloud and computer device backups; HolySteps' own encrypted backup carries it.
         // Someone who used the app before this version is told once that an iCloud phone upgrade no longer carries it.
         // Faith Chat keeps no memory between chats: a conversation an older version saved is deleted (legal must-fix).
@@ -89,9 +94,15 @@ struct HolyStepsApp: App {
                 else if gateOpen { AgeGateView { gateOpen = false } }
                 else if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version; Task { await AccountStore.shared.autoStartTrial() } } }
                 // The recovery email is optional (Backup & restore offers it); nothing stands between anyone and the app.
-                else if onboarded { RootTabView().escrowRetirePrompt().ownBackupIntro().deviceBackupNotice().duelChallengeFirstLaunch().faithFamilyOffers().legacyMoveNotice().usageCountsNotice().faithModeConsent().planStatusNotices() }
+                else if onboarded { RootTabView().id(rootEpoch).escrowRetirePrompt().ownBackupIntro().deviceBackupNotice().duelChallengeFirstLaunch().faithFamilyOffers().legacyMoveNotice().usageCountsNotice().faithModeConsent().planStatusNotices() }
                 else { OnboardingView { withAnimation { onboarded = true }; Task { await AccountStore.shared.autoStartTrial() } } }
             }
+                // An existing install answered its age group from Home or Profile: the gate is read again (an under-13
+                // answer closes the app with the normal 24-hour gate; a teen answer rebuilds the tabs).
+                .onReceive(NotificationCenter.default.publisher(for: .ageCatchUpChanged)) { _ in
+                    gateOpen = AgeGate.needsCheck || AgeGate.blocked
+                    rootEpoch += 1
+                }
                 // Dynamic Type and Reduce Motion for the whole app (Theme.swift).
                 .modifier(AccessibilityRoot())
                 // "Lock HolySteps" (AppLock): a cover only Face ID or the passcode removes.

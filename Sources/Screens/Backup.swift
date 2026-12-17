@@ -81,6 +81,8 @@ enum Backup {
             // backups). A restore used to overwrite it: a phone that answered 13-17 could become 18+ from someone else's
             // backup, and a backup from before the gate removed it, so the gate asked again. "ageBandSent" is what this
             // phone's account told the server, so a restore onto another account must not mark it as already sent.
+            // First-run decisions belong to this phone (FirstRun): a backup never makes another phone "existing".
+            FirstRun.installKey, FirstRun.ageCardDismissedKey, FirstRun.storeSignalTriedKey,
             AgeGate.bandKey, AgeGate.checkedKey, AgeGate.sourceKey, AgeGate.blockedUntilKey, TeenServer.sentKey,
             // The account's plan state (re-read from the server for the account now on this phone) and its caches.
             "accountDocCache", "legacyTrackers", "freeAiQueriesLeft", "profileSyncAt", "profileSyncName",
