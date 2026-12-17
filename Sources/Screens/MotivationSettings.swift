@@ -14,12 +14,11 @@ enum MotivationSettings {
     static let library: MotivationLibrary? = MotivationLibrary.bundled()
     static var available: Bool { !(library?.topics.isEmpty ?? true) }
 
-    static var on: Bool { UserDefaults.standard.bool(forKey: onKey) }
-    static var topics: [String] { UserDefaults.standard.stringArray(forKey: topicsKey) ?? [] }
+    static var on: Bool { UserDefaults.hs.bool(forKey: onKey) }
+    static var topics: [String] { UserDefaults.hs.stringArray(forKey: topicsKey) ?? [] }
 
-    /// Teen Mode on iOS: the person told HolySteps they are under 18 (the same answer that keeps community posting and
-    /// AI chat for adults, AdultCommunityAccess).
-    static var teen: Bool { AdultCommunityAccess.status == .minor }
+    /// Teen Mode on iOS (the age band they gave: TeenProfile.isTeen, the same flag the widget state carries as "w.teen").
+    static var teen: Bool { TeenProfile.isTeen }
 
     /// The topics to offer now (Faith or Wellness mode, Teen Mode).
     static var offered: [MotivationLibrary.Topic] { library?.offered(faith: ContentMode.isFaith, teen: teen) ?? [] }
@@ -31,7 +30,7 @@ enum MotivationSettings {
 
     /// Saves the choice. On needs at least one topic; turning it off keeps the topics for next time.
     static func save(on: Bool, topics: [String]) {
-        let d = UserDefaults.standard
+        let d = UserDefaults.hs
         let ids = Set(library?.topics.map(\.id) ?? [])
         let kept = topics.filter { ids.isEmpty || ids.contains($0) }
         d.set(on && !kept.isEmpty, forKey: onKey)
