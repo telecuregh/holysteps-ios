@@ -22,7 +22,7 @@
 			</array>
 		</dict>
 	</array>
-	<!-- Local-only build (audit/local-only/texts/APPLE-PRIVACY-LABEL.md): no accounts, no tracking. Linked usage details (a random install ID, only after the person taps OK, off unless the server turns it on) are declared as linked per linked-analytics-policy-drafts.md section 4; the owner confirms the App Store Connect answers match. -->
+	<!-- Local-only build (audit/local-only/texts/APPLE-PRIVACY-LABEL.md): no accounts, no tracking. Linked usage details (a random install ID, only after the person taps OK, off unless the server turns it on) are declared as linked per linked-analytics-policy-drafts.md section 4. The optional Name for support (typed and saved by the person, never read from contacts or the account, kept with the random Support ID, deleted with it) is declared as Name, linked, App Functionality ("to improve the app experience"), not used for tracking; the owner confirms the App Store Connect answers match. -->
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
 		<dict>
@@ -46,6 +46,18 @@
 			<key>NSPrivacyCollectedDataTypePurposes</key>
 			<array>
 				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeName</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
 				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
 			</array>
 			<key>NSPrivacyCollectedDataTypeTracking</key>

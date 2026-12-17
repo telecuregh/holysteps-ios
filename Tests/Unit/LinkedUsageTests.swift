@@ -238,4 +238,57 @@ final class LinkedUsageTests: XCTestCase {
         XCTAssertFalse(AttributionLogic.heardOptions(faith: false).contains { $0.key == "church" })
         XCTAssertTrue(AttributionLogic.isHeardKey("tiktok")); XCTAssertFalse(AttributionLogic.isHeardKey("gclid"))
     }
+
+    // MARK: Name for support (people-contract.md)
+
+    func testNameAcceptsContractExamples() {
+        XCTAssertEqual(LinkedName.check("José"), .ok("José"))
+        XCTAssertEqual(LinkedName.check("小明"), .ok("小明"))
+        XCTAssertEqual(LinkedName.check("Mary-Ann"), .ok("Mary-Ann"))
+        XCTAssertEqual(LinkedName.check("  Mary   Ann  "), .ok("Mary Ann"), "trimmed, spaces collapsed")
+        XCTAssertEqual(LinkedName.check("Jose\u{0301}"), .ok("Jos\u{00E9}"), "NFC")
+        XCTAssertEqual(LinkedName.check("O\u{2019}Neil"), .ok("O'Neil"))
+        XCTAssertEqual(LinkedName.check("Sam_2"), .ok("Sam_2"))
+        XCTAssertEqual(LinkedName.check("Al 12345"), .ok("Al 12345"), "five digits are fine")
+        XCTAssertEqual(LinkedName.check(String(repeating: "a", count: 24)), .ok(String(repeating: "a", count: 24)))
+        XCTAssertEqual(LinkedName.check("Jo"), .ok("Jo"))
+    }
+
+    func testNameRejectsContactsAndBadShapes() {
+        XCTAssertEqual(LinkedName.check(""), .empty); XCTAssertEqual(LinkedName.check("   "), .empty)
+        XCTAssertEqual(LinkedName.check("a@b.co"), .rejected(.looksLikeContact))
+        XCTAssertEqual(LinkedName.check("me@example.com"), .rejected(.looksLikeContact))
+        XCTAssertEqual(LinkedName.check("http://x.co"), .rejected(.looksLikeContact))
+        XCTAssertEqual(LinkedName.check("WWW.site.com"), .rejected(.looksLikeContact))
+        XCTAssertEqual(LinkedName.check("Kofi 2025551234"), .rejected(.looksLikeContact))
+        XCTAssertEqual(LinkedName.check("123456"), .rejected(.looksLikeContact))
+        XCTAssertEqual(LinkedName.check("12"), .rejected(.looksLikeContact), "only digits")
+        XCTAssertEqual(LinkedName.check("J"), .rejected(.tooShort))
+        XCTAssertEqual(LinkedName.check(String(repeating: "a", count: 25)), .rejected(.tooLong))
+        XCTAssertEqual(LinkedName.check("Joe!"), .rejected(.badCharacters))
+        XCTAssertEqual(LinkedName.check("Joe/Ann"), .rejected(.badCharacters))
+        XCTAssertEqual(LinkedName.check("Joe \u{1F600}"), .rejected(.badCharacters))
+    }
+
+    func testNameBodyAndAnswers() {
+        let id = String(repeating: "a1b2c3d4", count: 4)
+        XCTAssertEqual(LinkedName.body(id: id, name: "Kofi"), ["id": id, "app": "ios", "name": "Kofi"])
+        XCTAssertEqual(LinkedName.body(id: id, name: "")["name"], "")
+        XCTAssertEqual(LinkedName.decide(status: 204), .saved)
+        XCTAssertEqual(LinkedName.decide(status: 400), .invalid)
+        XCTAssertEqual(LinkedName.decide(status: 404), .off)
+        XCTAssertEqual(LinkedName.decide(status: 429), .failed); XCTAssertEqual(LinkedName.decide(status: 503), .failed); XCTAssertEqual(LinkedName.decide(status: nil), .failed)
+        XCTAssertTrue(LinkedLogic.namePath.hasSuffix("/la/name"))
+    }
+
+    func testNameStaysOutOfBatches() throws {
+        var s = state(); s.name = "Kofi Mensah"
+        _ = LinkedLogic.record(&s, "screen", ["s": "bible"], nowMs: now)
+        let b = try XCTUnwrap(LinkedLogic.payload(&s, version: "1.4.412", plan: "free", lang: "en", tenureDays: 3, camp: nil, nowMs: now + 1000))
+        let data = try JSONSerialization.data(withJSONObject: b)
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("Kofi"))
+        // An older saved state without a name still decodes.
+        let old = try JSONDecoder().decode(LinkedState.self, from: Data(#"{"id":"\#(s.id)","noticeSeen":true,"q":[],"lastAt":0}"#.utf8))
+        XCTAssertNil(old.name)
+    }
 }
