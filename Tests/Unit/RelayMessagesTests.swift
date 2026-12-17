@@ -22,7 +22,7 @@ final class RelayMessagesTests: XCTestCase {
     func testBothPlatformsVectorsOpenAndMatch() throws {
         for name in ["relay_messages_ios_v1", "relay_messages_android_v1"] {
             let v = try vectors(name)
-            let c = RelayCrypto.caps(secret: RJ.str(v["secret"]), epoch: RJ.int(v["epoch"]))
+            let c = RelayCrypto.legacyCaps(secret: RJ.str(v["secret"]), epoch: RJ.int(v["epoch"]))
             XCTAssertEqual(c.mb, RJ.str(v["mb"]), name)
             XCTAssertEqual(c.groupId, RJ.str(v["groupId"]), "Android Box.groupId()")
             let msgs = try XCTUnwrap(v["messages"] as? [RelayJSON])
@@ -43,7 +43,7 @@ final class RelayMessagesTests: XCTestCase {
 
     private func messages(_ name: String) throws -> [RelayJSON] {
         let v = try vectors(name)
-        let c = RelayCrypto.caps(secret: RJ.str(v["secret"]), epoch: RJ.int(v["epoch"]))
+        let c = RelayCrypto.legacyCaps(secret: RJ.str(v["secret"]), epoch: RJ.int(v["epoch"]))
         return try XCTUnwrap(v["messages"] as? [RelayJSON]).compactMap { RelayCrypto.openMessage(RJ.str($0["box"]), caps: c).flatMap { RelaySign.verified(mb: c.mb, env: $0) } }
     }
 

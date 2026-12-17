@@ -26,6 +26,8 @@ actor RelayDocs {
     static let inviteGated: [String: Int] = ["sg": 50, "partnerLinks": 2, "accountabilityPairs": 2, "habitCircles": 50,
                                              "cycleCircles": 50, "readingGroups": 50, "faithLeagues": 50, "familyRelays": 50,
                                              "churches": 200, "safetyCircles": 50]
+    /// The reader cap a scope's mailbox is opened with, and so part of its id: a group's 2, 50 or 200; 0 for every public one.
+    static func cap(ofScope s: String) -> Int { kind(ofScope: s) == .group ? (inviteGated[collection(ofScope: s)] ?? 50) : 0 }
     /// The invite `type` → the collection of the group it opens.
     static let inviteTypes: [String: String] = ["sg": "sg", "habitCircle": "habitCircles", "faithLeague": "faithLeagues",
                                                 "church": "churches", "accountabilityPair": "accountabilityPairs",
@@ -125,7 +127,7 @@ actor RelayDocs {
 
     func forget(scope s: String) async {
         if let info = infos[s], Self.kind(ofScope: s) == .group, info.joined {
-            let c = RelayCrypto.caps(secret: info.secret)
+            let c = RelayCrypto.caps(secret: info.secret, cap: Self.cap(ofScope: s))
             _ = await call("leave", ["mb": c.mb, "r": c.r, "rt": c.readerTag(seed: seed)])
         }
         infos[s] = nil
@@ -260,7 +262,7 @@ actor RelayDocs {
     private func putInviteSnapshot(group: String, code: String) async {
         guard !code.isEmpty, let docs = inviteSnapshotDocs(group) else { return }
         let inv = "inviteCodes/" + code
-        let caps = RelayCrypto.caps(secret: "invite:" + code)
+        let caps = RelayCrypto.caps(secret: "invite:" + code, cap: Self.cap(ofScope: inv))
         let item: [String: Any] = ["t": "gsnap", "id": UUID().uuidString, "from": me, "at": Firestore.nowMs, "scope": group, "docs": docs]
         if await putItems(inv, caps: caps, [item]) != nil { infos[group]?.lastSnap = Date().timeIntervalSince1970; saveRegistry() }
     }
@@ -374,7 +376,7 @@ actor RelayDocs {
     private func put(_ s: String, _ batch: [FSWrite]) async throws {
         guard let secret = secret(of: s) else { throw FSError.denied }
         if infos[s] == nil { infos[s] = Info(secret: secret); saveRegistry() }
-        let caps = RelayCrypto.caps(secret: secret)
+        let caps = RelayCrypto.caps(secret: secret, cap: Self.cap(ofScope: s))
         let encoded = batch.map(RelayOps.encode)
         let isGroup = Self.kind(ofScope: s) == .group
         // A group this phone is joining: become a reader first (a missing mailbox leaves it unjoined: a new group).
@@ -421,7 +423,7 @@ actor RelayDocs {
     func sync(_ s: String, until: Int? = nil) async throws {
         guard Self.kind(ofScope: s) == .group || Self.kind(ofScope: s) == .publicMode, let secret = secret(of: s) else { return }
         if infos[s] == nil { infos[s] = Info(secret: secret); saveRegistry() }
-        let caps = RelayCrypto.caps(secret: secret)
+        let caps = RelayCrypto.caps(secret: secret, cap: Self.cap(ofScope: s))
         let isGroup = Self.kind(ofScope: s) == .group
         if isGroup, !(infos[s]?.joined ?? false) { try await join(s, caps: caps, creator: false) }
         if isGroup, !(infos[s]?.joined ?? false) { lastSync[s] = Date(); return }   // no mailbox (gone or never made)

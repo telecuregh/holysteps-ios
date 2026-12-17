@@ -303,14 +303,16 @@ enum RelayAPI {
     }
 
     /// Opens a mailbox (cap 2-200 readers; 0 = a public board). Already open is fine.
-    static func open(_ c: RelayCrypto.Caps, cap: Int, live: Bool = false) async throws {
+    /// [oc]: the owner's close cap (groups only): the server keeps its hash, and `close {mb, c: oc}` then works.
+    static func open(_ c: RelayCrypto.Caps, cap: Int, live: Bool = false, oc: String? = nil) async throws {
         let day = today(), need = powNeed
         let pow = await Task.detached(priority: .utility) { RelayCrypto.solvePow(mb: c.mb, day: day, bits: need) }.value
         var body: RelayJSON = ["mb": c.mb, "w": c.w, "r": c.r, "cap": cap, "day": day, "pow": pow]
         if live { body["l"] = c.live }
+        if let oc { body["oc"] = oc }
         do { try await call("open", body) } catch let e as Failure {
             if e.code == 409 { return }
-            if e.code == 403 && e.message == "pow_required" && powNeed < 28 { powNeed += 2; try await open(c, cap: cap, live: live); return }
+            if e.code == 403 && e.message == "pow_required" && powNeed < 28 { powNeed += 2; try await open(c, cap: cap, live: live, oc: oc); return }
             throw e
         }
     }
@@ -354,7 +356,8 @@ enum RelayAPI {
     static func unput(_ c: RelayCrypto.Caps, seq: Int64, ac: String) async throws { try await call("unput", ["mb": c.mb, "seq": seq, "ac": ac]) }
     static func ack(_ c: RelayCrypto.Caps, rt: String, seq: Int64) async throws { try await call("ack", ["mb": c.mb, "r": c.r, "rt": rt, "seq": seq]) }
     static func leave(_ c: RelayCrypto.Caps, rt: String) async throws { try await call("leave", ["mb": c.mb, "r": c.r, "rt": rt]) }
-    static func close(_ c: RelayCrypto.Caps) async throws { try await call("close", ["mb": c.mb, "w": c.w]) }
+    /// Closes a mailbox with its owner close cap (the relay answers 404 to anything else).
+    static func close(_ c: RelayCrypto.Caps, oc: String) async throws { try await call("close", ["mb": c.mb, "c": oc]) }
 }
 
 extension RelayCrypto.Caps {
@@ -438,11 +441,12 @@ final class RelayGroups: ObservableObject {
         SGKeys.remove(gid)
         Outbox.clear(gid)
         PendingCloses.clear(gid)
+        if let e = groups[gid]?.epoch { for i in 0...e { CloseCaps.remove(gid, i) } }
         groups.removeValue(forKey: gid)
     }
 
     func caps(_ g: LocalGroup) -> RelayCrypto.Caps? {
-        SGKeys.get(g.gid)?.secret(g.epoch).map { RelayCrypto.caps(secret: $0, epoch: g.epoch) }
+        SGKeys.get(g.gid)?.secret(g.epoch).map { RelayCrypto.caps(secret: $0, epoch: g.epoch, cap: g.cap) }
     }
     private func rt(_ c: RelayCrypto.Caps) -> String { c.readerTag(seedString: Self.readerSeed) }
 
@@ -493,10 +497,11 @@ final class RelayGroups: ObservableObject {
     func create(kind: String, code: String, meta: RelayJSON, card: RelayJSON, gate: Int, cap: Int,
                 secret secretIn: String? = nil, gid gidIn: String? = nil, epoch: Int = 0) async throws -> (group: LocalGroup, secret: String) {
         let secret = secretIn ?? RelayCrypto.newSecret()
-        let c = RelayCrypto.caps(secret: secret, epoch: epoch)
+        let c = RelayCrypto.caps(secret: secret, epoch: epoch, cap: cap)
         let gid = gidIn ?? c.groupId
         if Self.allowed {
-            try await RelayAPI.open(c, cap: cap, live: true)
+            let oc = CloseCaps.make(gid, epoch)
+            try await RelayAPI.open(c, cap: cap, live: true, oc: oc)
             _ = try? await RelayAPI.join(c, rt: rt(c))
         }
         SGKeys.addEpoch(gid, kid: epoch, secret: secret)
@@ -516,7 +521,7 @@ final class RelayGroups: ObservableObject {
         guard Self.allowed else { return nil }
         let epochs = epochIn.map { [$0] } ?? Array(0...12)
         for e in epochs {
-            let c = RelayCrypto.caps(secret: secret, epoch: e)
+            let c = RelayCrypto.caps(secret: secret, epoch: e, cap: cap)
             do { try await RelayAPI.join(c, rt: rt(c)) } catch let x as RelayAPI.Failure where x.code == 404 { continue }
             let gid = gidIn ?? c.groupId
             SGKeys.addEpoch(gid, kid: e, secret: secret)
@@ -563,14 +568,16 @@ final class RelayGroups: ObservableObject {
             await send(gid, ["t": "rekey", "to": m, "kid": kid, "epk": w.epk, "box": w.box])
             wrappedTo.append(m)
         }
-        let nc = RelayCrypto.caps(secret: secret, epoch: kid)
-        do { try await RelayAPI.open(nc, cap: cur.cap, live: true) } catch { return nil }
+        let nc = RelayCrypto.caps(secret: secret, epoch: kid, cap: cur.cap)
+        let newOC = CloseCaps.make(gid, kid)
+        do { try await RelayAPI.open(nc, cap: cur.cap, live: true, oc: newOC) } catch { return nil }
         _ = try? await RelayAPI.join(nc, rt: rt(nc))
         SGKeys.addEpoch(gid, kid: kid, secret: secret)
         var ng = cur; ng.epoch = kid; ng.lastSeq = 0; ng.snapFor = []
         save(ng)
         // The old mailbox (and so the old invite) closes once everyone the new key went to has moved, or after 7 days.
-        PendingCloses.add(PendingClose(gid: gid, epoch: cur.epoch, at: Self.now(), waitingFor: Set(wrappedTo)))
+        // Only the phone that opened it holds its close cap; an admin's phone leaves it to the owner's (takeRekey).
+        if CloseCaps.get(gid, cur.epoch) != nil { PendingCloses.add(PendingClose(gid: gid, epoch: cur.epoch, at: Self.now(), waitingFor: Set(wrappedTo))) }
         await send(gid, ["t": "meta", "meta": cur.meta ?? [:], "owner": cur.owner, "admins": cur.admins])
         if let g2 = get(gid) { await send(gid, RelayGroupModel.snapshot(g2, from: me, now: Self.now()), max: Self.maxSnapshot) }
         return secret
@@ -612,7 +619,6 @@ final class RelayGroups: ObservableObject {
         } catch { return 0 }
         var n = 0, maxSeq = g0.lastSeq
         var snapshotsFor: [String] = [], rekeys: [RelayJSON] = []
-        var heardInNewMailbox = Set<String>()
         var renameTo: String?
         guard var g = get(gid) else { return 0 }
         for it in got {
@@ -622,7 +628,6 @@ final class RelayGroups: ObservableObject {
             guard let env = RelayCrypto.openMessage(it.box, caps: c), let msg = RelaySign.verified(mb: c.mb, env: env) else { continue }
             let t = RJ.str(msg["t"])
             if RJ.str(msg["from"]) == me && t != "snap" { continue }   // my own, applied when sent
-            heardInNewMailbox.insert(RJ.str(msg["from"]))
             if t == "snap" && g.meta == nil { let sg = RJ.str(msg["gid"]); if !sg.isEmpty && sg != gid { renameTo = sg } }
             let eff = RelayGroupModel.apply(g, msg, me: me, now: Self.now())
             g = eff.group ?? g
@@ -637,30 +642,39 @@ final class RelayGroups: ObservableObject {
         if !snapshotsFor.isEmpty, let g2 = get(gid) { await send(gid, RelayGroupModel.snapshot(g2, from: me, now: Self.now()), max: Self.maxSnapshot) }
         for r in rekeys { await takeRekey(gid, r) }
         if get(gid)?.removed == true { forget(gid); return n }
-        await closeOldMailboxes(gid, heard: heardInNewMailbox, epoch: g0.epoch)
+        await closeOldMailboxes(gid)
         return n
     }
 
-    /// Closes this group's old mailboxes whose time has come (PendingClose), retrying on later syncs when offline.
-    /// [heard]: who sent signed messages in the mailbox of [epoch] just now.
-    private func closeOldMailboxes(_ gid: String, heard: Set<String>, epoch: Int) async {
+    /// Closes this group's old mailboxes whose time has come (PendingClose), retrying on every sync when it fails.
+    /// A member counts as moved once their card in the new mailbox is on the new epoch (taking the rekey sends one).
+    private func closeOldMailboxes(_ gid: String) async {
         guard let g = get(gid) else { return }
         for var p in PendingCloses.list(gid) {
-            if epoch > p.epoch { for who in heard { p.heard(from: who) } }
+            for m in p.waitingFor where RJ.int(g.cards[m]?["kid"], -1) > p.epoch { p.heard(from: m) }
             guard p.due(now: Self.now(), members: g.members) else { PendingCloses.add(p); continue }
-            guard let s = SGKeys.get(gid)?.secret(p.epoch) else { PendingCloses.remove(p); continue }
+            guard let s = SGKeys.get(gid)?.secret(p.epoch), let oc = CloseCaps.get(gid, p.epoch) else { PendingCloses.remove(p); continue }
             do {
-                try await RelayAPI.close(RelayCrypto.caps(secret: s, epoch: p.epoch))
-                PendingCloses.remove(p)
+                try await RelayAPI.close(RelayCrypto.caps(secret: s, epoch: p.epoch, cap: g.cap), oc: oc)
+                PendingCloses.remove(p); CloseCaps.remove(gid, p.epoch)
             } catch let e as RelayAPI.Failure where e.code == 404 || e.code == 410 {
-                PendingCloses.remove(p)                                        // already gone
-            } catch let e as RelayAPI.Failure where (400..<500).contains(e.code) && e.code != 429 {
-                ErrorCodes.record("relay_close_refused_\(e.code)")
-                PendingCloses.remove(p)                                        // the relay won't take it: don't retry forever
+                PendingCloses.remove(p); CloseCaps.remove(gid, p.epoch)        // already gone
             } catch {
-                PendingCloses.add(p)                                           // offline: next sync tries again
+                ErrorCodes.record("relay_close_failed")
+                PendingCloses.add(p)                                           // tried again at the next sync
             }
         }
+    }
+
+    /// The owner close caps this phone made when it opened a group's mailbox, one per group and epoch (Keychain, this
+    /// device only; never derived from the secret and never sent anywhere but `open` and `close`).
+    enum CloseCaps {
+        private static func key(_ gid: String, _ epoch: Int) -> String { "relayOC.\(gid).\(epoch)" }
+        static func make(_ gid: String, _ epoch: Int) -> String {
+            let oc = RelayCrypto.newCloseCap(); Keychain.set(oc, for: key(gid, epoch)); return oc
+        }
+        static func get(_ gid: String, _ epoch: Int) -> String? { Keychain.get(key(gid, epoch)) }
+        static func remove(_ gid: String, _ epoch: Int) { Keychain.set(nil, for: key(gid, epoch)) }
     }
 
     /// Old mailboxes waiting to close after a rekey, one per group and old epoch (kept like the Outbox).
@@ -698,10 +712,15 @@ final class RelayGroups: ObservableObject {
         let kid = RJ.int(r["kid"])
         guard let g = get(gid), kid > g.epoch, let secret = Self.unwrap(r, gid: gid, me: me) else { return }
         SGKeys.addEpoch(gid, kid: kid, secret: secret)
-        let nc = RelayCrypto.caps(secret: secret, epoch: kid)
+        let nc = RelayCrypto.caps(secret: secret, epoch: kid, cap: g.cap)
         _ = try? await RelayAPI.join(nc, rt: rt(nc))
         var ng = g; ng.epoch = kid; ng.lastSeq = 0
         save(ng)
+        // The owner's phone (an admin made this rekey) holds the old mailbox's close cap: same rule from now on.
+        if CloseCaps.get(gid, g.epoch) != nil, PendingCloses.list(gid).allSatisfy({ $0.epoch != g.epoch }) {
+            let others = g.members.filter { m in m != me && RelaySign.verifiedCard(m, RJ.str(g.cards[m]?["pub"])) }
+            PendingCloses.add(PendingClose(gid: gid, epoch: g.epoch, at: Self.now(), waitingFor: Set(others)))
+        }
         await send(gid, ["t": "card", "data": RJ.obj(g.cards[me]?["data"]) ?? [:], "pub": (RelaySign.myPub ?? "")])
     }
 
