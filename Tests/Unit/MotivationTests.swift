@@ -263,6 +263,43 @@ final class MotivationTests: XCTestCase {
         }
     }
 
+    // MARK: Wellness reflections (no Bible text on the widget when Faith content is off)
+
+    func testWellnessWordsFollowAndroid() {
+        XCTAssertEqual(WellnessWords.morning.count, 12)
+        XCTAssertEqual(WellnessWords.afternoon.count, 12)
+        XCTAssertEqual(WellnessWords.evening.count, 12)
+        // Android's wordFor: list[floorMod(slotDay + ordinal * 5, size)].
+        XCTAssertEqual(WellnessWords.word(.morning, day: 20_803).text, WellnessWords.morning[20_803 % 12].text)
+        XCTAssertEqual(WellnessWords.word(.afternoon, day: 20_803).text, WellnessWords.afternoon[(20_803 + 5) % 12].text)
+        XCTAssertEqual(WellnessWords.word(.evening, day: 20_803).text, WellnessWords.evening[(20_803 + 10) % 12].text)
+        XCTAssertEqual(WellnessWords.word(.morning, day: 0).text, "Start with one small thing done well. Momentum follows.")
+        // Three parts of one day never repeat a word.
+        for day in 0..<60 {
+            let words = MotivationPicker.DaySlot.allCases.map { WellnessWords.word($0, day: day).text }
+            XCTAssertEqual(Set(words).count, 3)
+        }
+    }
+
+    func testWellnessWordsHaveNoFaithWordsAndAreTranslated() {
+        let faithWords = ["god", "jesus", "christ", "lord", "bible", "scripture", "pray", "prayer", "psalm", "amen", "verse"]
+        let all = WellnessWords.morning + WellnessWords.afternoon + WellnessWords.evening
+        for w in all {
+            for f in faithWords {
+                XCTAssertNil(w.text.lowercased().range(of: "\\b\(f)\\b", options: .regularExpression), "reflection says \"\(f)\": \(w.text)")
+            }
+        }
+        for lang in ["de", "es-419", "es-ES", "it"] {
+            let table = WellnessWords.translations[lang] ?? [:]
+            for w in all {
+                XCTAssertFalse((table[w.text] ?? "").isEmpty, "\(lang) has no reflection for \(w.text)")
+                XCTAssertFalse((table[w.label] ?? "").isEmpty, "\(lang) has no label \(w.label)")
+            }
+            for k in ["Morning", "Afternoon", "Evening", "Reflection"] { XCTAssertNotNil(table[k], "\(lang) \(k)") }
+        }
+        XCTAssertEqual(WellnessWords.tr("Reflection", "en"), "Reflection")
+    }
+
     // MARK: The saved choice
 
     func testOnNeedsATopicAndTheWidgetGetsTheChoice() throws {
@@ -331,7 +368,7 @@ final class MotivationTests: XCTestCase {
 
     func testWidgetHeaderInEveryLanguage() {
         for lang in MotivationLibrary.languages { XCTAssertFalse(MotivationShared.header(lang).isEmpty) }
-        XCTAssertNotEqual(MotivationShared.header("de"), MotivationShared.header("en"))
+        XCTAssertEqual(MotivationShared.header("de"), "MOTIVATION", "German spells it the same")
         XCTAssertNotEqual(MotivationShared.header("it"), MotivationShared.header("en"))
         XCTAssertNotEqual(MotivationShared.header("es-419"), MotivationShared.header("en"))
     }
