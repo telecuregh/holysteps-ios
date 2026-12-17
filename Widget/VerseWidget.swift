@@ -5,11 +5,14 @@ import SwiftUI
 /// It changes at midnight, in step with the app's daily verse; Spanish when the phone is in Spanish. Tapping it opens
 /// the app. Works offline: the verses are part of the widget.
 ///
+/// Wellness mode (Faith content off) never shows Bible text: in place of the verse the widget shows Android's
+/// reflection for the part of the day (WellnessWords, from 5, 12 and 17 o'clock), in the app's language.
+///
 /// Daily motivation (chosen at sign-up or in Profile, MotivationSettings in the app): when it's on, the widget also
 /// shows a short message from the chosen topics, in the app's language, the way Android's widget does
-/// (MotivationPicker): the day has three parts (from 5, 12 and 17 o'clock). The large size shows the verse and a new
-/// message every part of the day; the other sizes take turns, the message every other part of the day and the verse
-/// otherwise. In Wellness mode it shows only messages. When daily motivation is off, the widget is exactly as before.
+/// (MotivationPicker): the large size shows the verse (or reflection) and a new message every part of the day; the
+/// other sizes take turns, the message every other part of the day and the verse (or reflection) otherwise. When daily
+/// motivation is off in Faith mode, the widget is exactly as before.
 struct MotivationLine: Hashable {
     let header: String
     let text: String
@@ -20,14 +23,12 @@ struct MotivationLine: Hashable {
 struct VerseEntry: TimelineEntry {
     let date: Date
     let verse: DailyVerse
-    /// Wellness mode (SharedState.wellness): a plain line for the day instead of the verse (when daily motivation is off).
-    var thought: DailyThought? = nil
-    /// The message for the large size (a new one every part of the day), and for Wellness mode.
+    /// Wellness mode: the reflection shown instead of the verse (never nil in Wellness mode).
+    var reflection: MotivationLine? = nil
+    /// The message for the large size (a new one every part of the day).
     var motivation: MotivationLine? = nil
     /// The message for the sizes that take turns, on a motivation turn; nil on the verse's turn.
     var turnMotivation: MotivationLine? = nil
-    /// Wellness mode: messages only, never a verse.
-    var motivationOnly = false
 }
 
 extension DailyVerses {
@@ -41,13 +42,18 @@ struct VerseProvider: TimelineProvider {
     /// The entry for a moment, from the app's choice in the app group.
     static func entry(at date: Date, settings: MotivationShared.Settings, calendar: Calendar = .current) -> VerseEntry {
         let verse = DailyVerses.forWidget(date)
-        let thought: DailyThought? = SharedState.wellness ? DailyThoughts.forDay(date) : nil
-        guard settings.on, let lib = library else { return VerseEntry(date: date, verse: verse, thought: thought) }
-        let topics = lib.effectiveTopics(chosen: settings.topics, faith: !settings.wellness, teen: settings.teen)
         let (slot, day) = MotivationPicker.slotNow(date, calendar: calendar)
-        guard let every = MotivationPicker.pick(lib, topics: topics, counter: MotivationPicker.slotIndex(slot, day: day)) else {
-            return VerseEntry(date: date, verse: verse, thought: thought)
+        var e = VerseEntry(date: date, verse: verse)
+        if settings.wellness {
+            let w = WellnessWords.word(slot, day: day), lang = settings.lang
+            let slotName = WellnessWords.tr(["Morning", "Afternoon", "Evening"][slot.rawValue], lang)
+            let locale = Locale(identifier: lang)
+            e.reflection = MotivationLine(header: "\(slotName.uppercased(with: locale)) · \(WellnessWords.tr("Reflection", lang).uppercased(with: locale))",
+                                          text: WellnessWords.tr(w.text, lang), footer: WellnessWords.tr(w.label, lang))
         }
+        guard settings.on, let lib = library else { return e }
+        let topics = lib.effectiveTopics(chosen: settings.topics, faith: !settings.wellness, teen: settings.teen)
+        guard let every = MotivationPicker.pick(lib, topics: topics, counter: MotivationPicker.slotIndex(slot, day: day)) else { return e }
         let turn = MotivationPicker.motivationTurn(slot, day: day)
             ? MotivationPicker.pick(lib, topics: topics, counter: MotivationPicker.counter(slot, day: day)) : nil
         func line(_ m: MotivationLibrary.Message) -> MotivationLine {
@@ -58,10 +64,12 @@ struct VerseProvider: TimelineProvider {
                                   footer: ref.map { MotivationRef.shown($0, lang: settings.lang) }
                                       ?? lib.topic(m.topic).map { MotivationLibrary.text($0.label, settings.lang) } ?? "")
         }
-        return VerseEntry(date: date, verse: verse, thought: thought, motivation: line(every), turnMotivation: turn.map(line), motivationOnly: settings.wellness)
+        e.motivation = line(every)
+        e.turnMotivation = turn.map(line)
+        return e
     }
 
-    func placeholder(in context: Context) -> VerseEntry { VerseEntry(date: Date(), verse: DailyVerses.forWidget(), thought: SharedState.wellness ? DailyThoughts.forDay() : nil) }
+    func placeholder(in context: Context) -> VerseEntry { VerseEntry(date: Date(), verse: DailyVerses.forWidget()) }
     func getSnapshot(in context: Context, completion: @escaping (VerseEntry) -> Void) {
         completion(context.isPreview ? placeholder(in: context) : Self.entry(at: Date(), settings: MotivationShared.read()))
     }
@@ -69,16 +77,16 @@ struct VerseProvider: TimelineProvider {
         let cal = Calendar.current
         let start = cal.startOfDay(for: Date())
         let settings = MotivationShared.read()
-        guard settings.on else {
-            // Daily motivation off: today's verse and the next two days', as always.
+        guard settings.on || settings.wellness else {
+            // Faith mode, daily motivation off: today's verse and the next two days', as always.
             let entries = (0..<3).compactMap { d -> VerseEntry? in
                 guard let day = cal.date(byAdding: .day, value: d, to: start) else { return nil }
-                return VerseEntry(date: d == 0 ? Date() : day, verse: DailyVerses.forWidget(day), thought: SharedState.wellness ? DailyThoughts.forDay(day) : nil)
+                return VerseEntry(date: d == 0 ? Date() : day, verse: DailyVerses.forWidget(day))
             }
             completion(Timeline(entries: entries, policy: .atEnd))
             return
         }
-        // On: an entry now, at midnight (the new verse) and at each part of the day (5, 12 and 17 o'clock), for two days.
+        // An entry now, at midnight (the new verse) and at each part of the day (5, 12 and 17 o'clock), for two days.
         let now = Date()
         var dates = [now]
         for d in 0...2 {
@@ -102,17 +110,17 @@ struct VerseWidgetView: View {
 
     var body: some View {
         if family == .systemLarge, let m = entry.motivation {
-            motivationView(m, withVerse: !entry.motivationOnly)
-        } else if let m = entry.motivationOnly ? entry.motivation : entry.turnMotivation {
-            motivationView(m, withVerse: false)
-        } else if let t = entry.thought {
-            thoughtView(spanish ? t.es : t.text)
+            motivationView(m, withWord: true)
+        } else if let m = entry.turnMotivation {
+            motivationView(m, withWord: false)
+        } else if let r = entry.reflection {
+            motivationView(r, withWord: false)
         } else {
             verseView
         }
     }
 
-    @ViewBuilder private func motivationView(_ m: MotivationLine, withVerse: Bool) -> some View {
+    @ViewBuilder private func motivationView(_ m: MotivationLine, withWord: Bool) -> some View {
         switch family {
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 1) {
@@ -141,10 +149,14 @@ struct VerseWidgetView: View {
                 .containerBackground(for: .widget) { NavyGlassBackground() }
         default:
             Group {
-                if withVerse {
-                    // Both: the verse above, the message below, each in its own glass card.
+                if withWord {
+                    // Both: the verse (or Wellness mode's reflection) above, the message below, each in its own glass card.
                     VStack(spacing: 10) {
-                        NavyGlassVerseCard(header: header, text: text(entry.verse), ref: ref(entry.verse), scale: 0.5, verseSize: 30)
+                        if let r = entry.reflection {
+                            NavyGlassMotivationCard(line: r, scale: 0.5, textSize: 28, showFooter: false)
+                        } else {
+                            NavyGlassVerseCard(header: header, text: text(entry.verse), ref: ref(entry.verse), scale: 0.5, verseSize: 30)
+                        }
                         NavyGlassMotivationCard(line: m, scale: 0.5, textSize: 26, showFooter: false)
                     }
                     .padding(12)
@@ -153,26 +165,6 @@ struct VerseWidgetView: View {
                 }
             }
             .frame(maxHeight: .infinity)
-            .containerBackground(for: .widget) { NavyGlassBackground() }
-        }
-    }
-
-    /// Wellness mode, daily motivation off: the day's plain line, in the same design, with no reference.
-    @ViewBuilder private func thoughtView(_ line: String) -> some View {
-        let title = spanish ? "PARA HOY" : "FOR TODAY"
-        switch family {
-        case .accessoryRectangular, .accessoryInline:
-            Text(line).font(.caption).lineLimit(3)
-                .containerBackground(.clear, for: .widget)
-        default:
-            VStack(alignment: .leading, spacing: 8) {
-                Text(title).font(.custom("Inter-SemiBold", size: 8)).tracking(2).foregroundStyle(NavyGlass.gold)
-                Text(line).font(.custom("PlayfairDisplay-Italic", size: family == .systemSmall ? 15 : 22))
-                    .foregroundStyle(NavyGlass.ink).minimumScaleFactor(0.55)
-                Spacer(minLength: 0)
-            }
-            .padding(family == .systemSmall ? 0 : 16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .containerBackground(for: .widget) { NavyGlassBackground() }
         }
     }
@@ -209,8 +201,8 @@ struct VerseWidgetView: View {
     }
 }
 
-/// The glass card for a motivational message: the same frame as the verse card, the message in Inter, and under it in
-/// gold the verse's reference or the topic's name.
+/// The glass card for a motivational message or a Wellness reflection: the same frame as the verse card, the words in
+/// Inter, and under them in gold the verse's reference, the topic's name or the reflection's kind.
 struct NavyGlassMotivationCard: View {
     let line: MotivationLine
     var scale: CGFloat = 1
