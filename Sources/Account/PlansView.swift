@@ -98,9 +98,12 @@ struct PlansView: View {
                 }
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } } }
+            .onAppear { UsageEvents.lock(feature) }   // Plans opened for a locked feature (once per screen open)
             .task {
+                let started = Date()
                 chooseDefaultsIfNeeded()
                 await prices.refresh(); await iap.loadProducts(); await iap.refreshOwned()
+                UsageEvents.slow("plans", since: started)   // usage counts: slow to show its plans
             }
             .onChange(of: phase) { _, p in if p == .active { Task { await account.refreshAccount(); if let feature, account.canUse(feature) { dismiss() } } } }
         }
@@ -530,11 +533,13 @@ struct Gated<Content: View>: View {
             PlanLockView(info: info, onSeePlans: { showPlans = true }) {
                 if legacyKey == "baby" { BabySafetyGuide() }
             }
+            .onAppear { UsageEvents.lock(feature) }   // usage counts: a plan lock was shown here (once per screen open)
             .sheet(isPresented: $showPlans) { PlansView(feature: feature) }
         case .teenHidden:
             TeenNotHereView(reason: "adult")
         case .card:
             PremiumLockCard(feature: feature) { showPlans = true }
+                .onAppear { UsageEvents.lock(feature) }   // usage counts: a plan lock was shown here (once per screen open)
                 .sheet(isPresented: $showPlans) { PlansView(feature: feature) }
         }
     }

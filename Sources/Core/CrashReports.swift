@@ -54,6 +54,8 @@ final class CrashReports: NSObject, MXMetricManagerSubscriber {
     }
 
     func didReceive(_ payloads: [MXDiagnosticPayload]) {
+        // Usage counts: a crash on that local day is one yes/no for the day (no detail), separate from the crash reports below.
+        for p in payloads where !(p.crashDiagnostics ?? []).isEmpty { UsageEvents.crashed(windowEnd: p.timeStampEnd) }
         let reports = payloads.compactMap(Self.report(from:))
         queue.async {
             for r in reports { self.save(r) }

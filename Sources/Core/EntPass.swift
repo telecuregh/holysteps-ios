@@ -57,7 +57,7 @@ enum EntPass {
         r.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let pair = productId.contains("choose2") ? UserDefaults.hs.stringArray(forKey: StoreKitManager.chooseTwoKey) : nil
         r.httpBody = try? JSONSerialization.data(withJSONObject: body(jws: jws, pair: pair))
-        guard let (data, resp) = try? await URLSession(configuration: .ephemeral).data(for: r) else { ErrorCodes.record("sub_offline"); return .unknown }
+        guard let (data, resp) = try? await UsageEvents.watch(r, { try await URLSession(configuration: .ephemeral).data(for: r) }) else { ErrorCodes.record("sub_offline"); return .unknown }
         PlanClock.observe(resp)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         if code != 200 { ErrorCodes.record("sub_http_\(code)") }

@@ -18,11 +18,15 @@ final class FeatureUse: @unchecked Sendable {
     func setShare(_ on: Bool) {}
 
     /// One use of a feature: a screen by its name ("Bible Quiz" counts as bible_quiz), a tab, or a kind of listening.
-    func use(_ name: String) { UsageCounts.shared.count(Self.key(name)) }
+    func use(_ name: String) {
+        UsageCounts.shared.count(Self.key(name))
+        UsageEvents.use(UsageLogic.feature(forUse: name))   // v2: "use.<feature>" for the kinds of listening and duel steps
+    }
 
     /// A problem the app ran into: counted by kind only (no detail, which could name content).
     func problem(_ kind: String, _ detail: String = "") {
         UsageCounts.shared.count("problem_" + Self.key(kind))
+        UsageEvents.problem(kind: kind)   // v2: "err.<feature>", no detail
         ErrorCodes.record(kind)
     }
 

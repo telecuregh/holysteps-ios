@@ -407,7 +407,7 @@ struct ToolTile: View {
     var body: some View {
         if let lock = item.locked {
             // A paid tile stays grayed, but a tap opens the plans for that feature (never a dead tile).
-            Button { plans = true } label: { face }.buttonStyle(.plain)
+            Button { UsageEvents.lock(item.lockedFeature); plans = true } label: { face }.buttonStyle(.plain)
                 .accessibilityLabel(tr(item.title) + ", " + lock)
                 .accessibilityHint(tr("Shows the plans"))
                 .sheet(isPresented: $plans) { PlansView(feature: item.lockedFeature) }

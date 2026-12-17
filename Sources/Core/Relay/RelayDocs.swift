@@ -301,7 +301,7 @@ actor RelayDocs {
         r.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if let ip = await Integrity.shared.current() { r.setValue(ip, forHTTPHeaderField: Integrity.header) }
         r.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        guard let (data, resp) = try? await session.data(for: r) else { ErrorCodes.record("relay_offline"); return nil }
+        guard let (data, resp) = try? await UsageEvents.watch(r, { try await session.data(for: r) }) else { ErrorCodes.record("relay_offline"); return nil }
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         // Codes only, for the diagnostic summary (409 on open and 410 on a closed mailbox are normal answers).
         if code >= 500 || code == 401 || code == 403 || code == 429 || code == 413 { ErrorCodes.record("relay_\(route)_\(code)") }

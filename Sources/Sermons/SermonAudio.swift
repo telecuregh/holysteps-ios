@@ -43,7 +43,7 @@ enum SermonAudio {
             if attempt == 1 { await EntPass.refreshFromStore() }
             var req = URLRequest(url: url, timeoutInterval: 20)
             EntPass.apply(to: &req)
-            guard let r = try? await URLSession.shared.data(for: req) else { return .failed(.offline) }
+            guard let r = try? await UsageEvents.watch(req, { try await URLSession.shared.data(for: req) }) else { return .failed(.offline) }
             got = r
             if (r.1 as? HTTPURLResponse)?.statusCode != 401 { break }   // an expired pass: get a fresh one once
         }

@@ -286,7 +286,7 @@ enum RelayAPI {
         if let ip = await Integrity.shared.current() { r.setValue(ip, forHTTPHeaderField: Integrity.header) }
         r.httpBody = try? JSONSerialization.data(withJSONObject: body)
         let data: Data, resp: URLResponse
-        do { (data, resp) = try await session.data(for: r) } catch { ErrorCodes.record("relay_offline"); throw Failure(code: 0, message: "offline") }
+        do { (data, resp) = try await UsageEvents.watch(r, { try await session.data(for: r) }) } catch { ErrorCodes.record("relay_offline"); throw Failure(code: 0, message: "offline") }
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         let j = RJ.parse(data) ?? [:]
         guard (200..<300).contains(code) else {

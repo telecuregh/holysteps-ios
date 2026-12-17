@@ -274,6 +274,7 @@ final class SermonPlayer: NSObject, ObservableObject {
     /// Plays Joel's recording from the current paragraph. False when it can't be had (offline, not signed in).
     private func runRecording(_ s: Sermon, _ url: URL) async -> Bool {
         note = nil; needsPlan = false
+        let started = Date()
         let asset: AVURLAsset
         if let file = SermonAudio.fileOf(url) {
             // Joel's protected recordings: the key and an encrypted copy from the server, decrypted as it plays.
@@ -302,6 +303,7 @@ final class SermonPlayer: NSObject, ObservableObject {
         let start = fraction(at: index) * duration.seconds
         if start > 1 { await player.seek(to: CMTime(seconds: start, preferredTimescale: 600)) }
         loading = false
+        UsageEvents.slow(UsageLogic.feature(forKey: AppTelemetry.sermonScreen(s)), since: started)   // usage counts: slow to start
         reader = "Joel"
         playing = !paused
         if !paused { player.play() }
@@ -332,6 +334,7 @@ final class SermonPlayer: NSObject, ObservableObject {
     }
 
     private func run(_ s: Sermon, keepPack: Bool = false) async {
+        let started = Date()
         // A recording uploaded in the admin console in place of this one plays first.
         if !KidsMode.active, let url = VoiceReplacements.url(for: s.id) ?? take(s), await runRecording(s, url) { return }
         if Task.isCancelled { return }
@@ -351,6 +354,7 @@ final class SermonPlayer: NSObject, ObservableObject {
         }
         if Task.isCancelled { return }
         loading = false
+        UsageEvents.slow(UsageLogic.feature(forKey: AppTelemetry.sermonScreen(s)), since: started)   // usage counts: slow to start
         playing = !paused
         updateNowPlaying()
         while index < segments.count {

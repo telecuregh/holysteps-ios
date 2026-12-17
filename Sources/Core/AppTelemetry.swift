@@ -251,10 +251,10 @@ enum AppTelemetry {
     // MARK: Screens
 
     /// A screen by its name (masked and allowlisted by key; "health" while in the Cycle or Vitality tab).
-    static func screen(_ name: String) { note(resolve(name, healthArea: recorder.healthArea)) }
+    static func screen(_ name: String) { UsageEvents.screen(key: name); note(resolve(name, healthArea: recorder.healthArea)) }
 
     /// A screen opened by its title (search, tool tiles, Home, Profile rows, reminders).
-    static func screen(title: String) { note(resolve(titles[title] ?? title, healthArea: recorder.healthArea)) }
+    static func screen(title: String) { UsageEvents.screen(title: title); note(resolve(titles[title] ?? title, healthArea: recorder.healthArea)) }
 
     /// A tab was chosen (or showed first). On Faith, the section showing.
     static func tab(_ i: Int, faithSection: Int = 0) {
@@ -262,11 +262,12 @@ enum AppTelemetry {
         let name = tabName(i, male: d.string(forKey: "gender") == "male", postMenopause: d.string(forKey: "lifeStage") == "POSTMENOPAUSE")
         let k = key(name)
         recorder.setHealthArea(k == "health")
+        UsageEvents.tab(i, faithSection: faithSection)
         note(i == 1 && faithSection != 0 ? key(faithSectionName(faithSection)) : k)
     }
 
     /// Faith's section changed while Faith was showing.
-    static func faithSection(_ i: Int) { note(key(faithSectionName(i))) }
+    static func faithSection(_ i: Int) { UsageEvents.faithSection(i); note(key(faithSectionName(i))) }
 
     private static func note(_ k: String) {
         guard running, !KidsMode.active else { return }
