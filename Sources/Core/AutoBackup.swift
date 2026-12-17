@@ -173,6 +173,7 @@ final class BackupRunner: ObservableObject {
         guard let code = Backup.code else { reload(); return false }
         let task: Task<Bool, Never> = Task {
             let ok = await self.perform(code: code, force: force)
+            if ok { UsageEvents.step("first_backup") }
             self.current = nil
             self.running = false
             return ok

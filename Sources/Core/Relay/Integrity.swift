@@ -69,7 +69,7 @@ actor Integrity {
         // The server applies the minimum version and blocked builds to tamper checks too (RELAY-API.md "App control").
         r.setValue(ConfigGate.appVersion, forHTTPHeaderField: ContentKeys.versionHeader)
         r.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        guard let (data, resp) = try? await URLSession.shared.data(for: r) else { return nil }
+        guard let (data, resp) = try? await UsageEvents.watch(r, { try await URLSession.shared.data(for: r) }) else { return nil }
         PlanClock.observe(resp)
         if (resp as? HTTPURLResponse)?.statusCode == 403, String(data: data, encoding: .utf8)?.contains("update_required") == true {
             ConfigGate.setLocked(true)

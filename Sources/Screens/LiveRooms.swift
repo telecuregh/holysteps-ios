@@ -49,7 +49,7 @@ enum LiveAPI {
             r.setValue("application/json", forHTTPHeaderField: "Content-Type")
             r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
             r.httpBody = try? JSONSerialization.data(withJSONObject: body)
-            guard let (data, resp) = try? await URLSession.shared.data(for: r) else { return .offline }
+            guard let (data, resp) = try? await UsageEvents.watch(r, { try await URLSession.shared.data(for: r) }) else { return .offline }
             let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
             let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
             if (200..<300).contains(code) { return .ok(j) }

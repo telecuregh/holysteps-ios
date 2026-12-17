@@ -32,7 +32,7 @@ enum AIProxy {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             guard await AIPass.authorize(&req, fresh: attempt == 1) else { return nil }
             req.httpBody = body
-            guard let (data, resp) = try? await URLSession.shared.data(for: req) else { return nil }
+            guard let (data, resp) = try? await UsageEvents.watch(req, { try await URLSession.shared.data(for: req) }) else { return nil }
             let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
             switch (resp as? HTTPURLResponse)?.statusCode ?? 0 {
             case 200: return (j?["reply"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty

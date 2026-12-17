@@ -105,7 +105,7 @@ enum ContentKeys {
         r.setValue(pass, forHTTPHeaderField: EntPass.header)
         r.setValue(ConfigGate.appVersion, forHTTPHeaderField: versionHeader)
         if let ip = await Integrity.shared.current() { r.setValue(ip, forHTTPHeaderField: Integrity.header) }
-        guard let (data, resp) = try? await URLSession(configuration: .ephemeral).data(for: r) else { return }
+        guard let (data, resp) = try? await UsageEvents.watch(r, { try await URLSession(configuration: .ephemeral).data(for: r) }) else { return }
         PlanClock.observe(resp)
         switch (resp as? HTTPURLResponse)?.statusCode ?? 0 {
         case 200:

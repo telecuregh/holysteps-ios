@@ -41,6 +41,7 @@ enum SelfCare {
 
     static func save(_ k: Kind, _ s: Setting) {
         UserDefaults.hs.set("\(s.on ? 1 : 0)|\(s.every)|\(s.start)|\(s.end)", forKey: "selfcare_\(k.rawValue)")
+        if s.on { UsageEvents.step("first_reminder") }
         schedule(k, s)
     }
 

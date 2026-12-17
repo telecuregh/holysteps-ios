@@ -249,10 +249,12 @@ final class StoreKitManager: ObservableObject {
             saveChooseTwo(chosenPlans)
         }
         do {
+            UsageEvents.checkoutStarted(item: itemId)   // usage counts: the purchase sheet opens (plan group and the feature that led here)
             let result = try await product.purchase()
             switch result {
             case .success(let verification):
                 let outcome = await apply(verification)
+                if case .granted = outcome { UsageEvents.purchased() }
                 await AccountStore.shared.refreshAccount()
                 return outcome
             case .userCancelled: return .cancelled

@@ -21,6 +21,7 @@ final class ActivityLog: ObservableObject {
     func add(_ e: Event, on date: Date = Date()) {
         // What was done, and when, teaches Home's "For you" the person's routines (Learning, on this phone only).
         Learning.shared.record(e)
+        UsageEvents.use(UsageLogic.feature(forActivity: e.rawValue))   // v2: something saved or done ("use.<feature>")
         let k = AppStore.dayKey(date)
         var list = days[k] ?? []
         guard !list.contains(e.rawValue) else { return }

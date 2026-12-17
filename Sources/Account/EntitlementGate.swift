@@ -121,7 +121,7 @@ enum ConfigGate {
         lastRun = Date()
         var r = URLRequest(url: url, timeoutInterval: 15)
         r.cachePolicy = .reloadIgnoringLocalCacheData
-        guard let (data, resp) = try? await URLSession(configuration: .ephemeral).data(for: r),
+        guard let (data, resp) = try? await UsageEvents.watch(r, { try await URLSession(configuration: .ephemeral).data(for: r) }),
               (resp as? HTTPURLResponse)?.statusCode == 200,
               let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
         PlanClock.observe(resp)
