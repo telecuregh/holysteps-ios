@@ -49,5 +49,10 @@
   "End-to-end encrypted": "Crittografia end-to-end",
   "Can't decrypt audio from this person": "Impossibile decifrare l'audio di questa persona",
   "This room can't be end-to-end encrypted on this phone yet. Open the group once and try again.": "Questa stanza non può ancora essere crittografata end-to-end su questo telefono. Apri il gruppo una volta e riprova.",
-  "Couldn't encrypt your audio, so it isn't being sent.": "Impossibile crittografare il tuo audio, quindi non viene inviato."
+  "Couldn't encrypt your audio, so it isn't being sent.": "Impossibile crittografare il tuo audio, quindi non viene inviato.",
+  "Off: the widget shows only the day's reflection.": "Disattivato: il widget mostra solo la riflessione del giorno.",
+  "Confirm your age group": "Conferma la tua fascia d'età",
+  "HolySteps now sets itself up by age group, so teens get Teen Mode. It takes a few seconds, and we keep only the group, never your birth date.": "HolySteps ora si configura in base alla fascia d'età, così gli adolescenti ottengono la modalità Teen. Bastano pochi secondi e conserviamo solo la fascia, mai la tua data di nascita.",
+  "Age group": "Fascia d'età",
+  "Not set. Tap to confirm": "Non impostata. Tocca per confermare"
 }

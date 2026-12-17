@@ -68,7 +68,7 @@ final class LiveE2EETests: XCTestCase {
         XCTAssertNotEqual(a, b)
         XCTAssertNotNil(a.range(of: "^[A-Za-z0-9_-]{43}$", options: .regularExpression))
         let c = RelayCrypto.caps(secret: "ABCDEFGHJKLMNPQRSTUVWXYZ23", cap: 50)
-        XCTAssertFalse([c.w, c.r, c.live].contains(a))
+        XCTAssertFalse([c.w, c.r, c.mb].contains(a))
     }
 
     func testRoomsAndGroupsUseTheirCaps() {

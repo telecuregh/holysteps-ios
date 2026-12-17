@@ -34,8 +34,9 @@ final class UsageCounts: @unchecked Sendable {
 
     init(defaults: UserDefaults = .hs) { d = defaults }
 
-    /// Whether the age gate has been answered (under 13 never is). The feature events wait for it; tests replace it.
-    var ageKnown: () -> Bool = { !AgeGate.needsCheck }
+    /// Whether the age group has been answered (under 13 never is). The feature events wait for it, also for an install
+    /// from before the age gate that is still in its grace (FirstRun): no band yet, so nothing is sent yet. Tests replace it.
+    var ageKnown: () -> Bool = { AgeGate.band != nil }
 
     /// The person's switch (Settings → Privacy → "Share anonymous usage counts"). On unless they turned it off.
     var enabled: Bool {

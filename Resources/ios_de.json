@@ -49,5 +49,10 @@
   "End-to-end encrypted": "Ende-zu-Ende-verschlüsselt",
   "Can't decrypt audio from this person": "Audio dieser Person kann nicht entschlüsselt werden",
   "This room can't be end-to-end encrypted on this phone yet. Open the group once and try again.": "Dieser Raum kann auf diesem Telefon noch nicht Ende-zu-Ende-verschlüsselt werden. Öffne die Gruppe einmal und versuche es erneut.",
-  "Couldn't encrypt your audio, so it isn't being sent.": "Dein Audio konnte nicht verschlüsselt werden und wird deshalb nicht gesendet."
+  "Couldn't encrypt your audio, so it isn't being sent.": "Dein Audio konnte nicht verschlüsselt werden und wird deshalb nicht gesendet.",
+  "Off: the widget shows only the day's reflection.": "Aus: Das Widget zeigt nur die Reflexion des Tages.",
+  "Confirm your age group": "Bestätige deine Altersgruppe",
+  "HolySteps now sets itself up by age group, so teens get Teen Mode. It takes a few seconds, and we keep only the group, never your birth date.": "HolySteps richtet sich jetzt nach der Altersgruppe ein, damit Jugendliche den Teen-Modus bekommen. Es dauert nur wenige Sekunden, und wir speichern nur die Gruppe, niemals dein Geburtsdatum.",
+  "Age group": "Altersgruppe",
+  "Not set. Tap to confirm": "Nicht festgelegt. Zum Bestätigen tippen"
 }

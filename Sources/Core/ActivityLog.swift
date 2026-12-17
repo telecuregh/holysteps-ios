@@ -71,7 +71,7 @@ enum Points {
         (1, "Beginner", "🌱", 0), (2, "Mover", "🌿", 100), (3, "Regular", "👟", 300), (4, "Consistent", "🔥", 700), (5, "Builder", "🌳", 1500),
         (6, "Beacon", "💡", 3000), (7, "Guide", "🧭", 5500), (8, "Pillar", "🏛️", 9000), (9, "Champion", "👑", 14000),
     ]
-    static func levels(faith: Bool) -> [(Int, String, String, Int)] { faith ? faithLevels : wellnessLevels }
-    static var levels: [(Int, String, String, Int)] { levels(faith: ContentMode.isFaith) }
+    static func levelsFor(faith: Bool) -> [(Int, String, String, Int)] { faith ? faithLevels : wellnessLevels }
+    static var levels: [(Int, String, String, Int)] { levelsFor(faith: ContentMode.isFaith) }
     static var level: (Int, String, String, Int) { levels.last { total >= $0.3 } ?? levels[0] }
 }
