@@ -102,9 +102,18 @@ final class I18n: ObservableObject {
         }
     }
 
-    /// The last file read for a language: reviewed iOS fixes to its certified pack (see entries(for:)).
+    /// Loaded after everything else, so it wins: lines added after the shared packs were certified, and corrections
+    /// to wrong certified lines (Bible book names, "Save"), taken from the specialist-reviewed Android packs where
+    /// they exist. The certified .json.gz packs stay byte-for-byte as certified. Lines here were translated or
+    /// corrected by Claude (AI) as localizer, matching the Android packs' wording; a native speaker's check is advised.
+    private static func correctionsName(for language: String) -> String {
+        "ios_corrections_\(language == "es" ? "es-419" : language).json"
+    }
+
+    /// The files read last for a language, in this order: reviewed iOS fixes to its certified pack (see entries(for:)),
+    /// then the corrections.
     private static func overlayNames(for language: String) -> [String] {
-        language == "es" ? ["ios_es-419.json"] : ["ios_\(language).json"]
+        [language == "es" ? "ios_es-419.json" : "ios_\(language).json", correctionsName(for: language)]
     }
 
     private func hasPack(language: String) -> Bool {

@@ -15,7 +15,7 @@ enum ChallengeKind: String, Codable, CaseIterable {
         case .steps:     return "Step streak"
         case .walks:     return "Daily walks"
         case .scripture: return "Read the Bible"
-        case .prayer:    return "Prayer streak"
+        case .prayer:    return ContentMode.isFaith ? "Prayer streak" : "Daily practice"
         case .sleep:     return "Bedtime stories"
         }
     }
@@ -38,7 +38,7 @@ enum ChallengeKind: String, Codable, CaseIterable {
         case .steps:     return "Hit your step goal every day"
         case .walks:     return "Log at least one walk a day"
         case .scripture: return "Read your Bible reading plan daily"
-        case .prayer:    return "Pray through your prayer list daily"
+        case .prayer:    return ContentMode.isFaith ? "Pray through your prayer list daily" : "Do your daily practice each day"
         case .sleep:     return "Listen to a bedtime story each night"
         }
     }
