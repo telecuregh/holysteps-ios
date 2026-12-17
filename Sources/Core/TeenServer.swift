@@ -6,9 +6,8 @@ import Foundation
 @MainActor
 enum TeenServer {
     static let base = "https://holysteps.org/holysteps/api"
-    /// The band the server last answered 200 for (so the call isn't repeated every launch).
+    /// Kept so the saved settings and tests keep their key: it records the band the phone last settled on (nothing is sent).
     nonisolated static let sentKey = "ageBandSent"
-    private static var running = false
 
     /// The contract's refusal for anything a teen can't use: treated as "hidden in Teen Mode", never shown as an error.
     nonisolated static func isTeenRestricted(status: Int, body: Data?) -> Bool {
@@ -40,46 +39,29 @@ enum TeenServer {
         return nil
     }
 
-    /// §2.1, once per band: called at every launch until the server answers 200. A teen on a registered account
-    /// (`teen_needs_anonymous`) is moved to a fresh anonymous sign-in first: Teen Mode has no account.
-    static func sendBandIfNeeded() async {
-        guard let band = AgeGate.band, !running, UserDefaults.hs.string(forKey: sentKey) != band.rawValue,
-              !KidsMode.active else { return }
-        running = true
-        defer { running = false }
-        let src = AgeGate.Source(rawValue: UserDefaults.hs.string(forKey: AgeGate.sourceKey) ?? "") ?? .typed
-        guard let body = bandBody(band, source: src) else { return }
-        if AccountStore.shared.uid == nil { guard await AccountStore.shared.ensureUid() != nil else { return } }
-        guard let (code, data) = await post("/teen/age-band", body) else { return }
-        if (200..<300).contains(code) { UserDefaults.hs.set(band.rawValue, forKey: sentKey); return }
-        let reply = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
-        if code == 409, reply["code"] as? String == "teen_needs_anonymous", band.isTeen {
-            Account.signOut()
-            await AccountStore.shared.signUp()
-            if let (again, _) = await post("/teen/age-band", body), (200..<300).contains(again) {
-                UserDefaults.hs.set(band.rawValue, forKey: sentKey)
-            }
-        }
-        // 409 band_locked on an adult phone whose store signal now says minor: the phone stays in Teen Mode anyway
-        // (it never moves up); support marks the account (contract §2.1).
-    }
+    // The age band and the Family seat are not sent to the server any more (those routes are retired: the server answers 410).
+    // Teen Mode runs entirely on this phone: the band stays in AgeGate's sealed settings, and the "turned 18" check is made here.
 
     enum RaiseResult: Equatable { case adult, notYet, inconsistent, failed }
 
-    /// §2.2: a teen who has turned 18. The month and year are used for this one answer and not kept.
+    /// Pure (tested): what a teen's "turned 18" answer means. Adult: raised. Still 13-17: not yet. Under 13 (a date that would make
+    /// them younger than Teen Mode allows): inconsistent. The younger answer is always the safer one (AgeGate.age).
+    nonisolated static func raiseResult(year: Int, month: Int, now: Date = Date()) -> RaiseResult {
+        switch AgeGate.band(birthYear: year, birthMonth: month, now: now) {
+        case .adult: return .adult
+        case .teen: return .notYet
+        case .under13: return .inconsistent
+        }
+    }
+
+    /// §2.2 on this phone: a teen who has turned 18. The month and year are used for this one answer and not kept; nothing is sent.
     static func raise(year: Int, month: Int) async -> RaiseResult {
-        // The contract's field names; sent for this one check, never kept (not the AI payload's banned field).
-        let body: [String: Any] = ["birthYear": year, "birthMonth": month, "src": "gate"]
-        guard let (code, _) = await post("/teen/age-band/raise", body) else { return .failed }
-        switch code {
-        case 200..<300:
+        let result = raiseResult(year: year, month: month)
+        if result == .adult {
             AgeGate.record(.adult, source: .raised)
             UserDefaults.hs.set(AgeBand.adult.rawValue, forKey: sentKey)
-            return .adult
-        case 403: return .notYet
-        case 422: return .inconsistent
-        default: return .failed
         }
+        return result
     }
 
     struct YouthPlanReply: Decodable { let planId: String; let title: String?; let startDay: String; let endDay: String?; let label: String?; let welcome: String? }
@@ -106,24 +88,6 @@ enum TeenServer {
         guard chars.hasPrefix("YG"), chars.count == 10 else { return "" }
         let body = Array(chars.dropFirst(2))
         return "YG-" + String(body[0..<4]) + "-" + String(body[4..<8])
-    }
-
-    enum SeatResult: Equatable { case applied, refused(String), failed }
-
-    /// §2.6: the Family plan seat code a parent gives. The seat is this phone's anonymous sign-in.
-    static func redeemFamilySeat(_ code: String) async -> SeatResult {
-        let c = code.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !c.isEmpty, let (status, data) = await post("/teen/family-seat", ["code": String(c.prefix(64))]) else { return .failed }
-        let j = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
-        if (200..<300).contains(status), j["applied"] as? Bool != false {
-            await AccountStore.shared.refreshAccount()
-            return .applied
-        }
-        if status == 409 {
-            return .refused((j["reason"] as? String) == "not_for_teens" ? "This code is for a plan Teen Mode doesn't include. Ask your parent for the Family code."
-                            : "That code didn't work. Check it with your parent and try again.")
-        }
-        return .failed
     }
 
     /// §2.3: the health review status. Until the owner records the clinician sign-off, the guides it covers are hidden

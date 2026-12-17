@@ -19,7 +19,7 @@ import WidgetKit
 ///  4. The stores in memory still hold old data, so HolySteps asks to be closed and opened again (TeenSignedOutCover, as
 ///     RestartCover does after a restore). At that start, before anything reads a setting, the erase runs once more
 ///     (finishIfPending) for anything written back meanwhile. Then the Terms, setup and a fresh anonymous sign-in that
-///     sends the band again (TeenServer.sendBandIfNeeded, §2.1).
+///     starts fresh on this phone (nothing is sent to a server).
 ///
 /// **The band stays.** The contract has no rule for a teen signing out, so the band is remembered on this iPhone only
 /// (no account link, nothing sent): the age gate comes back already answered "13-17" (AgeGate.needsCheck is false),

@@ -90,6 +90,20 @@ final class TeenAgeGateTests: XCTestCase {
         XCTAssertFalse(all.contains { $0.lowercased().contains("birthmonth") || $0 == "ageGateBirthYear" })
     }
 
+    /// The retired routes (410) are never called: the "turned 18" check is made on this phone from the month and year.
+    func testRaiseIsDecidedOnThePhone() throws {
+        let now = Date(timeIntervalSince1970: 1_797_000_000)   // mid December 2026
+        XCTAssertEqual(TeenServer.raiseResult(year: 2000, month: 1, now: now), .adult)
+        XCTAssertEqual(TeenServer.raiseResult(year: 2010, month: 3, now: now), .notYet)
+        XCTAssertEqual(TeenServer.raiseResult(year: 2020, month: 3, now: now), .inconsistent)
+        // The birth month itself still counts as not yet turned (the younger answer is the safer one).
+        XCTAssertEqual(TeenServer.raiseResult(year: 2008, month: 12, now: now), .notYet)
+        var path = URL(fileURLWithPath: #filePath)
+        while path.path != "/", !FileManager.default.fileExists(atPath: path.appendingPathComponent("Sources").path) { path.deleteLastPathComponent() }
+        let src = try String(contentsOf: path.appendingPathComponent("Sources/Core/TeenServer.swift"), encoding: .utf8)
+        for retired in ["/teen/age-band", "/teen/family-seat"] { XCTAssertFalse(src.contains("\"" + retired), retired) }
+    }
+
     /// What the server gets (TEEN-CONTRACT §2.1): "teen" or "adult", from "gate" or "store". Nothing for under 13.
     func testServerBandBody() {
         XCTAssertEqual(TeenServer.bandBody(.teen, source: .typed), ["band": "teen", "src": "gate"])
