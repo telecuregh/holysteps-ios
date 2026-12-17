@@ -72,6 +72,10 @@ struct MotivationChooser: View {
                          : (ContentMode.isFaith ? "Off: the widget shows only today's verse."
                                                 : "Off: the widget shows only the day's reflection."))
                         .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
+                    if on {
+                        T("It also shows on Home. Close it there with the X to hide it for the day.")
+                            .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             .tint(HS.goldButton)

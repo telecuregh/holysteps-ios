@@ -31,5 +31,8 @@
   "Couldn't connect. Wake the cuff (many switch Bluetooth on with a button or by starting a measurement), stand near it, close other apps that use it, and try again.": "No se pudo conectar. Despierta el tensiómetro (muchos activan el Bluetooth con un botón o al iniciar una medición), acércate, cierra otras apps que lo usen e inténtalo de nuevo.",
   "This device doesn't offer the standard blood-pressure data. Use the reading you type in instead.": "Este dispositivo no ofrece los datos estándar de presión arterial. Escribe la medición a mano.",
   "This cuff doesn't send readings over Bluetooth the standard way. Use the reading you type in instead.": "Este tensiómetro no envía mediciones por Bluetooth de la forma estándar. Escribe la medición a mano.",
-  "The cuff wouldn't share its readings. If your phone asked to pair, accept; otherwise close other apps that use the cuff and try again.": "El tensiómetro no quiso compartir sus mediciones. Si tu teléfono pidió emparejarse, acepta; si no, cierra otras apps que lo usen e inténtalo de nuevo."
+  "The cuff wouldn't share its readings. If your phone asked to pair, accept; otherwise close other apps that use the cuff and try again.": "El tensiómetro no quiso compartir sus mediciones. Si tu teléfono pidió emparejarse, acepta; si no, cierra otras apps que lo usen e inténtalo de nuevo.",
+  "MOTIVATION": "MOTIVACIÓN",
+  "Hide for today": "Ocultar por hoy",
+  "It also shows on Home. Close it there with the X to hide it for the day.": "También aparece en Inicio. Ciérralo allí con la X para ocultarlo por hoy."
 }
