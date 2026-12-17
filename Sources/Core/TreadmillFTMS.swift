@@ -4,6 +4,10 @@ import Foundation
 // Bluetooth SIG Fitness Machine Service (FTMS 1.0, GATT service 0x1826): Treadmill Data (0x2ACD), Fitness Machine
 // Feature (0x2ACC) and the Heart Rate Measurement (0x2A37) of the optional Heart Rate service (0x180D). Everything is
 // little-endian. Read-only: HolySteps never writes to the treadmill.
+//
+// Pace (Instantaneous and Average, flag bits 5 and 6): a uint8 with 0.1 resolution, read as value / 10 minutes per km.
+// The unit is not confirmed by the SIG PDF text (checked by the web agent, no further research), so the code is kept as
+// is. 0 and 0xFF mean not available. HolySteps does not show pace; the screens use speed. Vectors need no change.
 
 enum FTMS {
     static let serviceUUID = "1826"
