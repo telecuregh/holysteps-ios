@@ -251,10 +251,20 @@ enum AccountPass {
 
     // MARK: Stored on this phone
 
+    private static let keyLock = NSLock()
+    private nonisolated(unsafe) static var cachedKey: SymmetricKey?
+
+    /// The key that protects the stored pass against editing. Kept in the Keychain; also held in memory, so the pass
+    /// still reads back in the same run if the Keychain can't be written (then it is simply asked for again next launch).
     private static func hmacKey() -> SymmetricKey {
-        if let existing = Keychain.get(macKey), let data = Data(base64Encoded: existing) { return SymmetricKey(data: data) }
+        keyLock.lock(); defer { keyLock.unlock() }
+        if let cachedKey { return cachedKey }
+        if let existing = Keychain.get(macKey), let data = Data(base64Encoded: existing) {
+            let k = SymmetricKey(data: data); cachedKey = k; return k
+        }
         let fresh = SymmetricKey(size: .bits256)
         Keychain.set(fresh.withUnsafeBytes { Data($0) }.base64EncodedString(), for: macKey)
+        cachedKey = fresh
         return fresh
     }
 

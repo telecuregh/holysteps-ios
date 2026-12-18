@@ -48,8 +48,10 @@ final class AccountDeletionTests: XCTestCase {
     }
 
     /// Deleting forgets the HolySteps account on this iPhone (ServerAccount sign-in, id and account pass).
-    @MainActor func testForgettingTheAccountClearsSignInAndAccountPass() {
+    @MainActor func testForgettingTheAccountClearsSignInAndAccountPass() throws {
         Keychain.set("r", for: ServerAccount.refreshKey)
+        // The test runner on some machines has no Keychain; the sign-in lives there, so there is nothing to check.
+        guard Keychain.get(ServerAccount.refreshKey) == "r" else { throw XCTSkip("no Keychain in this test run") }
         UserDefaults.hs.set("uid1", forKey: ServerAccount.uidKey)
         UserDefaults.hs.set(Data([1]), forKey: AccountPass.key)
         XCTAssertTrue(AccountDeletion.hasAccount)
