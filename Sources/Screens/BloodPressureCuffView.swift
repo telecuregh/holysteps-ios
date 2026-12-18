@@ -57,7 +57,7 @@ struct BloodPressureCuffView: View {
             case .unsupported:
                 T("This iPhone can't use Bluetooth. Type your reading in instead.").font(.hs(13)).foregroundStyle(HS.text)
             case .connecting:
-                HStack(spacing: 10) { ProgressView(); D(tr("Connecting to ") + link.deviceName + "…").font(.hs(13)).foregroundStyle(HS.text) }
+                HStack(spacing: 10) { ProgressView(); D(tr("Connecting to \(link.deviceName)") + "…").font(.hs(13)).foregroundStyle(HS.text) }
                 T("If your iPhone asks to pair, accept.").font(.hs(12)).foregroundStyle(HS.textMuted)
                 pill("Cancel") { link.disconnect() }
             case .waiting:
@@ -82,13 +82,13 @@ struct BloodPressureCuffView: View {
     @ViewBuilder private var waitingView: some View {
         HStack(spacing: 8) {
             Image(systemName: "checkmark.circle").foregroundStyle(HS.gold)
-            D(tr("Connected to ") + link.deviceName).font(.hs(14, .semibold)).foregroundStyle(HS.text)
+            D(tr("Connected to \(link.deviceName)")).font(.hs(14, .semibold)).foregroundStyle(HS.text)
         }
         if link.reading != nil { readingView }
         else {
             T("Sit quietly for 5 minutes, back supported, feet flat, arm at heart level. Then start a measurement on the cuff; the reading appears here.")
                 .font(.hs(13)).foregroundStyle(HS.text)
-            if let p = link.livePressure { D(tr("Cuff pressure: ") + "\(p) mmHg").font(.hs(15, .semibold)).foregroundStyle(HS.textSecondary) }
+            if let p = link.livePressure { D(tr("Cuff pressure: \(p) mmHg")).font(.hs(15, .semibold)).foregroundStyle(HS.textSecondary) }
         }
         pill("Disconnect") { link.disconnect() }
     }
