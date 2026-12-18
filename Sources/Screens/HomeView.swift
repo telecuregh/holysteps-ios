@@ -67,6 +67,8 @@ struct HomeView: View {
     enum HomeRoute: Hashable, Identifiable {
         case sleep, recap, prayer, journal, quiz, calmCheck, walk, memory, devotional, sanctuary, faithCoach, circles, season(String), bible(String?, Int?, Int?)
         case feature(String), aboutYou, yearReview, dailyTruth
+        /// The walk screen opened from the Today card, with today's minutes.
+        case todayWalk(Int)
         var id: String { "\(self)" }
     }
 
@@ -79,7 +81,7 @@ struct HomeView: View {
         case .journal: return "prayer"
         case .quiz: return "quiz"
         case .calmCheck: return "calm_check"
-        case .walk, .season: return "walk"
+        case .walk, .season, .todayWalk: return "walk"
         case .memory: return "verse_memory"
         case .devotional: return "devotionals"
         case .sanctuary: return "sanctuary"
@@ -137,6 +139,13 @@ struct HomeView: View {
                         hero(live.today)
                         // Only an install from before the age gate, and only until its age group is answered (non-blocking).
                         AgeCatchUpCard()
+                        // Today (TODAY-SPEC): three linked steps for the day, worked out on this phone. An ordinary card
+                        // in this stack (never a safe-area inset or an overlay); it shows nothing in a Kids Profile.
+                        TodayCard(now: clock,
+                                  openWord: { openTodayWord($0, verse: todaysVerse(live.today), listen: false) },
+                                  listen: { openTodayWord($0, verse: todaysVerse(live.today), listen: true) },
+                                  startWalk: { route = .todayWalk($0) })
+                            .padding(.horizontal, 16)
                         holyStepCard(live).padding(.horizontal, 16)
                         DailyTruthHomeCard(onOpen: { route = .dailyTruth }, onAction: performTruthAction)
                             .padding(.horizontal, 16)
@@ -189,6 +198,7 @@ struct HomeView: View {
                         case .quiz: BibleQuizView()
                         case .calmCheck: CalmCheckView()
                         case .walk: WalkSetupView()
+                        case .todayWalk(let minutes): WalkSetupView(targetMinutes: minutes)
                         case .memory: VerseMemoryView()
                         case .devotional: DevotionalView()
                         case .sanctuary: AudioPrayerView()
@@ -1293,6 +1303,23 @@ struct HomeView: View {
         guard let id = v.recording else { ActivityLog.shared.add(.verse); openVerse(v.ref); return }
         ActivityLog.shared.add(.verse)
         VerseSpeaker.shared.speak("\(v.text) \(tr(v.ref))", recording: "verse_\(id)_\(I18n.shared.spanish ? "es" : "en")")
+    }
+
+    /// The Today card's Word step: the devotional day in progress, or today's verse. Listening plays Grace's recording
+    /// of the verse when there is one; otherwise the passage opens in the Bible, where it can be heard.
+    private func openTodayWord(_ word: TodayWord, verse: TodaysVerse, listen: Bool) {
+        switch word.kind {
+        case .reading:
+            if listen, let plan = devState.plan(for: store.gender), plan.days.indices.contains(devState.currentDay(plan) - 1) {
+                openVerse(plan.days[devState.currentDay(plan) - 1].reference)
+            } else {
+                route = .devotional
+            }
+        case .verse:
+            if listen { listenToVerse(verse) } else { ActivityLog.shared.add(.verse); openVerse(verse.ref) }
+        case .thought:
+            break
+        }
     }
 
     // MARK: Tiles

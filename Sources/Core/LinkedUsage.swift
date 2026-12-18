@@ -231,6 +231,18 @@ final class LinkedUsage: @unchecked Sendable {
         if changedState { persistSoon() }
     }
 
+    /// One of the Today card's fixed ids (TodayEvent), with no properties: a name and a time, never any content.
+    func named(_ name: String) {
+        guard allowed, TodayEvent(rawValue: name) != nil else { return }
+        let nowMs = Date().timeIntervalSince1970 * 1000
+        lock.lock()
+        guard var s = loadLocked() else { lock.unlock(); return }
+        let queued = LinkedLogic.record(&s, name, nowMs: nowMs)
+        if queued { cache = .some(s); dirty = true }
+        lock.unlock()
+        if queued { persistSoon() }
+    }
+
     // MARK: Saving
 
     private func persistSoon() {

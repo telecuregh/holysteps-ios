@@ -551,6 +551,8 @@ func paceText(_ kmh: Double?) -> String {
 struct WalkSetupView: View {
     /// Opened from the Prayer Walk screen ("record your route for a map card").
     var prayer = false
+    /// Opened from Home's Today card: the minutes today's walk step asks for, shown above the plans.
+    var targetMinutes: Int? = nil
     @ObservedObject private var rec = WalkRecorder.shared
     @Environment(\.dismiss) private var dismiss
     @State private var outdoor = true
@@ -578,6 +580,10 @@ struct WalkSetupView: View {
             VStack(alignment: .leading, spacing: 14) {
                 T("Start a Walk").font(.hs(26)).foregroundStyle(HS.text)
                 ItalicAccent(text: FitnessWords.live(FitnessFaith.effective(ContentMode.current, FitnessFaith.fromName(fitnessFaith)), faith: "Every step strengthens body and spirit", neutral: "Every step counts"), size: 17)
+                if let targetMinutes {
+                    D(tr("Today's walk: {0} minutes").replacingOccurrences(of: "{0}", with: "\(targetMinutes)"))
+                        .font(.hs(14, .semibold)).foregroundStyle(HS.gold)
+                }
                 SubTabs(tabs: ["Outdoor", "Indoor"], selected: Binding(get: { outdoor ? 0 : 1 }, set: { outdoor = $0 == 0 })).padding(.horizontal, -20)
                 T(outdoor ? "Your route is drawn on the map as you go." : "For a treadmill or walking indoors: steps and pace, no map.")
                     .font(.hs(12)).foregroundStyle(HS.textMuted)

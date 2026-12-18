@@ -118,7 +118,10 @@ enum LinkedLogic {
 
     /// Event names this app may send: the aggregate analytics' kinds (UsageLists.kinds) and the five linked-only names.
     static let eventNames: Set<String> = ["open", "use", "first", "lock", "plans", "checkout", "buy", "err", "slow", "fail", "step", "ckplan", "buyplan",
-                                          "screen", "session_start", "error_shown", "paywall_hit", "upgrade"]
+                                          "screen", "session_start", "error_shown", "paywall_hit", "upgrade",
+                                          // The Today card's seven fixed ids (TODAY-SPEC, TodayEvent), sent with no properties.
+                                          "today_open", "today_word_done", "today_walk_done", "today_care_done", "today_complete",
+                                          "today_upsell_shown", "today_upsell_tap"]
     static let durations = ["instant", "short", "medium", "long", "very_long"]
     static let planKeys = ["faith", "fitness", "cycle", "wellness", "all", "complete", "family", "church", "other", "health_area"]
     static let slugProps: Set<String> = ["s", "from", "feature", "code", "src", "tab"]

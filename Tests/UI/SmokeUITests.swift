@@ -416,6 +416,8 @@ final class SmokeUITests: XCTestCase {
         XCTAssertTrue(tab(app, "Home").waitForExistence(timeout: 20))
         sleep(2)
         shot(app, "40-home-top")
+        // The Today card is part of Home's own content (TODAY-SPEC).
+        let todayCard = app.descendants(matching: .any)["today-card-title"].waitForExistence(timeout: 5)
         app.swipeUp()
         shot(app, "41-home-middle")
         app.swipeUp()
@@ -437,6 +439,7 @@ final class SmokeUITests: XCTestCase {
         sleep(1)
         XCTAssertTrue(faithShown, "Pray in today's plan should open Faith")
         XCTAssertTrue(reader, "Open should show the verse in the Bible")
+        XCTAssertTrue(todayCard, "Home should show the Today card")
         // "Your usual": the things this person uses most (their onboarding picks until there's history).
         app.swipeUp()
         let shortcuts = app.staticTexts["Your usual"].waitForExistence(timeout: 5)
