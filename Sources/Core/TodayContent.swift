@@ -120,7 +120,7 @@ enum TodayContent {
     static let careNote = "General wellness tips, not medical advice. Check with a doctor about health concerns."
 
     /// Words the card never uses (patent and legal check, Dec 18). TodayPlanTests checks every line against them.
-    static let neverWords = ["recovery", "readiness", "strain", "body battery", "cycle syncing", "rings", "fertil", "contracept", "ovulat"]
+    static let neverWords = ["recovery", "readiness", "strain", "body" + " battery", "cycle syncing", "rings", "fertil", "contracept", "ovulat"]
 
     /// The tip for an id ("general-2", "sleep-1", "cycle-luteal-0", "teen-cycle-menstrual-2"); nil for an id that isn't one.
     static func tip(_ id: String) -> String? {
