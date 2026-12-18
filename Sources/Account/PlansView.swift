@@ -5,7 +5,7 @@ import StoreKit
 /// Complete), and "See all plans" for the rest, Couple and Family. The free week is never offered here; someone already
 /// in it sees "Free week · ends Dec 17" and nothing more. Yearly prices carry "Save NN%" from the real prices.
 /// Every paid plan shown here is a real In-App Purchase (App Review Guideline 3.1.1): Complete, the four single plans,
-/// Couple and Family. Choose 2 isn't approved, so it shows only if StoreKitManager.chooseTwoForSale is on. The 2-year Complete term has no Apple product (Apple's longest auto-renewable term is one
+/// Couple and Family. Choose 2 (any two plans, one subscription) sits between the singles and Complete; never in Teen Mode. The 2-year Complete term has no Apple product (Apple's longest auto-renewable term is one
 /// year), so it isn't offered in the iPhone app at all, and nothing here links out to pay on the website.
 struct PlansView: View {
     var feature: Feature? = nil
@@ -27,7 +27,7 @@ struct PlansView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         T(headline).font(.hs(24, .semibold)).foregroundStyle(HS.text)
-                        if StoreKitManager.chooseTwoForSale {
+                        if showsChooseTwo {
                             T("Choose one plan, any two, or Complete. Your home screen shows only the areas you use.")
                                 .font(.hs(14)).foregroundStyle(HS.textSecondary)
                         }
@@ -42,13 +42,13 @@ struct PlansView: View {
                         }.pickerStyle(.segmented)
 
                         // The two primary plans first: the plan that fits what was tapped (Faith otherwise) and Complete.
-                        // Choose 2 sits between them only once it's approved for sale (off now).
+                        // Choose 2 sits between the single plan and Complete (not in Teen Mode).
                         if feature?.suggestedPlan != nil {
                             planCard(primaryPlan)
-                            if StoreKitManager.chooseTwoForSale { chooseTwoCard }
+                            if showsChooseTwo { chooseTwoCard }
                             completeCard
                         } else {
-                            if StoreKitManager.chooseTwoForSale { chooseTwoCard }
+                            if showsChooseTwo { chooseTwoCard }
                             completeCard
                             planCard(primaryPlan)
                         }
@@ -82,6 +82,10 @@ struct PlansView: View {
                               ? "Complete, Faith, Fitness, Cycle, Wellness, Couple and Family are billed through your Apple ID at the price shown and renew automatically for the same length unless you turn off auto-renew at least 24 hours before the current period ends. Manage or cancel any time in Settings on your iPhone, under your name then Subscriptions."
                               : "Complete, Faith, Fitness, Cycle, Wellness and Family are billed through your Apple ID at the price shown and renew automatically for the same length unless you turn off auto-renew at least 24 hours before the current period ends. Manage or cancel any time in Settings on your iPhone, under your name then Subscriptions.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
+                            if showsChooseTwo {
+                                T("Choose 2 is billed the same way: one subscription for the two plans you pick, at the price shown for monthly or yearly.")
+                                    .font(.hs(12)).foregroundStyle(HS.textMuted)
+                            }
                             T(StoreKitManager.coupleForSale ? "Couple and Family can be shared with the people in your Apple Family Sharing group."
                               : "Family can be shared with the people in your Apple Family Sharing group.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -173,6 +177,9 @@ struct PlansView: View {
         }
     }
 
+    /// Choose 2 is sold on iPhone, but never to a teen (Teen Mode offers no Choose 2 purchase).
+    private var showsChooseTwo: Bool { StoreKitManager.chooseTwoForSale && !TeenProfile.isTeen }
+
     private var chooseTwoCard: some View {
         let id = yearly ? "choose2_yearly" : "choose2_monthly"
         let active = ownsAny(["choose2_monthly", "choose2_yearly"])
@@ -184,7 +191,7 @@ struct PlansView: View {
                     T("Flexible").font(.hs(11, .semibold)).foregroundStyle(HS.onGold)
                         .padding(.horizontal, 8).padding(.vertical, 3).background(GoldSatin(shape: Capsule()))
                 }
-                T("Pick any two personal plans. One subscription, one renewal date.")
+                T("Pick any two plans")
                     .font(.hs(13)).foregroundStyle(HS.textSecondary)
                 ForEach(availablePlans) { plan in
                     Button { toggleChosen(plan) } label: {

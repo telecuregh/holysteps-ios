@@ -6,12 +6,13 @@ import XCTest
 final class StorePricesTests: XCTestCase {
 
     @MainActor func testBuiltInPricesAreTheUsualPrices() {
-        // The owner's prices. Choose 2 isn't approved, so it has no built-in price.
+        // The owner's prices, Choose 2 included ($6.00 a month, $39.99 a year).
         let expected: [String: Double] = [
             "faith_monthly": 3.00, "faith_yearly": 20.99,
             "fitness_monthly": 3.00, "fitness_yearly": 22.99,
             "cycle_monthly": 3.00, "cycle_yearly": 12.99,
             "wellness_monthly": 3.00, "wellness_yearly": 20.99,
+            "choose2_monthly": 6.00, "choose2_yearly": 39.99,
             "complete_monthly": 10.00, "complete_yearly": 66.99,
             "couple_yearly": 99.99, "family_yearly": 119.99,
         ]
@@ -35,19 +36,36 @@ final class StorePricesTests: XCTestCase {
         XCTAssertEqual(StoreKitManager.productIdsByItem["cycle_yearly"], "com.holysteps.app.unified.cycle.yearly")
     }
 
-    /// Choose 2 isn't approved: its code stays, but it isn't in the catalog the app loads or sells.
-    @MainActor func testChooseTwoIsNotForSale() {
-        XCTAssertFalse(StoreKitManager.chooseTwoForSale)
-        XCTAssertNil(StoreKitManager.productIdsByItem["choose2_monthly"])
-        XCTAssertNil(StoreKitManager.productIdsByItem["choose2_yearly"])
-        XCTAssertFalse(StoreKitManager.allProductIds.contains { $0.contains("choose2") })
-        XCTAssertFalse(StorePrices.defaults.contains { $0.kind == "choose2" || $0.id.hasPrefix("choose2_") })
-        XCTAssertEqual(StoreKitManager.chooseTwoProductIdsByItem["choose2_monthly"], "com.holysteps.app.choose2.monthly")
+    /// Choose 2 is for sale: in the catalog the app loads, priced between a single plan and Complete.
+    @MainActor func testChooseTwoIsForSale() {
+        XCTAssertTrue(StoreKitManager.chooseTwoForSale)
+        XCTAssertEqual(StoreKitManager.productIdsByItem["choose2_monthly"], "com.holysteps.app.choose2.monthly")
+        XCTAssertEqual(StoreKitManager.productIdsByItem["choose2_yearly"], "com.holysteps.app.choose2.yearly")
+        XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.choose2.yearly"), "choose2_yearly")
+        let m = StorePrices.defaults.first { $0.id == "choose2_monthly" }, y = StorePrices.defaults.first { $0.id == "choose2_yearly" }
+        XCTAssertEqual(m?.priceText, "$6.00"); XCTAssertEqual(y?.priceText, "$39.99")
+        XCTAssertEqual(m?.kind, "choose2"); XCTAssertEqual(m?.seats, 1)
+        XCTAssertEqual(ChooseTwo.monthlyPrice, 6.00); XCTAssertEqual(ChooseTwo.yearlyPrice, 39.99)
+        XCTAssertTrue(3.00 < 6.00 && 6.00 < 10.00 && 20.99 < 39.99 && 39.99 < 66.99)
+    }
+
+    func testChooseTwoPairRules() {
+        XCTAssertNil(ChooseTwo.validPair([]))
+        XCTAssertNil(ChooseTwo.validPair([.faith]))
+        XCTAssertNil(ChooseTwo.validPair([.faith, .fitness, .cycle]))
+        XCTAssertEqual(ChooseTwo.validPair([.cycle, .faith]), ["faith", "cycle"])
+        XCTAssertEqual(ChooseTwo.body(["faith", "fitness"]) as NSDictionary, ["plans": ["faith", "fitness"]] as NSDictionary)
+        XCTAssertEqual(ChooseTwo.reservation(code: 200, json: ["ok": true]), .recorded)
+        XCTAssertEqual(ChooseTwo.reservation(code: 400, json: ["error": "Choose exactly two different plans."]), .refused("Choose exactly two different plans."))
+        XCTAssertEqual(ChooseTwo.reservation(code: 502, json: nil), .refused(tr("Couldn't save those two plans. Try again in a moment.")))
+        // The pair travels with the signed transaction (what the server binds).
+        XCTAssertEqual(EntPass.body(jws: "j", pair: ["faith", "fitness"])["pair"] as? [String], ["faith", "fitness"])
+        XCTAssertNil(EntPass.body(jws: "j", pair: ["faith"])["pair"])
     }
 
     @MainActor func testCanonicalProductsAreSoldAndLegacyProductsRemainRecognized() {
-        XCTAssertEqual(StoreKitManager.productIdsByItem.count, 12)
-        XCTAssertEqual(StoreKitManager.allProductIds.count, 22)
+        XCTAssertEqual(StoreKitManager.productIdsByItem.count, 14)
+        XCTAssertEqual(StoreKitManager.allProductIds.count, 24)
         XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.unified.fitness.monthly"), "fitness_monthly")
         XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.fitness.monthly"), "fitness_monthly")
         XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.complete.yearly"), "complete_yearly")

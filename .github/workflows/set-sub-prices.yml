@@ -3,8 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       prices:
-        description: 'productId suffix = US price, comma separated (e.g. fitness.monthly=3.00)'
+        description: 'productId suffix = US price, comma separated (default: Choose 2, $6.00 a month and $39.99 a year; others e.g. fitness.monthly=3.00)'
         required: true
+        default: 'choose2.monthly=6.00,choose2.yearly=39.99'
 jobs:
   prices:
     runs-on: ubuntu-latest

@@ -1,6 +1,6 @@
 # HolySteps Apple subscription ladder
 
-New purchases use twelve auto-renewable products in the existing **HolySteps Complete** subscription group. Apple
+New purchases use fourteen auto-renewable products in the existing **HolySteps Complete** subscription group. Apple
 permits only one active subscription in a group, so a customer can move between these plans without starting an
 overlapping HolySteps renewal.
 
@@ -9,9 +9,15 @@ Levels, highest service first:
 1. `com.holysteps.app.unified.family.yearly`
 2. `com.holysteps.app.unified.couple.yearly`
 3. `com.holysteps.app.complete.monthly` and `com.holysteps.app.complete.yearly`
-4. (Not for sale) `com.holysteps.app.choose2.monthly` and `com.holysteps.app.choose2.yearly`: Choose 2 is not an
-   approved plan. The app hides it (`StoreKitManager.chooseTwoForSale = false`), the scripts skip it and
-   `set_sub_prices.py` refuses a price for it unless `CHOOSE_TWO_FOR_SALE=yes` is set by the owner.
+4. `com.holysteps.app.choose2.monthly` ($6.00) and `com.holysteps.app.choose2.yearly` ($39.99): Choose 2, any two of
+   Faith, Fitness, Cycle and Wellness in one subscription (owner decision, Dec 17, 2026). Localized names: "Choose 2
+   Monthly" / "Choose 2 Yearly" with the description "Pick any two plans, billed monthly/yearly." (Spanish "Elige 2
+   mensual" / "Elige 2 anual"). The app sells it while `StoreKitManager.chooseTwoForSale = true`; the scripts include it
+   unless `CHOOSE_TWO_FOR_SALE=no`. Create it with **Create canonical subscriptions**, set levels and names with
+   **Configure subscription group**, and price it with **Set subscription prices** (its default input is
+   `choose2.monthly=6.00,choose2.yearly=39.99`). The chosen pair is sent with the signed transaction
+   (`POST /holysteps/api/v2/sub/apple` with `pair`), and for a signed-in person first to
+   `POST /holysteps/api/plans/choose-two`.
 5. The monthly and yearly `com.holysteps.app.unified.calm`, `unified.fitness`, `unified.cycle` and
    `unified.wellness` products.
 

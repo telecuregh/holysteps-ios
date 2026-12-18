@@ -17,12 +17,24 @@ final class AppAccountTokenTests: XCTestCase {
         XCTAssertFalse(s.contains("/apple/verify"), "the old account-binding verify is gone")
     }
 
+    /// Choose 2's pair call lives in ChooseTwo.swift (the only place that may send a bearer), not in the purchase code.
+    func testChooseTwoWiring() throws {
+        let c = try source("Sources/Core/ChooseTwo.swift")
+        XCTAssertTrue(c.contains("/holysteps/api/plans/choose-two"))
+        let s = try source("Sources/Account/StoreKitManager.swift")
+        XCTAssertTrue(s.contains("ChooseTwo.reserve"), "the pair is recorded before the store purchase")
+        XCTAssertLessThan(s.range(of: "ChooseTwo.reserve")!.lowerBound, s.range(of: "product.purchase()")!.lowerBound)
+    }
+
     func testItemPlans() {
         XCTAssertEqual(StoreKitManager.plans(forItem: "complete_yearly"), Set(Plan.allCases))
         XCTAssertEqual(StoreKitManager.plans(forItem: "family_yearly"), Set(Plan.allCases))
         XCTAssertEqual(StoreKitManager.plans(forItem: "couple_yearly"), [.faith, .cycle, .wellness])
         XCTAssertEqual(StoreKitManager.plans(forItem: "faith_monthly"), [.faith])
         XCTAssertEqual(StoreKitManager.plans(forItem: "choose2_yearly", chosenPair: ["fitness", "cycle"]), [.fitness, .cycle])
+        // Choose 2 opens exactly its two plans; the other two stay locked.
+        let two = StoreKitManager.plans(forItem: "choose2_monthly", chosenPair: ["faith", "wellness"])
+        XCTAssertEqual(two, [.faith, .wellness]); XCTAssertFalse(two.contains(.fitness)); XCTAssertFalse(two.contains(.cycle))
     }
 
     func testPlanClockNeverGoesBackAndAsksForACheckIn() {

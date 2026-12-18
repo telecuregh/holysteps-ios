@@ -717,9 +717,10 @@ final class StorePrices: ObservableObject {
         let all = ["faith", "fitness", "cycle", "wellness"]
         // Shown only until the server's and the App Store's prices load; the same set prices as the server.
         let single: [String: (Double, Double)] = ["faith": (3.00, 20.99), "fitness": (3.00, 22.99), "cycle": (3.00, 12.99), "wellness": (3.00, 20.99)]
-        // Choose 2 isn't an approved plan: no built-in price for it while it isn't for sale (StoreKitManager.chooseTwoForSale).
+        // Choose 2 (any two plans): $6.00 a month, $39.99 a year, between a single plan and Complete.
         return all.flatMap { p in [s("\(p)_monthly", "plan", Plan(rawValue: p)!.name, [p], "month", single[p]!.0),
                                    s("\(p)_yearly", "plan", Plan(rawValue: p)!.name, [p], "year", single[p]!.1)] } + [
+            s("choose2_monthly", "choose2", "Choose 2", [], "month", 6.00), s("choose2_yearly", "choose2", "Choose 2", [], "year", 39.99),
             s("complete_monthly", "complete", "Complete", all, "month", 10.00), s("complete_yearly", "complete", "Complete", all, "year", 66.99),
             // No 2-year plan on iPhone.
             s("couple_yearly", "family", "Couple", ["faith", "cycle", "wellness"], "year", 99.99, 2), s("family_yearly", "family", "Family", all, "year", 119.99, 6),

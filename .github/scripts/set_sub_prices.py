@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Sets App Store subscription prices from a US price, with Apple's equalized price in every other territory.
-Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, PRICES ("productIdSuffix=price,..." e.g. "fitness.monthly=3.00")."""
+Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, PRICES ("productIdSuffix=price,..." e.g. "fitness.monthly=3.00,choose2.monthly=6.00,choose2.yearly=39.99")."""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from submit_review import make_jwt, api
@@ -12,18 +12,19 @@ OWNER_PRICES = {
     "fitness.monthly": 3.00, "fitness.yearly": 22.99,
     "cycle.monthly": 3.00, "cycle.yearly": 12.99,
     "wellness.monthly": 3.00, "wellness.yearly": 20.99,
+    "choose2.monthly": 6.00, "choose2.yearly": 39.99,
     "complete.monthly": 10.00, "complete.yearly": 66.99,
     "couple.yearly": 99.99, "family.yearly": 119.99,
 }
 
 want = dict(x.strip().split("=") for x in os.environ["PRICES"].split(",") if x.strip())
-# Checked before anything is sent to Apple: Choose 2 isn't an approved plan (no price is pushed for it), and a price
+# Checked before anything is sent to Apple: Choose 2 is priced like the others unless CHOOSE_TWO_FOR_SALE=no, and a price
 # that differs from the owner's table needs ALLOW_PRICE_CHANGE=yes.
 refused = []
 for key, value in want.items():
     base = key[len("unified."):] if key.startswith("unified.") else key
-    if base.startswith("choose2") and os.environ.get("CHOOSE_TWO_FOR_SALE", "no").lower() not in ("yes", "true", "1"):
-        refused.append(f"{key}: Choose 2 is not for sale; no price is set for it")
+    if base.startswith("choose2") and os.environ.get("CHOOSE_TWO_FOR_SALE", "yes").lower() not in ("yes", "true", "1"):
+        refused.append(f"{key}: Choose 2 is switched off (CHOOSE_TWO_FOR_SALE=no); no price is set for it")
     elif base in OWNER_PRICES and abs(float(value) - OWNER_PRICES[base]) > 0.001 \
             and os.environ.get("ALLOW_PRICE_CHANGE", "no").lower() not in ("yes", "true", "1"):
         refused.append(f"{key}: {value} differs from the owner's price {OWNER_PRICES[base]}")
