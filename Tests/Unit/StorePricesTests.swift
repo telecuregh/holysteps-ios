@@ -46,7 +46,8 @@ final class StorePricesTests: XCTestCase {
         XCTAssertEqual(m?.priceText, "$6.00"); XCTAssertEqual(y?.priceText, "$39.99")
         XCTAssertEqual(m?.kind, "choose2"); XCTAssertEqual(m?.seats, 1)
         XCTAssertEqual(ChooseTwo.monthlyPrice, 6.00); XCTAssertEqual(ChooseTwo.yearlyPrice, 39.99)
-        XCTAssertTrue(3.00 < 6.00 && 6.00 < 10.00 && 20.99 < 39.99 && 39.99 < 66.99)
+        let prices: [Double] = [3.00, 6.00, 10.00, 20.99, 39.99, 66.99]
+        XCTAssertEqual(prices, prices.sorted())
     }
 
     func testChooseTwoPairRules() {
