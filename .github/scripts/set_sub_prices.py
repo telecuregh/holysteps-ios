@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Sets App Store subscription prices from a US price, with Apple's equalized price in every other territory.
-Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, PRICES ("productIdSuffix=price,..." e.g. "fitness.monthly=7.99")."""
+Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, PRICES ("productIdSuffix=price,..." e.g. "fitness.monthly=3.00")."""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from submit_review import make_jwt, api
@@ -8,12 +8,12 @@ from submit_review import make_jwt, api
 # The owner's US prices (the same as StorePrices.defaults in Account.swift and Tests/Unit/StorePricesTests.swift).
 # "calm" is the Faith plan's App Store name; the "unified." products carry the same prices as the originals.
 OWNER_PRICES = {
-    "calm.monthly": 6.99, "calm.yearly": 49.99,
-    "fitness.monthly": 7.99, "fitness.yearly": 59.99,
-    "cycle.monthly": 6.99, "cycle.yearly": 29.99,
-    "wellness.monthly": 6.99, "wellness.yearly": 49.99,
-    "complete.monthly": 14.99, "complete.yearly": 99.99,
-    "couple.yearly": 149.99, "family.yearly": 179.99,
+    "calm.monthly": 3.00, "calm.yearly": 20.99,
+    "fitness.monthly": 3.00, "fitness.yearly": 22.99,
+    "cycle.monthly": 3.00, "cycle.yearly": 12.99,
+    "wellness.monthly": 3.00, "wellness.yearly": 20.99,
+    "complete.monthly": 10.00, "complete.yearly": 66.99,
+    "couple.yearly": 99.99, "family.yearly": 119.99,
 }
 
 want = dict(x.strip().split("=") for x in os.environ["PRICES"].split(",") if x.strip())
