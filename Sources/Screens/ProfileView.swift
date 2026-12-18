@@ -269,6 +269,11 @@ struct ProfileView: View {
                                     .frame(maxWidth: .infinity).padding(.vertical, 12)
                                     .background(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: 0xFCA5A5).opacity(0.5), lineWidth: 1))
                             }
+                            // "Delete my account" (Guideline 5.1.1(v)): the HolySteps account on our servers, at once. Teen Mode
+                            // yes; never in a Kids Profile (it has no account).
+                            if !KidsMode.active && ServerAccount.shared.available {
+                                DeleteAccountRow(onErase: { eraseThisPhone() })
+                            }
                         }
                         }
                         D("HolySteps \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")")
@@ -308,7 +313,7 @@ struct ProfileView: View {
         }
     }
 
-    /// "Erase all my data on this phone", and the last step of "Delete my account" (DeleteAccountRow).
+    /// "Erase all my data on this phone", and what "Delete my account" offers once the account is deleted (DeleteAccountRow).
     private func eraseThisPhone() {
         store.prayers = []; store.journal = []; store.eraseCycleData()
         store.readDays = []; store.name = ""
@@ -628,15 +633,19 @@ struct ProfileHeaderCard: View {
     }
 }
 
-/// "Delete my account" (Android: AccountDeletion): deletes the account right away, for good (AccountDeletion.swift). There
-/// is no waiting period and nothing to undo. Before it's confirmed, the person is reminded that an App Store subscription
-/// must be canceled in Settings (Apple bills it until then), with Apple's Manage Subscriptions sheet a tap away. Once the
-/// request is on record this iPhone is signed out and its HolySteps data erased (onDeleted).
+/// "Delete my account" (Android: AccountDeletion; App Review Guideline 5.1.1(v)): deletes the HolySteps account on our
+/// servers right away, for good (AccountDeletion.swift). There is no waiting period and nothing to undo. Before it's
+/// confirmed, the person is reminded that an App Store subscription must be canceled in Settings (Apple bills it until
+/// then), with Apple's Manage Subscriptions sheet a tap away. Once the server has taken it this iPhone forgets the
+/// account, and the person is offered the erase of this iPhone's HolySteps data too (onErase). Teen Mode: shown. Kids
+/// Profile: never shown (ProfileView).
 struct DeleteAccountRow: View {
     enum Status: Equatable { case idle, sending, done(AccountDeletion.Outcome), failed }
-    var onDeleted: () -> Void = {}
+    var onErase: () -> Void = {}
     @State private var status = Status.idle
     @State private var confirm = false
+    @State private var offerErase = false
+    @State private var erased = false
 
     private var doneOutcome: AccountDeletion.Outcome? {
         if case .done(let o) = status { return o }
@@ -657,6 +666,10 @@ struct DeleteAccountRow: View {
             if let o = doneOutcome {
                 T(AccountDeletion.message(o))
                     .font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
+                if erased {
+                    T("The HolySteps data on this iPhone was erased.")
+                        .font(.hs(12)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)
+                }
             } else if status == .failed {
                 T(AccountDeletion.message(.failed))
                     .font(.hs(12)).foregroundStyle(HS.ink(0xF59E0B)).multilineTextAlignment(.center)
@@ -667,7 +680,13 @@ struct DeleteAccountRow: View {
             Button(tr("Delete now"), role: .destructive) { Task { await delete() } }
             Button(tr("Cancel"), role: .cancel) {}
         } message: {
-            T("Your account is deleted right away and this can't be undone: your profile, posts, group memberships, encrypted backups and redeemed-code links are erased from our servers, and this iPhone is signed out and its HolySteps data erased. Payment records the law requires us to keep stay, without your name or email.\n\nDeleting your account doesn't cancel an App Store subscription. Cancel it first in your iPhone's Settings, under your name then Subscriptions, or tap Manage subscriptions.")
+            T("Your HolySteps account is deleted from our servers right away and this can't be undone: your Account ID, any gift or redeemed code on it, your profile, posts and group memberships are erased, and this iPhone is signed out of it. Payment records the law requires us to keep stay, without your name or email.\n\nDeleting your account doesn't cancel an App Store subscription. Cancel it in your iPhone's Settings, under your name then Subscriptions, or tap Manage subscriptions.")
+        }
+        .alert(tr("Also erase this iPhone's data?"), isPresented: $offerErase) {
+            Button(tr("Erase"), role: .destructive) { onErase(); erased = true }
+            Button(tr("Keep it on this iPhone"), role: .cancel) {}
+        } message: {
+            T("Your prayers, journal, cycle dates, reading streak, Bible highlights and notes are on this iPhone, not on the account. Erase them too, or keep them here. If you keep using HolySteps, it starts a new, empty account.")
         }
     }
 
@@ -675,8 +694,8 @@ struct DeleteAccountRow: View {
         status = .sending
         let outcome = await AccountDeletion.run()
         if AccountDeletion.signsOut(outcome) {
-            onDeleted()
             status = .done(outcome)
+            offerErase = true
         } else {
             status = .failed
         }
