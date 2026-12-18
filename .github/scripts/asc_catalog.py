@@ -138,10 +138,10 @@ _PLAN = {
                         "The Fitness plan (fitness and movement tools)."),
     "unified.cycle": ("Cycle", "If Cycle isn't one of the first two cards, tap See all plans. The Cycle card is hidden "
                       "only when the profile's gender is set to male.",
-                      "The Cycle plan (cycle and women's health)."),
+                      "The Cycle plan (cycle and women's wellness)."),
     "unified.wellness": ("Wellness", "If Wellness isn't one of the first two cards, tap See all plans. The Wellness "
                          "card is hidden only when the profile's gender is set to female.",
-                         "The Wellness plan (men's health and strength)."),
+                         "The Wellness plan (men's wellness and strength)."),
     "choose2": ("Choose 2", "Choose 2 is between the single plans and Complete (not shown in Teen Mode). Pick two plans, then Subscribe.",
                 "Exactly the two plans picked on the Choose 2 card (any two of Faith, Fitness, Cycle and Wellness)."),
     "unified.couple": ("Couple", "Tap See all plans. The Couple card is not shown in Teen Mode.",
