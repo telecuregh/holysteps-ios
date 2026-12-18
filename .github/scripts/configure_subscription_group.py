@@ -75,24 +75,24 @@ PUBLIC_NAMES = {
         "es-ES": ("Fitness anual", "Ejercicio y movimiento, cobro anual."),
     },
     "com.holysteps.app.unified.cycle.monthly": {
-        "en-US": ("Cycle Monthly", "Cycle and women's health, billed monthly."),
-        "es-MX": ("Ciclo mensual", "Ciclo y salud de la mujer, cobro mensual."),
-        "es-ES": ("Ciclo mensual", "Ciclo y salud de la mujer, cobro mensual."),
+        "en-US": ("Cycle Monthly", "Cycle and women's wellness, billed monthly."),
+        "es-MX": ("Ciclo mensual", "Ciclo y bienestar de la mujer, cobro mensual."),
+        "es-ES": ("Ciclo mensual", "Ciclo y bienestar de la mujer, cobro mensual."),
     },
     "com.holysteps.app.unified.cycle.yearly": {
-        "en-US": ("Cycle Yearly", "Cycle and women's health, billed yearly."),
-        "es-MX": ("Ciclo anual", "Ciclo y salud de la mujer, cobro anual."),
-        "es-ES": ("Ciclo anual", "Ciclo y salud de la mujer, cobro anual."),
+        "en-US": ("Cycle Yearly", "Cycle and women's wellness, billed yearly."),
+        "es-MX": ("Ciclo anual", "Ciclo y bienestar de la mujer, cobro anual."),
+        "es-ES": ("Ciclo anual", "Ciclo y bienestar de la mujer, cobro anual."),
     },
     "com.holysteps.app.unified.wellness.monthly": {
-        "en-US": ("Wellness Monthly", "Men's health and strength, billed monthly."),
-        "es-MX": ("Bienestar mensual", "Salud y fuerza masculina, cobro mensual."),
-        "es-ES": ("Bienestar mensual", "Salud y fuerza masculina, cobro mensual."),
+        "en-US": ("Wellness Monthly", "Men's wellness and strength, billed monthly."),
+        "es-MX": ("Bienestar mensual", "Bienestar y fuerza masculina, cobro mensual."),
+        "es-ES": ("Bienestar mensual", "Bienestar y fuerza masculina, cobro mensual."),
     },
     "com.holysteps.app.unified.wellness.yearly": {
-        "en-US": ("Wellness Yearly", "Men's health and strength, billed yearly."),
-        "es-MX": ("Bienestar anual", "Salud y fuerza masculina, cobro anual."),
-        "es-ES": ("Bienestar anual", "Salud y fuerza masculina, cobro anual."),
+        "en-US": ("Wellness Yearly", "Men's wellness and strength, billed yearly."),
+        "es-MX": ("Bienestar anual", "Bienestar y fuerza masculina, cobro anual."),
+        "es-ES": ("Bienestar anual", "Bienestar y fuerza masculina, cobro anual."),
     },
 }
 
