@@ -370,6 +370,13 @@ enum LicenseCode {
         return s
     }
 
+    /// Pure (tested): the gift code a camera read from a QR code, or nil when it holds anything else (an invite, a
+    /// computer's code, some other address). The console's QR is the bare code as plain text: `GIFT-` and its letters.
+    static func giftCode(scanned: String) -> String? {
+        guard let code = normalize(scanned), code.hasPrefix("GIFT-"), code.count > 5 else { return nil }
+        return code
+    }
+
     /// Pure (tested): the request body.
     static func body(code: String) -> [String: Any] { ["code": code] }
 

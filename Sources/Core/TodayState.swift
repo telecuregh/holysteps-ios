@@ -96,6 +96,13 @@ final class TodayStore: ObservableObject {
     }
 }
 
+/// Teen Mode's rule for the card beyond `buildToday` (which already picks the teen tips and leaves the plan line out).
+enum TodayTeen {
+    /// Pure (tested): the days-in-a-row count the card may show. Teen Mode never shows one ("Day complete" only),
+    /// the same as Android.
+    static func shownStreak(_ streak: Int, teen: Bool) -> Int { teen ? 0 : max(0, streak) }
+}
+
 /// The card's usage events: a fixed id and nothing else, through the two systems the app already has. Both check the
 /// person's own switches, and neither counts anything in Teen Mode or a Kids Profile.
 enum TodayUsage {

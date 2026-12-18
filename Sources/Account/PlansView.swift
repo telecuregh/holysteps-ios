@@ -438,10 +438,15 @@ struct PlansView: View {
 /// "Have a code?" (owner decision, Dec 17): a code redeems onto this HolySteps account, then the account pass is asked
 /// for again. Typed codes are upper-cased; a pasted link with `?code=` works too. A redeemed code or an admin's grant is
 /// a "Gift". Nothing here mentions a price, a website or buying anywhere else (Guideline 3.1.1).
+/// A code can also be scanned (the app's own QRScanSheet, the camera wording it already has): a scanned code fills
+/// the field and is redeemed the same way as the Redeem button. `prefill` is a code Home's scanner already read.
 struct RedeemCodeSheet: View {
+    /// A code to start with (Home's "Scan a QR code" read a gift code). The person still taps Redeem.
+    var prefill = ""
     var onRedeemed: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
+    @State private var showScan = false
     @State private var busy = false
     @State private var error: String?
     @State private var success: String?
@@ -471,6 +476,15 @@ struct RedeemCodeSheet: View {
                             .onSubmit { redeem() }
                             .disabled(busy || success != nil)
                             .accessibilityIdentifier("redeem-code-field")
+                        if success == nil {
+                            Button { showScan = true } label: {
+                                Label(tr("Scan QR code"), systemImage: "qrcode.viewfinder").font(.hs(14, .semibold))
+                                    .foregroundStyle(HS.gold).frame(minHeight: 44).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(busy)
+                            .accessibilityIdentifier("redeem-code-scan")
+                        }
                         if let success {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 8) {
@@ -494,12 +508,31 @@ struct RedeemCodeSheet: View {
                 }
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } } }
+            .onAppear { if text.isEmpty, !prefill.isEmpty { text = prefill } }
+            .sheet(isPresented: $showScan) {
+                // linkCodes false: a computer's code is not opened from here, it is simply not a code.
+                QRScanSheet(linkCodes: false, onFound: { found in
+                    showScan = false
+                    scanned(found)
+                })
+            }
         }
     }
 
-    private func redeem() {
+    /// What the camera read: a code fills the field and is redeemed; anything else says so and changes nothing.
+    private func scanned(_ found: String) {
         guard !busy, success == nil else { return }
-        guard let code = LicenseCode.normalize(text) else {
+        guard let code = LicenseCode.normalize(found) else {
+            error = tr("That QR code isn't a code for HolySteps. You can type your code instead."); return
+        }
+        text = code
+        redeem(code)
+    }
+
+    /// `scannedCode`: the code the camera just read (the field holds the same text); nil for the Redeem button.
+    private func redeem(_ scannedCode: String? = nil) {
+        guard !busy, success == nil else { return }
+        guard let code = LicenseCode.normalize(scannedCode ?? text) else {
             error = tr(LicenseCode.message(for: "not_found")); return
         }
         busy = true

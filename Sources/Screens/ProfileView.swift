@@ -29,7 +29,7 @@ struct ProfileView: View {
     @SealedStorage("morningStretchOn") private var morningStretchOn = true
     @SealedStorage(StepMilestones.onKey) private var milestonesOn = true
 
-    enum Sheet: String, Identifiable { case name, gender, language, cycleLength, periodLength, stepGoal, narrator, sermon, bibleLanguage, faithWalk, tradition, units, season, reminder, motivation, healthProfile, milestones; var id: String { rawValue } }
+    enum Sheet: String, Identifiable { case name, gender, language, cycleLength, periodLength, stepGoal, narrator, sermon, bibleLanguage, faithWalk, tradition, units, season, reminder, motivation, healthProfile, milestones, redeem; var id: String { rawValue } }
     @SealedStorage("lifeStage") private var lifeStage = "CYCLING"
 
     /// Settings in four tabs, so the screen isn't one long list (Android ProfileScreen).
@@ -61,6 +61,11 @@ struct ProfileView: View {
                             }
                             link("trophy", "Rewards & Achievements", tr("\(Points.total.formatted()) pts"), 0xF59E0B) { RewardsView() }
                             link("creditcard", "Plans and pricing", tr("What's free, what each plan adds, and how paying works"), 0x8B5CF6) { PlansView() }
+                            // A code someone was given (RedeemCodeSheet, the same sheet as "Have a code?"). Shown in Teen Mode,
+                            // never in a Kids Profile. The row says nothing about paying (Guideline 3.1.1).
+                            if !KidsMode.active {
+                                item("ticket", "Redeem a code", tr("Gift or access code"), 0x8B5CF6) { sheet = .redeem }
+                            }
                             link("gift", "Invite a friend", tr("Share HolySteps with someone"), 0xF59E0B) { InviteFriendView() }
                             // My Faith Family (teens: "My groups"); hidden when the owner's switch is off.
                             if FaithFamilyFlag.isOn && !KidsMode.active {
@@ -356,6 +361,7 @@ struct ProfileView: View {
 
     @ViewBuilder private func sheetView(_ s: Sheet) -> some View {
         switch s {
+        case .redeem: RedeemCodeSheet()
         case .name: NameSheet()
         case .gender:
             // Set once (at sign-up, or the first time an older account chooses); after that it can't be changed in the app.

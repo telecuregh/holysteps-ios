@@ -211,5 +211,9 @@
   "More minutes": "Más minutos",
   "Your walk today: {0} minutes": "Tu caminata de hoy: {0} minutos",
   "Today's walk: {0} minutes": "La caminata de hoy: {0} minutos",
-  "General wellness tips, not medical advice. Check with a doctor about health concerns.": "Consejos generales de bienestar, no consejo médico. Consulta a un médico sobre tus dudas de salud."
+  "General wellness tips, not medical advice. Check with a doctor about health concerns.": "Consejos generales de bienestar, no consejo médico. Consulta a un médico sobre tus dudas de salud.",
+  "Scan QR code": "Escanear código QR",
+  "That QR code isn't a code for HolySteps. You can type your code instead.": "Ese código QR no es un código de HolySteps. Puedes escribir tu código.",
+  "Redeem a code": "Canjear un código",
+  "Gift or access code": "Código de regalo o de acceso"
 }

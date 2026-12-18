@@ -233,6 +233,22 @@ final class SmokeUITests: XCTestCase {
         b.tap()
     }
 
+    /// Brings an element of a long page on screen, the way tapScrolling does: swipes up (at most 6 times) until it is
+    /// hittable, then back down (at most 8) when it is higher up. `downFirst` when it is known to be near the top.
+    /// An element that isn't there at all comes back at once. Home's Today card moved Home's other cards down, so the
+    /// ones a test taps may start below the first screen.
+    private func scrollTo(_ app: XCUIApplication, downFirst: Bool = false, _ find: () -> XCUIElement) -> XCUIElement {
+        var e = find()
+        guard e.exists else { return e }
+        var tries = 0
+        if !downFirst {
+            while !(e.exists && e.isHittable) && tries < 6 { app.swipeUp(); sleep(1); e = find(); tries += 1 }
+        }
+        tries = 0
+        while !(e.exists && e.isHittable) && tries < 8 { app.swipeDown(); sleep(1); e = find(); tries += 1 }
+        return e
+    }
+
     func testFaithTabs() {
         let app = launch(["-hs_lang", "en"])
         XCTAssertTrue(tab(app, "Faith").waitForExistence(timeout: 20))
@@ -339,7 +355,8 @@ final class SmokeUITests: XCTestCase {
                 var b = tab(app, label)
                 if !(b.exists && b.isHittable) { b = button(app, containing: label) }
                 var tries = 0
-                while !(b.exists && b.isHittable) && tries < 4 { app.swipeUp(); sleep(1); b = button(app, containing: label); tries += 1 }
+                // 6 swipes (was 4): the Today card made Home longer.
+                while !(b.exists && b.isHittable) && tries < 6 { app.swipeUp(); sleep(1); b = button(app, containing: label); tries += 1 }
                 if b.exists && b.isHittable { b.tap(); sleep(2) } else { ok = false; break }
             }
             if ok { shot(app, name) }
@@ -417,7 +434,8 @@ final class SmokeUITests: XCTestCase {
         sleep(2)
         shot(app, "40-home-top")
         // The Today card is part of Home's own content (TODAY-SPEC).
-        let todayCard = app.descendants(matching: .any)["today-card-title"].waitForExistence(timeout: 5)
+        let todayCard = app.descendants(matching: .any).matching(identifier: "today-card-title").firstMatch.waitForExistence(timeout: 10)
+        dump(app, todayCard)
         app.swipeUp()
         shot(app, "41-home-middle")
         app.swipeUp()
@@ -425,13 +443,14 @@ final class SmokeUITests: XCTestCase {
         shot(app, "42-home-bottom")
         // A Home button that switches tabs (today's plan: Pray), then one that pushes a screen.
         app.swipeDown(); app.swipeDown(); sleep(1)
-        let faithTile = button(app, containing: "Start with a short prayer")
+        // The Today card sits above these now: scroll each into view before tapping it.
+        let faithTile = scrollTo(app) { button(app, containing: "Start with a short prayer") }
         faithTile.tap()
         let faithShown = app.staticTexts["Daily Devotion"].waitForExistence(timeout: 5)
         shot(app, "42b-faith-from-home")
         tab(app, "Home").tap()
         sleep(1)
-        let open = tab(app, "Open")
+        let open = scrollTo(app) { tab(app, "Open") }
         open.tap()
         let reader = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'verse-'")).firstMatch.waitForExistence(timeout: 60)
         shot(app, "42c-verse-open")
@@ -439,14 +458,17 @@ final class SmokeUITests: XCTestCase {
         sleep(1)
         XCTAssertTrue(faithShown, "Pray in today's plan should open Faith")
         XCTAssertTrue(reader, "Open should show the verse in the Bible")
+        // Reported without stopping the walk: the pictures and checks below still run when the card is missing.
+        continueAfterFailure = true
         XCTAssertTrue(todayCard, "Home should show the Today card")
+        continueAfterFailure = false
         // "Your usual": the things this person uses most (their onboarding picks until there's history).
         app.swipeUp()
         let shortcuts = app.staticTexts["Your usual"].waitForExistence(timeout: 5)
         shot(app, "43-shortcuts")
         // "Your usual" shows only once something has been learned on this phone (a fresh test install has nothing yet).
         if !shortcuts { print("Your usual not shown: nothing learned yet on this fresh install") }
-        let first = button(app, containing: "Prayer List")
+        let first = scrollTo(app) { button(app, containing: "Prayer List") }
         if first.waitForExistence(timeout: 3) {
             first.tap(); sleep(2); shot(app, "43b-shortcut-opened")
             if tab(app, "Back").waitForExistence(timeout: 3) { tab(app, "Back").tap() }
@@ -454,7 +476,8 @@ final class SmokeUITests: XCTestCase {
         }
 
         app.swipeDown(); app.swipeDown(); sleep(1)
-        tab(app, "Search").tap()
+        // Search is at the top of Home: go on up to it when the steps above scrolled further down than two swipes.
+        scrollTo(app, downFirst: true) { tab(app, "Search") }.tap()
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()

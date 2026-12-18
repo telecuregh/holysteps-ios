@@ -7,7 +7,8 @@ import SwiftUI
 /// It is an ordinary card inside Home's scroll content: no safe-area inset, no overlay, nothing that loops or moves.
 /// The ticks are kept by TodayStore (this phone only), changed only from taps and from onAppear/onChange, never while
 /// the view is being drawn. Not shown in a Kids Profile. The plan line shows only after a free week has ended, never
-/// in Teen Mode, and opens the app's own Plans screen.
+/// in Teen Mode, and opens the app's own Plans screen. Teen Home shows the same card (TeenHomeView), with the teen
+/// tips, no plan line and no days in a row.
 struct TodayCard: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject private var today = TodayStore.shared
@@ -37,7 +38,8 @@ struct TodayCard: View {
     private func card(_ plan: TodayPlan, _ input: TodayInput) -> some View {
         let dayKey = input.date
         let day = today.day(dayKey)
-        let streak = today.streak(today: dayKey)
+        // Teen Mode never shows days in a row (TodayTeen).
+        let streak = TodayTeen.shownStreak(today.streak(today: dayKey), teen: input.teen)
         return GlassCard {
             VStack(alignment: .leading, spacing: 12) {
                 header(done: day.complete, streak: streak)

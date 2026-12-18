@@ -120,6 +120,43 @@ final class TeenHomeTests: XCTestCase {
         }
     }
 
+    /// The Today card on teen Home (owner decision, Dec 18): where its Word step opens, no days in a row, the teen tips
+    /// and no plan line; and the older "3–5 minutes" card is gone, so there is one card for today.
+    func testTodayCardOnTeenHome() throws {
+        XCTAssertEqual(L.todayRoute(word: .reading), .devotional)
+        XCTAssertEqual(L.todayRoute(word: .verse), .verse)
+        XCTAssertNil(L.todayRoute(word: .thought), "a thought shows on the card itself")
+        XCTAssertNotEqual(L.TodayRoute.walk(10), L.TodayRoute.walk(15))
+        // Teen Mode never shows days in a row; everyone else sees the count.
+        for n in [0, 1, 7, 365] {
+            XCTAssertEqual(TodayTeen.shownStreak(n, teen: true), 0)
+            XCTAssertEqual(TodayTeen.shownStreak(n, teen: false), n)
+        }
+        XCTAssertEqual(TodayTeen.shownStreak(-3, teen: false), 0)
+        // The day's plan for a teen: their own tips and never a plan line, even after a free week has ended.
+        var input = TodayInput(date: "2026-12-18", dayOfYear: 352)
+        input.teen = true
+        input.freeWeekEnded = true
+        input.female = true
+        input.access = [.cycle]
+        input.cyclePhase = .luteal
+        let plan = try XCTUnwrap(buildToday(input))
+        XCTAssertNil(plan.upsell)
+        XCTAssertTrue(plan.care.tipId.hasPrefix("teen-cycle-luteal-"))
+        XCTAssertNotNil(TodayContent.tip(plan.care.tipId))
+        input.kids = true
+        XCTAssertNil(buildToday(input), "no card in a Kids Profile")
+
+        var root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        while root.path != "/", !FileManager.default.fileExists(atPath: root.appendingPathComponent("Sources").path) { root.deleteLastPathComponent() }
+        let home = try String(contentsOf: root.appendingPathComponent("Sources/Screens/TeenHome.swift"), encoding: .utf8)
+        XCTAssertTrue(home.contains("TodayCard(now: todayNow,"))
+        XCTAssertFalse(home.contains("private var todayCard: some View"), "the older card is gone")
+        XCTAssertFalse(home.contains("private var startButton: some View"))
+        let card = try String(contentsOf: root.appendingPathComponent("Sources/Screens/TodayCard.swift"), encoding: .utf8)
+        XCTAssertTrue(card.contains("TodayTeen.shownStreak(today.streak(today: dayKey), teen: input.teen)"))
+    }
+
     /// Spanish for every line teen Home adds (Resources/ios_es_teen.json).
     func testEveryNewLineHasSpanish() throws {
         let entries = I18n.spanishEntries()

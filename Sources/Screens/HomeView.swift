@@ -1737,6 +1737,9 @@ private struct QRScanFlow: ViewModifier {
     /// A computer's Link code: Link opens from Home itself once the camera sheet has gone.
     @State private var pendingLink: LinkBox?
     @State private var linkShown: LinkBox?
+    /// A gift code the camera read: the code sheet opens with it once the camera sheet has gone.
+    @State private var pendingGift: GiftCodeBox?
+    @State private var giftShown: GiftCodeBox?
     private var link: URL? { scanned.flatMap { URL(string: $0) }.flatMap { ["https", "http"].contains($0.scheme?.lowercased() ?? "") ? $0 : nil } }
     private var ours: Bool { link?.host?.lowercased().hasSuffix("holysteps.org") == true }
     private var title: String { link == nil ? tr("QR code") : ours ? tr("HolySteps link") : tr("Open this link?") }
@@ -1744,10 +1747,22 @@ private struct QRScanFlow: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: $show, onDismiss: { linkShown = pendingLink; pendingLink = nil }) {
-                QRScanSheet(onFound: { text in show = false; scanned = text.trimmingCharacters(in: .whitespacesAndNewlines) },
-                            onLink: { pendingLink = LinkBox(pairing: $0) })
+            .sheet(isPresented: $show, onDismiss: {
+                linkShown = pendingLink; pendingLink = nil
+                giftShown = pendingGift; pendingGift = nil
+            }) {
+                QRScanSheet(onFound: { text in
+                    show = false
+                    // A gift code opens the code sheet with it filled in (never in a Kids Profile); anything else is
+                    // shown as before.
+                    if !KidsMode.active, let code = LicenseCode.giftCode(scanned: text) {
+                        pendingGift = GiftCodeBox(code: code)
+                    } else {
+                        scanned = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                    }
+                }, onLink: { pendingLink = LinkBox(pairing: $0) })
             }
+            .sheet(item: $giftShown) { box in RedeemCodeSheet(prefill: box.code) }
             .fullScreenCover(item: $linkShown) { box in
                 QuickRouteScreen(route: .link(box.pairing))
                     .environmentObject(store).environmentObject(I18n.shared).environmentObject(Appearance.shared)
@@ -1760,6 +1775,11 @@ private struct QRScanFlow: ViewModifier {
     }
 }
 
+/// A gift code the camera read, waiting to open the code sheet (an Identifiable box for sheet(item:), like LinkBox).
+struct GiftCodeBox: Identifiable {
+    let id = UUID()
+    let code: String
+}
 
 /// Today's verse in the translation chosen in the Bible reader: read from that translation's text when it's already
 /// downloaded on this phone (no download just for this), or nil (the card keeps the KJV text).

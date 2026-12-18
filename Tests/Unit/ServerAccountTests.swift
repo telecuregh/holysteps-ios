@@ -160,6 +160,47 @@ final class ServerAccountTests: XCTestCase {
         XCTAssertNil(LicenseCode.normalize("https://holysteps.org/redeem?code="))
     }
 
+    /// What a camera read: only a gift code (the console's QR is the bare code) opens the code sheet from Home.
+    func testScannedGiftCodes() {
+        XCTAssertEqual(LicenseCode.giftCode(scanned: "GIFT-ABCDEFGH2345"), "GIFT-ABCDEFGH2345")
+        XCTAssertEqual(LicenseCode.giftCode(scanned: "  gift-abcdefgh2345\n"), "GIFT-ABCDEFGH2345")
+        XCTAssertEqual(LicenseCode.giftCode(scanned: "https://holysteps.org/redeem?code=gift-abcdefgh2345"), "GIFT-ABCDEFGH2345")
+        // Anything else stays what it was: an invite, another address, plain words, a code of another kind.
+        XCTAssertNil(LicenseCode.giftCode(scanned: ""))
+        XCTAssertNil(LicenseCode.giftCode(scanned: "GIFT-"), "no letters after the dash")
+        XCTAssertNil(LicenseCode.giftCode(scanned: "HS2027ABC"))
+        XCTAssertNil(LicenseCode.giftCode(scanned: "https://holysteps.org/invite/abc123"))
+        XCTAssertNil(LicenseCode.giftCode(scanned: "https://example.com/gift-cards"))
+        XCTAssertNil(LicenseCode.giftCode(scanned: "A GIFT-ABCD for you!"))
+        XCTAssertNil(LicenseCode.giftCode(scanned: "XGIFT-ABCD1234"))
+    }
+
+    /// The code sheet scans with the app's own scanner, Home hands it a gift code, and Profile opens the same sheet
+    /// (never in a Kids Profile).
+    func testCodeSheetScanAndEntryWiring() throws {
+        let plans = try source("Sources/Account/PlansView.swift")
+        let start = try XCTUnwrap(plans.range(of: "struct RedeemCodeSheet"))
+        let end = try XCTUnwrap(plans.range(of: "struct AccountView"))
+        let sheet = String(plans[start.lowerBound..<end.lowerBound])
+        XCTAssertTrue(sheet.contains("QRScanSheet(linkCodes: false, onFound:"))
+        XCTAssertTrue(sheet.contains("guard let code = LicenseCode.normalize(found) else {"))
+        XCTAssertTrue(sheet.contains("redeem(code)"), "a scanned code is redeemed the way the button does it")
+        let home = try source("Sources/Screens/HomeView.swift")
+        XCTAssertTrue(home.contains("if !KidsMode.active, let code = LicenseCode.giftCode(scanned: text) {"))
+        XCTAssertTrue(home.contains(".sheet(item: $giftShown) { box in RedeemCodeSheet(prefill: box.code) }"))
+        let profile = try source("Sources/Screens/ProfileView.swift")
+        XCTAssertTrue(profile.contains("if !KidsMode.active {\n                                item(\"ticket\", \"Redeem a code\", tr(\"Gift or access code\")"))
+        XCTAssertTrue(profile.contains("case .redeem: RedeemCodeSheet()"))
+        let table = I18n.Table.parse(I18n.spanishEntries())
+        for line in ["Scan QR code", "Redeem a code", "Gift or access code",
+                     "That QR code isn't a code for HolySteps. You can type your code instead."] {
+            XCTAssertNotEqual(table.translate(line, depth: 0), line, line)
+            for word in ["buy", "purchase", "price", "website", "holysteps.org", "$"] {
+                XCTAssertFalse(line.lowercased().contains(word), "\(word) in \(line)")
+            }
+        }
+    }
+
     // MARK: Pass separation
 
     func testAccountPlansJoinTheGateWithoutTouchingTheAppStoreEnds() {

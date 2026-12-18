@@ -1,7 +1,9 @@
 import SwiftUI
 
-// Teen Mode's Home (the owner's design, Dec 10): "Hi, {name}" with the Teen Mode pill; today's teen verse on a gold-edged
-// glass card (a short reset line in Wellness mode); one short step for today; the gentle day count; four tiles; Bible,
+// Teen Mode's Home (the owner's design, Dec 10): "Hi, {name}" with the Teen Mode pill; the Today card (owner decision,
+// Dec 18: teens get the same three-step card, with the teen tips, no plan line and no days in a row; it took the place
+// of the older "3–5 minutes" card); today's teen verse on a gold-edged
+// glass card (a short reset line in Wellness mode); the gentle day count; four tiles; Bible,
 // Prayer List and Sleep Sounds; the youth group code; and "More for you" for the rest. Nothing here moves or loops,
 // nothing opens by itself, and nothing a teen does here leaves the phone. What it shows is decided in TeenHomeLayout
 // (pure, TeenHomeTests).
@@ -102,6 +104,22 @@ enum TeenHomeLayout {
 
     static func todayTitle(faith: Bool) -> String { faith ? "Today: Grace for Teens" : "Today: A short reset" }
 
+    /// Where the Today card's steps open from teen Home.
+    enum TodayRoute: Hashable {
+        case devotional, verse
+        case walk(Int)
+    }
+
+    /// The Word step: the reading in progress opens the devotional, the day's verse opens in the Bible, and a
+    /// Wellness mode thought opens nothing (it shows on the card itself).
+    static func todayRoute(word kind: TodayWord.Kind) -> TodayRoute? {
+        switch kind {
+        case .reading: return .devotional
+        case .verse: return .verse
+        case .thought: return nil
+        }
+    }
+
     /// Wellness mode's line for the hero card, one a day: no verse, no prayer.
     static let resetLines: [String] = [
         "You don't have to have it all figured out today.",
@@ -152,9 +170,12 @@ struct TeenHomeView: View {
     @ObservedObject private var teen = TeenStore.shared
     @ObservedObject private var bible = BibleState.shared
     @SealedStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showTeenMode = false
     @State private var showSearch = false
+    /// The Today card's day (set when Home appears, never while it is drawn).
+    @State private var todayNow = Date()
+    /// Where a tapped Today step opens.
+    @State private var todayRoute: TeenHomeLayout.TodayRoute?
 
     private var faith: Bool { contentMode != ContentMode.wellness.rawValue }
     private var female: Bool { store.gender == "female" }
@@ -164,8 +185,13 @@ struct TeenHomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     header
+                    // Today (TODAY-SPEC): the same card as everyone's Home, an ordinary card in this stack. In Teen Mode
+                    // it uses the teen tips and shows no plan line and no days in a row; nothing in a Kids Profile.
+                    TodayCard(now: todayNow,
+                              openWord: { openToday($0) },
+                              listen: { openToday($0) },
+                              startWalk: { todayRoute = .walk($0) })
                     hero.padding(.top, 4)
-                    todayCard
                     streakRow
                     tileGrid
                     smallTileRow
@@ -177,6 +203,8 @@ struct TeenHomeView: View {
             .scrollIndicators(.hidden)
             .background(HSBackground())
             .toolbar(.hidden, for: .navigationBar)
+            .onAppear { todayNow = Date() }
+            .navigationDestination(item: $todayRoute) { r in todayDestination(r) }
             // Both open only when tapped (UI tests start from -uiTestReset with nothing on top).
             .sheet(isPresented: $showTeenMode) { TeenModeExplainerView() }
             .sheet(isPresented: $showSearch) { AppSearchView().environmentObject(store) }
@@ -255,53 +283,22 @@ struct TeenHomeView: View {
 
     // MARK: Today
 
-    private var todayCard: some View {
-        GlassCard(padding: 16) {
-            if teen.doneToday {
-                HStack(spacing: 12) {
-                    Image(systemName: "checkmark.circle.fill").font(.scaled(26)).foregroundStyle(HS.goldButton)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 3) {
-                        T("You're done for today").font(.hs(18, .semibold)).foregroundStyle(HS.text)
-                        T("Nothing else to do. See you tomorrow.").font(.hs(13)).foregroundStyle(HS.textMuted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .frame(minHeight: 44)
-                .accessibilityElement(children: .combine)
-            } else {
-                let layout: AnyLayout = typeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-                    : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
-                layout {
-                    VStack(alignment: .leading, spacing: 4) {
-                        T(TeenHomeLayout.todayTitle(faith: faith)).font(.hs(18, .semibold)).foregroundStyle(HS.text)
-                            .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-                        T("3–5 minutes. Then you're done for today.").font(.hs(13)).foregroundStyle(HS.textMuted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    startButton
-                }
-            }
-        }
+    /// The Today card's Word step (and its Listen): the passage opens where it can be read and heard.
+    private func openToday(_ word: TodayWord) {
+        todayRoute = TeenHomeLayout.todayRoute(word: word.kind)
     }
 
-    private var startButton: some View {
-        NavigationLink { TeenPackView(pack: TeenContent.gracePack) } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "play.fill").font(.scaled(13, weight: .bold)).accessibilityHidden(true)
-                T("Start • 3–5 min").font(.hs(15, .semibold)).lineLimit(1)
+    @ViewBuilder private func todayDestination(_ r: TeenHomeLayout.TodayRoute) -> some View {
+        switch r {
+        case .devotional: DevotionalView()
+        case .verse:
+            if let spot = TeenHomeLayout.bibleSpot(DailyVerses.teenForDay().ref) {
+                BibleReaderView(startBook: spot.book, startCh: spot.ch, startVerse: spot.v)
+            } else {
+                BibleReaderView()
             }
-            .foregroundStyle(HS.onGold)
-            .padding(.horizontal, 18).frame(minHeight: 44)
-            .background(GoldSatin(shape: Capsule()))
-            .shadow(color: HS.goldButton.opacity(0.30), radius: 8)
+        case .walk(let minutes): WalkSetupView(targetMinutes: minutes)
         }
-        .buttonStyle(.plain)
-        .fixedSize()
-        .accessibilityLabel(tr("Start, 3 to 5 minutes"))
     }
 
     // MARK: The day count
