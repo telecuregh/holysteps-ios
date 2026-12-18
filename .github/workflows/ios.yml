@@ -72,6 +72,7 @@ jobs:
             -destination "id=$UDID" \
             -derivedDataPath build \
             -resultBundlePath TestResults.xcresult \
+            -enableAddressSanitizer YES \
             CODE_SIGNING_ALLOWED=NO \
             ${ONLY:+-only-testing:$ONLY} \
             test | tee test.log | grep -E "error:|Test Case .*(passed|failed)|XCTAssert|TEST (SUCCEEDED|FAILED)|Executed" || true
