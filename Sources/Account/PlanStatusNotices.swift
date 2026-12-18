@@ -12,16 +12,19 @@ struct PlanStatusNotices: ViewModifier {
     @State private var showExport = false
 
     func body(content: Content) -> some View {
-        content
-            .safeAreaInset(edge: .top) {
-                if ConfigGate.locked, !KidsMode.active { updateCard }
-                else if let issue = account.paymentIssue, !TeenProfile.isTeen, !KidsMode.active { paymentCard(issue) }
-                else if !account.plansInGrace.isEmpty, !KidsMode.active {
-                    // A plan ended while this phone was offline: open 3 more days, then locked until Apple can confirm it.
-                    T(PlanClock.checkInMessage).font(.hs(13)).foregroundStyle(HS.text).padding(12)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(HS.solidSurface)).padding(.horizontal, 12)
-                }
+        // The card sits above the app in a plain stack. It was a top safeAreaInset whose content is empty almost always:
+        // with the tabs' own stack inside it, SwiftUI crashed while laying out (InsetViewLayout, iOS 26 simulator: 9 of
+        // 13 UI smoke tests). A stack gives the same look: the card under the status bar, the app below it.
+        VStack(spacing: 8) {
+            if ConfigGate.locked, !KidsMode.active { updateCard }
+            else if let issue = account.paymentIssue, !TeenProfile.isTeen, !KidsMode.active { paymentCard(issue) }
+            else if !account.plansInGrace.isEmpty, !KidsMode.active {
+                // A plan ended while this phone was offline: open 3 more days, then locked until Apple can confirm it.
+                T(PlanClock.checkInMessage).font(.hs(13)).foregroundStyle(HS.text).padding(12)
+                    .background(RoundedRectangle(cornerRadius: 14).fill(HS.solidSurface)).padding(.horizontal, 12)
             }
+            content
+        }
             .sheet(isPresented: Binding(get: { !PlanLapseNotice.pendingPlans.isEmpty && !KidsMode.active },
                                         set: { if !$0 { PlanLapseNotice.dismiss() } })) { lapseSheet.environmentObject(store) }
     }
