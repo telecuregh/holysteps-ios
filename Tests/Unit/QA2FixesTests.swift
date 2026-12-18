@@ -114,7 +114,7 @@ final class QA2FixesTests: XCTestCase {
                "My partner says I snore", "I wake gasping or my partner reports I stop breathing", "Session complete",
                "Accountability questions", Fertility.avoidingNote,
                // The consent screen, the first thing a Spanish-speaking person reads.
-               "Account activity never includes anything you write, log, pray or listen to. Nothing is sold or used for ads.",
+               "Your account never includes anything you write, log, pray or listen to. Nothing is sold or used to market to you.",
                "HolySteps is not a medical device. Talk to a doctor about heavy bleeding, severe pain, or missed periods."]
         for en in lines {
             XCTAssertNotEqual(table.translate(en, depth: 0), en, en)
