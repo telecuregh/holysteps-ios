@@ -256,7 +256,7 @@ struct ProfileView: View {
                                 VStack(alignment: .leading, spacing: 6) {
                                     T("Privacy").font(.hs(14, .semibold)).foregroundStyle(HS.text)
                                     PrivacyPromiseText(size: 13)
-                                    T("HolySteps has no accounts. Your logs are on this phone, encrypted with keys that stay here, and our servers don't keep them. Group messages are end-to-end encrypted; Prayer Wall posts are public.")
+                                    T("Your logs are on this phone, encrypted with keys that stay here, and our servers don't keep them. HolySteps makes an anonymous account for this phone that holds only your plans, the codes you redeem and a few settings. Group messages are end-to-end encrypted; Prayer Wall posts are public.")
                                         .font(.hs(13)).foregroundStyle(HS.textSecondary)
                                 }
                             }

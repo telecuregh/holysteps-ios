@@ -159,7 +159,8 @@ enum LegacyAccountMigration {
         return false
     }
 
-    /// Done for good: never tried again (no error loop), signed out, and the one-time sheet says what happened.
+    /// Done for good: never tried again (no error loop) and signed out of the older sign-in. (The one-time sheet that
+    /// said so is retired, Dec 17.)
     static func finish(purged: Bool = false) {
         UserDefaults.hs.set(true, forKey: doneKey)
         UserDefaults.hs.set(purged ? "purged" : "moved", forKey: noticeKey)
@@ -174,34 +175,6 @@ enum LegacyAccountMigration {
     }
 }
 
-/// The one-time sheet after the move: what changed, and an offer to back up now (the phone is the only copy).
-struct LegacyMoveNoticeModifier: ViewModifier {
-    @SealedStorage(LegacyAccountMigration.noticeKey) private var state = ""
-    private var show: Binding<Bool> {
-        Binding(get: { state == "moved" || state == "purged" }, set: { if !$0 { state = "seen" } })
-    }
-    func body(content: Content) -> some View {
-        content.sheet(isPresented: show) {
-            NavigationStack {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        T("HolySteps no longer keeps accounts").font(.hs(24, .bold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
-                        T("From this version, your data is kept only on this phone, encrypted.").font(.hs(15)).foregroundStyle(HS.textMuted)
-                        ForEach(LegacyAccountMigration.noticeLines(purged: state == "purged"), id: \.self) { line in
-                            T(line).font(.hs(15)).foregroundStyle(HS.text)
-                        }
-                        NavigationLink { OwnBackupView() } label: { T("Back up now").font(.hs(16, .semibold)) }
-                            .buttonStyle(.borderedProminent)
-                        Button(tr("Later")) { state = "seen" }
-                    }
-                    .padding(20)
-                }
-                .background(HS.bgMid.ignoresSafeArea())
-            }
-        }
-    }
-}
-
-extension View {
-    func legacyMoveNotice() -> some View { modifier(LegacyMoveNoticeModifier()) }
-}
+// The one-time "HolySteps no longer keeps accounts" sheet is retired (owner decision, Dec 17: accounts are back), so it
+// is never shown. `noticeKey` is still written by finish() and is simply never read for a sheet; noticeLines stays for
+// its tests and for the support team's reference.

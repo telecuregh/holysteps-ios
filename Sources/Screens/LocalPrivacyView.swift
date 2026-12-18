@@ -14,8 +14,8 @@ struct LocalPrivacyView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     D(es ? "Privacidad y seguridad" : "Privacy & security").font(.hs(24, .bold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
-                    D(es ? "HolySteps no tiene cuentas. Tus registros están en este teléfono, cifrados con claves que no salen de aquí, y nuestros servidores no los guardan. Los mensajes de grupo tienen cifrado de extremo a extremo; el Muro de Oración es público."
-                         : "HolySteps has no accounts. Your logs are on this phone, encrypted with keys that stay here, and our servers don't keep them. Group messages are end-to-end encrypted; Prayer Wall posts are public.")
+                    D(es ? "Tus registros están en este teléfono, cifrados con claves que no salen de aquí, y nuestros servidores no los guardan. HolySteps crea una cuenta anónima para este teléfono que solo guarda tus planes, los códigos que canjeas y algunos ajustes. Los mensajes de grupo tienen cifrado de extremo a extremo; el Muro de Oración es público."
+                         : "Your logs are on this phone, encrypted with keys that stay here, and our servers don't keep them. HolySteps makes an anonymous account for this phone that holds only your plans, the codes you redeem and a few settings. Group messages are end-to-end encrypted; Prayer Wall posts are public.")
                         .font(.hs(14)).foregroundStyle(HS.textSecondary)
                     HStack {
                         Button(es ? "Política de privacidad" : "Privacy Policy") { openURL(URL(string: AppLinks.site + "/privacy")!) }
@@ -83,8 +83,8 @@ struct LocalPrivacyView: View {
 
                     GlassCard {
                         VStack(alignment: .leading, spacing: 6) {
-                            D(es ? "Tu plan se verifica en este teléfono con Apple. HolySteps no guarda ningún registro de tu compra."
-                                 : "Your plan is checked on this phone with Apple. HolySteps keeps no record of your purchase.")
+                            D(es ? "Tu plan del App Store se verifica en este teléfono con Apple, y HolySteps no guarda ningún registro de esa compra. Los planes de un código, un regalo o nuestro equipo de soporte se guardan en tu cuenta de HolySteps."
+                                 : "Your App Store plan is checked on this phone with Apple, and HolySteps keeps no record of that purchase. Plans from a code, a gift or our support team are kept on your HolySteps account.")
                                 .font(.hs(13)).foregroundStyle(HS.text)
                             D(es ? "¿Teléfono nuevo? Toca Restaurar compras con el mismo Apple ID, o restaura tu archivo de copia. No podemos buscar planes por nombre ni correo."
                                  : "New phone? Tap Restore Purchases while signed in with the same Apple ID, or restore your backup file. We can't look up plans by name or email.")

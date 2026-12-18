@@ -44,7 +44,7 @@ enum Legal {
 enum ConsentText {
     /// REVIEW.md 1.2 rows 12 and 14: Google's sign-in service records when an account was created and last signed in, so
     /// "no log of when you open the app" was more than is true.
-    static let activity = "HolySteps keeps no list of the screens you use or of where you connect from. It keeps your plan, your sign-in and anonymous usage counts; if you sign in with Google, Apple or email, Google's sign-in service also records that email and when the account was created and last signed in."
+    static let activity = "HolySteps keeps no list of the screens you use or of where you connect from unless you say OK to sharing them. It keeps your anonymous HolySteps account, with your plans and the codes you redeem, and anonymous usage counts. Google's sign-in service records when the account was made and last signed in."
 }
 
 struct ConsentGateView: View {
@@ -58,7 +58,7 @@ struct ConsentGateView: View {
     static func privacyLines(_ promise: [String]) -> [String] {
         promise + ["Your health, cycle, journal and Freedom information stays on your phone unless you choose to share it.",
                    ConsentText.activity,
-                   "Account activity never includes anything you write, log, pray or listen to. Nothing is sold or used for ads."]
+                   "Your account never includes anything you write, log, pray or listen to. Nothing is sold or used to market to you."]
     }
 
     var body: some View {
