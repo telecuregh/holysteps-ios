@@ -17,10 +17,10 @@ import CryptoKit
 final class StoreKitManager: ObservableObject {
     static let shared = StoreKitManager()
 
-    /// "Choose 2" (any two single plans) is not an approved plan. Its code stays, but while this is false it is not
-    /// for sale: it isn't in the App Store catalog the app loads (productIdsByItem), PlansView doesn't show it, and
-    /// purchase() can't find a product for it. Only the owner turns this on, together with its approved price.
-    static let chooseTwoForSale = false
+    /// "Choose 2" (any two single plans, $6.00 a month or $39.99 a year) is for sale (owner decision, Dec 17, 2026).
+    /// While this is false it isn't in the App Store catalog the app loads (productIdsByItem), PlansView doesn't show it,
+    /// and purchase() can't find a product for it.
+    static let chooseTwoForSale = true
 
     /// Couple (Faith, Cycle and Wellness for two) can't be bought in the iPhone app until delivering the second seat
     /// is tested end to end (APP-STORE-SUBSCRIPTIONS.md). Its product stays in the catalog so a Couple bought elsewhere
@@ -244,15 +244,23 @@ final class StoreKitManager: ObservableObject {
         guard let product = product(for: itemId) else {
             return .failed(tr("That plan isn't available from the App Store right now. Try again in a moment."))
         }
+        var pair: [String]?
         if itemId.hasPrefix("choose2_") {
-            guard chosenPlans.count == 2 else { return .failed(tr("Choose exactly two plans.")) }
-            saveChooseTwo(chosenPlans)
+            // Teen Mode never offers purchases of Choose 2.
+            if TeenProfile.isTeen { return .failed(tr("This plan isn't part of Teen Mode.")) }
+            guard let valid = ChooseTwo.validPair(chosenPlans) else { return .failed(tr("Choose exactly two plans.")) }
+            // Recorded before the store purchase; if a sign-in exists and the server refuses, nothing is bought.
+            if case .refused(let message) = await ChooseTwo.reserve(valid) { return .failed(message) }
+            pair = valid
         }
         do {
             UsageEvents.checkoutStarted(item: itemId)   // usage counts: the purchase sheet opens (plan group and the feature that led here)
             let result = try await product.purchase()
             switch result {
             case .success(let verification):
+                // The pair is kept only once the purchase went through (a cancelled sheet leaves an earlier pair alone);
+                // EntPass.refresh sends it with the signed transaction so the server binds exactly these two plans.
+                if let pair { UserDefaults.hs.set(pair, forKey: Self.chooseTwoKey) }
                 let outcome = await apply(verification)
                 if case .granted = outcome { UsageEvents.purchased() }
                 await AccountStore.shared.refreshAccount()
@@ -326,11 +334,6 @@ final class StoreKitManager: ObservableObject {
             await EntPass.refresh(jws: update.jwsRepresentation, productId: transaction.productID)
             await AccountStore.shared.refreshAccount()
         }
-    }
-
-    /// The two plans of a Choose 2 purchase, kept on this phone (sealed). Nothing is sent.
-    private func saveChooseTwo(_ plans: Set<Plan>) {
-        UserDefaults.hs.set(plans.map(\.rawValue).sorted(), forKey: Self.chooseTwoKey)
     }
 }
 

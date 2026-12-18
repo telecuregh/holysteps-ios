@@ -36,7 +36,7 @@ class FakeCatalog(ac.Catalog):
 def legacy_and_live_catalog(state="READY_TO_SUBMIT"):
     legacy = {pid: "READY_TO_SUBMIT" for pid in ac.legacy_ids(SWIFT)}
     sold = {pid: state for pid in ac.for_sale_ids(SWIFT).values()}
-    sold.update({pid: "READY_TO_SUBMIT" for pid in ac.choose_two_ids(SWIFT)})
+    sold.update({pid: state for pid in ac.choose_two_ids(SWIFT)})
     return FakeCatalog({"g-complete": ("HolySteps Complete", sold), "g-legacy": ("Calm", legacy)})
 
 
@@ -49,21 +49,34 @@ class AllowlistTests(unittest.TestCase):
 
     def test_for_sale_list_matches_the_canonical_catalog(self):
         # configure_subscription_group.LEVELS is the HolySteps Complete catalog (Choose 2 left out by default).
-        self.assertEqual(set(ac.for_sale_ids(SWIFT).values()), set(LEVELS))
+        self.assertEqual(set(ac.for_sale_ids(SWIFT).values()) | set(ac.choose_two_ids(SWIFT)), set(LEVELS))
+        self.assertEqual(set(ac.choose_two_ids(SWIFT)),
+                         {"com.holysteps.app.choose2.monthly", "com.holysteps.app.choose2.yearly"})
 
     def test_allowlist_is_the_for_sale_list_with_couple_gated_by_its_flag(self):
         couple_on = ac.swift_flag("coupleForSale", SWIFT)
-        expected = sorted(pid for item, pid in ac.for_sale_ids(SWIFT).items() if item != "couple_yearly" or couple_on)
+        sale = {**ac.for_sale_ids(SWIFT), **ac.choose_two_sale_ids(SWIFT)}
+        expected = sorted(pid for item, pid in sale.items() if item != "couple_yearly" or couple_on)
         self.assertEqual(ac.submit_allowlist(SWIFT), expected)
         if not couple_on:
             self.assertNotIn("com.holysteps.app.unified.couple.yearly", ac.submit_allowlist(SWIFT))
 
-    def test_never_legacy_or_choose_two(self):
+    def test_choose_two_is_submitted_while_the_app_sells_it_and_never_legacy(self):
         allow = set(ac.submit_allowlist(SWIFT))
         self.assertEqual(len(ac.legacy_ids(SWIFT)), 10)
         self.assertFalse(allow & ac.legacy_ids(SWIFT))
-        self.assertFalse(allow & ac.choose_two_ids(SWIFT))
-        self.assertTrue(all(p.startswith(ac.SOLD_PREFIXES) for p in allow))
+        self.assertTrue(ac.swift_flag("chooseTwoForSale", SWIFT))
+        self.assertTrue(ac.choose_two_ids(SWIFT) <= allow)
+        off = SWIFT.replace("static let chooseTwoForSale = true", "static let chooseTwoForSale = false")
+        self.assertFalse(set(ac.submit_allowlist(off)) & ac.choose_two_ids(off))
+        self.assertTrue(all(p.startswith(ac.SOLD_PREFIXES + (ac.CHOOSE_TWO_PREFIX,)) for p in allow))
+
+    def test_choose_two_has_names_and_review_text(self):
+        for pid in ac.choose_two_ids(SWIFT):
+            self.assertIn("Choose 2", ac.review_note(pid))
+            name, desc = ac.en_us_name(pid)
+            self.assertLessEqual(len(name), 30); self.assertLessEqual(len(desc), 55)
+        self.assertNotIn("trial", " ".join(" ".join(PUBLIC_NAMES[p]["en-US"]) for p in ac.choose_two_ids(SWIFT)).lower())
 
     def test_couple_joins_when_the_app_sells_it(self):
         text = SWIFT.replace("static let coupleForSale = false", "static let coupleForSale = true")
@@ -74,8 +87,9 @@ class AllowlistTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             ac.submit_allowlist(text)
 
-    def test_refuses_choose_two_in_the_for_sale_list(self):
+    def test_refuses_choose_two_in_the_for_sale_list_when_it_is_switched_off(self):
         text = SWIFT.replace('"com.holysteps.app.unified.cycle.yearly"', '"com.holysteps.app.choose2.yearly"', 1)
+        text = text.replace("static let chooseTwoForSale = true", "static let chooseTwoForSale = false")
         with self.assertRaises(SystemExit):
             ac.submit_allowlist(text)
 
@@ -101,7 +115,7 @@ class SubmitPlanTests(unittest.TestCase):
         self.assertEqual(sorted(to_submit), allow)
         self.assertFalse(set(skipped) & set(allow))
         self.assertTrue(ac.legacy_ids(SWIFT) <= set(skipped))
-        self.assertTrue(ac.choose_two_ids(SWIFT) <= set(skipped))
+        self.assertTrue(ac.choose_two_ids(SWIFT) <= set(to_submit))
 
     def test_missing_metadata_is_a_problem_not_a_submission(self):
         cat = legacy_and_live_catalog("MISSING_METADATA")

@@ -4,7 +4,8 @@
 The one source of truth for what may be submitted to App Review is the app itself:
 StoreKitManager.forSaleProductIdsByItem in Sources/Account/StoreKitManager.swift, read here at run time.
   * Legacy split-group products (StoreKitManager.legacyProductIdsByItem) are never submitted.
-  * Choose 2 (StoreKitManager.chooseTwoProductIdsByItem) is never submitted (owner rule).
+  * Choose 2 (StoreKitManager.chooseTwoProductIdsByItem) is submitted with the others while StoreKitManager.chooseTwoForSale is true
+    (owner decision, Dec 17, 2026); when it is false it is never submitted.
   * Couple is submitted only once StoreKitManager.coupleForSale is true, because until then the app has no Subscribe
     button for it and App Review couldn't find the purchase (APP-STORE-SUBSCRIPTIONS.md).
 test_asc_catalog.py checks this list against the canonical catalog in configure_subscription_group.py.
@@ -72,6 +73,12 @@ def choose_two_ids(text=None):
     return set(re.findall(r'"(com\.holysteps\.app\.[^"]+)"', _block(text, "chooseTwoProductIdsByItem")))
 
 
+def choose_two_sale_ids(text=None):
+    """{item id: product id} for Choose 2 as StoreKitManager.chooseTwoProductIdsByItem lists it."""
+    text = text if text is not None else read_swift()
+    return dict(re.findall(r'"([^"]+)"\s*:\s*"([^"]+)"', _block(text, "chooseTwoProductIdsByItem")))
+
+
 def swift_flag(name, text=None):
     text = text if text is not None else read_swift()
     m = re.search(r"static let " + re.escape(name) + r"\s*(?::\s*Bool\s*)?=\s*(true|false)\b", text)
@@ -84,11 +91,16 @@ def submit_allowlist(text=None):
     """Sorted product ids that may go to App Review: the app's for-sale ids, minus Couple while coupleForSale is off.
     Exits if the Swift list ever contains a legacy, Choose 2 or non-canonical id."""
     text = text if text is not None else read_swift()
-    sale = for_sale_ids(text)
+    sale = dict(for_sale_ids(text))
     couple_on = swift_flag("coupleForSale", text)
-    forbidden = legacy_ids(text) | choose_two_ids(text)
+    choose_two_on = swift_flag("chooseTwoForSale", text)
+    if choose_two_on:
+        sale.update(choose_two_sale_ids(text))
+    forbidden = legacy_ids(text) | (set() if choose_two_on else choose_two_ids(text))
+    sold_prefixes = SOLD_PREFIXES + ((CHOOSE_TWO_PREFIX,) if choose_two_on else ())
     ids = sorted(pid for item, pid in sale.items() if item != "couple_yearly" or couple_on)
-    bad = [p for p in ids if p in forbidden or p.startswith(CHOOSE_TWO_PREFIX) or not p.startswith(SOLD_PREFIXES)]
+    bad = [p for p in ids if p in forbidden or (p.startswith(CHOOSE_TWO_PREFIX) and not choose_two_on)
+           or not p.startswith(sold_prefixes)]
     if bad:
         raise SystemExit("Refusing: these ids are legacy, Choose 2 or outside HolySteps Complete: " + ", ".join(bad))
     return ids
@@ -104,8 +116,8 @@ def excluded_for_sale(text=None):
 
 def why_not_submitted(pid, text=None):
     text = text if text is not None else read_swift()
-    if pid in choose_two_ids(text) or pid.startswith(CHOOSE_TWO_PREFIX):
-        return "Choose 2 (hidden; never submitted)"
+    if (pid in choose_two_ids(text) or pid.startswith(CHOOSE_TWO_PREFIX)) and not swift_flag("chooseTwoForSale", text):
+        return "Choose 2 (switched off in the app; not submitted)"
     if pid in legacy_ids(text):
         return "legacy product (kept for old subscribers; never offered or submitted)"
     for p, reason in excluded_for_sale(text):
@@ -130,6 +142,8 @@ _PLAN = {
     "unified.wellness": ("Wellness", "If Wellness isn't one of the first two cards, tap See all plans. The Wellness "
                          "card is hidden only when the profile's gender is set to female.",
                          "The Wellness plan (men's health and strength)."),
+    "choose2": ("Choose 2", "Choose 2 is between the single plans and Complete (not shown in Teen Mode). Pick two plans, then Subscribe.",
+                "Exactly the two plans picked on the Choose 2 card (any two of Faith, Fitness, Cycle and Wellness)."),
     "unified.couple": ("Couple", "Tap See all plans. The Couple card is not shown in Teen Mode.",
                        "Faith, Cycle and Wellness for two people, with partner coaching."),
     "unified.family": ("Family", "Tap See all plans; Family is the last card. Family Sharing is on for this product.",

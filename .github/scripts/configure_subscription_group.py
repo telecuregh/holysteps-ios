@@ -9,9 +9,9 @@ import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from submit_review import make_jwt, api
 
-# Choose 2 isn't an approved plan: it is left out of the catalog these scripts create and configure unless the owner
-# sets CHOOSE_TWO_FOR_SALE=yes (the same switch as StoreKitManager.chooseTwoForSale in the app).
-CHOOSE_TWO_FOR_SALE = os.environ.get("CHOOSE_TWO_FOR_SALE", "no").lower() in ("yes", "true", "1")
+# Choose 2 (any two plans, $6.00 a month and $39.99 a year) is for sale (owner decision, Dec 17, 2026, the same switch as
+# StoreKitManager.chooseTwoForSale in the app). Set CHOOSE_TWO_FOR_SALE=no to leave it out of what these scripts touch.
+CHOOSE_TWO_FOR_SALE = os.environ.get("CHOOSE_TWO_FOR_SALE", "yes").lower() in ("yes", "true", "1")
 CHOOSE_TWO_IDS = {"com.holysteps.app.choose2.monthly", "com.holysteps.app.choose2.yearly"}
 
 LEVELS = {
@@ -45,14 +45,14 @@ PUBLIC_NAMES = {
         "es-ES": ("Pareja anual", "Fe, Ciclo y Bienestar para dos, anual."),
     },
     "com.holysteps.app.choose2.monthly": {
-        "en-US": ("Choose 2 Monthly", "Any two personal plans, billed monthly."),
-        "es-MX": ("Elige 2 mensual", "Dos planes personales, cobro mensual."),
-        "es-ES": ("Elige 2 mensual", "Dos planes personales, cobro mensual."),
+        "en-US": ("Choose 2 Monthly", "Pick any two plans, billed monthly."),
+        "es-MX": ("Elige 2 mensual", "Elige dos planes, cobro mensual."),
+        "es-ES": ("Elige 2 mensual", "Elige dos planes, cobro mensual."),
     },
     "com.holysteps.app.choose2.yearly": {
-        "en-US": ("Choose 2 Yearly", "Any two personal plans, billed yearly."),
-        "es-MX": ("Elige 2 anual", "Dos planes personales, cobro anual."),
-        "es-ES": ("Elige 2 anual", "Dos planes personales, cobro anual."),
+        "en-US": ("Choose 2 Yearly", "Pick any two plans, billed yearly."),
+        "es-MX": ("Elige 2 anual", "Elige dos planes, cobro anual."),
+        "es-ES": ("Elige 2 anual", "Elige dos planes, cobro anual."),
     },
     "com.holysteps.app.unified.calm.monthly": {
         "en-US": ("Faith Monthly", "Faith and spiritual growth, billed monthly."),

@@ -77,7 +77,7 @@ PRODUCTS = {
     },
 }
 
-# Choose 2 isn't an approved plan: never created unless the owner sets CHOOSE_TWO_FOR_SALE=yes.
+# Choose 2 is created with the others (CHOOSE_TWO_FOR_SALE=no leaves it out).
 if not CHOOSE_TWO_FOR_SALE:
     PRODUCTS = {pid: attrs for pid, attrs in PRODUCTS.items() if pid not in CHOOSE_TWO_IDS}
 
