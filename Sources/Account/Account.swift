@@ -738,7 +738,7 @@ final class StorePrices: ObservableObject {
         }
         let all = ["faith", "fitness", "cycle", "wellness"]
         // Shown only until the server's and the App Store's prices load; the same set prices as the server.
-        let single: [String: (Double, Double)] = ["faith": (3.00, 20.99), "fitness": (3.00, 22.99), "cycle": (3.00, 12.99), "wellness": (3.00, 20.99)]
+        let single: [String: (Double, Double)] = ["faith": (3.00, 20.99), "fitness": (3.00, 22.99), "cycle": (3.00, 20.99), "wellness": (3.00, 20.99)]
         // Choose 2 (any two plans): $6.00 a month, $39.99 a year, between a single plan and Complete.
         return all.flatMap { p in [s("\(p)_monthly", "plan", Plan(rawValue: p)!.name, [p], "month", single[p]!.0),
                                    s("\(p)_yearly", "plan", Plan(rawValue: p)!.name, [p], "year", single[p]!.1)] } + [

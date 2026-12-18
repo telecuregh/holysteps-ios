@@ -10,7 +10,7 @@ from submit_review import make_jwt, api
 OWNER_PRICES = {
     "calm.monthly": 3.00, "calm.yearly": 20.99,
     "fitness.monthly": 3.00, "fitness.yearly": 22.99,
-    "cycle.monthly": 3.00, "cycle.yearly": 12.99,
+    "cycle.monthly": 3.00, "cycle.yearly": 20.99,
     "wellness.monthly": 3.00, "wellness.yearly": 20.99,
     "choose2.monthly": 6.00, "choose2.yearly": 39.99,
     "complete.monthly": 10.00, "complete.yearly": 66.99,

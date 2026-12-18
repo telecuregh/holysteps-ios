@@ -10,7 +10,7 @@ final class StorePricesTests: XCTestCase {
         let expected: [String: Double] = [
             "faith_monthly": 3.00, "faith_yearly": 20.99,
             "fitness_monthly": 3.00, "fitness_yearly": 22.99,
-            "cycle_monthly": 3.00, "cycle_yearly": 12.99,
+            "cycle_monthly": 3.00, "cycle_yearly": 20.99,
             "wellness_monthly": 3.00, "wellness_yearly": 20.99,
             "choose2_monthly": 6.00, "choose2_yearly": 39.99,
             "complete_monthly": 10.00, "complete_yearly": 66.99,
