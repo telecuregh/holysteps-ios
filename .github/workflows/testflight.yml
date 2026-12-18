@@ -117,6 +117,15 @@ jobs:
             archive | tee archive.log | grep -E "error:|warning: .*(sign|provision)|ARCHIVE (SUCCEEDED|FAILED)" || true
           grep -q "ARCHIVE SUCCEEDED" archive.log
 
+      # App Review rejects Screen Time APIs without the Family Controls distribution entitlement. Release leaves them
+      # out at compile time (HS_SCREEN_TIME in project.yml); this stops the upload if they ever come back.
+      - name: Check the archive has no Screen Time APIs or entitlements
+        run: |
+          APP=build/HolySteps.xcarchive/Products/Applications/HolySteps.app
+          otool -L "$APP/HolySteps" | grep -E "FamilyControls|ManagedSettings|DeviceActivity" && { echo "::error::Screen Time frameworks linked in a Release build"; exit 1; } || true
+          codesign -d --entitlements - "$APP" 2>/dev/null | grep -aE "family-controls|networkextension" && { echo "::error::Screen Time or NetworkExtension entitlement in a Release build"; exit 1; } || true
+          bash .github/scripts/check_no_screen_time.sh "$APP"
+
       - name: Upload to App Store Connect (TestFlight)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

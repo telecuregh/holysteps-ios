@@ -58,6 +58,14 @@ jobs:
             build | tee release.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" release.log
 
+      # App Review rejects Screen Time APIs without the Family Controls distribution entitlement; Release leaves them
+      # out at compile time (HS_SCREEN_TIME in project.yml). Fails if the Release app links them again.
+      - name: Check the Release app has no Screen Time APIs or entitlements
+        run: |
+          APP=build-release/Build/Products/Release-iphoneos/HolySteps.app
+          otool -L "$APP/HolySteps" | grep -E "FamilyControls|ManagedSettings|DeviceActivity" && { echo "::error::Screen Time frameworks linked in a Release build"; exit 1; } || true
+          bash .github/scripts/check_no_screen_time.sh "$APP"
+
       - name: Run tests on the simulator
         env:
           ONLY: ${{ github.event.inputs.only }}

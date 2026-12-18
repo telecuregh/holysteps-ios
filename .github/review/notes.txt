@@ -8,7 +8,7 @@ APPLE HEALTH: Read only for features the user turns on (steps, workouts, sleep, 
 
 AI: Faith Chat (and, with a second opt-in, journal reflections) use Google Gemini (free tier), with Groq as backup, through our server; the consent screen says what is sent and that Google may use it. Off by default, 18+ only; nothing is sent until the user taps Allow. Every AI chat is labeled "AI, not a person. Not therapy or medical advice." Crisis words show local-emergency guidance on the device.
 
-SCREEN TIME / DNS: Freedom's site blocking (FamilyControls, ManagedSettings, NetworkExtension DNS) is switched off in this build by a build setting (Info.plist HSScreenTimeEnabled = NO): no screen, prompt or call to those APIs is reachable, and the build has no Family Controls or NetworkExtension entitlement.
+SCREEN TIME: Removed from this build. The app no longer imports, links or calls FamilyControls, ManagedSettings, DeviceActivity or NetworkExtension, has no such entitlement or extension, and does not block apps or sites. Freedom's "Block adult sites" card is only a text guide to iPhone Settings.
 
 STAKES: No money stakes, wagers or payments for commitments; commitments are free personal streaks.
 

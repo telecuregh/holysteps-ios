@@ -1,8 +1,13 @@
 import SwiftUI
 import CryptoKit
+// Apple's Screen Time frameworks are compiled and linked ONLY when HS_SCREEN_TIME is defined (project.yml: Debug builds
+// for a device). App Store (Release) builds have no import, no call and no entitlement for them; see the stand-ins at
+// the end of this file. Tests/Unit/ScreenTimeGuardTests.swift and the workflows' check keep it that way.
+#if HS_SCREEN_TIME
 import FamilyControls
 import ManagedSettings
 import NetworkExtension
+#endif
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Site and app blocking (Android's blocker/BlockSettings.kt, BlockPolicy.kt and FreedomSiteBlockScreen.kt), built on
@@ -19,7 +24,9 @@ import NetworkExtension
 // is off everything applies at once. An accountability partner's 6-digit code (stored only as a salted hash) can
 // still turn it off at once. Settings live in Freedom's sealed state, on this phone only.
 //
-// Hidden until Apple approves the Family Controls distribution entitlement (HSScreenTimeEnabled in Info.plist).
+// Left out of App Store builds entirely until Apple approves the Family Controls distribution entitlement: the rules
+// below (plain Swift, tested) are always compiled; everything that touches Apple's frameworks sits inside
+// #if HS_SCREEN_TIME further down.
 // ═══════════════════════════════════════════════════════════════════════════════
 
 enum BlockFlag: String, Codable, CaseIterable {
@@ -336,6 +343,11 @@ enum BlockPolicy {
     }
 }
 
+enum FilterStatus { case unavailable, off, running, stopped }
+
+#if HS_SCREEN_TIME
+// ── Debug builds for a device only: everything below, down to #else, uses FamilyControls, ManagedSettings or NetworkExtension. ──
+
 /// The apps and websites the person picked (FamilyActivitySelection), encoded so the rules can compare picks.
 enum AppPick {
     static func decode(_ d: Data?) -> FamilyActivitySelection? { d.flatMap { try? JSONDecoder().decode(FamilyActivitySelection.self, from: $0) } }
@@ -352,8 +364,6 @@ enum AppPick {
             && o.webDomainTokens.isSubset(of: n.webDomainTokens)
     }
 }
-
-enum FilterStatus { case unavailable, off, running, stopped }
 
 /// The phone's encrypted DNS (Settings › General › VPN & Device Management › DNS), set to the chosen resolver.
 enum FreedomDNS {
@@ -381,13 +391,9 @@ enum FreedomDNS {
 @MainActor
 final class FreedomShield: ObservableObject {
     static let shared = FreedomShield()
-    /// Hidden until Apple approves the Family Controls distribution entitlement (see project.yml).
-    static var available: Bool {
-        let v = Bundle.main.object(forInfoDictionaryKey: "HSScreenTimeEnabled")
-        if let b = v as? Bool { return b }
-        if let s = v as? String { return ["yes", "true", "1"].contains(s.lowercased()) }
-        return false
-    }
+    /// This class is only compiled where the Screen Time code is (HS_SCREEN_TIME, see project.yml), so it is on here.
+    /// Every other build gets the stand-in at the end of this file, where this is false.
+    static var available: Bool { true }
 
     private let store = ManagedSettingsStore(named: ManagedSettingsStore.Name("holysteps.freedom"))
     private let d = UserDefaults.hs
@@ -870,3 +876,70 @@ struct SiteBlockView: View {
         HStack(alignment: .top, spacing: 6) { D("•").foregroundStyle(HS.faith); T(t).font(.hs(12)).foregroundStyle(HS.textSecondary) }
     }
 }
+
+#else
+// ── App Store (Release) and simulator builds: no Screen Time, Family Controls or NetworkExtension code at all. ──
+// The same names the rest of the app calls, with nothing behind them. `available` is false, so Freedom shows its
+// step-by-step guide (BlockGuide) and none of this is ever on screen.
+
+enum AppPick {
+    /// There is no picker in this build, so a saved pick can't be read.
+    static func decode(_ d: Data?) -> Data? { nil }
+    static func count(_ d: Data?) -> Int { 0 }
+    /// A pick can't be compared here, so only the first pick or the same pick counts as "not weaker".
+    static func covers(_ new: Data, _ old: Data?) -> Bool { old == nil || old == new }
+}
+
+enum FreedomDNS {
+    static func apply(_ r: ResolverChoice, on: Bool) async {}
+    static func isOn() async -> Bool { false }
+}
+
+@MainActor
+final class FreedomShield: ObservableObject {
+    static let shared = FreedomShield()
+    static var available: Bool { false }
+
+    @Published private(set) var authorized = false
+    @Published private(set) var dnsOn = false
+
+    private init() {}
+
+    var settings: BlockSettings { FreedomStore.shared.state.block }
+    var status: FilterStatus { .unavailable }
+
+    func authorize() async -> Bool { false }
+    func turnOn() async -> Bool { false }
+    func apply() {}
+    func checkHealth() {}
+    func stopForErase() {}
+
+    /// Only the bookkeeping: the saved settings follow the same waiting rules, and nothing is blocked.
+    @discardableResult
+    func edit(_ e: BlockEdit) -> EditResult {
+        FreedomStore.shared.updateReturning { st -> EditResult in
+            let result = st.block.request(e, now: Freedom.nowMs)
+            st.block = result.settings
+            return result
+        }
+    }
+
+    func confirmPending() -> EditResult {
+        FreedomStore.shared.updateReturning { st -> EditResult in
+            let result = st.block.confirmPending(now: Freedom.nowMs)
+            st.block = result.settings
+            return result
+        }
+    }
+
+    func cancelPending() { FreedomStore.shared.update { $0.block = $0.block.cancelPending() } }
+}
+
+struct SiteBlockCard: View {
+    var body: some View { EmptyView() }
+}
+
+struct SiteBlockView: View {
+    var body: some View { EmptyView() }
+}
+#endif
