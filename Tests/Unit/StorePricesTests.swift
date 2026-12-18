@@ -8,12 +8,12 @@ final class StorePricesTests: XCTestCase {
     @MainActor func testBuiltInPricesAreTheUsualPrices() {
         // The owner's prices. Choose 2 isn't approved, so it has no built-in price.
         let expected: [String: Double] = [
-            "faith_monthly": 6.99, "faith_yearly": 49.99,
-            "fitness_monthly": 7.99, "fitness_yearly": 59.99,
-            "cycle_monthly": 6.99, "cycle_yearly": 29.99,
-            "wellness_monthly": 6.99, "wellness_yearly": 49.99,
-            "complete_monthly": 14.99, "complete_yearly": 99.99,
-            "couple_yearly": 149.99, "family_yearly": 179.99,
+            "faith_monthly": 3.00, "faith_yearly": 20.99,
+            "fitness_monthly": 3.00, "fitness_yearly": 22.99,
+            "cycle_monthly": 3.00, "cycle_yearly": 12.99,
+            "wellness_monthly": 3.00, "wellness_yearly": 20.99,
+            "complete_monthly": 10.00, "complete_yearly": 66.99,
+            "couple_yearly": 99.99, "family_yearly": 119.99,
         ]
         let items = StorePrices.defaults
         XCTAssertEqual(Set(items.map(\.id)), Set(expected.keys))
@@ -23,7 +23,7 @@ final class StorePricesTests: XCTestCase {
             XCTAssertEqual(i.listPrice, i.price, accuracy: 0.001, i.id)
             XCTAssertEqual(i.percentOff, 0, i.id)
         }
-        XCTAssertEqual(StorePrices.defaults.first { $0.id == "couple_yearly" }?.priceText, "$149.99")
+        XCTAssertEqual(StorePrices.defaults.first { $0.id == "couple_yearly" }?.priceText, "$99.99")
         XCTAssertEqual(StorePrices.defaults.first { $0.id == "family_yearly" }?.seats, 6)
         XCTAssertEqual(StorePrices.defaults.first { $0.id == "couple_yearly" }?.seats, 2)
         // Couple is Faith, Cycle and Wellness for two; Family is all four.
@@ -57,18 +57,18 @@ final class StorePricesTests: XCTestCase {
     }
 
     func testSetupComparesCompleteWithThePlansThatFit() {
-        // Faith and Cycle on their own ($79.98 a year): Complete is $20.01 more.
-        XCTAssertEqual(StorePrices.completeNote(completeText: "$99.99", complete: 99.99, apart: 79.98, count: 2),
-                       tr("Or all four as Complete for $99.99/yr, just $20.01 more than these 2."))
+        // Faith and Cycle on their own ($33.98 a year): Complete is $33.01 more.
+        XCTAssertEqual(StorePrices.completeNote(completeText: "$66.99", complete: 66.99, apart: 33.98, count: 2),
+                       tr("Or all four as Complete for $66.99/yr, just $33.01 more than these 2."))
         // The same price: never "$0.00 more".
-        XCTAssertEqual(StorePrices.completeNote(completeText: "$99.99", complete: 99.99, apart: 99.99, count: 2),
-                       tr("Or all four as Complete for $99.99/yr, the same as these 2 on their own."))
-        // Faith, Fitness and Cycle ($139.97 a year): Complete is well under them, and says by how much.
-        XCTAssertEqual(StorePrices.completeNote(completeText: "$99.99", complete: 99.99, apart: 139.97, count: 3),
-                       tr("Or all four as Complete for $99.99/yr, $39.98 less than these 3 on their own."))
-        // All four on their own ($189.96 a year).
-        XCTAssertEqual(StorePrices.completeNote(completeText: "$99.99", complete: 99.99, apart: 189.96, count: 4),
-                       "Or all four as Complete for $99.99/yr, $89.97 less than these 4 on their own.")
+        XCTAssertEqual(StorePrices.completeNote(completeText: "$66.99", complete: 66.99, apart: 66.99, count: 2),
+                       tr("Or all four as Complete for $66.99/yr, the same as these 2 on their own."))
+        // A total above Complete's (an example figure for three plans): it says by how much Complete is less.
+        XCTAssertEqual(StorePrices.completeNote(completeText: "$66.99", complete: 66.99, apart: 76.97, count: 3),
+                       tr("Or all four as Complete for $66.99/yr, $9.98 less than these 3 on their own."))
+        // All four on their own ($77.96 a year).
+        XCTAssertEqual(StorePrices.completeNote(completeText: "$66.99", complete: 66.99, apart: 77.96, count: 4),
+                       "Or all four as Complete for $66.99/yr, $10.97 less than these 4 on their own.")
     }
 
     /// Four single-purpose apps a year (Dec 2026 US prices), the same total as Android and the website.

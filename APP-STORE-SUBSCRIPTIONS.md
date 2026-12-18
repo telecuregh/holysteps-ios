@@ -43,6 +43,6 @@ subscription. No legacy product should be removed from entitlement mappings, eve
 
 ## Prices
 
-The owner's US prices (the app's built-in prices and `set_sub_prices.py` check the same table): Faith (calm) 6.99/mo
-and 49.99/yr, Fitness 7.99 and 59.99, Cycle 6.99 and 29.99, Wellness 6.99 and 49.99, Complete 14.99 and 99.99,
-Couple 149.99/yr, Family 179.99/yr.
+The owner's US prices (the app's built-in prices and `set_sub_prices.py` check the same table): Faith (calm) 3.00/mo
+and 20.99/yr, Fitness 3.00 and 22.99, Cycle 3.00 and 12.99, Wellness 3.00 and 20.99, Complete 10.00 and 66.99,
+Couple 99.99/yr, Family 119.99/yr.
