@@ -1,94 +1,92 @@
 import Foundation
 
-/// "Delete my account" (owner decision, Dec 10 2026): the account is deleted right away and can't be undone. There is no
-/// waiting period and nothing to cancel.
+/// "Delete my account" (owner decisions: Dec 10 2026, deletion is instant; Dec 17 2026, accounts are back on the server).
+/// App Review Guideline 5.1.1(v). The account is deleted right away and can't be undone: no waiting period, nothing to
+/// cancel.
 ///
-///  1. The request is filed as before (deletionRequests/{uid}, the same three fields the Firestore rules allow), so it is
-///     on record before anything else happens. A server that doesn't have step 2 yet still carries it out from there.
-///  2. The encrypted backup on this phone is stopped (none may land after the delete) and My Faith Family forgets this
-///     phone, as before.
-///  3. POST /holysteps/api/account/delete with the sign-in token and {"immediate": true}: the server deletes the account
-///     now and answers {"status": "deleted" | "finishing" | "recorded"} (userDeletion.ts deleteAccountNow).
-///  4. Once the request is on record, this phone is signed out and its HolySteps data erased (ProfileView).
+///  1. POST /holysteps/api/account/delete with this install's HolySteps account token (ServerAccount, Firebase
+///     anonymous sign-in): the server records the request and deletes the account now, sign-in included, and answers
+///     {"status": "deleted" | "finishing" | "recorded"} (server userDeletion.ts accountDeleteHandler).
+///  2. Once the server has taken it, this iPhone forgets the account: ServerAccount's sign-in and id, and the account
+///     pass (a gift or a redeemed code), through AccountStore.forgetDeletedAccount(account: true).
+///  3. The row then offers to erase the HolySteps data on this iPhone too (ProfileView's eraseThisPhone). That is the
+///     person's choice: what they wrote was never on the account.
 ///
 /// An App Store subscription isn't canceled by any of this: Apple bills it until the person cancels it in Settings, so
 /// the confirmation says so and offers Apple's Manage Subscriptions sheet first.
 @MainActor
 enum AccountDeletion {
-    static let url = URL(string: AppLinks.site + "/holysteps/api/account/delete")!
+    nonisolated static let url = URL(string: AppLinks.site + "/holysteps/api/account/delete")!
 
     typealias Outcome = AccountDeletionOutcome
 
-    /// Pure (tested): what the server's answer means. `filed` is whether deletionRequests/{uid} is on record; `code` is
-    /// nil when the call never got an answer.
-    nonisolated static func outcome(code: Int?, body: [String: Any]?, filed: Bool) -> Outcome {
-        if let code, (200..<300).contains(code) {
-            switch body?["status"] as? String {
-            case "deleted": return .deleted
-            case "recorded": return .recorded
-            default: return .finishing
-            }
+    /// Pure (tested): what the server's answer means. `code` is nil when the call never got an answer.
+    nonisolated static func outcome(code: Int?, body: [String: Any]?) -> Outcome {
+        guard let code, (200..<300).contains(code) else { return .failed }
+        switch body?["status"] as? String {
+        case "deleted": return .deleted
+        case "recorded": return .recorded
+        default: return .finishing
         }
-        return filed ? .recorded : .failed
     }
 
-    /// Pure (tested): the phone is signed out and its data erased only once the request is on record.
+    /// Pure (tested): this iPhone forgets the account only once the server has taken the request (or there was none).
     nonisolated static func signsOut(_ outcome: Outcome) -> Bool { outcome != .failed }
 
     /// Pure (tested): the line shown under the button afterwards (English; the view translates it).
     nonisolated static func message(_ outcome: Outcome) -> String {
         switch outcome {
-        case .deleted: return "Your account was deleted. This iPhone is signed out and its HolySteps data is erased."
-        case .finishing: return "Your account was deleted and this iPhone is signed out. A few remaining records are being erased automatically."
-        case .recorded: return "Your request was received and this iPhone is signed out. Your account will be erased from our servers automatically."
-        case .failed: return "Couldn't delete your account. Check your connection and try again, or email support@holysteps.org."
+        case .deleted: return "Your account was deleted and this iPhone is signed out of it."
+        case .finishing: return "Your account was deleted and this iPhone is signed out of it. A few remaining records are being erased automatically."
+        case .recorded: return "Your request was received and this iPhone is signed out of it. Your account will be erased from our servers automatically."
+        case .noAccount: return "This iPhone had no HolySteps account on our servers, so there was nothing to delete there."
+        case .failed: return "Couldn't delete your account. Check your connection and try again, or email support@holysteps.org with your Account ID."
         }
     }
 
     /// Pure (tested): the body sent to the server.
     nonisolated static func requestBody() -> [String: Any] { ["immediate": true] }
 
-    /// Files the request, asks the server to delete the account now, and signs this phone out when the request is on
-    /// record. Erasing this phone's data is the caller's (it needs the app's store).
-    static func run() async -> Outcome {
-        guard let uid = await AccountStore.shared.ensureUid() else { return .failed }
-        // The token is taken before the account can go: a refresh after it's gone would start a new account.
-        guard let tok = await AccountStore.shared.token() else { return .failed }
-        let version = "iOS " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
-        var filed = false
-        do {
-            try await Firestore.commit([.set("deletionRequests/\(uid)", ["uid": .string(uid), "requestedAt": .int(Firestore.nowMs),
-                                                                         "appVersion": .string(String(version.prefix(32)))], mustNotExist: true)])
-            filed = true
-        } catch {
-            // Already filed (an earlier tap) counts as filed; anything else means nothing changed.
-            filed = (try? await Firestore.get("deletionRequests/\(uid)")) != nil
-        }
-        guard filed else { return .failed }
-
-        // No automatic backup may land after the account's backups are deleted; the copy of the code kept for email
-        // recovery goes too. Best effort: the server deletes the account's backups either way.
-        await Backup.turnOff()
-        // My Faith Family: this phone's slot in its parent's box is deleted (best effort, 5 s), then the tree is forgotten.
-        await FaithFamilySync.leaveAndForget()
-
+    /// Pure (tested): the request, signed in with the account's own Firebase ID token.
+    nonisolated static func request(token: String, appVersion: String) -> URLRequest {
         var r = URLRequest(url: url, timeoutInterval: 60)
         r.httpMethod = "POST"
         r.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+        r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        r.setValue(String(appVersion.prefix(32)), forHTTPHeaderField: "X-App-Version")
         r.httpBody = try? JSONSerialization.data(withJSONObject: requestBody())
+        return r
+    }
+
+    /// Whether this install has signed in to a HolySteps account (ServerAccount keeps its sign-in in the Keychain).
+    static var hasAccount: Bool { Keychain.get(ServerAccount.refreshKey) != nil }
+
+    /// Asks the server to delete the account now, and forgets it on this iPhone once the server has taken the request.
+    /// Erasing this iPhone's data is offered by the caller (it needs the app's store).
+    static func run() async -> Outcome {
+        // Never signed in (no connection since install, or already deleted): there is nothing on our servers. Asking for
+        // a token here would sign up a new account just to delete it.
+        guard hasAccount else {
+            forget()
+            return .noAccount
+        }
+        guard let tok = await ServerAccount.shared.token() else { return .failed }
+        let version = "iOS " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
         var code: Int? = nil
         var body: [String: Any]? = nil
-        if let (data, resp) = try? await URLSession.shared.data(for: r) {
+        if let (data, resp) = try? await URLSession.shared.data(for: request(token: tok, appVersion: version)) {
             code = (resp as? HTTPURLResponse)?.statusCode
             body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         }
-        let result = outcome(code: code, body: body, filed: filed)
-        if signsOut(result) {
-            Account.signOut()
-            AccountStore.shared.forgetDeletedAccount(account: true)
-        }
+        let result = outcome(code: code, body: body)
+        if signsOut(result) { forget() }
         return result
+    }
+
+    /// The account's sign-in, id and account pass, and any older sign-in, are forgotten on this iPhone.
+    private static func forget() {
+        Account.signOut()
+        AccountStore.shared.forgetDeletedAccount(account: true)
     }
 }
 
@@ -98,9 +96,10 @@ enum AccountDeletionOutcome: Equatable, Sendable {
     case deleted
     /// The sign-in is gone; a few records are still being erased and the server retries them by itself.
     case finishing
-    /// On record and carried out by the server without anything more from this phone (an older server, a network
-    /// error after the request was filed, or a deletion the law requires us to wait on).
+    /// On record and carried out by the server by itself (a deletion the law requires us to wait on).
     case recorded
-    /// Nothing was filed: the person can try again.
+    /// This iPhone never had a HolySteps account on the server.
+    case noAccount
+    /// The server didn't take it: nothing changed, and the person can try again.
     case failed
 }

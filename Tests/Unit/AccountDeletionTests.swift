@@ -7,27 +7,27 @@ final class AccountDeletionTests: XCTestCase {
     override func tearDown() { I18n.shared.setChoice(.system); super.tearDown() }
 
     func testServerAnswers() {
-        XCTAssertEqual(AccountDeletion.outcome(code: 200, body: ["status": "deleted"], filed: true), .deleted)
-        XCTAssertEqual(AccountDeletion.outcome(code: 202, body: ["status": "finishing"], filed: true), .finishing)
-        XCTAssertEqual(AccountDeletion.outcome(code: 202, body: ["status": "recorded"], filed: true), .recorded)
+        XCTAssertEqual(AccountDeletion.outcome(code: 200, body: ["status": "deleted"]), .deleted)
+        XCTAssertEqual(AccountDeletion.outcome(code: 202, body: ["status": "finishing"]), .finishing)
+        XCTAssertEqual(AccountDeletion.outcome(code: 202, body: ["status": "recorded"]), .recorded)
         // A 2xx this version doesn't know yet: the server took it, so it's being finished.
-        XCTAssertEqual(AccountDeletion.outcome(code: 200, body: nil, filed: true), .finishing)
+        XCTAssertEqual(AccountDeletion.outcome(code: 200, body: nil), .finishing)
     }
 
-    func testOlderServerOrNoAnswerFallsBackToTheFiledRequest() {
-        // A server without the new endpoint (404), an error, or no answer at all: the filed request is carried out there.
-        XCTAssertEqual(AccountDeletion.outcome(code: 404, body: nil, filed: true), .recorded)
-        XCTAssertEqual(AccountDeletion.outcome(code: 500, body: ["error": "x"], filed: true), .recorded)
-        XCTAssertEqual(AccountDeletion.outcome(code: nil, body: nil, filed: true), .recorded)
-        // Nothing filed and no answer: nothing changed, so the person can try again.
-        XCTAssertEqual(AccountDeletion.outcome(code: nil, body: nil, filed: false), .failed)
-        XCTAssertEqual(AccountDeletion.outcome(code: 401, body: nil, filed: false), .failed)
+    /// The server records the request itself (userDeletion.ts): without its answer nothing changed, so the person can
+    /// try again and this iPhone keeps the account.
+    func testNoAnswerOrRefusalChangesNothing() {
+        XCTAssertEqual(AccountDeletion.outcome(code: nil, body: nil), .failed)
+        XCTAssertEqual(AccountDeletion.outcome(code: 401, body: nil), .failed)
+        XCTAssertEqual(AccountDeletion.outcome(code: 410, body: ["code": "retired"]), .failed)
+        XCTAssertEqual(AccountDeletion.outcome(code: 503, body: ["error": "x"]), .failed)
     }
 
     func testSignsOutOnlyOnceTheRequestIsOnRecord() {
         XCTAssertTrue(AccountDeletion.signsOut(.deleted))
         XCTAssertTrue(AccountDeletion.signsOut(.finishing))
         XCTAssertTrue(AccountDeletion.signsOut(.recorded))
+        XCTAssertTrue(AccountDeletion.signsOut(.noAccount))
         XCTAssertFalse(AccountDeletion.signsOut(.failed))
     }
 
@@ -36,9 +36,32 @@ final class AccountDeletionTests: XCTestCase {
         XCTAssertEqual(AccountDeletion.url.absoluteString, "https://holysteps.org/holysteps/api/account/delete")
     }
 
+    /// Signed in with the HolySteps account's own Firebase ID token (ServerAccount), as the server's route requires.
+    func testRequestCarriesTheAccountToken() throws {
+        let r = AccountDeletion.request(token: "tok123", appVersion: "iOS 3.1")
+        XCTAssertEqual(r.httpMethod, "POST")
+        XCTAssertEqual(r.url, AccountDeletion.url)
+        XCTAssertEqual(r.value(forHTTPHeaderField: "Authorization"), "Bearer tok123")
+        XCTAssertEqual(r.value(forHTTPHeaderField: "X-App-Version"), "iOS 3.1")
+        let body = try XCTUnwrap(try JSONSerialization.jsonObject(with: XCTUnwrap(r.httpBody)) as? [String: Any])
+        XCTAssertEqual(body["immediate"] as? Bool, true)
+    }
+
+    /// Deleting forgets the HolySteps account on this iPhone (ServerAccount sign-in, id and account pass).
+    @MainActor func testForgettingTheAccountClearsSignInAndAccountPass() {
+        Keychain.set("r", for: ServerAccount.refreshKey)
+        UserDefaults.hs.set("uid1", forKey: ServerAccount.uidKey)
+        UserDefaults.hs.set(Data([1]), forKey: AccountPass.key)
+        XCTAssertTrue(AccountDeletion.hasAccount)
+        AccountStore.shared.forgetDeletedAccount(account: true)
+        XCTAssertFalse(AccountDeletion.hasAccount)
+        XCTAssertNil(UserDefaults.hs.object(forKey: ServerAccount.uidKey))
+        XCTAssertNil(UserDefaults.hs.object(forKey: AccountPass.key))
+    }
+
     func testMessagesHaveSpanishAndPromiseNoWait() {
         I18n.shared.setChoice(.es)
-        for o in [AccountDeletion.Outcome.deleted, .finishing, .recorded, .failed] {
+        for o in [AccountDeletion.Outcome.deleted, .finishing, .recorded, .noAccount, .failed] {
             let en = AccountDeletion.message(o)
             XCTAssertNotEqual(I18n.shared.tr(en), en, en)
             XCTAssertFalse(en.contains("30 days"), en)
@@ -59,5 +82,19 @@ final class AccountDeletionTests: XCTestCase {
         XCTAssertTrue(text.contains("can't be undone"))
         XCTAssertTrue(text.contains("showManageSubscriptions"))
         XCTAssertTrue(text.contains("App Store subscription"))
+        // After the delete, erasing this iPhone's data is offered, not forced.
+        XCTAssertTrue(text.contains("Also erase this iPhone's data?"))
+        XCTAssertTrue(text.contains("Keep it on this iPhone"))
+        // Reachable: listed in Profile's Your data, never in a Kids Profile.
+        XCTAssertTrue(src.contains("if !KidsMode.active && ServerAccount.shared.available {\n                                DeleteAccountRow("))
+        // No forbidden words in the copy.
+        for w in ["trial", "tracking", " ads"] { XCTAssertFalse(text.lowercased().contains(w), w) }
+    }
+
+    func testConfirmationAndOfferHaveSpanish() {
+        I18n.shared.setChoice(.es)
+        for en in ["Also erase this iPhone's data?", "Keep it on this iPhone", "The HolySteps data on this iPhone was erased."] {
+            XCTAssertNotEqual(I18n.shared.tr(en), en, en)
+        }
     }
 }
