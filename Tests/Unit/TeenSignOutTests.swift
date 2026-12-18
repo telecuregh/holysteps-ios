@@ -127,9 +127,10 @@ final class TeenSignOutTests: XCTestCase {
         XCTAssertTrue(finish.lowerBound < adopt.lowerBound)
         XCTAssertTrue(finish.lowerBound < gate.lowerBound)
         // A registered account on a teen phone still moves to a fresh anonymous sign-in, keeping the phone's data.
+        // The turned-18 check now runs on the phone; the retired server calls are gone.
         let server = try source("Sources/Core/TeenServer.swift")
-        XCTAssertTrue(server.contains("reply[\"code\"] as? String == \"teen_needs_anonymous\", band.isTeen"))
-        XCTAssertTrue(server.contains("case 200..<300:\n            AgeGate.record(.adult, source: .raised)"))
+        XCTAssertFalse(server.contains("/teen/age-band/raise"))
+        XCTAssertFalse(server.contains("/teen/family-seat"))
     }
 
     func testTeenProfileOffersItAndAsksFirst() throws {
