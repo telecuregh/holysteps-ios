@@ -76,6 +76,13 @@ final class SmokeUITests: XCTestCase {
         button(app, containing: "Prayer walks, scripture cues").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "prayer life").tap(); button(app, containing: "Continue").tap()
         button(app, containing: "No reminders").tap(); button(app, containing: "Continue").tap()
+        // Two steps sit between the reminder and the backup step: "Daily motivation on your Home Screen" (off by default,
+        // so Continue is enabled; only shown when the motivation library is bundled) and "How did you hear about HolySteps?"
+        // (optional, not asked in Teen Mode). Pass both without choosing anything.
+        for title in ["Daily motivation on", "How did you hear about"] {
+            let t = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+            if t.waitForExistence(timeout: 3) { button(app, containing: "Continue").tap() }
+        }
         // Recovery email has ended (subpoena-free): the backup step takes its place. "Not now" reminds in 7 days.
         XCTAssertFalse(app.textFields["recoveryEmailField"].exists)
         let notNow = app.buttons["backup-not-now"]
