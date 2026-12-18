@@ -141,7 +141,7 @@ final class TeenSignOutTests: XCTestCase {
         XCTAssertTrue(profile.contains("message: { Text(TeenSignOut.message()) }"))
         let run = try source("Sources/Core/TeenSignOut.swift")
         let body = try XCTUnwrap(run.components(separatedBy: "static func run(erase: () -> Void) -> Bool {").last?.components(separatedBy: "\n    }").first)
-        let order = ["guard TeenProfile.isTeen", "Account.signOut()", "AccountStore.shared.forgetDeletedAccount()", "erase()",
+        let order = ["guard TeenProfile.isTeen", "Account.signOut()", "AccountStore.shared.forgetDeletedAccount(account: true)", "erase()",
                      "eraseStorage(pending: true)", "TeenSignedOutCover.show()"].map { (s: String) -> Int in
             body.range(of: s).map { (r: Range<String.Index>) -> Int in body.distance(from: body.startIndex, to: r.lowerBound) } ?? -1
         }

@@ -101,7 +101,7 @@ enum TeenSignOut {
     static func run(erase: () -> Void) -> Bool {
         guard TeenProfile.isTeen else { return false }
         Account.signOut()
-        AccountStore.shared.forgetDeletedAccount()
+        AccountStore.shared.forgetDeletedAccount(account: true)
         erase()
         eraseStorage(pending: true)
         TeenSignedOutCover.show()

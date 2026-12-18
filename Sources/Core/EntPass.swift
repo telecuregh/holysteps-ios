@@ -15,12 +15,16 @@ enum EntPass {
     static let key = "entPass.v2"
     static let header = "X-HS-Pass"
 
-    /// The current pass, if it hasn't expired (by the plan clock).
-    static var current: String? {
+    /// The App Store purchase pass, if it hasn't expired (by the plan clock).
+    static var applePass: String? {
         guard !KidsMode.active, let d = UserDefaults.hs.dictionary(forKey: key), let pass = d["pass"] as? String,
               let exp = (d["exp"] as? NSNumber)?.int64Value, exp > PlanClock.nowMs() else { return nil }
         return pass
     }
+
+    /// The pass content requests send: the App Store pass, else the account pass (a gift or a redeemed code,
+    /// AccountPass). The two are stored apart and neither changes the other.
+    static var current: String? { applePass ?? AccountPass.current }
 
     /// Adds the pass to a content request when there is one (nothing else identifies the phone).
     static func apply(to r: inout URLRequest) {
@@ -84,8 +88,10 @@ enum EntPass {
     /// on this phone is checked live again, at most every 10 minutes. A verdict changes the plans at once.
     @MainActor static func refreshFromStore(force: Bool = false) async {
         guard !KidsMode.active else { return }
+        // The account pass on the same schedule, kept apart (it never touches the App Store pass below).
+        await AccountPass.refresh(force: force)
         let now = PlanClock.nowMs(), last = Int64(UserDefaults.hs.double(forKey: lastCheckKey))
-        guard force || now - last >= recheckMs || current == nil else { return }
+        guard force || now - last >= recheckMs || applePass == nil else { return }
         var any = false, changed = false
         for await result in Transaction.currentEntitlements {
             guard case .verified(let t) = result, StoreKitManager.allProductIds.contains(t.productID),

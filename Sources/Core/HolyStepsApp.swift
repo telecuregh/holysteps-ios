@@ -120,8 +120,9 @@ struct HolyStepsApp: App {
                     // space reopened at launch is still open.
                     guard !held else { return }
                     _ = Firestore.purgeSharedURLCacheOnce
-                    // Local-only: no account. The App Store plans on this phone, then (once) the move of an older
-                    // account's server-held data to this phone (LegacyAccountMigration), then the content pass.
+                    // The App Store plans on this phone and this install's HolySteps account (ServerAccount), then
+                    // (once) the move of an older account's server-held data to this phone (LegacyAccountMigration),
+                    // then the content passes (the App Store pass and, kept apart, the account pass).
                     await AccountStore.shared.start(); AppTelemetry.launched(); BackupRunner.shared.autoIfDue()
                     await LegacyAccountMigration.runIfNeeded()
                     // Remote control first (a build too old or blocked locks paid features), then the live plan check.
