@@ -341,25 +341,9 @@ final class I18n: ObservableObject {
             }
         }
 
-        func translate(_ s: String, depth: Int) -> String {
-            if let hit = exact[s] { return hit }
-            // Keep surrounding spaces: "  Done  ".
-            let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
-            if trimmed.count != s.count && !trimmed.isEmpty {
-                let inner = translate(trimmed, depth: depth)
-                if inner != trimmed, let r = s.range(of: trimmed) {
-                    return String(s[s.startIndex..<r.lowerBound]) + inner + String(s[r.upperBound...])
-                }
-                return s
-            }
-            // A quoted line: translate inside the quotes.
-            if s.count > 2, let open = s.first, let close = s.last,
-               (open == "\"" && close == "\"") || (open == "\u{201C}" && close == "\u{201D}") {
-                let inner = String(s.dropFirst().dropLast())
-                let done = translate(inner, depth: depth)
-                if done != inner { return String(open) + done + String(close) }
-            }
-            if depth > 3 { return s }
+        /// A whole-string template match ("Walked {0} km today"), or nil.
+        private func templateMatch(_ s: String, depth: Int) -> String? {
+            if depth > 3 { return nil }
             for list in [byPrefix[Table.key(s)] ?? [], byPrefix[""] ?? []] {
                 for t in list {
                     guard let groups = Table.fullMatch(t.regex, s) else { continue }
@@ -379,6 +363,55 @@ final class I18n: ObservableObject {
                     out += es.substring(from: last)
                     return out
                 }
+            }
+            return nil
+        }
+
+        func translate(_ s: String, depth: Int) -> String {
+            if let hit = exact[s] { return hit }
+            // Keep surrounding spaces: "  Done  ".
+            let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.count != s.count && !trimmed.isEmpty {
+                let inner = translate(trimmed, depth: depth)
+                if inner != trimmed, let r = s.range(of: trimmed) {
+                    return String(s[s.startIndex..<r.lowerBound]) + inner + String(s[r.upperBound...])
+                }
+                return s
+            }
+            // A quoted line: translate inside the quotes.
+            if s.count > 2, let open = s.first, let close = s.last,
+               (open == "\"" && close == "\"") || (open == "\u{201C}" && close == "\u{201D}") {
+                let inner = String(s.dropFirst().dropLast())
+                let done = translate(inner, depth: depth)
+                if done != inner { return String(open) + done + String(close) }
+            }
+            if depth > 3 { return s }
+            if let hit = templateMatch(s, depth: depth) { return hit }
+            // Sentences joined into one paragraph ("A. B. C."): use the longest runs the table knows whole,
+            // keeping each sentence's period, so a known two-sentence line still matches inside a longer body.
+            if depth < 3, !s.contains("\n"), s.contains(". ") {
+                let pieces = s.components(separatedBy: ". ")
+                let sentences = pieces.indices.map { $0 < pieces.count - 1 ? pieces[$0] + "." : pieces[$0] }
+                var out: [String] = []
+                var i = 0
+                var changed = false
+                while i < sentences.count {
+                    var j = sentences.count
+                    var hit: String? = nil
+                    while j > i {
+                        let run = sentences[i..<j].joined(separator: " ")
+                        if j - i == 1 {
+                            let done = translate(run, depth: depth + 1)
+                            if done != run { hit = done }
+                        } else if !(i == 0 && j == sentences.count) {
+                            hit = exact[run] ?? templateMatch(run, depth: depth + 1)
+                        }
+                        if hit != nil { break }
+                        j -= 1
+                    }
+                    if let hit { out.append(hit); changed = true; i = j } else { out.append(sentences[i]); i += 1 }
+                }
+                if changed { return out.joined(separator: " ") }
             }
             // Text joined from known pieces: lines, "A · B", "A — B", "A: B", "A, B" and "3 steps".
             if depth < 3 {

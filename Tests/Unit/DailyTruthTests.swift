@@ -58,6 +58,8 @@ final class DailyTruthTests: XCTestCase {
             .init(sleepRating: "poor", mood: 3, energy: 3, peace: 3, morningLight: true),
             .init(steps: 8_000, hasTrustedSteps: true, mood: 3, energy: 3, peace: 3, practiceDone: true, morningLight: true),
         ]
+        // Durations ("45 min", "2h 15m") are written the same way in every released language, so they are
+        // checked inside the sleep sentences above rather than required to change on their own.
         let english = cases.map(DailyTruth.build).flatMap {
             [$0.headline, $0.body, $0.mind, $0.spirit, $0.actionTitle, $0.actionDetail, $0.confidence]
         }
@@ -67,6 +69,7 @@ final class DailyTruthTests: XCTestCase {
         defer { I18n.shared.setChoice(old) }
         for choice in [I18n.Choice.de, .es419, .esES, .it] {
             I18n.shared.setChoice(choice)
+            XCTAssertEqual(tr(DailyTruth.minutes(135)), "2h 15m", "\(choice.rawValue) mangled a duration")
             for line in english {
                 XCTAssertNotEqual(line, tr(line), "\(choice.rawValue) left generated Daily Truth in English: \(line)")
             }
