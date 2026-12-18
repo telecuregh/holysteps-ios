@@ -308,10 +308,21 @@ final class AccountStore: ObservableObject {
     /// Every paid check goes through EntitlementGate (owner, Dec 15): StoreKit-verified ends cached sealed, the
     /// forward-only plan clock, 3 days of offline grace, refunds and server "not entitled" lock at once, ConfigGate.
     var gateInputs: EntitlementGate.Inputs {
-        var ends: [Plan: Int64] = [:]
-        if let doc { for p in Plan.allCases { ends[p] = doc.endsAt(p) } }
-        return .init(ends: ends, now: now, lastOnline: PlanClock.lastOnlineMs, denied: deniedPlans,
-                     revoked: EntitlementGate.revokedPlans, configLocked: ConfigGate.locked)
+        Self.mergedInputs(storeEnds: doc.map { d in Dictionary(uniqueKeysWithValues: Plan.allCases.map { ($0, d.endsAt($0)) }) } ?? [:],
+                          accountEnds: AccountPass.ends, now: now, lastOnline: PlanClock.lastOnlineMs, denied: deniedPlans,
+                          revoked: EntitlementGate.revokedPlans, configLocked: ConfigGate.locked)
+    }
+
+    /// Pure (tested): the App Store ends and the account pass's ends (a gift or a redeemed code), kept apart until here.
+    /// A plan the account holds stays open by its own end even when an App Store purchase for it was refunded or turned
+    /// down by the server; App Store verdicts never reach the account's plans, and the account never opens a refund.
+    nonisolated static func mergedInputs(storeEnds: [Plan: Int64], accountEnds: [Plan: Int64], now: Int64, lastOnline: Int64,
+                                         denied: Set<Plan>, revoked: Set<Plan>, configLocked: Bool) -> EntitlementGate.Inputs {
+        var ends = storeEnds
+        let account = Set(accountEnds.filter { $0.value > 0 }.keys)
+        for (p, e) in accountEnds where e > (ends[p] ?? 0) { ends[p] = e }
+        return .init(ends: ends, now: now, lastOnline: lastOnline, denied: denied.subtracting(account),
+                     revoked: revoked.subtracting(account), configLocked: configLocked)
     }
 
     func canUse(_ f: Feature) -> Bool {
@@ -378,16 +389,17 @@ final class AccountStore: ObservableObject {
     /// The latest end date among the running plans (for "Renews or ends on …").
     var latestEnd: Date? {
         guard let doc else { return nil }
-        let ends = Plan.allCases.map { doc.endsAt($0) }.filter { $0 > now }
+        let ends = (Plan.allCases.map { doc.endsAt($0) } + AccountPass.ends.values).filter { $0 > now }
         return ends.max().map { Date(timeIntervalSince1970: Double($0) / 1000) }
     }
 
     // MARK: Start
 
-    /// At launch: the App Store entitlements on this phone, then (once) the move of an older account's data
-    /// (LegacyAccountMigration). Nothing else reaches HolySteps' server.
+    /// At launch: the App Store entitlements on this phone, then this install's HolySteps account (anonymous sign-in,
+    /// ServerAccount; owner decision Dec 17) so the admin console can give it access and codes can be redeemed onto it.
     func start() async {
         await refreshAccount()
+        await ServerAccount.shared.ensureSignedIn()
         guard !dailyStarted else { return }
         dailyStarted = true
         // Every 24 hours while the app stays open: StoreKit again, then the server's live check (owner, Dec 15).
@@ -439,7 +451,9 @@ final class AccountStore: ObservableObject {
     func adoptIdentity(uid newUid: String, idToken: String, refreshToken: String, expiresIn: String?) {}
 
     /// After "Erase HolySteps on this phone" or the move of an older account: forget the member id and cached plan state.
-    func forgetDeletedAccount() {
+    /// The HolySteps account goes too only on an erase (`account: true`); the older account's move keeps it.
+    func forgetDeletedAccount(account: Bool = false) {
+        if account { ServerAccount.shared.forget() }
         doc = nil
         status = ""
         UserDefaults.hs.removeObject(forKey: Self.memberIdKey)
@@ -490,6 +504,13 @@ final class AccountStore: ObservableObject {
                 case .wellness: d.wellnessEndsAt = end
                 }
             }
+        }
+        // A gift or a redeemed code on the account (AccountPass): shown as "Gift" in Profile. Its plans reach the gate
+        // through gateInputs, never through the App Store ends above.
+        if let until = AccountPass.giftUntil(now: now) {
+            d.isPremium = true
+            d.adminGrantedPremium = true
+            d.premiumExpiresAt = until
         }
         renewingPlans = renewing
         paymentIssue = sk.paymentIssue
@@ -585,8 +606,9 @@ final class AccountStore: ObservableObject {
 
     struct Reply { let status: Int; let json: [String: Any] }
 
-    // No web checkout and no license codes on iOS: every paid plan the iPhone app shows is an In-App Purchase
-    // (StoreKitManager.swift), App Review Guideline 3.1.1.
+    // No web checkout on iOS: every plan the iPhone app sells is an In-App Purchase (StoreKitManager.swift), App Review
+    // Guideline 3.1.1. A code redeems onto the HolySteps account (LicenseCode, ServerAccount.swift); the plans screen
+    // never mentions or links buying anywhere else.
 }
 
 /// The plan clock (plan-lapse H1): plan end dates are compared with a time that never goes back, anchored to the

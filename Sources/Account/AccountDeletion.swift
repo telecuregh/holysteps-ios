@@ -86,7 +86,7 @@ enum AccountDeletion {
         let result = outcome(code: code, body: body, filed: filed)
         if signsOut(result) {
             Account.signOut()
-            AccountStore.shared.forgetDeletedAccount()
+            AccountStore.shared.forgetDeletedAccount(account: true)
         }
         return result
     }

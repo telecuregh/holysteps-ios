@@ -70,8 +70,9 @@ struct ProfileView: View {
                         }
                         group("Account") {
                             // Android's Account section: Account, Backup & restore, Bring your data, Language.
-                            // Local-only: no account. Privacy & security holds the lock, usage counts, crash reports and consents.
-                            link("lock.shield", "Privacy & security", tr("No account. Your data is encrypted on this phone"), HS.goldEdgeHex) { LocalPrivacyView() }
+                            // Privacy & security holds the lock, usage counts, crash reports and consents. The HolySteps account
+                            // (ServerAccount) holds only plans; what you write stays encrypted on this phone.
+                            link("lock.shield", "Privacy & security", tr("Your data is encrypted on this phone"), HS.goldEdgeHex) { LocalPrivacyView() }
                             // Own backup (OWN-BACKUP-CONTRACT 3): a sealed file in a folder the person chooses. Not in Teen Mode (no backup).
                             if !TeenProfile.isTeen {
                                 link("lock.shield", "Backup", tr("A sealed backup file in a folder you choose, for a new phone"), 0x8B5CF6) { OwnBackupView() }
@@ -403,19 +404,19 @@ struct ProfileView: View {
 /// Shown in Profile › Plan and account when admin has granted full access.
 struct AdminGrantBadge: View {
     let expiry: Date?
+    /// A gift on the account (an admin's grant or a redeemed code): "Your plans are open until …".
     private var label: String {
         if let e = expiry {
-            let fmt = DateFormatter(); fmt.dateStyle = .medium; fmt.timeStyle = .none
-            return "Full access · until \(fmt.string(from: e))"
+            return tr("Your plans are open until {0}").replacingOccurrences(of: "{0}", with: e.formatted(date: .long, time: .omitted))
         }
-        return "Lifetime full access"
+        return tr("Your plans are open.")
     }
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "gift").font(.scaled(17)).foregroundStyle(HS.gold).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                T("Admin grant").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
-                T(label).font(.hs(13)).foregroundStyle(HS.text)
+                T("Gift").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
+                D(label).font(.hs(13)).foregroundStyle(HS.text)
             }
             Spacer()
         }
