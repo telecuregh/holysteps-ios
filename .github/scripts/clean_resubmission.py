@@ -12,7 +12,7 @@ Order (the metadata check runs before the cancel, so a submission is never pulle
   (d) submit the allowlisted subscriptions and the group, take anything else out of the draft, then submit the app
       version for BUILD_NUMBER with submit_review.py;
   (e) print a summary and what the owner still has to do in App Store Connect.
-Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (never printed), APP_BUNDLE_ID, BUILD_NUMBER, CONFIRM_CANCEL,
+Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (never printed), APP_BUNDLE_ID, BUILD_NUMBER, VERSION_STRING (marketing version, e.g. 1.4.412), CONFIRM_CANCEL,
 DRY_RUN (default yes; anything but "no" only prints what would happen).
 """
 import os
@@ -119,10 +119,10 @@ def owner_checklist(token, cat, allowlist):
 def main():
     dry = os.environ.get("DRY_RUN", "yes").strip().lower() != "no"
     confirm = os.environ.get("CONFIRM_CANCEL", "").strip() == "CANCEL"
-    build = os.environ.get("BUILD_NUMBER", "").strip()
+    build = os.environ.get("BUILD_NUMBER", "").strip(); version = os.environ.get("VERSION_STRING", "").strip() or f"1.4.{build}"
     if not build.isdigit():
         sys.exit("BUILD_NUMBER must be a build number such as 84.")
-    print(f"Clean resubmission for build {build} (version 1.4.{build}): "
+    print(f"Clean resubmission for build {build} (version {version}): "
           + ("DRY RUN, nothing is changed" if dry else "LIVE") + f"; confirm_cancel={'CANCEL' if confirm else 'not set'}")
 
     step("Allowlist from StoreKitManager.forSaleProductIdsByItem")
@@ -213,7 +213,7 @@ def main():
         note(f"WOULD submit group {group['attributes'].get('referenceName')} and {len(todo)} subscriptions: "
              + ", ".join(todo))
         note("WOULD take any other subscription or group out of the draft submission.")
-        note(f"WOULD run submit_review.py: build {build} on version 1.4.{build}, What's New and notes.txt, then submit.")
+        note(f"WOULD run submit_review.py: build {build} on version {version}, What's New and notes.txt, then submit.")
     else:
         failed, submitted, _ = submit_iaps.run(token, cat, allowlist, False)
         draft_id, missing = ac.clean_draft(token, cat, allowlist, gid, False, wait_for=submitted)
@@ -222,7 +222,7 @@ def main():
             sys.exit(f"Stopped before submitting the app. Draft submission {draft_id or '(none)'} is missing: "
                      + (", ".join(problems) or "everything")
                      + ". Add them in App Store Connect > App Review > Submissions, or fix and run again.")
-        env = dict(os.environ, BUILD_NUMBER=build, REPLACE="no", NO_SUBMIT="no")
+        env = dict(os.environ, BUILD_NUMBER=build, VERSION_STRING=version, REPLACE="no", NO_SUBMIT="no")
         if subprocess.run([sys.executable, os.path.join(HERE, "submit_review.py")], env=env).returncode != 0:
             sys.exit(f"submit_review.py failed (above). Draft {draft_id} holds only the allowlisted products.")
         cat.refresh()
