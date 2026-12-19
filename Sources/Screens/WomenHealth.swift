@@ -358,7 +358,9 @@ final class BirthControl: ObservableObject {
 
     func reschedule() {
         let c = UNUserNotificationCenter.current()
-        let events = Self.events(method: method, start: start, minute: minute, years: years, takenToday: takenToday)
+        // Same real signal CycleNotice and Home's feeling chips use (the account's own gender): a birth control
+        // reminder never fires for a male account, even if a method were ever set.
+        let events = UserDefaults.hs.string(forKey: "gender") == "male" ? [] : Self.events(method: method, start: start, minute: minute, years: years, takenToday: takenToday)
         c.getPendingNotificationRequests { reqs in
             c.removePendingNotificationRequests(withIdentifiers: reqs.map(\.identifier).filter { $0.hasPrefix("bc.") || $0 == "bc-daily" })
             guard !events.isEmpty else { return }
@@ -560,7 +562,9 @@ final class PeriodProducts: ObservableObject {
     func rearm(onPeriod: Bool = true) {
         let ids = Self.all.flatMap { ["pp-\($0.id)", "pp-\($0.id)-max"] }
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
-        guard remindersOn, onPeriod else { return }
+        // Same real signal CycleNotice and Home's feeling chips use (the account's own gender), checked here too so a
+        // period-product reminder can never fire for a male account even if "using" were ever non-empty.
+        guard UserDefaults.hs.string(forKey: "gender") != "male", remindersOn, onPeriod else { return }
         let due = Self.dues(using: using, last: { self.last($0) }, hours: { self.hoursFor($0) })
         guard !due.isEmpty else { return }
         Notify.whenAuthorized {

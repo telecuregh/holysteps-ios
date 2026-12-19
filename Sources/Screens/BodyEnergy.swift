@@ -27,6 +27,15 @@ enum BodyEnergy {
             ("unrefreshing_sleep", "Unrefreshing sleep"), ("headache", "Headache"), ("dizzy_standing", "Dizzy on standing"), ("sore_muscles", "Sore muscles")]),
     ]
 
+    /// Arthritis, thyroid and chronic pain apply to anyone; menopause is offered only where Home's own "Menopause
+    /// symptoms" feeling is (HomeView.feelingShows: women in perimenopause or past it) — the same real signal, not a
+    /// cosmetic one, so a man never sees "Perimenopause or menopause" as a condition to pick here either.
+    static func selectable(gender: String) -> [Condition] { gender == "male" ? conditions.filter { $0.id != "menopause" } : conditions }
+
+    /// Defensive cleanup: drops "menopause" from a saved selection if the signed-in account is male (it could only
+    /// have been set there before this fix existed). Run once when the log opens.
+    static func sanitize(gender: String) { if gender == "male", chosen.contains("menopause") { chosen.remove("menopause") } }
+
     struct Day: Codable, Equatable {
         var date: String
         var energy = 0, pain = 0, sleep = 0, mood = 0
@@ -239,6 +248,7 @@ struct BodyEnergyView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { BodyEnergy.sanitize(gender: store.gender); chosen = BodyEnergy.chosen }
         .alert(tr("Delete your Body & energy log?"), isPresented: $confirmDelete) {
             Button(tr("Delete"), role: .destructive) { BodyEnergy.days = []; day = .init(date: AppStore.dayKey()); saved = false }
             Button(tr("Cancel"), role: .cancel) {}
@@ -250,7 +260,7 @@ struct BodyEnergyView: View {
             VStack(alignment: .leading, spacing: 8) {
                 T("What are you living with?").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                 T("Pick any that apply. You can change this any time.").font(.hs(13)).foregroundStyle(HS.textSecondary)
-                ForEach(BodyEnergy.conditions) { c in
+                ForEach(BodyEnergy.selectable(gender: store.gender)) { c in
                     let on = chosen.contains(c.id)
                     Button { if on { chosen.remove(c.id) } else { chosen.insert(c.id) } } label: {
                         HStack {
