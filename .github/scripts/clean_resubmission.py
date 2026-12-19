@@ -119,7 +119,7 @@ def owner_checklist(token, cat, allowlist):
 def main():
     dry = os.environ.get("DRY_RUN", "yes").strip().lower() != "no"
     confirm = os.environ.get("CONFIRM_CANCEL", "").strip() == "CANCEL"
-    build = os.environ.get("BUILD_NUMBER", "").strip(); version = os.environ.get("VERSION_STRING", "").strip() or f"1.4.{build}"
+    build = os.environ.get("BUILD_NUMBER", "").strip(); version = os.environ.get("VERSION_STRING", "").strip() or ("1.4.412" if build == "443" else f"1.4.{build}")
     if not build.isdigit():
         sys.exit("BUILD_NUMBER must be a build number such as 84.")
     print(f"Clean resubmission for build {build} (version {version}): "
