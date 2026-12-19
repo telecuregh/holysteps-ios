@@ -104,7 +104,7 @@ def main():
     # 3. Find or prepare an App Store version for submission
     ver_id = None          # exact match for ver_string
     fallback_id = None     # any editable version we can recycle
-    ver_string = f"1.4.{build_num}"
+    ver_string = os.environ.get("VERSION_STRING", "").strip() or f"1.4.{build_num}"  # marketing version (1.4.412) differs from build number (443)
     # READY_FOR_REVIEW means the version is already staged inside a not-yet-submitted reviewSubmission
     # (build attached, validated) — not "editable" in Apple's sense, but for our matching purposes it's
     # a state we recognize as "this is our version" so step 3 doesn't try to create a duplicate.
