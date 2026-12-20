@@ -51,8 +51,8 @@ final class PrivacySummaryTests: XCTestCase {
         XCTAssertFalse(gate.contains("ForEach(PrivacyPromise.lines + ["), "the full promise is no longer the first thing shown")
         let backup = try source("Sources/Screens/BackupOnboarding.swift")
         XCTAssertTrue(backup.contains("PrivacyPromiseText(size: 15, center: true, summary: true)"))
-        // Profile's privacy card keeps the full words.
-        XCTAssertTrue(try source("Sources/Screens/ProfileView.swift").contains("PrivacyPromiseText(size: 13)"))
+        // Profile links to the dedicated privacy page instead of repeating its explanation.
+        XCTAssertFalse(try source("Sources/Screens/ProfileView.swift").contains("PrivacyPromiseText(size: 13)"))
     }
 
     func testSummaryHasSpanish() throws {

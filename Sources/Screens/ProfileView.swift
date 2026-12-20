@@ -252,14 +252,6 @@ struct ProfileView: View {
                         }
                         if profileTab == 0 {
                         group("Your data") {
-                            GlassCard {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    T("Privacy").font(.hs(14, .semibold)).foregroundStyle(HS.text)
-                                    PrivacyPromiseText(size: 13)
-                                    T("Your logs are on this phone, encrypted with keys that stay here, and our servers don't keep them. HolySteps makes an anonymous account for this phone that holds only your plans, the codes you redeem and a few settings. Group messages are end-to-end encrypted; Prayer Wall posts are public.")
-                                        .font(.hs(13)).foregroundStyle(HS.textSecondary)
-                                }
-                            }
                             link("waveform.path", "Your rhythms", tr("What HolySteps has learned, and your controls"), 0x8B5CF6) { AboutYouView().environmentObject(store) }
                             link("map", "Map privacy", tr("Hide the start, end and private places on walks you share"), 0x8B5CF6) { MapPrivacyView() }
                             // Everything this phone keeps, readable, in a zip made here and saved or shared where the person chooses.
