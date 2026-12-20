@@ -72,6 +72,9 @@ struct ProfileView: View {
                             // Android's Account section: Account, Backup & restore, Bring your data, Language.
                             // Privacy & security holds the lock, usage counts, crash reports and consents. The HolySteps account
                             // (ServerAccount) holds only plans; what you write stays encrypted on this phone.
+                            if ServerAccount.shared.available {
+                                link("person.crop.circle", "Account & sign out", tr("Manage your account or sign out of this iPhone"), HS.goldEdgeHex) { AccountScreen() }
+                            }
                             link("lock.shield", "Privacy & security", tr("Your data is encrypted on this phone"), HS.goldEdgeHex) { LocalPrivacyView() }
                             // Own backup (OWN-BACKUP-CONTRACT 3): a sealed file in a folder the person chooses. Not in Teen Mode (no backup).
                             if !TeenProfile.isTeen {
