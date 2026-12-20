@@ -285,9 +285,32 @@ enum Account {
         guard let code else { return .needsRecoveryCode }
         remember(username: username, uid: uid, code: code, wrapKey: d.wrapKey)
         await AccountStore.shared.refreshAccount()
-        if Backup.code == code { return .ready }
+        // The browser account vault is a separate encrypted copy from the phone backup. Read it on every successful
+        // account sign-in, including when this iPhone already has the same recovery code; otherwise a second device
+        // silently skips the setup/data completed in the web app.
+        let web = await fetchWebVault(code)
+        if Backup.code == code {
+            if let web { WebBackupMerge.merge(web) }
+            return .ready
+        }
         let err = await Backup.restore(code)
+        if let web { WebBackupMerge.merge(web) }
         return err == nil ? .restored(error: nil) : (err!.hasPrefix("No backup found") ? .noBackupYet(code: code) : .restored(error: err))
+    }
+
+    /// Downloads and decrypts the browser's encrypted vault. A missing/temporary web copy is not a sign-in failure;
+    /// the normal phone-backup path remains authoritative for phone-only data.
+    private static func fetchWebVault(_ code: String) async -> [String: Any]? {
+        guard let url = URL(string: "\(Backup.api)/web-vault"), let tok = await AccountStore.shared.token() else { return nil }
+        var r = URLRequest(url: url, timeoutInterval: 30); r.httpMethod = "GET"
+        r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+        guard let (data, resp) = try? await URLSession.shared.data(for: r),
+              (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        let k = Backup.keys(code)
+        guard let plain = Backup.open(k.key, data, context: "holysteps-web-v1"),
+              let json = try? JSONSerialization.jsonObject(with: plain) as? [String: Any],
+              json["platform"] as? String == "web", json["model"] is [String: Any] else { return nil }
+        return json["model"] as? [String: Any]
     }
 
     // MARK: Forgot password
