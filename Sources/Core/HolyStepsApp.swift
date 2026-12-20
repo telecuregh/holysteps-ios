@@ -94,7 +94,7 @@ struct HolyStepsApp: App {
                 else if gateOpen { AgeGateView { gateOpen = false } }
                 else if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version; Task { await AccountStore.shared.autoStartTrial() } } }
                 // The recovery email is optional (Backup & restore offers it); nothing stands between anyone and the app.
-                else if onboarded { RootTabView().id(rootEpoch).escrowRetirePrompt().ownBackupIntro().deviceBackupNotice().duelChallengeFirstLaunch().faithFamilyOffers().usageCountsNotice().linkedUsageNotice().faithModeConsent().planStatusNotices() }
+                else if onboarded { RootTabView().id(rootEpoch).escrowRetirePrompt().ownBackupIntro().deviceBackupNotice().duelChallengeFirstLaunch().faithFamilyOffers().faithModeConsent().planStatusNotices() }
                 else { OnboardingView { withAnimation { onboarded = true }; Task { await AccountStore.shared.autoStartTrial() } } }
             }
                 // An existing install answered its age group from Home or Profile: the gate is read again (an under-13
