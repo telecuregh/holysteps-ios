@@ -106,6 +106,14 @@ final class ServerAccount: ObservableObject {
         UserDefaults.hs.set(u, forKey: Self.uidKey)
     }
 
+    /// Switch this install to the Firebase identity created by the username/password account flow.
+    /// The username account and the anonymous install account use the same server identity format.
+    func adoptIdentity(uid newUid: String, idToken: String, refreshToken: String, expiresIn: String?) {
+        setUid(newUid)
+        setToken(idToken, expiresIn: expiresIn)
+        Keychain.set(refreshToken, for: Self.refreshKey)
+    }
+
     /// One sign-up at a time: launch and a code redemption can ask together, and two would make two accounts.
     private func signUp() async {
         if let running = signingUp { await running.value; return }

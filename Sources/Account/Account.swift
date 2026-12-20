@@ -433,22 +433,27 @@ final class AccountStore: ObservableObject {
         tr("Couldn't connect — check your internet connection and try again.")
     }
 
-    /// There is no HolySteps account any more, so there is no sign-in token: every caller that used one goes on
-    /// without it (content uses the plan pass, groups use the encrypted relay). The one-time move of an older account
-    /// uses LegacyAccount.token() instead.
-    func token(force: Bool = false) async -> String? { nil }
+    /// The Firebase-backed HolySteps account token. Account features remain unavailable when the
+    /// configuration plist is absent (for example, in an unconfigured local development build).
+    func token(force: Bool = false) async -> String? { await ServerAccount.shared.token(force: force) }
 
-    // Older username-account code (UsernameAccount.swift) still compiles against these, but there are no accounts:
-    // no endpoint is given, so nothing it would send is ever built.
-    func signUp() async {}
-    func endpoint(_ base: String) -> URL? { nil }
+    /// Keep the username/password account flow connected to the same Firebase project as the
+    /// anonymous install account. The API key is read only from the bundled GoogleService plist.
+    func signUp() async { await ServerAccount.shared.ensureSignedIn() }
+    func endpoint(_ base: String) -> URL? {
+        guard let key = FirebaseConfig.apiKey else { return nil }
+        return URL(string: "\(base)?key=\(key)")
+    }
     func request(_ url: URL, json: [String: Any]? = nil, form: String? = nil, token: String? = nil, method: String = "POST") -> URLRequest {
         var r = URLRequest(url: url)
         r.httpMethod = method
         if let json { r.httpBody = try? JSONSerialization.data(withJSONObject: json) }
         return r
     }
-    func adoptIdentity(uid newUid: String, idToken: String, refreshToken: String, expiresIn: String?) {}
+    func adoptIdentity(uid newUid: String, idToken: String, refreshToken: String, expiresIn: String?) {
+        // UsernameAccount owns its Firebase identity after a successful password sign-in.
+        ServerAccount.shared.adoptIdentity(uid: newUid, idToken: idToken, refreshToken: refreshToken, expiresIn: expiresIn)
+    }
 
     /// After "Erase HolySteps on this phone" or the move of an older account: forget the member id and cached plan state.
     /// The HolySteps account goes too only on an erase (`account: true`); the older account's move keeps it.
