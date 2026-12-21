@@ -402,15 +402,15 @@ enum Backup {
             // This phone's own copy first (kept out of device backups), so a cloud folder that's offline never costs
             // the latest backup; the folder's copy is tried again with the next backup.
             OwnBackup.writePrivate(file)
+            // Account continuity does not depend on the optional folder copy. Publish the opaque file as soon as the
+            // account is authenticated, then try the person's chosen folder separately below.
+            _ = await uploadAccountPhoneVault(file)
             switch OwnBackup.write(file) {
             case .written: break
             case .noFolder: return .failed(OwnBackup.noFolderMessage)
             case .accessLost: return .failed(OwnBackup.accessLostMessage)
             case .failed(let m): return .failed(m)
             }
-            // Keep the user's own file as the primary copy, then publish the same opaque file under the account so
-            // password login works on a second phone/browser even when the App Store build is not available.
-            _ = await uploadAccountPhoneVault(file)
             await OwnBackup.retireServerCopy(k)
             return .uploaded(fp)
         } catch {
