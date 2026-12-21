@@ -1,3 +1,22 @@
 # HolySteps handoff — 2026-12-20
 
 See the Android repository handoff for the complete cross-platform status. iOS privacy cleanup and launch-notice changes are committed on `local-only` through `3f3a286`. iOS still requires a Mac/Xcode build, tests, signing, and a manual TestFlight upload. The existing App Store submission remains untouched.
+
+## 21 December 2026 · 1.4.412 (1150)
+
+[GitHub Xcode run 150](https://github.com/telecuregh/holysteps-ios/actions/runs/50741497499) archived and uploaded 224b25f. Apple reported the account connection error on iPad in 443. The old endpoint returned nil. The fix in 505fe1c reads the bundled Firebase settings. The signed archive checks from 519b2d0 verified the expected project, bundle identifier, API key presence and exclusion of Screen Time frameworks. The build separates basic account sync from optional private backups and excludes Choose 2 from new sales while keeping existing receipts valid.
+
+The review login and account key passed live service checks. This does not establish that the installed app reaches Home or restores data. The regular simulator workflow removes the Firebase plist.
+
+### TestFlight checks before resubmission
+
+Use dedicated test devices with no irreplaceable local data. Run both paths on iPhone and iPad, including the reported iPad Air if available. Record OS, prior build, outcome and any error without credentials.
+
+- [ ] iPhone upgrade from a prior installed build. Verify existing data, sign out, sign back in and reopen.
+- [ ] iPad upgrade with the same checks.
+- [ ] iPhone clean install. Complete age and legal prompts as an adult. Scroll below Faith and Wellness to “Have an account? Sign in”. Use the private review credentials. Confirm Home opens without QR pairing or repeated setup and stays open after relaunch.
+- [ ] iPad clean install with the same checks.
+
+Check restore separately with an account known to have a saved copy. Never replace existing user data with an empty profile. Confirm the 11 subscription items and group remain attached to the existing review submission.
+
+TestFlight processed 1150 for Team. All 13 review items are Ready for Review with 1150 replacing 443. Final resubmission awaits the four device checks above.
