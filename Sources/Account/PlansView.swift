@@ -473,7 +473,7 @@ struct RedeemCodeSheet: View {
                             .accessibilityIdentifier("redeem-code-field")
                         ScanQRButton(label: "Scan QR code instead") { code in
                             text = code
-                            redeem()
+                            redeem(code)
                         }
                         if let success {
                             VStack(alignment: .leading, spacing: 4) {
@@ -501,9 +501,9 @@ struct RedeemCodeSheet: View {
         }
     }
 
-    private func redeem() {
+    private func redeem(_ scannedCode: String? = nil) {
         guard !busy, success == nil else { return }
-        guard let code = LicenseCode.normalize(text) else {
+        guard let code = LicenseCode.normalize(scannedCode ?? text) else {
             error = tr(LicenseCode.message(for: "not_found")); return
         }
         busy = true
