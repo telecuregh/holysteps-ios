@@ -10,7 +10,7 @@ enum Legal {
     /// The website is the full, binding text; the app shows a short summary and links to it.
     static let termsURL = URL(string: "https://holysteps.org/terms")!
     static let privacyURL = URL(string: "https://holysteps.org/privacy")!
-    static let healthDataURL = URL(string: "https://holysteps.org/privacy#consumer-health-data")!
+    static let healthDataURL = URL(string: "https://holysteps.org/consumer-health-data")!
     /// The one line under "I agree": age and the two documents only. Health data has its own separate consent.
     static let agreeLine = "By tapping “I agree” you confirm you are at least 18 years old and accept the Terms of Service and Privacy Policy."
     /// Teen Mode (ages 13–17, legal drafts §3.1): the teen accepts in Teen Mode, and a parent who lets them use it agrees
@@ -19,7 +19,7 @@ enum Legal {
     static var agreeLineNow: String { TeenProfile.isTeen ? teenAgreeLine : agreeLine }
     /// Health data, kept apart from accepting the Terms (Washington's My Health My Data Act: agreeing to general terms
     /// isn't consent). Nothing health-related leaves the phone without its own yes, asked right when it's needed.
-    static let healthDataNote = "Your health information (such as cycle, pregnancy, mood, sleep and activity) stays on this phone. Agreeing to the Terms doesn't give consent to share it: before any of it leaves your phone, for example a step total for a group, HolySteps asks you separately, and you can say no."
+    static let healthDataNote = "Signed-in adults sync encrypted backups that can include health entries, such as sleep and activity, to restore them on other devices. Sharing with other people is a separate choice. HolySteps asks separately before sharing with a group."
     private static let acceptedKey = "legalAcceptedVersion"
     private static let syncedKey = "legalSyncedVersion"
 
@@ -44,7 +44,7 @@ enum Legal {
 enum ConsentText {
     /// REVIEW.md 1.2 rows 12 and 14: Google's sign-in service records when an account was created and last signed in, so
     /// "no log of when you open the app" was more than is true.
-    static let activity = "HolySteps keeps no list of the screens you use or of where you connect from unless you say OK to sharing them. It keeps your anonymous HolySteps account, with your plans and the codes you redeem, and anonymous usage counts. Google's sign-in service records when the account was made and last signed in."
+    static let activity = "HolySteps keeps no list of the screens you use or of where you connect from unless you say OK to sharing them. It keeps your HolySteps account, with your plans and the codes you redeem, and anonymous usage counts. Google's sign-in service records when the account was made and last signed in."
 }
 
 struct ConsentGateView: View {
@@ -56,9 +56,9 @@ struct ConsentGateView: View {
     /// The privacy lines behind "Read more": the whole promise as it stands now, then what stays on the phone and what
     /// the account keeps.
     static func privacyLines(_ promise: [String]) -> [String] {
-        promise + ["Your health, cycle, journal and Freedom information stays on your phone unless you choose to share it.",
+        promise + ["For signed-in adults, HolySteps stores an encrypted account backup to restore entries across devices. Keep your recovery code safe.",
                    ConsentText.activity,
-                   "Your account never includes anything you write, log, pray or listen to. Nothing is sold or used to market to you."]
+                   "Nothing is sold or used to market to you."]
     }
 
     var body: some View {

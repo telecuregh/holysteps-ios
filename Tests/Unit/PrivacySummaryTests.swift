@@ -26,8 +26,8 @@ final class PrivacySummaryTests: XCTestCase {
     func testSummarySaysOnlyWhatIsTrue() {
         let s = PrivacyPromise.summary
         XCTAssertTrue(PrivacyPromise.text.hasPrefix("We keep as little as we can."))
-        XCTAssertTrue(s.contains("health logs, journal and prayers stay on this phone"))
-        XCTAssertTrue(PrivacyPromise.text.contains("Your health logs, journal and prayers stay on your phone."))
+        XCTAssertTrue(s.contains("Teen Mode entries stay on this phone"))
+        XCTAssertTrue(PrivacyPromise.text.contains("Signed-in adults sync encrypted backups"))
         XCTAssertTrue(s.contains("your purchases"), "names what is kept")
         XCTAssertTrue(PrivacyPromise.text.contains("your purchases"))
         XCTAssertFalse(s.contains("can't hand over"))
