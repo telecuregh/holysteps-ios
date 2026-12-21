@@ -8,7 +8,15 @@ struct AccountScreen: View {
     private enum Mode: Equatable { case intro, create, signIn, forgot }
     @State private var mode: Mode
     /// [startWithSignIn]: opened from onboarding's "Have an account? Sign in".
-    init(startWithSignIn: Bool = false) { _mode = State(initialValue: startWithSignIn ? .signIn : .intro) }
+    private let onEntryDone: ((Bool) -> Void)?
+    @State private var pending: Mode?
+    @State private var checkingAge = false
+    @State private var restoreProblem = false
+    @State private var revealPassword = false
+    init(startWithSignIn: Bool = false, onEntryDone: ((Bool) -> Void)? = nil) {
+        self.onEntryDone = onEntryDone
+        _mode = State(initialValue: startWithSignIn ? .signIn : .intro)
+    }
     @State private var busy = false
     @State private var message = ""
     @State private var isError = false
@@ -61,16 +69,67 @@ struct AccountScreen: View {
         case failed(String)
     }
 
-    var body: some View { TeenGuard(screen: "AccountScreen") { teenGuardedBody } }
+    var body: some View {
+        if let pending {
+            if checkingAge {
+                AgeGateView {
+                    checkingAge = false
+                    if TeenProfile.isTeen || AgeGate.blocked {
+                        siPassword = ""
+                        onEntryDone?(false)
+                    } else { advance(pending) }
+                }
+            } else if !Legal.accepted {
+                ConsentGateView {
+                    Legal.accept()
+                    advance(pending)
+                }
+            }
+        } else {
+            TeenGuard(screen: "AccountScreen") { teenGuardedBody }
+        }
+    }
+
+    // Hold the action in memory until this device has completed the required checks.
+    private func advance(_ action: Mode) {
+        if onEntryDone != nil && (AgeGate.needsCheck || AgeGate.blocked || !Legal.accepted) {
+            checkingAge = AgeGate.needsCheck || AgeGate.blocked
+            pending = action
+            return
+        }
+        pending = nil
+        message = ""
+        switch action {
+        case .signIn:
+            let u = siUsername, p = siPassword
+            revealPassword = false
+            run { handle(await Account.signIn(usernameInput: u, password: p)) }
+        case .intro: siPassword = ""; onEntryDone?(false)
+        case .forgot: siPassword = ""; fUsername = siUsername; mode = .forgot
+        case .create: siPassword = ""; mode = .create
+        }
+    }
 
     @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    T("🔑 Account").font(.hs(24)).foregroundStyle(HS.text)
+                    if onEntryDone != nil {
+                        T("HolySteps").font(.hs(30, .bold)).foregroundStyle(HS.text)
+                            .frame(maxWidth: .infinity).padding(.vertical, 28)
+                    } else { T("🔑 Account").font(.hs(24)).foregroundStyle(HS.text) }
                     if adoptCode != nil { adoptCard }
-                    if Account.status.signedIn {
+                    if onEntryDone != nil && busy {
+                        ProgressView().frame(maxWidth: .infinity)
+                    } else if restoreProblem {
+                        T("Signed in").font(.hs(20, .bold)).foregroundStyle(HS.text)
+                        Button(tr("Try again")) {
+                            restoreProblem = false
+                            advance(.signIn)
+                        }
+                        Button(tr("Continue to HolySteps")) { siPassword = ""; onEntryDone?(true) }
+                    } else if Account.status.signedIn {
                         signedIn
                     } else {
                         notSignedIn
@@ -110,8 +169,9 @@ struct AccountScreen: View {
 
     @ViewBuilder private var notSignedIn: some View {
         let status = Account.status
-        T("A username and password you make up yourself, plus an email only for getting back in. They bring your subscription and your encrypted backup to any iPhone. Your password never leaves your phone.")
+        if onEntryDone == nil { T("A username and password you make up yourself, plus an email only for getting back in. They bring your subscription and your encrypted backup to any iPhone. Your password never leaves your phone.")
             .font(.hs(13)).foregroundStyle(HS.textSecondary)
+        }
         if status.sessionEnded {
             GlassCard {
                 VStack(alignment: .leading, spacing: 6) {
@@ -129,7 +189,14 @@ struct AccountScreen: View {
         case .signIn: signInForm
         case .forgot: forgotForm
         }
-        if mode != .intro {
+        if onEntryDone != nil {
+            if mode == .signIn && !needsCode {
+                Button(tr("Sign up")) { advance(.create) }.buttonStyle(.bordered).frame(maxWidth: .infinity)
+                Button(tr("Continue without an account")) { advance(.intro) }.frame(maxWidth: .infinity)
+            } else {
+                Button(tr("Back to sign in")) { mode = .signIn; message = ""; needsCode = false; recoveryInput = "" }
+            }
+        } else if mode != .intro {
             Button(tr("Back")) { mode = .intro; message = "" }.buttonStyle(.bordered)
         }
     }
@@ -180,6 +247,7 @@ struct AccountScreen: View {
         } else {
             message = tr("Account created. Your subscription and backup will follow you to any iPhone you sign in on.")
             isError = false; mode = .intro; cPassword = ""; cConfirm = ""; cAgreed = false
+            onEntryDone?(false)
             // No email is asked for: recovery email has ended (Recovery.newEnrollmentEnded).
         }
     }
@@ -223,23 +291,44 @@ struct AccountScreen: View {
                     T("Sign in").font(.hs(14, .bold)).foregroundStyle(HS.text)
                     field("Username", text: $siUsername, autocap: false)
                         .textContentType(.username)
-                    SecureField(tr("Password"), text: $siPassword).textContentType(.password).textFieldStyle()
+                    HStack {
+                        Group {
+                            if revealPassword { TextField(tr("Password"), text: $siPassword).textInputAutocapitalization(.never).autocorrectionDisabled() }
+                            else { SecureField(tr("Password"), text: $siPassword) }
+                        }.textContentType(.password).textFieldStyle()
+                        Button { revealPassword.toggle() } label: {
+                            Image(systemName: revealPassword ? "eye.slash" : "eye").frame(width: 44, height: 44)
+                        }.accessibilityLabel(tr(revealPassword ? "Hide password" : "Show password"))
+                    }
                     GoldButton(title: busy ? "Signing in…" : "Sign in") {
                         let u = siUsername, p = siPassword
                         guard !AccountRules.normalizeUsername(u).isEmpty, !p.isEmpty else { message = tr("Enter your username and password."); isError = true; return }
-                        run {
-                            let outcome = await Account.signIn(usernameInput: u, password: p)
-                            handle(outcome)
-                        }
+                        advance(.signIn)
                     }.disabled(busy)
                     // Reinstalled or on a new phone, still holding the recovery code but not the password.
-                    Button(tr("Forgot your password?")) { fUsername = siUsername; mode = .forgot; message = "" }.buttonStyle(.bordered)
+                    Button(tr("Forgot your password?")) { advance(.forgot) }.buttonStyle(.bordered)
                 }
             }
         }
     }
 
     private func handle(_ outcome: Account.SignInOutcome) {
+        if let done = onEntryDone {
+            switch outcome {
+            case .ready, .restored(error: nil):
+                siPassword = ""; done(true); return
+            case .noBackupYet(let code):
+                // Only an authenticated, confirmed missing copy can start a new backup.
+                if !Backup.offByChoice && Account.status.signedIn { Backup.code = code }
+                siPassword = ""; done(true); return
+            case .restored(error: .some(let error)):
+                message = tr(error); isError = true
+                restoreProblem = true
+                if siPassword.isEmpty { siPassword = fPassword }
+                return
+            default: break
+            }
+        }
         switch outcome {
         case .ready:
             message = tr("Signed in."); isError = false; mode = .intro; siPassword = ""; needsCode = false; recoveryInput = ""
@@ -281,6 +370,7 @@ struct AccountScreen: View {
                     let u = fUsername, c = fCode, p = fPassword
                     run {
                         let outcome = await Account.resetPassword(usernameInput: u, codeInput: c, newPassword: p)
+                        if onEntryDone != nil { siUsername = u; handle(outcome); return }
                         switch outcome {
                         case .ready: message = tr("Password reset. You're signed in."); isError = false; mode = .intro; fPassword = ""; fConfirm = ""; fCode = ""
                         case .restored(let err):

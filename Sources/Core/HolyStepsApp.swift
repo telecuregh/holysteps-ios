@@ -4,7 +4,10 @@ import WidgetKit
 
 @main
 struct HolyStepsApp: App {
-    @StateObject private var store = AppStore()
+    @StateObject private var initialStore = AppStore()
+    @State private var restoredStore: AppStore?
+    private var store: AppStore { restoredStore ?? initialStore }
+    @State private var accountEntry = false
     @StateObject private var i18n = I18n.shared
     @StateObject private var appearance = Appearance.shared
     @StateObject private var notifications = NotificationRouter.shared
@@ -16,7 +19,7 @@ struct HolyStepsApp: App {
     @SealedStorage("onboarded") private var onboarded = UserDefaults.hs.object(forKey: "name") != nil
     /// The Terms and Privacy Policy version accepted on this phone (see Legal); a new version asks again.
     @SealedStorage("legalAcceptedVersion") private var legalAccepted = ""
-    /// The neutral age gate (Teen Mode, AgeGateView) comes before everything else, once; under 13 it stays.
+    /// Age checks run before any account request. Under-13 blocks take precedence.
     @State private var gateOpen = true
     /// Kids mode (Kids.swift) was open when the app last closed: the child's space opens first, above the age gate and the
     /// tabs, and only the parent PIN leaves it. Kids mode opened later from Profile keeps its own full-screen cover.
@@ -25,8 +28,8 @@ struct HolyStepsApp: App {
     /// Bumped when an existing install answers its age group later, so the tabs are built again for Teen Mode.
     @State private var rootEpoch = 0
     /// Launch work that may reach the server waits for the age gate and for a reopened child's space to close.
-    private var held: Bool { gateOpen || kidsFromLaunch }
-    /// Empty only until the person confirms the language suggested from their phone on first launch.
+    private var held: Bool { gateOpen || kidsFromLaunch || accountEntry }
+    /// Default to the device language. Settings can override it.
     @SealedStorage(I18n.preferenceKey) private var languageChoice = ""
 
     init() {
@@ -75,21 +78,28 @@ struct HolyStepsApp: App {
         // Read after the test arguments and the earlier-answer check above.
         _gateOpen = State(initialValue: AgeGate.needsCheck || AgeGate.blocked)
         // Read after "-uiTestReset" cleared the saved data, so UI tests never start inside a child's space.
+        _accountEntry = State(initialValue: FirstRun.install == FirstRun.new && !Profile.onboarded &&
+            Account.username == nil && !AgeGate.blocked && !TeenProfile.isTeen && KidsStore.shared.active == nil)
         _kidsFromLaunch = State(initialValue: KidsStore.shared.active != nil)
     }
 
     var body: some Scene {
         WindowGroup {
             Group {
-                // The age gate first (under 13: nothing else, and no account is made), then setup and the Terms: the free
-                // week only starts once both are done (AccountStore.autoStartTrial). A child's space reopened at launch
-                // comes before everything; then the language, so every first-run choice after it is understandable.
                 if kidsFromLaunch, let k = kids.active { KidsModeView(kid: k) }
-                else if languageChoice.isEmpty {
-                    FirstRunLanguageView { choice in
-                        i18n.setChoice(choice)
-                        languageChoice = choice.rawValue
-                    }
+                else if accountEntry {
+                    AccountScreen(startWithSignIn: true, onEntryDone: { returning in
+                        gateOpen = AgeGate.needsCheck || AgeGate.blocked
+                        legalAccepted = Legal.accepted ? Legal.version : ""
+                        if returning && !gateOpen && Legal.accepted && Account.status.signedIn && !TeenProfile.isTeen {
+                            // The original store was initialized before the encrypted snapshot was applied.
+                            let current = AppStore()
+                            restoredStore = current
+                            ExistingAccountSetup.finish(store: current, typedName: "", gender: nil, personas: [])
+                            onboarded = true
+                        }
+                        accountEntry = false
+                    })
                 }
                 else if gateOpen { AgeGateView { gateOpen = false } }
                 else if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version; Task { await AccountStore.shared.autoStartTrial() } } }
@@ -97,6 +107,12 @@ struct HolyStepsApp: App {
                 else if onboarded { RootTabView().id(rootEpoch).escrowRetirePrompt().ownBackupIntro().deviceBackupNotice().duelChallengeFirstLaunch().faithFamilyOffers().faithModeConsent().planStatusNotices() }
                 else { OnboardingView { withAnimation { onboarded = true }; Task { await AccountStore.shared.autoStartTrial() } } }
             }
+                .onAppear {
+                    if languageChoice.isEmpty {
+                        i18n.setChoice(.system)
+                        languageChoice = I18n.Choice.system.rawValue
+                    }
+                }
                 // An existing install answered its age group from Home or Profile: the gate is read again (an under-13
                 // answer closes the app with the normal 24-hour gate; a teen answer rebuilds the tabs).
                 .onReceive(NotificationCenter.default.publisher(for: .ageCatchUpChanged)) { _ in
