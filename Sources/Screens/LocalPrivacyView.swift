@@ -14,8 +14,8 @@ struct LocalPrivacyView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     D(es ? "Privacidad y seguridad" : "Privacy & security").font(.hs(24, .bold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
-                    D(es ? "Tus registros están en este teléfono, cifrados con claves que no salen de aquí, y nuestros servidores no los guardan. HolySteps crea una cuenta anónima para este teléfono que solo guarda tus planes, los códigos que canjeas y algunos ajustes. Los mensajes de grupo tienen cifrado de extremo a extremo; el Muro de Oración es público."
-                         : "Your logs are on this phone, encrypted with keys that stay here, and our servers don't keep them. HolySteps makes an anonymous account for this phone that holds only your plans, the codes you redeem and a few settings. Group messages are end-to-end encrypted; Prayer Wall posts are public.")
+                    D(es ? "HolySteps guarda tu plan y ajustes de cuenta. Los adultos con cuenta pueden recuperar sus registros con una copia cifrada. En modo adolescente los registros se quedan en este teléfono. Los mensajes de grupo se cifran de extremo a extremo. El Muro de Oración es público."
+                         : "HolySteps stores your plan and account settings. For signed-in adults, an encrypted backup helps restore entries on another device. Teen Mode keeps entries on this phone. Group messages are end-to-end encrypted. Prayer Wall posts are public.")
                         .font(.hs(14)).foregroundStyle(HS.textSecondary)
                     HStack {
                         Button(es ? "Política de privacidad" : "Privacy Policy") { openURL(URL(string: AppLinks.site + "/privacy")!) }

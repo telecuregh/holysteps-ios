@@ -75,7 +75,7 @@ struct PlansView: View {
                         }
 
                         restoreLink
-                        // A code redeems onto this HolySteps account (Teen Mode too; never in a Kids Profile).
+                        // App Store offers use Apple’s redemption sheet.
                         if !KidsMode.active { codeLink }
                         manageLink
                         Group {
@@ -105,8 +105,10 @@ struct PlansView: View {
                 }
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } } }
-            .sheet(isPresented: $showCode) {
-                RedeemCodeSheet { if let feature, account.canUse(feature) { showCode = false; dismiss() } }
+            .offerCodeRedemption(isPresented: $showCode) { result in
+                if case .success = result {
+                    Task { @MainActor in await iap.refreshOwned() }
+                }
             }
             .onAppear { UsageEvents.lock(feature) }   // Plans opened for a locked feature (once per screen open)
             .task {
@@ -438,7 +440,7 @@ struct PlansView: View {
 
     private var codeLink: some View {
         Button { showCode = true } label: {
-            T("Have a code?").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(maxWidth: .infinity).padding(.vertical, 6)
+            T("Redeem an App Store offer code").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(maxWidth: .infinity).padding(.vertical, 6)
         }
         .disabled(busy != nil)
         .accessibilityIdentifier("have-a-code")
@@ -451,101 +453,6 @@ struct PlansView: View {
         } label: {
             T(busy == "restore" ? "Restoring…" : "Restore purchases").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(maxWidth: .infinity).padding(.vertical, 10)
         }.disabled(busy != nil)
-    }
-}
-
-/// "Have a code?" (owner decision, Dec 17): a code redeems onto this HolySteps account, then the account pass is asked
-/// for again. Typed codes are upper-cased; a pasted link with `?code=` works too. A redeemed code or an admin's grant is
-/// a "Gift". Nothing here mentions a price, a website or buying anywhere else (Guideline 3.1.1).
-struct RedeemCodeSheet: View {
-    var onRedeemed: () -> Void = {}
-    @Environment(\.dismiss) private var dismiss
-    @State private var text = ""
-    @State private var busy = false
-    @State private var error: String?
-    @State private var success: String?
-    @State private var sponsor = ""
-
-    var body: some View {
-        NavigationStack {
-            ZStack {
-                HSBackground()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        T("Have a code?").font(.hs(24, .semibold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
-                        T("Enter the code you were given. It opens plans on your HolySteps account.")
-                            .font(.hs(14)).foregroundStyle(HS.textSecondary)
-                        TextField(tr("Code"), text: $text)
-                            .textInputAutocapitalization(.characters)
-                            .autocorrectionDisabled()
-                            .font(.scaled(17, design: .monospaced))
-                            .padding(12)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
-                            .onChange(of: text) { _, v in
-                                // Typed codes are upper-cased as they're typed; a pasted link is left as it is.
-                                let up = v.uppercased()
-                                if up != v && !v.contains("/") && !v.contains("=") { text = up }
-                            }
-                            .submitLabel(.done)
-                            .onSubmit { redeem() }
-                            .disabled(busy || success != nil)
-                            .accessibilityIdentifier("redeem-code-field")
-                        ScanQRButton(label: "Scan QR code instead") { code in
-                            text = code
-                            redeem(code)
-                        }
-                        if let success {
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack(spacing: 8) {
-                                    Image(systemName: "gift").foregroundStyle(HS.gold).accessibilityHidden(true)
-                                    T("Gift").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
-                                }
-                                D(success).font(.hs(16, .semibold)).foregroundStyle(HS.text)
-                                if !sponsor.isEmpty {
-                                    D(tr("From {0}").replacingOccurrences(of: "{0}", with: sponsor)).font(.hs(13)).foregroundStyle(HS.textSecondary)
-                                }
-                            }
-                            .accessibilityElement(children: .combine)
-                            GoldButton(title: "Done") { onRedeemed(); dismiss() }
-                        } else {
-                            if let error { D(error).font(.hs(13)).foregroundStyle(HS.peach) }
-                            GoldButton(title: busy ? "Redeeming…" : "Redeem") { redeem() }
-                                .disabled(busy || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                        }
-                    }
-                    .padding(20)
-                }
-            }
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } } }
-        }
-    }
-
-    private func redeem(_ scannedCode: String? = nil) {
-        guard !busy, success == nil else { return }
-        guard let code = LicenseCode.normalize(scannedCode ?? text) else {
-            error = tr(LicenseCode.message(for: "not_found")); return
-        }
-        busy = true
-        error = nil
-        Task {
-            switch await LicenseCode.redeem(code) {
-            case .applied(let activeUntil, let from, _):
-                let until = AccountPass.giftUntil(now: PlanClock.nowMs()) ?? activeUntil
-                success = Self.successLine(untilMs: until)
-                sponsor = from
-            case .refused(let reason): error = tr(LicenseCode.message(for: reason))
-            case .offline: error = tr(LicenseCode.message(for: "offline"))
-            case .failed: error = tr(LicenseCode.message(for: "server"))
-            }
-            busy = false
-        }
-    }
-
-    /// "Your plans are open until December 31, 2027" (or without a date when the server gave none).
-    static func successLine(untilMs: Int64) -> String {
-        guard untilMs > 0 else { return tr("Your plans are open.") }
-        let date = Date(timeIntervalSince1970: Double(untilMs) / 1000).formatted(date: .long, time: .omitted)
-        return tr("Your plans are open until {0}").replacingOccurrences(of: "{0}", with: date)
     }
 }
 

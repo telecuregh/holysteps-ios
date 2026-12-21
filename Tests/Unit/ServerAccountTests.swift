@@ -260,12 +260,9 @@ final class ServerAccountTests: XCTestCase {
 
     func testCodeSheetNeverPointsToBuyingElsewhere() throws {
         let plans = try source("Sources/Account/PlansView.swift")
-        let start = try XCTUnwrap(plans.range(of: "struct RedeemCodeSheet"))
-        let end = try XCTUnwrap(plans.range(of: "struct AccountView"))
-        let sheet = String(plans[start.lowerBound..<end.lowerBound])
-        for word in ["http", "Link(", "openURL", "website", "price", "Paid", "trial", "tracking"] {
-            XCTAssertFalse(sheet.contains(word), word)
-        }
+        XCTAssertTrue(plans.contains(".offerCodeRedemption(isPresented: $showCode)"))
+        XCTAssertFalse(plans.contains("LicenseCode.redeem"))
+        XCTAssertFalse(plans.contains("RedeemCodeSheet"))
         XCTAssertTrue(plans.contains("if !KidsMode.active { codeLink }"), "hidden in a Kids Profile")
     }
 }

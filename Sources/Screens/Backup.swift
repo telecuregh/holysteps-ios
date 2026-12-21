@@ -787,7 +787,7 @@ struct BackupView: View {
     @ViewBuilder private var recoveryCard: some View {
         // Recovery email has ended: someone who still has it saves their code, then HolySteps' copy is deleted.
         EscrowRetireCard { recState = Recovery.state }
-        T("Only your recovery code can open your backup. HolySteps keeps no copy of it.")
+        T("Keep your recovery code safe. Signed-in adults can restore an encrypted account backup on another device.")
             .font(.hs(11)).foregroundStyle(HS.textMuted)
     }
 
