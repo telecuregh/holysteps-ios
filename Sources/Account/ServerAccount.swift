@@ -23,6 +23,7 @@ final class ServerAccount: ObservableObject {
     private var idToken: String?
     private var idTokenExpires = Date.distantPast
     private var signingUp: Task<Void, Never>?
+    private var identityVersion = 0
     private let session = URLSession(configuration: .ephemeral)
 
     /// A build with the Firebase setup, outside a Kids Profile.
@@ -51,10 +52,12 @@ final class ServerAccount: ObservableObject {
         }
         guard let url = endpoint("https://securetoken.googleapis.com/v1/token") else { return nil }
         let enc = refresh.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? refresh
+        let version = identityVersion
         var r = request(url)
         r.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         r.httpBody = Data("grant_type=refresh_token&refresh_token=\(enc)".utf8)
-        guard let (data, resp) = try? await session.data(for: r) else { return nil }
+        guard let (data, resp) = try? await session.data(for: r),
+              version == identityVersion, Keychain.get(Self.refreshKey) == refresh else { return nil }
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         if code == 400 {
             // The account was deleted on the server: start a fresh one (its account pass goes with it).
@@ -73,13 +76,14 @@ final class ServerAccount: ObservableObject {
     /// After "Erase HolySteps on this phone": the sign-in, the id and the account pass are forgotten. The next launch
     /// signs in as a new account.
     func forget() {
+        identityVersion += 1
         Keychain.set(nil, for: Self.refreshKey)
         idToken = nil
         idTokenExpires = .distantPast
         uid = nil
         UserDefaults.hs.removeObject(forKey: Self.uidKey)
         UserDefaults.hs.removeObject(forKey: Self.profileVersionKey)
-        AccountPass.clear()
+        AccountPass.resetIdentity()
     }
 
     // MARK: Plumbing
@@ -102,7 +106,10 @@ final class ServerAccount: ObservableObject {
     }
 
     private func setUid(_ u: String) {
-        if uid != u { AccountPass.clear() }
+        if uid != u {
+            UserDefaults.hs.removeObject(forKey: Self.profileVersionKey)
+            AccountPass.resetIdentity()
+        }
         uid = u
         UserDefaults.hs.set(u, forKey: Self.uidKey)
     }
@@ -110,6 +117,7 @@ final class ServerAccount: ObservableObject {
     /// Switch this install to the Firebase identity created by the username/password account flow.
     /// The username account and the anonymous install account use the same server identity format.
     func adoptIdentity(uid newUid: String, idToken: String, refreshToken: String, expiresIn: String?) {
+        identityVersion += 1
         setUid(newUid)
         setToken(idToken, expiresIn: expiresIn)
         Keychain.set(refreshToken, for: Self.refreshKey)
@@ -125,6 +133,7 @@ final class ServerAccount: ObservableObject {
     }
 
     private func signUpNow() async {
+        let version = identityVersion
         guard available, Keychain.get(Self.refreshKey) == nil,
               let url = endpoint("https://identitytoolkit.googleapis.com/v1/accounts:signUp") else { return }
         var r = request(url)
@@ -134,6 +143,7 @@ final class ServerAccount: ObservableObject {
               let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let id = j["idToken"] as? String, let refresh = j["refreshToken"] as? String,
               let local = j["localId"] as? String else { return }
+        guard version == identityVersion, Keychain.get(Self.refreshKey) == nil else { return }
         Keychain.set(refresh, for: Self.refreshKey)
         setToken(id, expiresIn: j["expiresIn"] as? String)
         setUid(local)
@@ -294,6 +304,14 @@ enum AccountPass {
     }
 
     static func clear() { UserDefaults.hs.removeObject(forKey: key) }
+
+    @MainActor static func resetIdentity() {
+        generation += 1
+        revisionOwner = nil
+        revision = ""
+        UserDefaults.hs.removeObject(forKey: lastCheckKey)
+        clear()
+    }
 
     /// Pure (tested): what an outcome does to the stored account pass. Only `.granted` and `.empty` change it.
     static func applied(_ o: Outcome, to old: Stored?) -> Stored? {

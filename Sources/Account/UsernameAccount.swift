@@ -125,7 +125,7 @@ enum AccountRules {
 /// One intentional difference: signing out does NOT erase this phone's data the way Android's does. HolySteps
 /// already has a separate, explicit "Erase all my data on this phone" control in Profile, and making a destructive
 /// wipe a side effect of "sign out" felt like the wrong default to risk here. Signing out only forgets the
-/// username/password link on this phone; the phone keeps its own identity and keeps backing up. Signing back in
+/// server credentials and account access on this phone. Local records remain on the device. Signing back in
 /// with the same username and password picks the account back up, same as Android.
 @MainActor
 enum Account {
@@ -198,9 +198,7 @@ enum Account {
         }
         let d = await Task.detached(priority: .userInitiated) { AccountRules.derive(username: username, password: password) }.value
         guard var idToken = await AccountStore.shared.serverToken() else { return offline }
-        // accounts:update renames whatever identity the token belongs to. After "Sign out" this phone still holds the
-        // old account's identity (signing out keeps it, see the type's note), so linking here would have renamed THAT
-        // account to the new username and changed its password: the old username could never sign in again.
+        // Only an anonymous identity can be upgraded into a new username account.
         // Start a fresh anonymous identity first, as Android requires an anonymous user before linking.
         if !isAnonymous(idToken) {
             await AccountStore.shared.signUp()
@@ -284,12 +282,15 @@ enum Account {
             return .failed(msg ?? "Signed in, but couldn't reach your saved key (\(status)). Try again in a moment.")
         }
         guard let code else { return .needsRecoveryCode }
+        guard ServerAccount.shared.uid == uid else { return .failed("Sign in again first.") }
         remember(username: username, uid: uid, code: code, wrapKey: d.wrapKey)
+        await AccountPass.refresh(force: true)
         await AccountStore.shared.refreshAccount()
         // The browser account vault is a separate encrypted copy from the phone backup. Read it on every successful
         // account sign-in, including when this iPhone already has the same recovery code; otherwise a second device
         // silently skips the setup/data completed in the web app.
         let web = await fetchWebVault(code)
+        guard ServerAccount.shared.uid == uid else { return .failed("Sign in again first.") }
         if Backup.code == code {
             if let web { WebBackupMerge.merge(web) }
             return .ready
@@ -404,6 +405,7 @@ enum Account {
 
     /// Forgets the username/password link on this phone. See the type's doc comment: this does not erase data.
     static func signOut() {
+        ServerAccount.shared.forget()
         UserDefaults.hs.removeObject(forKey: userKey)
         UserDefaults.hs.removeObject(forKey: uidKey)
         UserDefaults.hs.removeObject(forKey: codeFpKey)
@@ -419,6 +421,7 @@ enum Account {
     // MARK: Internals
 
     private static func remember(username: String, uid: String, code: String, wrapKey: SymmetricKey) {
+        Keychain.set(nil, for: pendingKey)
         UserDefaults.hs.set(username, forKey: userKey)
         UserDefaults.hs.set(uid, forKey: uidKey)
         UserDefaults.hs.set(AccountRules.codeFingerprint(code), forKey: codeFpKey)

@@ -98,7 +98,7 @@ struct AccountScreen: View {
         .alert(tr("Sign out?"), isPresented: $confirmSignOut) {
             Button(tr("Sign out"), role: .destructive) { Account.signOut(); message = ""; mode = .intro }
             Button(tr("Cancel"), role: .cancel) {}
-        } message: { T("This phone forgets the username and password link. Your data and encrypted backup stay exactly as they are — signing in again with the same username and password picks the account back up.") }
+        } message: { T("Signing out stops account sync on this phone. Local entries stay visible here. Sign back in to resume sync.") }
         .alert(tr("Re-enter your password"), isPresented: $showReseal) {
             SecureField(tr("Password"), text: $resealPassword)
             Button(tr("Confirm")) { let p = resealPassword; resealPassword = ""; run { if let e = await Account.reseal(password: p) { message = tr(e); isError = true } else { message = tr("Your account is up to date."); isError = false } } }
