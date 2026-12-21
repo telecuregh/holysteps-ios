@@ -26,7 +26,7 @@ struct PlansView: View {
             ZStack {
                 HSBackground().appScreen(feature == nil ? "plans" : "paywall")
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 12) {
                         T(headline).font(.hs(24, .semibold)).foregroundStyle(HS.text)
                         if showsChooseTwo {
                             T("Choose one plan, any two, or Complete. Your home screen shows only the areas you use.")
@@ -189,11 +189,11 @@ struct PlansView: View {
     private var chooseTwoCard: some View {
         let id = yearly ? "choose2_yearly" : "choose2_monthly"
         let active = ownsAny(["choose2_monthly", "choose2_yearly"])
-        return GlassCard {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
+        return GlassCard(padding: 14) {
+            VStack(alignment: .leading, spacing: 7) {
+                offerRow {
                     T("Choose 2").font(.hs(20, .semibold)).foregroundStyle(HS.text)
-                    Spacer()
+                } trailing: {
                     T("Flexible").font(.hs(11, .semibold)).foregroundStyle(HS.onGold)
                         .padding(.horizontal, 8).padding(.vertical, 3).background(GoldSatin(shape: Capsule()))
                 }
@@ -227,15 +227,15 @@ struct PlansView: View {
 
     private var completeCard: some View {
         let id = yearly ? "complete_yearly" : "complete_monthly"
-        return GlassCard {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
+        return GlassCard(padding: 14) {
+            VStack(alignment: .leading, spacing: 7) {
+                offerRow {
                     T("HolySteps Complete").font(.hs(20, .semibold)).foregroundStyle(HS.text)
-                    Spacer()
+                } trailing: {
                     T("Best value").font(.hs(11, .semibold)).foregroundStyle(HS.onGold).padding(.horizontal, 8).padding(.vertical, 3).background(GoldSatin(shape: Capsule()))
                 }
                 T("All four plans, working together").font(.hs(13)).foregroundStyle(HS.textSecondary)
-                ForEach(Plan.everyPlanPerks, id: \.self) { bullet($0) }
+                featureList(Plan.everyPlanPerks)
                 priceLine(id)
                 if ownsAny(["complete_monthly", "complete_yearly", "family_yearly"]) {
                     T("Active").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
@@ -281,16 +281,16 @@ struct PlansView: View {
         // The free week never hides Subscribe (a reviewer on a fresh install sees every buy button); only a paid plan does.
         let running = account.runningPlans.contains(p) && !account.trialRunning
         let included = coveredByBundle(p)
-        return GlassCard {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
+        return GlassCard(padding: 14) {
+            VStack(alignment: .leading, spacing: 7) {
+                offerRow {
                     D(p.emoji + " " + tr(p.name)).font(.hs(18, .semibold)).foregroundStyle(HS.text)
-                    Spacer()
+                } trailing: {
                     if included { T("Included in your plan").font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
                     else if running { T("Active").font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
                 }
                 T(p.tagline).font(.hs(13)).foregroundStyle(HS.textSecondary)
-                ForEach(p.features.prefix(feature?.suggestedPlan == p ? 99 : 4), id: \.self) { bullet($0) }
+                featureList(p.features)
                 priceLine(id)
                 if !running && !included { subscriptionAction(id) }
             }
@@ -318,18 +318,37 @@ struct PlansView: View {
         }
     }
 
+    private func offerRow<A: View, B: View>(@ViewBuilder leading: () -> A, @ViewBuilder trailing: () -> B) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { leading(); trailing() }.fixedSize(horizontal: true, vertical: true)
+            VStack(alignment: .leading, spacing: 4) { leading(); trailing() }.fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder private func featureList(_ lines: [String]) -> some View {
+        ForEach(lines.prefix(lines.count > 5 ? 4 : lines.count), id: \.self) { bullet($0) }
+        if lines.count > 5 {
+            DisclosureGroup {
+                ForEach(lines.dropFirst(4), id: \.self) { bullet($0) }
+            } label: {
+                T("More features").font(.hs(14, .semibold)).foregroundStyle(HS.gold)
+            }.tint(HS.gold)
+        }
+    }
+
     private func bullet(_ s: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "checkmark").font(.scaled(11, weight: .bold)).foregroundStyle(HS.gold).padding(.top, 3).accessibilityHidden(true)
-            T(s).font(.hs(13)).foregroundStyle(HS.text)
+            T(s).font(.hs(13)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
         }
     }
 
     @ViewBuilder private func priceLine(_ id: String) -> some View {
         if let product = iap.product(for: id) {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                D(product.displayPrice).font(.hs(24, .semibold)).foregroundStyle(HS.text)
-                D(id.hasSuffix("_yearly") ? tr("/year") : tr("/month")).font(.hs(13)).foregroundStyle(HS.textSecondary)
+            offerRow {
+                D(product.displayPrice + " " + (id.hasSuffix("_yearly") ? tr("/year") : tr("/month")))
+                    .font(.hs(20, .semibold)).foregroundStyle(HS.text)
+            } trailing: {
                 saveBadge(id)
             }
         } else if !iap.loadFailed {
