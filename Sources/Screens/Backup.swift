@@ -295,8 +295,8 @@ enum Backup {
         return URLSession(configuration: c)
     }()
 
-    /// What the app may still ask the server about a backup (OWN-BACKUP-CONTRACT 5): read an older one to restore it,
-    /// and delete it once the person's own backup file is written. There is no save: backups never go to the server.
+    /// What the app may still ask the legacy backup endpoint about. The current account-scoped vault is an opaque,
+    /// end-to-end encrypted copy of the same `.hsb` file, so password login can restore it on another device.
     enum Method: String, CaseIterable { case get = "GET", delete = "DELETE" }
 
     static func request(_ method: Method, _ k: Keys) async throws -> (Int, Data) {
@@ -306,6 +306,17 @@ enum Backup {
         if let tok = await AccountStore.shared.serverToken() { r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization") }
         let (d, resp) = try await session.data(for: r)
         return ((resp as? HTTPURLResponse)?.statusCode ?? 0, d)
+    }
+
+    /// Uploads only ciphertext, keyed by the authenticated account. HolySteps never receives the recovery key.
+    @discardableResult
+    static func uploadAccountPhoneVault(_ file: Data) async -> Bool {
+        guard let url = URL(string: "\(api)/account/phone-vault"), let tok = await AccountStore.shared.serverToken() else { return false }
+        var r = URLRequest(url: url, timeoutInterval: 60); r.httpMethod = "PUT"; r.httpBody = file
+        r.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+        r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+        guard let (_, resp) = try? await session.data(for: r) else { return false }
+        return (200..<300).contains((resp as? HTTPURLResponse)?.statusCode ?? 0)
     }
     private static func serverError(_ d: Data) -> String {
         ((try? JSONSerialization.jsonObject(with: d)) as? [String: Any])?["error"] as? String ?? "The backup server didn't answer. Try again later."
@@ -397,6 +408,9 @@ enum Backup {
             case .accessLost: return .failed(OwnBackup.accessLostMessage)
             case .failed(let m): return .failed(m)
             }
+            // Keep the user's own file as the primary copy, then publish the same opaque file under the account so
+            // password login works on a second phone/browser even when the App Store build is not available.
+            _ = await uploadAccountPhoneVault(file)
             await OwnBackup.retireServerCopy(k)
             return .uploaded(fp)
         } catch {

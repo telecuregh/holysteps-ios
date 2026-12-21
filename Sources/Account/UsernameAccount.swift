@@ -224,6 +224,7 @@ enum Account {
         remember(username: username, uid: localId, code: code, wrapKey: d.wrapKey)
         await uploadPendingKey()
         await AccountStore.shared.refreshAccount()
+        _ = await Backup.backUpNow() // authenticated now: make the encrypted account vault available from day one
         return nil
     }
 
