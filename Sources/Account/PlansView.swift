@@ -471,6 +471,10 @@ struct RedeemCodeSheet: View {
                             .onSubmit { redeem() }
                             .disabled(busy || success != nil)
                             .accessibilityIdentifier("redeem-code-field")
+                        ScanQRButton(label: "Scan QR code instead") { code in
+                            text = code
+                            redeem()
+                        }
                         if let success {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 8) {
