@@ -87,6 +87,12 @@ final class ServerAccountTests: XCTestCase {
         XCTAssertEqual(s.endMs, now + day)
     }
 
+    func testExplicitZeroUntilMeansLifetimeAccess() throws {
+        let s = try XCTUnwrap(AccountPass.parse(["pass": "P", "exp": now + day, "plans": ["faith"], "until": 0]))
+        XCTAssertEqual(s.endMs, Int64.max)
+        XCTAssertEqual(AccountPass.ends(of: s), [.faith: Int64.max])
+    }
+
     // MARK: Outcomes (error mapping)
 
     func testOutcomeMapping() throws {

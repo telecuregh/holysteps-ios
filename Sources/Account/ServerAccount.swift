@@ -173,6 +173,8 @@ enum AccountPass {
     private static let macKey = "accountPassMacKey"
     private static let lastCheckKey = "accountPass.lastCheckMs"
     static let recheckMs: Int64 = 10 * 60_000
+    /// The server uses until=0 for an admin grant with no end date.
+    private static let noEnd: Int64 = .max
 
     struct Stored: Codable, Equatable {
         var pass: String
@@ -231,7 +233,12 @@ enum AccountPass {
         if let a = j["passes"] as? [String] { passes = a }
         else if let d = j["passes"] as? [String: String] { passes = d.keys.sorted().compactMap { d[$0] } }
         else if let a = j["passes"] as? [[String: Any]] { passes = a.compactMap { $0["pass"] as? String } }
-        let s = Stored(pass: pass, passes: passes, exp: ms(j["exp"]), plans: plans, until: ms(j["until"]))
+        // A missing until is tolerated for older responses and falls back to the pass expiry. An explicit until=0 is
+        // the current API's lifetime-grant marker and must stay open locally.
+        let hasUntil = j.keys.contains("until")
+        let rawUntil = ms(j["until"])
+        let until = hasUntil && rawUntil <= 0 ? noEnd : rawUntil
+        let s = Stored(pass: pass, passes: passes, exp: ms(j["exp"]), plans: plans, until: until)
         return s.planSet.isEmpty ? nil : s
     }
 
