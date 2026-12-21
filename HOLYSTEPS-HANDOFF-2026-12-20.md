@@ -29,3 +29,6 @@ Before review, run the fresh install and upgrade checks on iPhone and iPad. Test
 
 ### Apple subscription pricing • December 21
 Run 12 (https://github.com/telecuregh/holysteps-ios/actions/runs/50842918606) verified every target point in 175 storefronts per product after run 11 hit rate limits. US monthly/yearly USD for Faith, Cycle and Wellness 3/20.99, Fitness 3/22.99, Complete 10/66.99. Family yearly 119.99. Legacy products, Choose 2, Couple and availability unchanged. Seven server price tests passed. Check StoreKit display and checkout on device. Build 1152 uses StoreKit for purchases. The local fallback Cycle correction is in source for the next binary.
+
+### Apple review resubmitted December 21
+Samuel approved after testing login and prices. GitHub run 50851505464 attached 1.4.412 (1152) in place of 1150. Updated the private sign-in directions. Apple lists all 13 items as Waiting for Review, including 11 subscriptions and HolySteps Complete. Automatic release remains selected. Do not resubmit while queued. Separate iPad and full upgrade checks were not independently verified.
