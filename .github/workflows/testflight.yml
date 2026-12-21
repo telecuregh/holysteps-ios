@@ -96,11 +96,11 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           set -o pipefail
-          # Build number: the higher of project.yml's CURRENT_PROJECT_VERSION and this workflow's run number, so it never
-          # goes below a build already uploaded and every later run still gets a new number.
+          # Build number: keep it above the older project value and use a large run-number offset. Apple never permits
+          # reusing a build number, and this repository already has TestFlight builds higher than github.run_number.
           base=$(grep -E '^ *CURRENT_PROJECT_VERSION:' project.yml | head -1 | grep -oE '[0-9]+')
-          build=${{ github.run_number }}
-          if [ -n "$base" ] && [ "$base" -gt "$build" ]; then build=$base; fi
+          build=$(( ${{ github.run_number }} + 1000 ))
+          if [ -n "$base" ] && [ "$base" -ge "$build" ]; then build=$((base + 1)); fi
           echo "BUILD_NUMBER=$build" >> "$GITHUB_ENV"
           echo "Build number: $build (project.yml $base, run ${{ github.run_number }})"
           xcodebuild \
