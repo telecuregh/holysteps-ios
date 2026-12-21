@@ -297,8 +297,9 @@ enum Account {
         }
         let err = await Backup.restore(code, owner: uid)
         guard uid == ServerAccount.shared.uid else { return .failed("Sign in again first.") }
-        if let err, !err.hasPrefix("No backup found") { return .restored(error: err) }
+        // A usable web profile is independent of the phone snapshot's format.
         if let web { WebBackupMerge.merge(web) }
+        if let err, !err.hasPrefix("No backup found") { return .restored(error: err) }
         if err != nil && web != nil { Backup.code = code; return .ready }
         return err == nil ? .restored(error: nil) : (err!.hasPrefix("No backup found") ? .noBackupYet(code: code) : .restored(error: err))
     }

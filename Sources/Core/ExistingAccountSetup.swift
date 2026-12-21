@@ -55,8 +55,7 @@ enum ExistingAccountSetup {
         if EngagementStore.personas.isEmpty, !personas.isEmpty { EngagementStore.setPersonas(personas) }
         TabRouter.shared.tab = 0
         d.set(true, forKey: "onboarded")
-        let reminder = Profile.reminderTime
-        Task { await Profile.scheduleDaily(reminder) }
+        // RestoreAftercare re-arms previously authorized reminders. Login must never request permission.
         let shown = store.name
         Task {
             // Named only by the username: the account's own name from its profile, when it has a real one.
@@ -66,7 +65,7 @@ enum ExistingAccountSetup {
                 if !own.isEmpty, store.name == shown { store.name = own }
             }
             // Into the account's backup now, so signing in on another phone brings these back and skips setup there.
-            if Account.status.signedIn { await Backup.backUpNow() }
+            if !Backup.offByChoice, let code = Backup.code, Account.ownsBackup(code) { await Backup.backUpNow() }
         }
     }
 }

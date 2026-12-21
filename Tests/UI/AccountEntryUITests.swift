@@ -20,4 +20,18 @@ final class AccountEntryUITests: XCTestCase {
         signup.tap()
         XCTAssertTrue(app.secureTextFields.element(boundBy: 1).waitForExistence(timeout: 5))
     }
+
+    func testReturningProfileOpensHomeWithoutSetupOrInvitations() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestReset", "-uiTestAcceptLegal", "-onboarded", "YES",
+                               "-usernameAccountExisting", "YES", "-deviceBackupNotice.v1", "due",
+                               "-hs_lang", "en", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Home"].firstMatch.waitForExistence(timeout: 25))
+        let interruptions = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label IN %@", ["HolySteps no longer moves with iCloud", "Get Started",
+                                   "Did a friend send you a Scripture Duel challenge?", "Use your faith choices in HolySteps?"]))
+        XCTAssertFalse(interruptions.firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Home"].firstMatch.isHittable)
+    }
 }

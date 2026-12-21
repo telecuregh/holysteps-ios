@@ -8,6 +8,7 @@ struct PlanStatusNotices: ViewModifier {
     @ObservedObject private var account = AccountStore.shared
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var box = SealedKeyBox.box(PlanLapseNotice.pendingKey)
+    @ObservedObject private var router = TabRouter.shared
     @State private var showPlans = false
     @State private var showExport = false
 
@@ -25,7 +26,7 @@ struct PlanStatusNotices: ViewModifier {
             }
             content
         }
-            .sheet(isPresented: Binding(get: { !PlanLapseNotice.pendingPlans.isEmpty && !KidsMode.active },
+            .sheet(isPresented: Binding(get: { !PlanLapseNotice.pendingPlans.isEmpty && !KidsMode.active && (!Account.signedInToExisting || router.tab == 4) },
                                         set: { if !$0 { PlanLapseNotice.dismiss() } })) { lapseSheet.environmentObject(store) }
     }
 

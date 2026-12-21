@@ -11,13 +11,13 @@ struct AccountScreen: View {
     private let onEntryDone: ((Bool) -> Void)?
     @State private var pending: Mode?
     @State private var checkingAge = false
-    @State private var restoreProblem = false
     @State private var revealPassword = false
     init(startWithSignIn: Bool = false, onEntryDone: ((Bool) -> Void)? = nil) {
         self.onEntryDone = onEntryDone
         _mode = State(initialValue: startWithSignIn ? .signIn : .intro)
     }
     @State private var busy = false
+    @State private var openingHome = false
     @State private var message = ""
     @State private var isError = false
 
@@ -35,10 +35,6 @@ struct AccountScreen: View {
     @State private var siPassword = ""
     @State private var needsCode = false
     @State private var recoveryInput = ""
-    /// Signed in to an account with no backup yet: this phone's data becomes its backup by itself (adoptCard).
-    @State private var adoptCode: String?
-    @State private var adopt: AdoptState = .waiting
-    @Environment(\.dismiss) private var dismiss
     @ObservedObject private var backups = BackupRunner.shared
 
     // Forgot
@@ -61,13 +57,6 @@ struct AccountScreen: View {
     @State private var lostCode = false
     @State private var lostCodeForSignIn = false
     @State private var recoveryRefresh = 0
-
-    private enum AdoptState: Equatable {
-        /// Backup was turned off on this phone by choice: it starts only with a tap.
-        case waiting
-        case running, done
-        case failed(String)
-    }
 
     var body: some View {
         if let pending {
@@ -119,16 +108,8 @@ struct AccountScreen: View {
                         T("HolySteps").font(.hs(30, .bold)).foregroundStyle(HS.text)
                             .frame(maxWidth: .infinity).padding(.vertical, 28)
                     } else { T("🔑 Account").font(.hs(24)).foregroundStyle(HS.text) }
-                    if adoptCode != nil { adoptCard }
-                    if onEntryDone != nil && busy {
+                    if openingHome || busy && (onEntryDone != nil || mode == .signIn || mode == .forgot) {
                         ProgressView().frame(maxWidth: .infinity)
-                    } else if restoreProblem {
-                        T("Signed in").font(.hs(20, .bold)).foregroundStyle(HS.text)
-                        Button(tr("Try again")) {
-                            restoreProblem = false
-                            advance(.signIn)
-                        }
-                        Button(tr("Continue to HolySteps")) { siPassword = ""; onEntryDone?(true) }
                     } else if Account.status.signedIn {
                         signedIn
                     } else {
@@ -313,39 +294,31 @@ struct AccountScreen: View {
     }
 
     private func handle(_ outcome: Account.SignInOutcome) {
-        if let done = onEntryDone {
-            switch outcome {
-            case .ready, .restored(error: nil):
-                siPassword = ""; done(true); return
-            case .noBackupYet(let code):
-                // Only an authenticated, confirmed missing copy can start a new backup.
-                if !Backup.offByChoice && Account.status.signedIn { Backup.code = code }
-                siPassword = ""; done(true); return
-            case .restored(error: .some(let error)):
-                message = tr(error); isError = true
-                restoreProblem = true
-                if siPassword.isEmpty { siPassword = fPassword }
-                return
-            default: break
-            }
-        }
         switch outcome {
-        case .ready:
-            message = tr("Signed in."); isError = false; mode = .intro; siPassword = ""; needsCode = false; recoveryInput = ""
-        case .restored(let err):
-            if let err, err.hasPrefix("That backup was made on an Android phone") {
-                // Signed in fine; only the backup's format differs. Not a sign-in failure.
-                message = tr("Signed in.") + " " + tr(err); isError = false
-            } else if let err { message = tr("Signed in, but your backup couldn't be restored: ") + tr(err); isError = true } else { message = tr("Signed in, and your backup is restored. Close and reopen HolySteps to see everything."); isError = false }
-            mode = .intro; siPassword = ""; needsCode = false; recoveryInput = ""
-        case .noBackupYet(let code):
-            message = ""; isError = false; mode = .intro; siPassword = ""; needsCode = false; recoveryInput = ""
-            beginAdopt(code)
+        case .failed(let reason):
+            message = tr(reason); isError = true; return
         case .needsRecoveryCode:
-            needsCode = true; message = ""
-        case .failed(let m):
-            message = tr(m); isError = true
+            needsCode = true; message = ""; return
+        case .ready, .restored, .noBackupYet:
+            break
         }
+        guard Account.status.signedIn else {
+            message = tr("Sign in again first."); isError = true; return
+        }
+        // Only a confirmed missing copy can start a new backup. Failed reads never
+        // adopt this phone or replace an existing encrypted copy.
+        if case .noBackupYet(let code) = outcome, !Backup.offByChoice {
+            Backup.code = code
+        }
+        if case .restored(let error) = outcome {
+            UserDefaults.hs.set(error, forKey: "lastBackupError")
+            BackupRunner.shared.reload()
+        }
+        siPassword = ""; fPassword = ""; fConfirm = ""; fCode = ""; recoveryInput = ""
+        needsCode = false
+        openingHome = true
+        if let done = onEntryDone { done(true) }
+        else { NotificationCenter.default.post(name: .existingAccountOpened, object: nil) }
     }
 
     @ViewBuilder private var forgotForm: some View {
@@ -370,18 +343,7 @@ struct AccountScreen: View {
                     let u = fUsername, c = fCode, p = fPassword
                     run {
                         let outcome = await Account.resetPassword(usernameInput: u, codeInput: c, newPassword: p)
-                        if onEntryDone != nil { siUsername = u; handle(outcome); return }
-                        switch outcome {
-                        case .ready: message = tr("Password reset. You're signed in."); isError = false; mode = .intro; fPassword = ""; fConfirm = ""; fCode = ""
-                        case .restored(let err):
-                            if let err, !err.hasPrefix("That backup was made on an Android phone") { message = tr("Password reset. You're signed in, but your backup couldn't be restored: ") + tr(err); isError = true }
-                            else if let err { message = tr("Password reset. You're signed in.") + " " + tr(err); isError = false }
-                            else { message = tr("Password reset. You're signed in, and your backup is restored. Close and reopen HolySteps to see everything."); isError = false }
-                            mode = .intro; fPassword = ""; fConfirm = ""; fCode = ""
-                        case .noBackupYet(let code): message = tr("Password reset. You're signed in."); isError = false; mode = .intro; fPassword = ""; fConfirm = ""; fCode = ""; beginAdopt(code)
-                        case .needsRecoveryCode: message = tr("Something went wrong. Try again."); isError = true
-                        case .failed(let m): message = tr(m); isError = true
-                        }
+                        handle(outcome)
                     }
                 }.disabled(busy)
                 Button(tr("I lost my recovery code too")) { lostCodeForSignIn = false; lostCode = true }.buttonStyle(.bordered)
@@ -442,45 +404,6 @@ struct AccountScreen: View {
 
     /// The account had no backup: keep this phone's data and back it up, by itself, without a tap (unless the person
     /// turned backup off on this phone). Nothing waits on it: Continue is always there.
-    private func beginAdopt(_ code: String) {
-        adoptCode = code
-        adopt = .waiting
-        if !Backup.offByChoice { runAdopt() }
-    }
-
-    private func runAdopt() {
-        guard let code = adoptCode, adopt != .running else { return }
-        adopt = .running
-        Task {
-            if let e = await Account.adoptThisPhone(code: code) { adopt = .failed(e) } else { adopt = .done }
-        }
-    }
-
-    @ViewBuilder private var adoptCard: some View {
-        GlassCard(glow: HS.readable(0x56B892)) {
-            VStack(alignment: .leading, spacing: 8) {
-                T("Your account doesn't have a backup yet, so HolySteps will keep what's on this phone and back it up to your account.")
-                    .font(.hs(13)).foregroundStyle(HS.textSecondary)
-                switch adopt {
-                case .waiting:
-                    T("Backup is off on this phone, so it didn't start by itself.").font(.hs(12)).foregroundStyle(HS.textMuted)
-                    GoldButton(title: "Back up this phone") { runAdopt() }
-                case .running:
-                    T("Backing up this phone…").font(.hs(15, .semibold)).foregroundStyle(HS.text)
-                    T("You can keep using HolySteps: it finishes by itself.").font(.hs(12)).foregroundStyle(HS.textMuted)
-                case .done:
-                    T("Backed up ✓").font(.hs(15, .semibold)).foregroundStyle(HS.readable(0x56B892))
-                    T("This phone is backed up to your account. HolySteps backs it up by itself every hour.").font(.hs(12)).foregroundStyle(HS.textSecondary)
-                case .failed(let problem):
-                    D(tr(problem)).font(.hs(13)).foregroundStyle(HS.readable(0xF43F5E))
-                    GoldButton(title: "Try again") { runAdopt() }
-                    T("HolySteps also tries again by itself every hour.").font(.hs(12)).foregroundStyle(HS.textMuted)
-                }
-                Button(tr("Continue")) { adoptCode = nil; dismiss() }.buttonStyle(.bordered)
-            }
-        }
-    }
-
     // MARK: Helpers
 
     @ViewBuilder private func field(_ placeholder: String, text: Binding<String>, autocap: Bool) -> some View {

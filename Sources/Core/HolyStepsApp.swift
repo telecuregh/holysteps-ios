@@ -2,12 +2,17 @@ import SwiftUI
 import UserNotifications
 import WidgetKit
 
+extension Notification.Name {
+    static let existingAccountOpened = Notification.Name("HolySteps.existingAccountOpened")
+}
+
 @main
 struct HolyStepsApp: App {
     @StateObject private var initialStore = AppStore()
     @State private var restoredStore: AppStore?
     private var store: AppStore { restoredStore ?? initialStore }
     @State private var accountEntry = false
+    @State private var returningHome = false
     @StateObject private var i18n = I18n.shared
     @StateObject private var appearance = Appearance.shared
     @StateObject private var notifications = NotificationRouter.shared
@@ -78,9 +83,32 @@ struct HolyStepsApp: App {
         // Read after the test arguments and the earlier-answer check above.
         _gateOpen = State(initialValue: AgeGate.needsCheck || AgeGate.blocked)
         // Read after "-uiTestReset" cleared the saved data, so UI tests never start inside a child's space.
+        _returningHome = State(initialValue: Account.signedInToExisting && (Profile.onboarded || Account.status.signedIn) && !TeenProfile.isTeen)
         _accountEntry = State(initialValue: FirstRun.install == FirstRun.new && !Profile.onboarded &&
             Account.username == nil && !AgeGate.blocked && !TeenProfile.isTeen && KidsStore.shared.active == nil)
         _kidsFromLaunch = State(initialValue: KidsStore.shared.active != nil)
+    }
+
+    @MainActor private func finishEntry(returning: Bool) {
+        // Commit the destination before removing the form. Never mount setup to finish a login.
+        let needsAge = AgeGate.needsCheck || AgeGate.blocked
+        let accepted = Legal.accepted
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            if returning && !needsAge && accepted && Account.status.signedIn && !TeenProfile.isTeen {
+                let current = AppStore()
+                restoredStore = current
+                TabRouter.shared.quick = nil
+                ExistingAccountSetup.finish(store: current, typedName: "", gender: nil, personas: [])
+                returningHome = true
+                onboarded = true
+                rootEpoch += 1
+            }
+            gateOpen = needsAge
+            legalAccepted = accepted ? Legal.version : ""
+            accountEntry = false
+        }
     }
 
     var body: some Scene {
@@ -88,25 +116,20 @@ struct HolyStepsApp: App {
             Group {
                 if kidsFromLaunch, let k = kids.active { KidsModeView(kid: k) }
                 else if accountEntry {
-                    AccountScreen(startWithSignIn: true, onEntryDone: { returning in
-                        gateOpen = AgeGate.needsCheck || AgeGate.blocked
-                        legalAccepted = Legal.accepted ? Legal.version : ""
-                        if returning && !gateOpen && Legal.accepted && Account.status.signedIn && !TeenProfile.isTeen {
-                            // The original store was initialized before the encrypted snapshot was applied.
-                            let current = AppStore()
-                            restoredStore = current
-                            ExistingAccountSetup.finish(store: current, typedName: "", gender: nil, personas: [])
-                            onboarded = true
-                        }
-                        accountEntry = false
-                    })
+                    AccountScreen(startWithSignIn: true, onEntryDone: { finishEntry(returning: $0) })
                 }
                 else if gateOpen { AgeGateView { gateOpen = false } }
                 else if legalAccepted != Legal.version { ConsentGateView { legalAccepted = Legal.version; Task { await AccountStore.shared.autoStartTrial() } } }
                 // The recovery email is optional (Backup & restore offers it); nothing stands between anyone and the app.
-                else if onboarded { RootTabView().id(rootEpoch).escrowRetirePrompt().ownBackupIntro().deviceBackupNotice().duelChallengeFirstLaunch().faithFamilyOffers().faithModeConsent().planStatusNotices() }
+                else if returningHome {
+                    RootTabView().id(rootEpoch).faithModeConsent(deferUntilFaithTab: true).planStatusNotices()
+                }
+                else if onboarded { RootTabView().id(rootEpoch).escrowRetirePrompt().ownBackupIntro().deviceBackupNotice().faithFamilyOffers().faithModeConsent().planStatusNotices() }
                 else { OnboardingView { withAnimation { onboarded = true }; Task { await AccountStore.shared.autoStartTrial() } } }
             }
+                .onReceive(NotificationCenter.default.publisher(for: .existingAccountOpened)) { _ in
+                    finishEntry(returning: true)
+                }
                 .onAppear {
                     if languageChoice.isEmpty {
                         i18n.setChoice(.system)

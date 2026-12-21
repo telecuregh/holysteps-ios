@@ -219,11 +219,14 @@ struct FirstUseConsentGate<Content: View>: View {
 /// Faith mode (B2): asked once when Faith is the mode and the person hasn't chosen yet. "Use Wellness mode instead"
 /// switches to Wellness mode (no faith content).
 struct FaithModeConsent: ViewModifier {
+    let deferUntilFaithTab: Bool
+    init(deferUntilFaithTab: Bool = false) { self.deferUntilFaithTab = deferUntilFaithTab }
+    @ObservedObject private var router = TabRouter.shared
     @SealedStorage(ContentMode.key) private var mode = ContentMode.faith.rawValue
     @ObservedObject private var box = SealedKeyBox.box(Consents.storeKey)
 
     private var needed: Bool {
-        mode == ContentMode.faith.rawValue && Consents.decision(Consents.faithKey) == nil
+        (!deferUntilFaithTab || router.tab == 1) && mode == ContentMode.faith.rawValue && Consents.decision(Consents.faithKey) == nil
             && !ProcessInfo.processInfo.arguments.contains("-uiTestAcceptLegal") && !KidsMode.active
     }
 
@@ -244,7 +247,7 @@ struct FaithModeConsent: ViewModifier {
 }
 
 extension View {
-    func faithModeConsent() -> some View { modifier(FaithModeConsent()) }
+    func faithModeConsent(deferUntilFaithTab: Bool = false) -> some View { modifier(FaithModeConsent(deferUntilFaithTab: deferUntilFaithTab)) }
 }
 
 /// Profile → Privacy → Consents (B6 v2): every switch, with "Delete these logs from this phone too?" when a wellness

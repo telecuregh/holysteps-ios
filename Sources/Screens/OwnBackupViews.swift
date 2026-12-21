@@ -252,6 +252,7 @@ struct OwnBackupView: View {
             T(OwnBackupCopy.screenTitle).font(.hs(24)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
             T(OwnBackupCopy.intro).font(.hs(13)).foregroundStyle(HS.textSecondary)
             switchCard
+            if !on, let problem = runner.error { D(tr(problem)).font(.hs(12)).foregroundStyle(HS.textSecondary) }
             if on { folderCard }
             if let c = code { codeCard(c) }
             restoreCard
