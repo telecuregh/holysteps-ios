@@ -117,6 +117,22 @@ jobs:
             archive | tee archive.log | grep -E "error:|warning: .*(sign|provision)|ARCHIVE (SUCCEEDED|FAILED)" || true
           grep -q "ARCHIVE SUCCEEDED" archive.log
 
+      - name: Verify login configuration and release frameworks in the signed archive
+        run: |
+          set -eu
+          app=build/HolySteps.xcarchive/Products/Applications/HolySteps.app
+          config="$app/GoogleService-Info.plist"
+          test -s "$config"
+          test "$(plutil -extract PROJECT_ID raw "$config")" = holysteps-a0689
+          test "$(plutil -extract BUNDLE_ID raw "$config")" = "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
+          test -n "$(plutil -extract API_KEY raw "$config")"
+          executable=$(plutil -extract CFBundleExecutable raw "$app/Info.plist")
+          otool -L "$app/$executable" > linked-frameworks.txt
+          if grep -Eq '/(FamilyControls|ManagedSettings|DeviceActivity)\.framework/' linked-frameworks.txt; then
+            echo "::error::Release links Screen Time frameworks without distribution entitlements"
+            exit 1
+          fi
+
       - name: Upload to App Store Connect (TestFlight)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

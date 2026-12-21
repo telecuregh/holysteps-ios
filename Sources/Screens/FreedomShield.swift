@@ -1,8 +1,10 @@
 import SwiftUI
+#if DEBUG
 import CryptoKit
 import FamilyControls
 import ManagedSettings
 import NetworkExtension
+#endif
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Site and app blocking (Android's blocker/BlockSettings.kt, BlockPolicy.kt and FreedomSiteBlockScreen.kt), built on
@@ -336,6 +338,7 @@ enum BlockPolicy {
     }
 }
 
+#if DEBUG
 /// The apps and websites the person picked (FamilyActivitySelection), encoded so the rules can compare picks.
 enum AppPick {
     static func decode(_ d: Data?) -> FamilyActivitySelection? { d.flatMap { try? JSONDecoder().decode(FamilyActivitySelection.self, from: $0) } }
@@ -870,3 +873,18 @@ struct SiteBlockView: View {
         HStack(alignment: .top, spacing: 6) { D("•").foregroundStyle(HS.faith); T(t).font(.hs(12)).foregroundStyle(HS.textSecondary) }
     }
 }
+#else
+// Release uses the existing manual Block Guide until distribution entitlements are available.
+// Treat changes to opaque selections conservatively without loading Screen Time frameworks.
+enum AppPick {
+    static func covers(_ new: Data, _ old: Data?) -> Bool { old == nil || old == new }
+}
+@MainActor
+final class FreedomShield {
+    static let available = false
+    static let shared = FreedomShield()
+    func stopForErase() {}
+    func checkHealth() {}
+}
+typealias SiteBlockCard = EmptyView
+#endif

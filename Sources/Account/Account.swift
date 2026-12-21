@@ -447,6 +447,7 @@ final class AccountStore: ObservableObject {
     func request(_ url: URL, json: [String: Any]? = nil, form: String? = nil, token: String? = nil, method: String = "POST") -> URLRequest {
         var r = URLRequest(url: url)
         r.httpMethod = method
+        r.setValue(Bundle.main.bundleIdentifier, forHTTPHeaderField: "X-Ios-Bundle-Identifier")
         if let json {
             r.setValue("application/json", forHTTPHeaderField: "Content-Type")
             r.httpBody = try? JSONSerialization.data(withJSONObject: json)
