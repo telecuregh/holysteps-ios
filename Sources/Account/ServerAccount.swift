@@ -102,6 +102,7 @@ final class ServerAccount: ObservableObject {
     }
 
     private func setUid(_ u: String) {
+        if uid != u { AccountPass.clear() }
         uid = u
         UserDefaults.hs.set(u, forKey: Self.uidKey)
     }
@@ -173,6 +174,9 @@ enum AccountPass {
     private static let macKey = "accountPassMacKey"
     private static let lastCheckKey = "accountPass.lastCheckMs"
     static let recheckMs: Int64 = 10 * 60_000
+    @MainActor private static var revision = ""
+    @MainActor private static var revisionOwner: String?
+    @MainActor private static var generation = 0
     /// The server uses until=0 for an admin grant with no end date.
     private static let noEnd: Int64 = .max
 
@@ -184,6 +188,7 @@ enum AccountPass {
         var plans: [String]
         /// When the account's plans end (ms).
         var until: Int64
+        var planEnds: [String: Int64]? = nil
 
         /// The plans this pass opens.
         var planSet: Set<Plan> {
@@ -235,10 +240,12 @@ enum AccountPass {
         else if let a = j["passes"] as? [[String: Any]] { passes = a.compactMap { $0["pass"] as? String } }
         // A missing until is tolerated for older responses and falls back to the pass expiry. An explicit until=0 is
         // the current API's lifetime-grant marker and must stay open locally.
-        let hasUntil = j.keys.contains("until")
         let rawUntil = ms(j["until"])
-        let until = hasUntil && rawUntil <= 0 ? noEnd : rawUntil
-        let s = Stored(pass: pass, passes: passes, exp: ms(j["exp"]), plans: plans, until: until)
+        guard j["entitled"] as? Bool != false else { return nil }
+        let lifetime = (j["until"] as? NSNumber)?.doubleValue == 0 && !(j["until"] is NSNull)
+        guard j["until"] == nil || lifetime || rawUntil > 0 else { return nil }
+        let s = Stored(pass: pass, passes: passes, exp: ms(j["exp"]), plans: plans, until: lifetime ? noEnd : rawUntil,
+                       planEnds: j["ends"] as? [String: Int64])
         return s.planSet.isEmpty ? nil : s
     }
 
@@ -307,7 +314,7 @@ enum AccountPass {
     static func ends(of s: Stored?) -> [Plan: Int64] {
         guard let s else { return [:] }
         var out: [Plan: Int64] = [:]
-        for p in s.planSet { out[p] = s.endMs }
+        for p in s.planSet { out[p] = s.planEnds.map { $0[p.rawValue] ?? 0 } ?? s.endMs }
         return out
     }
 
@@ -325,15 +332,19 @@ enum AccountPass {
     /// return to the app, the 24-hour check), at most every 10 minutes unless forced.
     @MainActor
     @discardableResult
-    static func refresh(force: Bool = false) async -> Outcome {
+    static func refresh(force: Bool = false, watch: Bool = false) async -> Outcome {
         guard !KidsMode.active, ServerAccount.shared.available else { return .keep }
         let now = PlanClock.nowMs(), last = Int64(UserDefaults.hs.double(forKey: lastCheckKey))
-        guard force || now - last >= recheckMs else { return .keep }
-        guard await ServerAccount.shared.ensureSignedIn() != nil else { return .keep }
+        guard watch || force || now - last >= recheckMs else { return .keep }
+        guard let owner = await ServerAccount.shared.ensureSignedIn() else { return .keep }
+        generation += 1
+        let ticket = generation
+        let since = watch && revisionOwner == owner && now >= last && now - last < recheckMs ? revision : ""
         var result = Outcome.keep
         for attempt in 0..<2 {
             guard let tok = await ServerAccount.shared.token(force: attempt == 1) else { return .keep }
-            let r = request(token: tok)
+            var r = request(token: tok)
+            r.httpBody = try? JSONSerialization.data(withJSONObject: ["watch": since])
             guard let (data, resp) = try? await URLSession(configuration: .ephemeral).data(for: r) else {
                 ErrorCodes.record("acct_offline"); return .keep
             }
@@ -341,8 +352,14 @@ enum AccountPass {
             let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
             // A token that ran out between asking and sending: once more with a fresh one.
             if code == 401 && attempt == 0 { continue }
+            guard ticket == generation, owner == ServerAccount.shared.uid, !KidsMode.active, code != 204 else { return .keep }
             if code != 200 { ErrorCodes.record("acct_http_\(code)") }
-            result = outcome(code: code, json: (try? JSONSerialization.jsonObject(with: data)) as? [String: Any])
+            let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+            result = outcome(code: code, json: json)
+            if result != .keep {
+                revisionOwner = owner
+                revision = json?["revision"] as? String ?? ""
+            }
             break
         }
         let before = stored

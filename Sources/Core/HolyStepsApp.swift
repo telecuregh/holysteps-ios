@@ -115,6 +115,13 @@ struct HolyStepsApp: App {
                 // AppTelemetry: notes the version on this phone (nothing is sent any more).
                 // Backup runs by itself about every hour while it's on (AutoBackup.swift): at launch, and each time the app
                 // comes back or leaves the screen, when the last one is an hour old.
+                .task(id: !held && phase == .active) {
+                    guard !held, phase == .active else { return }
+                    while !Task.isCancelled {
+                        if ServerAccount.shared.uid != nil { await AccountPass.refresh(watch: true) }
+                        do { try await Task.sleep(nanoseconds: 15_000_000_000) } catch { return }
+                    }
+                }
                 .task(id: held) {
                     // Nothing reaches the server before the age gate is answered (under 13: never), or while a child's
                     // space reopened at launch is still open.

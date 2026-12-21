@@ -87,6 +87,13 @@ final class ServerAccountTests: XCTestCase {
         XCTAssertEqual(s.endMs, now + day)
     }
 
+    func testTimedPlanDoesNotInheritLifetimeGrant() throws {
+        let s = try XCTUnwrap(AccountPass.parse(["pass": "P", "exp": now + day, "plans": ["faith", "cycle"],
+            "until": 0, "ends": ["faith": now + day, "cycle": Int64.max]]))
+        XCTAssertEqual(AccountPass.ends(of: s)[.faith], now + day)
+        XCTAssertNil(AccountPass.parse(["pass": "P", "plans": ["faith"], "until": -1]))
+    }
+
     func testExplicitZeroUntilMeansLifetimeAccess() throws {
         let s = try XCTUnwrap(AccountPass.parse(["pass": "P", "exp": now + day, "plans": ["faith"], "until": 0]))
         XCTAssertEqual(s.endMs, Int64.max)
