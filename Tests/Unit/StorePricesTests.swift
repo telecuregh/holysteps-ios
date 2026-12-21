@@ -36,11 +36,14 @@ final class StorePricesTests: XCTestCase {
         XCTAssertEqual(StoreKitManager.productIdsByItem["cycle_yearly"], "com.holysteps.app.unified.cycle.yearly")
     }
 
-    /// Choose 2 is for sale: in the catalog the app loads, priced between a single plan and Complete.
-    @MainActor func testChooseTwoIsForSale() {
-        XCTAssertTrue(StoreKitManager.chooseTwoForSale)
-        XCTAssertEqual(StoreKitManager.productIdsByItem["choose2_monthly"], "com.holysteps.app.choose2.monthly")
-        XCTAssertEqual(StoreKitManager.productIdsByItem["choose2_yearly"], "com.holysteps.app.choose2.yearly")
+    @MainActor func testChooseTwoIsRestoreOnly() {
+        XCTAssertFalse(StoreKitManager.chooseTwoForSale)
+        for item in ["choose2_monthly", "choose2_yearly"] {
+            XCTAssertFalse(StoreKitManager.forSaleInApp(item))
+            XCTAssertNil(StoreKitManager.productIdsByItem[item])
+            XCTAssertTrue(StoreKitManager.subscriptionItemIds.contains(item))
+        }
+        XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.choose2.monthly"), "choose2_monthly")
         XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.choose2.yearly"), "choose2_yearly")
         let m = StorePrices.defaults.first { $0.id == "choose2_monthly" }, y = StorePrices.defaults.first { $0.id == "choose2_yearly" }
         XCTAssertEqual(m?.priceText, "$6.00"); XCTAssertEqual(y?.priceText, "$39.99")
@@ -65,7 +68,8 @@ final class StorePricesTests: XCTestCase {
     }
 
     @MainActor func testCanonicalProductsAreSoldAndLegacyProductsRemainRecognized() {
-        XCTAssertEqual(StoreKitManager.productIdsByItem.count, 14)
+        XCTAssertEqual(StoreKitManager.productIdsByItem.count, 12)
+        XCTAssertEqual(StoreKitManager.productIdsByItem.keys.filter { StoreKitManager.forSaleInApp($0) }.count, 11)
         XCTAssertEqual(StoreKitManager.allProductIds.count, 24)
         XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.unified.fitness.monthly"), "fitness_monthly")
         XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.fitness.monthly"), "fitness_monthly")

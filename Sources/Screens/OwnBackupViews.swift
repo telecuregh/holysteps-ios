@@ -6,9 +6,9 @@ import UniformTypeIdentifiers
 /// "a backup is already here" choice, restoring from a file, Settings' Backup screen and the one-time sheet.
 enum OwnBackupCopy {
     static let switchTitle = "Back up automatically to this phone and my cloud"
-    static let switchDetail = "HolySteps saves a sealed backup file in a folder you choose in Files, on this iPhone or in your cloud. Only your recovery code opens it. HolySteps doesn't keep a copy."
+    static let switchDetail = "HolySteps saves a sealed backup file in a folder you choose in Files, on this iPhone or in your cloud. Only your recovery code opens it. Account sync is managed below."
     static let screenTitle = "Backup"
-    static let intro = "Your backup is a sealed file, HolySteps-backup.hsb, in a folder you choose. It's updated by itself after changes, at most once an hour, and when you leave the app. Only your recovery code opens it, and HolySteps no longer keeps backups on its server."
+    static let intro = "Your backup is a sealed file, HolySteps-backup.hsb, in a folder you choose. It's updated by itself after changes, at most once an hour, and when you leave the app. Your basic profile and Bible progress sync in encrypted form when signed in."
     static let chooseFolder = "Choose a folder"
     static let changeFolder = "Change folder"
     static let chooseAgain = "Choose folder again"
@@ -221,6 +221,7 @@ struct RestoreFileSheet: View {
 /// Settings → Plan & account → Backup: the switch, "Back up now", the last backup, the folder, "Restore from a file".
 struct OwnBackupView: View {
     @ObservedObject private var runner = BackupRunner.shared
+    @State private var includePrivate = false
     @State private var on = OwnBackup.isOn
     @State private var code = Backup.code
     @State private var folder = OwnBackup.folderName
@@ -266,6 +267,17 @@ struct OwnBackupView: View {
                 }
                 .tint(HS.goldButton)
                 .accessibilityIdentifier("own-backup-switch")
+                if on, let code, let owner = Backup.privateOwner(code) {
+                    Toggle(isOn: Binding(get: { includePrivate }, set: { value in
+                        guard Backup.privateOwner(code) == owner else { return }
+                        includePrivate = value
+                        UserDefaults.hs.set(value ? owner : nil, forKey: "accountPrivateBackupOwner")
+                        if value { Task { await Backup.backUpNow() } }
+                    })) { T("Include private data in account backup") }
+                    .disabled(runner.running)
+                    .onAppear { includePrivate = Backup.includesPrivate(code) }
+                    T("Includes encrypted health and journal records. Keep your recovery code. Turning this off leaves earlier copies in place.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                }
                 T(on ? OwnBackupCopy.switchDetail : OwnBackupCopy.offLine).font(.hs(12)).foregroundStyle(HS.textMuted)
             }
         }

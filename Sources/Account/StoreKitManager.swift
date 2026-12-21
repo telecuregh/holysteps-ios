@@ -17,17 +17,20 @@ import CryptoKit
 final class StoreKitManager: ObservableObject {
     static let shared = StoreKitManager()
 
-    /// "Choose 2" (any two single plans, $6.00 a month or $39.99 a year) is for sale (owner decision, Dec 17, 2026).
+    /// The monthly product is unfinished and there is no yearly product in App Store Connect.
     /// While this is false it isn't in the App Store catalog the app loads (productIdsByItem), PlansView doesn't show it,
     /// and purchase() can't find a product for it.
-    static let chooseTwoForSale = true
+    nonisolated static let chooseTwoForSale = false
 
     /// Couple (Faith, Cycle and Wellness for two) can't be bought in the iPhone app until delivering the second seat
     /// is tested end to end (APP-STORE-SUBSCRIPTIONS.md). Its product stays in the catalog so a Couple bought elsewhere
     /// or earlier is still recognized, restored and renewed; only new purchases are off (PlansView shows no Subscribe,
     /// and purchase() refuses it). Only the owner turns this on.
     nonisolated static let coupleForSale = false
-    nonisolated static func forSaleInApp(_ itemId: String) -> Bool { itemId != "couple_yearly" || coupleForSale }
+    nonisolated static func forSaleInApp(_ itemId: String) -> Bool {
+        if itemId.hasPrefix("choose2_") { return chooseTwoForSale }
+        return itemId != "couple_yearly" || coupleForSale
+    }
 
     /// The Choose 2 products, kept apart from the catalog below until chooseTwoForSale is turned on.
     static let chooseTwoProductIdsByItem: [String: String] = [
@@ -74,6 +77,8 @@ final class StoreKitManager: ObservableObject {
 
     static let itemIdByProductId: [String: String] = {
         var result = Dictionary(uniqueKeysWithValues: productIdsByItem.map { ($0.value, $0.key) })
+        // Keep receipt recognition independent of the new-purchase catalog.
+        for (item, id) in chooseTwoProductIdsByItem { result[id] = item }
         for (itemId, productIds) in legacyProductIdsByItem {
             for productId in productIds { result[productId] = itemId }
         }
@@ -83,7 +88,7 @@ final class StoreKitManager: ObservableObject {
     static func itemId(forProductId productId: String) -> String? { itemIdByProductId[productId] }
     static let singleItemIds: Set<String> = Set(["faith", "fitness", "cycle", "wellness"].flatMap { ["\($0)_monthly", "\($0)_yearly"] })
     static let individualItemIds = singleItemIds.union(["choose2_monthly", "choose2_yearly", "complete_monthly", "complete_yearly"])
-    static let subscriptionItemIds = Set(productIdsByItem.keys)
+    static let subscriptionItemIds = Set(itemIdByProductId.values)
 
     @Published private(set) var products: [String: Product] = [:]   // keyed by the Apple product id
     @Published private(set) var loadFailed = false
@@ -154,7 +159,12 @@ final class StoreKitManager: ObservableObject {
     }
 
     func loadProducts() async {
-        guard let items = try? await Product.products(for: Self.allProductIds), !items.isEmpty else {
+        // Keep legacy subscription groups loaded for billing grace and renewal checks.
+        let ids = Self.allProductIds.filter { id in
+            guard let item = Self.itemId(forProductId: id) else { return false }
+            return Self.forSaleInApp(item) || Self.legacyProductIdsByItem[item]?.contains(id) == true
+        }
+        guard let items = try? await Product.products(for: ids), !items.isEmpty else {
             loadFailed = true
             return
         }
@@ -237,7 +247,7 @@ final class StoreKitManager: ObservableObject {
     /// on this iPhone and the plan switches on at once. No account token is attached: the purchase isn't linked to any
     /// HolySteps id (LOCAL-ONLY-CONTRACT 4.2, owner decision 1).
     func purchase(_ itemId: String, chosenPlans: Set<Plan> = []) async -> PurchaseOutcome {
-        guard Self.forSaleInApp(itemId) else { return .failed(tr("Couple isn't available in the iPhone app yet.")) }
+        guard Self.forSaleInApp(itemId) else { return .failed(tr("Not available in the iPhone app yet. Already have it? Tap Restore purchases.")) }
         // Teen Mode: no Couple plan (partner features are adult-only).
         if TeenProfile.isTeen && itemId.hasPrefix("couple") { return .failed(tr("This plan isn't part of Teen Mode.")) }
         if products.isEmpty { await loadProducts() }
