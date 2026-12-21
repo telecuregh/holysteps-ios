@@ -4,7 +4,32 @@ Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, PRICES ("productIdSuffix=price,..." 
 import os, sys
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(__file__))
-from submit_review import make_jwt, api
+from submit_review import make_jwt, api as request
+from urllib.error import HTTPError
+import time, threading
+
+gate = threading.Lock()
+resume = 0.0
+interval = 0.65
+
+def api(method, path, *args):
+    global resume, interval
+    for attempt in range(12):
+        with gate:
+            time.sleep(max(0, resume - time.monotonic()))
+            resume = time.monotonic() + interval
+        try:
+            return request(method, path, token(), *args)
+        except HTTPError as exc:
+            if exc.code != 429 or attempt == 11:
+                raise
+            retry = exc.headers.get("Retry-After", "")
+            delay = max(int(retry) if retry.isdigit() else 0, min(300, 60 * (attempt + 1)))
+            with gate:
+                interval = min(1.5, interval + 0.15)
+                resume = max(resume, time.monotonic() + delay)
+            print(f"Rate limited. Waiting {delay}s. Quota {exc.headers.get('X-Rate-Limit')}", flush=True)
+
 
 # The owner's US prices (the same as StorePrices.defaults in Account.swift and Tests/Unit/StorePricesTests.swift).
 # "calm" is the Faith plan's App Store name; the "unified." products carry the same prices as the originals.
@@ -36,20 +61,20 @@ if refused:
 
 def token():
     return make_jwt(os.environ["ASC_KEY_ID"], os.environ["ASC_ISSUER_ID"], os.environ["ASC_KEY_P8"])
-app_id = api("GET", "/apps?filter[bundleId]=com.holysteps.app", token())["data"][0]["id"]
+app_id = api("GET", "/apps?filter[bundleId]=com.holysteps.app")["data"][0]["id"]
 
 def all_pages(path):
     out = []
     while path:
-        r = api("GET", path, token())
+        r = api("GET", path)
         out += r["data"]
         nxt = r.get("links", {}).get("next")
         path = nxt.replace("https://api.appstoreconnect.apple.com/v1", "") if nxt else None
     return out
 
 subs = []
-for g in api("GET", f"/apps/{app_id}/subscriptionGroups?limit=50", token())["data"]:
-    subs += api("GET", f"/subscriptionGroups/{g['id']}/subscriptions?limit=50", token())["data"]
+for g in api("GET", f"/apps/{app_id}/subscriptionGroups?limit=50")["data"]:
+    subs += api("GET", f"/subscriptionGroups/{g['id']}/subscriptions?limit=50")["data"]
 by_key = {s["attributes"]["productId"].removeprefix("com.holysteps.app."): s for s in subs}
 missing = want.keys() - by_key.keys()
 if not want or missing:
@@ -77,19 +102,23 @@ def update(key):
     points = {p["id"]: p for p in [pt] + eq}
     print(f"{key}: US {target:.2f}, {len(points)} territories, {len(before & points.keys())} already match", flush=True)
     # Never change product availability. Confirm US acceptance before applying Apple's equivalents.
+    count = 0
     for pid in points:
         if pid in before:
             continue
         body = {"data": {"type": "subscriptionPrices", "attributes": {"preserveCurrentPrice": False},
                 "relationships": {"subscription": {"data": {"type": "subscriptions", "id": sid}},
                                   "subscriptionPricePoint": {"data": {"type": "subscriptionPricePoints", "id": pid}}}}}
-        api("POST", "/subscriptionPrices", token(), body)
+        api("POST", "/subscriptionPrices", body)
+        count += 1
+        if count % 50 == 0:
+            print(f"{key}: applied {count} regional prices", flush=True)
     after = current()
     remaining = points.keys() - after
     print(f"{key}: US {target:.2f}, {len(remaining)} unverified of {len(points)}", flush=True)
     return not remaining
 
 # Keep requests for each subscription sequential. Independent subscriptions can run together.
-with ThreadPoolExecutor(max_workers=6) as pool:
+with ThreadPoolExecutor(max_workers=4) as pool:
     results = list(pool.map(update, want))
 sys.exit(0 if all(results) else 1)
