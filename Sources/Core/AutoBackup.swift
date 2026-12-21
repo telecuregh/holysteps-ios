@@ -188,7 +188,7 @@ final class BackupRunner: ObservableObject {
         guard current == nil else { return await run(force: false) }
         guard Backup.shouldAutoBackUp(hasCode: Backup.code != nil, offByChoice: Backup.offByChoice,
                                       lastAt: UserDefaults.hs.double(forKey: "lastBackupAt"),
-                                      now: Date().timeIntervalSince1970, hasFolder: OwnBackup.hasFolder) else { return true }
+                                      now: Date().timeIntervalSince1970, hasFolder: OwnBackup.hasFolder || Account.status.signedIn) else { return true }
         return await run(force: false)
     }
 
@@ -198,7 +198,7 @@ final class BackupRunner: ObservableObject {
         guard current == nil,
               Backup.shouldAutoBackUp(hasCode: Backup.code != nil, offByChoice: Backup.offByChoice,
                                       lastAt: UserDefaults.hs.double(forKey: "lastBackupAt"),
-                                      now: Date().timeIntervalSince1970, hasFolder: OwnBackup.hasFolder, leaving: leaving) else { return }
+                                      now: Date().timeIntervalSince1970, hasFolder: OwnBackup.hasFolder || Account.status.signedIn, leaving: leaving) else { return }
         let time = BackgroundTime(name: "HolySteps backup") { BackupRunner.shared.cancel() }
         Task {
             _ = await self.run(force: false)

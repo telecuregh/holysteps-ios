@@ -69,7 +69,10 @@ try:
     if len(certs) >= 2:
         # Prefer certs that earlier CI runs created through the API, so the one on your own Mac is kept.
         by_ci = [c for c in certs if "via API" in (c["attributes"].get("name") or "")]
-        pool  = by_ci or certs
+        if not by_ci:
+            print("No API-created certificate to rotate. Leaving developer certificates intact.")
+            raise SystemExit(0)
+        pool = by_ci
         oldest = sorted(pool, key=lambda c: c["attributes"].get("expirationDate", ""))[0]
         cid    = oldest["id"]
         name   = oldest["attributes"].get("name", cid)

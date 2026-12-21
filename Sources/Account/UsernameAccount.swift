@@ -167,7 +167,7 @@ enum Account {
     static var status: Status {
         let user = username
         let ownerUid = UserDefaults.hs.string(forKey: uidKey)
-        let signedIn = user != nil && ownerUid != nil && AccountStore.shared.uid == ownerUid
+        let signedIn = user != nil && ownerUid != nil && ServerAccount.shared.uid == ownerUid
         let fp = UserDefaults.hs.string(forKey: codeFpKey)
         let code = Backup.code
         return Status(username: user, signedIn: signedIn,
@@ -247,10 +247,10 @@ enum Account {
     static func finishWithRecoveryCode(usernameInput: String, password: String, codeInput: String) async -> SignInOutcome {
         let username = AccountRules.normalizeUsername(usernameInput)
         guard let code = Backup.normalize(codeInput) else { return .failed(badCode) }
-        guard let uid = AccountStore.shared.uid else { return .failed("Sign in again first.") }
+        guard let uid = ServerAccount.shared.uid else { return .failed("Sign in again first.") }
         let d = await Task.detached(priority: .userInitiated) { AccountRules.derive(username: username, password: password) }.value
         // Is it really this account's code? Its backup answers to it (or the account has none yet).
-        let err = await Backup.restore(code)
+        let err = await Backup.restore(code, owner: uid)
         if let err, !err.hasPrefix("No backup found") { return .failed(err) }
         remember(username: username, uid: uid, code: code, wrapKey: d.wrapKey)
         await uploadPendingKey()
@@ -294,8 +294,11 @@ enum Account {
             if let web { WebBackupMerge.merge(web) }
             return .ready
         }
-        let err = await Backup.restore(code)
+        let err = await Backup.restore(code, owner: uid)
+        guard uid == ServerAccount.shared.uid else { return .failed("Sign in again first.") }
+        if let err, !err.hasPrefix("No backup found") { return .restored(error: err) }
         if let web { WebBackupMerge.merge(web) }
+        if err != nil && web != nil { Backup.code = code; return .ready }
         return err == nil ? .restored(error: nil) : (err!.hasPrefix("No backup found") ? .noBackupYet(code: code) : .restored(error: err))
     }
 
@@ -310,8 +313,10 @@ enum Account {
         let k = Backup.keys(code)
         guard let plain = Backup.open(k.key, data, context: "holysteps-web-v1"),
               let json = try? JSONSerialization.jsonObject(with: plain) as? [String: Any],
-              json["platform"] as? String == "web", json["model"] is [String: Any] else { return nil }
-        return json["model"] as? [String: Any]
+              json["platform"] as? String == "web" else { return nil }
+        if let model = json["model"] as? [String: Any] { return model }
+        guard json["walks"] is [Any], json["steps"] is [String: Any] else { return nil }
+        return json
     }
 
     // MARK: Forgot password
@@ -358,7 +363,7 @@ enum Account {
     // MARK: Signed in
 
     static func changePassword(oldPassword: String, newPassword: String) async -> String? {
-        guard let username, let uid = AccountStore.shared.uid, uid == UserDefaults.hs.string(forKey: uidKey) else { return "You're not signed in." }
+        guard let username, let uid = ServerAccount.shared.uid, uid == UserDefaults.hs.string(forKey: uidKey) else { return "You're not signed in." }
         if let p = AccountRules.passwordProblem(newPassword, username) { return p }
         if newPassword == oldPassword { return "Choose a password you haven't used here." }
         guard let code = Backup.code else { return "Turn backup on again first." }
@@ -424,18 +429,25 @@ enum Account {
         }
     }
 
+    static func ownsBackup(_ code: String) -> Bool {
+        status.signedIn && Backup.code == code &&
+            UserDefaults.hs.string(forKey: codeFpKey) == AccountRules.codeFingerprint(code)
+    }
+
     @discardableResult
     private static func uploadPendingKey() async -> Bool {
         guard let json = Keychain.get(pendingKey) else { return true }
+        guard status.signedIn, let owner = ServerAccount.shared.uid else { return false }
         guard let url = URL(string: "\(Backup.api)/account/key") else { return false }
         var r = URLRequest(url: url, timeoutInterval: 30); r.httpMethod = "PUT"
         r.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        guard let tok = await AccountStore.shared.token() else { return false }
+        guard let tok = await AccountStore.shared.token(), owner == ServerAccount.shared.uid,
+              status.signedIn, Keychain.get(pendingKey) == json else { return false }
         r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
         r.httpBody = json.data(using: .utf8)
         guard let (_, resp) = try? await URLSession.shared.data(for: r) else { return false }
         let ok = (200..<300).contains((resp as? HTTPURLResponse)?.statusCode ?? 0)
-        if ok { Keychain.set(nil, for: pendingKey) }
+        if ok && owner == ServerAccount.shared.uid && Keychain.get(pendingKey) == json { Keychain.set(nil, for: pendingKey) }
         return ok
     }
 
@@ -482,6 +494,5 @@ enum Account {
 extension AccountStore {
     /// An ID token for HolySteps' server, signing this phone in first when it has no identity yet (a fresh install
     /// or a reinstall that hasn't reached the server since launch). The recovery and reset endpoints accept any identity.
-    /// Local-only: there is no account, so there is never a sign-in token.
-    func serverToken() async -> String? { nil }
+    func serverToken() async -> String? { await ServerAccount.shared.token() }
 }

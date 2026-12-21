@@ -310,8 +310,10 @@ enum Backup {
 
     /// Uploads only ciphertext, keyed by the authenticated account. HolySteps never receives the recovery key.
     @discardableResult
-    static func uploadAccountPhoneVault(_ file: Data) async -> Bool {
-        guard let url = URL(string: "\(api)/account/phone-vault"), let tok = await AccountStore.shared.serverToken() else { return false }
+    @MainActor static func uploadAccountPhoneVault(_ file: Data, code: String) async -> Bool {
+        guard Account.ownsBackup(code), let owner = ServerAccount.shared.uid,
+              let url = URL(string: "\(api)/account/phone-vault"), let tok = await AccountStore.shared.serverToken(),
+              owner == ServerAccount.shared.uid, Account.ownsBackup(code) else { return false }
         var r = URLRequest(url: url, timeoutInterval: 60); r.httpMethod = "PUT"; r.httpBody = file
         r.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
         r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
@@ -401,17 +403,19 @@ enum Backup {
             let file = OwnBackup.file(sealed: sealed, at: now)
             // This phone's own copy first (kept out of device backups), so a cloud folder that's offline never costs
             // the latest backup; the folder's copy is tried again with the next backup.
-            OwnBackup.writePrivate(file)
+            guard OwnBackup.writePrivate(file) else { return .failed("Couldn't save the backup on this phone.") }
             // Account continuity does not depend on the optional folder copy. Publish the opaque file as soon as the
             // account is authenticated, then try the person's chosen folder separately below.
-            _ = await uploadAccountPhoneVault(file)
+            let signedIn = await Account.status.signedIn
+            let synced = signedIn ? await uploadAccountPhoneVault(file, code: code) : false
             switch OwnBackup.write(file) {
             case .written: break
-            case .noFolder: return .failed(OwnBackup.noFolderMessage)
+            case .noFolder: break
             case .accessLost: return .failed(OwnBackup.accessLostMessage)
             case .failed(let m): return .failed(m)
             }
-            await OwnBackup.retireServerCopy(k)
+            if signedIn && !synced { return .failed("Saved on this phone. Account sync is pending. Check your connection and sign-in.") }
+            if OwnBackup.hasFolder { await OwnBackup.retireServerCopy(k) }
             return .uploaded(fp)
         } catch {
             if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled { return .cancelled }
@@ -503,8 +507,8 @@ enum Backup {
     }
 
     /// Downloads and opens the backup for this code, then replaces this phone's HolySteps data with it.
-    static func restore(_ input: String) async -> String? {
-        switch await fetch(input) {
+    static func restore(_ input: String, owner: String? = nil) async -> String? {
+        switch await fetch(input, owner: owner) {
         case .failed(let m): return m
         case .found(let f): await apply(f); return nil
         }
@@ -512,13 +516,23 @@ enum Backup {
 
     /// Downloads and opens the backup for this code without changing anything on this phone, so the person can see
     /// when it was made before restoring it (Android's RestoreDialog, "Found a backup from …").
-    static func fetch(_ input: String) async -> Fetch {
+    static func fetch(_ input: String, owner: String? = nil) async -> Fetch {
         guard let c = normalize(input) else { return .failed("That recovery code isn't complete. It has 24 letters and numbers. Dashes and spaces are optional.") }
         // A backup on its way could otherwise land after this restore reads the server.
         await BackupRunner.shared.settle()
         let k = keys(c)
+        if let owner {
+            guard let url = URL(string: "\(api)/account/phone-vault"),
+                  let tok = await AccountStore.shared.serverToken(), await ServerAccount.shared.uid == owner else { return .failed("Sign in again first.") }
+            var r = URLRequest(url: url, timeoutInterval: 60)
+            r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+            guard let (file, response) = try? await session.data(for: r),
+                  let http = response as? HTTPURLResponse, await ServerAccount.shared.uid == owner else { return .failed("Couldn't reach your account. Try again.") }
+            if http.statusCode == 200 { return OwnBackup.open(file: file, code: c) }
+            if http.statusCode != 404 { return .failed(serverError(file)) }
+        }
         guard let (st, d) = try? await request(.get, k) else { return .failed("Couldn't reach the backup server. Check your connection.") }
-        if st == 404 { return .failed("No backup found for that recovery code. Check it and try again.") }
+        if st == 404 || (owner != nil && st == 410) { return .failed("No backup found for that recovery code. Check it and try again.") }
         guard (200..<300).contains(st) else { return .failed(serverError(d)) }
         return openSealed(d, code: c, keys: k)
     }
