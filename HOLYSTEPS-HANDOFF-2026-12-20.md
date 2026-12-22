@@ -32,3 +32,8 @@ Run 12 (https://github.com/telecuregh/holysteps-ios/actions/runs/50842918606) ve
 
 ### Apple review resubmitted December 21
 Samuel approved after testing login and prices. GitHub run 50851505464 attached 1.4.412 (1152) in place of 1150. Updated the private sign-in directions. Apple lists all 13 items as Waiting for Review, including 11 subscriptions and HolySteps Complete. Automatic release remains selected. Do not resubmit while queued. Separate iPad and full upgrade checks were not independently verified.
+
+### Apple review • December 22
+[Submission](https://appstoreconnect.apple.com/apps/6839025082/distribution/reviewsubmissions/details/e8074c91-1111-451c-9b8e-6c72acc8c177) rejected 1.4.412 (1152) under 2.1(b). Apple saw an error after Subscribe on iPhone 17 Pro Max and iPad Air 11-inch M3 running 27.3. No exact error text supplied. Paid Apps Agreement active. All 11 offered IDs match the Ready for Review subscriptions. Complete Monthly is available in all territories.
+
+7ab5ce7 changes checkout presentation and handles partial product lists. [Xcode validation](https://github.com/telecuregh/holysteps-ios/actions/runs/51162574261) requested. No replacement submitted. Before resubmission verify the release in TestFlight on both devices. Test a fresh launch, interrupted network and retry, monthly and yearly prices, Apple sheet, cancellation, successful sandbox purchase, entitlement after restart and restore. Confirm a missing plan cannot start checkout and a repeat tap cannot launch a second payment. Keep the submitted subscriptions linked to the corrected build. Do not resubmit 1152.
