@@ -16,7 +16,8 @@ struct RootTabView: View {
     private var tab: Int { router.tab }
     /// Bumped once when the tabs first appear, so every page is built fresh outside any launch animation.
     @State private var pagesBuilt = 0
-    private var isIPad: Bool { hSizeClass == .regular }
+    @State private var columns: NavigationSplitViewVisibility = .all
+    private var usesSidebar: Bool { hSizeClass == .regular && UIDevice.current.userInterfaceIdiom == .pad }
 
     private var tabs: [(label: String, symbol: String)] {
         [("Home", "house.fill"), contentMode == ContentMode.wellness.rawValue ? ("Mind", "figure.mind.and.body") : ("Faith", "cross"), ("Fitness", "figure.run"),
@@ -28,12 +29,13 @@ struct RootTabView: View {
 
     var body: some View {
         Group {
-            if isIPad {
+            if usesSidebar {
                 iPadSplitView
             } else {
                 phoneView
             }
         }
+        .fullScreenCover(item: $router.quick) { QuickRouteScreen(route: $0).environmentObject(store).environmentObject(i18n).environmentObject(appearance) }
         // The activity timeline starts on the tab showing (TabRouter.tab's didSet only notes the later switches).
         .onAppear {
             AppTelemetry.tab(router.tab, faithSection: router.faithTab)
@@ -42,7 +44,7 @@ struct RootTabView: View {
     }
 
     private var iPadSplitView: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             List {
                 ForEach(Array(tabs.enumerated()), id: \.offset) { i, t in
                     Button {
@@ -51,16 +53,24 @@ struct RootTabView: View {
                         Label(t.label, systemImage: t.symbol == "cross" ? "cross.fill" : t.symbol)
                             .foregroundStyle(router.tab == i ? HS.peach : HS.text)
                     }
+                    .accessibilityIdentifier("sidebar-\(i)")
                     .buttonStyle(.plain)
                     .listRowBackground(router.tab == i ? HS.peach.opacity(0.12) : Color.clear)
                 }
             }
             .navigationTitle("HolySteps")
             .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 185, ideal: 230, max: 280)
         } detail: {
             page(router.tab)
-                .safeAreaInset(edge: .bottom, spacing: 0) { AmbientChip() }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    VStack(spacing: 0) {
+                        AmbientChip()
+                        NowPlayingBar()
+                    }
+                }
         }
+        .navigationSplitViewStyle(.balanced)
         .environment(\.locale, i18n.locale)
         .environment(\.font, .hs(16))
         .id("\(i18n.language)-\(appearance.mode.rawValue)")
@@ -106,7 +116,6 @@ struct RootTabView: View {
         .environment(\.locale, i18n.locale)
         .environment(\.font, .hs(16))
         .id("\(i18n.language)-\(appearance.mode.rawValue)")   // redraw every screen in the new language or look
-        .fullScreenCover(item: $router.quick) { QuickRouteScreen(route: $0).environmentObject(store).environmentObject(i18n).environmentObject(appearance) }
     } // end phoneView
 
     @ViewBuilder

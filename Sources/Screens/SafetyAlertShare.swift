@@ -31,7 +31,14 @@ enum SafetyAlertShare {
             vc.messageComposeDelegate = Delegate.shared
             top.present(vc, animated: true)
         } else {
-            top.present(UIActivityViewController(activityItems: [body], applicationActivities: nil), animated: true)
+            let share = UIActivityViewController(activityItems: [body], applicationActivities: nil)
+            if let popover = share.popoverPresentationController {
+                popover.sourceView = top.view
+                let bounds = top.view.bounds
+                popover.sourceRect = CGRect(x: bounds.midX, y: bounds.midY, width: 1, height: 1)
+                popover.permittedArrowDirections = []
+            }
+            top.present(share, animated: true)
         }
     }
 

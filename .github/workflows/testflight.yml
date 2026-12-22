@@ -121,6 +121,18 @@ jobs:
         run: |
           set -eu
           app=build/HolySteps.xcarchive/Products/Applications/HolySteps.app
+          python3 - "$app/Info.plist" <<'PYTHON'
+          import plistlib, sys
+          with open(sys.argv[1], "rb") as f:
+              info = plistlib.load(f)
+          if not {1, 2}.issubset(info.get("UIDeviceFamily", [])):
+              sys.exit("Expected native iPhone and iPad support")
+          if set(info.get("UISupportedInterfaceOrientations~ipad", [])) != {
+              "UIInterfaceOrientation" + suffix for suffix in
+              ("Portrait", "PortraitUpsideDown", "LandscapeLeft", "LandscapeRight")
+          }:
+              sys.exit("Missing iPad orientations")
+          PYTHON
           config="$app/GoogleService-Info.plist"
           test -s "$config"
           test "$(plutil -extract PROJECT_ID raw "$config")" = holysteps-a0689
