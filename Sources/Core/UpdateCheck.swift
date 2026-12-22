@@ -31,7 +31,7 @@ import SwiftUI
     }
 
     /// True when version a is older than b ("1.4.9" is older than "1.4.10").
-    static func older(_ a: String, than b: String) -> Bool {
+    nonisolated static func older(_ a: String, than b: String) -> Bool {
         let x = a.split(separator: ".").map { Int($0) ?? 0 }, y = b.split(separator: ".").map { Int($0) ?? 0 }
         for i in 0..<max(x.count, y.count) {
             let l = i < x.count ? x[i] : 0, r = i < y.count ? y[i] : 0
