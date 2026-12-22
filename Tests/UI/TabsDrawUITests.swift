@@ -13,11 +13,11 @@ final class TabsDrawUITests: XCTestCase {
     override func setUp() { continueAfterFailure = true }
 
     /// An earlier install's state, without "-hs_dayHome": Home runs at the hour given (or the clock), as on a phone.
-    private func launchAsOwner(_ extra: [String]) -> XCUIApplication {
+    private func launchAsOwner(_ extra: [String], gender: String = "male") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTestReset", "-hs_lang", "en", "-AppleLanguages", "(en)",
                                // Set up on an older build: onboarded, a name, a man (so the fourth tab is Men).
-                               "-onboarded", "YES", "-name", "Daniel", "-gender", "male",
+                               "-onboarded", "YES", "-name", "Daniel", "-gender", gender,
                                // An earlier user is due the one-time "no longer moves with iCloud" sheet over the tabs.
                                "-deviceBackupNotice.v1", "due",
                                "-sermonAskedNotify", "YES", "-recoveryEmailAsked", "YES"]
@@ -156,5 +156,28 @@ final class TabsDrawUITests: XCTestCase {
         closeBackupNotice(app)
         answerSystemAlert()
         walkTabs(app, "TD-night") { $0.staticTexts["Good night, Daniel"] }
+    }
+
+    func testTabletNavigation() throws {
+        let device = XCUIDevice.shared
+        let original = device.orientation
+        defer { device.orientation = original }
+        device.orientation = .portrait
+        let app = launchAsOwner(["-hs_dayHome", "YES"], gender: "female")
+        try XCTSkipIf(app.windows.firstMatch.frame.width < 600)
+        answerSystemAlert()
+        closeBackupNotice(app)
+        answerSystemAlert()
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            device.orientation = orientation
+            let prefix = app.windows.firstMatch.frame.width >= 1000 ? "sidebar" : "bottom"
+            for index in [1, 2, 3, 4, 0] {
+                let button = app.buttons["\(prefix)-\(index)"].firstMatch
+                guard waitHittable(button, 10) else { XCTFail("Blocked tab \(prefix)-\(index)"); return }
+                button.tap()
+                XCTAssertTrue(button.wait(for: \.isSelected, toEqual: true, timeout: 5))
+                shot(app, "\(prefix)-\(index)")
+            }
+        }
     }
 }

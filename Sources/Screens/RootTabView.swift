@@ -9,16 +9,12 @@ struct RootTabView: View {
     @EnvironmentObject var store: AppStore
     @EnvironmentObject var appearance: Appearance
     @ObservedObject private var router = TabRouter.shared
-    @Environment(\.horizontalSizeClass) private var hSizeClass
     @SealedStorage("lifeStage") private var lifeStage = "CYCLING"
     /// Wellness mode: the second tab is "Mind" with a neutral icon, never "Faith" with a cross (Android Navigation.kt).
     @SealedStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
     private var tab: Int { router.tab }
     /// Bumped once when the tabs first appear, so every page is built fresh outside any launch animation.
     @State private var pagesBuilt = 0
-    @State private var columns: NavigationSplitViewVisibility = .all
-    private var usesSidebar: Bool { hSizeClass == .regular && UIDevice.current.userInterfaceIdiom == .pad }
-
     private var tabs: [(label: String, symbol: String)] {
         [("Home", "house.fill"), contentMode == ContentMode.wellness.rawValue ? ("Mind", "figure.mind.and.body") : ("Faith", "cross"), ("Fitness", "figure.run"),
          TeenProfile.isTeen ? (store.gender == "female" ? ("My Cycle", "arrow.triangle.2.circlepath") : ("Body & Mind", "figure.mind.and.body"))
@@ -28,11 +24,18 @@ struct RootTabView: View {
     }
 
     var body: some View {
-        Group {
-            if usesSidebar {
-                iPadSplitView
-            } else {
-                phoneView
+        GeometryReader { window in
+            let wide = UIDevice.current.userInterfaceIdiom == .pad && window.size.width >= 1000
+            HStack(spacing: 0) {
+                if wide {
+                    sidebar.frame(width: min(250, window.size.width * 0.21))
+                        .zIndex(2)
+                    Divider()
+                }
+                // Keep all navigation stacks in the same place when the window resizes.
+                tabContent(showBar: !wide)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(Rectangle())
             }
         }
         .fullScreenCover(item: $router.quick) { QuickRouteScreen(route: $0).environmentObject(store).environmentObject(i18n).environmentObject(appearance) }
@@ -43,40 +46,29 @@ struct RootTabView: View {
         }
     }
 
-    private var iPadSplitView: some View {
-        NavigationSplitView(columnVisibility: $columns) {
-            List {
+    private var sidebar: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                T("HolySteps").font(.hs(26, .bold)).foregroundStyle(HS.text)
+                    .padding(.vertical, 24).padding(.horizontal, 12)
                 ForEach(Array(tabs.enumerated()), id: \.offset) { i, t in
-                    Button {
-                        router.tab = i
-                    } label: {
-                        Label(t.label, systemImage: t.symbol == "cross" ? "cross.fill" : t.symbol)
-                            .foregroundStyle(router.tab == i ? HS.peach : HS.text)
+                    Button { router.tab = i } label: {
+                        Label(tr(t.label), systemImage: t.symbol == "cross" ? "cross.fill" : t.symbol)
+                            .font(.hs(17, .semibold))
+                            .foregroundStyle(tab == i ? HS.peach : HS.text)
+                            .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 14).fill(tab == i ? HS.peach.opacity(0.14) : Color.clear))
+                            .contentShape(Rectangle())
                     }
                     .accessibilityIdentifier("sidebar-\(i)")
+                    .accessibilityAddTraits(tab == i ? .isSelected : [])
                     .buttonStyle(.plain)
-                    .listRowBackground(router.tab == i ? HS.peach.opacity(0.12) : Color.clear)
                 }
-            }
-            .navigationTitle("HolySteps")
-            .listStyle(.sidebar)
-            .navigationSplitViewColumnWidth(min: 185, ideal: 230, max: 280)
-        } detail: {
-            page(router.tab)
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    VStack(spacing: 0) {
-                        AmbientChip()
-                        NowPlayingBar()
-                    }
-                }
-        }
-        .navigationSplitViewStyle(.balanced)
-        .environment(\.locale, i18n.locale)
-        .environment(\.font, .hs(16))
-        .id("\(i18n.language)-\(appearance.mode.rawValue)")
+            }.padding(12)
+        }.background(HS.bgBottom.ignoresSafeArea())
     }
 
-    private var phoneView: some View {
+    private func tabContent(showBar: Bool) -> some View {
         // The screens sit above the bar, never under it (Android's Scaffold gives them the bar's height as padding).
         VStack(spacing: 0) {
             ZStack {
@@ -110,13 +102,13 @@ struct RootTabView: View {
             // An ambient sound (rain, white noise) always shows here with Stop, so it never plays unseen.
             AmbientChip()
             NowPlayingBar()
-            bar
+            if showBar { bar.zIndex(2) }
         }
         .background(HS.bgBottom.ignoresSafeArea())
         .environment(\.locale, i18n.locale)
         .environment(\.font, .hs(16))
         .id("\(i18n.language)-\(appearance.mode.rawValue)")   // redraw every screen in the new language or look
-    } // end phoneView
+    } // end tabContent
 
     @ViewBuilder
     private func page(_ i: Int) -> some View {
@@ -172,6 +164,7 @@ struct RootTabView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("bottom-\(i)")
                 .accessibilityLabel(tr(t.label))
                 .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
             }

@@ -75,6 +75,22 @@ jobs:
       - name: Install XcodeGen and generate the project
         run: brew install xcodegen && xcodegen generate
 
+      - name: Verify iPad navigation before signing
+        if: startsWith(github.ref, 'refs/tags/beta-ipad-')
+        run: |
+          set -eo pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPad Air')))")
+          xcodebuild test -project HolySteps.xcodeproj -scheme HolySteps -destination "id=$UDID" \
+            -parallel-testing-enabled NO -only-testing:HolyStepsUITests/TabsDrawUITests/testTabletNavigation \
+            -resultBundlePath Tablet.xcresult | tee tablet.log
+          grep -E 'testTabletNavigation.*passed' tablet.log
+
+      - uses: actions/upload-artifact@v4
+        if: always() && startsWith(github.ref, 'refs/tags/beta-ipad-')
+        with:
+          name: tablet-results
+          path: Tablet.xcresult
+
       - name: Write the API key
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
@@ -83,6 +99,7 @@ jobs:
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
 
       - name: Revoke oldest Development cert if at the 2-cert limit
+        if: "!startsWith(github.ref, 'refs/tags/beta-ipad-')"
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
