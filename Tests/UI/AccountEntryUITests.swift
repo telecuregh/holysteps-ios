@@ -1,6 +1,41 @@
 import XCTest
+import UIKit
 
 final class AccountEntryUITests: XCTestCase {
+    func testTabletLoginRotation() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestReset", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+        app.launch()
+        let password = app.secureTextFields.firstMatch
+        XCTAssertTrue(password.waitForExistence(timeout: 30))
+        guard app.frame.width >= 600 else { throw XCTSkip("Requires a full iPad window") }
+        let panel = app.descendants(matching: .any)["account-welcome-panel"]
+        XCTAssertTrue(panel.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(password.frame.minY, panel.frame.maxY)
+        for landscape in [false, true] {
+            if landscape {
+                XCUIDevice.shared.orientation = .landscapeLeft
+                let rotated = NSPredicate { _, _ in app.frame.width >= 1050 }
+                expectation(for: rotated, evaluatedWith: app)
+                waitForExpectations(timeout: 10)
+                XCTAssertGreaterThanOrEqual(password.frame.minX, panel.frame.maxX)
+            }
+            XCTAssertTrue(app.buttons["Sign in"].isHittable)
+            XCTAssertTrue(app.buttons["Sign up"].isHittable)
+            let capture = app.screenshot()
+            let name = landscape ? "iPad-landscape" : "iPad-portrait"
+            let image = XCTAttachment(screenshot: capture)
+            image.name = name
+            image.lifetime = .keepAlways
+            add(image)
+            if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] {
+                try capture.pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".png"))
+            }
+        }
+    }
+
     func testNewInstallStartsAtSignIn() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTestReset", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]

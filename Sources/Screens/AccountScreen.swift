@@ -102,23 +102,42 @@ struct AccountScreen: View {
     @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    if onEntryDone != nil {
-                        T("HolySteps").font(.hs(30, .bold)).foregroundStyle(HS.text)
-                            .frame(maxWidth: .infinity).padding(.vertical, 28)
-                    } else { T("🔑 Account").font(.hs(24)).foregroundStyle(HS.text) }
-                    if openingHome || busy && (onEntryDone != nil || mode == .signIn || mode == .forgot) {
-                        ProgressView().frame(maxWidth: .infinity)
-                    } else if Account.status.signedIn {
-                        signedIn
-                    } else {
-                        notSignedIn
+            if onEntryDone != nil {
+                GeometryReader { window in
+                    let width = window.size.width
+                    let split = width >= 1050
+                    let tablet = width >= 600
+                    let bannerHeight = tablet && !split ? min(width * 0.36, window.size.height * 0.30) : 0
+                    HStack(spacing: 0) {
+                        if split {
+                            welcomePanel
+                                .frame(width: width * 0.44)
+                                .ignoresSafeArea(edges: [.top, .bottom, .leading])
+                        }
+                        ScrollView {
+                            VStack(spacing: 0) {
+                                if tablet && !split {
+                                    welcomePanel.frame(height: bannerHeight)
+                                } else if !tablet {
+                                    T("HolySteps").font(.hs(30, .bold)).foregroundStyle(HS.text)
+                                        .frame(maxWidth: .infinity).padding(.top, 40).padding(.bottom, 8)
+                                }
+                                accountFields
+                                    .frame(maxWidth: tablet ? 540 : .infinity)
+                                    .padding(tablet ? 32 : 20)
+                                    .frame(maxWidth: .infinity, minHeight: tablet ? window.size.height - bannerHeight : 0)
+                            }
+                        }
+                        .scrollDismissesKeyboard(.interactively)
                     }
-                    if !message.isEmpty {
-                        D(message).font(.hs(13)).foregroundStyle(isError ? HS.readable(0xF43F5E) : HS.readable(0x56B892))
-                    }
-                }.padding(20)
+                }
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        T("🔑 Account").font(.hs(24)).foregroundStyle(HS.text)
+                        accountFields
+                    }.padding(20)
+                }
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -144,6 +163,39 @@ struct AccountScreen: View {
             Button(tr("Confirm")) { let p = resealPassword; resealPassword = ""; run { if let e = await Account.reseal(password: p) { message = tr(e); isError = true } else { message = tr("Your account is up to date."); isError = false } } }
             Button(tr("Cancel"), role: .cancel) { resealPassword = "" }
         } message: { T("Your backup changed since this account last saved its key. Enter your password once more to keep it in sync.") }
+    }
+
+    // The image follows the window, not the keyboard or physical display orientation.
+    private var welcomePanel: some View {
+        Color.clear
+            .overlay {
+                Image("welcome_path").resizable().scaledToFill().accessibilityHidden(true)
+            }
+            .clipped()
+            .overlay {
+                LinearGradient(colors: [.clear, .black.opacity(0.78)], startPoint: .top, endPoint: .bottom)
+            }
+            .overlay(alignment: .bottomLeading) {
+                T("HolySteps").font(.hs(42, .bold)).foregroundStyle(.white)
+                    .minimumScaleFactor(0.6).lineLimit(1).padding(32)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("account-welcome-panel")
+    }
+
+    private var accountFields: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if openingHome || busy && (onEntryDone != nil || mode == .signIn || mode == .forgot) {
+                ProgressView().frame(maxWidth: .infinity)
+            } else if Account.status.signedIn {
+                signedIn
+            } else {
+                notSignedIn
+            }
+            if !message.isEmpty {
+                D(message).font(.hs(13)).foregroundStyle(isError ? HS.readable(0xF43F5E) : HS.readable(0x56B892))
+            }
+        }
     }
 
     // MARK: Not signed in
@@ -269,7 +321,7 @@ struct AccountScreen: View {
                     }.disabled(busy)
                     Button(tr("I lost my recovery code too")) { lostCodeForSignIn = true; lostCode = true }.buttonStyle(.bordered)
                 } else {
-                    T("Sign in").font(.hs(14, .bold)).foregroundStyle(HS.text)
+                    T("Sign in").font(.hs(onEntryDone != nil && UIDevice.current.userInterfaceIdiom == .pad ? 26 : 14, .bold)).foregroundStyle(HS.text)
                     field("Username", text: $siUsername, autocap: false)
                         .textContentType(.username)
                     HStack {
