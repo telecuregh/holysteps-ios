@@ -19,7 +19,7 @@ enum Legal {
     static var agreeLineNow: String { TeenProfile.isTeen ? teenAgreeLine : agreeLine }
     /// Health data, kept apart from accepting the Terms (Washington's My Health My Data Act: agreeing to general terms
     /// isn't consent). Nothing health-related leaves the phone without its own yes, asked right when it's needed.
-    static let healthDataNote = "Signed-in adults sync encrypted backups that can include health entries, such as sleep and activity, to restore them on other devices. Sharing with other people is a separate choice. HolySteps asks separately before sharing with a group."
+    static let healthDataNote = "Your own encrypted backup file can include health entries such as sleep and activity. Sharing with other people is a separate choice. HolySteps asks separately before sharing with a group."
     private static let acceptedKey = "legalAcceptedVersion"
     private static let syncedKey = "legalSyncedVersion"
 
@@ -56,7 +56,7 @@ struct ConsentGateView: View {
     /// The privacy lines behind "Read more": the whole promise as it stands now, then what stays on the phone and what
     /// the account keeps.
     static func privacyLines(_ promise: [String]) -> [String] {
-        promise + ["For signed-in adults, HolySteps stores an encrypted account backup to restore entries across devices. Keep your recovery code safe.",
+        promise + ["This version saves backups on your phone and in a folder you choose. Earlier server copies may still be available. Keep your file and recovery code safe.",
                    ConsentText.activity,
                    "Nothing is sold or used to market to you."]
     }

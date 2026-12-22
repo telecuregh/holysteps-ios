@@ -221,7 +221,6 @@ struct RestoreFileSheet: View {
 /// Settings → Plan & account → Backup: the switch, "Back up now", the last backup, the folder, "Restore from a file".
 struct OwnBackupView: View {
     @ObservedObject private var runner = BackupRunner.shared
-    @State private var includePrivate = false
     @State private var on = OwnBackup.isOn
     @State private var code = Backup.code
     @State private var folder = OwnBackup.folderName
@@ -268,17 +267,6 @@ struct OwnBackupView: View {
                 }
                 .tint(HS.goldButton)
                 .accessibilityIdentifier("own-backup-switch")
-                if on, let code, let owner = Backup.privateOwner(code) {
-                    Toggle(isOn: Binding(get: { includePrivate }, set: { value in
-                        guard Backup.privateOwner(code) == owner else { return }
-                        includePrivate = value
-                        UserDefaults.hs.set(value ? owner : nil, forKey: "accountPrivateBackupOwner")
-                        if value { Task { await Backup.backUpNow() } }
-                    })) { T("Include private data in account backup") }
-                    .disabled(runner.running)
-                    .onAppear { includePrivate = Backup.includesPrivate(code) }
-                    T("Includes encrypted health and journal records. Keep your recovery code. Turning this off leaves earlier copies in place.").font(.hs(12)).foregroundStyle(HS.textMuted)
-                }
                 T(on ? OwnBackupCopy.switchDetail : OwnBackupCopy.offLine).font(.hs(12)).foregroundStyle(HS.textMuted)
             }
         }

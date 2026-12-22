@@ -12,8 +12,8 @@ import UserNotifications
 enum PrivacyPromise {
     /// The first privacy words a new person reads (the Terms screen and setup's backup step): a warm summary of `text`
     /// that says nothing `text` doesn't, with the full words one tap away ("Read more").
-    static let summary = "Teen Mode entries stay on this phone. Adult account backups can include encrypted health logs, journals and prayers. Read more about your purchases and other information we keep."
-    static let text = "We keep as little as we can. Signed-in adults sync encrypted backups of health logs, journals and prayers. Private group messages and Walk Safety locations are encrypted for group members. Account information such as your sign-in email if you use one, your purchases, church member lists, public Prayer Wall posts and league step totals may be accessible to HolySteps."
+    static let summary = "Teen Mode entries stay on this phone. Your own backup files can include encrypted health logs, journals and prayers. Read more about your purchases and other information we keep."
+    static let text = "We keep as little as we can. This version saves your personal backups on your device and in a folder you choose. Private group messages and Walk Safety locations are encrypted for group members. Account information such as your sign-in email if you use one, your purchases, church member lists, public Prayer Wall posts and league step totals may be accessible to HolySteps."
     /// The website's qualifier (privacy.html "Our promise"), shown until the server's flag says `full`.
     static let caveat = "Until every phone has updated to the current app version (we will then require the update), older app versions still send group posts, names and Walk Safety locations without this encryption; we delete those older copies after the update."
     static let url = URL(string: "https://holysteps.org/holysteps/api/privacy/promise")!

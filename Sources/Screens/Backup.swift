@@ -308,70 +308,6 @@ enum Backup {
         return ((resp as? HTTPURLResponse)?.statusCode ?? 0, d)
     }
 
-    @MainActor static func privateOwner(_ code: String) -> String? {
-        guard Account.ownsBackup(code), let uid = ServerAccount.shared.uid else { return nil }
-        return uid + ":" + AccountRules.codeFingerprint(code)
-    }
-
-    @MainActor static func includesPrivate(_ code: String) -> Bool {
-        guard let owner = privateOwner(code) else { return false }
-        return UserDefaults.hs.string(forKey: "accountPrivateBackupOwner") == owner
-    }
-
-    @MainActor static func syncAccountCopy(_ file: Data, code: String) async -> Bool {
-        guard let owner = privateOwner(code) else { return false }
-        if includesPrivate(code) { return await uploadAccountPhoneVault(file, code: code) }
-        guard let url = URL(string: "\(api)/web-vault"),
-              let token = await AccountStore.shared.serverToken(), owner == privateOwner(code) else { return false }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        guard let (data, response) = try? await session.data(for: request),
-              let http = response as? HTTPURLResponse, owner == privateOwner(code) else { return false }
-        let key = keys(code).key
-        var tag = "\"0\""
-        var previous: [String: Any] = [:]
-        if http.statusCode == 200 {
-            guard let plain = open(key, data, context: "holysteps-web-v1"),
-                  let root = try? JSONSerialization.jsonObject(with: plain) as? [String: Any],
-                  let revision = http.value(forHTTPHeaderField: "ETag") else { return false }
-            guard root["source"] as? String == "ios-basics-v1" else { return true }
-            tag = revision
-            previous = root["model"] as? [String: Any] ?? [:]
-        } else if http.statusCode != 404 { return false }
-        let d = UserDefaults.hs
-        let name = d.string(forKey: "name") ?? ""
-        let goal = d.integer(forKey: "stepGoal")
-        let days = Set((d.stringArray(forKey: "readDays") ?? []) + (previous["readDays"] as? [String] ?? [])).sorted().filter { $0.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil }
-        let bible: [String: Any] = ["translation": d.string(forKey: "bibleTranslation") ?? "KJV", "lastBook": "", "lastCh": 0, "day": 0, "highlights": [], "memorized": 0]
-        var model: [String: Any] = ["platform": "web", "name": name.isEmpty ? (previous["name"] as? String ?? "") : String(name.prefix(80)),
-            "stepGoal": goal > 0 ? goal : (previous["stepGoal"] as? Int ?? 8000), "createdAt": Date().timeIntervalSince1970 * 1000,
-            "steps": [:], "walks": [], "journal": [], "plans": [], "prayers": [], "prayerDays": [], "prayerWalks": 0, "prayerStreak": 0,
-            "readDays": Array(days.suffix(3660)), "readStreak": 0, "walkStreak": 0, "bible": bible, "distanceUnit": "mi",
-            "fasting": ["done": 0, "goalHours": 0, "since": 0], "cycleSealed": false, "otherKeys": 0]
-        if d.string(forKey: "contentMode") == "WELLNESS" { model["ext"] = ["profile": ["mode": "wellness"]] }
-        let payload: [String: Any] = ["platform": "web", "source": "ios-basics-v1", "model": model]
-        guard let plain = try? JSONSerialization.data(withJSONObject: payload),
-              let box = seal(key, plain, context: "holysteps-web-v1") else { return false }
-        request.httpMethod = "PUT"
-        request.httpBody = box
-        request.setValue(tag, forHTTPHeaderField: "If-Match")
-        request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
-        guard let (_, result) = try? await session.data(for: request) else { return false }
-        return (200..<300).contains((result as? HTTPURLResponse)?.statusCode ?? 0)
-    }
-
-    /// Uploads only ciphertext, keyed by the authenticated account. HolySteps never receives the recovery key.
-    @discardableResult
-    @MainActor static func uploadAccountPhoneVault(_ file: Data, code: String) async -> Bool {
-        guard Account.ownsBackup(code), let owner = ServerAccount.shared.uid,
-              let url = URL(string: "\(api)/account/phone-vault"), let tok = await AccountStore.shared.serverToken(),
-              owner == ServerAccount.shared.uid, includesPrivate(code) else { return false }
-        var r = URLRequest(url: url, timeoutInterval: 60); r.httpMethod = "PUT"; r.httpBody = file
-        r.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
-        r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
-        guard let (_, resp) = try? await session.data(for: r) else { return false }
-        return (200..<300).contains((resp as? HTTPURLResponse)?.statusCode ?? 0)
-    }
     private static func serverError(_ d: Data) -> String {
         ((try? JSONSerialization.jsonObject(with: d)) as? [String: Any])?["error"] as? String ?? "The backup server didn't answer. Try again later."
     }
@@ -434,8 +370,7 @@ enum Backup {
     }
 
     /// One backup with [code]: snapshot, seal and write the backup file to the person's own folder (OwnBackup), unless
-    /// it's the same as the last one ([stored]) and not forced. Account sync sends encrypted basics unless
-    /// this account enabled a full private copy on this device.
+    /// it is unchanged and the backup was not forced. Only the local file and the chosen folder are written.
     /// Runs off the main thread (BackupRunner starts it detached), so key making and sealing never hold up the screen.
     static func upload(code: String, stored: String?, force: Bool) async -> Outcome {
         syncICloudCode()
@@ -456,17 +391,12 @@ enum Backup {
             // This phone's own copy first (kept out of device backups), so a cloud folder that's offline never costs
             // the latest backup; the folder's copy is tried again with the next backup.
             guard OwnBackup.writePrivate(file) else { return .failed("Couldn't save the backup on this phone.") }
-            // Account continuity does not depend on the optional folder copy. Publish the opaque file as soon as the
-            // account is authenticated, then try the person's chosen folder separately below.
-            let signedIn = await Account.status.signedIn
-            let synced = signedIn ? await syncAccountCopy(file, code: code) : false
             switch OwnBackup.write(file) {
             case .written: break
             case .noFolder: break
             case .accessLost: return .failed(OwnBackup.accessLostMessage)
             case .failed(let m): return .failed(m)
             }
-            if signedIn && !synced { return .failed("Saved on this phone. Account sync is pending. Check your connection and sign-in.") }
             if OwnBackup.hasFolder { await OwnBackup.retireServerCopy(k) }
             return .uploaded(fp)
         } catch {
@@ -839,7 +769,7 @@ struct BackupView: View {
     @ViewBuilder private var recoveryCard: some View {
         // Recovery email has ended: someone who still has it saves their code, then HolySteps' copy is deleted.
         EscrowRetireCard { recState = Recovery.state }
-        T("Keep your recovery code safe. Signed-in adults can restore an encrypted account backup on another device.")
+        T("Keep your backup file and recovery code safe. You need both to restore your entries on another device.")
             .font(.hs(11)).foregroundStyle(HS.textMuted)
     }
 

@@ -222,7 +222,7 @@ enum Account {
         remember(username: username, uid: localId, code: code, wrapKey: d.wrapKey)
         await uploadPendingKey()
         await AccountStore.shared.refreshAccount()
-        _ = await Backup.backUpNow() // authenticated now: make the encrypted account vault available from day one
+        _ = await Backup.backUpNow() // keep the first backup on this device
         return nil
     }
 
@@ -286,15 +286,10 @@ enum Account {
         remember(username: username, uid: uid, code: code, wrapKey: d.wrapKey)
         await AccountPass.refresh(force: true)
         await AccountStore.shared.refreshAccount()
-        // The browser account vault is a separate encrypted copy from the phone backup. Read it on every successful
-        // account sign-in, including when this iPhone already has the same recovery code; otherwise a second device
-        // silently skips the setup/data completed in the web app.
+        // Only use pre-migration backups on a device without this account's local copy.
+        if Backup.code == code { return .ready }
         let web = await fetchWebVault(code)
         guard ServerAccount.shared.uid == uid else { return .failed("Sign in again first.") }
-        if Backup.code == code {
-            if let web { WebBackupMerge.merge(web) }
-            return .ready
-        }
         let err = await Backup.restore(code, owner: uid)
         guard uid == ServerAccount.shared.uid else { return .failed("Sign in again first.") }
         // A usable web profile is independent of the phone snapshot's format.
