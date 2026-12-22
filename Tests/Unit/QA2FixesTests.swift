@@ -190,6 +190,13 @@ final class QA2FixesTests: XCTestCase {
     // MARK: Kids mode and the update question (QA2-KIDS-6)
 
     /// "A new version is ready · Update" never shows over a child's space (Update opens the App Store).
+    func testUpdateRequiresAvailableTarget() {
+        XCTAssertFalse(UpdateCheck.enforce("", current: "1.4.9", latest: "1.4.12"))
+        XCTAssertFalse(UpdateCheck.enforce("1.4.13", current: "1.4.9", latest: "1.4.12"))
+        XCTAssertFalse(UpdateCheck.enforce("1.4.9", current: "1.4.9", latest: "1.4.12"))
+        XCTAssertTrue(UpdateCheck.enforce("1.4.10", current: "1.4.9", latest: "1.4.12"))
+    }
+
     func testUpdateQuestionWaitsUntilKidsModeCloses() {
         XCTAssertTrue(UpdateCheck.asksToUpdate(offered: "1.4.200", required: false, kidsOpen: false))
         XCTAssertFalse(UpdateCheck.asksToUpdate(offered: "1.4.200", required: false, kidsOpen: true))

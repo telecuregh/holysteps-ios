@@ -40,30 +40,47 @@ import SwiftUI
         return false
     }
 
+    private var checking = false
+
+    nonisolated static func enforce(_ min: String, current: String, latest: String) -> Bool {
+        !min.isEmpty && older(current, than: min) && !older(latest, than: min)
+    }
+
     func run() async {
-        guard fromAppStore, Date().timeIntervalSince(lastRun) > 6 * 3600, let id = Bundle.main.bundleIdentifier else { return }
+        guard fromAppStore, !checking, required || Date().timeIntervalSince(lastRun) > 300, let id = Bundle.main.bundleIdentifier else { return }
+        checking = true
+        defer { checking = false }
         lastRun = Date()
-        guard let lookup = URL(string: "https://itunes.apple.com/lookup?bundleId=\(id)&country=us"),
+        var policy: [String: Any] = [:]
+        if let url = URL(string: "https://holysteps.org/holysteps/api/app-version"),
+           let (d, _) = try? await URLSession.shared.data(for: URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)),
+           let v = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+            policy = v["ios"] as? [String: Any] ?? [:]
+        }
+        let min = policy["min"] as? String ?? ""
+        let target = policy["version"] as? String ?? ""
+        if min.isEmpty { required = false }
+        if policy["mode"] as? String == "off" { offered = nil; return }
+        let region = Locale.current.region?.identifier.lowercased() ?? "us"
+        guard let lookup = URL(string: "https://itunes.apple.com/lookup?bundleId=\(id)&country=\(region)"),
               let (data, _) = try? await URLSession.shared.data(from: lookup),
               let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let app = (j["results"] as? [[String: Any]])?.first,
               let latest = app["version"] as? String,
               let link = (app["trackViewUrl"] as? String).flatMap(URL.init(string:)), link.host?.hasSuffix("apple.com") == true
-        else { return }   // not on the App Store yet, or offline: nothing to offer
+        else { required = false; offered = nil; return }
         storeURL = link
         notes = String((app["releaseNotes"] as? String ?? "").prefix(300))
         guard Self.older(current, than: latest) else { required = false; offered = nil; return }
 
-        var min = ""
-        if let url = URL(string: "https://holysteps.org/holysteps/api/app-version"),
-           let (d, _) = try? await URLSession.shared.data(from: url),
-           let v = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
-            min = (v["ios"] as? [String: Any])?["min"] as? String ?? ""
+        required = Self.enforce(min, current: current, latest: latest)
+        if required || (!target.isEmpty && !Self.enforce(target, current: current, latest: latest)) {
+            offered = nil
+            return
         }
-        if !min.isEmpty, Self.older(current, than: min) { required = true; return }
 
         let released = (app["currentVersionReleaseDate"] as? String).flatMap { ISO8601DateFormatter().date(from: $0) } ?? .distantPast
-        if Date().timeIntervalSince(released) > 86400, UserDefaults.hs.string(forKey: dismissedKey) != latest { offered = latest }
+        if !target.isEmpty || Date().timeIntervalSince(released) > 86400, UserDefaults.hs.string(forKey: dismissedKey) != latest { offered = latest }
     }
 
     func later() {
@@ -92,6 +109,12 @@ struct UpdateRequiredView: View {
                 .buttonStyle(.plain)
             }
             .padding(28)
+            .task {
+                while !Task.isCancelled && updates.required {
+                    do { try await Task.sleep(for: .seconds(60)) } catch { break }
+                    await updates.run()
+                }
+            }
         }
     }
 }
