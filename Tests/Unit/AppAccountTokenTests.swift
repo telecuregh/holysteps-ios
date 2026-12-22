@@ -23,7 +23,21 @@ final class AppAccountTokenTests: XCTestCase {
         XCTAssertTrue(c.contains("/holysteps/api/plans/choose-two"))
         let s = try source("Sources/Account/StoreKitManager.swift")
         XCTAssertTrue(s.contains("ChooseTwo.reserve"), "the pair is recorded before the store purchase")
-        XCTAssertLessThan(s.range(of: "ChooseTwo.reserve")!.lowerBound, s.range(of: "product.purchase()")!.lowerBound)
+        XCTAssertLessThan(s.range(of: "ChooseTwo.reserve")!.lowerBound, s.range(of: "present(product)")!.lowerBound)
+    }
+
+    @MainActor
+    func testPartialCatalogNeedsExactProductEvenIfLegacyExists() {
+        let active = StoreKitManager.productIdsByItem.filter { StoreKitManager.forSaleInApp($0.key) }
+        var ids = Set(active.values)
+        XCTAssertEqual(ids.count, 11)
+        XCTAssertTrue(StoreKitManager.missingItems(in: ids).isEmpty)
+        for (item, id) in active {
+            ids.remove(id)
+            let legacy = StoreKitManager.legacyProductIdsByItem[item] ?? []
+            XCTAssertEqual(StoreKitManager.missingItems(in: ids.union(legacy)), [item])
+            ids.insert(id)
+        }
     }
 
     func testItemPlans() {

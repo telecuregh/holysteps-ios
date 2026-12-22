@@ -13,6 +13,7 @@ struct PlansView: View {
     @ObservedObject private var prices = StorePrices.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
+    @Environment(\.purchase) private var purchaseInScene
     @State private var yearly = true
     @State private var busy: String?
     @State private var note: String?
@@ -114,7 +115,7 @@ struct PlansView: View {
             .task {
                 let started = Date()
                 chooseDefaultsIfNeeded()
-                await prices.refresh(); await iap.loadProducts(); await iap.refreshOwned()
+                await iap.loadProducts(); await prices.refresh()
                 UsageEvents.slow("plans", since: started)   // usage counts: slow to show its plans
             }
             .onChange(of: phase) { _, p in if p == .active { Task { await account.refreshAccount(); if let feature, account.canUse(feature) { dismiss() } } } }
@@ -353,7 +354,7 @@ struct PlansView: View {
             } trailing: {
                 saveBadge(id)
             }
-        } else if !iap.loadFailed {
+        } else if !iap.missingOffers.contains(id) || iap.loadingCatalog {
             // Only the App Store's price is ever shown here.
             T("Loading the App Store price…").font(.hs(13)).foregroundStyle(HS.textMuted)
         }
@@ -386,25 +387,30 @@ struct PlansView: View {
     }
 
     @ViewBuilder private func buy(_ id: String, enabled: Bool = true) -> some View {
-        if iap.loadFailed && iap.product(for: id) == nil {
+        if let product = iap.product(for: id) {
+            GoldButton(title: buyTitle(id)) { purchase(id) }
+                .disabled(busy != nil || !enabled || iap.loadingCatalog)
+            D(product.displayPrice + (id.hasSuffix("_yearly") ? tr(" per year") : tr(" per month")) + ". "
+              + tr("Auto-renews until canceled. Cancel anytime in Settings at least 24 hours before renewal."))
+                .font(.hs(11)).foregroundStyle(HS.textMuted)
+        } else if iap.missingOffers.contains(id) && !iap.loadingCatalog {
             T("Couldn't load this plan from the App Store. Check your connection and try again.")
                 .font(.hs(12)).foregroundStyle(HS.textMuted)
-        } else {
-            GoldButton(title: buyTitle(id)) { purchase(id) }.disabled(busy != nil || !enabled)
-            if let product = iap.product(for: id) {
-                D(product.displayPrice + (id.hasSuffix("_yearly") ? tr(" per year") : tr(" per month")) + ". "
-                  + tr("Auto-renews until canceled. Cancel anytime in Settings at least 24 hours before renewal."))
-                    .font(.hs(11)).foregroundStyle(HS.textMuted)
-            }
+            Button(tr("Try again")) { Task { await iap.loadProducts() } }
+                .disabled(busy != nil)
         }
     }
 
     private func buyTitle(_ id: String) -> String { busy == id ? tr("Purchasing…") : tr("Subscribe") }
 
     private func purchase(_ id: String) {
+        guard busy == nil else { return }
+        note = nil
         busy = id
         Task {
-            switch await iap.purchase(id, chosenPlans: id.hasPrefix("choose2_") ? chosenTwo : []) {
+            switch await iap.purchase(id, chosenPlans: id.hasPrefix("choose2_") ? chosenTwo : [], present: { product in
+                try await purchaseInScene(product)
+            }) {
             case .granted:
                 note = nil
                 if let feature, account.canUse(feature) { dismiss() }

@@ -91,7 +91,15 @@ final class StoreKitManager: ObservableObject {
     static let subscriptionItemIds = Set(itemIdByProductId.values)
 
     @Published private(set) var products: [String: Product] = [:]   // keyed by the Apple product id
-    @Published private(set) var loadFailed = false
+    @Published private(set) var missingOffers = Set<String>()
+    @Published private(set) var loadingCatalog = false
+    private var purchasing = false
+
+    static func missingItems(in returned: Set<String>) -> Set<String> {
+        Set(productIdsByItem.compactMap { item, id in
+            forSaleInApp(item) && !returned.contains(id) ? item : nil
+        })
+    }
     /// The plan items (e.g. "complete_yearly") this Apple ID holds right now, bought or shared through Family Sharing.
     /// PlansView uses it so nobody pays twice for the same content (Guideline 3.1.2).
     @Published private(set) var ownedItems: Set<String> = []
@@ -159,19 +167,30 @@ final class StoreKitManager: ObservableObject {
     }
 
     func loadProducts() async {
-        // Keep legacy subscription groups loaded for billing grace and renewal checks.
-        let ids = Self.allProductIds.filter { id in
-            guard let item = Self.itemId(forProductId: id) else { return false }
-            return Self.forSaleInApp(item) || Self.legacyProductIdsByItem[item]?.contains(id) == true
+        guard !loadingCatalog else { return }
+        loadingCatalog = true
+        // StoreKit can return a partial catalog without throwing. Retry only absent
+        // offers, never the purchase. Keep retired products for ownership checks.
+        let current = Set(Self.productIdsByItem.filter { Self.forSaleInApp($0.key) }.values)
+        var fetched = [String: Product]()
+        for attempt in 0..<2 {
+            let needed = current.subtracting(fetched.keys)
+            if needed.isEmpty { break }
+            if attempt == 1 { try? await Task.sleep(nanoseconds: 500_000_000) }
+            if let batch = try? await Product.products(for: needed) {
+                for item in batch where item.type == .autoRenewable && item.subscription != nil {
+                    fetched[item.id] = item
+                }
+            }
         }
-        guard let items = try? await Product.products(for: ids), !items.isEmpty else {
-            loadFailed = true
-            return
+        let legacy = Set(Self.legacyProductIdsByItem.values.flatMap { $0 })
+        if let previous = try? await Product.products(for: legacy) {
+            for item in previous { fetched[item.id] = item }
         }
-        PlanClock.noteOnline()
-        products = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
-        loadFailed = false
-        await refreshOwned()
+        if !fetched.isEmpty { PlanClock.noteOnline() }
+        products = fetched
+        missingOffers = Self.missingItems(in: Set(fetched.keys))
+        loadingCatalog = false
         await AccountStore.shared.refreshAccount()
     }
 
@@ -246,11 +265,17 @@ final class StoreKitManager: ObservableObject {
     /// Buys the App Store product behind a plan-item id (e.g. "fitness_yearly"). StoreKit 2 verifies Apple's signature
     /// on this iPhone and the plan switches on at once. No account token is attached: the purchase isn't linked to any
     /// HolySteps id (LOCAL-ONLY-CONTRACT 4.2, owner decision 1).
-    func purchase(_ itemId: String, chosenPlans: Set<Plan> = []) async -> PurchaseOutcome {
+    func purchase(_ itemId: String, chosenPlans: Set<Plan> = [], present: @MainActor (Product) async throws -> Product.PurchaseResult) async -> PurchaseOutcome {
         guard Self.forSaleInApp(itemId) else { return .failed(tr("Not available in the iPhone app yet. Already have it? Tap Restore purchases.")) }
         // Teen Mode: no Couple plan (partner features are adult-only).
         if TeenProfile.isTeen && itemId.hasPrefix("couple") { return .failed(tr("This plan isn't part of Teen Mode.")) }
-        if products.isEmpty { await loadProducts() }
+        guard !purchasing else { return .cancelled }
+        purchasing = true
+        defer { purchasing = false }
+        guard StoreKit.AppStore.canMakePayments else {
+            return .failed(tr("In-app purchases are restricted on this device. Check Screen Time settings."))
+        }
+        if product(for: itemId) == nil { await loadProducts() }
         guard let product = product(for: itemId) else {
             return .failed(tr("That plan isn't available from the App Store right now. Try again in a moment."))
         }
@@ -265,7 +290,7 @@ final class StoreKitManager: ObservableObject {
         }
         do {
             UsageEvents.checkoutStarted(item: itemId)   // usage counts: the purchase sheet opens (plan group and the feature that led here)
-            let result = try await product.purchase()
+            let result = try await present(product)
             switch result {
             case .success(let verification):
                 // The pair is kept only once the purchase went through (a cancelled sheet leaves an earlier pair alone);
@@ -279,8 +304,12 @@ final class StoreKitManager: ObservableObject {
             case .pending: return .pending
             @unknown default: return .failed(tr("Something went wrong with that purchase. Try again."))
             }
+        } catch StoreKitError.userCancelled {
+            return .cancelled
+        } catch is CancellationError {
+            return .cancelled
         } catch {
-            return .failed(tr("Something went wrong with that purchase. Try again."))
+            return .failed(error.localizedDescription)
         }
     }
 

@@ -108,7 +108,7 @@ final class BannedTermsTests: XCTestCase {
         for id in ["complete_yearly", "family_yearly", "faith_monthly"] { XCTAssertTrue(StoreKitManager.forSaleInApp(id), id) }
         XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.unified.couple.yearly"), "couple_yearly")
         XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.couple.yearly"), "couple_yearly")
-        if case .failed = await StoreKitManager.shared.purchase("couple_yearly") {} else { XCTFail("Couple was offered for purchase") }
+        if case .failed = await StoreKitManager.shared.purchase("couple_yearly", present: { _ in XCTFail("Unexpected payment sheet"); return .userCancelled }) {} else { XCTFail("Couple was offered for purchase") }
         XCTAssertEqual(Set(StorePrices.defaults.first { $0.id == "couple_yearly" }?.plans ?? []), ["faith", "cycle", "wellness"])
     }
 }
