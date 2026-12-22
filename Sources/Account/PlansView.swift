@@ -58,7 +58,7 @@ struct PlansView: View {
                         if TeenProfile.isTeen {
                             T("You buy only through the App Store. With Ask to Buy, your parent gets the request and decides.")
                                 .font(.hs(13)).foregroundStyle(HS.textSecondary)
-                        } else { compareCard }
+                        } else if yearly { compareCard }
                         if showAll {
                             T("Or just the plan you use").font(.hs(15, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
                             ForEach(otherPlans) { planCard($0) }
@@ -169,19 +169,16 @@ struct PlansView: View {
                     D(String(format: "$%.2f", StorePrices.separateAppsTotal) + tr("/yr")).font(.hs(14, .semibold)).foregroundStyle(HS.text)
                 }
                 .padding(.top, 2)
-                if let c = prices.shown("complete_yearly") {
-                    HStack {
-                        T("HolySteps Complete").font(.hs(15, .semibold)).foregroundStyle(HS.gold)
-                        Spacer()
-                        D(c.text + tr("/yr")).font(.hs(15, .semibold)).foregroundStyle(HS.gold)
-                    }
-                    .padding(.top, 4)
-                }
                 T(ContentMode.isFaith
                   ? "And separate apps don't talk to each other. Here one walk counts for your prayer life, your body and your goals, and your devotional, walk and rest follow your day."
                   : "And separate apps don't talk to each other. Here one walk counts for your calm, your body and your goals, and your sessions, walk and rest follow your day.")
                     .font(.hs(13)).foregroundStyle(HS.textSecondary).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
                 T("Published US yearly prices of the best-known apps, December 2026.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                Divider().padding(.vertical, 8)
+                T("HolySteps Complete").font(.hs(17, .semibold)).foregroundStyle(HS.text)
+                T("All four plans, working together").font(.hs(13)).foregroundStyle(HS.textSecondary)
+                priceLine("complete_yearly")
+                completeAction("complete_yearly")
             }
         }
     }
@@ -240,14 +237,16 @@ struct PlansView: View {
                 T("All four plans, working together").font(.hs(13)).foregroundStyle(HS.textSecondary)
                 featureList(Plan.everyPlanPerks)
                 priceLine(id)
-                if ownsAny(["complete_monthly", "complete_yearly", "family_yearly"]) {
-                    T("Active").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
-                } else if !paidSingles.isEmpty {
-                    subscriptionAction(id)
-                } else {
-                    subscriptionAction(id)
-                }
+                completeAction(id)
             }
+        }
+    }
+
+    @ViewBuilder private func completeAction(_ id: String) -> some View {
+        if ownsAny(["complete_monthly", "complete_yearly", "family_yearly"]) {
+            T("Active").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+        } else {
+            subscriptionAction(id)
         }
     }
 
@@ -263,12 +262,6 @@ struct PlansView: View {
         if ownsAny(["complete_monthly", "complete_yearly", "family_yearly"]) { return true }
         if ownsAny(["couple_yearly"]) && p != .fitness { return true }
         return !account.trialRunning && account.runningPlans.isSuperset(of: Plan.allCases)
-    }
-
-    /// The single plans this person pays for now (not the free week, not a bundle).
-    private var paidSingles: [Plan] {
-        if account.trialRunning || Plan.allCases.contains(where: coveredByBundle) { return [] }
-        return Plan.allCases.filter { account.runningPlans.contains($0) }
     }
 
     private var manageLink: some View {
