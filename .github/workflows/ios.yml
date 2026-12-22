@@ -3,7 +3,6 @@ name: iOS build
 on:
   push:
     branches: [main]
-    tags: ['ipad-login-*']
   pull_request:
   workflow_dispatch:
     inputs:
@@ -47,7 +46,6 @@ jobs:
           grep -q "BUILD SUCCEEDED" build.log
 
       - name: Build Release for iPhone (unsigned, catches release-only errors)
-        if: "!startsWith(github.ref, 'refs/tags/ipad-login-')"
         run: |
           set -o pipefail
           xcodebuild \
@@ -62,11 +60,10 @@ jobs:
 
       - name: Run tests on the simulator
         env:
-          ONLY: ${{ startsWith(github.ref, 'refs/tags/ipad-login-') && 'HolyStepsUITests/AccountEntryUITests/testTabletLoginRotation' || github.event.inputs.only }}
-          DEVICE: ${{ startsWith(github.ref, 'refs/tags/ipad-login-') && 'iPad Air 11' || 'iPhone' }}
+          ONLY: ${{ github.event.inputs.only }}
         run: |
           set -o pipefail
-          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys,os; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith(os.environ['DEVICE'])))")
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')))")
           echo "Simulator: $UDID"
           mkdir -p screenshots
           TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots" xcodebuild \
