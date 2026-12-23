@@ -1,0 +1,18 @@
+name: Stop obsolete TestFlight 1186
+on:
+  push:
+    branches: [stop-obsolete-1186]
+permissions:
+  actions: write
+jobs:
+  stop:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cancel only the superseded pre-roadmap run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          endpoint=repos/telecuregh/holysteps-ios/actions/runs/51444174027
+          gh api "$endpoint" | jq -e '.run_number == 186 and (.head_sha | startswith("ee90afc")) and .status != "completed"'
+          gh api -X POST "$endpoint/cancel"
