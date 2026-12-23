@@ -59,6 +59,7 @@ struct BibleReaderView: View {
         }
         .background((prefs.highContrast ? Color(hex: 0x050507) : HS.bgMid).ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
+        .onAppear { Task { @MainActor in await SharedCounts.shared.send("bible") } }
         .sheet(item: $sheet) { s in sheetView(s) }
         .task(id: "\(tid)#\(retry)") {
             if !started {

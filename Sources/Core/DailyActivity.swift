@@ -47,11 +47,21 @@ final class SharedCounts: ObservableObject {
     private var receipt:String { UUID().uuidString.lowercased().replacingOccurrences(of:"-",with:"") }
 
     private var todayShown=""
-    private var currentID:String {
-        if let value=d.string(forKey:"counts.v2.install"){return value}
-        let value=receipt
-        d.set(value,forKey:"counts.v2.install")
-        return value
+    // Installation nonce only, outside profile exports and excluded from iCloud.
+    private var currentID:String? {
+        var path = FileManager.default.urls(for:.libraryDirectory,in:.userDomainMask)[0].appendingPathComponent("coverage-install.v2")
+        do {
+            if FileManager.default.fileExists(atPath:path.path) {
+                let value = try String(contentsOf:path,encoding:.utf8)
+                return value.count == 32 && value.allSatisfy({ $0.isHexDigit }) ? value : nil
+            }
+            let value=receipt
+            try Data(value.utf8).write(to:path,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+            var flags=URLResourceValues()
+            flags.isExcludedFromBackup=true
+            try path.setResourceValues(flags)
+            return value
+        } catch { return nil }
     }
     func end() { todayShown="" }
     func choose(_ value:Bool){
@@ -69,10 +79,11 @@ final class SharedCounts: ObservableObject {
     }
     func send(_ feature:String) async {
         guard eligible,let yes=choice,yes || feature.isEmpty else{return}
+        if !yes && d.string(forKey:"counts.v2.confirmed") != nil { return }
         let accepted=Set("home profile settings search plans faith_tab bible listen devotion verses verse_memory reading_plan quiz music hymns sermon stories studies bible_map journeys audio_sanctuary community groups live widgets today_open steps_sync walk_finish duels church garden readtogether tradition explain rewards".components(separatedBy:" "))
         guard feature.isEmpty || accepted.contains(feature) else{return}
         let uid=ServerAccount.shared.uid
-        let id=currentID
+        guard let id=currentID else{return}
         guard let url=URL(string:AppLinks.site+"/holysteps/api/account/coverage") else{return}
         var request=URLRequest(url:url,timeoutInterval:12)
         request.httpMethod="POST"

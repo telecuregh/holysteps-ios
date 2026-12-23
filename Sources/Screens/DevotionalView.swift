@@ -183,7 +183,7 @@ struct DevotionalView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { openedAt = Date() }
+        .onAppear { openedAt = Date(); Task { @MainActor in await SharedCounts.shared.send("devotion") } }
         .sheet(isPresented: $choosing) {
             HSSheet(title: tr("Other devotionals")) {
                 List(DevotionalPlan.plans(for: store.gender)) { p in
