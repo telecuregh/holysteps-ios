@@ -504,6 +504,8 @@ enum Backup {
         await BackupRunner.shared.settle()
         let k = keys(c)
         if let owner {
+            guard await ServerAccount.shared.uid == owner else { return .failed("Sign in again first.") }
+            if let local = PhoneProfiles.read(uid: owner, code: c) { return local }
             guard let url = URL(string: "\(api)/account/phone-vault"),
                   let tok = await AccountStore.shared.serverToken(), await ServerAccount.shared.uid == owner else { return .failed("Sign in again first.") }
             var r = URLRequest(url: url, timeoutInterval: 60)
@@ -594,6 +596,7 @@ enum ICloudCode {
          kSecAttrAccount as String: "backupCode", kSecAttrSynchronizable as String: kCFBooleanTrue as Any]
     }
     static func save(_ code: String?) {
+        guard !PhoneProfiles.sharedPhone else { return }
         SecItemDelete(query as CFDictionary)
         guard let code, let d = code.data(using: .utf8) else { return }
         var add = query
@@ -603,6 +606,7 @@ enum ICloudCode {
         SecItemAdd(add as CFDictionary, nil)
     }
     static func read() -> String? {
+        guard !PhoneProfiles.sharedPhone else { return nil }
         var q = query
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne

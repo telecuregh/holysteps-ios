@@ -8,6 +8,7 @@ extension Notification.Name {
 
 @main
 struct HolyStepsApp: App {
+    private let profileReady = PhoneProfiles.ready
     @StateObject private var initialStore = AppStore()
     @State private var restoredStore: AppStore?
     private var store: AppStore { restoredStore ?? initialStore }
@@ -38,6 +39,7 @@ struct HolyStepsApp: App {
     @SealedStorage(I18n.preferenceKey) private var languageChoice = ""
 
     init() {
+        guard profileReady else { return }
         // UI tests start each run from a fresh install's data (the arguments themselves live in their own domain).
         if ProcessInfo.processInfo.arguments.contains("-uiTestReset"), let id = Bundle.main.bundleIdentifier {
             UserDefaults.hs.removePersistentDomain(forName: id)
@@ -114,7 +116,8 @@ struct HolyStepsApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if kidsFromLaunch, let k = kids.active { KidsModeView(kid: k) }
+                if !profileReady { Text("Unlock this phone and restart HolySteps to finish signing out.") }
+                else if kidsFromLaunch, let k = kids.active { KidsModeView(kid: k) }
                 else if accountEntry {
                     AccountScreen(startWithSignIn: true, onEntryDone: { finishEntry(returning: $0) })
                 }

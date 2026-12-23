@@ -136,9 +136,14 @@ struct AccountScreen: View {
             }, onClose: { lostCode = false })
         }
         .alert(tr("Sign out?"), isPresented: $confirmSignOut) {
-            Button(tr("Sign out"), role: .destructive) { Account.signOut(); message = ""; mode = .intro }
+            Button(tr("Sign out"), role: .destructive) { run {
+                if !(await Account.saveAndSignOut()) {
+                    message = tr("Could not lock your profile. Check your backup and account key, then retry. You are still signed in.")
+                    isError = true
+                }
+            } }
             Button(tr("Cancel"), role: .cancel) {}
-        } message: { T("Signing out stops account sync on this phone. Local entries stay visible here. Sign back in to resume sync.") }
+        } message: { T("Your encrypted profile stays on this phone. Close and reopen HolySteps to switch accounts. Uninstalling removes saved profiles.") }
         .alert(tr("Re-enter your password"), isPresented: $showReseal) {
             SecureField(tr("Password"), text: $resealPassword)
             Button(tr("Confirm")) { let p = resealPassword; resealPassword = ""; run { if let e = await Account.reseal(password: p) { message = tr(e); isError = true } else { message = tr("Your account is up to date."); isError = false } } }

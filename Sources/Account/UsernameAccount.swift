@@ -122,11 +122,6 @@ enum AccountRules {
 /// stay when it becomes a real account) and the existing encrypted Backup. Mirrors Android's `object Account`
 /// (data/Account.kt) — see AccountRules's doc comment above for the protocol both platforms share.
 ///
-/// One intentional difference: signing out does NOT erase this phone's data the way Android's does. HolySteps
-/// already has a separate, explicit "Erase all my data on this phone" control in Profile, and making a destructive
-/// wipe a side effect of "sign out" felt like the wrong default to risk here. Signing out only forgets the
-/// server credentials and account access on this phone. Local records remain on the device. Signing back in
-/// with the same username and password picks the account back up, same as Android.
 @MainActor
 enum Account {
     struct Status {
@@ -183,6 +178,10 @@ enum Account {
     /// [newCode] is used only if backup isn't on yet (the screen shows it first so it can be written down).
     static func create(usernameInput: String, password: String, newCode: String?) async -> String? {
         let username = AccountRules.normalizeUsername(usernameInput)
+        if let owner = Account.username, owner != username { return "Sign out of the current profile before switching accounts." }
+        if PhoneProfiles.sharedPhone == false && Account.username == nil && UserDefaults.hs.bool(forKey: "onboarded") && Backup.code != nil && signedInToExisting {
+            return "Sign in to the previous profile and sign out first."
+        }
         if let p = AccountRules.usernameProblem(username) { return p }
         if let p = AccountRules.passwordProblem(password, username) { return p }
         if Account.status.signedIn { return "This phone is already signed in to an account." }
@@ -230,6 +229,7 @@ enum Account {
 
     static func signIn(usernameInput: String, password: String) async -> SignInOutcome {
         let username = AccountRules.normalizeUsername(usernameInput)
+        if let owner = Account.username, owner != username { return .failed("Sign out of the current profile before switching accounts.") }
         guard AccountRules.usernameProblem(username) == nil, !password.isEmpty else { return .failed(wrong) }
         let d = await Task.detached(priority: .userInitiated) { AccountRules.derive(username: username, password: password) }.value
         switch await signInWithToolkit(email: AccountRules.email(username), signInPassword: d.signInPassword) {
@@ -281,6 +281,12 @@ enum Account {
             let msg = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? String
             return .failed(msg ?? "Signed in, but couldn't reach your saved key (\(status)). Try again in a moment.")
         }
+        // Older versions left unowned entries on sign-out. Never attach them to a different login.
+        if Account.username == nil && UserDefaults.hs.bool(forKey: "onboarded") &&
+            (Backup.code == nil || Backup.code != code) {
+            ServerAccount.shared.forget()
+            return .failed("This phone still has a previous profile. Sign in as its owner and sign out securely first.")
+        }
         guard let code else { return .needsRecoveryCode }
         guard ServerAccount.shared.uid == uid else { return .failed("Sign in again first.") }
         remember(username: username, uid: uid, code: code, wrapKey: d.wrapKey)
@@ -288,6 +294,15 @@ enum Account {
         await AccountStore.shared.refreshAccount()
         // Only use pre-migration backups on a device without this account's local copy.
         if Backup.code == code { return .ready }
+        if let local = PhoneProfiles.read(uid: uid, code: code) {
+            guard ServerAccount.shared.uid == uid else { return .failed(wrong) }
+            switch local {
+            case .failed(let reason): return .failed(reason)
+            case .found(let copy):
+                await Backup.apply(copy)
+                return .restored(error: nil)
+            }
+        }
         let web = await fetchWebVault(code)
         guard ServerAccount.shared.uid == uid else { return .failed("Sign in again first.") }
         let err = await Backup.restore(code, owner: uid)
@@ -320,6 +335,7 @@ enum Account {
 
     static func resetPassword(usernameInput: String, codeInput: String, newPassword: String) async -> SignInOutcome {
         let username = AccountRules.normalizeUsername(usernameInput)
+        if let owner = Account.username, owner != username { return .failed("Sign out of the current profile before switching accounts.") }
         if AccountRules.usernameProblem(username) != nil { return .failed("Check your username.") }
         guard let code = Backup.normalize(codeInput) else { return .failed(badCode) }
         if let p = AccountRules.passwordProblem(newPassword, username) { return .failed(p) }
@@ -352,7 +368,7 @@ enum Account {
             await uploadPendingKey()
             await AccountStore.shared.refreshAccount()
             if Backup.code == code { return .ready }
-            let err = await Backup.restore(code)
+            let err = await Backup.restore(code, owner: uid)
             return err == nil ? .restored(error: nil) : (err!.hasPrefix("No backup found") ? .noBackupYet(code: code) : .restored(error: err))
         }
     }
@@ -399,7 +415,26 @@ enum Account {
         }
     }
 
-    /// Forgets the username/password link on this phone. See the type's doc comment: this does not erase data.
+    static func saveAndSignOut() async -> Bool {
+        guard let uid = ServerAccount.shared.uid, let code = Backup.code, ownsBackup(code),
+              await uploadPendingKey() else { return false }
+        await BackupRunner.shared.settle()
+        guard ServerAccount.shared.uid == uid, ownsBackup(code) else { return false }
+        do {
+            var parts = Backup.snapshotParts()
+            parts.body["localProfile"] = PhoneProfiles.slot(uid)
+            guard parts.unreadable.isEmpty else { return false }
+            let now = Date()
+            guard let blob = try Backup.sealedBlob(Backup.keys(code), body: parts.body, createdAt: now) else { return false }
+            try PhoneProfiles.stage(uid: uid, code: code, bytes: OwnBackup.file(sealed: blob, at: now))
+        } catch { return false }
+        signOut()
+        Keychain.set(nil, for: "backupCode")
+        PhoneProfiles.lockScreens()
+        return true
+    }
+
+    /// Credential cleanup for deletion, teen mode and the verified profile switch.
     static func signOut() {
         ServerAccount.shared.forget()
         UserDefaults.hs.removeObject(forKey: userKey)
