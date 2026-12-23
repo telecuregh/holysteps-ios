@@ -5,7 +5,7 @@ name: Resubmit tested iOS build 1161
 
 on:
   push:
-    tags: [review-ipad-1161-v1]
+    tags: [review-ipad-1161-v2]
 
 jobs:
   check:
@@ -30,12 +30,13 @@ jobs:
           def get(path):return ac.api("GET",path,t)["data"]
           import os, attach_build, urllib.error
           os.environ.update(ATTACH_VERSION="1.4.412", BUILD_NUMBER="1161", REPLACE="no", NO_SUBMIT="yes")
-          path="/appStoreVersions/896076605"
+          version,=[v for v in get("/apps/6839025082/appStoreVersions?filter[platform]=IOS&limit=20") if v["attributes"]["versionString"]=="1.4.412"]
+          path="/appStoreVersions/"+version["id"]
           def patch(kind,id,attrs):
               try:
                   ac.api("PATCH",f"/{kind}/{id}",t,{"data":{"type":kind,"id":id,"attributes":attrs}})
               except urllib.error.HTTPError as e:
-                  print(f"::error::Apple {kind} HTTP {e.code}")
+                  print(f"::error::Apple {kind} HTTP {e.code}",e.body[:450].replace("\n"," "))
                   raise
           sub,=[s for s in ac.list_submissions(t,"6839025082") if s["attributes"]["state"]=="UNRESOLVED_ISSUES"]
           sid=sub["id"]
@@ -43,7 +44,10 @@ jobs:
           import base64
           assert base64.urlsafe_b64decode(item["id"]+"==").decode()==sid+"|6|896076605"
           assert get(path)["attributes"]["versionString"]=="1.4.412"
-          attach_build.main()
+          try: attach_build.main()
+          except urllib.error.HTTPError as e:
+              print("::error::",e.body[:450].replace("\n"," "))
+              raise
           print("::notice::Verified attached 1161")
           if any(i["id"]==item["id"] and i["attributes"]["state"]=="REJECTED" for i in ac.list_items(t,sid)):
               patch("reviewSubmissionItems",item["id"],{"resolved":True})
