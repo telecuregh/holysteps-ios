@@ -26,13 +26,12 @@ jobs:
         run: |
           PYTHONPATH=.github/scripts python3 -u - <<'PY'
           import asc_catalog as ac, time
-          for i in range(22):
-              token = ac.token_from_env()
-              builds = ac.api("GET", "/builds?filter[app]=6839025082&filter[version]=1161&include=buildBetaDetail", token)
-              state = [b['attributes']['processingState'] for b in builds['data']]
-              internal = [x["attributes"].get("internalBuildState") for x in builds.get("included", [])]
-              if i in (0, 5, 15, 21) or 'VALID' in state:
-                  print(f"::notice::Build 1161 processing {state} internal {internal}")
-              if 'VALID' in state or 'INVALID' in state or 'FAILED' in state: break
-              time.sleep(60)
+          t=ac.token_from_env()
+          def get(path):return ac.api("GET",path,t)["data"]
+          for v in get("/apps/6839025082/appStoreVersions?filter[platform]=IOS&limit=3"):
+              b=get("/appStoreVersions/"+v["id"]+"/build")
+              print("::notice::",v["attributes"]["versionString"],v["attributes"]["appStoreState"],b and b["attributes"]["version"])
+          for s in ac.list_submissions(t,"6839025082"):
+              if s["attributes"]["state"]!="COMPLETE":
+                  print("::notice::",s["attributes"]["state"],[(i["id"],i["attributes"]["state"],list(i.get("relationships",{}))) for i in ac.list_items(t,s["id"])])
           PY
