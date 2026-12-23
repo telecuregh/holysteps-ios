@@ -24,20 +24,8 @@ struct RootTabView: View {
     }
 
     var body: some View {
-        GeometryReader { window in
-            let wide = UIDevice.current.userInterfaceIdiom == .pad && window.size.width >= 1000
-            HStack(spacing: 0) {
-                if wide {
-                    sidebar.frame(width: min(250, window.size.width * 0.21))
-                        .zIndex(2)
-                    Divider()
-                }
-                // Keep all navigation stacks in the same place when the window resizes.
-                tabContent(showBar: !wide)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .contentShape(Rectangle())
-            }
-        }
+        // Keep one navigation surface across rotation and window resizing.
+        tabContent
         .fullScreenCover(item: $router.quick) { QuickRouteScreen(route: $0).environmentObject(store).environmentObject(i18n).environmentObject(appearance) }
         // The activity timeline starts on the tab showing (TabRouter.tab's didSet only notes the later switches).
         .onAppear {
@@ -46,29 +34,7 @@ struct RootTabView: View {
         }
     }
 
-    private var sidebar: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                T("HolySteps").font(.hs(26, .bold)).foregroundStyle(HS.text)
-                    .padding(.vertical, 24).padding(.horizontal, 12)
-                ForEach(Array(tabs.enumerated()), id: \.offset) { i, t in
-                    Button { router.tab = i } label: {
-                        Label(tr(t.label), systemImage: t.symbol == "cross" ? "cross.fill" : t.symbol)
-                            .font(.hs(17, .semibold))
-                            .foregroundStyle(tab == i ? HS.peach : HS.text)
-                            .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(tab == i ? HS.peach.opacity(0.14) : Color.clear))
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityIdentifier("sidebar-\(i)")
-                    .accessibilityAddTraits(tab == i ? .isSelected : [])
-                    .buttonStyle(.plain)
-                }
-            }.padding(12)
-        }.background(HS.bgBottom.ignoresSafeArea())
-    }
-
-    private func tabContent(showBar: Bool) -> some View {
+    private var tabContent: some View {
         // The screens sit above the bar, never under it (Android's Scaffold gives them the bar's height as padding).
         VStack(spacing: 0) {
             ZStack {
@@ -89,6 +55,7 @@ struct RootTabView: View {
                 .id(pagesBuilt)
             }
             .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
             // A soft scrim behind the clock and battery, so text scrolling up doesn't run under them.
             .overlay(alignment: .top) {
                 GeometryReader { g in
@@ -102,7 +69,7 @@ struct RootTabView: View {
             // An ambient sound (rain, white noise) always shows here with Stop, so it never plays unseen.
             AmbientChip()
             NowPlayingBar()
-            if showBar { bar.zIndex(2) }
+            bar.layoutPriority(1).zIndex(2)
         }
         .background(HS.bgBottom.ignoresSafeArea())
         .environment(\.locale, i18n.locale)

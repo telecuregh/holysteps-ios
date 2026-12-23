@@ -170,10 +170,17 @@ final class TabsDrawUITests: XCTestCase {
         answerSystemAlert()
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             device.orientation = orientation
-            let prefix = app.windows.firstMatch.frame.width >= 1000 ? "sidebar" : "bottom"
+            let landscape = orientation == .landscapeLeft
+            let window = app.windows.firstMatch
+            let rotated = NSPredicate { object, _ in
+                guard let frame = (object as? XCUIElement)?.frame else { return false }
+                return landscape ? frame.width > frame.height : frame.height > frame.width
+            }
+            XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: rotated, object: window)], timeout: 10), .completed)
+            let prefix = landscape ? "landscape" : "portrait"
             for index in [1, 2, 3, 4, 0] {
-                let button = app.buttons["\(prefix)-\(index)"].firstMatch
-                guard waitHittable(button, 10) else { XCTFail("Blocked tab \(prefix)-\(index)"); return }
+                let button = app.buttons["bottom-\(index)"].firstMatch
+                guard waitHittable(button, 10) else { shot(app, "blocked-\(prefix)-\(index)"); XCTFail("Blocked tab \(prefix)-\(index)"); return }
                 button.tap()
                 XCTAssertTrue(button.wait(for: \.isSelected, toEqual: true, timeout: 5))
                 shot(app, "\(prefix)-\(index)")
