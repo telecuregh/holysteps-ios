@@ -211,6 +211,7 @@ struct HolyStepsApp: App {
                     await EntPass.refreshFromStore(force: true)
                     UsageEvents.appOpened()
                     UsageCounts.shared.sendIfDue()
+                    Task { await DailyActivity.foreground() }
                     // Linked usage details: only if the server says on; nothing else happens while it is off.
                     InstallCampaign.purgeIfNeeded(); LinkedUsage.shared.ageOrModeChanged()
                     await LinkedUsage.shared.checkServer(force: true)
@@ -258,6 +259,7 @@ struct HolyStepsApp: App {
                         Task { await AccountStore.shared.refreshAccount(); await ConfigGate.refresh(); await EntPass.refreshIfDue() }
                         UsageEvents.appOpened()
                         UsageCounts.shared.sendIfDue()
+                    Task { await DailyActivity.foreground() }
                         InstallCampaign.purgeIfNeeded(); LinkedUsage.shared.ageOrModeChanged()
                         Task { await LinkedUsage.shared.checkServer(); await LinkedUsage.shared.flush() }
                         // Groups, duels and circles: new end-to-end encrypted items from the relay.

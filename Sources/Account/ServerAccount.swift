@@ -76,6 +76,7 @@ final class ServerAccount: ObservableObject {
     /// After "Erase HolySteps on this phone": the sign-in, the id and the account pass are forgotten. The next launch
     /// signs in as a new account.
     func forget() {
+        SharedCounts.shared.end()
         identityVersion += 1
         Keychain.set(nil, for: Self.refreshKey)
         idToken = nil

@@ -158,6 +158,7 @@ final class LinkedUsage: @unchecked Sendable {
 
     /// "No thanks", closing the notice, or the Privacy switch turned off: the linked layer stops; the anonymous counts go on.
     func decline() {
+        Task { @MainActor in SharedCounts.shared.end() }
         d.set(true, forKey: Self.offKey)
         forgetEverywhere()
         changed()
@@ -206,6 +207,8 @@ final class LinkedUsage: @unchecked Sendable {
             for _ in 0..<min(grew, 3) { pending.append((String(rest[..<dot]), String(rest[rest.index(after: dot)...]))) }
         }
         guard !pending.isEmpty else { return }
+        let events = pending
+        Task { @MainActor in for (kind, feature) in events { await SharedCounts.shared.count(kind, feature) } }
         let nowMs = Date().timeIntervalSince1970 * 1000
         lock.lock()
         guard var s = loadLocked() else { lock.unlock(); return }
