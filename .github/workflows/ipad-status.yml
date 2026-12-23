@@ -1,11 +1,11 @@
-name: Read TestFlight 1161 status
+name: Resubmit tested iOS build 1161
 
 # Read-only: prints appStoreVersions and reviewSubmissions for the app via the App Store Connect API.
 # Makes no changes. Trigger manually from Actions -> Run workflow when diagnosing submit-review.yml.
 
 on:
   push:
-    branches: [status-ipad-1161]
+    tags: [review-ipad-1161-v1]
 
 jobs:
   check:
@@ -28,10 +28,34 @@ jobs:
           import asc_catalog as ac, time
           t=ac.token_from_env()
           def get(path):return ac.api("GET",path,t)["data"]
-          for v in get("/apps/6839025082/appStoreVersions?filter[platform]=IOS&limit=3"):
-              b=get("/appStoreVersions/"+v["id"]+"/build")
-              print("::notice::",v["attributes"]["versionString"],v["attributes"]["appStoreState"],b and b["attributes"]["version"])
-          for s in ac.list_submissions(t,"6839025082"):
-              if s["attributes"]["state"]!="COMPLETE":
-                  print("::notice::",s["attributes"]["state"],[(i["id"],i["attributes"]["state"],list(i.get("relationships",{}))) for i in ac.list_items(t,s["id"])])
+          import os, attach_build, urllib.error
+          os.environ.update(ATTACH_VERSION="1.4.412", BUILD_NUMBER="1161", REPLACE="no", NO_SUBMIT="yes")
+          path="/appStoreVersions/896076605"
+          def patch(kind,id,attrs):
+              try:
+                  ac.api("PATCH",f"/{kind}/{id}",t,{"data":{"type":kind,"id":id,"attributes":attrs}})
+              except urllib.error.HTTPError as e:
+                  print(f"::error::Apple {kind} HTTP {e.code}")
+                  raise
+          sub,=[s for s in ac.list_submissions(t,"6839025082") if s["attributes"]["state"]=="UNRESOLVED_ISSUES"]
+          sid=sub["id"]
+          item,=[i for i in ac.list_items(t,sid) if i["attributes"]["state"]=="REJECTED"]
+          import base64
+          assert base64.urlsafe_b64decode(item["id"]+"==").decode()==sid+"|6|896076605"
+          assert get(path)["attributes"]["versionString"]=="1.4.412"
+          attach_build.main()
+          print("::notice::Verified attached 1161")
+          if any(i["id"]==item["id"] and i["attributes"]["state"]=="REJECTED" for i in ac.list_items(t,sid)):
+              patch("reviewSubmissionItems",item["id"],{"resolved":True})
+          for _ in range(15):
+              if all(i["attributes"]["state"] in ("READY_FOR_REVIEW","ACCEPTED","APPROVED") for i in ac.list_items(t,sid)):break
+              time.sleep(2)
+          else:raise SystemExit("::error::Review items not ready")
+          patch("reviewSubmissions",sid,{"submitted":True})
+          for _ in range(20):
+              status=get("/reviewSubmissions/"+sid)["attributes"]["state"]
+              if status in ("WAITING_FOR_REVIEW","IN_REVIEW"):break
+              time.sleep(3)
+          print("::notice::Apple submission",status,get(path)["attributes"]["appStoreState"],get(path+"/build")["attributes"]["version"])
+          assert status in ("WAITING_FOR_REVIEW","IN_REVIEW")
           PY
