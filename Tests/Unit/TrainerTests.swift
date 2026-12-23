@@ -2,6 +2,17 @@ import XCTest
 @testable import HolySteps
 
 final class TrainerTests: XCTestCase {
+    func testPrivateTrainerRequestScope() throws {
+        let path = "https://holysteps.org/holysteps/trainers/man_3d/SQUAT.mp4"
+        for raw in [path, "https://holysteps.org/holysteps/api/trainer-media", path.replacingOccurrences(of: ".mp4", with: ".jpg")] {
+            XCTAssertTrue(HolyStepsSignIn.isTrainerRequest(try XCTUnwrap(URL(string: raw))))
+        }
+        for raw in [path + "?redirect=1", path.replacingOccurrences(of: ".org", with: ".org.example.com"),
+                    path.replacingOccurrences(of: "https:", with: "http:"), path.replacingOccurrences(of: "trainers", with: "library")] {
+            XCTAssertFalse(HolyStepsSignIn.isTrainerRequest(try XCTUnwrap(URL(string: raw))))
+        }
+    }
+
     /// Android's rule (TrainerVideoRuleTest): an exercise with no trainer video is not offered, so no bundled workout
     /// step may map to an UNRECORDED_MOVES key, and every step must have a trainer key.
     func testEveryWorkoutStepHasARecordedTrainer() {

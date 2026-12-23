@@ -7,11 +7,28 @@ import CryptoKit
 // ui/screens/TrainerMediaViews.kt, data/Programs.kt (photo, PHOTO_BASE) and ui/art/Moves.kt (motionForStep, PHOTO_KEYS,
 // UNRECORDED_MOVES, recordedVideoKey).
 
-/// Adds the plan pass (X-HS-Pass) to requests for holysteps.org's paid media. Local-only: no account, no sign-in; the
-/// pass proves a plan and names no one. Without one (free, offline) the request goes without it.
+/// Only exact, first-party demo routes receive account credentials. Signed media
+/// links, music and sermons retain their existing authorization behavior.
 enum HolyStepsSignIn {
+    static let demoSession = URLSession(configuration: .ephemeral, delegate: NoRedirects(), delegateQueue: nil)
+
+    static func isTrainerRequest(_ url: URL) -> Bool {
+        let raw = url.absoluteString
+        return raw == "https://holysteps.org/holysteps/api/trainer-media" ||
+            raw.range(of: #"^https://holysteps[.]org/holysteps/trainers/(woman_3d|man_3d|woman_a|man_b)/[A-Z][A-Z0-9_]{1,39}[.](jpg|mp4)$"#, options: .regularExpression) != nil
+    }
+
+    @MainActor private static func existingToken() async -> String? {
+        guard ServerAccount.shared.available, Keychain.get(ServerAccount.refreshKey) != nil else { return nil }
+        return await ServerAccount.shared.token()
+    }
+
     static func authorize(_ req: inout URLRequest) async {
         guard let host = req.url?.host?.lowercased(), host == "holysteps.org" || host.hasSuffix(".holysteps.org") else { return }
+        if let url = req.url, isTrainerRequest(url), let token = await existingToken(), !token.isEmpty {
+            req.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+            return
+        }
         EntPass.apply(to: &req)
     }
 }
@@ -250,7 +267,7 @@ actor TrainerPhotos {
             var req = URLRequest(url: url, timeoutInterval: 20)
             req.setValue("HolySteps-iOS", forHTTPHeaderField: "User-Agent")
             await HolyStepsSignIn.authorize(&req)
-            guard let (d, r) = try? await URLSession.shared.data(for: req), (r as? HTTPURLResponse)?.statusCode == 200,
+            guard let (d, r) = try? await HolyStepsSignIn.demoSession.data(for: req), (r as? HTTPURLResponse)?.statusCode == 200,
                   d.count < 8 * 1024 * 1024, let img = UIImage(data: d) else { return nil }
             try? d.write(to: dest, options: .atomic)
             return img
@@ -290,11 +307,11 @@ actor TrainerLoops {
     }
 
     /// The clip on the phone, downloading it if needed. nil when the server has none or it can't be had right now.
-    func load(_ raw: URL) async -> URL? {
+    func load(_ raw: URL, retry: Bool = false) async -> URL? {
         guard let url = SafeMedia.url(raw.absoluteString, allowed: ["mp4"]) else { return nil }
         if let c = cached(url) { return c }
         if let t = inFlight[url] { return await t.value }
-        if let f = failedAt[url], Date().timeIntervalSince(f) < 120 { return nil }
+        if !retry, let f = failedAt[url], Date().timeIntervalSince(f) < 120 { return nil }
         let dest = dir.appendingPathComponent(Self.name(url, ext: "mp4"))
         let t = Task<URL?, Never> { await Self.download(url, to: dest) }
         inFlight[url] = t
@@ -308,7 +325,7 @@ actor TrainerLoops {
         var req = URLRequest(url: url, timeoutInterval: 30)
         req.setValue("HolySteps-iOS", forHTTPHeaderField: "User-Agent")
         await HolyStepsSignIn.authorize(&req)
-        guard let (tmp, resp) = try? await URLSession.shared.download(for: req), let http = resp as? HTTPURLResponse,
+        guard let (tmp, resp) = try? await HolyStepsSignIn.demoSession.download(for: req), let http = resp as? HTTPURLResponse,
               http.statusCode == 200 else { return nil }
         defer { try? FileManager.default.removeItem(at: tmp) }
         let size = (try? FileManager.default.attributesOfItem(atPath: tmp.path)[.size] as? NSNumber)?.intValue ?? 0
@@ -376,6 +393,7 @@ struct TrainerMotion: View {
     @Environment(\.scenePhase) private var scene
     @State private var photo: UIImage?
     @State private var clip: URL?
+    @State private var attempt = 0
     @State private var photoTried = false
     @State private var firstFrame = false
 
@@ -389,10 +407,17 @@ struct TrainerMotion: View {
             } else if photoTried && clip == nil {
                 VStack(spacing: 6) {
                     D(tr(moveName)).font(.hs(16, .semibold)).foregroundStyle(Color(hex: 0x2A2230))
-                    T("Your trainer's video shows when you're back online.").font(.hs(12)).foregroundStyle(Color(hex: 0x5A5260))
+                    T("Couldn’t load the training video.").font(.hs(12)).foregroundStyle(Color(hex: 0x5A5260))
                         .multilineTextAlignment(.center)
                 }
                 .padding(16)
+            }
+            if photoTried && clip == nil {
+                VStack {
+                    Spacer()
+                    Button { attempt += 1 } label: { T("Try again") }
+                        .buttonStyle(.borderedProminent).padding(.bottom, 8)
+                }
             }
             if let clip {
                 LoopingVideo(url: clip, playing: animate && scene == .active, firstFrame: $firstFrame)
@@ -402,16 +427,17 @@ struct TrainerMotion: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 16))
-        .task(id: moveKey) { await load() }
+        .task(id: "\(moveKey)-\(attempt)") { await load() }
     }
 
     private func load() async {
         photo = nil; clip = nil; photoTried = false; firstFrame = false
         guard let p = TrainerClips.photo(moveKey) else { photoTried = true; return }
+        let retry = attempt > 0
         let loopURL = TrainerClips.loop(forPhoto: p)
         if TrainerClips.sharedPoster.contains(moveKey) {
             // Its server photo belongs to another move: show its own video, with its first frame while it loads.
-            let f = await TrainerLoops.shared.load(loopURL)
+            let f = await TrainerLoops.shared.load(loopURL, retry: retry)
             photoTried = true
             if let f { photo = await TrainerPhotos.frame(f); clip = f }
             return
@@ -419,10 +445,12 @@ struct TrainerMotion: View {
         photo = await TrainerPhotos.shared.cached(p)
         if let c = await TrainerLoops.shared.cached(loopURL) { clip = c; return }
         async let img = TrainerPhotos.shared.image(p)
-        async let file = TrainerLoops.shared.load(loopURL)
+        async let file = TrainerLoops.shared.load(loopURL, retry: retry)
         if photo == nil { photo = await img }
+        let loaded = await file
+        guard !Task.isCancelled else { return }
+        clip = loaded
         photoTried = true
-        if let f = await file { clip = f }
     }
 }
 
