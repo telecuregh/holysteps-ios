@@ -30,6 +30,8 @@ struct HomeView: View {
     @State private var learned: Learning.Analysis?
     /// The feelings' order for this visit (Living Home): decided once when Home opens, so it never jumps while in view.
     @State private var feelingOrder: [String] = []
+    @State private var moreToday = false
+    @State private var skippedSteps: [LivingHome.StepKind] = []
     @State private var shortcutKeys: [String] = []
     @State private var showScan = false
     @State private var scanned: String?
@@ -138,34 +140,46 @@ struct HomeView: View {
                         // Only an install from before the age gate, and only until its age group is answered (non-blocking).
                         AgeCatchUpCard()
                         holyStepCard(live).padding(.horizontal, 16)
-                        DailyTruthHomeCard(onOpen: { route = .dailyTruth }, onAction: performTruthAction)
-                            .padding(.horizontal, 16)
-                        // Daily motivation (Profile > Reminders and routines): the widget's message, closable for the day.
-                        MotivationHomeCard(now: clock).padding(.horizontal, 16)
-                        // Home follows the day (HomeOrder, same as Android): what fits this part of the day comes first,
-                        // and as the day moves on the cards move with it. A new person's first week always leads; the week
-                        // and the help footer always end it.
-                        // At most three smart cards, the most useful first (Android's HomeRanking); the feelings question always shows.
-                        let cards = smartCards
-                        if cards.contains("firstWeek"), let day = week.step {
-                            VStack(spacing: 12) {
-                                FirstWeekCard(day: day) { go(firstWeek: $0) }
-                                if day == 7 { FreeWeekPanel() }
-                            }
-                            .padding(.horizontal, 16)
-                        }
-                        // Day 6 of a new account's first week: what they used most and the plans that keep it.
-                        WeekRecapCard().padding(.horizontal, 16)
-                        // December 15 through January: the year in review (Android YearReviewHomeCard).
-                        if YearReviewHomeCard.shows() { YearReviewHomeCard { route = .yearReview }.padding(.horizontal, 16) }
                         if activeOutcomeJourney != nil { outcomeJourneyCard.padding(.horizontal, 16) }
-                        // The order is read from the minute timer's clock, so it changes when the hour's window does.
-                        let order: [HomeOrder.Section] = HomeOrder.forHour(homeHour)
-                        ForEach(order, id: \.self) { section in
-                            homeSection(section, live: live, cards: cards)
+                        shortcuts.padding(.horizontal, 16)
+                        Button { moreToday.toggle() } label: {
+                            HStack {
+                                T(moreToday ? "Show less" : "More for today")
+                                Image(systemName: moreToday ? "chevron.up" : "chevron.down")
+                            }.frame(maxWidth: .infinity, minHeight: 44)
+                        }.foregroundStyle(HS.gold)
+                        if moreToday {
+                            DailyTruthHomeCard(onOpen: { route = .dailyTruth }, onAction: performTruthAction)
+                                .padding(.horizontal, 16)
+                            // Daily motivation (Profile > Reminders and routines): the widget's message, closable for the day.
+                            MotivationHomeCard(now: clock).padding(.horizontal, 16)
+                            // Home follows the day (HomeOrder, same as Android): what fits this part of the day comes first,
+                            // and as the day moves on the cards move with it. A new person's first week always leads; the week
+                            // and the help footer always end it.
+                            // At most three smart cards, the most useful first (Android's HomeRanking); the feelings question always shows.
+                            let cards = smartCards
+                            if cards.contains("firstWeek"), let day = week.step {
+                                VStack(spacing: 12) {
+                                    FirstWeekCard(day: day) { go(firstWeek: $0) }
+                                    if day == 7 { FreeWeekPanel() }
+                                }
+                                .padding(.horizontal, 16)
+                            }
+                            // Day 6 of a new account's first week: what they used most and the plans that keep it.
+                            WeekRecapCard().padding(.horizontal, 16)
+                            // December 15 through January: the year in review (Android YearReviewHomeCard).
+                            if YearReviewHomeCard.shows() { YearReviewHomeCard { route = .yearReview }.padding(.horizontal, 16) }
+                            // The order is read from the minute timer's clock, so it changes when the hour's window does.
+                            let order: [HomeOrder.Section] = HomeOrder.forHour(homeHour).filter {
+                                $0 != .shortcuts && ($0 != .feeling || checkIns.today == nil)
+                                    && ($0 != .steps || live.steps.contains { !$0.done })
+                            }
+                            ForEach(order, id: \.self) { section in
+                                homeSection(section, live: live, cards: cards)
+                            }
+                            // Insights from this phone's own data (steps, sleep, cycle, patterns), each only with enough to say.
+                            HomeInsights().padding(.horizontal, 16)
                         }
-                        // Insights from this phone's own data (steps, sleep, cycle, patterns), each only with enough to say.
-                        HomeInsights().padding(.horizontal, 16)
                         weekStrip(live.today.faith).padding(.horizontal, 16)
                         footer.padding(.horizontal, 16).padding(.bottom, 24)
                     }
@@ -175,7 +189,16 @@ struct HomeView: View {
             .ignoresSafeArea(edges: .top)
             .background(HSBackground())
             .toolbar(.hidden, for: .navigationBar)
-            .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { clock = $0 }
+            .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { now in
+                if Int(now.timeIntervalSince1970 / 300) != Int(clock.timeIntervalSince1970 / 300) {
+                    learned = learning.analyze(store: store)
+                }
+                if !Calendar.current.isDate(now, equalTo: clock, toGranularity: .hour) {
+                    skippedSteps = []
+                    shortcutKeys = learning.shortcuts(gender: store.gender)
+                }
+                clock = now
+            }
             .onChange(of: isNightNow) { stillNight in if !stillNight { showAllNightKey = ""; showAllTapped = false; nightChoice.night = "" } }
             // Home's screens open full screen with their own navigation and a back button.
             .fullScreenCover(item: $route) { r in
@@ -492,7 +515,7 @@ struct HomeView: View {
     /// same order all day.
     @ViewBuilder private var shortcuts: some View {
         let labels = Learning.labels(gender: store.gender)
-        let keys = (shortcutKeys.isEmpty ? learning.shortcuts(gender: store.gender) : shortcutKeys).filter { labels[$0] != nil }
+        let keys = learning.settings.on ? Array((shortcutKeys.isEmpty ? learning.shortcuts(gender: store.gender) : shortcutKeys).filter { labels[$0] != nil }.prefix(4)) : []
         // Small icons for what this person really does often, learned on this phone. Nothing shows until there is.
         if !keys.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
@@ -1064,7 +1087,8 @@ struct HomeView: View {
         case .devotional: return { route = .devotional }
         case .bible(let book, let ch): return { route = .bible(book, ch, nil) }
         case .journal: return { route = .journal }
-        case .walk, .workout: return { router.open(tab: 2) }
+        case .walk: return { route = .walk }
+        case .workout: return { router.open(tab: 2) }
         case .cycleLog: return { router.open(tab: 3) }
         case .checkIn:
             if s.done { return { route = .feature("Life & Wellness Trends") } }
@@ -1075,47 +1099,65 @@ struct HomeView: View {
     /// HolySteps' signature Home action: one clear next step selected from the real daily plan and its completion state.
     private func holyStepCard(_ live: (today: LivingHome.Today, steps: [LivingHome.Step])) -> some View {
         let careFirst = live.today.lowCheckIn || live.today.shortNight || live.today.bodyRest
-        let step = LivingHome.holyStep(live.steps, hour: homeHour, careFirst: careFirst)
-        let title = step?.title ?? (live.today.faith ? "Begin today with one short prayer" : "Begin today with one small step")
-        let subtitle = step?.subtitle ?? "One step at a time"
-        let open: () -> Void = step.map { action(for: $0) } ?? { router.open(tab: 1, faith: 0) }
-        return Button(action: open) {
-            GlassCard(glow: HS.goldButton, warm: true, glowAt: UnitPoint(x: 0.08, y: 0.1), padding: 18) {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 12) {
-                        ZStack {
-                            Circle().fill(HS.goldButton.opacity(0.16))
-                            Circle().strokeBorder(HS.gold.opacity(0.45), lineWidth: 1)
-                            T(step?.emoji ?? "👣").font(.scaled(21))
-                        }
-                        .frame(width: 42, height: 42)
-
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 5) {
-                                D("HolySteps").font(.hs(10, .bold)).tracking(1.1).foregroundStyle(HS.gold)
-                                D("·").font(.hs(10)).foregroundStyle(HS.textSubtle)
-                                T("Today").font(.hs(10, .bold)).tracking(1.1).foregroundStyle(HS.gold)
+        let pending = live.steps.filter { !$0.done }
+        let remaining = pending.filter { !skippedSteps.contains($0.kind) }
+        let done = live.steps.count - pending.count
+        let routines = learning.settings.on ? (learned?.now.map(\.key) ?? []) : []
+        let step = LivingHome.holyStep(remaining.isEmpty ? pending : remaining, hour: homeHour,
+                                       careFirst: careFirst, routines: routines)
+        let title = step?.title ?? "All done for today"
+        let subtitle = step?.subtitle ?? "Take a moment to enjoy your progress."
+        let open: () -> Void = step.map { action(for: $0) } ?? {}
+        return VStack(spacing: 4) {
+            Button(action: open) {
+                GlassCard(glow: HS.goldButton, warm: true, glowAt: UnitPoint(x: 0.08, y: 0.1), padding: 18) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 12) {
+                            ZStack {
+                                Circle().fill(HS.goldButton.opacity(0.16))
+                                Circle().strokeBorder(HS.gold.opacity(0.45), lineWidth: 1)
+                                T(step?.emoji ?? "👣").font(.scaled(21))
                             }
-                            T(title).font(.hs(19, .bold)).foregroundStyle(HS.text).multilineTextAlignment(.leading)
-                        }
+                            .frame(width: 42, height: 42)
 
-                        Spacer(minLength: 6)
-                        Image(systemName: "arrow.right")
-                            .font(.scaled(16, weight: .bold))
-                            .foregroundStyle(HS.onGold)
-                            .frame(width: 38, height: 38)
-                            .background(Circle().fill(HS.goldButton))
-                            .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 3) {
+                                HStack(spacing: 5) {
+                                    D("HolySteps").font(.hs(10, .bold)).tracking(1.1).foregroundStyle(HS.gold)
+                                    D("·").font(.hs(10)).foregroundStyle(HS.textSubtle)
+                                    T("Today").font(.hs(10, .bold)).tracking(1.1).foregroundStyle(HS.gold)
+                                }
+                                T(title).font(.hs(19, .bold)).foregroundStyle(HS.text).multilineTextAlignment(.leading)
+                            }
+
+                            Spacer(minLength: 6)
+                            if step != nil { Image(systemName: "arrow.right")
+                                .font(.scaled(16, weight: .bold))
+                                .foregroundStyle(HS.onGold)
+                                .frame(width: 38, height: 38)
+                                .background(Circle().fill(HS.goldButton))
+                                .accessibilityHidden(true) }
+                        }
+                        T(subtitle).font(.hs(13)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.leading)
+                        HStack {
+                            ProgressView(value: Double(done), total: Double(max(1, live.steps.count))).tint(HS.gold)
+                            D("\(done)/\(live.steps.count)").font(.hs(12, .semibold)).foregroundStyle(HS.textSecondary)
+                        }
                     }
-                    T(subtitle).font(.hs(13)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.leading)
-                    T("One step at a time").font(.hs(11)).foregroundStyle(HS.textMuted)
                 }
             }
+            .buttonStyle(.plain)
+            .disabled(step == nil)
+            HStack(spacing: 20) {
+                if let step, pending.count > 1 {
+                    Button {
+                        skippedSteps = remaining.count <= 1 ? [] : skippedSteps + [step.kind]
+                    } label: { T("Another step").frame(minHeight: 44) }
+                }
+                if homeHour >= 17 && !store.journaledToday && step?.kind != .journal {
+                    Button { route = .journal } label: { T("Reflect on today").frame(minHeight: 44) }
+                }
+            }.font(.hs(14, .semibold)).foregroundStyle(HS.gold)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(tr("HolySteps Today: {0}. {1}. Start")
-            .replacingOccurrences(of: "{0}", with: tr(title))
-            .replacingOccurrences(of: "{1}", with: tr(subtitle)))
     }
 
     /// Today's four steps (faith, learn, move, care), each fitted to the person; a done row says one true thing.
@@ -1157,7 +1199,7 @@ struct HomeView: View {
                         }
                     }.frame(width: 48, height: 48)
                 }
-                ForEach(items) { item in
+                ForEach(items.filter { !$0.done }) { item in
                     Button(action: item.action) {
                         HStack(spacing: 12) {
                             ZStack {

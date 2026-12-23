@@ -5,6 +5,17 @@ import XCTest
 /// line and the new "What your days show" questions. All pure, all on the phone.
 final class LivingHomeTests: XCTestCase {
 
+    func testDailyFocus() {
+        let care = LivingHome.Step(kind: .checkIn, emoji: "", title: "", subtitle: "", done: false)
+        let walk = LivingHome.Step(kind: .walk, emoji: "", title: "", subtitle: "", done: false)
+        let done = LivingHome.Step(kind: .pray, emoji: "", title: "", subtitle: "", done: true)
+        let steps = [care, walk, done]
+        XCTAssertNil(LivingHome.holyStep([done], hour: 8, careFirst: false))
+        XCTAssertEqual(LivingHome.holyStep(steps, hour: 18, careFirst: false), care)
+        XCTAssertEqual(LivingHome.holyStep(steps, hour: 18, careFirst: false, routines: ["open:Pray", "move:walk"]), walk)
+        XCTAssertEqual(LivingHome.holyStep(steps, hour: 9, careFirst: true, routines: ["move:walk"]), care)
+    }
+
     /// A fixed moment in the phone's own calendar.
     private func at(_ y: Int, _ m: Int, _ d: Int, _ h: Int, _ min: Int = 0) -> Date {
         Calendar.current.date(from: DateComponents(year: y, month: m, day: d, hour: h, minute: min))!

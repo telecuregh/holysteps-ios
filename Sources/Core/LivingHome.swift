@@ -233,7 +233,7 @@ enum LivingHome {
 
     /// One stable next action from today's real four-step plan. Care comes first on a hard day; otherwise the
     /// recommendation follows the person's day. Completed steps are never recommended.
-    static func holyStep(_ steps: [Step], hour: Int, careFirst: Bool) -> Step? {
+    static func holyStep(_ steps: [Step], hour: Int, careFirst: Bool, routines: [String] = []) -> Step? {
         enum Role { case faith, learn, move, care }
         func role(_ kind: StepKind) -> Role {
             switch kind {
@@ -246,6 +246,28 @@ enum LivingHome {
 
         let open = steps.filter { !$0.done }
         guard !open.isEmpty else { return nil }
+        if !careFirst {
+            for key in routines {
+                if let match = open.first(where: { step in
+                    switch step.kind {
+                    case .pray: return ["open:Prayer Log", "open:Prayer List", "open:Pray"].contains(key)
+                    case .walk: return ["move:walk", "open:Walk"].contains(key)
+                    case .bible: return key == "open:Bible"
+                    case .workout: return key == "open:Programs"
+                    case .journal: return key == "open:Journal"
+                    case .devotional: return key == "open:Devotional"
+                    case .checkIn: return key == "open:Check In"
+                    case .cycleLog: return key == "open:Cycle"
+                    }
+                }) { return match }
+            }
+            if hour < 17, let resume = open.first(where: {
+                switch $0.kind {
+                case .workout, .bible: return true
+                default: return false
+                }
+            }) { return resume }
+        }
         let order: [Role]
         if careFirst {
             order = [.care, .faith, .move, .learn]
