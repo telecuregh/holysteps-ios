@@ -34,7 +34,7 @@ struct HolyStepsApp: App {
     /// Bumped when an existing install answers its age group later, so the tabs are built again for Teen Mode.
     @State private var rootEpoch = 0
     /// Launch work that may reach the server waits for the age gate and for a reopened child's space to close.
-    private var held: Bool { gateOpen || kidsFromLaunch || accountEntry }
+    private var held: Bool { !profileReady || PhoneProfiles.switching || gateOpen || kidsFromLaunch || accountEntry }
     /// Default to the device language. Settings can override it.
     @SealedStorage(I18n.preferenceKey) private var languageChoice = ""
 
@@ -116,7 +116,7 @@ struct HolyStepsApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if !profileReady { Text("Unlock this phone and restart HolySteps to finish signing out.") }
+                if !profileReady || PhoneProfiles.switching { Text("Unlock this phone and restart HolySteps to finish signing out.") }
                 else if kidsFromLaunch, let k = kids.active { KidsModeView(kid: k) }
                 else if accountEntry {
                     AccountScreen(startWithSignIn: true, onEntryDone: { finishEntry(returning: $0) })

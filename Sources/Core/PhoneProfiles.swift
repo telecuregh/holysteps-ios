@@ -14,6 +14,7 @@ enum PhoneProfiles {
         FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0].appendingPathComponent("PrivateProfiles", isDirectory: true)
     }
     private static var marker: URL { root.appendingPathComponent("switch.pending") }
+    static var switching: Bool { FileManager.default.fileExists(atPath: marker.path) }
     static var sharedPhone: Bool { FileManager.default.fileExists(atPath: root.path) }
     static func read(uid: String, code: String) -> Backup.Fetch? {
         let file = root.appendingPathComponent(slot(uid) + ".hsb")
@@ -60,8 +61,13 @@ enum PhoneProfiles {
                 let source = home.appendingPathComponent(name)
                 guard fm.fileExists(atPath: source.path) else { continue }
                 let dest = previous.appendingPathComponent(source.lastPathComponent)
-                if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
-                try fm.moveItem(at: source, to: dest)
+                try fm.createDirectory(at: dest, withIntermediateDirectories: true)
+                // Leave system-managed directories in place, including Documents and Caches.
+                for child in try fm.contentsOfDirectory(at: source, includingPropertiesForKeys: nil) {
+                    let target = dest.appendingPathComponent(child.lastPathComponent)
+                    if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
+                    try fm.moveItem(at: child, to: target)
+                }
             }
             UserDefaults.standard.removePersistentDomain(forName: domain)
             UserDefaults(suiteName: SharedState.group)?.removePersistentDomain(forName: SharedState.group)

@@ -179,7 +179,7 @@ enum Account {
     static func create(usernameInput: String, password: String, newCode: String?) async -> String? {
         let username = AccountRules.normalizeUsername(usernameInput)
         if let owner = Account.username, owner != username { return "Sign out of the current profile before switching accounts." }
-        if PhoneProfiles.sharedPhone == false && Account.username == nil && UserDefaults.hs.bool(forKey: "onboarded") && Backup.code != nil && signedInToExisting {
+        if Account.username == nil && UserDefaults.hs.bool(forKey: "onboarded") && Backup.code != nil {
             return "Sign in to the previous profile and sign out first."
         }
         if let p = AccountRules.usernameProblem(username) { return p }
@@ -245,6 +245,9 @@ enum Account {
     static func finishWithRecoveryCode(usernameInput: String, password: String, codeInput: String) async -> SignInOutcome {
         let username = AccountRules.normalizeUsername(usernameInput)
         guard let code = Backup.normalize(codeInput) else { return .failed(badCode) }
+        if UserDefaults.hs.bool(forKey: "onboarded") && Backup.code != code {
+            return .failed("Sign out of this profile before restoring another one.")
+        }
         guard let uid = ServerAccount.shared.uid else { return .failed("Sign in again first.") }
         let d = await Task.detached(priority: .userInitiated) { AccountRules.derive(username: username, password: password) }.value
         // Is it really this account's code? Its backup answers to it (or the account has none yet).
@@ -297,7 +300,9 @@ enum Account {
         if let local = PhoneProfiles.read(uid: uid, code: code) {
             guard ServerAccount.shared.uid == uid else { return .failed(wrong) }
             switch local {
-            case .failed(let reason): return .failed(reason)
+            case .failed(let reason):
+                signOut()
+                return .failed(reason)
             case .found(let copy):
                 await Backup.apply(copy)
                 return .restored(error: nil)
@@ -338,6 +343,9 @@ enum Account {
         if let owner = Account.username, owner != username { return .failed("Sign out of the current profile before switching accounts.") }
         if AccountRules.usernameProblem(username) != nil { return .failed("Check your username.") }
         guard let code = Backup.normalize(codeInput) else { return .failed(badCode) }
+        if UserDefaults.hs.bool(forKey: "onboarded") && Backup.code != code {
+            return .failed("Sign out of this profile before restoring another one.")
+        }
         if let p = AccountRules.passwordProblem(newPassword, username) { return .failed(p) }
         let d = await Task.detached(priority: .userInitiated) { AccountRules.derive(username: username, password: newPassword) }.value
         guard let url = URL(string: "\(Backup.api)/account/reset") else { return .failed("Something went wrong. Try again.") }
@@ -519,6 +527,9 @@ enum Account {
             let msg = (obj?["error"] as? [String: Any])?["message"] as? String ?? ""
             if ["EMAIL_NOT_FOUND", "INVALID_PASSWORD", "INVALID_LOGIN_CREDENTIALS"].contains(msg) { return .failed(wrong) }
             return .failed(toolkitProblem(msg, status))
+        }
+        guard !PhoneProfiles.switching, UserDefaults.hs.string(forKey: uidKey).map({ $0 == localId }) ?? true else {
+            return .failed("Sign out of the current profile first.")
         }
         AccountStore.shared.adoptIdentity(uid: localId, idToken: idToken, refreshToken: refresh, expiresIn: obj?["expiresIn"] as? String)
         return .success(uid: localId)
