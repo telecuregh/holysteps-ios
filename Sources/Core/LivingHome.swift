@@ -183,6 +183,27 @@ enum LivingHome {
 
     // MARK: 3. Today's four steps
 
+    static func encouragement(_ plan: [Step], count: Int, faith: Bool) -> String {
+        let done = plan.filter { $0.done }.map { $0.kind }
+        let practice = faith ? "prayer" : "your practice"
+        let reflected = done.contains { kind in
+            switch kind {
+            case .journal, .devotional, .bible: return true
+            default: return false
+            }
+        }
+        let care = done.contains(.checkIn) || done.contains(.cycleLog)
+        if done.count == 4 { return "You made time for every part of your day. Which moment would you like to repeat tomorrow?" }
+        if done.contains(.pray) && count > 0 { return "You made time for \(practice) and took \(count.formatted()) steps. What stayed with you?" }
+        if reflected && care { return "You paused to reflect and checked in with yourself. What did you notice?" }
+        if done.contains(.pray) { return "You made time for \(practice). Carry that quiet moment into the rest of your day." }
+        if reflected { return "You took time to reflect. What’s one idea you want to keep?" }
+        if care { return "You checked in with yourself. Let how you feel guide what comes next." }
+        if done.contains(.workout) { return "You made time to move today. How do you feel afterward?" }
+        if count > 0 { return "You’ve taken \(count.formatted()) steps today. Where did they take you?" }
+        return "What would feel good to make time for today? Pick any activity below."
+    }
+
     enum StepKind: Equatable { case pray, devotional, bible(String, Int), journal, walk, workout, checkIn, cycleLog }
 
     struct Step: Equatable {

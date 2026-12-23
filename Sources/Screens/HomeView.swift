@@ -31,7 +31,6 @@ struct HomeView: View {
     /// The feelings' order for this visit (Living Home): decided once when Home opens, so it never jumps while in view.
     @State private var feelingOrder: [String] = []
     @State private var moreToday = false
-    @State private var skippedSteps: [LivingHome.StepKind] = []
     @State private var shortcutKeys: [String] = []
     @State private var showScan = false
     @State private var scanned: String?
@@ -137,9 +136,9 @@ struct HomeView: View {
                         // Living Home: today's tailoring variables and four steps, gathered once per drawing.
                         let live = living()
                         hero(live.today)
+                        dailyPlanCard(live.steps, target: live.target).padding(.horizontal, 16)
                         // Only an install from before the age gate, and only until its age group is answered (non-blocking).
                         AgeCatchUpCard()
-                        holyStepCard(live).padding(.horizontal, 16)
                         if activeOutcomeJourney != nil { outcomeJourneyCard.padding(.horizontal, 16) }
                         shortcuts.padding(.horizontal, 16)
                         Button { moreToday.toggle() } label: {
@@ -172,7 +171,7 @@ struct HomeView: View {
                             // The order is read from the minute timer's clock, so it changes when the hour's window does.
                             let order: [HomeOrder.Section] = HomeOrder.forHour(homeHour).filter {
                                 $0 != .shortcuts && ($0 != .feeling || checkIns.today == nil)
-                                    && ($0 != .steps || live.steps.contains { !$0.done })
+                                    && $0 != .steps
                             }
                             ForEach(order, id: \.self) { section in
                                 homeSection(section, live: live, cards: cards)
@@ -194,7 +193,6 @@ struct HomeView: View {
                     learned = learning.analyze(store: store)
                 }
                 if !Calendar.current.isDate(now, equalTo: clock, toGranularity: .hour) {
-                    skippedSteps = []
                     shortcutKeys = learning.shortcuts(gender: store.gender)
                 }
                 clock = now
@@ -287,7 +285,7 @@ struct HomeView: View {
     }
 
     @ViewBuilder
-    private func homeSection(_ section: HomeOrder.Section, live: (today: LivingHome.Today, steps: [LivingHome.Step]), cards: [String]) -> some View {
+    private func homeSection(_ section: HomeOrder.Section, live: (today: LivingHome.Today, steps: [LivingHome.Step], target: Int), cards: [String]) -> some View {
         switch section {
         case .verse:
             // Wellness mode: no Bible verse on Home (the Mind tab has today's plain reflection).
@@ -299,7 +297,7 @@ struct HomeView: View {
                     }
             }
         case .steps:
-            dailyPlanCard(live.steps).padding(.horizontal, 16)
+            EmptyView()
         case .rightNow:
             if cards.contains("next") { nextUp.padding(.horizontal, 16) }
         case .feeling:
@@ -1072,12 +1070,13 @@ struct HomeView: View {
     // MARK: Living Home
 
     /// Today's tailoring variables and the four steps chosen from them (LivingHome, on this phone only).
-    private func living() -> (today: LivingHome.Today, steps: [LivingHome.Step]) {
+    private func living() -> (today: LivingHome.Today, steps: [LivingHome.Step], target: Int) {
         let a = learned ?? learning.analysisForHome(store: store)
         var t = LivingHome.today(store: store, findings: a.findings, doneCount: 0)
-        let list = LivingHome.steps(LivingHome.stepsInput(store: store, today: t, routines: a.routines))
+        let input = LivingHome.stepsInput(store: store, today: t, routines: a.routines)
+        let list = LivingHome.steps(input)
         t.doneCount = list.filter(\.done).count
-        return (t, list)
+        return (t, list, input.sabbath ? 0 : input.target)
     }
 
     /// Where each of today's steps goes when tapped.
@@ -1096,72 +1095,8 @@ struct HomeView: View {
         }
     }
 
-    /// HolySteps' signature Home action: one clear next step selected from the real daily plan and its completion state.
-    private func holyStepCard(_ live: (today: LivingHome.Today, steps: [LivingHome.Step])) -> some View {
-        let careFirst = live.today.lowCheckIn || live.today.shortNight || live.today.bodyRest
-        let pending = live.steps.filter { !$0.done }
-        let remaining = pending.filter { !skippedSteps.contains($0.kind) }
-        let done = live.steps.count - pending.count
-        let routines = learning.settings.on ? (learned?.now.map(\.key) ?? []) : []
-        let step = LivingHome.holyStep(remaining.isEmpty ? pending : remaining, hour: homeHour,
-                                       careFirst: careFirst, routines: routines)
-        let title = step?.title ?? "All done for today"
-        let subtitle = step?.subtitle ?? "Take a moment to enjoy your progress."
-        let open: () -> Void = step.map { action(for: $0) } ?? {}
-        return VStack(spacing: 4) {
-            Button(action: open) {
-                GlassCard(glow: HS.goldButton, warm: true, glowAt: UnitPoint(x: 0.08, y: 0.1), padding: 18) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack(spacing: 12) {
-                            ZStack {
-                                Circle().fill(HS.goldButton.opacity(0.16))
-                                Circle().strokeBorder(HS.gold.opacity(0.45), lineWidth: 1)
-                                T(step?.emoji ?? "👣").font(.scaled(21))
-                            }
-                            .frame(width: 42, height: 42)
-
-                            VStack(alignment: .leading, spacing: 3) {
-                                HStack(spacing: 5) {
-                                    D("HolySteps").font(.hs(10, .bold)).tracking(1.1).foregroundStyle(HS.gold)
-                                    D("·").font(.hs(10)).foregroundStyle(HS.textSubtle)
-                                    T("Today").font(.hs(10, .bold)).tracking(1.1).foregroundStyle(HS.gold)
-                                }
-                                T(title).font(.hs(19, .bold)).foregroundStyle(HS.text).multilineTextAlignment(.leading)
-                            }
-
-                            Spacer(minLength: 6)
-                            if step != nil { Image(systemName: "arrow.right")
-                                .font(.scaled(16, weight: .bold))
-                                .foregroundStyle(HS.onGold)
-                                .frame(width: 38, height: 38)
-                                .background(Circle().fill(HS.goldButton))
-                                .accessibilityHidden(true) }
-                        }
-                        T(subtitle).font(.hs(13)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.leading)
-                        HStack {
-                            ProgressView(value: Double(done), total: Double(max(1, live.steps.count))).tint(HS.gold)
-                            D("\(done)/\(live.steps.count)").font(.hs(12, .semibold)).foregroundStyle(HS.textSecondary)
-                        }
-                    }
-                }
-            }
-            .buttonStyle(.plain)
-            .disabled(step == nil)
-            HStack(spacing: 20) {
-                if let step, pending.count > 1 {
-                    Button {
-                        skippedSteps = remaining.count <= 1 ? [] : skippedSteps + [step.kind]
-                    } label: { T("Another step").frame(minHeight: 44) }
-                }
-                if homeHour >= 17 && !store.journaledToday && step?.kind != .journal {
-                    Button { route = .journal } label: { T("Reflect on today").frame(minHeight: 44) }
-                }
-            }.font(.hs(14, .semibold)).foregroundStyle(HS.gold)
-        }
-    }
-
     /// Today's four steps (faith, learn, move, care), each fitted to the person; a done row says one true thing.
-    private func dailyPlanCard(_ steps: [LivingHome.Step]) -> some View {
+    private func dailyPlanCard(_ steps: [LivingHome.Step], target: Int) -> some View {
         let items: [PlanRow] = steps.enumerated().map { i, s in
             PlanRow(id: i, emoji: s.emoji, title: s.title, subtitle: s.subtitle, done: s.done, action: action(for: s))
         }
@@ -1171,13 +1106,12 @@ struct HomeView: View {
             VStack(spacing: 10) {
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 2) {
-                        // Nothing done yet: a welcoming next step instead of "0 of 4".
-                        T(perfect ? "Perfect Day complete! 🌟" : doneCount == 0
-                          ? (ContentMode.isFaith ? "Begin today with one short prayer" : "Your first walk starts here")
-                          : "\(doneCount) of 4 complete")
-                            .font(.hs(15, .semibold)).foregroundStyle(perfect ? HS.gold : HS.text)
-                        T("Finish all 4 for a Perfect Day")
-                            .font(.hs(12)).foregroundStyle(HS.textMuted)
+                        T("Today · \(doneCount) of \(items.count) complete")
+                            .font(.hs(15, .semibold)).foregroundStyle(HS.gold)
+                        T(LivingHome.encouragement(steps, count: self.steps.today, faith: ContentMode.isFaith))
+                            .font(.hs(14)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
+                        T(target > 0 ? "\(self.steps.today.formatted()) / \(target.formatted()) steps" : "\(self.steps.today.formatted()) steps · Rest day")
+                            .font(.hs(13)).foregroundStyle(HS.gold)
                     }
                     Spacer()
                     ZStack {
@@ -1199,7 +1133,7 @@ struct HomeView: View {
                         }
                     }.frame(width: 48, height: 48)
                 }
-                ForEach(items.filter { !$0.done }) { item in
+                ForEach(items) { item in
                     Button(action: item.action) {
                         HStack(spacing: 12) {
                             ZStack {

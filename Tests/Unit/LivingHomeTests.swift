@@ -10,6 +10,8 @@ final class LivingHomeTests: XCTestCase {
         let walk = LivingHome.Step(kind: .walk, emoji: "", title: "", subtitle: "", done: false)
         let done = LivingHome.Step(kind: .pray, emoji: "", title: "", subtitle: "", done: true)
         let steps = [care, walk, done]
+        XCTAssertTrue(LivingHome.encouragement(steps, count: 82, faith: true).contains("82"))
+        XCTAssertFalse(LivingHome.encouragement(steps, count: 82, faith: false).contains("prayer"))
         XCTAssertNil(LivingHome.holyStep([done], hour: 8, careFirst: false))
         XCTAssertEqual(LivingHome.holyStep(steps, hour: 18, careFirst: false), care)
         XCTAssertEqual(LivingHome.holyStep(steps, hour: 18, careFirst: false, routines: ["open:Pray", "move:walk"]), walk)
