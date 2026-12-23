@@ -80,6 +80,7 @@ jobs:
         run: |
           set -eo pipefail
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPad Air')))")
+          xcrun simctl bootstatus "$UDID" -b
           xcodebuild test -project HolySteps.xcodeproj -scheme HolySteps -destination "id=$UDID" \
             -parallel-testing-enabled NO -only-testing:HolyStepsUITests/TabsDrawUITests/testTabletNavigation \
             -resultBundlePath Tablet.xcresult | tee tablet.log
