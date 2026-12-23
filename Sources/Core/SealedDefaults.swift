@@ -66,7 +66,7 @@ final class SealedDefaults: UserDefaults {
     static let fgKeys: Set<String> = [
         "journal", "prayers", "faithChat", "faithChatHistory", "aiChatHistory", "coachHistory",
         "freedom.note", "freedom.vault", "freedom.journal", "coachNote", "coachStressors", "checkIns",
-        "sermonNotes", "prayerJournal", "confessions", "gratitudeNotes",
+        "visionBoard.v1", "sermonNotes", "prayerJournal", "confessions", "gratitudeNotes",
     ]
     static func dataClass(for key: String) -> DataClass { fgKeys.contains(key) ? .fg : .bg }
 

@@ -268,7 +268,7 @@ enum Backup {
 
     /// Settings HolySteps Link never sends: Freedom's vault and its older keys, and My Faith Family (TREE-CONTRACT 3.12:
     /// it travels in the sealed backup only).
-    static func isLinkExcludedKey(_ k: String) -> Bool { k.hasPrefix("freedom.") || k == FaithFamily.key }
+    static func isLinkExcludedKey(_ k: String) -> Bool { k == "visionBoard.v1" || k.hasPrefix("freedom.") || k == FaithFamily.key }
 
     /// walks.json with every walk's route emptied; nil if it isn't a list of walks.
     static func withoutRoutes(_ d: Data) -> Data? {

@@ -139,6 +139,7 @@ struct HomeView: View {
                         dailyPlanCard(live.steps, target: live.target).padding(.horizontal, 16)
                         // Only an install from before the age gate, and only until its age group is answered (non-blocking).
                         AgeCatchUpCard()
+                        VisionBoardHome().padding(.horizontal, 16)
                         if activeOutcomeJourney != nil { outcomeJourneyCard.padding(.horizontal, 16) }
                         shortcuts.padding(.horizontal, 16)
                         Button { moreToday.toggle() } label: {
