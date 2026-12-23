@@ -5,7 +5,7 @@ name: Resubmit tested iOS build 1161
 
 on:
   push:
-    tags: [review-ipad-1161-v2]
+    tags: [review-ipad-1161-v3]
 
 jobs:
   check:
@@ -36,7 +36,7 @@ jobs:
               try:
                   ac.api("PATCH",f"/{kind}/{id}",t,{"data":{"type":kind,"id":id,"attributes":attrs}})
               except urllib.error.HTTPError as e:
-                  print(f"::error::Apple {kind} HTTP {e.code}",e.body[:450].replace("\n"," "))
+                  print(f"::error::Apple {kind} HTTP {e.code}",e.body[:1600].replace("\n"," "))
                   raise
           sub,=[s for s in ac.list_submissions(t,"6839025082") if s["attributes"]["state"]=="UNRESOLVED_ISSUES"]
           sid=sub["id"]
@@ -44,9 +44,41 @@ jobs:
           import base64
           assert base64.urlsafe_b64decode(item["id"]+"==").decode()==sid+"|6|896076605"
           assert get(path)["attributes"]["versionString"]=="1.4.412"
+          import hashlib,urllib.request
+          def report(e):
+              print("::error::",e.body[:1600].replace("\n"," "))
+          try:
+              loc,=[v for v in get(path+"/appStoreVersionLocalizations?limit=50") if v["id"].startswith("adf15918-209e-4bee-aceb-")]
+              def create(kind,attrs,rel,parent,pid):
+                  return ac.api("POST","/"+kind,t,{"data":{"type":kind,"attributes":attrs,"relationships":{rel:{"data":{"type":parent,"id":pid}}}}})["data"]
+              display="APP_IPAD_PRO_3GEN_129"
+              sets=[x for x in get("/appStoreVersionLocalizations/"+loc["id"]+"/appScreenshotSets") if x["attributes"]["screenshotDisplayType"]==display]
+              group=sets[0] if sets else create("appScreenshotSets",{"screenshotDisplayType":display},"appStoreVersionLocalization","appStoreVersionLocalizations",loc["id"])
+              existing=get("/appScreenshotSets/"+group["id"]+"/appScreenshots")
+              for name in ["Home.png","Faith.png","Fitness.png"]:
+                  data=open(".github/"+name,"rb").read()
+                  digest=hashlib.md5(data).hexdigest()
+                  if any(x["attributes"].get("sourceFileChecksum")==digest for x in existing):continue
+                  shot=create("appScreenshots",{"fileName":name,"fileSize":len(data)},"appScreenshotSet","appScreenshotSets",group["id"])
+                  for op in shot["attributes"]["uploadOperations"]:
+                      chunk=data[op["offset"]:op["offset"]+op["length"]]
+                      req=urllib.request.Request(op["url"],data=chunk,method=op["method"])
+                      for h in op.get("requestHeaders",[]):req.add_header(h["name"],h["value"])
+                      urllib.request.urlopen(req).read()
+                  patch("appScreenshots",shot["id"],{"uploaded":True,"sourceFileChecksum":digest})
+              for _ in range(45):
+                  states=[x["attributes"]["assetDeliveryState"]["state"] for x in get("/appScreenshotSets/"+group["id"]+"/appScreenshots")]
+                  if len(states)>=3 and set(states)=={"COMPLETE"}:break
+                  if "FAILED" in states:raise SystemExit("::error::Apple screenshot processing failed")
+                  time.sleep(4)
+              print("::notice::iPad screenshots",states)
+              assert set(states)=={"COMPLETE"}
+          except urllib.error.HTTPError as e:
+              report(e)
+              raise
           try: attach_build.main()
           except urllib.error.HTTPError as e:
-              print("::error::",e.body[:450].replace("\n"," "))
+              print("::error::",e.body[:1600].replace("\n"," "))
               raise
           print("::notice::Verified attached 1161")
           if any(i["id"]==item["id"] and i["attributes"]["state"]=="REJECTED" for i in ac.list_items(t,sid)):
