@@ -1,6 +1,24 @@
 import SwiftUI
 import StoreKit
 
+enum PlanPurchaseControl: Equatable {
+    case subscribe, loading, retry, manage
+
+    // Access can come from a gift, code or trial. Only Apple ownership identifies a billed Apple plan.
+    static func appleCovers(_ plan: Plan, owned: Set<String>) -> Bool {
+        if !owned.isDisjoint(with: ["complete_monthly", "complete_yearly", "family_yearly"]) { return true }
+        if owned.contains("couple_yearly") && plan != .fitness { return true }
+        return owned.contains(plan.rawValue + "_monthly") || owned.contains(plan.rawValue + "_yearly")
+    }
+
+    static func resolve(hasPrice: Bool, loading: Bool, missing: Bool,
+                        hasSubscription: Bool, canSwitch: Bool) -> Self {
+        guard hasPrice else { return missing && !loading ? .retry : .loading }
+        if hasSubscription && !canSwitch { return .manage }
+        return .subscribe
+    }
+}
+
 /// Android's WebPlansPaywall: why this is locked, then two plans first (the one that fits what was tapped, and
 /// Complete), and "See all plans" for the rest, Couple and Family. The free week is never offered here; someone already
 /// in it sees "Free week · ends Dec 17" and nothing more. Yearly prices carry "Save NN%" from the real prices.
@@ -18,6 +36,7 @@ struct PlansView: View {
     @State private var busy: String?
     @State private var note: String?
     @State private var showAll = false
+    @State private var confirmOffer: String?
     @State private var chosenTwo: Set<Plan> = []
     @State private var showCode = false
     @ObservedObject private var iap = StoreKitManager.shared
@@ -106,6 +125,14 @@ struct PlansView: View {
                 }
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } } }
+            .alert(tr("You already have access"), isPresented: Binding(
+                get: { confirmOffer != nil }, set: { if !$0 { confirmOffer = nil } }
+            ), presenting: confirmOffer) { item in
+                Button(tr("Continue")) { purchase(item) }
+                Button(tr("Cancel"), role: .cancel) {}
+            } message: { _ in
+                T("An Apple subscription starts a separate payment. It won't cancel a plan purchased elsewhere.")
+            }
             .offerCodeRedemption(isPresented: $showCode) { result in
                 if case .success = result {
                     Task { @MainActor in await iap.refreshOwned() }
@@ -177,7 +204,6 @@ struct PlansView: View {
                 Divider().padding(.vertical, 8)
                 T("HolySteps Complete").font(.hs(17, .semibold)).foregroundStyle(HS.text)
                 T("All four plans, working together").font(.hs(13)).foregroundStyle(HS.textSecondary)
-                priceLine("complete_yearly")
                 completeAction("complete_yearly")
             }
         }
@@ -214,8 +240,8 @@ struct PlansView: View {
                 if !active && chosenTwo.count != 2 {
                     T("Choose exactly two plans to continue.").font(.hs(12)).foregroundStyle(HS.peach)
                 }
-                priceLine(id)
                 if active {
+                    manageLink
                     T("Active · Your two plans are shown above and on your home screen.")
                         .font(.hs(13, .semibold)).foregroundStyle(HS.gold)
                 } else {
@@ -235,16 +261,15 @@ struct PlansView: View {
                     T("Best value").font(.hs(11, .semibold)).foregroundStyle(HS.onGold).padding(.horizontal, 8).padding(.vertical, 3).background(GoldSatin(shape: Capsule()))
                 }
                 T("All four plans, working together").font(.hs(13)).foregroundStyle(HS.textSecondary)
-                featureList(Plan.everyPlanPerks)
-                priceLine(id)
                 completeAction(id)
+                featureList(Plan.everyPlanPerks)
             }
         }
     }
 
     @ViewBuilder private func completeAction(_ id: String) -> some View {
         if ownsAny(["complete_monthly", "complete_yearly", "family_yearly"]) {
-            T("Active").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+            activeSubscription
         } else {
             subscriptionAction(id)
         }
@@ -254,15 +279,6 @@ struct PlansView: View {
 
     /// The App Store subscriptions this Apple ID holds now.
     private func ownsAny(_ items: [String]) -> Bool { !iap.ownedItems.isDisjoint(with: items) }
-
-    /// Single plans already covered by a paid bundle this person has: Complete and Family cover all four, Couple covers
-    /// Faith, Cycle and Wellness. A bundle bought elsewhere (website, Android) shows as all four plans running outside the
-    /// free week. The free week itself never hides a buy button.
-    private func coveredByBundle(_ p: Plan) -> Bool {
-        if ownsAny(["complete_monthly", "complete_yearly", "family_yearly"]) { return true }
-        if ownsAny(["couple_yearly"]) && p != .fitness { return true }
-        return !account.trialRunning && account.runningPlans.isSuperset(of: Plan.allCases)
-    }
 
     private var manageLink: some View {
         Button {
@@ -274,21 +290,23 @@ struct PlansView: View {
 
     private func planCard(_ p: Plan) -> some View {
         let id = "\(p.rawValue)_\(yearly ? "yearly" : "monthly")"
-        // The free week never hides Subscribe (a reviewer on a fresh install sees every buy button); only a paid plan does.
+        let covered = PlanPurchaseControl.appleCovers(p, owned: iap.ownedItems)
         let running = account.runningPlans.contains(p) && !account.trialRunning
-        let included = coveredByBundle(p)
         return GlassCard(padding: 14) {
             VStack(alignment: .leading, spacing: 7) {
                 offerRow {
                     D(p.emoji + " " + tr(p.name)).font(.hs(18, .semibold)).foregroundStyle(HS.text)
                 } trailing: {
-                    if included { T("Included in your plan").font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
+                    if covered { T("Included in your plan").font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
                     else if running { T("Active").font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
                 }
                 T(p.tagline).font(.hs(13)).foregroundStyle(HS.textSecondary)
+                if covered {
+                    manageLink
+                } else {
+                    subscriptionAction(id)
+                }
                 featureList(p.features)
-                priceLine(id)
-                if !running && !included { subscriptionAction(id) }
             }
         }
     }
@@ -302,10 +320,8 @@ struct PlansView: View {
                 T(title).font(.hs(18, .semibold)).foregroundStyle(HS.text)
                 T(sub).font(.hs(13)).foregroundStyle(HS.textSecondary)
                 if ownsAny([id]) {
-                    priceLine(id)
-                    T("Active").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                    activeSubscription
                 } else if StoreKitManager.forSaleInApp(id) {
-                    priceLine(id)
                     subscriptionAction(id)
                 } else {
                     T("Not available in the iPhone app yet. Already have it? Tap Restore purchases.").font(.hs(12)).foregroundStyle(HS.textMuted)
@@ -339,17 +355,10 @@ struct PlansView: View {
         }
     }
 
-    @ViewBuilder private func priceLine(_ id: String) -> some View {
-        if let product = iap.product(for: id) {
-            offerRow {
-                D(product.displayPrice + " " + (id.hasSuffix("_yearly") ? tr("/year") : tr("/month")))
-                    .font(.hs(20, .semibold)).foregroundStyle(HS.text)
-            } trailing: {
-                saveBadge(id)
-            }
-        } else if !iap.missingOffers.contains(id) || iap.loadingCatalog {
-            // Only the App Store's price is ever shown here.
-            T("Loading the App Store price…").font(.hs(13)).foregroundStyle(HS.textMuted)
+    private var activeSubscription: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            T("Active").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+            manageLink
         }
     }
 
@@ -364,40 +373,74 @@ struct PlansView: View {
     }
 
     /// Every plan card is a real In-App Purchase, working the same in every country (Guideline 3.1.1).
-    @ViewBuilder private func subscriptionAction(_ id: String, enabled: Bool = true) -> some View {
-        if !iap.ownedSubscriptionItems.isEmpty && !iap.canChangeIndividualSubscription(to: id) {
-            GoldButton(title: tr("Change plan in App Store")) { Task { await iap.showManageSubscriptions() } }
-                .disabled(busy != nil)
-            T("HolySteps found subscriptions outside one Apple subscription group, so it will not start overlapping billing. Change the plan in Apple's subscription manager.")
-                .font(.hs(12)).foregroundStyle(HS.textSecondary)
-        } else {
-            buy(id, enabled: enabled)
-            if !iap.ownedSubscriptionItems.isEmpty {
-                T("Apple keeps this as one HolySteps subscription and applies its upgrade or downgrade rules.")
+    private func subscriptionAction(_ id: String, enabled: Bool = true) -> some View {
+        let product = iap.product(for: id)
+        let subscribed = !iap.ownedSubscriptionItems.isEmpty
+        let control = PlanPurchaseControl.resolve(
+            hasPrice: product != nil, loading: iap.loadingCatalog, missing: iap.missingOffers.contains(id),
+            hasSubscription: subscribed, canSwitch: subscribed && iap.canChangeIndividualSubscription(to: id))
+        return VStack(alignment: .leading, spacing: 8) {
+            if control == .manage {
+                manageLink
+                T("HolySteps found subscriptions outside one Apple subscription group, so it will not start overlapping billing. Change the plan in Apple's subscription manager.")
                     .font(.hs(12)).foregroundStyle(HS.textSecondary)
+            } else {
+                Button {
+                    guard control == .subscribe, enabled, busy == nil else { return }
+                    let overlaps = account.runningPlans.contains { plan in
+                        id.hasPrefix(plan.rawValue + "_") || id.hasPrefix("complete_") || id.hasPrefix("family_")
+                    }
+                    if overlaps && !account.trialRunning && !subscribed {
+                        confirmOffer = id
+                    } else {
+                        purchase(id)
+                    }
+                } label: {
+                    VStack(spacing: 3) {
+                        Text(verbatim: busy == id ? tr("Purchasing…") : tr("Subscribe"))
+                            .font(.hs(17, .bold))
+                        if let product {
+                            Text(verbatim: product.displayPrice + (id.hasSuffix("_yearly") ? tr(" per year") : tr(" per month")))
+                                .font(.hs(16, .semibold))
+                        }
+                    }
+                    .foregroundStyle(HS.onGold)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .padding(.vertical, 6)
+                    .background(HS.goldButton, in: RoundedRectangle(cornerRadius: 15))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("plans.subscribe.\(id)")
+                .disabled(control != .subscribe || !enabled || busy != nil)
+                if control == .loading {
+                    T("Loading the App Store price…").font(.hs(13)).foregroundStyle(HS.textMuted)
+                } else if control == .retry {
+                    T("Couldn't load this plan from the App Store. Check your connection and try again.")
+                        .font(.hs(13)).foregroundStyle(HS.textSecondary)
+                    Button(tr("Try again")) { Task { await iap.loadProducts() } }
+                        .disabled(busy != nil)
+                } else {
+                    saveBadge(id)
+                    T("Auto-renews until canceled. Cancel anytime in Settings at least 24 hours before renewal.")
+                        .font(.hs(12)).foregroundStyle(HS.textSecondary)
+                    if subscribed {
+                        T("Apple keeps this as one HolySteps subscription and applies its upgrade or downgrade rules.")
+                            .font(.hs(12)).foregroundStyle(HS.textSecondary)
+                    }
+                }
             }
-        }
+        }.fixedSize(horizontal: false, vertical: true)
     }
-
-    @ViewBuilder private func buy(_ id: String, enabled: Bool = true) -> some View {
-        if let product = iap.product(for: id) {
-            GoldButton(title: buyTitle(id)) { purchase(id) }
-                .disabled(busy != nil || !enabled || iap.loadingCatalog)
-            D(product.displayPrice + (id.hasSuffix("_yearly") ? tr(" per year") : tr(" per month")) + ". "
-              + tr("Auto-renews until canceled. Cancel anytime in Settings at least 24 hours before renewal."))
-                .font(.hs(11)).foregroundStyle(HS.textMuted)
-        } else if iap.missingOffers.contains(id) && !iap.loadingCatalog {
-            T("Couldn't load this plan from the App Store. Check your connection and try again.")
-                .font(.hs(12)).foregroundStyle(HS.textMuted)
-            Button(tr("Try again")) { Task { await iap.loadProducts() } }
-                .disabled(busy != nil)
-        }
-    }
-
-    private func buyTitle(_ id: String) -> String { busy == id ? tr("Purchasing…") : tr("Subscribe") }
 
     private func purchase(_ id: String) {
-        guard busy == nil else { return }
+        guard busy == nil, iap.product(for: id) != nil, !iap.ownedItems.contains(id) else { return }
+        if !iap.ownedSubscriptionItems.isEmpty && !iap.canChangeIndividualSubscription(to: id) {
+            Task { await iap.showManageSubscriptions() }
+            return
+        }
         note = nil
         busy = id
         Task {

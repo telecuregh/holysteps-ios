@@ -100,3 +100,34 @@ final class StorePricesTests: XCTestCase {
         XCTAssertEqual(StorePrices.separateAppsTotal, 279.96, accuracy: 0.001)
     }
 }
+
+extension StorePricesTests {
+    func testPlanPurchaseControls() {
+        for loading in [true, false] {
+            XCTAssertEqual(PlanPurchaseControl.resolve(hasPrice: true, loading: loading, missing: false,
+                hasSubscription: false, canSwitch: false), .subscribe)
+        }
+        XCTAssertEqual(PlanPurchaseControl.resolve(hasPrice: false, loading: true, missing: false,
+            hasSubscription: false, canSwitch: false), .loading)
+        XCTAssertEqual(PlanPurchaseControl.resolve(hasPrice: false, loading: false, missing: true,
+            hasSubscription: false, canSwitch: false), .retry)
+        XCTAssertEqual(PlanPurchaseControl.resolve(hasPrice: true, loading: false, missing: false,
+            hasSubscription: true, canSwitch: false), .manage)
+        XCTAssertEqual(PlanPurchaseControl.resolve(hasPrice: true, loading: false, missing: false,
+            hasSubscription: true, canSwitch: true), .subscribe)
+    }
+}
+
+extension StorePricesTests {
+    func testIndividualOffersDependOnAppleOwnershipNotAccountAccess() {
+        for plan in Plan.allCases {
+            XCTAssertFalse(PlanPurchaseControl.appleCovers(plan, owned: []))
+            XCTAssertTrue(PlanPurchaseControl.appleCovers(plan, owned: [plan.rawValue + "_monthly"]))
+            XCTAssertTrue(PlanPurchaseControl.appleCovers(plan, owned: [plan.rawValue + "_yearly"]))
+            XCTAssertTrue(PlanPurchaseControl.appleCovers(plan, owned: ["complete_yearly"]))
+            XCTAssertTrue(PlanPurchaseControl.appleCovers(plan, owned: ["family_yearly"]))
+        }
+        XCTAssertFalse(PlanPurchaseControl.appleCovers(.fitness, owned: ["faith_monthly"]))
+        XCTAssertFalse(PlanPurchaseControl.appleCovers(.fitness, owned: ["couple_yearly"]))
+    }
+}
