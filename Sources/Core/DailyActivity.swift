@@ -113,19 +113,3 @@ struct SharedCountsSetting: View {
         }
     }
 }
-struct CountsQuestion: View {
-    @ObservedObject private var sharing=SharedCounts.shared
-    var body: some View {
-        if sharing.choice==nil && AgeGate.band == .adult && !TeenProfile.isTeen && !KidsMode.active {
-            VStack(alignment:.leading,spacing:10){
-                Text("Screens and features I use").font(.headline)
-                Text(SharedCounts.notice).font(.subheadline).fixedSize(horizontal:false,vertical:true)
-                HStack {
-                    Button("No thanks"){sharing.choose(false)}
-                    Spacer()
-                    Button("Yes, share counts"){sharing.choose(true)}
-                }.buttonStyle(.bordered)
-            }.padding().background(.regularMaterial,in:RoundedRectangle(cornerRadius:18)).padding(.horizontal)
-        }
-    }
-}

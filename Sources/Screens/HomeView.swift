@@ -136,7 +136,6 @@ struct HomeView: View {
                         // Living Home: today's tailoring variables and four steps, gathered once per drawing.
                         let live = living()
                         hero(live.today)
-                        CountsQuestion()
                         dailyPlanCard(live.steps, target: live.target).padding(.horizontal, 16).onAppear { SharedCounts.shared.today() }
                         // Only an install from before the age gate, and only until its age group is answered (non-blocking).
                         AgeCatchUpCard()
