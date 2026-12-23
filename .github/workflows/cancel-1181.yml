@@ -1,0 +1,18 @@
+name: Stop obsolete TestFlight 1181
+on:
+  push:
+    branches: [stop-obsolete-1181]
+permissions:
+  actions: write
+jobs:
+  stop:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cancel only the pre-aggregate run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          endpoint=repos/telecuregh/holysteps-ios/actions/runs/51421293439
+          gh api "$endpoint" | jq -e '.run_number == 181 and (.head_sha | startswith("1254c3c")) and .status != "completed"'
+          gh api -X POST "$endpoint/cancel"
