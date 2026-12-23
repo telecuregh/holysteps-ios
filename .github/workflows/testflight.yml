@@ -82,7 +82,7 @@ jobs:
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPad Air')))")
           xcrun simctl bootstatus "$UDID" -b
           xcodebuild test -project HolySteps.xcodeproj -scheme HolySteps -destination "id=$UDID" \
-            -parallel-testing-enabled NO -only-testing:HolyStepsTests/StorePricesTests -only-testing:HolyStepsTests/TrainerTests -only-testing:HolyStepsTests/LivingHomeTests -only-testing:HolyStepsTests/PhoneProfilesTests -only-testing:HolyStepsUITests/TabsDrawUITests/testTabletNavigation \
+            -parallel-testing-enabled NO -only-testing:HolyStepsTests/StorePricesTests -only-testing:HolyStepsTests/TrainerTests -only-testing:HolyStepsTests/LivingHomeTests -only-testing:HolyStepsTests/PhoneProfilesTests -only-testing:HolyStepsUITests/TabsDrawUITests/testProfileSwitchRelaunch -only-testing:HolyStepsUITests/TabsDrawUITests/testTabletNavigation \
             -resultBundlePath Tablet.xcresult | tee tablet.log
           grep -E 'testTabletNavigation.*passed' tablet.log
 

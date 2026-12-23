@@ -45,55 +45,78 @@ enum PhoneProfiles {
     }
 
     // Run before any @StateObject or sealed preference is opened. A partial switch must stay locked.
-    static let ready = prepare()
-    private static func prepare() -> Bool {
+    /// Only archive the app's personal records. Never relocate system caches or live
+    /// database directories. Preserve any files left by an interrupted older switch.
+    static func isolate(home: URL, previous: URL, manager fm: FileManager = .default) throws {
+        let support = "Library/Application Support/"
+        let personal = Backup.backedUpFiles + ["privacy", "own-backup", "skin", "relay_groups", "relay_boards", "sermon-audio"]
+        for path in ["Library/HolyStepsSealed"] + personal.map({ support + $0 }) {
+            let source = home.appendingPathComponent(path)
+            guard fm.fileExists(atPath: source.path) else { continue }
+            var dest = previous.appendingPathComponent(path)
+            try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if fm.fileExists(atPath: dest.path) { dest = dest.appendingPathExtension(UUID().uuidString) }
+            try fm.moveItem(at: source, to: dest)
+        }
+    }
+
+    static let preparationError: String? = prepare()
+    static var ready: Bool { preparationError == nil }
+    private static func prepare() -> String? {
         let fm = FileManager.default
-        guard fm.fileExists(atPath: marker.path) else { return true }
+        guard switching else { return nil }
+        var step = "profile"
         do {
             let id = try String(contentsOf: marker, encoding: .utf8)
             guard id.utf8.count == 64, id.allSatisfy({ $0.isHexDigit }),
                   fm.fileExists(atPath: root.appendingPathComponent(id + ".hsb").path),
-                  let domain = Bundle.main.bundleIdentifier else { return false }
-            let previous = root.appendingPathComponent(id + ".previous", isDirectory: true)
-            try fm.createDirectory(at: previous, withIntermediateDirectories: true)
-            let home = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
-            for name in ["Library/HolyStepsSealed", "Library/Application Support", "Documents", "Library/Caches"] {
-                let source = home.appendingPathComponent(name)
-                guard fm.fileExists(atPath: source.path) else { continue }
-                let dest = previous.appendingPathComponent(source.lastPathComponent)
-                try fm.createDirectory(at: dest, withIntermediateDirectories: true)
-                // Leave system-managed directories in place, including Documents and Caches.
-                for child in try fm.contentsOfDirectory(at: source, includingPropertiesForKeys: nil) {
-                    let target = dest.appendingPathComponent(child.lastPathComponent)
-                    if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
-                    try fm.moveItem(at: child, to: target)
-                }
-            }
-            UserDefaults.standard.removePersistentDomain(forName: domain)
-            UserDefaults(suiteName: SharedState.group)?.removePersistentDomain(forName: SharedState.group)
+                  let domain = Bundle.main.bundleIdentifier else { return "profile" }
+            step = "records"
+            try isolate(home: URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true),
+                        previous: root.appendingPathComponent(id + ".previous", isDirectory: true))
+            step = "account"
             for key in Array(Backup.pairingItems().keys) + ["backupCode", ServerAccount.refreshKey] {
                 Keychain.set(nil, for: key)
-                guard Keychain.get(key) == nil else { return false }
+                guard Keychain.get(key) == nil else { return step }
             }
             Backup.forgetPreviousInstallCode()
-            guard UserDefaults.standard.synchronize() else { return false }
+            UserDefaults.standard.removePersistentDomain(forName: domain)
+            UserDefaults(suiteName: SharedState.group)?.removePersistentDomain(forName: SharedState.group)
+            step = "finish"
             try fm.removeItem(at: marker)
-            return true
-        } catch { return false }
+            return nil
+        } catch { return "\(step) (\((error as NSError).code))" }
     }
 
     @MainActor static func lockScreens() {
+        // SwiftUI owns each scene. Replacing UIKit window controllers here tears down
+        // views while their sign-out action is still executing.
+        ProfileCurtain.shared.signedOut = true
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
         UserDefaults(suiteName: SharedState.group)?.removePersistentDomain(forName: SharedState.group)
         WidgetCenter.shared.reloadAllTimelines()
-        for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-            for window in scene.windows {
-                window.rootViewController = UIHostingController(rootView: VStack(spacing: 16) {
-                    Text("You’re signed out").font(.title2)
-                    Text("Your profile is locked. Close HolySteps from the app switcher, then reopen to sign in.").multilineTextAlignment(.center)
-                }.padding())
+    }
+}
+
+@MainActor final class ProfileCurtain: ObservableObject {
+    static let shared = ProfileCurtain()
+    @Published var signedOut = false
+}
+
+struct ProfileClosedView: View {
+    let issue: String?
+    var body: some View {
+        VStack(spacing: 18) {
+            Image(systemName: "lock.shield").font(.largeTitle)
+            if let issue {
+                Text("Your profile is locked").font(.title2)
+                Text("We couldn’t finish switching profiles. Keep HolySteps installed. Close it from the app switcher and reopen to retry.")
+                Text("Support reference: " + issue).font(.footnote)
+            } else {
+                Text("You’re signed out").font(.title2)
+                Text("Your saved profile is locked. Swipe up in the app switcher to close HolySteps, then reopen to sign in.")
             }
-        }
+        }.multilineTextAlignment(.center).padding(24)
     }
 }

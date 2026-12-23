@@ -158,6 +158,18 @@ final class TabsDrawUITests: XCTestCase {
         walkTabs(app, "TD-night") { $0.staticTexts["Good night, Daniel"] }
     }
 
+    func testProfileSwitchRelaunch() {
+        let app = launchAsOwner(["-uiTestProfileSwitch"])
+        XCTAssertTrue(app.staticTexts["You’re signed out"].waitForExistence(timeout: 35))
+        app.terminate()
+        app.launchArguments = ["-hs_lang", "en", "-AppleLanguages", "(en)"]
+        app.launch()
+        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 35))
+        XCTAssertFalse(app.staticTexts["Your profile is locked"].exists)
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Daniel")).firstMatch.exists)
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
     func testTabletNavigation() throws {
         let device = XCUIDevice.shared
         let original = device.orientation

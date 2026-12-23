@@ -9,6 +9,7 @@ extension Notification.Name {
 @main
 struct HolyStepsApp: App {
     private let profileReady = PhoneProfiles.ready
+    @StateObject private var curtain = ProfileCurtain.shared
     @StateObject private var initialStore = AppStore()
     @State private var restoredStore: AppStore?
     private var store: AppStore { restoredStore ?? initialStore }
@@ -39,7 +40,13 @@ struct HolyStepsApp: App {
     @SealedStorage(I18n.preferenceKey) private var languageChoice = ""
 
     init() {
-        guard profileReady else { return }
+        guard profileReady else {
+            // iOS can relaunch for a pending task even while the profile is locked.
+            DailyCheck.register()
+            BackupSchedule.register()
+            RelayRefresh.register()
+            return
+        }
         // UI tests start each run from a fresh install's data (the arguments themselves live in their own domain).
         if ProcessInfo.processInfo.arguments.contains("-uiTestReset"), let id = Bundle.main.bundleIdentifier {
             UserDefaults.hs.removePersistentDomain(forName: id)
@@ -115,9 +122,34 @@ struct HolyStepsApp: App {
 
     var body: some Scene {
         WindowGroup {
+            if !profileReady || curtain.signedOut || PhoneProfiles.switching {
+                ProfileClosedView(issue: PhoneProfiles.preparationError)
+            } else {
+                activeProfile
+                    #if DEBUG && targetEnvironment(simulator)
+                    .task {
+                        let args = ProcessInfo.processInfo.arguments
+                        guard args.contains("-uiTestReset"), args.contains("-uiTestProfileSwitch") else { return }
+                        let code = Backup.newCode()
+                        let uid = "test-profile-switch"
+                        let now = Date()
+                        let body: [String: Any] = ["v": 1, "localProfile": PhoneProfiles.slot(uid), "defaults": ["name": "Daniel"]]
+                        guard let blob = try? Backup.sealedBlob(Backup.keys(code), body: body, createdAt: now) else { return }
+                        do {
+                            UserDefaults.hs.set("Daniel", forKey: "name")
+                            UserDefaults.hs.set(true, forKey: "onboarded")
+                            try PhoneProfiles.stage(uid: uid, code: code, bytes: OwnBackup.file(sealed: blob, at: now))
+                            PhoneProfiles.lockScreens()
+                        } catch { assertionFailure("Failed to stage the test profile") }
+                    }
+                    #endif
+            }
+        }
+    }
+
+    private var activeProfile: some View {
             Group {
-                if !profileReady || PhoneProfiles.switching { Text("Unlock this phone and restart HolySteps to finish signing out.") }
-                else if kidsFromLaunch, let k = kids.active { KidsModeView(kid: k) }
+                if kidsFromLaunch, let k = kids.active { KidsModeView(kid: k) }
                 else if accountEntry {
                     AccountScreen(startWithSignIn: true, onEntryDone: { finishEntry(returning: $0) })
                 }
@@ -214,6 +246,7 @@ struct HolyStepsApp: App {
                 }
                 .fullScreenCover(isPresented: $notifications.ringing) { WakeRingView { notifications.ringing = false }.environmentObject(i18n) }
                 .onChange(of: phase) { _, p in
+                    guard !curtain.signedOut, !PhoneProfiles.switching else { return }
                     if p != .active { shareWithWidgets() }
                     if p == .background { Task { await LinkedUsage.shared.flush(force: true); LinkedUsage.shared.persistNow() } }
                     if p == .background { AppLock.shared.didBackground(); RelaySync.shared.stopForeground(); BackupRunner.shared.autoIfDue(leaving: true); BackupSchedule.schedule(); AppTelemetry.background(); DailyCheck.schedule(); RelayRefresh.schedule() }
@@ -237,7 +270,6 @@ struct HolyStepsApp: App {
                         }
                     }
                 }
-        }
     }
 
     /// What the widgets show (steps, prayer, streak, Faith plan), handed over each time the app goes to the background.
