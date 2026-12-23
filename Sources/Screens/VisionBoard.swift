@@ -362,6 +362,16 @@ struct VisionRoute: Codable, Equatable {
         let days = max(1,remainingDays(year,today:today))
         return (max(0,target-amount)*min(span,days)+days-1)/days
     }
+    func paceLabel(_ target:Int, year:Int, today:Date) -> String {
+        let days = remainingDays(year,today:today)
+        guard days > 0 else { return "" }
+        let week = pace(target,year:year,today:today,span:7)
+        if days == 1 { return "Today  +\(week)" }
+        let short = "Next \(min(days,7)) days  +\(week)"
+        if days <= 7 { return short }
+        let monthTarget = pace(target,year:year,today:today,span:30)
+        return "\(short)    •    Next \(min(days,30)) days  +\(monthTarget)"
+    }
     func milestone(_ target: Int) -> Int {
         [10,25,50,75,100].map { (target*$0+99)/100 }.first { $0 > amount } ?? target
     }
@@ -394,7 +404,7 @@ private struct VisionGuide: View {
         let key = VisionRoute.key(today)
         let days = route.remainingDays(goal.year,today:today)
         let left = max(0,goal.target-route.amount)
-        let week = route.pace(goal.target,year:goal.year,today:today,span:7)
+        let paceText: String = route.paceLabel(goal.target,year:goal.year,today:today)
         VStack(alignment:.leading,spacing:12) {
             Label("My Roadmap",systemImage:"point.topleft.down.to.point.bottomright.curvepath").font(.headline)
             Text(route.action(goal.target,year:goal.year,today:today))
@@ -402,7 +412,7 @@ private struct VisionGuide: View {
                 Text("Next milestone  ·  " + String(route.milestone(goal.target)) + " of " + String(goal.target)).font(.subheadline.bold()).foregroundStyle(HS.gold)
                 if days > 0 {
                     Text("By " + route.deadline(goal.year).formatted(date:.abbreviated,time:.omitted) + "  ·  " + String(left) + " left")
-                    Text("Next " + String(min(7,days)) + " days  +\(week)    •    Next " + String(min(30,days)) + " days  +" + String(route.pace(goal.target,year:goal.year,today:today,span:30))).font(.footnote)
+                    Text(verbatim: paceText).font(.footnote)
                 }
                 if goal.year == VisionRoute.calendar.component(.year,from:today) {
                     HStack {

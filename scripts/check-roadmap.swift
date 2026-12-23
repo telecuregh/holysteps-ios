@@ -19,3 +19,5 @@ goal.route = plan
 let copy = goal.nextYear()
 precondition(copy.route?.amount == 60 && copy.route?.entries.isEmpty == true)
 print("Roadmap checks passed")
+precondition(plan.paceLabel(110,year:2028,today:day) == "Next 7 days  +35    •    Next 10 days  +50")
+precondition(plan.paceLabel(110,year:2028,today:plan.deadline(2028)) == "Today  +50")
