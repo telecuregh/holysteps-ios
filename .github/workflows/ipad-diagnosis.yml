@@ -11,7 +11,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for job in 158227112947; do
+          for job in 158227742800; do
             gh run view --repo "$GITHUB_REPOSITORY" --job "$job" --log > "$job.log" 2>err || { echo "::warning::$(head -c200 err)"; continue; }
-            grep -E "Error|HTTP |detail|verified|Verified|line [0-9]|Version is|unpack" "$job.log" | tail -9 | cut -c1-330 | while read -r line; do echo "::warning::$line"; done || true
+            grep -E "detail|attribute|associatedErrors|localizations" "$job.log" | tail -8 | cut -c1-330 | while read -r line; do echo "::warning::$line"; done || true
           done
