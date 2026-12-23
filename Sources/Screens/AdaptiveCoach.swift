@@ -137,69 +137,29 @@ final class AdaptiveCoachModel: ObservableObject {
 
     func refresh(store: AppStore, force: Bool = false) async {
         let today = AppStore.dayKey()
-        if !force && noteDate == today && !note.isEmpty { return }
+        if UserDefaults.hs.string(forKey: "coachSleepDate") != today { sleepToday = "" }
         let plan = Coach.plan(store: store)
-        let rhythm = Rhythm(store: store)
-        let fallback = Self.fallback(plan.zone, rhythm.zone.reason)
-        // Health context (body rhythm from the cycle, check-ins, sleep, stressors, journal tone) only with the separate
-        // opt-in (AIConsent); without it the coach gets steps and today's workout, nothing about health.
-        let health = AIConsent.healthContext
-        let deep = AccountStore.shared.canUse(.adaptiveCoach) && health
-        let check = CheckInStore.shared.today
-        let goal = UserDefaults.hs.integer(forKey: "stepGoal").nonZero ?? 8000
-        var s = "Today's real signals for this user:\n"
-        var h = ""   // health details: only in the healthContext field (AIProxy), never in the message itself
-        if health { h += "- Body rhythm: \(rhythm.zone.reason)\n" }
-        s += "- Steps so far: \(StepsModel.shared.today) of a \(goal) daily goal\n"
-        if health { h += "- Today's energy plan: \(plan.zone.label)\n" }
-        s += "- Today's coach plan: \(plan.routine.map { "workout \"\($0.title)\" (\($0.nominalMinutes) min)" } ?? "no workout picked")\(FitnessWords.coachScripture(FitnessFaith.current, reference: plan.devotional?.reference ?? ""))\n"
-        if health {
-            if let c = check {
-                h += "- Today's check-in (1-5): mood \(c.mood), energy \(c.energy), mental clarity \(c.clarity), spiritual peace \(c.peace)\(c.sleep.isEmpty ? "" : ", sleep \(c.sleep)")\n"
-            } else { h += "- No check-in yet today\n" }
-        }
-        if deep {
-            if !sleepToday.isEmpty { h += "- Sleep quality logged today: \(sleepToday)\n" }
-            let recent = stressors.suffix(3).map(\.text)
-            if !recent.isEmpty { h += "- Stressors the user has personally named to their coach recently: \(recent.joined(separator: "; "))\n" }
-            // The journal's TEXT never leaves this device. Its tone is worked out here (JournalTone) and only a
-            // single word from a fixed vocabulary is sent — which is what makes Profile's "stored only on this
-            // iPhone" literally true for the one kind of writing people are most careful about. Sending the entry
-            // itself, even inside consent-gated healthContext, meant the words left the phone.
-            if let j = store.journal.max(by: { $0.created < $1.created })?.text, !j.isEmpty {
-                let tone = JournalTone.of(j)
-                if tone != .steady {
-                    h += "- How their latest journal entry reads (worked out on their own device; you were NOT given the text and cannot quote it): \(tone.promptLabel)\n"
-                }
-            }
-        }
-        s += "Write today's coaching plan grounded in at least one concrete signal above\(h.isEmpty ? "" : " or in the health details attached")."
-        let depth = deep
-            ? "- You have this user's personal context (named stressors, sleep, and how their journal reads) when given — weave in the MOST relevant one specifically. Don't list every signal; pick what matters most today."
-            : health ? "- Keep it to body rhythm and today's plan — don't invent personal context you weren't given."
-            : "- Keep it to steps and today's workout — you were given no health details, so don't guess or invent any."
-        let system = """
-        You are the HolySteps Adaptive Coach, an AI (not a person, coach, therapist or doctor) that writes exactly ONE short, specific plan for today, never a generic script.
-        Rules:
-        - 3-5 sentences, under 100 words total.
-        - Reference at least one concrete real signal you were given — be specific, not vague ("your legs want a rest day", not "take care of yourself").
-        \(depth)
-        - Never diagnose or give medical advice; if something sounds like it needs a doctor, say so plainly and move on.
-        - On a low or rest day, frame recovery as strategy, not failure.
-        - Never quote journal text back to them verbatim; let it inform tone only.
-        - End with one concrete, doable action for today.
-        - Never claim to be a human, a licensed professional or a therapist; if asked, say plainly that you are an AI.
-        \(FitnessWords.coachRule(FitnessFaith.current))
-        Tone: direct, warm, competent, specific to the signals you were given, not a push notification.
+        let deep = AccountStore.shared.canUse(.adaptiveCoach)
+        let worries = deep ? stressors.filter { Calendar.current.isDateInToday($0.at) }.count : 0
+        let base = Self.fallback(plan.zone, Rhythm(store: store).zone.reason)
+        let next = Self.nextStep(sleep: sleepToday, worries: worries)
+        note = [next, sleepToday == "poor" || worries > 0 ? "" : base].filter { !$0.isEmpty }.joined(separator: " ")
+        noteDate = today
+        SecureStore.set(note, forKey: "coachNote")
+        UserDefaults.hs.set(today, forKey: "coachNoteDate")
+    }
 
-        \(AIProxy.accuracy)
-        """
-        // Smart features off, or "Use my data" off (the coach has nothing typed to go on, and steps and today's
-        // workout are the person's data): nothing leaves the phone, so the plain note is shown.
-        // Subpoena-free (Dec 9 2026): the AI only ever gets what the person typed in a chat. Today's plan is built from
-        // steps, check-ins and health signals nobody typed, so it's written on this phone and nothing leaves it.
-        _ = (system, s, h)
-        note = fallback
+    static func nextStep(sleep: String, worries: Int) -> String {
+        var steps = [String]()
+        switch sleep {
+        case "poor": steps.append(tr("After a rough night, give yourself a slower start. Rest or try a few minutes of gentle movement."))
+        case "okay": steps.append(tr("Start with a short warm-up. Check your energy before deciding how much to do."))
+        case "great": steps.append(tr("You slept well. Start with an easy warm-up and see how you feel."))
+        default: break
+        }
+        if worries == 1 { steps.append(tr("Before you start, take a quiet minute and choose one small step you can manage today.")) }
+        if worries > 1 { steps.append(tr("You have several things on your mind. Pick one priority and leave the rest for later.")) }
+        return steps.joined(separator: " ")
     }
 
     private static func fallback(_ zone: EnergyZone, _ reason: String) -> String {
@@ -213,24 +173,20 @@ final class AdaptiveCoachModel: ObservableObject {
     }
 }
 
-private extension Int { var nonZero: Int? { self == 0 ? nil : self } }
+
 
 struct AdaptiveCoachView: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject private var coach = AdaptiveCoachModel.shared
     @ObservedObject private var account = AccountStore.shared
     @State private var stressor = ""
+    @FocusState private var editing: Bool
+    @State private var lastAdded: String?
     @State private var paywall = false
-    @SealedStorage(AIConsent.key) private var healthOn = false
-    @SealedStorage("aiFeaturesOn") private var aiOn = false
-    @SealedStorage(AIConsent.useMyDataKey) private var dataFlag: Bool?
-    @State private var askAI = false
-
     var body: some View { TeenGuard(screen: "AdaptiveCoachView") { teenGuardedBody } }
 
     @ViewBuilder private var teenGuardedBody: some View {
         let deep = account.canUse(.adaptiveCoach)
-        let dataOn = AIConsent.useMyData && dataFlag != false
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 GlassCard(warm: true) {
@@ -249,33 +205,10 @@ struct AdaptiveCoachView: View {
                             if deep { T("Deep plan").font(.hs(11, .semibold)).foregroundStyle(HS.gold) }
                             if coach.loading { ProgressView().controlSize(.small) }
                         }
-                        AILabel()
-                        if coach.loading && coach.note.isEmpty {
-                            T("Reading today's signals…").font(.hs(13)).foregroundStyle(HS.textMuted)
-                        } else {
-                            D(coach.note.isEmpty ? tr("Tap below to tell your coach what's on your mind, or just check back after your first log today.") : coach.note)
-                                .font(.hs(13)).foregroundStyle(coach.loading ? HS.textMuted : HS.textSecondary)
-                        }
-                        // Nothing is sent to the AI until the person allows it on the consent sheet; until then the
-                        // plain on-phone note above is shown.
-                        if !aiOn {
-                            Button { askAI = true } label: {
-                                T("Get an AI-written plan for today →").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
-                                    .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(RoundedRectangle(cornerRadius: 12).fill(HS.goldButton.opacity(0.16)))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        // The AI plan needs the person's steps and today's workout: asked for here, never assumed.
-                        if aiOn && !dataOn {
-                            AIUseMyDataRow()
-                        }
-                        if deep && aiOn && dataOn && !healthOn {
-                            AIHealthConsentRow()
-                        }
+                        D(coach.note).font(.hs(13)).foregroundStyle(HS.textSecondary)
                         if !deep {
                             Button { paywall = true } label: {
-                                T("Unlock deep personalization — stressors, sleep & journal tone →").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
+                                T("Include what’s weighing on you in today’s plan →").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
                                     .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                                     .background(RoundedRectangle(cornerRadius: 12).fill(HS.goldButton.opacity(0.16)))
                             }
@@ -297,11 +230,20 @@ struct AdaptiveCoachView: View {
                         T("What's weighing on you today?").font(.hs(11, .semibold)).foregroundStyle(HS.textMuted)
                         HStack {
                             TextField(tr("exam next week, new job stress…"), text: $stressor).textFieldStyle(.roundedBorder)
+                                .focused($editing)
                                 .onChange(of: stressor) { if stressor.count > 140 { stressor = String(stressor.prefix(140)) } }
                             Button {
-                                coach.addStressor(stressor, store: store); stressor = ""
+                                editing = false
+                                guard deep else { paywall = true; return }
+                                coach.addStressor(stressor, store: store)
+                                lastAdded = coach.stressors.last?.id
+                                stressor = ""
                             } label: { T(deep ? "Tell coach" : tr("Tell coach") + "  " + Feature.adaptiveCoach.lockLabel).font(.hs(12, .semibold)).foregroundStyle(stressor.isEmpty ? HS.textMuted : HS.gold) }
-                            .disabled(stressor.trimmingCharacters(in: .whitespaces).isEmpty || !deep)
+                            .disabled(stressor.trimmingCharacters(in: .whitespaces).isEmpty)
+                        }
+                        if deep, let lastAdded, coach.stressors.contains(where: { $0.id == lastAdded }) {
+                            T("Added to today’s plan").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
+                            D(coach.note).font(.hs(13)).foregroundStyle(HS.text)
                         }
                         if FaithCoach.looksLikeCrisis(stressor) || coach.stressors.suffix(3).contains(where: { FaithCoach.looksLikeCrisis($0.text) }) {
                             CrisisHelpCard()
@@ -310,7 +252,7 @@ struct AdaptiveCoachView: View {
                             HStack {
                                 D(s.text).font(.hs(12)).foregroundStyle(HS.textSecondary).lineLimit(1)
                                 Spacer()
-                                Button { coach.removeStressor(s.id) } label: { Image(systemName: "xmark").font(.caption).foregroundStyle(HS.textMuted) }
+                                Button { coach.removeStressor(s.id); Task { await coach.refresh(store: store, force: true) } } label: { Image(systemName: "xmark").font(.caption).foregroundStyle(HS.textMuted) }
                                     .accessibilityLabel(tr("Remove"))
                             }
                             .padding(.horizontal, 10).padding(.vertical, 7)
@@ -327,11 +269,8 @@ struct AdaptiveCoachView: View {
         .navigationTitle(tr("Adaptive Coach"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await coach.refresh(store: store) }
-        .onChange(of: dataFlag) { _, _ in Task { await coach.refresh(store: store, force: true) } }
+        .onChange(of: deep) { _, _ in Task { await coach.refresh(store: store, force: true) } }
         .sheet(isPresented: $paywall) { PlansView(feature: .adaptiveCoach) }
-        .sheet(isPresented: $askAI) {
-            AIConsentSheet { Task { await coach.refresh(store: store, force: true) } }
-        }
     }
 }
 

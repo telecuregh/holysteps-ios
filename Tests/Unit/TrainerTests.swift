@@ -2,6 +2,14 @@ import XCTest
 @testable import HolySteps
 
 final class TrainerTests: XCTestCase {
+    @MainActor func testAdaptiveCoachRespondsToCheckIn() {
+        let plain = AdaptiveCoachModel.nextStep(sleep: "great", worries: 0)
+        XCTAssertFalse(plain.isEmpty)
+        XCTAssertNotEqual(plain, AdaptiveCoachModel.nextStep(sleep: "poor", worries: 0))
+        XCTAssertNotEqual(plain, AdaptiveCoachModel.nextStep(sleep: "great", worries: 1))
+        XCTAssertEqual(AdaptiveCoachModel.nextStep(sleep: "", worries: 0), "")
+    }
+
     func testPrivateTrainerRequestScope() throws {
         let path = "https://holysteps.org/holysteps/trainers/man_3d/SQUAT.mp4"
         for raw in [path, "https://holysteps.org/holysteps/api/trainer-media", path.replacingOccurrences(of: ".mp4", with: ".jpg")] {
