@@ -26,7 +26,7 @@ jobs:
     # Dec 9 2026: the xcode-27 image wasn't handing out machines (3 runs not picked up in 15 min). macos-26 has Xcode 26 /
     # the iOS 26 SDK, which Apple accepts until April 2027. Switch back to xcode-27 before then.
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 95
     steps:
       - uses: actions/checkout@v4
 
