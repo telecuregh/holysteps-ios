@@ -127,7 +127,7 @@ final class AdaptiveCoachModel: ObservableObject {
 
     func addStressor(_ text: String, store: AppStore) {
         let t = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(140))
-        guard !t.isEmpty else { return }
+        guard !t.isEmpty, AccountStore.shared.canUse(.adaptiveCoach) else { return }
         stressors = Array((stressors + [Stressor(text: t)]).suffix(8)); saveStressors()
         Task { await refresh(store: store, force: true) }
     }
@@ -208,7 +208,7 @@ struct AdaptiveCoachView: View {
                         D(coach.note).font(.hs(13)).foregroundStyle(HS.textSecondary)
                         if !deep {
                             Button { paywall = true } label: {
-                                T("Include what’s weighing on you in today’s plan →").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
+                                T("Tell coach requires Fitness. View plans →").font(.hs(12, .semibold)).foregroundStyle(HS.gold)
                                     .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                                     .background(RoundedRectangle(cornerRadius: 12).fill(HS.goldButton.opacity(0.16)))
                             }
@@ -231,15 +231,16 @@ struct AdaptiveCoachView: View {
                         HStack {
                             TextField(tr("exam next week, new job stress…"), text: $stressor).textFieldStyle(.roundedBorder)
                                 .focused($editing)
+                                .disabled(!deep)
                                 .onChange(of: stressor) { if stressor.count > 140 { stressor = String(stressor.prefix(140)) } }
                             Button {
                                 editing = false
-                                guard deep else { paywall = true; return }
+                                guard account.canUse(.adaptiveCoach) else { return }
                                 coach.addStressor(stressor, store: store)
                                 lastAdded = coach.stressors.last?.id
                                 stressor = ""
-                            } label: { T(deep ? "Tell coach" : tr("Tell coach") + "  " + Feature.adaptiveCoach.lockLabel).font(.hs(12, .semibold)).foregroundStyle(stressor.isEmpty ? HS.textMuted : HS.gold) }
-                            .disabled(stressor.trimmingCharacters(in: .whitespaces).isEmpty)
+                            } label: { T(deep ? "Tell coach" : tr("Tell coach") + "  " + Feature.adaptiveCoach.lockLabel).font(.hs(12, .semibold)).foregroundStyle(!deep || stressor.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? HS.textMuted : HS.gold) }
+                            .disabled(!deep || stressor.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         }
                         if deep, let lastAdded, coach.stressors.contains(where: { $0.id == lastAdded }) {
                             T("Added to today’s plan").font(.hs(13, .semibold)).foregroundStyle(HS.gold)
