@@ -1,6 +1,7 @@
 import SwiftUI
 import PhotosUI
 import ImageIO
+import UserNotifications
 
 struct VisionGoal: Codable, Identifiable, Equatable {
     var id = UUID()
@@ -16,10 +17,19 @@ struct VisionGoal: Codable, Identifiable, Equatable {
     var metric = "Manual"
     var target = 30
     var origin: UUID?
-    static let categories = ["Personal","Faith","Health","Family","Career","Finances","Relationships"]
-    static let metrics = ["Manual","Steps","Workout days","Bible reading days","Prayer days","Journal days"]
+    var route: VisionRoute?
+    var measure: String { route?.unit ?? (metric == "Manual" ? "Milestones" : metric) }
+    static func guided(_ year: Int) -> Self {
+        var g = Self(year:year)
+        g.route = VisionRoute()
+        g.metric = "Roadmap"
+        return g
+    }
+    static let categories = ["Personal","Health","Family","Career","Finances","Education","Business","Travel","Relationships","Custom"]
+    static let metrics = ["Roadmap","Manual","Steps","Workout days","Journal days"]
     var total: Int { metric == "Manual" ? max(1, milestones.count) : max(1, target) }
     func progress(_ recorded: Int) -> Int {
+        if let route { return route.amount }
         if metric != "Manual" { return max(0, recorded) }
         return finished ? total : checked.intersection(milestones).count
     }
@@ -29,6 +39,7 @@ struct VisionGoal: Codable, Identifiable, Equatable {
         copy.origin = id
         copy.id = UUID()
         copy.memory = ""
+        if var r = route { r.start = r.amount; r.entries = [:]; copy.route = r }
         copy.milestones.removeAll { checked.contains($0) }
         copy.checked = []
         copy.finished = false
@@ -62,6 +73,11 @@ struct VisionBoardHome: View {
         do {
             if let data = UserDefaults.hs.data(forKey: key) { book = try JSONDecoder().decode(VisionBook.self, from: data) }
             else { book = VisionBook() }
+            // Retain user-authored goals and notes. Retire old automatic religious activity links.
+            for i in book.goals.indices {
+                if !VisionGoal.categories.contains(book.goals[i].category) { book.goals[i].category = "Personal" }
+                if !VisionGoal.metrics.contains(book.goals[i].metric) { book.goals[i].metric = "Manual" }
+            }
             loaded = true
         } catch { loaded = false }
     }
@@ -87,8 +103,6 @@ struct VisionBoardHome: View {
         let workouts = Set(coach.days.keys).union(log.days.keys.filter { log.did(.workoutSet, on: $0) })
         return ["Steps": history.filter { valid($0.key) }.values.reduce(0,+),
                 "Workout days": workouts.filter(valid).count,
-                "Bible reading days": store.readDays.filter(valid).count,
-                "Prayer days": store.prayerDays.filter(valid).count,
                 "Journal days": Set(store.journal.map { AppStore.dayKey($0.created) }).filter(valid).count]
     }
     private func summary(_ y: Int) -> some View {
@@ -113,7 +127,7 @@ struct VisionBoardHome: View {
                     ProgressView(value: Double(complete) / Double(goals.count)).tint(HS.gold)
                     if let goal = first {
                         let next = goal.milestones.first { !goal.checked.contains($0) } ?? goal.title
-                        Text(name + "one small step for today could be “" + next + "”.").foregroundStyle(HS.textMuted)
+                        Text(name + (goal.route.map { $0.action(goal.target,year:goal.year,today:Date()) } ?? ("Next step · " + next))).foregroundStyle(HS.textMuted)
                     } else { Text(name + "you did it! What do you want to remember?").foregroundStyle(HS.textMuted) }
                 }
             }.foregroundStyle(HS.text).multilineTextAlignment(.leading)
@@ -147,7 +161,7 @@ struct VisionBoardHome: View {
                         Button { select(year+1) } label: { Image(systemName: "chevron.right").frame(width: 44,height: 44) }.disabled(year >= 9999).accessibilityLabel("Next year")
                     }
                     summary(year)
-                    Button { edit = VisionGoal(year: year) } label: { Label("Add a vision", systemImage: "plus").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
+                    Button { edit = VisionGoal.guided(year) } label: { Label("Add a vision", systemImage: "plus").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
                     ForEach(goals) { goal in tile(goal, goal.progress(values[goal.metric] ?? 0)) }
                     if !goals.isEmpty || book.reflections[year] != nil {
                         GlassCard {
@@ -208,8 +222,9 @@ struct VisionBoardHome: View {
                 }
                 Text(goal.title).font(.title3.bold())
                 if !goal.inspiration.isEmpty { Text(goal.inspiration).italic().foregroundStyle(HS.textMuted) }
-                ProgressView(value: min(1, Double(progress)/Double(goal.total))).tint(done ? .green : HS.gold)
-                Text("\(progress) / \(goal.total) · " + (goal.metric == "Manual" ? "Milestones" : goal.metric) + (done ? " · Achieved!" : "")).font(.subheadline.bold())
+                ProgressView(value: min(1, Double(progress)/Double(goal.total))).tint(done ? .green : HS.gold).animation(.easeOut(duration:0.35),value:progress)
+                Text("\(progress) / \(goal.total) · " + goal.measure + (done ? " · Achieved!" : "")).font(.subheadline.bold())
+                if let route = goal.route { VisionGuide(goal:goal,route:route,update:update) }
                 ForEach(goal.milestones, id: \.self) { m in
                     Button {
                         var g = goal
@@ -224,7 +239,7 @@ struct VisionBoardHome: View {
                     Button(done ? "Reopen vision" : "Mark achieved") { var g = goal; g.finished.toggle(); update(g) }.buttonStyle(.bordered)
                 }
                 if !goal.memory.isEmpty { Text("My story").bold(); Text(goal.memory) }
-                if done && goal.memory.isEmpty { Button("Write a memory or testimony") { edit = goal } }
+                if done && goal.memory.isEmpty { Button("Remember this moment") { edit = goal } }
                 if !done && goal.year < 9999 {
                     let copied = book.goals.contains { $0.origin == goal.id }
                     Button((copied ? "Carried to " : "Carry forward to ") + String(goal.year+1)) {
@@ -240,6 +255,10 @@ private struct VisionEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State var goal: VisionGoal
     let onSave: (VisionGoal) -> Bool
+    private var validRoute: Bool {
+        guard let r = goal.route else {return true}
+        return (1...100000000).contains(goal.target) && (0...goal.target).contains(r.start) && r.amount <= goal.target
+    }
     @State private var lines = ""
     @State private var photo: PhotosPickerItem?
     @State private var busy = false
@@ -249,21 +268,39 @@ private struct VisionEditor: View {
             Form {
                 Section("My vision for " + String(goal.year)) {
                     TextField("What would you like to achieve?", text: $goal.title, axis: .vertical)
+                    if let route = goal.route {
+                        Picker("Measure",selection:Binding(get:{route.unit},set:{goal.route?.unit = $0})) {
+                            ForEach(VisionRoute.units,id: \.self) { Text($0.capitalized).tag($0) }
+                        }.disabled(!route.entries.isEmpty)
+                        LabeledContent("Target") { TextField("Target",value:$goal.target,format:.number).multilineTextAlignment(.trailing).keyboardType(.numberPad) }
+                        Picker("Finish by",selection:Binding(get:{route.month},set:{goal.route?.month = $0})) {
+                            ForEach(1...12,id: \.self) { m in Text(VisionRoute.calendar.monthSymbols[m-1]).tag(m) }
+                        }
+                        LabeledContent("Starting amount") {
+                            TextField("Already done",value:Binding(get:{route.start},set:{goal.route?.start = $0}),format:.number).multilineTextAlignment(.trailing).keyboardType(.numberPad)
+                        }
+                        if !validRoute { Text("Use a positive target up to 100 million and a starting amount within your goal.").font(.footnote) }
+                        else { Text(route.action(goal.target,year:goal.year,today:Date())).font(.subheadline).foregroundStyle(.secondary) }
+                    }
+                }
+                DisclosureGroup("Personalize your goal") {
                     Picker("Category", selection: $goal.category) { ForEach(VisionGoal.categories, id: \.self) { Text($0) } }
-                    TextField("Scripture, affirmation, prayer or inspiration", text: $goal.inspiration, axis: .vertical)
+                    TextField("Why this matters to me", text: $goal.inspiration, axis: .vertical)
                     if let data = goal.photo, let img = UIImage(data: data) { Image(uiImage: img).resizable().scaledToFit().frame(maxHeight: 150) }
                     PhotosPicker(selection: $photo, matching: .images) { Label(busy ? "Preparing photo…" : "Choose photo", systemImage: "photo") }
                     if goal.photo != nil { Button("Remove photo") { photo = nil; goal.photo = nil } }
-                }
-                Section("Track progress") {
-                    Picker("Measure", selection: $goal.metric) { ForEach(VisionGoal.metrics, id: \.self) { Text($0) } }
-                    if goal.metric != "Manual" {
-                        TextField("Target", value: $goal.target, format: .number).keyboardType(.numberPad)
-                        Text("Counts recorded activity in this calendar year. Milestones are extra reminders.").font(.footnote)
+                    if goal.route?.entries.isEmpty != false {
+                        Picker("Tracking", selection:Binding(get:{goal.metric},set:{ newValue in
+                            goal.metric = newValue
+                            goal.route = newValue == "Roadmap" ? VisionRoute() : nil
+                        })) { ForEach(VisionGoal.metrics,id: \.self) { Text($0).tag($0) } }
                     }
-                    TextField("One milestone per line", text: $lines, axis: .vertical).lineLimit(3...10)
+                    if goal.route == nil && goal.metric != "Manual" {
+                        TextField("Target",value:$goal.target,format:.number).keyboardType(.numberPad)
+                    }
+                    TextField("Optional steps, one per line",text:$lines,axis:.vertical).lineLimit(2...10)
+                    TextField("What helped you get here?",text:$goal.memory,axis:.vertical)
                 }
-                Section("Memories & testimony") { TextField("What helped you get here?", text: $goal.memory, axis: .vertical) }
                 if !error.isEmpty { Text(error).foregroundStyle(.red) }
             }.onAppear { lines = goal.milestones.joined(separator: "\n") }
             .navigationTitle("My vision").navigationBarTitleDisplayMode(.inline)
@@ -277,7 +314,7 @@ private struct VisionEditor: View {
                         goal.checked.formIntersection(goal.milestones)
                         if !goal.milestones.isEmpty || goal.metric != "Manual" { goal.finished = false }
                         if !onSave(goal) { error = "Unable to save. Try a smaller photo." }
-                    }.disabled(busy || goal.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (goal.metric != "Manual" && !(1...100000000).contains(goal.target)))
+                    }.disabled(!validRoute || busy || goal.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (goal.metric != "Manual" && !(1...100000000).contains(goal.target)))
                 }
             }
             .task(id: photo) {
@@ -290,5 +327,120 @@ private struct VisionEditor: View {
                 goal.photo = jpeg; error = ""
             }
         }
+    }
+}
+
+struct VisionRoute: Codable, Equatable {
+    var unit = "sessions"
+    var month = 12
+    var start = 0
+    var entries: [String:Int] = [:]
+    static let units = ["sessions","savings","pages","km","tasks","hours","items"]
+    var amount: Int { start + entries.values.reduce(0,+) }
+    static func key(_ date: Date) -> String {
+        let c = calendar.dateComponents([.year,.month,.day],from:date)
+        return String(format:"%04d-%02d-%02d",c.year!,c.month!,c.day!)
+    }
+    static var calendar: Calendar { Calendar(identifier: .gregorian) }
+    func deadline(_ year: Int) -> Date {
+        let c = Self.calendar
+        let first = c.date(from: DateComponents(year:year, month:month, day:1))!
+        return c.date(byAdding:.day, value:c.range(of:.day,in:.month,for:first)!.count-1, to:first)!
+    }
+    func remainingDays(_ year: Int, today: Date) -> Int {
+        let c = Self.calendar
+        let jan = c.date(from:DateComponents(year:year,month:1,day:1))!
+        return (c.dateComponents([.day], from:max(jan,c.startOfDay(for:today)), to:deadline(year)).day ?? 0)+1
+    }
+    func lastWeek(_ today: Date) -> Int {
+        (0..<7).reduce(0) { total, i in
+            let date = Self.calendar.date(byAdding:.day,value: -i,to:today)!
+            return total + (entries[VisionRoute.key(date)] ?? 0)
+        }
+    }
+    func pace(_ target: Int, year: Int, today: Date, span: Int) -> Int {
+        let days = max(1,remainingDays(year,today:today))
+        return (max(0,target-amount)*min(span,days)+days-1)/days
+    }
+    func milestone(_ target: Int) -> Int {
+        [10,25,50,75,100].map { (target*$0+99)/100 }.first { $0 > amount } ?? target
+    }
+    func action(_ target: Int, year: Int, today: Date) -> String {
+        if amount >= target { return "You did it. Take a moment to remember what worked." }
+        if year > Self.calendar.component(.year,from:today) { return "Get ready by setting aside time for your first step." }
+        if remainingDays(year,today:today) <= 0 { return "Keep your progress. Choose a new deadline or carry this goal forward." }
+        let n = pace(target,year:year,today:today,span:1)
+        if let logged = entries[VisionRoute.key(today)], logged > 0 { return "You added \(logged) today. Nice work. Next stop is \(milestone(target))." }
+        switch unit {
+        case "savings": return "Set aside \(n) today. A smaller amount still counts."
+        case "pages": return "Read \(n) more " + (n == 1 ? "page." : "pages.")
+        case "sessions": return "Set aside 15 minutes for one focused session."
+        case "tasks": return "Pick the smallest unfinished task and spend 10 minutes on it."
+        case "hours": return "Block an hour on your calendar for focused work."
+        case "km": return "Plan a comfortable route. Aim for \(n) km if it feels right."
+        default: return "Work on \(n) more " + (n == 1 ? "item." : "items.")
+        }
+    }
+}
+
+private struct VisionGuide: View {
+    let goal: VisionGoal
+    let route: VisionRoute
+    let update: (VisionGoal) -> Void
+    @State private var input = ""
+    @State private var reminder = ""
+    var body: some View {
+        let today = Date()
+        let key = VisionRoute.key(today)
+        let days = route.remainingDays(goal.year,today:today)
+        let left = max(0,goal.target-route.amount)
+        let week = route.pace(goal.target,year:goal.year,today:today,span:7)
+        VStack(alignment:.leading,spacing:12) {
+            Label("My Roadmap",systemImage:"point.topleft.down.to.point.bottomright.curvepath").font(.headline)
+            Text(route.action(goal.target,year:goal.year,today:today))
+            if left > 0 {
+                Text("Next milestone  ·  " + String(route.milestone(goal.target)) + " of " + String(goal.target)).font(.subheadline.bold()).foregroundStyle(HS.gold)
+                if days > 0 {
+                    Text("By " + route.deadline(goal.year).formatted(date:.abbreviated,time:.omitted) + "  ·  " + String(left) + " left")
+                    Text("Next " + String(min(7,days)) + " days  +\(week)    •    Next " + String(min(30,days)) + " days  +" + String(route.pace(goal.target,year:goal.year,today:today,span:30))).font(.footnote)
+                }
+                if goal.year == VisionRoute.calendar.component(.year,from:today) {
+                    HStack {
+                        TextField("Amount to add",text:$input).keyboardType(.numberPad).textFieldStyle(.roundedBorder)
+                        Button("Log progress") {
+                            guard let n = Int(input), n > 0, n <= left else {return}
+                            var r = route; r.entries[key,default:0] += n
+                            var g = goal; g.route = r; update(g); input = ""
+                        }.buttonStyle(.borderedProminent).disabled((Int(input) ?? 0) <= 0 || (Int(input) ?? 0) > left)
+                    }
+                    if !input.isEmpty && ((Int(input) ?? 0) <= 0 || (Int(input) ?? 0) > left) { Text("Enter a whole number from 1 to \(left).").font(.caption) }
+                }
+            }
+            if route.entries[key] != nil {
+                Button("Undo today’s entries") {
+                    var g = goal; g.route?.entries.removeValue(forKey:key); update(g)
+                }.font(.footnote)
+            }
+            DisclosureGroup("Weekly review") {
+                VStack(alignment:.leading,spacing:10) {
+                    Text("Last 7 days  +\(route.lastWeek(today))")
+                    Text("What helped this week? Choose one thing to repeat. If your pace feels too fast, edit your deadline.")
+                    Button("Remind me next week") {
+                        Task {
+                            let center = UNUserNotificationCenter.current()
+                            do {
+                                guard try await center.requestAuthorization(options:[.alert,.sound]) else { reminder = "Reminders are off in Settings."; return }
+                                let note = UNMutableNotificationContent()
+                                note.title = "Weekly review"; note.body = "Take a moment to review your roadmap."
+                                let trigger = UNTimeIntervalNotificationTrigger(timeInterval:604800,repeats:false)
+                                try await center.add(UNNotificationRequest(identifier:"vision.review",content:note,trigger:trigger))
+                                reminder = "Review reminder set for next week."
+                            } catch { reminder = "Couldn’t set a reminder." }
+                        }
+                    }
+                    if !reminder.isEmpty { Text(reminder).font(.caption) }
+                }.frame(maxWidth:.infinity,alignment:.leading).padding(.top,8)
+            }
+        }.padding(14).background(HS.gold.opacity(0.08),in:RoundedRectangle(cornerRadius:16))
     }
 }

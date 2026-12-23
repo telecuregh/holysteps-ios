@@ -1,0 +1,21 @@
+let c = VisionRoute.calendar
+let day = c.date(from: DateComponents(year:2028,month:2,day:20))!
+var plan = VisionRoute(unit:"pages",month:2,start:10)
+precondition(plan.remainingDays(2028,today:day) == 10)
+precondition(plan.pace(110,year:2028,today:day,span:7) == 70)
+precondition(plan.milestone(110) == 11)
+plan.entries[VisionRoute.key(day)] = 50
+precondition(plan.lastWeek(day) == 50)
+precondition(plan.pace(110,year:2028,today:day,span:7) == 35)
+precondition(plan.pace(110,year:2028,today:day,span:30) == 50)
+let late = c.date(from: DateComponents(year:2028,month:3,day:1))!
+precondition(plan.lastWeek(late) == 0)
+precondition(plan.remainingDays(2028,today:late) == 0)
+let legacy = try JSONDecoder().decode(VisionGoal.self,from:JSONEncoder().encode(VisionGoal(year:2028)))
+precondition(legacy.route == nil)
+var goal = VisionGoal.guided(2028)
+goal.target = 110
+goal.route = plan
+let copy = goal.nextYear()
+precondition(copy.route?.amount == 60 && copy.route?.entries.isEmpty == true)
+print("Roadmap checks passed")
