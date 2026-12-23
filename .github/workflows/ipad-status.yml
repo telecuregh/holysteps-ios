@@ -1,0 +1,38 @@
+name: Read TestFlight 1161 status
+
+# Read-only: prints appStoreVersions and reviewSubmissions for the app via the App Store Connect API.
+# Makes no changes. Trigger manually from Actions -> Run workflow when diagnosing submit-review.yml.
+
+on:
+  push:
+    branches: [status-ipad-1161]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cryptography
+        run: pip3 install --quiet cryptography
+
+      - name: Check status
+        env:
+          ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
+          APP_BUNDLE_ID: com.holysteps.app
+        run: |
+          PYTHONPATH=.github/scripts python3 -u - <<'PY'
+          import asc_catalog as ac, time
+          for i in range(22):
+              token = ac.token_from_env()
+              builds = ac.api("GET", "/builds?filter[app]=6839025082&filter[version]=1161&include=buildBetaDetail", token)
+              state = [b['attributes']['processingState'] for b in builds['data']]
+              internal = [x["attributes"].get("internalBuildState") for x in builds.get("included", [])]
+              if i in (0, 5, 15, 21) or 'VALID' in state:
+                  print(f"::notice::Build 1161 processing {state} internal {internal}")
+              if 'VALID' in state or 'INVALID' in state or 'FAILED' in state: break
+              time.sleep(60)
+          PY
