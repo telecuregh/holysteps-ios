@@ -37,23 +37,28 @@ struct RootTabView: View {
     private var tabContent: some View {
         // The screens sit above the bar, never under it (Android's Scaffold gives them the bar's height as padding).
         VStack(spacing: 0) {
-            ZStack {
-                HSBackground()
-                // All five pages stay alive (each keeps its own navigation and scroll place, and the UI tests rely on it);
-                // the chosen one is on top. Building only the chosen page (Dec 10) made a switch show the wrong page in CI,
-                // so this is back to the shape that passes. What blanked the hidden pages on an upgraded iPhone was the
-                // first build happening inside the age gate's closing animation: the pages are now rebuilt once, right
-                // after the tabs appear (pagesBuilt), outside any animation, and the gate closes without one.
-                ForEach(0..<5, id: \.self) { i in
-                    page(i)
-                        .opacity(tab == i ? 1 : 0)
-                        // The shown tab sits on top, so its own navigation (pushing a screen) works.
-                        .zIndex(tab == i ? 1 : 0)
-                        .allowsHitTesting(tab == i)
-                        .accessibilityHidden(tab != i)
+            // A child with a tall intrinsic size (including a hidden tab) must never
+            // increase the height reported to the stack after an iPad rotation.
+            Color.clear.overlay {
+                ZStack {
+                    HSBackground()
+                    // All five pages stay alive (each keeps its own navigation and scroll place, and the UI tests rely on it);
+                    // the chosen one is on top. Building only the chosen page (Dec 10) made a switch show the wrong page in CI,
+                    // so this is back to the shape that passes. What blanked the hidden pages on an upgraded iPhone was the
+                    // first build happening inside the age gate's closing animation: the pages are now rebuilt once, right
+                    // after the tabs appear (pagesBuilt), outside any animation, and the gate closes without one.
+                    ForEach(0..<5, id: \.self) { i in
+                        page(i)
+                            .opacity(tab == i ? 1 : 0)
+                            // The shown tab sits on top, so its own navigation (pushing a screen) works.
+                            .zIndex(tab == i ? 1 : 0)
+                            .allowsHitTesting(tab == i)
+                            .accessibilityHidden(tab != i)
+                    }
+                    .id(pagesBuilt)
                 }
-                .id(pagesBuilt)
             }
+            .clipped()
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
             // A soft scrim behind the clock and battery, so text scrolling up doesn't run under them.

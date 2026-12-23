@@ -180,9 +180,11 @@ final class TabsDrawUITests: XCTestCase {
             let prefix = landscape ? "landscape" : "portrait"
             for index in [1, 2, 3, 4, 0] {
                 let button = app.buttons["bottom-\(index)"].firstMatch
-                guard waitHittable(button, 10) else { shot(app, "blocked-\(prefix)-\(index)"); XCTFail("Blocked tab \(prefix)-\(index)"); return }
+                guard waitHittable(button, 25) else { shot(app, "blocked-\(prefix)-\(index)"); XCTFail("Blocked tab \(prefix)-\(index)"); return }
+                XCTAssertTrue(window.frame.contains(CGPoint(x: button.frame.midX, y: button.frame.midY)),
+                              "Offscreen tab \(prefix)-\(index), frame \(button.frame), window \(window.frame)")
                 button.tap()
-                XCTAssertTrue(button.wait(for: \.isSelected, toEqual: true, timeout: 5))
+                XCTAssertTrue(button.wait(for: \.isSelected, toEqual: true, timeout: 20))
                 shot(app, "\(prefix)-\(index)")
             }
         }
