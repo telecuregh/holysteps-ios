@@ -269,7 +269,7 @@ enum Account {
 
     private static func afterSignedIn(username: String, uid: String, d: AccountRules.Derived) async -> SignInOutcome {
         guard let url = URL(string: "\(Backup.api)/account/key") else { return .failed("Something went wrong. Try again.") }
-        var r = URLRequest(url: url, timeoutInterval: 30); r.httpMethod = "GET"
+        var r = URLRequest(url: url, timeoutInterval: 12); r.httpMethod = "GET"
         guard let tok = await AccountStore.shared.token() else { return .failed(offline) }
         r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
         guard let (data, resp) = try? await URLSession.shared.data(for: r) else { return .failed(offline) }
@@ -293,8 +293,7 @@ enum Account {
         guard let code else { return .needsRecoveryCode }
         guard ServerAccount.shared.uid == uid else { return .failed("Sign in again first.") }
         remember(username: username, uid: uid, code: code, wrapKey: d.wrapKey)
-        await AccountPass.refresh(force: true)
-        await AccountStore.shared.refreshAccount()
+        // Refresh paid access after routing. StoreKit can wait indefinitely for the store.
         // Only use pre-migration backups on a device without this account's local copy.
         if Backup.code == code { return .ready }
         if let local = PhoneProfiles.read(uid: uid, code: code) {
@@ -308,9 +307,29 @@ enum Account {
                 return .restored(error: nil)
             }
         }
-        let web = await fetchWebVault(code)
+        // Limit optional migration reads only. Never time out or abandon an in-progress local write.
+        let migration = Task { @MainActor in
+            let web = await fetchWebVault(code)
+            guard !Task.isCancelled, ServerAccount.shared.uid == uid else {
+                return (web, Backup.Fetch.failed("Could not load saved data. Try again."))
+            }
+            return (web, await Backup.fetch(code, owner: uid))
+        }
+        let deadline = Task {
+            do { try await Task.sleep(nanoseconds: 12_000_000_000) } catch { return }
+            migration.cancel()
+        }
+        let (web, result) = await migration.value
+        deadline.cancel()
         guard ServerAccount.shared.uid == uid else { return .failed("Sign in again first.") }
-        let err = await Backup.restore(code, owner: uid)
+        let err: String?
+        switch result {
+        case .found(let copy):
+            await Backup.apply(copy)
+            err = nil
+        case .failed(let reason):
+            err = reason
+        }
         guard uid == ServerAccount.shared.uid else { return .failed("Sign in again first.") }
         // A usable web profile is independent of the phone snapshot's format.
         if let web { WebBackupMerge.merge(web) }
@@ -323,7 +342,7 @@ enum Account {
     /// the normal phone-backup path remains authoritative for phone-only data.
     private static func fetchWebVault(_ code: String) async -> [String: Any]? {
         guard let url = URL(string: "\(Backup.api)/web-vault"), let tok = await AccountStore.shared.token() else { return nil }
-        var r = URLRequest(url: url, timeoutInterval: 30); r.httpMethod = "GET"
+        var r = URLRequest(url: url, timeoutInterval: 12); r.httpMethod = "GET"
         r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
         guard let (data, resp) = try? await URLSession.shared.data(for: r),
               (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
@@ -520,7 +539,9 @@ enum Account {
             return .failed("This build isn't connected to HolySteps accounts.")
         }
         let body: [String: Any] = ["email": email, "password": signInPassword, "returnSecureToken": true]
-        guard let (data, resp) = try? await URLSession.shared.data(for: AccountStore.shared.request(url, json: body)) else { return .failed(offline) }
+        var request = AccountStore.shared.request(url, json: body)
+        request.timeoutInterval = 15
+        guard let (data, resp) = try? await URLSession.shared.data(for: request) else { return .failed(offline) }
         let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
         let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         guard status == 200, let idToken = obj?["idToken"] as? String, let refresh = obj?["refreshToken"] as? String, let localId = obj?["localId"] as? String else {

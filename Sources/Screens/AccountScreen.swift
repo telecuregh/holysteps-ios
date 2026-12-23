@@ -17,7 +17,6 @@ struct AccountScreen: View {
         _mode = State(initialValue: startWithSignIn ? .signIn : .intro)
     }
     @State private var busy = false
-    @State private var openingHome = false
     @State private var message = ""
     @State private var isError = false
 
@@ -108,7 +107,7 @@ struct AccountScreen: View {
                         T("HolySteps").font(.hs(30, .bold)).foregroundStyle(HS.text)
                             .frame(maxWidth: .infinity).padding(.vertical, 28)
                     } else { T("🔑 Account").font(.hs(24)).foregroundStyle(HS.text) }
-                    if openingHome || busy && (onEntryDone != nil || mode == .signIn || mode == .forgot) {
+                    if busy && (onEntryDone != nil || mode == .signIn || mode == .forgot) {
                         ProgressView().frame(maxWidth: .infinity)
                     } else if Account.status.signedIn {
                         signedIn
@@ -321,9 +320,15 @@ struct AccountScreen: View {
         }
         siPassword = ""; fPassword = ""; fConfirm = ""; fCode = ""; recoveryInput = ""
         needsCode = false
-        openingHome = true
+        let owner = ServerAccount.shared.uid
         if let done = onEntryDone { done(true) }
         else { NotificationCenter.default.post(name: .existingAccountOpened, object: nil) }
+        Task { @MainActor in
+            guard let owner, ServerAccount.shared.uid == owner, Account.status.signedIn else { return }
+            await AccountPass.refresh(force: true)
+            guard ServerAccount.shared.uid == owner, Account.status.signedIn else { return }
+            await AccountStore.shared.refreshAccount()
+        }
     }
 
     @ViewBuilder private var forgotForm: some View {
@@ -418,7 +423,14 @@ struct AccountScreen: View {
             .textFieldStyle()
     }
 
-    private func run(_ f: @escaping () async -> Void) { busy = true; Task { await f(); busy = false } }
+    private func run(_ f: @escaping () async -> Void) {
+        guard !busy else { return }
+        busy = true
+        Task { @MainActor in
+            defer { busy = false }
+            await f()
+        }
+    }
 }
 
 private extension View {
