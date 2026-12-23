@@ -1,0 +1,18 @@
+name: Stop obsolete TestFlight 1185
+on:
+  push:
+    branches: [stop-obsolete-1185]
+permissions:
+  actions: write
+jobs:
+  stop:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cancel only the superseded login-only run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          endpoint=repos/telecuregh/holysteps-ios/actions/runs/51442017073
+          gh api "$endpoint" | jq -e '.run_number == 185 and (.head_sha | startswith("b3ad0d3")) and .status != "completed"'
+          gh api -X POST "$endpoint/cancel"
