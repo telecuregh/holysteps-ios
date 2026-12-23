@@ -47,6 +47,7 @@ enum UsageEvents {
         lastScreen = (id, Date())
         gate.unlock()
         let h = hour, t = now
+        Task { @MainActor in await SharedCounts.shared.send(id) }
         LinkedUsage.shared.screenOpened(id)   // only when "Screens and features I use" is on (never a route's arguments)
         UsageCounts.shared.record { e, day in
             e.screenOpen(id, hour: h, &day)

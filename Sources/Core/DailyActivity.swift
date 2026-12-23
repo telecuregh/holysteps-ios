@@ -40,61 +40,81 @@ enum DailyActivity {
 @MainActor
 final class SharedCounts: ObservableObject {
     static let shared = SharedCounts()
-    @Published private(set) var proof: String?
-    private var owner: String?
-    private var until = Date.distantPast
-    private let allowed = Set("home profile settings search plans faith_tab bible listen devotion verses verse_memory reading_plan quiz music hymns sermon stories studies bible_map journeys audio_sanctuary community groups live widgets".components(separatedBy:" "))
-    var active: Bool { proof != nil && owner == ServerAccount.shared.uid && Date() < until && LinkedUsage.shared.allowed }
-    func end() { proof = nil; owner = nil }
-    private func post(_ message: [String:Any], uid: String) async -> [String:Any]? {
-        guard ServerAccount.shared.uid == uid, let token = await ServerAccount.shared.token(),
-              ServerAccount.shared.uid == uid, let url = URL(string:AppLinks.site+"/holysteps/api/account/usage") else { return nil }
-        var r = URLRequest(url:url,timeoutInterval:12)
-        r.httpMethod = "POST"
-        r.setValue("application/json",forHTTPHeaderField:"Content-Type")
-        r.setValue("Bearer "+token,forHTTPHeaderField:"Authorization")
-        r.httpBody = try? JSONSerialization.data(withJSONObject:message)
-        let (status,data) = await UsageCounts.perform(r)
-        guard status == 200, let data else { return nil }
-        return (try? JSONSerialization.jsonObject(with:data)) as? [String:Any]
+    static let notice = "May HolySteps count the features you open, including Bible reading, and approximate country? We link a random installation code to your signed-in account for 30 days to avoid double counting. Only totals appear in reports. No journal text, prayer content, cycle or pregnancy details. You can change this in Privacy."
+    private let d = UserDefaults.hs
+    @Published var choice = UserDefaults.hs.object(forKey:"counts.v2.yes") as? Bool
+    private var eligible:Bool { AgeGate.band == .adult && !TeenProfile.isTeen && !KidsMode.active }
+    private var receipt:String { UUID().uuidString.lowercased().replacingOccurrences(of:"-",with:"") }
+
+    private var todayShown=""
+    private var currentID:String {
+        if let value=d.string(forKey:"counts.v2.install"){return value}
+        let value=receipt
+        d.set(value,forKey:"counts.v2.install")
+        return value
     }
-    func change(_ on:Bool) async -> Bool {
-        end()
-        guard let uid = ServerAccount.shared.uid else { return false }
-        if !on { return await post(["action":"forget"],uid:uid) != nil }
-        guard LinkedUsage.shared.allowed, let result = await post(["action":"start","adultConfirmed":true,"share":"daily-ios-v1"],uid:uid),
-              let value = result["proof"] as? String, ServerAccount.shared.uid == uid, LinkedUsage.shared.allowed else { return false }
-        owner = uid
-        until = Date().addingTimeInterval(43200)
-        proof = value
-        return true
+    func end() { todayShown="" }
+    func choose(_ value:Bool){
+        guard eligible else {return}
+        LinkedUsage.shared.countsTurnedOff()
+        choice=value
+        d.set(value,forKey:"counts.v2.yes")
+        d.removeObject(forKey:"counts.v2.confirmed")
+        Task {await self.send(""); if value { self.today() } }
     }
-    func count(_ kind:String,_ feature:String) async {
-        guard active, let proof, let owner, (kind == "open" || kind == "use"), allowed.contains(feature) else { return }
-        _ = await post(["action":"count","proof":proof,"kind":kind,"feature":feature],uid:owner)
+    func today(){
+        guard choice==true, todayShown != AppStore.dayKey() else{return}
+        todayShown=AppStore.dayKey()
+        Task {await send("today_open")}
+    }
+    func send(_ feature:String) async {
+        guard eligible,let yes=choice,yes || feature.isEmpty else{return}
+        let accepted=Set("home profile settings search plans faith_tab bible listen devotion verses verse_memory reading_plan quiz music hymns sermon stories studies bible_map journeys audio_sanctuary community groups live widgets today_open steps_sync walk_finish duels church garden readtogether tradition explain rewards".components(separatedBy:" "))
+        guard feature.isEmpty || accepted.contains(feature) else{return}
+        let uid=ServerAccount.shared.uid
+        let id=currentID
+        guard let url=URL(string:AppLinks.site+"/holysteps/api/account/coverage") else{return}
+        var request=URLRequest(url:url,timeoutInterval:12)
+        request.httpMethod="POST"
+        request.setValue("application/json",forHTTPHeaderField:"Content-Type")
+        var body:[String:Any]=["device":id,"adult":true,"notice":"aggregate-v2"]
+        if d.string(forKey:"counts.v2.confirmed") != AppStore.dayKey() {
+            body["action"]=yes ? "yes":"no"
+            request.httpBody=try? JSONSerialization.data(withJSONObject:body)
+            let (code,_) = await UsageCounts.perform(request)
+            guard code==200, choice==yes else{return}
+            d.set(AppStore.dayKey(),forKey:"counts.v2.confirmed")
+        }
+        guard yes, let uid, Account.username != nil,let token=await ServerAccount.shared.token(),
+              uid==ServerAccount.shared.uid,eligible,choice==true else{return}
+        body["action"]="count";body["receipt"]=receipt;body["feature"]=feature
+        request.setValue("Bearer "+token,forHTTPHeaderField:"Authorization")
+        request.httpBody=try? JSONSerialization.data(withJSONObject:body)
+        _ = await UsageCounts.perform(request)
     }
 }
-
 struct SharedCountsSetting: View {
-    @ObservedObject private var sharing = SharedCounts.shared
-    @State private var busy = false
-    @State private var status = ""
-    private func change(_ on: Bool) {
-        busy = true
-        Task { @MainActor in
-            let ok = await sharing.change(on)
-            status = ok ? (on ? "Sharing for this visit." : "Shared counts deleted.") : "Could not confirm. Please retry online."
-            busy = false
+    @ObservedObject private var sharing=SharedCounts.shared
+    var body: some View {
+        if AgeGate.band == .adult && !TeenProfile.isTeen && !KidsMode.active {
+            Toggle("Screens and features I use",isOn:Binding(get:{sharing.choice==true},set:{sharing.choose($0)}))
+            Text(SharedCounts.notice).font(.footnote)
         }
     }
+}
+struct CountsQuestion: View {
+    @ObservedObject private var sharing=SharedCounts.shared
     var body: some View {
-        if Account.username != nil && !TeenProfile.isTeen && !KidsMode.active {
-            if LinkedUsage.shared.allowed {
-                Toggle("Share account activity for this visit",isOn:Binding(get:{ sharing.active },set:{ change($0) })).disabled(busy)
-                Text("Optional. I’m an adult and agree to share daily feature counts, including Bible and faith use, and approximate country under my username with the HolySteps owner for 30 days. No private entries. Sharing lasts up to 12 hours. Turning off deletes shared counts.").font(.footnote)
-            }
-            Button("Delete shared account counts") { change(false) }.disabled(busy)
-            if !status.isEmpty { Text(status).font(.footnote) }
+        if sharing.choice==nil && AgeGate.band == .adult && !TeenProfile.isTeen && !KidsMode.active {
+            VStack(alignment:.leading,spacing:10){
+                Text("Screens and features I use").font(.headline)
+                Text(SharedCounts.notice).font(.subheadline).fixedSize(horizontal:false,vertical:true)
+                HStack {
+                    Button("No thanks"){sharing.choose(false)}
+                    Spacer()
+                    Button("Yes, share counts"){sharing.choose(true)}
+                }.buttonStyle(.bordered)
+            }.padding().background(.regularMaterial,in:RoundedRectangle(cornerRadius:18)).padding(.horizontal)
         }
     }
 }

@@ -93,6 +93,7 @@ final class BibleWalkModel: ObservableObject {
             }
         }
         let manual = (UserDefaults.hs.dictionary(forKey: "manualSteps") as? [String: Int] ?? [:]).filter { $0.key >= start }.values.reduce(0, +)
+        if total > 0 { Task { @MainActor in await SharedCounts.shared.send("steps_sync") } }
         steps = total + manual
         let u = progress.unlocked
         UserDefaults.hs.set(u, forKey: "bibleWalkUnlocked")

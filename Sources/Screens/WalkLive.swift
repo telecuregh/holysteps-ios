@@ -511,7 +511,7 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         let r = WalkRecord(id: UUID().uuidString, start: startDate, end: Date(), outdoor: outdoor, planId: plan.id, activeSec: activeSec,
                            stillSec: stillSec, distanceM: Int(distanceM.rounded()), steps: steps, bandSec: bandSec, avgKmh: avg,
                            kcal: Int(kcal.rounded()), route: route, prayer: prayer ? true : nil, autoPause: true)
-        if activeSec >= 60 { WalkStore.shared.add(r); ActivityLog.shared.add(.walk) }
+        if activeSec >= 60 { WalkStore.shared.add(r); ActivityLog.shared.add(.walk); Task { @MainActor in await SharedCounts.shared.send("walk_finish") } }
         finished = r
         LiveActivities.end(.init(headline: tr("Walk complete"), detail: "\(milesText(Double(r.distanceM))) \(distanceUnitShort) · " + tr("\(r.steps.formatted()) steps"),
                                  endsAt: nil, since: nil, progress: 1, paused: false))

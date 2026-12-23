@@ -31,7 +31,6 @@ struct LocalPrivacyView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             UsageCountsToggle()
                             // Only while the server has "Screens and features I use" on (and for an adult with counts on).
-                            LinkedUsageToggle()
                             SharedCountsSetting()
                             Button(es ? "Qué se envía" : "What's sent") { showSent.toggle() }.font(.hs(13))
                             if showSent {
