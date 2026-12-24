@@ -1,9 +1,9 @@
-name: search-audit413
+name: search-availability413
 
 
 on:
   push:
-    branches: [search-audit413]
+    branches: [search-availability413]
 
 jobs:
   check:
@@ -37,7 +37,7 @@ jobs:
               for x in get("/appInfos/"+i["id"]+"/appInfoLocalizations"):
                   a=x["attributes"]
                   print("::notice::",a["locale"],a["name"],a["subtitle"])
-          av=get(f"/apps/{app}/appAvailabilityV2")
-          rows=get("/appAvailabilities/"+av["id"]+"/territoryAvailabilities?include=territory&limit=200")
-          print("::notice::Available",sum(x["attributes"]["available"] for x in rows),"of",len(rows))
+          r=ac.api("GET",f"/apps/{app}/appAvailabilityV2?include=territoryAvailabilities&limit[territoryAvailabilities]=200",t)
+          rows=r.get("included",[])
+          print("::notice::Available",sum(bool(x["attributes"].get("available")) for x in rows),"of",len(rows))
           PY
