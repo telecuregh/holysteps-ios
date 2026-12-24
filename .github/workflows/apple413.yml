@@ -1,9 +1,9 @@
-name: verify-413-live
+name: search-audit413
 
 
 on:
   push:
-    branches: [verify-413-live]
+    branches: [search-audit413]
 
 jobs:
   check:
@@ -29,4 +29,15 @@ jobs:
           app="6839025082"
           versions=get(f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=5")
           for v in versions[:3]:print("::notice::",v["attributes"]["versionString"],v["attributes"]["appStoreState"])
-          for s in get(f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&limit=5"):print("::notice::",s["attributes"]["state"])
+          vid=next(x["id"] for x in versions if x["attributes"]["versionString"]=="1.4.413")
+          for x in get(f"/appStoreVersions/{vid}/appStoreVersionLocalizations"):
+              a=x["attributes"]
+              print("::notice::",a["locale"],a["keywords"])
+          for i in get(f"/apps/{app}/appInfos"):
+              for x in get("/appInfos/"+i["id"]+"/appInfoLocalizations"):
+                  a=x["attributes"]
+                  print("::notice::",a["locale"],a["name"],a["subtitle"])
+          av=get(f"/apps/{app}/appAvailabilityV2")
+          rows=get("/appAvailabilities/"+av["id"]+"/territoryAvailabilities?include=territory&limit=200")
+          print("::notice::Available",sum(x["attributes"]["available"] for x in rows),"of",len(rows))
+          PY
