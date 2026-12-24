@@ -99,7 +99,7 @@ final class CrashReports: NSObject, MXMetricManagerSubscriber {
             body["os"] = m.osVersion
             body["device"] = m.deviceType
             body["arch"] = m.platformArchitecture
-            body["testflight"] = m.isTestFlightApp
+            if #available(iOS 17, *) { body["testflight"] = m.isTestFlightApp }
         }
         return try? JSONSerialization.data(withJSONObject: body)
     }
