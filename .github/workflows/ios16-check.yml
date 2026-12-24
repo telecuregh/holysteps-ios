@@ -1,7 +1,7 @@
-name: Check older iPhone support
+name: Check iOS compatibility
 on:
   push:
-    branches: [compatibility-ios16-414]
+    branches: [compatibility-ios16-414, optional-vision-shortcut]
 permissions:
   contents: read
 jobs:
@@ -25,6 +25,7 @@ jobs:
             exit 1
           }
       - name: Verify branded sign in on phone and tablet
+        if: github.ref_name == 'compatibility-ios16-414'
         run: |
           set -eo pipefail
           for family in iPhone iPad; do

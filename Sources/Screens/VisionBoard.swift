@@ -138,7 +138,31 @@ struct VisionBook: Codable {
     var reflections: [Int: String] = [:]
 }
 
-struct VisionBoardHome: View {
+enum VisionPin {
+    static let changed = Notification.Name("visionShortcutChanged")
+    private static let key = "visionShortcutPinned"
+    static var enabled: Bool { !PhoneProfiles.switching && UserDefaults.hs.bool(forKey: key) }
+    static func set(_ value: Bool) {
+        guard !PhoneProfiles.switching else { return }
+        UserDefaults.hs.set(value, forKey: key)
+        NotificationCenter.default.post(name: changed, object: nil)
+    }
+}
+
+struct VisionPinSwitch: View {
+    @State private var pinned = VisionPin.enabled
+    var body: some View {
+        Toggle(isOn: Binding(get: { pinned }, set: { VisionPin.set($0) })) {
+            T("Show Vision Board in Your usual").font(.hs(15)).foregroundStyle(HS.text)
+        }.tint(HS.gold).padding(.vertical, 8)
+        .onAppear { pinned = VisionPin.enabled }
+        .onReceive(NotificationCenter.default.publisher(for: VisionPin.changed)) { _ in pinned = VisionPin.enabled }
+    }
+}
+
+struct VisionBoardLauncher<Content: View>: View {
+    let label: () -> Content
+    init(@ViewBuilder label: @escaping () -> Content) { self.label = label }
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var steps = StepsModel.shared
     @ObservedObject private var log = ActivityLog.shared
@@ -191,34 +215,6 @@ struct VisionBoardHome: View {
                 "Workout days": workouts.filter(valid).count,
                 "Journal days": Set(store.journal.map { AppStore.dayKey($0.created) }).filter(valid).count]
     }
-    private func summary(_ y: Int) -> some View {
-        let goals = book.goals.filter { $0.year == y }
-        let values = goals.isEmpty ? [:] : counts(y)
-        let complete = goals.filter { $0.progress(values[$0.metric] ?? 0) >= $0.total }.count
-        let first = goals.first { $0.progress(values[$0.metric] ?? 0) < $0.total }
-        let name = store.name.split(separator: " ").first.map { String($0) + ", " } ?? ""
-        return GlassCard {
-            VStack(alignment: .leading, spacing: 9) {
-                HStack {
-                    Image(systemName: "rectangle.grid.2x2.fill").foregroundStyle(HS.gold)
-                    Text("My Vision Board").font(.headline)
-                    Spacer()
-                    Text(String(y)).foregroundStyle(HS.gold)
-                    if !showing { Image(systemName: "chevron.right") }
-                }
-                if goals.isEmpty {
-                    Text("What would you love to look back on this year?").foregroundStyle(HS.textMuted)
-                } else {
-                    Text("\(complete) of \(goals.count) visions achieved").font(.subheadline.bold())
-                    ProgressView(value: Double(complete) / Double(goals.count)).tint(HS.gold)
-                    if let goal = first {
-                        let next = goal.title
-                        Text((goal.pending == true ? "Pending · " : "In progress · ") + next).foregroundStyle(HS.textMuted)
-                    } else { Text(name + "you did it! What do you want to remember?").foregroundStyle(HS.textMuted) }
-                }
-            }.foregroundStyle(HS.text).multilineTextAlignment(.leading)
-        }
-    }
     var body: some View {
         Button {
             load()
@@ -228,8 +224,7 @@ struct VisionBoardHome: View {
                 reflection = book.reflections[year] ?? ""
                 showing = true
             } else { error = "Your board is unavailable. Unlock this phone and try again." }
-        } label: { summary(current) }.buttonStyle(.plain)
-        .onAppear { load() }
+        } label: { label() }.buttonStyle(.plain)
         .fullScreenCover(isPresented: $showing) { board.tint(visionPurple).foregroundStyle(visionInk).preferredColorScheme(.light) }
         .alert("Vision Board", isPresented: Binding(get: { !showing && !error.isEmpty }, set: { if !$0 { error = "" } })) { Button("OK") {} } message: { Text(error) }
     }

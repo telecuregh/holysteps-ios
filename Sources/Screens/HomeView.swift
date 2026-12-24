@@ -31,6 +31,7 @@ struct HomeView: View {
     /// The feelings' order for this visit (Living Home): decided once when Home opens, so it never jumps while in view.
     @State private var feelingOrder: [String] = []
     @State private var moreToday = false
+    @State private var visionPinned = VisionPin.enabled
     @State private var shortcutKeys: [String] = []
     @State private var showScan = false
     @State private var scanned: String?
@@ -139,7 +140,6 @@ struct HomeView: View {
                         dailyPlanCard(live.steps, target: live.target).padding(.horizontal, 16).onAppear { SharedCounts.shared.today() }
                         // Only an install from before the age gate, and only until its age group is answered (non-blocking).
                         AgeCatchUpCard()
-                        VisionBoardHome().padding(.horizontal, 16)
                         if activeOutcomeJourney != nil { outcomeJourneyCard.padding(.horizontal, 16) }
                         shortcuts.padding(.horizontal, 16)
                         Button { moreToday.toggle() } label: {
@@ -189,6 +189,8 @@ struct HomeView: View {
             .ignoresSafeArea(edges: .top)
             .background(HSBackground())
             .toolbar(.hidden, for: .navigationBar)
+            .onAppear { visionPinned = VisionPin.enabled }
+            .onReceive(NotificationCenter.default.publisher(for: VisionPin.changed)) { _ in visionPinned = VisionPin.enabled }
             .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { now in
                 if Int(now.timeIntervalSince1970 / 300) != Int(clock.timeIntervalSince1970 / 300) {
                     learned = learning.analyze(store: store)
@@ -510,35 +512,39 @@ struct HomeView: View {
         }
     }
 
-    /// The six things this person uses most (learned on this phone; their onboarding picks until then). Same place,
-    /// same order all day.
+    private func usualIcon(_ symbol: String, _ title: String) -> some View {
+        VStack(spacing: 4) {
+            Image(systemName: symbol).font(.scaled(16)).foregroundStyle(HS.gold)
+                .frame(width: 40, height: 40)
+                .background {
+                    if HS.isRich {
+                        Circle().fill(HS.circleFill).overlay(Circle().strokeBorder(HS.circleEdge, lineWidth: 1))
+                    } else {
+                        Circle().fill(HS.overlay(0.08))
+                    }
+                }
+            T(title).font(.hs(10)).foregroundStyle(HS.textSecondary).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.7)
+        }.frame(maxWidth: .infinity)
+    }
+
     @ViewBuilder private var shortcuts: some View {
         let labels = Learning.labels(gender: store.gender)
         let keys = learning.settings.on ? Array((shortcutKeys.isEmpty ? learning.shortcuts(gender: store.gender) : shortcutKeys).filter { labels[$0] != nil }.prefix(4)) : []
-        // Small icons for what this person really does often, learned on this phone. Nothing shows until there is.
-        if !keys.isEmpty {
+        if !keys.isEmpty || visionPinned {
             VStack(alignment: .leading, spacing: 8) {
                 T("Your usual").font(.hs(12, .semibold)).foregroundStyle(HS.textMuted)
                 HStack(spacing: 6) {
                     ForEach(keys, id: \.self) { k in
                         if let l = labels[k] {
                             Button { openLearned(k) } label: {
-                                VStack(spacing: 4) {
-                                    Image(systemName: l.symbol).font(.scaled(16)).foregroundStyle(HS.gold)
-                                        .frame(width: 40, height: 40)
-                                        .background {
-                                            if HS.isRich {
-                                                Circle().fill(HS.circleFill).overlay(Circle().strokeBorder(HS.circleEdge, lineWidth: 1))
-                                            } else {
-                                                Circle().fill(HS.overlay(0.08))
-                                            }
-                                        }
-                                    T(l.title).font(.hs(10)).foregroundStyle(HS.textSecondary).lineLimit(1).minimumScaleFactor(0.7)
-                                }.frame(maxWidth: .infinity)
+                                usualIcon(l.symbol, l.title)
                             }.buttonStyle(.plain)
                         }
                     }
-                    ForEach(0..<max(0, 5 - keys.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                    if visionPinned {
+                        VisionBoardLauncher { usualIcon("target", "Vision Board") }
+                    }
+                    ForEach(0..<max(0, 5 - keys.count - (visionPinned ? 1 : 0)), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
                 }
             }
         }

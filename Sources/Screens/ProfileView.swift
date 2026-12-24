@@ -99,6 +99,12 @@ struct ProfileView: View {
 
                         }
                         if profileTab == 1 {
+                        group("Personal goals") {
+                            VisionBoardLauncher {
+                                SettingsRow(symbol: "target", title: "Vision Board", value: tr("View your goals"), hex: 0x8B5CF6)
+                            }
+                            VisionPinSwitch()
+                        }
                         group("About you") {
                             item(store.gender == "male" ? "person" : "person", "I am",
                                  store.gender == "male" ? tr("A man") : (store.gender == "female" ? tr("A woman") : tr("Tap to choose")), 0x14B8A6) { if store.gender.isEmpty { sheet = .gender } else { genderLocked = true } }
