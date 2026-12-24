@@ -1,9 +1,9 @@
-name: verify-413-live
+name: check-live-413-now
 
 
 on:
   push:
-    branches: [verify-413-live]
+    branches: [check-live-413-now]
 
 jobs:
   check:
