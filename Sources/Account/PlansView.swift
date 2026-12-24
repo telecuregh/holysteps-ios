@@ -27,11 +27,31 @@ enum PlanPurchaseControl: Equatable {
 /// year), so it isn't offered in the iPhone app at all, and nothing here links out to pay on the website.
 struct PlansView: View {
     var feature: Feature? = nil
+    var body: some View {
+        if #available(iOS 17, *) {
+            ScenePlansView(feature: feature)
+        } else {
+            PlanContents(feature: feature) { product in try await product.purchase() }
+        }
+    }
+}
+
+@available(iOS 17, *)
+private struct ScenePlansView: View {
+    let feature: Feature?
+    @Environment(\.purchase) private var purchase
+    var body: some View {
+        PlanContents(feature: feature) { product in try await purchase(product) }
+    }
+}
+
+private struct PlanContents: View {
+    var feature: Feature? = nil
     @ObservedObject private var account = AccountStore.shared
     @ObservedObject private var prices = StorePrices.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
-    @Environment(\.purchase) private var purchaseInScene
+    let purchaseInScene: @MainActor (Product) async throws -> Product.PurchaseResult
     @State private var yearly = true
     @State private var busy: String?
     @State private var note: String?
