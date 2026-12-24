@@ -24,7 +24,12 @@ final class ServerAccount: ObservableObject {
     private var idTokenExpires = Date.distantPast
     private var signingUp: Task<Void, Never>?
     private var identityVersion = 0
-    private let session = URLSession(configuration: .ephemeral)
+    private let session: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForResource = 20
+        config.waitsForConnectivity = false
+        return URLSession(configuration: config)
+    }()
 
     /// A build with the Firebase setup, outside a Kids Profile.
     var available: Bool { FirebaseConfig.isConfigured && !KidsMode.active }

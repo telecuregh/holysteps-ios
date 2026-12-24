@@ -71,6 +71,9 @@ struct HolyStepsApp: App {
         FaithChatMemory.forgetSaved()
         // Someone who already said they're 18 or older (the AI age question) isn't asked the age gate again.
         AgeGate.adoptEarlierAnswer()
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-uiTestDelayedAge") { AgeGate.clear() }
+        #endif
         DeviceBackupNotice.decide()
         OwnBackupIntro.decide()
         DeviceBackupExclusion.apply()

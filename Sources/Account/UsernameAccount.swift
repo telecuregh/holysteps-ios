@@ -185,14 +185,14 @@ enum Account {
         if let p = AccountRules.usernameProblem(username) { return p }
         if let p = AccountRules.passwordProblem(password, username) { return p }
         if Account.status.signedIn { return "This phone is already signed in to an account." }
-        // Backup first: the account is how a new phone finds it.
+        // Check the recovery key before registration. Do not block setup on a folder provider.
         let code: String
         if let existing = Backup.code {
             code = existing
         } else {
             guard let c = newCode.flatMap(Backup.normalize) else { return "Turn on backup first." }
             Backup.code = c
-            guard await Backup.backUpNow() else { return UserDefaults.hs.string(forKey: "lastBackupError") ?? "Backup failed. Try again." }
+            guard Backup.code == c else { return "Unlock this phone and try again." }
             code = c
         }
         let d = await Task.detached(priority: .userInitiated) { AccountRules.derive(username: username, password: password) }.value
@@ -208,7 +208,9 @@ enum Account {
             return "This build isn't connected to HolySteps accounts."
         }
         let body: [String: Any] = ["idToken": idToken, "email": AccountRules.email(username), "password": d.signInPassword, "returnSecureToken": true]
-        guard let (data, resp) = try? await URLSession.shared.data(for: AccountStore.shared.request(url, json: body)) else { return offline }
+        guard let (data, resp) = try? await loginSession.data(for: AccountStore.shared.request(url, json: body)) else {
+            return "Couldn’t confirm registration. Try signing in with the username you chose before creating another account."
+        }
         let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
         let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         guard status == 200, let newIdToken = obj?["idToken"] as? String, let refresh = obj?["refreshToken"] as? String, let localId = obj?["localId"] as? String else {
@@ -219,22 +221,29 @@ enum Account {
         AppTelemetry.signedIn(method: "password", signup: true)
         UserDefaults.hs.set(false, forKey: existingKey)   // a new account: setup still asks its questions
         remember(username: username, uid: localId, code: code, wrapKey: d.wrapKey)
-        await uploadPendingKey()
-        await AccountStore.shared.refreshAccount()
-        _ = await Backup.backUpNow() // keep the first backup on this device
+        // The pending wrapped key is already persisted for retry. A store or file provider
+        // that never answers must not prevent a registered user from entering the app.
+        Task { @MainActor in
+            guard ownsBackup(code), ServerAccount.shared.uid == localId else { return }
+            await uploadPendingKey()
+            guard ownsBackup(code), ServerAccount.shared.uid == localId else { return }
+            _ = await Backup.backUpNow()
+        }
         return nil
     }
 
     // MARK: Sign in
 
-    static func signIn(usernameInput: String, password: String) async -> SignInOutcome {
+    static func signIn(usernameInput: String, password: String, authenticated: () -> Void = {}) async -> SignInOutcome {
         let username = AccountRules.normalizeUsername(usernameInput)
         if let owner = Account.username, owner != username { return .failed("Sign out of the current profile before switching accounts.") }
         guard AccountRules.usernameProblem(username) == nil, !password.isEmpty else { return .failed(wrong) }
         let d = await Task.detached(priority: .userInitiated) { AccountRules.derive(username: username, password: password) }.value
+        guard !Task.isCancelled else { return .failed(offline) }
         switch await signInWithToolkit(email: AccountRules.email(username), signInPassword: d.signInPassword) {
         case .failed(let m): return .failed(m)
         case .success(let uid):
+            authenticated()
             AppTelemetry.signedIn(method: "password")
             UserDefaults.hs.set(true, forKey: existingKey)
             return await afterSignedIn(username: username, uid: uid, d: d)
@@ -254,8 +263,10 @@ enum Account {
         let err = await Backup.restore(code, owner: uid)
         if let err, !err.hasPrefix("No backup found") { return .failed(err) }
         remember(username: username, uid: uid, code: code, wrapKey: d.wrapKey)
-        await uploadPendingKey()
-        await AccountStore.shared.refreshAccount()
+        Task { @MainActor in
+            guard ServerAccount.shared.uid == uid else { return }
+            await uploadPendingKey()
+        }
         return err == nil ? .restored(error: nil) : .noBackupYet(code: code)
     }
 
@@ -272,7 +283,7 @@ enum Account {
         var r = URLRequest(url: url, timeoutInterval: 12); r.httpMethod = "GET"
         guard let tok = await AccountStore.shared.token() else { return .failed(offline) }
         r.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
-        guard let (data, resp) = try? await URLSession.shared.data(for: r) else { return .failed(offline) }
+        guard let (data, resp) = try? await loginSession.data(for: r) else { return .failed("Couldn’t open your account. Please try signing in again.") }
         let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
         var code: String?
         if status == 200, let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
@@ -534,6 +545,13 @@ enum Account {
         return ((j["email"] as? String) ?? "").isEmpty
     }
 
+    private static let loginSession: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForResource = 16
+        config.waitsForConnectivity = false
+        return URLSession(configuration: config)
+    }()
+
     private static func signInWithToolkit(email: String, signInPassword: String) async -> ToolkitResult {
         guard let url = AccountStore.shared.endpoint("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword") else {
             return .failed("This build isn't connected to HolySteps accounts.")
@@ -541,7 +559,15 @@ enum Account {
         let body: [String: Any] = ["email": email, "password": signInPassword, "returnSecureToken": true]
         var request = AccountStore.shared.request(url, json: body)
         request.timeoutInterval = 15
-        guard let (data, resp) = try? await URLSession.shared.data(for: request) else { return .failed(offline) }
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-uiTestDelayedLogin") {
+            try? await Task.sleep(nanoseconds: 60_000_000_000)
+            return .failed(offline)
+        }
+        #endif
+        guard let (data, resp) = try? await loginSession.data(for: request), !Task.isCancelled else {
+            return .failed("Couldn’t reach sign-in. Check your connection and try again.")
+        }
         let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
         let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         guard status == 200, let idToken = obj?["idToken"] as? String, let refresh = obj?["refreshToken"] as? String, let localId = obj?["localId"] as? String else {

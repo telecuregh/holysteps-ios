@@ -10,6 +10,12 @@ import DeclaredAgeRange
 /// the neutral date gate is used instead.
 enum DeclaredAge {
     @MainActor static func request() async -> AgeBand? {
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("-uiTestDelayedAge") {
+            try? await Task.sleep(nanoseconds: 60_000_000_000)
+            return nil
+        }
+        #endif
         #if canImport(DeclaredAgeRange)
         if #available(iOS 26.0, *) {
             guard let vc = topViewController() else { return nil }
@@ -92,7 +98,7 @@ struct AgeGateView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     switch phase {
                     case .checkingStore:
-                        ProgressView().frame(maxWidth: .infinity).padding(.top, 120)
+                        ProgressView("Checking age eligibility…").frame(maxWidth: .infinity).padding(.top, 120)
                     case .asking: asking
                     case .teenWelcome: teenWelcome
                     case .blocked: blocked
@@ -104,12 +110,20 @@ struct AgeGateView: View {
         .task {
             guard phase == .checkingStore else { return }
             // The phone's own answer first; it can't be raised by typing (TEEN-CONTRACT §2.2, legal file §5.1).
-            if let b = await DeclaredAge.request() {
+            let response = await DeclaredAge.request()
+            guard !Task.isCancelled, phase == .checkingStore || phase == .asking else { return }
+            if let b = response {
                 signal = b
                 finish(b, source: .store)
             } else {
                 phase = .asking
             }
+        }
+        // An OS sheet may never return. Keep the existing age gate and offer its manual path.
+        .task {
+            guard phase == .checkingStore else { return }
+            do { try await Task.sleep(nanoseconds: 5_000_000_000) } catch { return }
+            if phase == .checkingStore { phase = .asking }
         }
         .sheet(isPresented: $explainer) { TeenModeExplainerView() }
     }
@@ -151,8 +165,8 @@ struct AgeGateView: View {
     }
 
     private func finish(_ b: AgeBand, source: AgeGate.Source) {
-        AgeGate.record(b, source: source)
-        switch b {
+        let effective = AgeGate.record(b, source: source)
+        switch effective {
         case .under13: phase = .blocked
         case .teen: phase = .teenWelcome
         case .adult: onDone()

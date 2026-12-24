@@ -203,3 +203,39 @@ jobs:
           path: |
             archive.log
             export.log
+
+
+  entry:
+    if: startsWith(github.ref, 'refs/tags/beta-entry-')
+    runs-on: macos-26-intel
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode (iOS 27 SDK needed from April 2027)
+        run: |
+          newest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          [ -n "$newest" ] && sudo xcode-select -s "$newest/Contents/Developer"
+          xcodebuild -version
+          sdk=$(xcodebuild -showsdks | grep -o 'iphoneos[0-9.]*' | sort -V | tail -1 | sed 's/iphoneos//')
+          echo "iOS SDK: $sdk"
+          if [ "${sdk%%.*}" -lt 26 ]; then
+            echo "::error::This runner has the iOS $sdk SDK. Apple requires the iOS 26 SDK or later."
+            exit 1
+          elif [ "${sdk%%.*}" -lt 27 ] && [ "$(date -u +%Y%m)" -ge 202704 ]; then
+            echo "::error::iOS $sdk SDK: from April 2027 Apple requires the iOS 27 SDK (Xcode 27). Use runs-on: xcode-27."
+            exit 1
+          fi
+      - name: Install XcodeGen and generate the project
+        run: |
+          set -eu
+          curl --retry 3 --max-time 90 -fsSL https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o "$RUNNER_TEMP/generator.zip"
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/generator.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/generator.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+      - name: Exercise sign in and sign up with delayed responses
+        run: |
+          set -eo pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')))")
+          xcrun simctl bootstatus "$UDID" -b
+          xcodebuild test -project HolySteps.xcodeproj -scheme HolySteps -destination "id=$UDID" -parallel-testing-enabled NO -only-testing:HolyStepsUITests/AccountWaitingUITests | tee entry.log
+          grep -q 'Executed 4 tests, with 0 failures' entry.log

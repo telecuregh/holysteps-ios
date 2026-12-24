@@ -35,3 +35,57 @@ final class AccountEntryUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Home"].firstMatch.isHittable)
     }
 }
+
+final class AccountWaitingUITests: XCTestCase {
+    private func launch(_ flags: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestReset","-AppleLanguages","(en)","-AppleLocale","en_US"] + flags
+        app.launch()
+        XCTAssertTrue(app.buttons["Sign up"].waitForExistence(timeout: 30))
+        return app
+    }
+
+    private func enter(_ app: XCUIApplication) {
+        let name = app.textFields.firstMatch
+        let password = app.secureTextFields.firstMatch
+        name.tap()
+        name.typeText("offlineprobe")
+        password.tap()
+        password.typeText("NeverSentExample")
+        let button = app.buttons["Sign in"]
+        if !button.isHittable { app.swipeUp() }
+        button.tap()
+    }
+
+    func testStalledAgeOnSignIn() {
+        let app = launch(["-uiTestDelayedAge"])
+        enter(app)
+        XCTAssertTrue(app.staticTexts["Welcome to HolySteps"].waitForExistence(timeout: 15))
+    }
+
+    func testStalledAgeOnSignUp() {
+        let app = launch(["-uiTestDelayedAge"])
+        app.buttons["Sign up"].tap()
+        XCTAssertTrue(app.staticTexts["Welcome to HolySteps"].waitForExistence(timeout: 15))
+    }
+
+    func testCreateAccountValidation() {
+        let app = launch(["-uiTestAcceptLegal"])
+        app.buttons["Sign up"].tap()
+        let create = app.buttons["Create account"].firstMatch
+        XCTAssertTrue(create.waitForExistence(timeout: 10))
+        if !create.isHittable { app.swipeUp() }
+        create.tap()
+        XCTAssertTrue(app.staticTexts["Choose a username."].waitForExistence(timeout: 5))
+    }
+
+    func testStalledLoginReturnsForm() {
+        let app = launch(["-uiTestAcceptLegal","-uiTestDelayedLogin"])
+        enter(app)
+        XCTAssertTrue(app.buttons["Cancel sign-in"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.secureTextFields.firstMatch.exists)
+        XCTAssertTrue(app.buttons["Sign in"].waitForExistence(timeout: 28))
+        XCTAssertTrue(app.buttons["Sign in"].isEnabled)
+        XCTAssertFalse(app.buttons["Home"].exists)
+    }
+}

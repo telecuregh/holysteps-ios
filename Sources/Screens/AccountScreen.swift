@@ -17,6 +17,9 @@ struct AccountScreen: View {
         _mode = State(initialValue: startWithSignIn ? .signIn : .intro)
     }
     @State private var busy = false
+    @State private var attempt: UUID?
+    @State private var passwordTask: Task<Void,Never>?
+    @State private var authenticated = false
     @State private var message = ""
     @State private var isError = false
 
@@ -91,10 +94,44 @@ struct AccountScreen: View {
         case .signIn:
             let u = siUsername, p = siPassword
             revealPassword = false
-            run { handle(await Account.signIn(usernameInput: u, password: p)) }
+            startLogin(u, p)
         case .intro: siPassword = ""; onEntryDone?(false)
         case .forgot: siPassword = ""; fUsername = siUsername; mode = .forgot
         case .create: siPassword = ""; mode = .create
+        }
+    }
+
+    @MainActor private func stopLogin(timedOut: Bool) {
+        guard attempt != nil, !authenticated else { return }
+        attempt = nil
+        passwordTask?.cancel()
+        passwordTask = nil
+        busy = false
+        isError = timedOut
+        message = timedOut ? "Sign-in timed out. Please try again." : ""
+    }
+
+    @MainActor private func startLogin(_ username: String, _ password: String) {
+        guard !busy else { return }
+        let id = UUID()
+        attempt = id
+        busy = true
+        authenticated = false
+        passwordTask = Task { @MainActor in
+            let timeout = Task { @MainActor in
+                do { try await Task.sleep(nanoseconds: 18_000_000_000) } catch { return }
+                if attempt == id { stopLogin(timedOut: true) }
+            }
+            defer { timeout.cancel() }
+            let outcome = await Account.signIn(usernameInput: username, password: password) {
+                if attempt == id { authenticated = true }
+            }
+            guard attempt == id, !Task.isCancelled else { return }
+            attempt = nil
+            passwordTask = nil
+            busy = false
+            authenticated = false
+            handle(outcome)
         }
     }
 
@@ -107,7 +144,16 @@ struct AccountScreen: View {
                         T("HolySteps").font(.hs(30, .bold)).foregroundStyle(HS.text)
                             .frame(maxWidth: .infinity).padding(.vertical, 28)
                     } else { T("🔑 Account").font(.hs(24)).foregroundStyle(HS.text) }
-                    if busy && (onEntryDone != nil || mode == .signIn || mode == .forgot) {
+                    if attempt != nil {
+                        signInForm.disabled(true)
+                        if authenticated {
+                            Text("Opening your profile…")
+                        } else {
+                            Button("Cancel sign-in") { stopLogin(timedOut: false) }.buttonStyle(.bordered)
+                        }
+                    } else if busy && mode == .create {
+                        createForm.disabled(true)
+                    } else if busy && (onEntryDone != nil || mode == .signIn || mode == .forgot) {
                         ProgressView().frame(maxWidth: .infinity)
                     } else if Account.status.signedIn {
                         signedIn
@@ -230,7 +276,7 @@ struct AccountScreen: View {
         if let e = await Account.create(usernameInput: cUsername, password: cPassword, newCode: newCode) {
             message = tr(e); isError = true
         } else {
-            message = tr("Account created. Your subscription and backup will follow you to any iPhone you sign in on.")
+            message = tr("Account created. Your profile is saved on this phone.")
             isError = false; mode = .intro; cPassword = ""; cConfirm = ""; cAgreed = false
             onEntryDone?(false)
             // No email is asked for: recovery email has ended (Recovery.newEnrollmentEnded).
