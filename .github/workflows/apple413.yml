@@ -1,0 +1,32 @@
+name: verify-413-live
+
+
+on:
+  push:
+    branches: [verify-413-live]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cryptography
+        run: pip3 install --quiet cryptography
+
+      - name: Check status
+        env:
+          ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
+          APP_BUNDLE_ID: com.holysteps.app
+        run: |
+          PYTHONPATH=.github/scripts python3 -u - <<'PY'
+          import asc_catalog as ac, time
+          t=ac.token_from_env()
+          def get(path):return ac.api("GET",path,t)["data"]
+          app="6839025082"
+          versions=get(f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=5")
+          for v in versions[:3]:print("::notice::",v["attributes"]["versionString"],v["attributes"]["appStoreState"])
+          for s in get(f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&limit=5"):print("::notice::",s["attributes"]["state"])
