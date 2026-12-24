@@ -50,6 +50,7 @@ struct AccountScreen: View {
     @State private var oldPassword = ""
     @State private var newPassword = ""
     @State private var newConfirm = ""
+    @State private var lockPassword = ""
     @State private var confirmSignOut = false
     @State private var resealPassword = ""
     @State private var showReseal = false
@@ -215,13 +216,20 @@ struct AccountScreen: View {
             }, onClose: { lostCode = false })
         }
         .alert(tr("Sign out?"), isPresented: $confirmSignOut) {
-            Button(tr("Sign out"), role: .destructive) { run {
-                if !(await Account.saveAndSignOut()) {
-                    message = tr("Could not lock your profile. Check your backup and account key, then retry. You are still signed in.")
-                    isError = true
+            if Account.needsProfilePassword {
+                SecureField(tr("Account password"), text: $lockPassword)
+            }
+            Button(tr("Sign out"), role: .destructive) {
+                let password = lockPassword
+                lockPassword = ""
+                run {
+                    if let reason = await Account.saveAndSignOut(password: password) {
+                        message = tr(reason)
+                        isError = true
+                    }
                 }
-            } }
-            Button(tr("Cancel"), role: .cancel) {}
+            }
+            Button(tr("Cancel"), role: .cancel) { lockPassword = "" }
         } message: { T("Your encrypted profile stays on this phone. Close and reopen HolySteps to switch accounts. Uninstalling removes saved profiles.") }
         .alert(tr("Re-enter your password"), isPresented: $showReseal) {
             SecureField(tr("Password"), text: $resealPassword)
@@ -482,11 +490,11 @@ struct AccountScreen: View {
             VStack(alignment: .leading, spacing: 8) {
                 T("Signed in").font(.hs(14, .bold)).foregroundStyle(HS.text)
                 D("@\(status.username ?? "")").font(.hs(16, .semibold)).foregroundStyle(HS.gold)
-                T("Your subscription and encrypted backup follow this account to any iPhone you sign in on.").font(.hs(12)).foregroundStyle(HS.textSecondary)
+                T("Your subscription follows your account. Saved profiles stay on this device.").font(.hs(12)).foregroundStyle(HS.textSecondary)
                 if Backup.code != nil {
                     D(BackupRunner.statusLine(running: backups.running, lastAt: backups.lastAt)).font(.hs(12)).foregroundStyle(HS.textMuted)
                 }
-                if status.needsReseal {
+                if status.needsReseal, Backup.code != nil {
                     Button(tr("Finish syncing your backup key")) { showReseal = true }.buttonStyle(.bordered)
                 }
             }

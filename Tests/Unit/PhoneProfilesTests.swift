@@ -36,3 +36,16 @@ final class PhoneProfilesTests: XCTestCase {
         if case .found = PhoneProfiles.validate(Data(), uid: "alpha", code: code) { XCTFail() }
     }
 }
+
+extension PhoneProfilesTests {
+    @MainActor
+    func testProfileLockDoesNotRequireOptionalBackup() async {
+        let mine = Backup.newCode(), other = Backup.newCode()
+        let fp = AccountRules.codeFingerprint(mine)
+        XCTAssertEqual(Account.matchingProfileCode(mine, backup: nil, fingerprint: fp), mine)
+        XCTAssertEqual(Account.matchingProfileCode(nil, backup: mine, fingerprint: fp), mine)
+        XCTAssertNil(Account.matchingProfileCode(other, backup: other, fingerprint: fp))
+        XCTAssertNil(Account.matchingProfileCode(nil, backup: nil, fingerprint: fp))
+        XCTAssertNil(Account.matchingProfileCode(mine, backup: mine, fingerprint: nil))
+    }
+}

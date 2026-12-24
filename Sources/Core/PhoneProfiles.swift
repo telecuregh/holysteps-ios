@@ -75,7 +75,7 @@ enum PhoneProfiles {
             try isolate(home: URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true),
                         previous: root.appendingPathComponent(id + ".previous", isDirectory: true))
             step = "account"
-            for key in Array(Backup.pairingItems().keys) + ["backupCode", ServerAccount.refreshKey] {
+            for key in Array(Backup.pairingItems().keys) + ["backupCode", Account.profileKey, ServerAccount.refreshKey] {
                 Keychain.set(nil, for: key)
                 guard Keychain.get(key) == nil else { return step }
             }

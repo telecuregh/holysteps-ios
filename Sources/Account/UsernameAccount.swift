@@ -303,7 +303,7 @@ enum Account {
         }
         guard let code else { return .needsRecoveryCode }
         guard ServerAccount.shared.uid == uid else { return .failed("Sign in again first.") }
-        remember(username: username, uid: uid, code: code, wrapKey: d.wrapKey)
+        remember(username: username, uid: uid, code: code, wrapKey: nil)
         // Refresh paid access after routing. StoreKit can wait indefinitely for the store.
         // Only use pre-migration backups on a device without this account's local copy.
         if Backup.code == code { return .ready }
@@ -453,27 +453,74 @@ enum Account {
         }
     }
 
-    static func saveAndSignOut() async -> Bool {
-        guard let uid = ServerAccount.shared.uid, let code = Backup.code, ownsBackup(code),
-              await uploadPendingKey() else { return false }
+    // Separate from optional backups. The caller must still verify the live session and fingerprint.
+    nonisolated static let profileKey = "signedInProfileKeyV1"
+
+    static func matchingProfileCode(_ local: String?, backup: String?, fingerprint: String?) -> String? {
+        guard let fingerprint else { return nil }
+        return [local, backup].compactMap { $0 }.first {
+            Backup.normalize($0) == $0 && AccountRules.codeFingerprint($0) == fingerprint
+        }
+    }
+
+    private static var profileCode: String? {
+        guard status.signedIn else { return nil }
+        return matchingProfileCode(Keychain.get(profileKey), backup: Backup.code,
+                                   fingerprint: UserDefaults.hs.string(forKey: codeFpKey))
+    }
+
+    static var needsProfilePassword: Bool { status.signedIn && profileCode == nil }
+
+    static func saveAndSignOut(password: String = "") async -> String? {
+        let changed = "Your account changed. Reopen HolySteps and try again."
+        guard status.signedIn, let uid = ServerAccount.shared.uid, let name = username else { return changed }
+        if profileCode == nil {
+            // Repair older sessions without changing the account key or turning backups on.
+            guard !password.isEmpty else { return "Enter your password to lock this profile." }
+            guard let url = URL(string: "\(Backup.api)/account/key"),
+                  let token = await AccountStore.shared.token(), ServerAccount.shared.uid == uid else { return offline }
+            var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 12)
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            guard let (data, response) = try? await loginSession.data(for: request),
+                  (response as? HTTPURLResponse)?.statusCode == 200,
+                  let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let wrapped = object["wrapped"] as? String, let sealed = Data(base64Encoded: wrapped) else {
+                return "Couldn’t retrieve your account key. Check your connection and try again."
+            }
+            let d = await Task.detached { AccountRules.derive(username: name, password: password) }.value
+            guard let recovered = AccountRules.openCode(wrapKey: d.wrapKey, username: name, sealed: sealed) else { return wrong }
+            guard status.signedIn, ServerAccount.shared.uid == uid, username == name,
+                  matchingProfileCode(recovered, backup: nil, fingerprint: UserDefaults.hs.string(forKey: codeFpKey)) != nil
+            else { return changed }
+            Keychain.set(recovered, for: profileKey)
+        }
+        guard let code = profileCode else { return "Unlock your phone and try again." }
+        if !(await uploadPendingKey()), Keychain.get(pendingKey) != nil {
+            return "Your new account key hasn’t synced. Connect to the internet and try again."
+        }
         await BackupRunner.shared.settle()
-        guard ServerAccount.shared.uid == uid, ownsBackup(code) else { return false }
+        guard ServerAccount.shared.uid == uid, profileCode == code, Keychain.get(pendingKey) == nil else { return changed }
         do {
             var parts = Backup.snapshotParts()
             parts.body["localProfile"] = PhoneProfiles.slot(uid)
-            guard parts.unreadable.isEmpty else { return false }
+            guard parts.unreadable.isEmpty else { return "Some records are locked. Unlock your phone and reopen HolySteps. You’re still signed in." }
             let now = Date()
-            guard let blob = try Backup.sealedBlob(Backup.keys(code), body: parts.body, createdAt: now) else { return false }
+            guard let blob = try Backup.sealedBlob(Backup.keys(code), body: parts.body, createdAt: now) else {
+                return "Couldn’t encrypt this profile. You’re still signed in."
+            }
             try PhoneProfiles.stage(uid: uid, code: code, bytes: OwnBackup.file(sealed: blob, at: now))
-        } catch { return false }
+        } catch {
+            return "Couldn’t save and verify this profile. Check free space on your phone. You’re still signed in."
+        }
         signOut()
         Keychain.set(nil, for: "backupCode")
         PhoneProfiles.lockScreens()
-        return true
+        return nil
     }
 
     /// Credential cleanup for deletion, teen mode and the verified profile switch.
     static func signOut() {
+        Keychain.set(nil, for: profileKey)
         ServerAccount.shared.forget()
         UserDefaults.hs.removeObject(forKey: userKey)
         UserDefaults.hs.removeObject(forKey: uidKey)
@@ -489,12 +536,14 @@ enum Account {
 
     // MARK: Internals
 
-    private static func remember(username: String, uid: String, code: String, wrapKey: SymmetricKey) {
+    private static func remember(username: String, uid: String, code: String, wrapKey: SymmetricKey?) {
         Keychain.set(nil, for: pendingKey)
         UserDefaults.hs.set(username, forKey: userKey)
         UserDefaults.hs.set(uid, forKey: uidKey)
         UserDefaults.hs.set(AccountRules.codeFingerprint(code), forKey: codeFpKey)
-        guard let sealed = AccountRules.sealCode(wrapKey: wrapKey, username: username, recoveryCode: code) else { return }
+        // A successful GET already verified this key. Only new or changed keys need a PUT.
+        Keychain.set(code, for: profileKey)
+        guard let wrapKey, let sealed = AccountRules.sealCode(wrapKey: wrapKey, username: username, recoveryCode: code) else { return }
         let pending = ["wrapped": sealed.base64EncodedString(), "reset": AccountRules.resetProof(code)]
         if let data = try? JSONSerialization.data(withJSONObject: pending), let json = String(data: data, encoding: .utf8) {
             Keychain.set(json, for: pendingKey)   // Keychain, not UserDefaults: the reset proof inside could reset the password

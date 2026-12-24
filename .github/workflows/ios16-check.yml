@@ -38,3 +38,13 @@ jobs:
             echo "::notice::$family sign-in checks passed"
             xcrun simctl shutdown "$id"
           done
+      - name: Test profile isolation and sign-out keys
+        if: github.ref_name == 'optional-vision-shortcut'
+        run: |
+          set -eo pipefail
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')))")
+          xcodebuild test -project HolySteps.xcodeproj -scheme HolySteps -destination "id=$id" -parallel-testing-enabled NO -only-testing:HolyStepsTests/PhoneProfilesTests COMPILER_INDEX_STORE_ENABLE=NO ARCHS=x86_64 2>&1 | tee /tmp/profile.log || {
+            grep -Ei 'error:|failed|failure' /tmp/profile.log | tail -12 | sed 's/^/::notice::/' || true
+            exit 1
+          }
+          grep -E 'Executed [1-9][0-9]* tests?, with 0 failures' /tmp/profile.log | tail -1 | sed 's/^/::notice::/'
