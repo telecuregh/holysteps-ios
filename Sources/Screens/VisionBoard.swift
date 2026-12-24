@@ -18,6 +18,40 @@ struct VisionGoal: Codable, Identifiable, Equatable {
     var target = 30
     var origin: UUID?
     var due: String?
+    var pending: Bool?
+    var achievedOn: String?
+    func ideas(done:Bool,today:String) -> [String] {
+        if done { return ["What made the biggest difference? Save that lesson while it’s fresh.", "Add a photo that reminds you of this moment.", "Who helped you get here? Consider sending a thank-you message."] }
+        let words = Set(title.lowercased().split { !$0.isLetter }.map { String($0) })
+        let groups: [(String,[String])] = [
+            ("home house mortgage apartment property condo",["Compare two neighborhoods you like. Check the commute and what everyday life would cost.", "List costs beyond the purchase price, such as moving, repairs and insurance.", "Write down three things the home must have and one you could compromise on."]),
+            ("save savings saving money emergency budget finances financial debt loan",["Pick one recurring expense and check whether you still use it.", "Look at last week’s spending. Choose one change that would be easy to repeat.", "Set a calendar reminder to review your balance after payday."]),
+            ("trip travel holiday vacation passport abroad flight japan paris london",["Compare the same trip on two different dates before booking.", "Check the entry requirements for your destination before you buy tickets.", "Choose one experience you really want and estimate what it will cost."]),
+            ("business startup company shop customers sales launch brand",["Ask one potential customer what they do today to solve the problem you want to fix.", "Describe what you offer in one sentence. Ask someone to explain it back to you.", "Make the smallest version you can show to a real customer this week."]),
+            ("career job promotion interview resume work salary",["Save a job description you like and highlight one skill you could practice.", "Write down one result you’re proud of and how you made it happen.", "Ask someone in the role you want what they wish they had learned earlier."]),
+            ("spanish french german language italian speak",["Learn a phrase you can use in a conversation today.", "Listen to a short clip and repeat the last sentence out loud.", "Record a one-minute introduction. Listen back and choose one phrase to improve."]),
+            ("read reading books book",["Keep your book somewhere you already spend time each day.", "Try reading a few pages before opening your usual evening apps.", "Tell someone one idea you remember from your last chapter."]),
+            ("education degree study studying exam learn college school course certificate skills",["Put a short practice session on your calendar and decide what you’ll practice.", "Close your notes and explain one idea in your own words.", "Try a practice question. Use the result to choose what to revisit."]),
+            ("family marriage children relationships friends partner parents",["Invite someone to choose an activity you can do together this week.", "Send a message naming something specific you appreciate about them.", "Set aside a little time together without phones or other interruptions."]),
+            ("run running walk walking fitness health gym workout marathon exercise",["Pick a comfortable activity and a time that fits your usual day.", "Prepare what you need tonight so it’s easier to begin tomorrow.", "Think back to a day when movement felt easy. What made it work?"]),
+            ("wellness confidence rest sleep calm stress peace",["Protect a few quiet minutes in a part of your day that feels rushed.", "Think of a recent moment when you felt at ease. What could you repeat?", "Choose one nonessential commitment you could put off this week."]),
+            ("car vehicle driving",["Compare two options using insurance and upkeep as well as price.", "List the features you actually need for your everyday journeys.", "Ask an owner what surprised them about the cost of maintenance."]),
+            ("write writing art create music draw painting",["Set a timer for ten minutes and make a rough first draft.", "Save one example you admire and name a detail you want to practice.", "Show a small piece of your work to someone you trust and ask for one suggestion."]),
+        ]
+        let match = groups.first { group in group.0.split(separator:" ").contains { words.contains(String($0)) } }
+        let byCategory = groups.first { group in group.0.split(separator:" ").contains { String($0) == category.lowercased() } }
+        var result = match?.1 ?? byCategory?.1 ?? ["Set aside ten minutes today to begin. What could you do with what you already have?", "Choose someone who has done this before and ask what helped them get started.", "Picture what finishing would look like. Write down one sign that you’re getting closer."]
+        if let due, due < today { result.append("Your date has passed. Keep what you’ve done and pick a date that fits your life now.") }
+        return result
+    }
+    func marked(_ complete: Bool) -> Self {
+        var g = self
+        g.finished = complete
+        g.pending = false
+        g.achievedOn = complete ? VisionRoute.key(Date()) : nil
+        if !complete && g.total > 1 && g.checked.isSuperset(of:g.milestones), let last = g.milestones.last { g.checked.remove(last) }
+        return g
+    }
     var route: VisionRoute?
     var measure: String { route?.unit ?? (metric == "Manual" ? "Milestones" : metric) }
     static func guided(_ year: Int) -> Self {
@@ -26,7 +60,7 @@ struct VisionGoal: Codable, Identifiable, Equatable {
         g.metric = "Roadmap"
         return g
     }
-    static let categories = ["Personal","Health","Family","Career","Finances","Education","Business","Travel","Relationships","Custom"]
+    static let categories = ["Personal","Health","Family","Career","Finances","Education","Business","Travel","Relationships","Lifestyle","Wellness","Custom"]
     static let metrics = ["Roadmap","Manual","Steps","Workout days","Journal days"]
     var total: Int { metric == "Manual" ? max(1, milestones.count) : max(1, target) }
     func progress(_ recorded: Int) -> Int {
@@ -37,7 +71,7 @@ struct VisionGoal: Codable, Identifiable, Equatable {
     func nextYear() -> Self {
         var copy = self
         copy.year += 1
-        copy.due = nil
+        copy.due = nil; copy.achievedOn = nil
         copy.origin = id
         copy.id = UUID()
         copy.memory = ""
@@ -129,7 +163,7 @@ struct VisionBoardHome: View {
                     ProgressView(value: Double(complete) / Double(goals.count)).tint(HS.gold)
                     if let goal = first {
                         let next = goal.title
-                        Text("In progress · " + next).foregroundStyle(HS.textMuted)
+                        Text((goal.pending == true ? "Pending · " : "In progress · ") + next).foregroundStyle(HS.textMuted)
                     } else { Text(name + "you did it! What do you want to remember?").foregroundStyle(HS.textMuted) }
                 }
             }.foregroundStyle(HS.text).multilineTextAlignment(.leading)
@@ -168,7 +202,8 @@ struct VisionBoardHome: View {
                         Picker("Show goals",selection:$filter) {
                             Text("All (\(goals.count))").tag(0)
                             Text("In Progress").tag(1)
-                            Text("Completed").tag(2)
+                            Text("Achieved").tag(2)
+                            Text("Pending").tag(3)
                         }.pickerStyle(.segmented)
                     }
                     if section == 2 { VisionReport(goals:goals,values:values) }
@@ -180,14 +215,18 @@ struct VisionBoardHome: View {
                         }.visionPanel()
                     }
                     if section < 2 {
-                        Button { edit = VisionGoal(year:year) } label: {
+                        Button { edit = VisionGoal(year:year,pending:true) } label: {
                             Label("Create New Goal",systemImage:"plus").visionPrimary()
                         }
+                    }
+                    if section == 0, let focus = goals.first(where:{ $0.progress(values[$0.metric] ?? 0) < $0.total }) {
+                        VisionIdeaCard(goal:focus,done:false).id(focus.id)
                     }
                     ForEach(goals) { g in
                         let n = g.progress(values[g.metric] ?? 0)
                         let done = n >= g.total
-                        if section == 0 || (section == 1 && (filter == 0 || (filter == 2) == done)) || (section == 3 && done) {
+                        let status = done ? 2 : (g.pending == true ? 3 : 1)
+                        if section == 0 || (section == 1 && (filter == 0 || filter == status)) || (section == 3 && (done || !g.memory.isEmpty)) {
                             VisionRow(goal:g,value:n,details:{ selectedGoal = g.id },change:update)
                         }
                     }
@@ -234,7 +273,9 @@ struct VisionBoardHome: View {
                                 Image(uiImage:image).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius:18))
                             }
                             if !g.inspiration.isEmpty { VisionNote(title:"Why this goal?",text:g.inspiration) }
-                            if !g.memory.isEmpty { VisionNote(title:"Notes",text:g.memory) }
+                            VisionIdeaCard(goal:g,done:g.progress(values[g.metric] ?? 0) >= g.total)
+                            VisionJournal(goal:g,update:update)
+                            if g.route == nil && !g.finished { VisionReminder() }
                             if let route = g.route { VisionGuide(goal:g,route:route,update:update) }
                             if !g.milestones.isEmpty {
                                 ForEach(g.milestones,id:\.self) { m in
@@ -415,7 +456,6 @@ private struct VisionGuide: View {
     let route: VisionRoute
     let update: (VisionGoal) -> Void
     @State private var input = ""
-    @State private var reminder = ""
     var body: some View {
         let today = Date()
         let key = VisionRoute.key(today)
@@ -452,20 +492,7 @@ private struct VisionGuide: View {
                 VStack(alignment:.leading,spacing:10) {
                     Text("Last 7 days  +\(route.lastWeek(today))")
                     Text("What helped this week? Choose one thing to repeat. If your pace feels too fast, edit your deadline.")
-                    Button("Remind me next week") {
-                        Task {
-                            let center = UNUserNotificationCenter.current()
-                            do {
-                                guard try await center.requestAuthorization(options:[.alert,.sound]) else { reminder = "Reminders are off in Settings."; return }
-                                let note = UNMutableNotificationContent()
-                                note.title = "Weekly review"; note.body = "Take a moment to review your roadmap."
-                                let trigger = UNTimeIntervalNotificationTrigger(timeInterval:604800,repeats:false)
-                                try await center.add(UNNotificationRequest(identifier:"vision.review",content:note,trigger:trigger))
-                                reminder = "Review reminder set for next week."
-                            } catch { reminder = "Couldn’t set a reminder." }
-                        }
-                    }
-                    if !reminder.isEmpty { Text(reminder).font(.caption) }
+                    VisionReminder()
                 }.frame(maxWidth:.infinity,alignment:.leading).padding(.top,8)
             }
         }.padding(14).background(HS.gold.opacity(0.08),in:RoundedRectangle(cornerRadius:16))
@@ -486,7 +513,7 @@ private extension View {
     }
 }
 private func visionIcon(_ category:String) -> String {
-    ["Family":"person.3.fill","Health":"heart.fill","Finances":"banknote.fill","Career":"briefcase.fill","Travel":"airplane","Education":"graduationcap.fill","Business":"building.2.fill","Relationships":"heart.circle","Personal":"target","Lifestyle":"house.fill"][category] ?? "ellipsis.circle"
+    ["Family":"person.3.fill","Health":"heart.fill","Finances":"banknote.fill","Career":"briefcase.fill","Travel":"airplane","Education":"graduationcap.fill","Business":"building.2.fill","Relationships":"heart.circle","Personal":"target","Lifestyle":"house.fill","Wellness":"leaf.fill"][category] ?? "ellipsis.circle"
 }
 private struct VisionNote: View {
     let title:String
@@ -569,16 +596,23 @@ private struct VisionRow: View {
                     Text(goal.category).font(.caption.bold()).padding(.horizontal,8).padding(.vertical,3).background(visionPurple.opacity(0.09),in:Capsule())
                 }
                 Spacer()
-                Text(done ? "Completed" : "In progress").font(.caption.bold()).foregroundStyle(visionGreen).padding(6).background(visionGreen.opacity(0.1),in:Capsule())
+                if goal.metric == "Manual" && goal.milestones.isEmpty {
+                    Menu {
+                        Button("Pending") { var g = goal.marked(false); g.pending = true; change(g) }
+                        Button("In progress") { change(goal.marked(false)) }
+                        Button("Achieved") { change(goal.marked(true)) }
+                    } label: {
+                        Text(done ? "Achieved ▾" : (goal.pending == true ? "Pending ▾" : "In progress ▾")).font(.caption.bold()).padding(6).background(visionGreen.opacity(0.1),in:Capsule())
+                    }
+                } else { Text(done ? "Achieved" : "In progress").font(.caption.bold()) }
             }
             if goal.total > 1 { ProgressView(value:fraction).tint(visionGreen) }
-            if let day = goal.due { Label(day,systemImage:"calendar").font(.subheadline) }
+            if let day = goal.achievedOn, done { Label("Achieved " + day,systemImage:"checkmark.seal.fill").foregroundStyle(visionGreen).font(.subheadline) }
+            else if let day = goal.due { Label(day,systemImage:"calendar").font(.subheadline) }
             HStack {
                 if goal.metric == "Manual" {
                     Button {
-                        var g = goal; g.finished = !done
-                        if done && !g.milestones.isEmpty { g.checked.remove(g.milestones.last!) }
-                        change(g)
+                        change(goal.marked(!done))
                     } label: { Label(done ? "Reopen" : "Mark complete",systemImage:done ? "arrow.uturn.backward" : "checkmark.circle") }.buttonStyle(.borderedProminent)
                 }
                 if let details { Button("View Details",action:details).buttonStyle(.bordered) }
@@ -591,6 +625,7 @@ private struct VisionReport: View {
     let values:[String:Int]
     var body: some View {
         let done = goals.filter { $0.progress(values[$0.metric] ?? 0) >= $0.total }
+        let pending = goals.filter { $0.pending == true && $0.progress(values[$0.metric] ?? 0) < $0.total }.count
         let ratio = Double(done.count)/Double(max(1,goals.count))
         VStack(alignment:.leading,spacing:18) {
             HStack(spacing:20) {
@@ -601,7 +636,8 @@ private struct VisionReport: View {
                 }.frame(width:125,height:125)
                 VStack(alignment:.leading,spacing:12) {
                     Text("\(goals.count) total goals")
-                    Text("\(goals.count-done.count) in progress")
+                    Text("\(pending) pending")
+                    Text("\(goals.count-done.count-pending) in progress")
                     Text("\(done.count) completed")
                 }.font(.subheadline.bold())
             }
@@ -614,6 +650,62 @@ private struct VisionReport: View {
                     ProgressView(value:Double(n)/Double(total)).tint(visionGreen)
                 }
             }
+        }.visionPanel()
+    }
+}
+
+private struct VisionJournal: View {
+    let goal: VisionGoal
+    let update:(VisionGoal)->Void
+    @State private var note = ""
+    var body: some View {
+        VStack(alignment:.leading,spacing:10) {
+            Text("My reflections").font(.headline)
+            if !goal.memory.isEmpty { Text(goal.memory).font(.subheadline) }
+            TextField("What changed today?",text:$note,axis:.vertical).textFieldStyle(.roundedBorder)
+            Button("Add reflection") {
+                var g = goal
+                let entry = VisionRoute.key(Date()) + "  ·  " + note.trimmingCharacters(in:.whitespacesAndNewlines)
+                g.memory = g.memory.isEmpty ? entry : entry + "\n\n" + g.memory
+                update(g)
+            }.disabled(note.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
+        }.onChange(of:goal.memory) { _,_ in note = "" }.visionPanel()
+    }
+}
+
+private struct VisionReminder: View {
+    @State private var reminder = ""
+    var body: some View {
+                    Button("Remind me next week") {
+                        Task {
+                            let center = UNUserNotificationCenter.current()
+                            do {
+                                guard try await center.requestAuthorization(options:[.alert,.sound]) else { reminder = "Reminders are off in Settings."; return }
+                                let note = UNMutableNotificationContent()
+                                note.title = "Weekly review"; note.body = "Take a moment to review your vision board."
+                                let trigger = UNTimeIntervalNotificationTrigger(timeInterval:604800,repeats:false)
+                                try await center.add(UNNotificationRequest(identifier:"vision.review",content:note,trigger:trigger))
+                                reminder = "Review reminder set for next week."
+                            } catch { reminder = "Couldn’t set a reminder." }
+                        }
+                    }
+                    if !reminder.isEmpty { Text(reminder).font(.caption) }
+    }
+}
+
+private struct VisionIdeaCard:View {
+    let goal:VisionGoal
+    let done:Bool
+    @State private var index = 0
+    var body: some View {
+        let now = Date()
+        let options = goal.ideas(done:done,today:VisionRoute.key(now))
+        let offset = VisionRoute.calendar.ordinality(of:.day,in:.year,for:now) ?? 1
+        VStack(alignment:.leading,spacing:10) {
+            Label(done ? "Celebrate your goal" : "Today’s idea",systemImage:"lightbulb.fill").foregroundStyle(visionPurple).font(.subheadline.bold())
+            Text(goal.title).font(.headline)
+            Text(options[(index + offset - 1) % options.count]).fixedSize(horizontal:false,vertical:true)
+            Button("Another idea") { index += 1 }.font(.subheadline.bold())
         }.visionPanel()
     }
 }
