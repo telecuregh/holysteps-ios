@@ -1,9 +1,9 @@
-name: verify-413-live
+name: check-handoff24
 
 
 on:
   push:
-    branches: [verify-413-live]
+    branches: [check-handoff24]
 
 jobs:
   check:
