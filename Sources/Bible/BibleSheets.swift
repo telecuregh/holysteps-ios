@@ -430,12 +430,16 @@ struct BibleMapView: View {
                 T("No places are mapped for this chapter.").foregroundStyle(HS.textSecondary).padding()
             } else {
                 VStack(spacing: 0) {
+                    if #available(iOS 17, *) {
                     Map(initialPosition: .automatic) {
                         ForEach(places) { p in
                             Marker(p.name, coordinate: CLLocationCoordinate2D(latitude: p.lat, longitude: p.lon)).tint(HS.goldButton)
                         }
                     }
                     .mapStyle(.hybrid(elevation: .realistic))
+                    } else {
+                        LegacyWalkMap(paths: [], zones: [], pins: places.map { (CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon), $0.name) }, follow: false, focus: nil, onHold: nil)
+                    }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
                             ForEach(places) { p in

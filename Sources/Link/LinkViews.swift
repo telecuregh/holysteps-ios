@@ -193,7 +193,7 @@ struct LinkComputerView: View {
                 scanning = false
             }
         }
-        .navigationDestination(item: $pairing) { p in LinkSendView(pairing: p) }
+        .hsDestination(item: $pairing) { p in LinkSendView(pairing: p) }
     }
 }
 

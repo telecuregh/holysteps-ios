@@ -212,7 +212,7 @@ struct JourneysView: View {
         } message: {
             if let r = reached { D(tr(r.1.story) + "\n" + r.1.reference) }
         }
-        .navigationDestination(item: $reading) { s in
+        .hsDestination(item: $reading) { s in
             let c = BibleJourneys.chapter(s.reference)
             BibleReaderView(startBook: c?.0, startCh: c?.1)
         }

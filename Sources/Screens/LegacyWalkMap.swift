@@ -73,10 +73,29 @@ struct LegacyWalkMap: UIViewRepresentable {
         } else if !context.coordinator.framed {
             if !bounds.isNull {
                 m.setVisibleMapRect(bounds, edgePadding: UIEdgeInsets(top: 32, left: 32, bottom: 32, right: 32), animated: false)
+            } else if !pins.isEmpty && focus == nil {
+                m.showAnnotations(m.annotations, animated: false)
             } else if let focus {
                 m.setRegion(MKCoordinateRegion(center: focus, latitudinalMeters: 3000, longitudinalMeters: 3000), animated: false)
             }
         }
         context.coordinator.framed = true
+    }
+}
+
+extension View {
+    @ViewBuilder func hsDestination<Item: Hashable, Destination: View>(
+        item: Binding<Item?>, @ViewBuilder destination: @escaping (Item) -> Destination
+    ) -> some View {
+        if #available(iOS 17, *) {
+            navigationDestination(item: item, destination: destination)
+        } else {
+            navigationDestination(isPresented: Binding(
+                get: { item.wrappedValue != nil },
+                set: { if !$0 { item.wrappedValue = nil } }
+            )) {
+                if let value = item.wrappedValue { destination(value) }
+            }
+        }
     }
 }

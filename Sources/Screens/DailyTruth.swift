@@ -317,7 +317,7 @@ struct DailyTruthView: View {
         .navigationTitle(tr("Your Daily Truth"))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showCheckIn) { CheckInSheet() }
-        .navigationDestination(item: $localTarget) { actionDestination($0) }
+        .hsDestination(item: $localTarget) { actionDestination($0) }
     }
 
     private func perform(_ action: DailyTruth.Action) {

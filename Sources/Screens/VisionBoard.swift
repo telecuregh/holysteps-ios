@@ -294,7 +294,7 @@ struct VisionBoardHome: View {
                     } label: { Image(systemName:"gearshape") }.accessibilityLabel("Vision Board Settings")
                 }
             }
-            .navigationDestination(item:$selectedGoal) { id in
+            .hsDestination(item:$selectedGoal) { id in
                 goalDetails(id)
             }
             .sheet(item: $edit) { goal in
