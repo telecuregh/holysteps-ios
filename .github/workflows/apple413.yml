@@ -1,0 +1,60 @@
+name: review-details-413
+
+
+on:
+  push:
+    branches: [review-details-413]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cryptography
+        run: pip3 install --quiet cryptography
+
+      - name: Check status
+        env:
+          ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
+          APP_BUNDLE_ID: com.holysteps.app
+        run: |
+          PYTHONPATH=.github/scripts python3 -u - <<'PY'
+          import asc_catalog as ac, time
+          t=ac.token_from_env()
+          def get(path):return ac.api("GET",path,t)["data"]
+          app="6839025082"
+          versions=get(f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=5")
+          for v in versions[:3]:print("::notice::",v["attributes"]["versionString"],v["attributes"]["appStoreState"])
+          old=next(v['id'] for v in versions if v['attributes']['versionString']=='1.4.412' and v['attributes']['appStoreState']=='READY_FOR_SALE')
+          def ref(typ,id):return {"data":{"type":typ,"id":id}}
+          def post(typ,rels,attrs=None):
+           d={"type":typ,"relationships":rels}
+           if attrs:d["attributes"]=attrs
+           return ac.api("POST","/"+typ,t,{"data":d})["data"]["id"]
+          def patch(typ,id,attrs):
+           d=ref(typ,id)
+           d["data"]["attributes"]=attrs
+           ac.api("PATCH","/"+typ+"/"+id,t,d)
+          vid=next((v["id"] for v in versions if v["attributes"]["versionString"]=="1.4.413"),None)
+          assert vid
+          p="/appStoreVersions/"+vid
+          import urllib.error,contextlib,io
+          a=get("/appStoreVersions/"+old+"/appStoreReviewDetail")["attributes"]
+          assert a["demoAccountName"]=="hs.playreview" and a["demoAccountPassword"]
+          fields=("contactFirstName","contactLastName","contactEmail","contactPhone","demoAccountName","demoAccountPassword","demoAccountRequired")
+          attrs={k:a[k] for k in fields}
+          attrs["notes"]="Sign in using the demo account provided. Open Vision Board, create a goal such as Buy my first home, then tap View steps to edit or check off suggested actions. Goal guidance runs on device. You can use the existing account without creating a new one."
+          with contextlib.redirect_stderr(io.StringIO()):
+           try:detail=get(p+"/appStoreReviewDetail")
+           except urllib.error.HTTPError as e:
+            if e.code!=404:raise
+            detail=None
+           if detail:patch("appStoreReviewDetails",detail["id"],attrs)
+           else:post("appStoreReviewDetails",{"appStoreVersion":ref("appStoreVersions",vid)},attrs)
+           assert get(p+"/appStoreReviewDetail")["attributes"]["demoAccountName"]=="hs.playreview"
+          print("::notice::Review details verified")
+          
