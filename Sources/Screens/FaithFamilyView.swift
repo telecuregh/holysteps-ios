@@ -255,8 +255,8 @@ struct FaithFamilyView: View {
         .frame(height: FFTreeLayout.height(children: nodes))
         .clipped()
         .contentShape(Rectangle())
-        .gesture(MagnifyGesture()
-            .onChanged { v in scale = min(2.5, max(0.7, baseScale * v.magnification)) }
+        .gesture(MagnificationGesture()
+            .onChanged { v in scale = min(2.5, max(0.7, baseScale * v)) }
             .onEnded { _ in baseScale = scale; if scale <= 1.01 { pan = .zero; basePan = .zero } })
         .highPriorityGesture(DragGesture()
             .onChanged { v in pan = CGSize(width: basePan.width + v.translation.width, height: basePan.height + v.translation.height) }
