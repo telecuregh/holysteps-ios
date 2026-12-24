@@ -125,7 +125,7 @@ struct LinkedNameField: View {
                     TextField(tr(LinkedWords.namePlaceholder), text: $text)
                         .font(.hs(15)).padding(12).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
                         .textInputAutocapitalization(.words).autocorrectionDisabled()
-                        .onChange(of: text) { _, v in
+                        .onChange(of: text) { v in
                             if v.count > 60 { text = String(v.prefix(60)) }
                             note = nil
                         }

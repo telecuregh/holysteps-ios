@@ -105,7 +105,7 @@ struct StrengthLogView: View {
                             }
                         }
                         TextField(tr("Or type another exercise"), text: $custom).textFieldStyle(.roundedBorder)
-                            .onChange(of: custom) { if custom.count > 40 { custom = String(custom.prefix(40)) }; if !custom.isEmpty { exercise = "" } }
+                            .onChange(of: custom) { _ in if custom.count > 40 { custom = String(custom.prefix(40)) }; if !custom.isEmpty { exercise = "" } }
                         if !name.isEmpty, let next = Strength.nextTarget(lifts, name) {
                             D(next).font(.hs(14, .semibold)).foregroundStyle(HS.body)
                         }

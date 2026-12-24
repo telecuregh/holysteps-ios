@@ -174,7 +174,7 @@ struct FreedomGate<Content: View>: View {
         .overlay { if phase != .active || captured { cover } }
         .onAppear { lock.enter(); tick += 1 }
         .onDisappear { lock.leave() }
-        .onChange(of: phase) { _, p in
+        .onChange(of: phase) { p in
             if p == .background { lock.backgrounded() }
             if p == .active { lock.foregrounded(); tick += 1 }
         }
@@ -284,7 +284,7 @@ struct FreedomHomeView: View {
                 .padding(.horizontal, 20)
             }
             .onAppear { checkMilestones(active) }
-            .onChange(of: active.id) { _, _ in checkMilestones(freedom.state.active ?? active) }
+            .onChange(of: active.id) { _ in checkMilestones(freedom.state.active ?? active) }
             .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { _ in now = Freedom.nowMs; checkMilestones(freedom.state.active ?? active) }
             .task { await partner.refresh() }
             .alert(D("🎉 " + tr(Freedom.milestoneLabel(celebrate.max() ?? 1)) + " " + tr("free")), isPresented: Binding(get: { !celebrate.isEmpty }, set: { if !$0 { award(active.id) } })) {
@@ -610,7 +610,7 @@ struct FreedomWhyField: View {
             TextField(tr("For my family, to be close to God…"), text: $text, axis: .vertical)
                 .lineLimit(2...5).font(.hs(15)).padding(12)
                 .background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
-                .onChange(of: text) { _, v in if v.count > 200 { text = String(v.prefix(200)) } }
+                .onChange(of: text) { v in if v.count > 200 { text = String(v.prefix(200)) } }
             ChipLayout(spacing: 6) {
                 ForEach(["For my family", "To be close to God", "For my health", "For my future", "To be free"], id: \.self) { s in
                     FreedomChip(label: s, selected: text == tr(s)) { text = tr(s) }
@@ -926,7 +926,7 @@ struct FreedomSetupFlow: View {
             TextField(tr(placeholder), text: text)
                 .keyboardType(phone ? .phonePad : .default)
                 .font(.hs(15)).padding(12).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
-                .onChange(of: text.wrappedValue) { _, v in if v.count > max { text.wrappedValue = String(v.prefix(max)) } }
+                .onChange(of: text.wrappedValue) { v in if v.count > max { text.wrappedValue = String(v.prefix(max)) } }
         }
     }
 
@@ -1192,7 +1192,7 @@ struct FreedomSettingsView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     T("Private name (optional)").font(.hs(12)).foregroundStyle(HS.textMuted)
                     TextField(tr("e.g. Goliath"), text: $nick).font(.hs(15)).padding(12).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
-                        .onChange(of: nick) { _, v in if v.count > 40 { nick = String(v.prefix(40)) } }
+                        .onChange(of: nick) { v in if v.count > 40 { nick = String(v.prefix(40)) } }
                     FreedomWhyField(text: $why)
                     GoldButton(title: "Save") {
                         let n = String(nick.trimmingCharacters(in: .whitespaces).prefix(40)), w = String(why.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))

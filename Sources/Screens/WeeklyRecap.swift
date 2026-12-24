@@ -222,9 +222,9 @@ struct WeeklyRecapView: View {
             render(recap: WeeklyRecap.build(store: store, steps: steps.stepsByDay, sleep: steps.sleepByDay))
             await RecapReminder.apply(on: remind, weekday: weekday, store: store, steps: steps)
         }
-        .onChange(of: includeHealth) { render(recap: recap) }
-        .onChange(of: remind) { let r = remind, w = weekday; Task { await RecapReminder.apply(on: r, weekday: w, store: store, steps: steps) } }
-        .onChange(of: weekday) { let r = remind, w = weekday; Task { await RecapReminder.apply(on: r, weekday: w, store: store, steps: steps) } }
+        .onChange(of: includeHealth) { _ in render(recap: recap) }
+        .onChange(of: remind) { _ in let r = remind, w = weekday; Task { await RecapReminder.apply(on: r, weekday: w, store: store, steps: steps) } }
+        .onChange(of: weekday) { _ in let r = remind, w = weekday; Task { await RecapReminder.apply(on: r, weekday: w, store: store, steps: steps) } }
     }
 
     @MainActor private func render(recap: WeeklyRecap) {

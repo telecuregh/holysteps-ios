@@ -311,7 +311,7 @@ struct DuelsView: View {
             }
         }
         .tint(HS.goldButton).padding(.top, 20)
-        .onChange(of: alerts) { _, on in DuelAlertsLocal.set(on) }
+        .onChange(of: alerts) { on in DuelAlertsLocal.set(on) }
     }
 
     // MARK: Looking for an opponent

@@ -115,7 +115,7 @@ struct CycleSignsCard: View {
                 T("Temperature on waking, before getting up. Your signs sharpen the ovulation estimate.").font(.hs(12)).foregroundStyle(HS.textMuted)
                 HStack(spacing: 10) {
                     TextField("°F", text: $temp).keyboardType(.decimalPad).textFieldStyle(.roundedBorder).frame(width: 110)
-                        .onChange(of: temp) { _, v in
+                        .onChange(of: temp) { v in
                             let f = String(v.filter { $0.isNumber || $0 == "." || $0 == "," }.prefix(5))
                             if f != v { temp = f }
                         }

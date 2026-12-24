@@ -225,11 +225,11 @@ struct WakeAlarmView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: on) { _, _ in save() }
-        .onChange(of: time) { _, _ in save() }
-        .onChange(of: days) { _, _ in save() }
-        .onChange(of: style) { _, _ in save() }
-        .onChange(of: snooze) { _, _ in save() }
+        .onChange(of: on) { _ in save() }
+        .onChange(of: time) { _ in save() }
+        .onChange(of: days) { _ in save() }
+        .onChange(of: style) { _ in save() }
+        .onChange(of: snooze) { _ in save() }
         .onDisappear { speaker.stop() }
     }
 

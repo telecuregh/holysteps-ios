@@ -309,7 +309,7 @@ struct OnboardingView: View {
                     .padding(14)
                     .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
                     .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(HS.overlay(0.12), lineWidth: 1))
-                    .onChange(of: name) { _, v in if v.count > 30 { name = String(v.prefix(30)) } }
+                    .onChange(of: name) { v in if v.count > 30 { name = String(v.prefix(30)) } }
                 if !ContentFilter.isClean(name) {
                     T(ContentFilter.message).font(.hs(12)).foregroundStyle(HS.gold).multilineTextAlignment(.center)
                 }

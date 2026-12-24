@@ -521,12 +521,12 @@ struct AudioPlayerView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .onDisappear { tts.stop() }
-        .onChange(of: tts.failed) { _, failed in if failed { isPlaying = false } }
-        .onChange(of: tts.notReady) { _, notReady in if notReady { isPlaying = false; elapsed = 0 } }
+        .onChange(of: tts.failed) { failed in if failed { isPlaying = false } }
+        .onChange(of: tts.notReady) { notReady in if notReady { isPlaying = false; elapsed = 0 } }
         .alert(tr("Audio not available yet. Grace is still recording this one, and we've let the team know. Try again later."),
                isPresented: Binding(get: { tts.notReady }, set: { if !$0 { tts.notReady = false } })) { Button(tr("OK")) {} }
         .alert(tr("Grace's recording couldn't be loaded. Check your connection and try again."), isPresented: Binding(get: { tts.failed }, set: { if !$0 { tts.failed = false } })) { Button(tr("OK")) {} }
-        .onChange(of: tts.didFinish) { _, done in
+        .onChange(of: tts.didFinish) { done in
             if done && !finished {
                 finished = true
                 isPlaying = false

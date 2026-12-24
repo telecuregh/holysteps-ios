@@ -257,13 +257,13 @@ struct HomeView: View {
                 week.refresh(store: store, stepsToday: steps.today)
                 learned = learning.analyze(store: store)
             }
-            .onChange(of: learning.events.count) { learned = learning.analyze(store: store) }
-            .onChange(of: checkIns.all.count) { learned = learning.analyze(store: store) }
-            .onChange(of: log.days) { week.refresh(store: store, stepsToday: steps.today) }
-            .onChange(of: account.doc?.trialUsedAt) { week.refresh(store: store, stepsToday: steps.today) }
-            .onChange(of: steps.today) { week.refresh(store: store, stepsToday: steps.today) }
-            .onChange(of: store.journal.count) { week.refresh(store: store, stepsToday: steps.today) }
-            .onChange(of: store.periodStarts.count) { week.refresh(store: store, stepsToday: steps.today) }
+            .onChange(of: learning.events.count) { _ in learned = learning.analyze(store: store) }
+            .onChange(of: checkIns.all.count) { _ in learned = learning.analyze(store: store) }
+            .onChange(of: log.days) { _ in week.refresh(store: store, stepsToday: steps.today) }
+            .onChange(of: account.doc?.trialUsedAt) { _ in week.refresh(store: store, stepsToday: steps.today) }
+            .onChange(of: steps.today) { _ in week.refresh(store: store, stepsToday: steps.today) }
+            .onChange(of: store.journal.count) { _ in week.refresh(store: store, stepsToday: steps.today) }
+            .onChange(of: store.periodStarts.count) { _ in week.refresh(store: store, stepsToday: steps.today) }
         }
     }
 

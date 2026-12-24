@@ -444,7 +444,7 @@ private struct ComposeWallSheet: View {
                 }
                 TextEditor(text: $text).font(.hs(14)).frame(minHeight: 120, maxHeight: 220).padding(10)
                     .background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
-                    .onChange(of: text) { _, t in if t.count > 600 { text = String(t.prefix(600)) } }
+                    .onChange(of: text) { t in if t.count > 600 { text = String(t.prefix(600)) } }
                 D("\(text.count)/600").font(.hs(10)).foregroundStyle(HS.textMuted).frame(maxWidth: .infinity, alignment: .trailing)
                 Toggle(isOn: $anonymous) { T("Post anonymously").font(.hs(13)).foregroundStyle(HS.textSecondary) }.tint(HS.gold)
                 GoldButton(title: "Share") {

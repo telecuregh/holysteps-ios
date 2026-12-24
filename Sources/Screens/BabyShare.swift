@@ -456,7 +456,7 @@ struct BabyShareSheet: View {
                         TextField(tr("Invite code"), text: $code)
                             .textInputAutocapitalization(.characters).autocorrectionDisabled()
                             .font(.scaled(15, design: .monospaced)).padding(12).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
-                            .onChange(of: code) { _, v in if v.count > 80 { code = String(v.prefix(80)) } }
+                            .onChange(of: code) { v in if v.count > 80 { code = String(v.prefix(80)) } }
                         GoldButton(title: busy ? "Joining…" : "Join") {
                             guard !busy, !code.isEmpty else { return }
                             busy = true; error = ""

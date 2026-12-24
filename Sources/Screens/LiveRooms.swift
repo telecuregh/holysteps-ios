@@ -254,7 +254,7 @@ final class LiveRoomSession: ObservableObject {
     func toggleMic() async {
         guard let room, canSpeak else { return }
         if !micOn {
-            let ok = await AVAudioApplication.requestRecordPermission()
+            let ok = await withCheckedContinuation { continuation in AVAudioSession.sharedInstance().requestRecordPermission { continuation.resume(returning: $0) } }
             guard ok else { notice = tr("Allow the microphone in Settings to speak."); return }
         }
         do { try await room.localParticipant.setMicrophone(enabled: !micOn); micOn.toggle() }
@@ -538,6 +538,6 @@ struct LiveRoomScreen: View {
                 .padding(.bottom, 30)
             }
         }
-        .onChange(of: s.inRoom) { _, on in if !on { dismiss() } }
+        .onChange(of: s.inRoom) { on in if !on { dismiss() } }
     }
 }

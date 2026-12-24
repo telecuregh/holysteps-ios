@@ -53,7 +53,7 @@ struct FaithView: View {
                         }
                     }
                     .ignoresSafeArea(edges: .top)
-                    .onChange(of: router.faithTab) { _, _ in proxy.scrollTo("top", anchor: .top) }
+                    .onChange(of: router.faithTab) { _ in proxy.scrollTo("top", anchor: .top) }
                 }
             }
             .toolbar(.hidden, for: .navigationBar)

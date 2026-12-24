@@ -722,7 +722,7 @@ private struct VisionJournal: View {
                 g.memory = g.memory.isEmpty ? entry : entry + "\n\n" + g.memory
                 update(g)
             }.disabled(note.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
-        }.onChange(of:goal.memory) { _,_ in note = "" }.visionPanel()
+        }.onChange(of:goal.memory) { _ in note = "" }.visionPanel()
     }
 }
 

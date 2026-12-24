@@ -276,11 +276,11 @@ struct SupportHerCycleView: View {
                                 T("Paste the code she sent you").font(.hs(14, .semibold)).foregroundStyle(HS.text)
                                 TextField("HSC-…", text: $input).textInputAutocapitalization(.never).autocorrectionDisabled()
                                     .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.overlay(0.05)))
-                                    .onChange(of: input) { _, _ in problem = nil }
+                                    .onChange(of: input) { _ in problem = nil }
                                 T("The sharing key she told you").font(.hs(14, .semibold)).foregroundStyle(HS.text)
                                 TextField("ABCD-EFGH-JKLM-NPQR", text: $keyInput).textInputAutocapitalization(.characters).autocorrectionDisabled()
                                     .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.overlay(0.05)))
-                                    .onChange(of: keyInput) { _, _ in problem = nil }
+                                    .onChange(of: keyInput) { _ in problem = nil }
                                 if let problem { D(problem).font(.hs(11)).foregroundStyle(HS.ink(0xF43F5E)) }
                                 SmallChip(label: "Connect") { connect(today) }
                                 T("She makes the code in her HolySteps: Cycle → Let your partner support you.").font(.hs(11)).foregroundStyle(HS.textMuted)

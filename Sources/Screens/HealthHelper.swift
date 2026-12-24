@@ -266,7 +266,7 @@ struct HealthHelperView: View {
                         }
                     }
                     .tint(HS.goldButton)
-                    .onChange(of: takeEasy) { HealthHelper.takeEasy = takeEasy }
+                    .onChange(of: takeEasy) { _ in HealthHelper.takeEasy = takeEasy }
                     Toggle(isOn: $moodWatch) {
                         VStack(alignment: .leading, spacing: 2) {
                             T("Low-mood watch").font(.hs(14, .semibold)).foregroundStyle(HS.text)
@@ -274,7 +274,7 @@ struct HealthHelperView: View {
                         }
                     }
                     .tint(HS.goldButton)
-                    .onChange(of: moodWatch) { HealthHelper.moodWatch = moodWatch }
+                    .onChange(of: moodWatch) { _ in HealthHelper.moodWatch = moodWatch }
                     NavigationLink { MyRemindersView() } label: { T("Water, move and bedtime reminders ›").font(.hs(14, .semibold)).foregroundStyle(teal) }
                         .frame(minHeight: 44)
                 }

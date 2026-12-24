@@ -364,7 +364,7 @@ struct FaithCoachView: View {
                         }
                         .padding(.horizontal, 20).padding(.bottom, 12)
                     }
-                    .onChange(of: messages) { _, m in if let last = m.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } } }
+                    .onChange(of: messages) { m in if let last = m.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } } }
                 }
                 HStack(spacing: 10) {
                     TextField(tr("Ask about faith, prayer, scripture…"), text: $draft, axis: .vertical)

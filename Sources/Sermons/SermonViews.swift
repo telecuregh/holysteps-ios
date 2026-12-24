@@ -112,7 +112,7 @@ struct SermonSettingsView: View {
             }
             .scrollContentBackground(.hidden)
         }
-        .onChange(of: week.remind) { _, on in if on { SermonReminder.requestPermission() } }
+        .onChange(of: week.remind) { on in if on { SermonReminder.requestPermission() } }
     }
 }
 
@@ -176,7 +176,7 @@ struct SermonPlayerView: View {
                 }
                 .padding(.horizontal, 24).padding(.vertical, 12)
             }
-            .onChange(of: player.index) { _, i in withAnimation(.easeInOut(duration: 0.6)) { proxy.scrollTo(i, anchor: .center) } }
+            .onChange(of: player.index) { i in withAnimation(.easeInOut(duration: 0.6)) { proxy.scrollTo(i, anchor: .center) } }
             .onAppear { if isThis { proxy.scrollTo(player.index, anchor: .center) } }
         }
     }
@@ -645,7 +645,7 @@ struct WeeklySermonCard: View {
                 SermonReminder.schedule()
             }
         }
-        .onChange(of: week.remind) { _, on in if on { SermonReminder.requestPermission() } }
+        .onChange(of: week.remind) { on in if on { SermonReminder.requestPermission() } }
     }
 }
 

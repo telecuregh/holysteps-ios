@@ -315,7 +315,7 @@ struct BodyEnergyView: View {
                 }
                 TextField(tr("A note (optional)"), text: $day.note, axis: .vertical).lineLimit(1...3).font(.hs(14))
                     .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.overlay(0.04)))
-                    .onChange(of: day.note) { _, v in if v.count > 240 { day.note = String(v.prefix(240)) } }
+                    .onChange(of: day.note) { v in if v.count > 240 { day.note = String(v.prefix(240)) } }
                 GoldButton(title: saved ? "Update today" : "Save today") {
                     BodyEnergy.save(day); saved = true
                 }

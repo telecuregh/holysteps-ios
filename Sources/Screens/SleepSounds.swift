@@ -418,7 +418,7 @@ enum SleepSoundStore {
     static func deleteAllClipFiles() {
         for f in (try? FileManager.default.contentsOfDirectory(at: clipsDir, includingPropertiesForKeys: nil)) ?? [] { try? FileManager.default.removeItem(at: f) }
     }
-    static var micAllowed: Bool { AVAudioApplication.shared.recordPermission == .granted }
+    static var micAllowed: Bool { AVAudioSession.sharedInstance().recordPermission == .granted }
 }
 
 // MARK: - The overnight listener
@@ -677,10 +677,10 @@ struct SleepMicRequest: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: asking) { _, on in
+            .onChange(of: asking) { on in
                 guard on else { return }
                 asking = false
-                switch AVAudioApplication.shared.recordPermission {
+                switch AVAudioSession.sharedInstance().recordPermission {
                 case .granted: onResult(true)
                 case .denied: onResult(false)
                 default: explain = true
@@ -688,7 +688,7 @@ struct SleepMicRequest: ViewModifier {
             }
             .alert(tr("Listen while you sleep?"), isPresented: $explain) {
                 Button(tr("Continue")) {
-                    AVAudioApplication.requestRecordPermission { ok in DispatchQueue.main.async { onResult(ok) } }
+                    AVAudioSession.sharedInstance().requestRecordPermission { ok in DispatchQueue.main.async { onResult(ok) } }
                 }
                 Button(tr("Not now"), role: .cancel) { onResult(false) }
             } message: { Text(tr(sleepMicRationale)) }

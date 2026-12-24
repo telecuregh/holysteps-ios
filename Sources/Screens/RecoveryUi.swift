@@ -118,7 +118,7 @@ struct BackupRestoreSheet: View {
             .textInputAutocapitalization(.characters).autocorrectionDisabled()
             .font(.system(.body, design: .monospaced))
             .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.cardFill))
-            .onChange(of: input) { _, _ in error = "" }
+            .onChange(of: input) { _ in error = "" }
         T(RecoveryText.codeHelp).font(.hs(11)).foregroundStyle(HS.textMuted)
         GoldButton(title: busy ? "Checking…" : "Find my backup") { let i = input; Task { await find(i) } }.disabled(busy)
         Button(tr("Forgot your code? Use email recovery")) { error = ""; stage = .email }.buttonStyle(.bordered).disabled(busy)
@@ -216,7 +216,7 @@ struct RecoveryEmailSheet: View {
             .keyboardType(.emailAddress).textContentType(.emailAddress)
             .textInputAutocapitalization(.never).autocorrectionDisabled()
             .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.cardFill))
-            .onChange(of: email) { _, _ in error = "" }
+            .onChange(of: email) { _ in error = "" }
         T(RecoveryText.emailNote).font(.hs(12)).foregroundStyle(HS.textSecondary)
         T(RecoveryText.sealedCopy).font(.hs(11)).foregroundStyle(HS.textMuted)
         GoldButton(title: busy ? "Sending…" : "Send code") { send() }.disabled(busy)
@@ -230,7 +230,7 @@ struct RecoveryEmailSheet: View {
             .keyboardType(.numberPad).textContentType(.oneTimeCode)
             .font(.system(.title3, design: .monospaced))
             .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.cardFill))
-            .onChange(of: pin) { _, v in let c = Recovery.cleanPin(v); if c != v { pin = c }; error = "" }
+            .onChange(of: pin) { v in let c = Recovery.cleanPin(v); if c != v { pin = c }; error = "" }
         if let inUse {
             RecoveryEmailInUseCard(inUse: inUse, busy: busy,
                                    onRestore: { restore = BackupRestoreRequest(code: inUse.recoveryCode, email: Recovery.cleanEmail(email)) },
@@ -316,7 +316,7 @@ struct RecoveryRestoreSheet: View {
                             .keyboardType(.emailAddress).textContentType(.emailAddress)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                             .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.cardFill))
-                            .onChange(of: email) { _, _ in error = "" }
+                            .onChange(of: email) { _ in error = "" }
                         GoldButton(title: busy ? "Sending…" : "Send code") { request() }.disabled(busy)
                     } else {
                         D(tr("Enter the 6-digit code we emailed to \(Recovery.cleanEmail(email)). If this email isn't set up for recovery, no code will arrive."))
@@ -325,7 +325,7 @@ struct RecoveryRestoreSheet: View {
                             .keyboardType(.numberPad).textContentType(.oneTimeCode)
                             .font(.system(.title3, design: .monospaced))
                             .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.cardFill))
-                            .onChange(of: pin) { _, v in let c = Recovery.cleanPin(v); if c != v { pin = c }; error = "" }
+                            .onChange(of: pin) { v in let c = Recovery.cleanPin(v); if c != v { pin = c }; error = "" }
                         GoldButton(title: busy ? "Checking…" : actionTitle) { redeem() }.disabled(busy)
                         HStack {
                             Button(tr("Resend code")) { request() }.buttonStyle(.bordered).disabled(busy)
@@ -478,7 +478,7 @@ struct RecoveryEmailStep: View {
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .submitLabel(.continue).focused($focused)
                 .onSubmit { if valid && !busy { submit() } }
-                .onChange(of: email) { _, v in
+                .onChange(of: email) { v in
                     let c = v.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                     if c != v { email = c }
                     error = ""; sendFailed = false
@@ -499,7 +499,7 @@ struct RecoveryEmailStep: View {
             TextField(tr("6-digit code"), text: $pin)
                 .keyboardType(.numberPad).textContentType(.oneTimeCode)
                 .font(.system(.title3, design: .monospaced)).multilineTextAlignment(.center)
-                .onChange(of: pin) { _, v in let c = Recovery.cleanPin(v); if c != v { pin = c }; error = "" }
+                .onChange(of: pin) { v in let c = Recovery.cleanPin(v); if c != v { pin = c }; error = "" }
         )
         T("The code works for 15 minutes. Check spam if it hasn't arrived.").font(.hs(11)).foregroundStyle(HS.textMuted)
             .frame(maxWidth: .infinity, alignment: .leading)

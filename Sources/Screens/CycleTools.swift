@@ -66,7 +66,7 @@ struct CycleLockGate<Content: View>: View {
                 lockScreen
             }
         }
-        .onChange(of: phase) { _, p in
+        .onChange(of: phase) { p in
             guard lock.enabled else { return }
             if p == .background { lock.markLeft() }
             if p == .active && !lock.isUnlocked { open = false }

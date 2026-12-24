@@ -437,7 +437,7 @@ struct FallAsleepSoundsCard: View {
                 }
                 T("Volume").font(.hs(13, .semibold)).foregroundStyle(HS.text)
                 Slider(value: $volume, in: 0.05...Double(FallAsleepSounds.maxVolume)).tint(tint)
-                    .onChange(of: volume) { _, v in player.setVolume(Float(v)) }
+                    .onChange(of: volume) { v in player.setVolume(Float(v)) }
                 if player.playing {
                     let left = (player.endsAt ?? now).timeIntervalSince(now)
                     D(player.fading || left <= 0 ? tr("Fading out…")

@@ -579,7 +579,7 @@ struct FFCodeSheet: View {
                             TextField("FF-XXXX-XXXX-XXXX-XXXX", text: $text).textInputAutocapitalization(.characters).autocorrectionDisabled()
                                 .font(.hs(17, .semibold)).foregroundStyle(HS.text).padding(14)
                                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(HS.overlay(0.2), lineWidth: 1))
-                                .onChange(of: text) { _, _ in problem = "" }
+                                .onChange(of: text) { _ in problem = "" }
                             if !problem.isEmpty { D(problem).font(.hs(13)).foregroundStyle(HS.ink(0xEA580C)) }
                             GoldButton(title: FFCopy.tr("Connect")) { connect() }
                         }
@@ -682,7 +682,7 @@ struct FFLabelField: View {
             TextField(FFCopy.tr("Name this branch"), text: $label).autocorrectionDisabled()
                 .font(.hs(16)).foregroundStyle(HS.text).padding(12)
                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(HS.overlay(0.2), lineWidth: 1))
-                .onChange(of: label) { _, v in if v.count > FaithFamily.maxLabel { label = String(v.prefix(FaithFamily.maxLabel)) } }
+                .onChange(of: label) { v in if v.count > FaithFamily.maxLabel { label = String(v.prefix(FaithFamily.maxLabel)) } }
             D(FFCopy.tr("Only you see this name. It stays on this phone.")).font(.hs(12)).foregroundStyle(HS.textMuted)
         }
     }
@@ -769,8 +769,8 @@ private struct FaithFamilyOfferModifier: ViewModifier {
         content
             // After the group join or the duel screen is closed (3.2): never over another screen, never under UI tests,
             // never for teens or Kids Mode (the offer itself refuses those).
-            .onChange(of: offers.pending) { _, _ in decide() }
-            .onChange(of: router.quick) { _, _ in decide() }
+            .onChange(of: offers.pending) { _ in decide() }
+            .onChange(of: router.quick) { _ in decide() }
             .task { decide() }
             .sheet(item: Binding(get: { showing.map(FFOfferItem.init) }, set: { if $0 == nil { showing = nil } })) { item in
                 FFAdoptSheet(token: item.token) { showing = nil }

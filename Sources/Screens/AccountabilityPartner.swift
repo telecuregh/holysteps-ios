@@ -513,7 +513,7 @@ private struct PartnerSetupView: View {
                 PartnerCard(title: "How you'll appear") {
                     TextField(tr("A first name or nickname"), text: $name)
                         .font(.hs(15)).padding(12).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
-                        .onChange(of: name) { _, v in if v.count > PartnerText.nameMax { name = String(v.prefix(PartnerText.nameMax)) } }
+                        .onChange(of: name) { v in if v.count > PartnerText.nameMax { name = String(v.prefix(PartnerText.nameMax)) } }
                 }
                 PartnerCard(title: "What to share (all off until you switch them on)") {
                     ShareToggles(struggle: $struggle, streak: $streak, checkIns: $checkIns, slips: $slips, protection: $protection)
@@ -541,7 +541,7 @@ private struct PartnerSetupView: View {
                         TextField("PAIR-ABC2345678-…", text: $code)
                             .textInputAutocapitalization(.characters).autocorrectionDisabled()
                             .font(.scaled(15, design: .monospaced)).padding(12).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
-                            .onChange(of: code) { _, v in
+                            .onChange(of: code) { v in
                                 let c = String(v.uppercased().filter { $0.isLetter || $0.isNumber || $0 == "-" }.prefix(40))
                                 if c != v { code = c }
                             }
@@ -638,7 +638,7 @@ private struct PartnerHomeView: View {
                             FlexibleChips(items: PartnerText.encouragements) { t in send(.ENCOURAGE, t) }
                             TextField(tr("Write your own"), text: $custom, axis: .vertical)
                                 .font(.hs(14)).padding(12).background(RoundedRectangle(cornerRadius: 12).fill(HS.cardFill))
-                                .onChange(of: custom) { _, v in if v.count > PartnerText.messageMax { custom = String(v.prefix(PartnerText.messageMax)) } }
+                                .onChange(of: custom) { v in if v.count > PartnerText.messageMax { custom = String(v.prefix(PartnerText.messageMax)) } }
                             HStack(spacing: 8) {
                                 small("Send") { if !custom.trimmingCharacters(in: .whitespaces).isEmpty { send(.ENCOURAGE, custom, clear: true) } }
                                 small("Check in on them") { send(.NUDGE, PartnerText.nudge) }

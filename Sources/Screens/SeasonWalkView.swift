@@ -39,7 +39,7 @@ struct SeasonHomeCard: View {
                     }
                 }
                 .onAppear { seen.absorb(steps.stepsByDay, today: steps.today) }
-                .onChange(of: steps.today) { seen.absorb(steps.stepsByDay, today: steps.today) }
+                .onChange(of: steps.today) { _ in seen.absorb(steps.stepsByDay, today: steps.today) }
             } else if style == .faith {
             Button { onOpen(walk) } label: {
                 GlassCard(glow: HS.faith, warm: true) {
@@ -64,7 +64,7 @@ struct SeasonHomeCard: View {
             }
             .buttonStyle(.plain)
             .onAppear { seen.absorb(steps.stepsByDay, today: steps.today) }
-            .onChange(of: steps.today) { seen.absorb(steps.stepsByDay, today: steps.today) }
+            .onChange(of: steps.today) { _ in seen.absorb(steps.stepsByDay, today: steps.today) }
             }
         }
     }

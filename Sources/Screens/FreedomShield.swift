@@ -650,7 +650,7 @@ struct SiteBlockView: View {
         .toolbar(.hidden, for: .navigationBar)
         .hsBackButton()
         .familyActivityPicker(isPresented: $picking, selection: $selection)
-        .onChange(of: picking) { _, open in
+        .onChange(of: picking) { open in
             guard !open, let data = AppPick.encode(selection) else { return }
             if data != freedom.state.block.apps { edit(.apps(data)) }
         }
@@ -787,7 +787,7 @@ struct SiteBlockView: View {
                 TextField(tr(placeholder), text: input)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                     .font(.hs(14)).padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.cardFill))
-                    .onChange(of: input.wrappedValue) { _, v in if v.count > 120 { input.wrappedValue = String(v.prefix(120)) } }
+                    .onChange(of: input.wrappedValue) { v in if v.count > 120 { input.wrappedValue = String(v.prefix(120)) } }
                 action(button) {
                     if let n = BlockSettings.normalizeDomain(input.wrappedValue) { add(n) }
                     else { message = tr("That doesn't look like a site name. Try something like example.com.") }
@@ -841,7 +841,7 @@ struct SiteBlockView: View {
                     .font(.hs(12)).foregroundStyle(HS.textMuted)
                 SecureField(tr("6 digits"), text: $newCode).keyboardType(.numberPad).textContentType(.oneTimeCode)
                     .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(HS.cardFill))
-                    .onChange(of: newCode) { _, v in let c = String(v.filter(\.isNumber).prefix(6)); if c != v { newCode = c } }
+                    .onChange(of: newCode) { v in let c = String(v.filter(\.isNumber).prefix(6)); if c != v { newCode = c } }
                 action("Save code", enabled: newCode.count == 6) { shield.setCode(newCode); newCode = "" }
             } else {
                 T("Your partner's code is set. They can type it here to turn blocking off at once, or to remove the code.")

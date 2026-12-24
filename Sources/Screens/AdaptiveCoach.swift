@@ -232,7 +232,7 @@ struct AdaptiveCoachView: View {
                             TextField(tr("exam next week, new job stress…"), text: $stressor).textFieldStyle(.roundedBorder)
                                 .focused($editing)
                                 .disabled(!deep)
-                                .onChange(of: stressor) { if stressor.count > 140 { stressor = String(stressor.prefix(140)) } }
+                                .onChange(of: stressor) { _ in if stressor.count > 140 { stressor = String(stressor.prefix(140)) } }
                             Button {
                                 editing = false
                                 guard account.canUse(.adaptiveCoach) else { return }
@@ -270,7 +270,7 @@ struct AdaptiveCoachView: View {
         .navigationTitle(tr("Adaptive Coach"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await coach.refresh(store: store) }
-        .onChange(of: deep) { _, _ in Task { await coach.refresh(store: store, force: true) } }
+        .onChange(of: deep) { _ in Task { await coach.refresh(store: store, force: true) } }
         .sheet(isPresented: $paywall) { PlansView(feature: .adaptiveCoach) }
     }
 }

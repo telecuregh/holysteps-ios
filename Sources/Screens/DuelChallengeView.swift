@@ -478,7 +478,7 @@ struct DuelChallengeScreen: View {
                 TextField(tr("Your name"), text: $name).textInputAutocapitalization(.words).autocorrectionDisabled()
                     .font(.hs(16)).foregroundStyle(HS.text).padding(14)
                     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(HS.overlay(0.2), lineWidth: 1))
-                    .onChange(of: name) { _, v in if v.unicodeScalars.count > DuelChallenge.maxName { name = DuelChallenge.cleanName(v) }; nameProblem = "" }
+                    .onChange(of: name) { v in if v.unicodeScalars.count > DuelChallenge.maxName { name = DuelChallenge.cleanName(v) }; nameProblem = "" }
                 if !nameProblem.isEmpty { D(nameProblem).font(.hs(12)).foregroundStyle(warning) }
             }
             DCGoldButton(title: resume ? tr("Continue") : both("Play", "Jugar")) { start(resume: resume) }
@@ -858,7 +858,7 @@ struct DCCreateSheet: View {
                     TextField(tr("Your name"), text: $name).textInputAutocapitalization(.words).autocorrectionDisabled()
                         .font(.hs(16)).foregroundStyle(HS.text).padding(14)
                         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(HS.overlay(0.2), lineWidth: 1))
-                        .onChange(of: name) { _, v in if v.unicodeScalars.count > DuelChallenge.maxName { name = DuelChallenge.cleanName(v) }; problem = "" }
+                        .onChange(of: name) { v in if v.unicodeScalars.count > DuelChallenge.maxName { name = DuelChallenge.cleanName(v) }; problem = "" }
                     if !problem.isEmpty { D(problem).font(.hs(13)).foregroundStyle(HS.ink(0xEA580C)) }
                     if busy { ProgressView().tint(HS.gold).frame(maxWidth: .infinity) }
                     else { GoldButton(title: "Create and share") { create() } }
@@ -931,7 +931,7 @@ struct DCCodeEntry: View {
         TextField("K7M2-QX9H-TW4P", text: $text).textInputAutocapitalization(.characters).autocorrectionDisabled()
             .font(.hs(17, .semibold)).foregroundStyle(HS.text).padding(14)
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(HS.overlay(0.2), lineWidth: 1))
-            .onChange(of: text) { _, _ in problem = "" }
+            .onChange(of: text) { _ in problem = "" }
         if !problem.isEmpty { D(problem).font(.hs(13)).foregroundStyle(HS.ink(0xEA580C)) }
         GoldButton(title: "Open challenge") { attempt() }
     }

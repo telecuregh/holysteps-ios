@@ -160,7 +160,7 @@ struct NotificationsOffNote: View {
             }
         }
         .task { await refresh() }
-        .onChange(of: phase) { _, p in if p == .active { Task { await refresh() } } }
+        .onChange(of: phase) { p in if p == .active { Task { await refresh() } } }
     }
 
     private func refresh() async {

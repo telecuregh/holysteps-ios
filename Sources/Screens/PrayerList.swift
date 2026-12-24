@@ -214,9 +214,9 @@ private struct PrayerListAddSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField(tr("For whom? (optional)"), text: $who).onChange(of: who) { _, v in if v.count > 40 { who = String(v.prefix(40)) } }
+                TextField(tr("For whom? (optional)"), text: $who).onChange(of: who) { v in if v.count > 40 { who = String(v.prefix(40)) } }
                 TextField(tr("What are you praying for?"), text: $text, axis: .vertical).lineLimit(3...8)
-                    .onChange(of: text) { _, v in if v.count > 300 { text = String(v.prefix(300)) } }
+                    .onChange(of: text) { v in if v.count > 300 { text = String(v.prefix(300)) } }
             }
             .navigationTitle(tr("New prayer request"))
             .navigationBarTitleDisplayMode(.inline)
@@ -248,7 +248,7 @@ private struct PrayerListAnsweredSheet: View {
                 }
                 Section(header: T("What happened? (optional, but worth keeping)")) {
                     TextField(tr("Got the job offer…"), text: $testimony, axis: .vertical).lineLimit(2...6)
-                        .onChange(of: testimony) { _, v in if v.count > 200 { testimony = String(v.prefix(200)) } }
+                        .onChange(of: testimony) { v in if v.count > 200 { testimony = String(v.prefix(200)) } }
                 }
             }
             .navigationTitle(tr("Prayer answered! 🙌"))

@@ -815,14 +815,27 @@ struct WalkMapView: View {
     var focus: CLLocationCoordinate2D? = nil
     /// A pressed place, marked with a dot.
     var marker: CLLocationCoordinate2D? = nil
-    @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
+
 
     private struct Line { let coords: [CLLocationCoordinate2D]; let shown: Bool }
 
     var body: some View {
+        if #available(iOS 17, *) {
+            modernMap
+        } else {
+            LegacyWalkMap(paths: lines.map { ($0.coords, $0.shown) }, zones: zones,
+                pins: (showStart && !follow ? route.first.map { [(CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon), "Start")] } ?? [] : []) + (marker.map { [($0, "Selected")] } ?? []),
+                follow: follow, focus: focus, onHold: onLongPress)
+                .accessibilityLabel(tr("Map of your walk"))
+        }
+    }
+
+    @available(iOS 17, *)
+    private var modernMap: some View {
         let lines = self.lines
+        return ModernWalkCamera { camera in
         MapReader { proxy in
-            Map(position: $camera) {
+            Map(position: camera) {
                 if follow { UserAnnotation() }
                 ForEach(zones) { z in
                     MapCircle(center: CLLocationCoordinate2D(latitude: z.lat, longitude: z.lon), radius: CLLocationDistance(z.radiusM))
@@ -858,12 +871,13 @@ struct WalkMapView: View {
         .onAppear {
             guard !follow else { return }
             if route.count < 2, let focus {
-                camera = .region(MKCoordinateRegion(center: focus, latitudinalMeters: 3000, longitudinalMeters: 3000))
+                camera.wrappedValue = .region(MKCoordinateRegion(center: focus, latitudinalMeters: 3000, longitudinalMeters: 3000))
             } else {
-                camera = .automatic
+                camera.wrappedValue = .automatic
             }
         }
         .accessibilityLabel(tr("Map of your walk"))
+        }
     }
 
     /// The route as lines: one per run of points in the same segment that others either see or don't.

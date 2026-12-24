@@ -297,7 +297,7 @@ struct BreathPrayerView: View {
                 Button { finish() } label: { T("End").font(.hs(15, .semibold)).foregroundStyle(HS.gold) }
             }
             .frame(maxWidth: .infinity)
-            .onChange(of: left == 0) { _, end in if end && introDone { finish(completed: true) } }
+            .onChange(of: left == 0) { end in if end && introDone { finish(completed: true) } }
         }
     }
 

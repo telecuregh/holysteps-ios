@@ -1,0 +1,26 @@
+name: Check older iPhone support
+on:
+  push:
+    branches: [compatibility-ios16-414]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: macos-26-intel
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project
+        run: |
+          set -eu
+          curl --retry 3 --max-time 90 -fsSL https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o "$RUNNER_TEMP/generator.zip"
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/generator.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/generator.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+      - name: Compile iOS 16.4
+        run: |
+          set -o pipefail
+          xcodebuild -project HolySteps.xcodeproj -scheme HolySteps -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS=x86_64 COMPILER_INDEX_STORE_ENABLE=NO build 2>&1 | tee /tmp/build.log || {
+            grep 'error:' /tmp/build.log | sort -u | head -40 | sed 's/^/::notice::/' || true
+            exit 1
+          }

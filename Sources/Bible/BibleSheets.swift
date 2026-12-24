@@ -178,7 +178,7 @@ struct BibleSearchView: View {
                 TextField(tr("John 3:16, Psalm 23, or words like \"peace\""), text: $query)
                     .textFieldStyle(.roundedBorder).focused($focused).submitLabel(.search)
                     .autocorrectionDisabled()
-                    .onChange(of: query) { _, v in if v.count > 80 { query = String(v.prefix(80)) } }
+                    .onChange(of: query) { v in if v.count > 80 { query = String(v.prefix(80)) } }
                 if let ref {
                     Button { onGo(ref.book, ref.ch, ref.v) } label: {
                         D(tr("Go to") + " \(t.display(ref.book)) \(ref.ch)" + (ref.v.map { ":\($0)" } ?? "") + " →")
@@ -240,7 +240,7 @@ struct NoteEditor: View {
                 D(verse).font(.hs(13)).foregroundStyle(HS.textSecondary).lineLimit(4)
                 TextField(tr("What is God saying to you in this verse?"), text: $note, axis: .vertical)
                     .lineLimit(6...14).textFieldStyle(.roundedBorder)
-                    .onChange(of: note) { _, v in if v.count > Highlights.maxNote { note = String(v.prefix(Highlights.maxNote)) } }
+                    .onChange(of: note) { v in if v.count > Highlights.maxNote { note = String(v.prefix(Highlights.maxNote)) } }
                 T("Kept on this phone. \(note.count)/\(Highlights.maxNote)").font(.hs(11)).foregroundStyle(HS.textMuted)
                 Spacer()
             }

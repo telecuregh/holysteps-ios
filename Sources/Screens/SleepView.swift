@@ -108,8 +108,8 @@ struct SleepView: View {
                         }
                     }
                     .padding(.horizontal, 20)
-                    .onChange(of: reminderOn) { save() }
-                    .onChange(of: bedtime) { save() }
+                    .onChange(of: reminderOn) { _ in save() }
+                    .onChange(of: bedtime) { _ in save() }
                     NavigationLink { WakeAlarmView() } label: {
                         GlassCard(padding: 14) {
                             HStack(spacing: 12) {

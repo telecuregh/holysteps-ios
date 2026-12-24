@@ -369,6 +369,6 @@ private struct MeasureCard: View {
             .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, 20)
-        .onChange(of: camera.result != nil) { _, done in if done, let r = camera.result { onResult(r) } }
+        .onChange(of: camera.result != nil) { done in if done, let r = camera.result { onResult(r) } }
     }
 }

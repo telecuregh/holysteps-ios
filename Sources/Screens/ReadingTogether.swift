@@ -315,7 +315,7 @@ private struct ReadingGroupView: View {
             day = max(1, min(ReadingPlans.dayNumber(start: group["startDate"].string), plan?.days ?? 1))
             await m.open(group, day: day)
         }
-        .onChange(of: day) { _, d in Task { await m.open(group, day: d) } }
+        .onChange(of: day) { d in Task { await m.open(group, day: d) } }
         .sheet(item: Binding(get: { read.map { ReadRef(book: $0.0, ch: $0.1) } }, set: { read = $0.map { ($0.book, $0.ch) } })) { r in
             NavigationStack { BibleReaderView(startBook: r.book, startCh: r.ch) }
         }

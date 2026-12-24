@@ -105,7 +105,7 @@ struct BabyFeedReminderCard: View {
                     .font(.hs(11)).foregroundStyle(HS.textMuted)
             }
         }
-        .onChange(of: store.data.entries.count) { _, _ in BabyFeedReminder.reschedule(store.data.entries, baby: baby) }
+        .onChange(of: store.data.entries.count) { _ in BabyFeedReminder.reschedule(store.data.entries, baby: baby) }
     }
 }
 

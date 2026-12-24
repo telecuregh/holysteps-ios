@@ -228,7 +228,7 @@ struct HolyStepsApp: App {
                 .task { await updates.run() }
                 .task(id: kidsFromLaunch) { guard !kidsFromLaunch else { return }; await VoicePace.sync(); await PlanOverrides.sync() }
                 // The parent's PIN closed the child's space: the grown-up app takes its place.
-                .onChange(of: kids.active) { _, k in if k == nil { kidsFromLaunch = false } }
+                .onChange(of: kids.active) { k in if k == nil { kidsFromLaunch = false } }
                 // Day/night nudges (#544): recomputed fresh at launch, same as every later foreground.
                 .task {
                     await MorningStretch.check()
@@ -250,7 +250,7 @@ struct HolyStepsApp: App {
                     if let url = activity.webpageURL { DeepLinks.open(url) }
                 }
                 .fullScreenCover(isPresented: $notifications.ringing) { WakeRingView { notifications.ringing = false }.environmentObject(i18n) }
-                .onChange(of: phase) { _, p in
+                .onChange(of: phase) { p in
                     guard !curtain.signedOut, !PhoneProfiles.switching else { return }
                     if p != .active { shareWithWidgets() }
                     if p == .background { Task { await LinkedUsage.shared.flush(force: true); LinkedUsage.shared.persistNow() } }

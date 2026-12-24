@@ -281,7 +281,7 @@ struct ProfileView: View {
             .toolbar(.hidden, for: .navigationBar)
             .overlay(alignment: .topTrailing) { TabSearchButton() }
             .sheet(item: $sheet) { s in sheetView(s) }
-            .onChange(of: profileTab) { _, t in AppTelemetry.screen(t == 2 ? "settings" : "profile") }
+            .onChange(of: profileTab) { t in AppTelemetry.screen(t == 2 ? "settings" : "profile") }
             .sleepMicRequest($askSleepMic) { ok in sleepListener.autoListen = ok }
             .alert(tr("Birth Year"), isPresented: $showBirthYear) {
                 TextField(tr("Year"), text: $birthYearText).keyboardType(.numberPad)
@@ -614,7 +614,7 @@ struct ProfileHeaderCard: View {
         }
         .clipShape(shape)
         .overlay(shape.strokeBorder(HS.isRich ? AnyShapeStyle(HS.goldFrame) : AnyShapeStyle(LinearGradient(colors: [Color(hex: 0x9D7FEA), HS.goldEdge, Color(hex: 0x9D7FEA)], startPoint: .topLeading, endPoint: .bottomTrailing)), lineWidth: 1.5))
-        .onChange(of: pick) { _, item in
+        .onChange(of: pick) { item in
             Task { if let d = try? await item?.loadTransferable(type: Data.self) { _ = await avatar.setPhoto(d) }; pick = nil }
         }
         .alert(tr("Photo"), isPresented: Binding(get: { avatar.message != nil }, set: { if !$0 { avatar.message = nil } })) {

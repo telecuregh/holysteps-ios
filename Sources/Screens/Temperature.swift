@@ -295,7 +295,7 @@ struct LogTempSheet: View {
                     HStack(spacing: 8) {
                         TextField(celsius ? "°C" : "°F", text: $text).keyboardType(.decimalPad)
                             .font(.hs(24, .bold)).padding(10).background(RoundedRectangle(cornerRadius: 12).fill(HS.overlay(0.05)))
-                            .onChange(of: text) { _, v in if v.count > 6 { text = String(v.prefix(6)) } }
+                            .onChange(of: text) { v in if v.count > 6 { text = String(v.prefix(6)) } }
                         pick(celsius ? "°C" : "°F", true) { celsius.toggle() }
                     }
                     label("Who")
@@ -305,7 +305,7 @@ struct LogTempSheet: View {
                     }
                     if !forMe {
                         TextField(tr("Their name"), text: $name).textFieldStyle(.roundedBorder)
-                            .onChange(of: name) { _, v in if v.count > 30 { name = String(v.prefix(30)) } }
+                            .onChange(of: name) { v in if v.count > 30 { name = String(v.prefix(30)) } }
                         label("Age")
                         // The best site for each age (AAP): rectal under 4 (forehead is also accurate from 3 months), mouth from 4.
                         ForEach(TempLog.Age.allCases, id: \.self) { a in

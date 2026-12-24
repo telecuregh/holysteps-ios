@@ -1042,7 +1042,7 @@ struct MensWellnessView: View {
                     }
                 }
                 .ignoresSafeArea(edges: .top)
-                .onChange(of: tab) { _, _ in withAnimation { proxy.scrollTo("top", anchor: .top) } }
+                .onChange(of: tab) { _ in withAnimation { proxy.scrollTo("top", anchor: .top) } }
                 }
             }
             .toolbar(.hidden, for: .navigationBar)

@@ -313,7 +313,7 @@ private struct CircleFeedView: View {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 8) {
                             TextField(tr("Share something with the circle"), text: $text, axis: .vertical).lineLimit(2...6)
-                                .onChange(of: text) { _, v in if v.count > 600 { text = String(v.prefix(600)) } }
+                                .onChange(of: text) { v in if v.count > 600 { text = String(v.prefix(600)) } }
                             Toggle(tr("Post without my name (as \"\(CirclePseudonym.forCircle(circle.id))\")"), isOn: $anonymous).font(.hs(12))
                             if CircleSafety.needsFlag(text) { T(CircleSafety.crisis).font(.hs(12)).foregroundStyle(HS.readable(0xF43F5E)) }
                             GoldButton(title: "Post") { if CircleSafety.needsFlag(text) { crisisHold = true } else { send() } }

@@ -61,7 +61,7 @@ struct PrayerWalkMapView: View {
     /// Faith in Fitness: prayers at Full (and from the Faith tab); a kind thought for each place otherwise.
     var faith = true
     @ObservedObject private var rec = WalkRecorder.shared
-    @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
+    @State private var center: CLLocationCoordinate2D?
     @State private var pins: [PrayerPin] = []
     @State private var current: PrayerPrompt? = nil
     @State private var showCard = false
@@ -89,10 +89,10 @@ struct PrayerWalkMapView: View {
         }
         .navigationTitle(D(tr(faith ? "Prayer Walk Map" : "Kindness Walk Map")))
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: rec.distanceM) { _, dist in
+        .onChange(of: rec.distanceM) { dist in
             checkDropPin(at: dist)
         }
-        .onChange(of: rec.route.last) { _, _ in
+        .onChange(of: rec.route.last) { _ in
             syncCamera()
         }
         .onAppear {
@@ -105,8 +105,10 @@ struct PrayerWalkMapView: View {
 
     // MARK: Map
 
-    private var mapLayer: some View {
-        Map(position: $camera) {
+    @ViewBuilder private var mapLayer: some View {
+        if #available(iOS 17, *) {
+        ModernWalkCamera { camera in
+        Map(position: camera) {
             UserAnnotation()
             // Route polyline
             ForEach(routeSegments.indices, id: \.self) { i in
@@ -121,7 +123,18 @@ struct PrayerWalkMapView: View {
             }
         }
         .mapStyle(.hybrid(pointsOfInterest: .all))
+        .onChange(of: rec.route.count) { _, _ in
+            if let last = rec.route.last {
+                camera.wrappedValue = .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: last.lat, longitude: last.lon), distance: 500, heading: 0, pitch: 0))
+            }
+        }
+        }
         .ignoresSafeArea(edges: .top)
+        } else {
+        LegacyWalkMap(paths: routeSegments.map { ($0, true) }, zones: [], pins: pins.map { ($0.coordinate, $0.prompt.category) }, follow: true, focus: center, onHold: nil)
+        .ignoresSafeArea(edges: .top)
+    }
+
     }
 
     private func prayerPinBadge(_ p: PrayerPrompt) -> some View {
@@ -250,7 +263,7 @@ struct PrayerWalkMapView: View {
     private func syncCamera() {
         guard let last = rec.route.last else { return }
         let coord = CLLocationCoordinate2D(latitude: last.lat, longitude: last.lon)
-        camera = .camera(MapCamera(centerCoordinate: coord, distance: 500, heading: 0, pitch: 0))
+        center = coord
     }
 
     private func buildPinsFromExisting() {

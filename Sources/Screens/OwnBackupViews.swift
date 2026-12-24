@@ -243,7 +243,7 @@ struct OwnBackupView: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data, .item]) { result in imported(result) }
         .sheet(item: $restoring, onDismiss: refresh) { f in RestoreFileSheet(file: f.data) { restoring = nil } }
         .onAppear(perform: refresh)
-        .onChange(of: runner.running) { _, _ in refresh() }
+        .onChange(of: runner.running) { _ in refresh() }
     }
 
     private var content: some View {

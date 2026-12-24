@@ -309,7 +309,7 @@ struct WalkShareSheet: View {
                 }
             }
         }
-        .onChange(of: settings.zones.count) { _, _ in sharingAnyway = false }
+        .onChange(of: settings.zones.count) { _ in sharingAnyway = false }
         .sheet(isPresented: Binding(get: { shareItems != nil }, set: { if !$0 { shareItems = nil } })) {
             if let items = shareItems { ActivitySheet(items: items).presentationDetents([.medium, .large]) }
         }

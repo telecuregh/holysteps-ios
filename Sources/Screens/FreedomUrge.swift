@@ -164,11 +164,11 @@ struct FreedomUrgeView: View {
             if inside { lock.leave() }
             session.stop()
         }
-        .onChange(of: scenePhase) { _, p in
+        .onChange(of: scenePhase) { p in
             if p == .background { lock.backgrounded() }
             if p == .active { lock.foregrounded(); tick += 1 }
         }
-        .onChange(of: session.finished) { _, done in
+        .onChange(of: session.finished) { done in
             if done && phase == .session { phase = active != nil ? .log : .done }
         }
     }

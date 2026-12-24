@@ -72,9 +72,9 @@ struct BibleReaderView: View {
             translations = await BibleRepository.shared.translations()
             downloaded = await BibleRepository.shared.downloadedIds()
         }
-        .onChange(of: book) { _, _ in chapterChanged() }
-        .onChange(of: ch) { _, _ in chapterChanged() }
-        .onChange(of: listening.ch) { _, _ in followPlayer() }
+        .onChange(of: book) { _ in chapterChanged() }
+        .onChange(of: ch) { _ in chapterChanged() }
+        .onChange(of: listening.ch) { _ in followPlayer() }
         .onReceive(NotificationCenter.default.publisher(for: ChapterHeard.name)) { n in
             if let b = n.userInfo?["book"] as? String, let c = n.userInfo?["ch"] as? Int { bible.chapterRead(b, c, store: store) }
         }
@@ -208,12 +208,12 @@ struct BibleReaderView: View {
                     }
                     .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 40)
                 }
-                .onChange(of: "\(book)|\(ch)") { _, _ in
+                .onChange(of: "\(book)|\(ch)") { _ in
                     if scrollTo == nil { proxy.scrollTo(1, anchor: .top) }
                 }
-                .onChange(of: verses.count) { _, _ in jump(proxy) }
-                .onChange(of: scrollTo) { _, _ in jump(proxy) }
-                .onChange(of: listening.verse) { _, v in
+                .onChange(of: verses.count) { _ in jump(proxy) }
+                .onChange(of: scrollTo) { _ in jump(proxy) }
+                .onChange(of: listening.verse) { v in
                     if readingHere && v > 0 { withAnimation { proxy.scrollTo(v, anchor: .center) } }
                 }
                 .onAppear { jump(proxy) }

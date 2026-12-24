@@ -217,7 +217,7 @@ struct StepMilestoneSettingsSheet: View {
     private var mealWalk: some View {
         VStack(alignment: .leading, spacing: 8) {
             Toggle(tr(MealWalk.title), isOn: $mealOn).foregroundStyle(HS.text).tint(HS.gold)
-                .onChange(of: mealOn) { _, v in MealWalk.set(on: v, times: times) }
+                .onChange(of: mealOn) { v in MealWalk.set(on: v, times: times) }
             D(tr(MealWalk.tip)).font(.hs(13)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
             D(MealWalk.citation).font(.hs(11)).foregroundStyle(HS.textMuted)
             D(tr(MealWalk.about)).font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)

@@ -160,7 +160,7 @@ private struct AncientReaderView: View {
                         }
                         .padding(20)
                     }
-                    .onChange(of: ch) { proxy.scrollTo("top", anchor: .top) }
+                    .onChange(of: ch) { _ in proxy.scrollTo("top", anchor: .top) }
                 }
                 HStack {
                     if ch > 0 { Button { ch -= 1 } label: { D("‹ " + tr("Chapter") + " \(book.first + ch - 1)").font(.hs(14, .semibold)).foregroundStyle(HS.gold) } }
@@ -177,7 +177,7 @@ private struct AncientReaderView: View {
         // Opened while Grace is reading this book: start at her chapter.
         .onAppear { if readingHere && listening.ch >= 1 && listening.ch <= book.chapters.count { ch = listening.ch - 1 } }
         // Follow the player when Grace moves on to the next chapter of this book.
-        .onChange(of: listening.ch) { _, c in
+        .onChange(of: listening.ch) { c in
             if readingHere && listening.playing && c >= 1 && c <= book.chapters.count { ch = c - 1 }
         }
     }

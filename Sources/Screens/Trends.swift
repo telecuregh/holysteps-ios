@@ -301,7 +301,7 @@ struct TrendsView: View {
             steps = await StepsModel.shared.stepsPerDay(days: 90)
             insights = Trends.patterns(store: store, steps: steps)
         }
-        .onChange(of: checkIns.all.count) { insights = Trends.patterns(store: store, steps: steps) }
+        .onChange(of: checkIns.all.count) { _ in insights = Trends.patterns(store: store, steps: steps) }
     }
 
     private func kpis(inRange: [CheckIn], prev: [CheckIn], range: Int, today: String) -> some View {

@@ -154,7 +154,7 @@ struct SkinJournalView: View {
         .onAppear { tags = Set(todayEntry?.tags ?? []) }
         .sheet(isPresented: $paywall) { PlansView(feature: .cycleInsights) }
         .fullScreenCover(isPresented: $camera) { CameraPicker { img in camera = false; if let img { keep(img) } }.ignoresSafeArea() }
-        .onChange(of: pick) { _, item in
+        .onChange(of: pick) { item in
             Task { if let d = try? await item?.loadTransferable(type: Data.self), let img = UIImage(data: d) { keep(img) }; pick = nil }
         }
     }

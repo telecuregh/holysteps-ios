@@ -70,7 +70,7 @@ struct PrayAboutView: View {
                 TextField(tr("Search: sick, job, grief, exams…"), text: $query)
                     .font(.hs(15)).padding(12)
                     .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-                    .onChange(of: query) { if query.count > 60 { query = String(query.prefix(60)) } }
+                    .onChange(of: query) { _ in if query.count > 60 { query = String(query.prefix(60)) } }
                 if topics.isEmpty {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 6) {
@@ -158,7 +158,7 @@ struct PrayAboutTopicView: View {
                     TextField(tr("Their name"), text: $name)
                         .textInputAutocapitalization(.words).font(.hs(15)).padding(12)
                         .background(RoundedRectangle(cornerRadius: 14).fill(HS.cardFill))
-                        .onChange(of: name) { if name.count > PrayerGuide.maxName { name = String(name.prefix(PrayerGuide.maxName)) }; prayed = false; added = false }
+                        .onChange(of: name) { _ in if name.count > PrayerGuide.maxName { name = String(name.prefix(PrayerGuide.maxName)) }; prayed = false; added = false }
                     let known = Array(Set(store.prayers.filter { !$0.answered }.map { $0.forWhom.trimmingCharacters(in: .whitespaces) }
                         .filter { !$0.isEmpty && $0.count <= PrayerGuide.maxName })).sorted().prefix(8)
                     if !known.isEmpty {
@@ -282,7 +282,7 @@ struct PrayAboutTopicView: View {
         .navigationTitle(tr(topic.title))
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear(perform: stopReading)
-        .onChange(of: forSomeone) { stopReading() }
+        .onChange(of: forSomeone) { _ in stopReading() }
     }
 
     /// Grace reads the verses and the prayer from her "prayer_guide" pack; a line she hasn't recorded stays silent.
