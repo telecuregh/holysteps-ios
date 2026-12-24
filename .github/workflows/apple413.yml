@@ -1,9 +1,9 @@
-name: verify-413-live
+name: review-status-1798121494
 
 
 on:
   push:
-    branches: [verify-413-live]
+    branches: [review-status-1798121494]
 
 jobs:
   check:
@@ -27,6 +27,6 @@ jobs:
           t=ac.token_from_env()
           def get(path):return ac.api("GET",path,t)["data"]
           app="6839025082"
-          versions=get(f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=5")
+          versions=get(f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=15")
           for v in versions[:3]:print("::notice::",v["attributes"]["versionString"],v["attributes"]["appStoreState"])
-          for s in get(f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&limit=5"):print("::notice::",s["attributes"]["state"])
+          for s in get(f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&limit=15"):print("::notice::",s["attributes"]["state"])
