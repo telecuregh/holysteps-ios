@@ -9,6 +9,15 @@ final class AccountEntryUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Sign in"].exists)
         XCTAssertTrue(app.buttons["Sign up"].exists)
         XCTAssertFalse(app.buttons["Get Started"].exists)
+        XCTAssertTrue(app.staticTexts["HolySteps"].exists)
+        XCTAssertTrue(app.buttons["Sign in"].isHittable)
+        XCTAssertTrue(app.buttons["Forgot your password?"].exists)
+        let show = app.buttons["Show password"]
+        XCTAssertTrue(show.isHittable)
+        show.tap()
+        XCTAssertTrue(app.buttons["Hide password"].waitForExistence(timeout: 4))
+        app.buttons["Hide password"].tap()
+        XCTAssertTrue(app.secureTextFields.firstMatch.waitForExistence(timeout: 4))
     }
 
     func testSignupAfterRequiredChecks() {

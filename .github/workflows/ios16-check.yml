@@ -24,3 +24,16 @@ jobs:
             grep 'error:' /tmp/build.log | sort -u | head -40 | sed 's/^/::notice::/' || true
             exit 1
           }
+      - name: Verify branded sign in on phone and tablet
+        run: |
+          set -eo pipefail
+          for family in iPhone iPad; do
+            id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('$family')))")
+            xcrun simctl bootstatus "$id" -b
+            xcodebuild test -project HolySteps.xcodeproj -scheme HolySteps -destination "id=$id" -parallel-testing-enabled NO -only-testing:HolyStepsUITests/AccountEntryUITests/testNewInstallStartsAtSignIn -only-testing:HolyStepsUITests/AccountEntryUITests/testSignupAfterRequiredChecks COMPILER_INDEX_STORE_ENABLE=NO ARCHS=x86_64 2>&1 | tee /tmp/signin.log || {
+              grep -Ei 'error:|failed|failure' /tmp/signin.log | tail -12 | sed 's/^/::notice::/' || true
+              exit 1
+            }
+            echo "::notice::$family sign-in checks passed"
+            xcrun simctl shutdown "$id"
+          done

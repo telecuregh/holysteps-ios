@@ -135,35 +135,69 @@ struct AccountScreen: View {
         }
     }
 
+    @Environment(\.dynamicTypeSize) private var accountTypeSize
+    private enum LoginFocus { case username, password }
+    @FocusState private var loginFocus: LoginFocus?
+
+    private func brandHeader(wide: Bool, compact: Bool) -> some View {
+        let size: CGFloat = wide ? 148 : (compact ? 60 : 98)
+        return VStack(spacing: wide ? 18 : 10) {
+            Image("brand_logo").resizable().scaledToFit()
+                .frame(width: size, height: size)
+                .shadow(color: HS.gold.opacity(0.18), radius: 18, y: 6)
+                .accessibilityHidden(true)
+            Text(verbatim: "HolySteps").font(.hs(wide ? 42 : 32, .bold))
+                .foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
+        }.frame(maxWidth: .infinity)
+    }
+
+    private var accountContent: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if attempt != nil {
+                signInForm.disabled(true)
+                if authenticated {
+                    Text("Opening your profile…")
+                } else {
+                    Button("Cancel sign-in") { stopLogin(timedOut: false) }.buttonStyle(.bordered)
+                }
+            } else if busy && mode == .create {
+                createForm.disabled(true)
+            } else if busy && (onEntryDone != nil || mode == .signIn || mode == .forgot) {
+                ProgressView().frame(maxWidth: .infinity)
+            } else if Account.status.signedIn {
+                signedIn
+            } else {
+                notSignedIn
+            }
+            if !message.isEmpty {
+                D(message).font(.hs(13)).foregroundStyle(isError ? HS.readable(0xF43F5E) : HS.readable(0x56B892))
+            }
+        }
+    }
+
     @ViewBuilder private var teenGuardedBody: some View {
         ZStack {
             HSBackground()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+            GeometryReader { geo in
+                let wide = geo.size.width >= 820 && !accountTypeSize.isAccessibilitySize
+                ScrollView {
                     if onEntryDone != nil {
-                        T("HolySteps").font(.hs(30, .bold)).foregroundStyle(HS.text)
-                            .frame(maxWidth: .infinity).padding(.vertical, 28)
-                    } else { T("🔑 Account").font(.hs(24)).foregroundStyle(HS.text) }
-                    if attempt != nil {
-                        signInForm.disabled(true)
-                        if authenticated {
-                            Text("Opening your profile…")
-                        } else {
-                            Button("Cancel sign-in") { stopLogin(timedOut: false) }.buttonStyle(.bordered)
+                        let layout = wide ? AnyLayout(HStackLayout(spacing: 40)) : AnyLayout(VStackLayout(spacing: 24))
+                        layout {
+                            brandHeader(wide: wide, compact: geo.size.height < 670 || mode != .signIn)
+                                .frame(maxWidth: wide ? 330 : 460)
+                            accountContent.frame(maxWidth: 460)
                         }
-                    } else if busy && mode == .create {
-                        createForm.disabled(true)
-                    } else if busy && (onEntryDone != nil || mode == .signIn || mode == .forgot) {
-                        ProgressView().frame(maxWidth: .infinity)
-                    } else if Account.status.signedIn {
-                        signedIn
+                        .padding(.horizontal, wide ? 40 : 20)
+                        .padding(.vertical, 24)
+                        .frame(maxWidth: .infinity, minHeight: geo.size.height)
                     } else {
-                        notSignedIn
+                        VStack(alignment: .leading, spacing: 14) {
+                            T("🔑 Account").font(.hs(24)).foregroundStyle(HS.text)
+                            accountContent
+                        }.padding(20)
                     }
-                    if !message.isEmpty {
-                        D(message).font(.hs(13)).foregroundStyle(isError ? HS.readable(0xF43F5E) : HS.readable(0x56B892))
-                    }
-                }.padding(20)
+                }.scrollDismissesKeyboard(.interactively)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -222,8 +256,12 @@ struct AccountScreen: View {
         }
         if onEntryDone != nil {
             if mode == .signIn && !needsCode {
-                Button(tr("Sign up")) { advance(.create) }.buttonStyle(.bordered).frame(maxWidth: .infinity)
-                Button(tr("Continue without an account")) { advance(.intro) }.frame(maxWidth: .infinity)
+                Button { advance(.create) } label: {
+                    T("Sign up").font(.hs(16, .semibold)).foregroundStyle(HS.text)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .overlay(Capsule().stroke(HS.gold.opacity(0.65), lineWidth: 1))
+                }.buttonStyle(.plain)
+                Button(tr("Continue without an account")) { advance(.intro) }.foregroundStyle(HS.textSecondary).frame(maxWidth: .infinity, minHeight: 44)
             } else {
                 Button(tr("Back to sign in")) { mode = .signIn; message = ""; needsCode = false; recoveryInput = "" }
             }
@@ -319,28 +357,55 @@ struct AccountScreen: View {
                     }.disabled(busy)
                     Button(tr("I lost my recovery code too")) { lostCodeForSignIn = true; lostCode = true }.buttonStyle(.bordered)
                 } else {
-                    T("Sign in").font(.hs(14, .bold)).foregroundStyle(HS.text)
-                    field("Username", text: $siUsername, autocap: false)
-                        .textContentType(.username)
-                    HStack {
-                        Group {
-                            if revealPassword { TextField(tr("Password"), text: $siPassword).textInputAutocapitalization(.never).autocorrectionDisabled() }
-                            else { SecureField(tr("Password"), text: $siPassword) }
-                        }.textContentType(.password).textFieldStyle()
-                        Button { revealPassword.toggle() } label: {
-                            Image(systemName: revealPassword ? "eye.slash" : "eye").frame(width: 44, height: 44)
-                        }.accessibilityLabel(tr(revealPassword ? "Hide password" : "Show password"))
-                    }
-                    GoldButton(title: busy ? "Signing in…" : "Sign in") {
-                        let u = siUsername, p = siPassword
-                        guard !AccountRules.normalizeUsername(u).isEmpty, !p.isEmpty else { message = tr("Enter your username and password."); isError = true; return }
-                        advance(.signIn)
-                    }.disabled(busy)
-                    // Reinstalled or on a new phone, still holding the recovery code but not the password.
-                    Button(tr("Forgot your password?")) { advance(.forgot) }.buttonStyle(.bordered)
+                    loginFields
                 }
             }
         }
+    }
+
+    private func submitLogin() {
+        guard !busy else { return }
+        guard !AccountRules.normalizeUsername(siUsername).isEmpty, !siPassword.isEmpty else {
+            message = tr("Enter your username and password.")
+            isError = true
+            return
+        }
+        loginFocus = nil
+        advance(.signIn)
+    }
+
+    private var loginFields: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            T("Sign in").font(.hs(24, .bold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
+            HStack(spacing: 12) {
+                Image(systemName: "person").foregroundStyle(HS.textSecondary).accessibilityHidden(true)
+                TextField(tr("Username"), text: $siUsername)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .textContentType(.username).focused($loginFocus, equals: .username)
+                    .submitLabel(.next).onSubmit { loginFocus = .password }
+            }.loginSurface(active: loginFocus == .username)
+            HStack(spacing: 12) {
+                Image(systemName: "lock").foregroundStyle(HS.textSecondary).accessibilityHidden(true)
+                Group {
+                    if revealPassword { TextField(tr("Password"), text: $siPassword) }
+                    else { SecureField(tr("Password"), text: $siPassword) }
+                }.textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .textContentType(.password).focused($loginFocus, equals: .password)
+                    .submitLabel(.go).onSubmit(submitLogin)
+                Button {
+                    let editing = loginFocus == .password
+                    revealPassword.toggle()
+                    if editing { DispatchQueue.main.async { loginFocus = .password } }
+                } label: {
+                    Image(systemName: revealPassword ? "eye.slash" : "eye")
+                        .foregroundStyle(HS.textSecondary).frame(width: 44, height: 44)
+                }.buttonStyle(.plain).accessibilityLabel(tr(revealPassword ? "Hide password" : "Show password"))
+            }.loginSurface(active: loginFocus == .password)
+            Button(tr("Forgot your password?")) { advance(.forgot) }
+                .font(.hs(14, .semibold)).foregroundStyle(HS.gold)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing)
+            GoldButton(title: busy ? "Signing in…" : "Sign in", action: submitLogin).disabled(busy)
+        }.padding(.vertical, 4)
     }
 
     private func handle(_ outcome: Account.SignInOutcome) {
@@ -495,5 +560,16 @@ private struct StrengthBar: View {
             }
             T(label).font(.hs(10)).foregroundStyle(HS.readable(color))
         }
+    }
+}
+
+private extension View {
+    func loginSurface(active: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return self.foregroundStyle(HS.text).tint(HS.gold)
+            .padding(.leading, 16).padding(.trailing, 8)
+            .frame(minHeight: 54)
+            .background(shape.fill(HS.cardFill))
+            .overlay(shape.stroke(active ? HS.gold : HS.textSecondary.opacity(0.28), lineWidth: active ? 1.5 : 1))
     }
 }
