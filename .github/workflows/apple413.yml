@@ -1,9 +1,9 @@
-name: verify-413-live
+name: check-worldwide-414
 
 
 on:
   push:
-    branches: [verify-413-live]
+    branches: [check-worldwide-414]
 
 jobs:
   check:
@@ -29,4 +29,20 @@ jobs:
           app="6839025082"
           versions=get(f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=5")
           for v in versions[:3]:print("::notice::",v["attributes"]["versionString"],v["attributes"]["appStoreState"])
-          for s in get(f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&limit=5"):print("::notice::",s["attributes"]["state"])
+          import submit_review as asc,urllib.error
+          try:
+           av=get(f"/apps/{app}/appAvailabilityV2")
+           print("::notice::future",av["attributes"])
+           asc.BASE="https://api.appstoreconnect.apple.com/v2"
+           path="/appAvailabilities/"+av["id"]+"/territoryAvailabilities?limit=200&include=territory"
+           allrows=[]
+           while path:
+            result=asc.api("GET",path,t)
+            allrows.extend(result["data"])
+            path=(result.get("links",{}).get("next") or "").replace(asc.BASE,"")
+           print("::notice::available",sum(x["attributes"]["available"] for x in allrows),"of",len(allrows))
+           print("::notice::unavailable",[x["relationships"]["territory"]["data"]["id"] for x in allrows if not x["attributes"]["available"]])
+          except urllib.error.HTTPError as e:
+           print("::notice::",e.body[:300].replace("\n"," "))
+           raise
+          PY
