@@ -17,6 +17,56 @@ struct VisionGoal: Codable, Identifiable, Equatable {
     var metric = "Manual"
     var target = 30
     var origin: UUID?
+    var guide: [String]?
+    var completedGuide: Set<String>?
+    var suggestedActions: [String] {
+        if let guide { return guide }
+        let words = Set(title.lowercased().split { !$0.isLetter }.map { String($0) })
+        let groups: [(String,[String])] = [
+            ("save savings emergency debt finances financial budget money",["Write down your target and what you already have.", "Work out what you can set aside each payday.", "Make your first contribution and note the balance.", "Compare the balance with your target each month."]),
+            ("home house mortgage condo apartment property",["List three things your new home must have.", "Compare two neighborhoods and typical prices.", "Estimate the full cost, including moving and repairs.", "Arrange a viewing and check it against your list."]),
+            ("business startup shop brand launch customers sales company",["Describe who you want to help and what they need.", "Talk to three potential customers.", "Show them a small sample of your product or service.", "Use their feedback to improve your first offer."]),
+            ("career job promotion interview resume salary",["Find two roles you would like to have.", "Choose one skill they both require and practice it.", "Update your résumé with a result that shows that skill.", "Apply or ask for a conversation about the role."]),
+            ("trip travel holiday vacation passport flight paris japan abroad",["Choose a destination and two possible dates.", "Check travel documents and entry requirements.", "Compare transport, accommodation and daily costs.", "Confirm your dates and make a packing list."]),
+            ("spanish french italian language german speak",["Choose a conversation you want to have.", "Learn five phrases for that conversation.", "Practice them out loud with a recording or a friend.", "Try the conversation without reading your notes."]),
+            ("education degree exam study studying course school college certificate learn",["Choose one skill you want to demonstrate.", "Find a lesson and schedule a short practice session.", "Try a practice exercise without help.", "Check the result and revisit the hardest part."]),
+            ("reading read books book",["Pick a book you want to finish.", "Choose a regular reading time and place.", "Read the first few pages and mark your place.", "Return at your chosen time and note one idea you learned."]),
+            ("fitness run running race walking walk marathon gym exercise health",["Choose a comfortable activity and a realistic goal.", "Pick a time and prepare your gear.", "Try a short session at an easy pace.", "Note how it felt and plan your next session."]),
+            ("family friends marriage relationships children partner parents",["Choose someone you want to spend time with.", "Ask what they would enjoy doing together.", "Pick a time that works for both of you.", "Afterward, decide when to meet again."]),
+            ("wellness confidence peace rest stress sleep",["Notice one time of day that feels rushed.", "Choose one small change that could make it calmer.", "Try the change for a few days.", "Write down what helped and what you want to keep."]),
+            ("car vehicle driving",["Decide what you need for your everyday journeys.", "Compare two options including insurance and upkeep.", "Check condition and history before committing.", "Review the full cost against your budget."]),
+            ("write writing novel art music create painting draw",["Describe the finished piece in one sentence.", "Make a rough first draft or sketch.", "Ask a trusted person for feedback.", "Review the feedback and finish your next version."]),
+        ]
+        let topic = groups.first { pair in pair.0.split(separator:" ").contains { words.contains(String($0)) } }
+        let categoryMatch = groups.first { pair in pair.0.split(separator:" ").contains { String($0) == category.lowercased() } }
+        return topic?.1 ?? categoryMatch?.1 ?? ["Describe what finishing this goal would look like.","Choose one thing you can do in ten minutes.","Set aside time and give it a try.","Write down what worked and decide what to do next."]
+    }
+    var guideChecks: Set<String> { completedGuide ?? [] }
+    func toggleAction(_ action:String) -> Self {
+        guard suggestedActions.contains(action) else { return self }
+        var g = self
+        g.guide = suggestedActions
+        var checks = guideChecks
+        if !checks.insert(action).inserted { checks.remove(action) }
+        g.completedGuide = checks
+        if !checks.isEmpty { g.pending = false }
+        return g
+    }
+    func editAction(_ old:String?, text:String) -> Self {
+        let clean = text.trimmingCharacters(in:.whitespacesAndNewlines)
+        var items = suggestedActions
+        var checks = guideChecks
+        if items.contains(clean) { return self }
+        if let old, let i = items.firstIndex(of:old) {
+            let checked = checks.remove(old) != nil
+            if clean.isEmpty { items.remove(at:i) }
+            else { items[i] = clean; if checked { checks.insert(clean) } }
+        } else if !clean.isEmpty { items.append(clean) }
+        var g = self
+        g.guide = items
+        g.completedGuide = checks
+        return g
+    }
     var due: String?
     var pending: Bool?
     var achievedOn: String?
@@ -273,6 +323,9 @@ struct VisionBoardHome: View {
                                 Image(uiImage:image).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius:18))
                             }
                             if !g.inspiration.isEmpty { VisionNote(title:"Why this goal?",text:g.inspiration) }
+                            if g.milestones.isEmpty && (!g.finished || g.guide != nil) {
+                                VisionActions(goal:g,update:update).id(g.id)
+                            }
                             VisionIdeaCard(goal:g,done:g.progress(values[g.metric] ?? 0) >= g.total)
                             VisionJournal(goal:g,update:update)
                             if g.route == nil && !g.finished { VisionReminder() }
@@ -615,7 +668,7 @@ private struct VisionRow: View {
                         change(goal.marked(!done))
                     } label: { Label(done ? "Reopen" : "Mark complete",systemImage:done ? "arrow.uturn.backward" : "checkmark.circle") }.buttonStyle(.borderedProminent)
                 }
-                if let details { Button("View Details",action:details).buttonStyle(.bordered) }
+                if let details { Button(done ? "View Details" : "View steps",action:details).buttonStyle(.bordered) }
             }.font(.subheadline.bold())
         }.visionPanel()
     }
@@ -707,5 +760,60 @@ private struct VisionIdeaCard:View {
             Text(options[(index + offset - 1) % options.count]).fixedSize(horizontal:false,vertical:true)
             Button("Another idea") { index += 1 }.font(.subheadline.bold())
         }.visionPanel()
+    }
+}
+
+private struct VisionActions: View {
+    let goal: VisionGoal
+    let update: (VisionGoal)->Void
+    @State private var editing = false
+    @State private var original: String?
+    @State private var draft = ""
+    private var clean:String { draft.trimmingCharacters(in:.whitespacesAndNewlines) }
+    private func edit(_ item:String?) {
+        original = item
+        draft = item ?? ""
+        editing = true
+    }
+    var body: some View {
+        let actions = goal.suggestedActions
+        let checks = goal.guideChecks
+        let next = actions.first { !checks.contains($0) }
+        VStack(alignment:.leading,spacing:12) {
+            HStack {
+                Text("How to get there").font(.headline)
+                Spacer()
+                Text("\(checks.count) of \(actions.count)").font(.subheadline.bold()).foregroundStyle(visionPurple)
+            }
+            if !actions.isEmpty {
+                ProgressView(value:Double(checks.count),total:Double(actions.count)).tint(visionGreen)
+            }
+            ForEach(actions,id:\.self) { item in
+                HStack(alignment:.center,spacing:6) {
+                    Button { update(goal.toggleAction(item)) } label: {
+                        HStack(alignment:.top,spacing:10) {
+                            Image(systemName:checks.contains(item) ? "checkmark.circle.fill" : "circle").foregroundStyle(checks.contains(item) ? visionGreen : visionPurple).font(.title3)
+                            VStack(alignment:.leading,spacing:3) {
+                                if next == item { Text("UP NEXT").font(.caption2.bold()).foregroundStyle(visionPurple) }
+                                Text(item).strikethrough(checks.contains(item)).fixedSize(horizontal:false,vertical:true)
+                            }
+                        }.frame(maxWidth:.infinity,minHeight:44,alignment:.leading).contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityValue(checks.contains(item) ? "Done" : "To do")
+                    Menu {
+                        Button("Edit") { edit(item) }
+                        Button("Remove",role:.destructive) { update(goal.editAction(item,text:"")) }
+                    } label: { Image(systemName:"ellipsis").frame(width:44,height:44) }.accessibilityLabel("Edit or remove " + item)
+                }
+            }
+            if next == nil && !actions.isEmpty && !goal.finished {
+                Text("You finished your plan. Mark the goal complete when you reach it, or add another step.").font(.subheadline)
+            }
+            Button { edit(nil) } label: { Label("Add a step",systemImage:"plus") }
+        }.visionPanel()
+        .alert(original == nil ? "Add a step" : "Edit step",isPresented:$editing) {
+            TextField("What will you do?",text:$draft)
+            Button("Save") { update(goal.editAction(original,text:clean)) }.disabled(clean.isEmpty || actions.contains(clean))
+            Button("Cancel",role:.cancel) {}
+        }
     }
 }

@@ -40,3 +40,16 @@ precondition(suggestions.count == 3 && suggestions.first!.contains("neighborhood
 example.title = "Study Spanish"
 precondition(example.ideas(done:false,today:"2027-03-10")[0].contains("phrase"))
 precondition(example.ideas(done:true,today:"2027-03-10")[0].contains("lesson"))
+let firstHome = VisionGoal(year:2027,title:"Buy my first home",pending:true)
+let actions = firstHome.suggestedActions
+precondition(actions.count == 4 && actions.first!.contains("home"))
+let started = firstHome.toggleAction(actions[0])
+precondition(started.pending == false && started.guideChecks.count == 1 && started.progress(0) == 0)
+let revised = started.editAction(actions[0],text:"Check the commute").editAction(nil,text:"Visit the neighborhood")
+let restoredPlan = try JSONDecoder().decode(VisionGoal.self,from:JSONEncoder().encode(revised))
+precondition(restoredPlan.guideChecks.contains("Check the commute") && restoredPlan.suggestedActions.count == 5)
+precondition(restoredPlan.editAction(nil,text:"Check the commute") == revised)
+precondition(restoredPlan.editAction("Check the commute",text:"").guideChecks.isEmpty)
+let allDone = actions.reduce(firstHome) { $0.toggleAction($1) }
+precondition(allDone.guideChecks.count == 4 && !allDone.finished)
+precondition(allDone.nextYear().guideChecks.count == 4)
