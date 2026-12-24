@@ -127,10 +127,10 @@ struct VerseWidgetView: View {
                 Text(m.header).font(.caption2.weight(.semibold)).widgetAccentable().lineLimit(1)
                 Text(m.text).font(.caption).lineLimit(3)
             }
-            .containerBackground(.clear, for: .widget)
+            .hsWidgetBackground { Color.clear }
         case .accessoryInline:
             Text(m.text)
-                .containerBackground(.clear, for: .widget)
+                .hsWidgetBackground { Color.clear }
         case .systemSmall:
             VStack(alignment: .leading, spacing: 8) {
                 Text(m.header).font(.custom("Inter-SemiBold", size: 8)).tracking(2).foregroundStyle(NavyGlass.gold).lineLimit(1).minimumScaleFactor(0.7)
@@ -143,10 +143,10 @@ struct VerseWidgetView: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .containerBackground(for: .widget) { NavyGlassBackground() }
+            .hsWidgetBackground { NavyGlassBackground() }
         case .systemMedium:
             NavyGlassMotivationCard(line: m, scale: 0.5, textSize: 30)
-                .containerBackground(for: .widget) { NavyGlassBackground() }
+                .hsWidgetBackground { NavyGlassBackground() }
         default:
             Group {
                 if withWord {
@@ -165,7 +165,7 @@ struct VerseWidgetView: View {
                 }
             }
             .frame(maxHeight: .infinity)
-            .containerBackground(for: .widget) { NavyGlassBackground() }
+            .hsWidgetBackground { NavyGlassBackground() }
         }
     }
 
@@ -176,10 +176,10 @@ struct VerseWidgetView: View {
                 Text(ref(entry.verse)).font(.caption2.weight(.semibold)).widgetAccentable()
                 Text(text(entry.verse)).font(.caption).lineLimit(3)
             }
-            .containerBackground(.clear, for: .widget)
+            .hsWidgetBackground { Color.clear }
         case .accessoryInline:
             Text("\(ref(entry.verse)) · \(text(entry.verse))")
-                .containerBackground(.clear, for: .widget)
+                .hsWidgetBackground { Color.clear }
         case .systemSmall:
             VStack(alignment: .leading, spacing: 8) {
                 Text(header).font(.custom("Inter-SemiBold", size: 8)).tracking(2).foregroundStyle(NavyGlass.gold)
@@ -189,14 +189,14 @@ struct VerseWidgetView: View {
                 Text(ref(entry.verse)).font(.custom("Inter-SemiBold", size: 11)).foregroundStyle(NavyGlass.gold).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .containerBackground(for: .widget) { NavyGlassBackground() }
+            .hsWidgetBackground { NavyGlassBackground() }
         case .systemMedium:
             NavyGlassVerseCard(header: header, text: text(entry.verse), ref: ref(entry.verse), scale: 0.5, verseSize: 34)
-                .containerBackground(for: .widget) { NavyGlassBackground() }
+                .hsWidgetBackground { NavyGlassBackground() }
         default:
             NavyGlassVerseCard(header: header, text: text(entry.verse), ref: ref(entry.verse), scale: 0.62, verseSize: 40)
                 .frame(maxHeight: .infinity)
-                .containerBackground(for: .widget) { NavyGlassBackground() }
+                .hsWidgetBackground { NavyGlassBackground() }
         }
     }
 }
@@ -251,5 +251,15 @@ struct HolyStepsWidgets: WidgetBundle {
         VerseWidget()
         NightWatchWidget()
         HolyStepsLiveActivity()
+    }
+}
+
+extension View {
+    @ViewBuilder func hsWidgetBackground<B: View>(@ViewBuilder content: () -> B) -> some View {
+        if #available(iOS 17, *) {
+            self.containerBackground(for: .widget) { content() }
+        } else {
+            self.background(content())
+        }
     }
 }

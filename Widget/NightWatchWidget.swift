@@ -88,7 +88,7 @@ struct NightWatchView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .containerBackground(for: .widget) { NavyGlassBackground() }
+        .hsWidgetBackground { NavyGlassBackground() }
     }
 }
 
