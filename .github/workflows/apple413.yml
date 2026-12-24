@@ -1,9 +1,9 @@
-name: verify-413-live
+name: us-search-414
 
 
 on:
   push:
-    branches: [verify-413-live]
+    branches: [us-search-414]
 
 jobs:
   check:
@@ -29,4 +29,31 @@ jobs:
           app="6839025082"
           versions=get(f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=5")
           for v in versions[:3]:print("::notice::",v["attributes"]["versionString"],v["attributes"]["appStoreState"])
-          for s in get(f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&limit=5"):print("::notice::",s["attributes"]["state"])
+          import time
+          target="1.4.414"
+          v=next((x for x in versions if x["attributes"]["versionString"]==target),None)
+          if not v:
+           assert versions[0]["attributes"]["versionString"]=="1.4.413" and versions[0]["attributes"]["appStoreState"]=="READY_FOR_SALE"
+           v=ac.api("POST","/appStoreVersions",t,{"data":{"type":"appStoreVersions","attributes":{"platform":"IOS","versionString":target,"releaseType":"AFTER_APPROVAL"},"relationships":{"app":{"data":{"type":"apps","id":app}}}}})["data"]
+           time.sleep(5)
+          print("::notice::",target,v["attributes"]["appStoreState"])
+          assert v["attributes"]["appStoreState"]=="PREPARE_FOR_SUBMISSION"
+          infos=get(f"/apps/{app}/appInfos")
+          for i in infos: print("::notice::Info",i["attributes"].get("appStoreState"),i["attributes"].get("state"))
+          info,=[i for i in infos if "PREPARE_FOR_SUBMISSION" in i["attributes"].values()]
+          def us(path):
+           row,=[x for x in get(path) if x["attributes"]["locale"]=="en-US"]
+           return row
+          paths=[("/appInfos/"+info["id"]+"/appInfoLocalizations",{"name":"HolySteps: Bible & Prayer","subtitle":"Christian Fitness & Walking"}),("/appStoreVersions/"+v["id"]+"/appStoreVersionLocalizations",{"keywords":"holy,steps,walk,pray,pedometer,devotional,meditation,cycle,workout,tracker,sleep,god,scripture,faith"})]
+          for path,attrs in paths:
+           row=us(path)
+           assert all(len(val.encode())<=(100 if k=="keywords" else 30) for k,val in attrs.items())
+          for path,attrs in paths:
+           row=us(path)
+           typ=row["type"]
+           ac.api("PATCH","/"+typ+"/"+row["id"],t,{"data":{"type":typ,"id":row["id"],"attributes":attrs}})
+           actual=us(path)["attributes"]
+           for k,val in attrs.items():
+            assert actual[k]==val
+            print("::notice::",k,val)
+          PY
