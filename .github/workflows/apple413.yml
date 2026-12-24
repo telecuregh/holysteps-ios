@@ -1,0 +1,52 @@
+name: prepare-413-vision
+
+
+on:
+  push:
+    branches: [prepare-413-vision]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cryptography
+        run: pip3 install --quiet cryptography
+
+      - name: Check status
+        env:
+          ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
+          APP_BUNDLE_ID: com.holysteps.app
+        run: |
+          PYTHONPATH=.github/scripts python3 -u - <<'PY'
+          import asc_catalog as ac, time
+          t=ac.token_from_env()
+          def get(path):return ac.api("GET",path,t)["data"]
+          app="6839025082"
+          versions=get(f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=5")
+          for v in versions[:3]:print("::notice::",v["attributes"]["versionString"],v["attributes"]["appStoreState"])
+          old=next(v['id'] for v in versions if v['attributes']['versionString']=='1.4.412' and v['attributes']['appStoreState']=='READY_FOR_SALE')
+          def ref(typ,id):return {"data":{"type":typ,"id":id}}
+          def post(typ,rels,attrs=None):
+           d={"type":typ,"relationships":rels}
+           if attrs:d["attributes"]=attrs
+           return ac.api("POST","/"+typ,t,{"data":d})["data"]["id"]
+          def patch(typ,id,attrs):
+           d=ref(typ,id)
+           d["data"]["attributes"]=attrs
+           ac.api("PATCH","/"+typ+"/"+id,t,d)
+          vid=next((v["id"] for v in versions if v["attributes"]["versionString"]=="1.4.413"),None)
+          if not vid:vid=post("appStoreVersions",{"app":ref("apps",app)},{"platform":"IOS","versionString":"1.4.413","releaseType":"AFTER_APPROVAL"})
+          p="/appStoreVersions/"+vid
+          for loc in get(p+"/appStoreVersionLocalizations?limit=100"):
+           lang=loc["attributes"]["locale"]
+           print("::notice::Locale",lang)
+           notes={"en":"Turn your goals into a plan with Vision Board. Add photos, get suggested actions, edit your checklist and check off each item as you go.","es":"Convierte tus metas en un plan con el tablero de visión. Añade fotos, recibe sugerencias, personaliza tu lista y marca cada tarea al completarla."}
+           if lang[:2] in notes:patch("appStoreVersionLocalizations",loc["id"],{"whatsNew":notes[lang[:2]]})
+          a=get("/appStoreVersions/"+old+"/appStoreReviewDetail")["attributes"]
+          print("::notice::Previous demo matches",a.get("demoAccountName")=="hs.playreview",bool(a.get("demoAccountPassword")))
+          
