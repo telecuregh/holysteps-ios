@@ -1,9 +1,9 @@
-name: verify-413-live
+name: preflight-415
 
 
 on:
   push:
-    branches: [verify-413-live]
+    branches: [preflight-415]
 
 jobs:
   check:
