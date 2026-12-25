@@ -2,6 +2,32 @@ import XCTest
 @testable import HolySteps
 
 final class PhoneProfilesTests: XCTestCase {
+    func testOnlyMatchingSignedInProfileCanReuseAgeCheck() throws {
+        let uid = UUID().uuidString, name = UUID().uuidString
+        let root = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0].appendingPathComponent("PrivateProfiles")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let saved = root.appendingPathComponent(PhoneProfiles.slot("age-v1|" + name.lowercased()) + ".age")
+        let copy = root.appendingPathComponent(PhoneProfiles.slot(uid) + ".hsb")
+        let keys = [AgeGate.bandKey, AgeGate.sourceKey, AgeGate.checkedKey, AgeGate.blockedUntilKey, "ageBandSent"]
+        let old = keys.map { UserDefaults.hs.object(forKey: $0) }
+        defer {
+            try? FileManager.default.removeItem(at: saved)
+            try? FileManager.default.removeItem(at: copy)
+            for (key, value) in zip(keys, old) { UserDefaults.hs.set(value, forKey: key) }
+        }
+        for key in keys { UserDefaults.hs.removeObject(forKey: key) }
+        try Data(PhoneProfiles.slot(uid).utf8).write(to: saved)
+        try Data([1]).write(to: copy)
+        XCTAssertTrue(PhoneProfiles.returningAdult(name))
+        XCTAssertFalse(PhoneProfiles.returningAdult(name + "other"))
+        PhoneProfiles.restoreAge(name: name, uid: "other")
+        XCTAssertNil(AgeGate.band)
+        PhoneProfiles.restoreAge(name: name, uid: uid)
+        XCTAssertEqual(AgeGate.band, .adult)
+        UserDefaults.hs.set(AgeBand.teen.rawValue, forKey: AgeGate.bandKey)
+        PhoneProfiles.restoreAge(name: name, uid: uid)
+        XCTAssertEqual(AgeGate.band, .teen)
+    }
     func testInterruptedSwitchKeepsSystemFilesAndPriorCopies() throws {
         let fm = FileManager.default
         let home = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)

@@ -508,7 +508,7 @@ enum Account {
             guard let blob = try Backup.sealedBlob(Backup.keys(code), body: parts.body, createdAt: now) else {
                 return "Couldn’t encrypt this profile. You’re still signed in."
             }
-            try PhoneProfiles.stage(uid: uid, code: code, bytes: OwnBackup.file(sealed: blob, at: now))
+            try PhoneProfiles.stage(uid: uid, code: code, bytes: OwnBackup.file(sealed: blob, at: now), username: Account.username)
         } catch {
             return "Couldn’t save and verify this profile. Check free space on your phone. You’re still signed in."
         }

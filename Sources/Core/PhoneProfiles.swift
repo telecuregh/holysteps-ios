@@ -31,7 +31,24 @@ enum PhoneProfiles {
         return .found(copy)
     }
 
-    static func stage(uid: String, code: String, bytes: Data) throws {
+    private static func ageFile(_ name: String) -> URL {
+        root.appendingPathComponent(slot("age-v1|" + AccountRules.normalizeUsername(name)) + ".age")
+    }
+
+    // The name can defer a question but cannot set the band. Require the authenticated profile too.
+    static func returningAdult(_ name: String) -> Bool {
+        !AgeGate.blocked && AgeGate.band == nil && FileManager.default.fileExists(atPath: ageFile(name).path)
+    }
+
+    static func restoreAge(name: String, uid: String) {
+        guard !uid.isEmpty, returningAdult(name),
+              let saved = try? Data(contentsOf: ageFile(name)), saved == Data(slot(uid).utf8),
+              FileManager.default.fileExists(atPath: root.appendingPathComponent(slot(uid) + ".hsb").path)
+        else { return }
+        _ = AgeGate.record(.adult, source: .earlier)
+    }
+
+    static func stage(uid: String, code: String, bytes: Data, username: String? = nil) throws {
         guard !uid.isEmpty, case .found = validate(bytes, uid: uid, code: code) else { throw CocoaError(.fileReadCorruptFile) }
         var dir = root
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -41,6 +58,14 @@ enum PhoneProfiles {
         let id = slot(uid)
         try bytes.write(to: dir.appendingPathComponent(id + ".hsb"), options: [.atomic, .completeFileProtection])
         guard case .found? = read(uid: uid, code: code) else { throw CocoaError(.fileReadCorruptFile) }
+        if let username, !username.isEmpty {
+            let age = ageFile(username)
+            if AgeGate.band == .adult && !AgeGate.blocked {
+                try Data(id.utf8).write(to: age, options: [.atomic, .completeFileProtection])
+            } else if FileManager.default.fileExists(atPath: age.path) {
+                try FileManager.default.removeItem(at: age)
+            }
+        }
         try Data(id.utf8).write(to: marker, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 

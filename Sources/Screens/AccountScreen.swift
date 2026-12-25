@@ -84,8 +84,10 @@ struct AccountScreen: View {
 
     // Hold the action in memory until this device has completed the required checks.
     private func advance(_ action: Mode) {
-        if onEntryDone != nil && (AgeGate.needsCheck || AgeGate.blocked || !Legal.accepted) {
-            checkingAge = AgeGate.needsCheck || AgeGate.blocked
+        let returning = action == .signIn && PhoneProfiles.returningAdult(siUsername)
+        let askAge = AgeGate.blocked || (AgeGate.needsCheck && !returning)
+        if onEntryDone != nil && (askAge || !Legal.accepted) {
+            checkingAge = askAge
             pending = action
             return
         }
@@ -441,6 +443,9 @@ struct AccountScreen: View {
         needsCode = false
         PlanClaim.shared.clearObsoleteClaim()
         let owner = ServerAccount.shared.uid
+        if let owner, let name = Account.username, Account.status.signedIn {
+            PhoneProfiles.restoreAge(name: name, uid: owner)
+        }
         if let done = onEntryDone { done(true) }
         else { NotificationCenter.default.post(name: .existingAccountOpened, object: nil) }
         Task { @MainActor in
