@@ -170,7 +170,7 @@ struct OnboardingView: View {
 
     enum Step: CaseIterable { case welcome, persona, gender, name, lifeStage, periodStart, cycleDetails, cycleGoal, faith, tradition, activity, fitnessFaith, goals, reminder, motivation, heard, email, ready }
 
-    @State private var step = Step.welcome
+    @State private var step: Step = UserDefaults.hs.bool(forKey: "setupModeChosen") ? .persona : .welcome
     @State private var forward = true
     /// Faith or Wellness, asked on the first page (Android's first question). Faith is chosen until they pick Wellness.
     @State private var contentMode: ContentMode = ContentMode.current
@@ -281,7 +281,13 @@ struct OnboardingView: View {
         forward = d > 0
         withAnimation(.easeInOut(duration: 0.3)) { step = flow[i + d] }
     }
-    private func next() { move(1) }
+    private func next() {
+        if step == .welcome {
+            ContentMode.current = contentMode
+            UserDefaults.hs.set(true, forKey: "setupModeChosen")
+        }
+        move(1)
+    }
 
     @ViewBuilder private var content: some View {
         switch step {
@@ -429,7 +435,7 @@ struct OnboardingView: View {
                         option(m.emoji, m.label, m.blurb, contentMode == m) { contentMode = m }
                     }
                     // Teen Mode has no backup and no account, so neither is offered here (as on Android).
-                    if !TeenProfile.isTeen {
+                    if !TeenProfile.isTeen && !Account.status.signedIn {
                         // A new phone (or a reinstall): bring an encrypted backup back instead of starting over.
                         Button { restoringBackup = true } label: { T("New phone? Restore your backup").font(.hs(14)).foregroundStyle(HS.gold) }
                             .padding(.top, 12)
