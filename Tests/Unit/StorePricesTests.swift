@@ -69,9 +69,11 @@ final class StorePricesTests: XCTestCase {
     }
 
     @MainActor func testCanonicalProductsAreSoldAndLegacyProductsRemainRecognized() {
-        XCTAssertEqual(StoreKitManager.productIdsByItem.count, 12)
-        XCTAssertEqual(StoreKitManager.productIdsByItem.keys.filter { StoreKitManager.forSaleInApp($0) }.count, 11)
-        XCTAssertEqual(StoreKitManager.allProductIds.count, 24)
+        XCTAssertEqual(StoreKitManager.productIdsByItem.count, 14)
+        XCTAssertEqual(StoreKitManager.productIdsByItem.keys.filter { StoreKitManager.forSaleInApp($0) }.count, 13)
+        XCTAssertEqual(StoreKitManager.allProductIds.count, 25)
+        XCTAssertTrue(StoreKitManager.plans(forItem: "choose2_yearly", chosenPair: ["fitness", "fitness"]).isEmpty)
+        XCTAssertTrue(StoreKitManager.plans(forItem: "choose2_yearly", chosenPair: ["fitness", "unknown"]).isEmpty)
         XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.unified.fitness.monthly"), "fitness_monthly")
         XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.fitness.monthly"), "fitness_monthly")
         XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.complete.yearly"), "complete_yearly")
