@@ -151,6 +151,10 @@ struct SermonPlayerView: View {
         }
         .preferredColorScheme(.dark)
         .onAppear { if !isThis { player.play(sermon) } }
+        .alert(tr("Audio unavailable"), isPresented: Binding(get: { isThis && player.audioError != nil }, set: { if !$0 { player.audioError = nil } })) {
+            Button(tr("Try again")) { player.resume() }
+            Button(tr("OK"), role: .cancel) {}
+        } message: { Text(player.audioError ?? "") }
     }
 
     private var transcript: some View {

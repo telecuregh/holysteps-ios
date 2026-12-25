@@ -31,6 +31,9 @@ final class SermonPlayer: NSObject, ObservableObject {
     private let clip = ClipPlayer()
     private var speaking: CheckedContinuation<Void, Never>?
     private var pack: VoicePacks.Pack?
+    private var spanishPack: VoicePacks.Pack?
+    @Published var audioError: String?
+    private var retryAudio = false
     private var paused = false
     /// Joel's full recording, when the sermon has one (bundled, or on holysteps.org for signed-in accounts).
     private var recording: AVPlayer?
@@ -81,6 +84,11 @@ final class SermonPlayer: NSObject, ObservableObject {
         finished = false
         paused = false
         pack = nil
+        spanishPack = nil
+        audioError = nil
+        retryAudio = false
+        note = nil
+        needsPlan = false
         loading = true
         // Sleep sounds with stories (Android NightSession.onSleepStoryBegan): starts listening first, so the
         // session below is set up for playing and listening together.
@@ -180,6 +188,7 @@ final class SermonPlayer: NSObject, ObservableObject {
 
     func resume() {
         guard let s = sermon else { return }
+        if retryAudio { play(s, from: index); return }
         if finished { play(s); return }
         activateSession()
         if !NowPlaying.shared.owns(self) { claimControls() }
@@ -333,12 +342,62 @@ final class SermonPlayer: NSObject, ObservableObject {
         return true
     }
 
+    private func unavailable(_ reason: String) {
+        guard !Task.isCancelled else { return }
+        loading = false
+        playing = false
+        paused = false
+        retryAudio = true
+        audioError = reason
+        note = reason
+        LiveActivities.end()
+        updateNowPlaying()
+    }
+
+    private func loadSleep(_ s: Sermon) async -> Bool {
+        let localOnly = KidsMode.active
+        let spanish = I18n.shared.spanish
+        let library = VoicePacks.shared
+        func load(_ voice: String, retry: Bool) async -> VoicePacks.Pack? {
+            if localOnly { return await library.local(voice: voice, packId: s.packId) }
+            return await library.ensure(voice: voice, packId: s.packId, retryAccess: retry)
+        }
+        let es = spanish ? await load("es_heart", retry: true) : nil
+        guard !Task.isCancelled else { return false }
+        let denied = spanish && !localOnly ? await library.accessRefused("es_heart", s.packId) : false
+        let lines = segments.compactMap { segment -> String? in
+            if case .speech(let text) = segment { return text }
+            return nil
+        }
+        let missing = lines.filter { t in
+            guard let es else { return true }
+            return GraceSessionReader.recordingKey(t, translated: tr(t), has: es.has) == nil
+        }
+        let en = missing.isEmpty ? nil : await load("af_heart", retry: !denied)
+        let refused = localOnly ? false : await library.accessRefused("af_heart", s.packId)
+        guard !Task.isCancelled else { return false }
+        guard !lines.isEmpty, missing.allSatisfy({ en?.has($0) == true }) else {
+            if localOnly { unavailable(tr("Ask a grown-up to download this recording first.")) }
+            else if denied || refused { unavailable(tr("We couldn’t confirm your plan. Try again or restore purchases in Plans.")) }
+            else { unavailable(tr("Grace's recording couldn't be loaded. Check your connection and try again.")) }
+            return false
+        }
+        spanishPack = es
+        pack = en
+        retryAudio = false
+        audioError = nil
+        note = !missing.isEmpty && I18n.shared.language != "en" ? tr("English audio") : nil
+        return true
+    }
+
     private func run(_ s: Sermon, keepPack: Bool = false) async {
         let started = Date()
         // A recording uploaded in the admin console in place of this one plays first.
         if !KidsMode.active, let url = VoiceReplacements.url(for: s.id) ?? take(s), await runRecording(s, url) { return }
         if Task.isCancelled { return }
-        if !(keepPack && pack != nil) && I18n.shared.language == "en" && !KidsMode.active {
+        if s.group == .sleep {
+            guard await loadSleep(s) else { return }
+        } else if !(keepPack && pack != nil) && I18n.shared.language == "en" && !KidsMode.active {
             // These preacher/Grace recordings are English. Other languages keep translated captions on screen
             // without silently presenting English audio as localized narration.
             pack = await VoicePacks.shared.ensure(voice: s.voice ?? VoicePacks.preacher, packId: s.packId)
@@ -348,7 +407,7 @@ final class SermonPlayer: NSObject, ObservableObject {
             }
         }
         // A child's space: only a story already saved on this phone (downloaded on the grown-up side), never streamed.
-        if KidsMode.active && !I18n.shared.spanish {
+        if s.group != .sleep && KidsMode.active && !I18n.shared.spanish {
             pack = await VoicePacks.shared.local(voice: s.voice ?? VoicePacks.preacher, packId: s.packId)
             if pack == nil { pack = await VoicePacks.shared.local(voice: "af_heart", packId: s.packId) }
         }
@@ -362,7 +421,16 @@ final class SermonPlayer: NSObject, ObservableObject {
             if Task.isCancelled { return }
             switch segments[index] {
             case .speech(let text):
-                if I18n.shared.language == "en", let data = pack?.audio(for: text) {
+                if s.group == .sleep {
+                    let localized = spanishPack.flatMap { voice in
+                        GraceSessionReader.recordingKey(text, translated: tr(text), has: voice.has).flatMap { voice.audio(for: $0) }
+                    }
+                    reader = "Grace"
+                    guard let bytes = localized ?? pack?.audio(for: text), await clip.play(bytes) else {
+                        unavailable(tr("This recording couldn’t play. Tap Play to retry."))
+                        return
+                    }
+                } else if I18n.shared.language == "en", let data = pack?.audio(for: text) {
                     reader = s.voice == nil ? tr("Preacher") : "Grace"
                     _ = await clip.play(data)
                 } else {

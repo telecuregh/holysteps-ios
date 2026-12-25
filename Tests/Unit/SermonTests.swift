@@ -77,3 +77,21 @@ final class QuizTests: XCTestCase {
         XCTAssertEqual(BibleQuiz.options(ark, dateKey: "2026-11-24"), ["Moses", "Enoch", "Noah", "Abraham"])
     }
 }
+
+final class SleepRecordingTests: XCTestCase {
+    func testTranslatedOriginalAndMissing() {
+        XCTAssertEqual(GraceSessionReader.recordingKey("Night", translated: "Noche") { _ in true }, "Noche")
+        XCTAssertEqual(GraceSessionReader.recordingKey("Night", translated: "Noche") { $0 == "Night" }, "Night")
+        XCTAssertNil(GraceSessionReader.recordingKey("Night", translated: "Noche") { _ in false })
+    }
+
+    func testSleepUsesRecordedSentenceGroups() {
+        let line = "This sentence is long enough to make a recording by itself."
+        let story = Sermon(id: "test", group: .sleep, title: "", subtitle: "", scene: "", recorded: [], script: line + " " + line)
+        let spoken = story.segments.compactMap { segment -> String? in
+            if case .speech(let t) = segment { return t }
+            return nil
+        }
+        XCTAssertEqual(spoken, [line, line])
+    }
+}

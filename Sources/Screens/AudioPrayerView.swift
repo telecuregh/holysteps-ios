@@ -577,6 +577,11 @@ final class GraceSessionReader: ObservableObject {
     /// More than this share of a session's lines unrecorded and it isn't played at all.
     nonisolated static let maxUnrecordedShare = 0.05
 
+    nonisolated static func recordingKey(_ original: String, translated: String, has: (String) -> Bool) -> String? {
+        if has(translated) { return translated }
+        return has(original) ? original : nil
+    }
+
     /// Pure: the spoken lines of [items] that [has] says aren't recorded.
     nonisolated static func unrecorded(_ items: [Item], has: (String) -> Bool) -> [String] {
         var seen = Set<String>(); var out: [String] = []
@@ -651,7 +656,7 @@ final class GraceSessionReader: ObservableObject {
         let spanish = es ? await VoicePacks.shared.ensure(voice: "es_heart", packId: packId, latest: latest) : nil
         guard en != nil || spanish != nil else { return true }   // nothing at all: the first line reports it (offline)
         let missing = Self.unrecorded(items) { t in
-            (en?.has(t) ?? false) || (spanish.map { $0.has(tr(t)) || $0.has(t) } ?? false)
+            (en?.has(t) ?? false) || (spanish.map { Self.recordingKey(t, translated: tr(t), has: $0.has) != nil } ?? false)
         }
         let total = Self.spokenLines(items)
         guard !missing.isEmpty else { return true }

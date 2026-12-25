@@ -126,8 +126,12 @@ actor VoicePacks {
 
     /// The pack, from the phone or downloaded. Nil when there's no recording or it can't be had (the caller then uses
     /// the phone's voice).
-    func ensure(voice: String, packId: String, latest: Bool = false) async -> Pack? {
+    private var refused = Set<String>()
+    func accessRefused(_ voice: String, _ id: String) -> Bool { refused.contains(voice + "/" + id) }
+
+    func ensure(voice: String, packId: String, latest: Bool = false, retryAccess: Bool = true) async -> Pack? {
         let key = "\(voice)/\(packId)"
+        refused.remove(key)
         if latest { loaded[key] = nil } else if let p = loaded[key] { return p }
         let d = dir(voice)
         let index = await loadIndex(force: latest)   // latest: ask the server for the newest recording list
@@ -149,6 +153,14 @@ actor VoicePacks {
                 }
                 return p
             } catch {
+                if (error as? URLError)?.code == .userAuthenticationRequired {
+                    if retryAccess && !Task.isCancelled {
+                        await EntPass.refreshFromStore(force: true)
+                        guard !Task.isCancelled else { return nil }
+                        return await ensure(voice: voice, packId: packId, latest: latest, retryAccess: false)
+                    }
+                    refused.insert(key)
+                }
                 // No connection, and paid narration refused to an account without a plan, aren't problems with the app.
                 let offline: Set<URLError.Code> = [.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotFindHost,
                                                    .cannotConnectToHost, .dataNotAllowed, .internationalRoamingOff, .userAuthenticationRequired]
