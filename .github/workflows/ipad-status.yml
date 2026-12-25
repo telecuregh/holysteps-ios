@@ -1,11 +1,11 @@
-name: Check availability of Choose 2
+name: configure-pair-yearly
 
 # Read-only: prints appStoreVersions and reviewSubmissions for the app via the App Store Connect API.
 # Makes no changes. Trigger manually from Actions -> Run workflow when diagnosing submit-review.yml.
 
 on:
   push:
-    branches: [status-choices-1209]
+    branches: [configure-pair-yearly]
 
 jobs:
   check:
@@ -25,13 +25,47 @@ jobs:
           APP_BUNDLE_ID: com.holysteps.app
         run: |
           PYTHONPATH=.github/scripts python3 -u - <<'PY'
-          import asc_catalog as ac, time
-          token = ac.token_from_env()
-          groups=ac.api("GET","/apps/6839025082/subscriptionGroups?limit=200",token)["data"]
-          for g in groups:
-              for s in ac.api("GET","/subscriptionGroups/"+g["id"]+"/subscriptions?limit=200",token)["data"]:
-                  a=s["attributes"]
-                  if "choose" in a["productId"].lower() or "choose" in a["name"].lower():
-                      print("::notice::",a["productId"],a["state"])
-          print("::notice::Checked groups",len(groups))
+          import asc_catalog as ac, os
+          import create_choose_two_subscriptions as create
+          import configure_subscription_group as config
+          token=ac.token_from_env()
+          def items():
+              for g in ac.api('GET','/apps/6839025082/subscriptionGroups?limit=200',token)['data']:
+                  for s in ac.api('GET','/subscriptionGroups/'+g['id']+'/subscriptions?limit=200',token)['data']:
+                      pid=s['attributes']['productId']
+                      if pid in config.CHOOSE_TWO_IDS or pid in create.ANCHORS:
+                          print('::notice::',pid,g['id'],s['attributes']['state'],s['attributes']['subscriptionPeriod'])
+                          yield pid,s
+          old='com.holysteps.app.choose2.yearly'
+          new='com.holysteps.app.unified.choose2.yearly'
+          for d in (create.PRODUCTS,config.LEVELS,config.PUBLIC_NAMES):
+              d[new]=d.pop(old)
+          config.CHOOSE_TWO_IDS.remove(old)
+          config.CHOOSE_TWO_IDS.add(new)
+          import json
+          def explain(e):
+              if hasattr(e,'body'):
+                  for err in json.loads(e.body)['errors']:print('::notice::',err.get('code'),err.get('detail'),err.get('source'))
+              else:print('::notice::',type(e).__name__,str(e)[:180])
+          before=dict(items())
+          create.PRODUCTS={k:v for k,v in create.PRODUCTS.items() if k in config.CHOOSE_TWO_IDS}
+          create.LEVELS={k:v for k,v in create.LEVELS.items() if k in config.CHOOSE_TWO_IDS or k in create.ANCHORS}
+          assert len(create.PRODUCTS)==2
+          os.environ['APPLY']='yes'
+          try: create.main()
+          except BaseException as e:explain(e)
+          after=dict(items())
+          for pid in {new} & after.keys():
+              try:
+                  config.localize(after[pid],pid,token,True)
+                  print('::notice::Localized',pid)
+              except Exception as e:explain(e)
+          os.environ['PRICES']=','.join(k+'='+v for k,v in [('unified.choose2.yearly','39.99')] if 'com.holysteps.app.'+k in after)
+          try: import set_sub_prices
+          except SystemExit as e:
+              print('::notice::price result',e.code)
+              raise
+          except Exception as e:
+              explain(e)
+              raise
           PY
