@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   check:
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +21,8 @@ jobs:
         run: |
           set -eo pipefail
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and 'Max' in x['name']))")
-          xcodebuild test -project HolySteps.xcodeproj -scheme HolySteps -destination "id=$id" -resultBundlePath /tmp/screens.xcresult -parallel-testing-enabled NO -only-testing:HolyStepsUITests/PairReviewTests COMPILER_INDEX_STORE_ENABLE=NO ARCHS=x86_64 2>&1 | tee /tmp/capture.log || {
+          xcrun simctl bootstatus "$id" -b
+          xcodebuild test -project HolySteps.xcodeproj -scheme HolySteps -destination "id=$id" -resultBundlePath /tmp/screens.xcresult -parallel-testing-enabled NO -only-testing:HolyStepsUITests/PairReviewTests COMPILER_INDEX_STORE_ENABLE=NO ARCHS=arm64 2>&1 | tee /tmp/capture.log || {
             grep -Ei 'error:|failed|failure' /tmp/capture.log | tail -10 | sed 's/^/::notice::/' || true
             exit 1
           }
