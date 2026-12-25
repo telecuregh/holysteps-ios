@@ -1,7 +1,7 @@
-name: Check iOS compatibility
+name: Capture Choose 2 review screens
 on:
   push:
-    branches: [compatibility-ios16-414, optional-vision-shortcut]
+    branches: [capture-pair-1210]
 permissions:
   contents: read
 jobs:
@@ -17,34 +17,29 @@ jobs:
           echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/generator.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/generator.zip" -d "$RUNNER_TEMP"
           "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
-      - name: Compile iOS 16.4
-        run: |
-          set -o pipefail
-          xcodebuild -project HolySteps.xcodeproj -scheme HolySteps -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS=x86_64 COMPILER_INDEX_STORE_ENABLE=NO build 2>&1 | tee /tmp/build.log || {
-            grep 'error:' /tmp/build.log | sort -u | head -40 | sed 's/^/::notice::/' || true
-            exit 1
-          }
-      - name: Verify branded sign in on phone and tablet
-        if: github.ref_name == 'compatibility-ios16-414'
+      - name: Check both terms on iPhone
         run: |
           set -eo pipefail
-          for family in iPhone iPad; do
-            id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('$family')))")
-            xcrun simctl bootstatus "$id" -b
-            xcodebuild test -project HolySteps.xcodeproj -scheme HolySteps -destination "id=$id" -parallel-testing-enabled NO -only-testing:HolyStepsUITests/AccountEntryUITests/testNewInstallStartsAtSignIn -only-testing:HolyStepsUITests/AccountEntryUITests/testSignupAfterRequiredChecks COMPILER_INDEX_STORE_ENABLE=NO ARCHS=x86_64 2>&1 | tee /tmp/signin.log || {
-              grep -Ei 'error:|failed|failure' /tmp/signin.log | tail -12 | sed 's/^/::notice::/' || true
-              exit 1
-            }
-            echo "::notice::$family sign-in checks passed"
-            xcrun simctl shutdown "$id"
-          done
-      - name: Test profile isolation and sign-out keys
-        if: github.ref_name == 'optional-vision-shortcut'
-        run: |
-          set -eo pipefail
-          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')))")
-          xcodebuild test -project HolySteps.xcodeproj -scheme HolySteps -destination "id=$id" -parallel-testing-enabled NO -only-testing:HolyStepsTests/UpgradeAccessTests -only-testing:HolyStepsTests/FaithWidgetTests -only-testing:HolyStepsTests/SleepRecordingTests -only-testing:HolyStepsTests/PhoneProfilesTests -only-testing:HolyStepsTests/ServerAccountTests -only-testing:HolyStepsTests/PlanRecordTests COMPILER_INDEX_STORE_ENABLE=NO ARCHS=x86_64 2>&1 | tee /tmp/profile.log || {
-            grep -Ei 'error:|failed|failure' /tmp/profile.log | tail -12 | sed 's/^/::notice::/' || true
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and 'Max' in x['name']))")
+          xcodebuild test -project HolySteps.xcodeproj -scheme HolySteps -destination "id=$id" -resultBundlePath /tmp/screens.xcresult -parallel-testing-enabled NO -only-testing:HolyStepsUITests/PairReviewTests COMPILER_INDEX_STORE_ENABLE=NO ARCHS=x86_64 2>&1 | tee /tmp/capture.log || {
+            grep -Ei 'error:|failed|failure' /tmp/capture.log | tail -10 | sed 's/^/::notice::/' || true
             exit 1
           }
-          grep -E 'Executed [1-9][0-9]* tests?, with 0 failures' /tmp/profile.log | tail -1 | sed 's/^/::notice::/'
+          xcrun xcresulttool export attachments --path /tmp/screens.xcresult --output-path /tmp/PairReview
+          cd /tmp/PairReview
+          python3 - <<'PY'
+          import json,shutil
+          for test in json.load(open("manifest.json")):
+              for att in test["attachments"]:
+                  for term in ("Monthly","Yearly"):
+                      if "ChooseTwo"+term in att["suggestedHumanReadableName"]:
+                          shutil.copyfile(att["exportedFileName"],term+".png")
+          PY
+          file Monthly.png Yearly.png
+          test -s Monthly.png && test -s Yearly.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PairReview
+          path: |
+            /tmp/PairReview/Monthly.png
+            /tmp/PairReview/Yearly.png

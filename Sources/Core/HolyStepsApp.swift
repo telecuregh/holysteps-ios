@@ -153,7 +153,8 @@ struct HolyStepsApp: App {
 
     private var activeProfile: some View {
             Group {
-                if kidsFromLaunch, let k = kids.active { KidsModeView(kid: k) }
+                if ProcessInfo.processInfo.arguments.contains("-pairReview") { PlansView(signup: true) }
+                else if kidsFromLaunch, let k = kids.active { KidsModeView(kid: k) }
                 else if accountEntry {
                     AccountScreen(startWithSignIn: true, onEntryDone: { finishEntry(returning: $0) })
                 }

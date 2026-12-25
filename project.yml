@@ -25,6 +25,8 @@ targets:
     platform: iOS
     sources:
       - path: Sources
+      - path: Pair.storekit
+        buildPhase: resources
       - path: Assets.xcassets
       - path: Resources
         buildPhase: resources
@@ -200,7 +202,10 @@ targets:
   HolyStepsUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [Tests/UI]
+    sources:
+      - path: Tests/UI
+      - path: Pair.storekit
+        buildPhase: resources
     dependencies:
       - target: HolySteps
     settings:

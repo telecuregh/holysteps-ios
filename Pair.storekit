@@ -1,0 +1,64 @@
+{
+  "identifier": "640a2a26-3ae5-4186-8c56-4df046627438",
+  "nonRenewingSubscriptions": [],
+  "products": [],
+  "settings": {
+    "_locale": "en_US",
+    "_storefront": "USA"
+  },
+  "subscriptionGroups": [
+    {
+      "id": "22650321",
+      "localizations": [],
+      "name": "HolySteps Complete",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "6.00",
+          "familyShareable": false,
+          "groupNumber": 4,
+          "internalID": "811222001",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Select two areas",
+              "displayName": "Choose 2",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.holysteps.app.choose2.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "com.holysteps.app.choose2.monthly",
+          "subscriptionGroupID": "22650321",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "39.99",
+          "familyShareable": false,
+          "groupNumber": 4,
+          "internalID": "811222002",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Select two areas",
+              "displayName": "Choose 2",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.holysteps.app.unified.choose2.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "com.holysteps.app.unified.choose2.yearly",
+          "subscriptionGroupID": "22650321",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}
