@@ -1,11 +1,11 @@
-name: Check availability of Choose 2
+name: check-pair-1211
 
 # Read-only: prints appStoreVersions and reviewSubmissions for the app via the App Store Connect API.
 # Makes no changes. Trigger manually from Actions -> Run workflow when diagnosing submit-review.yml.
 
 on:
   push:
-    branches: [status-choices-1209]
+    branches: [check-pair-1211]
 
 jobs:
   check:
@@ -25,13 +25,30 @@ jobs:
           APP_BUNDLE_ID: com.holysteps.app
         run: |
           PYTHONPATH=.github/scripts python3 -u - <<'PY'
-          import asc_catalog as ac, time
-          token = ac.token_from_env()
-          groups=ac.api("GET","/apps/6839025082/subscriptionGroups?limit=200",token)["data"]
-          for g in groups:
-              for s in ac.api("GET","/subscriptionGroups/"+g["id"]+"/subscriptions?limit=200",token)["data"]:
-                  a=s["attributes"]
-                  if "choose" in a["productId"].lower() or "choose" in a["name"].lower():
-                      print("::notice::",a["productId"],a["state"])
-          print("::notice::Checked groups",len(groups))
+          import asc_catalog as ac, os
+          import create_choose_two_subscriptions as create
+          import configure_subscription_group as config
+          token=ac.token_from_env()
+          def items():
+              for g in ac.api('GET','/apps/6839025082/subscriptionGroups?limit=200',token)['data']:
+                  for s in ac.api('GET','/subscriptionGroups/'+g['id']+'/subscriptions?limit=200',token)['data']:
+                      pid=s['attributes']['productId']
+                      if pid in config.CHOOSE_TWO_IDS or pid in create.ANCHORS:
+                          print('::notice::',pid,g['id'],s['attributes']['state'],s['attributes']['subscriptionPeriod'])
+                          yield pid,s
+          for pid,s in items():
+              if pid not in config.CHOOSE_TWO_IDS: continue
+              sid=s['id']
+              for resource in ('subscriptionLocalizations','prices','appStoreReviewScreenshot','subscriptionAvailability'):
+                  try:
+                      data=ac.api('GET','/subscriptions/'+sid+'/'+resource+('?limit=200&include=subscriptionPricePoint' if resource=='prices' else ''),token)
+                      val=data.get('data')
+                      print('::notice::',pid,resource,len(val) if isinstance(val,list) else bool(val))
+                      if resource=='prices':
+                          for row in data.get('included',[]):
+                              import base64,json
+                              try: region=json.loads(base64.b64decode(row["id"]+"===")).get("t")
+                              except: continue
+                              if region=='USA':print('::notice::US price',row['attributes']['customerPrice'])
+                  except Exception as e: print('::notice::',resource,getattr(e,'code','failed'))
           PY
