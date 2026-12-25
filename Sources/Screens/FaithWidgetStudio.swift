@@ -86,7 +86,7 @@ struct FaithWidgetStudio: View {
             .navigationTitle("Faith widgets").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
             .alert("Faith widgets",isPresented:Binding(get:{ !error.isEmpty },set:{ _ in error = "" })) { Button("OK") {} } message: { Text(error) }
-            .onChange(of:art) { _, value in
+            .onChange(of:art) { value in
                 guard account.runningPlans.contains(.faith) else { return }
                 if value.pool.isEmpty { art.topic = "All"; return }
                 guard let data = try? PropertyListEncoder().encode(value) else { return }
@@ -111,12 +111,12 @@ struct FaithWidgetStudio: View {
             }.buttonStyle(.borderless)
             Picker("Topic",selection:$art.topic) {
                 ForEach(FaithArt.topics.filter { $0 != "Favorites" || !art.saved.isEmpty },id:\.self) { Text($0) }
-            }.onChange(of:art.topic) { _,_ in index = 0 }
+            }.onChange(of:art.topic) { _ in index = 0 }
             Picker("Show",selection:$art.kind) { ForEach(FaithArt.kinds,id:\.self) { Text($0) } }
             if art.photo == nil {
                 Picker("Theme",selection:$art.style) { ForEach(FaithArt.styles,id:\.self) { Text($0) } }
             } else { Button("Remove photo") { art.photo = nil; photo = nil } }
-            PhotosPicker("Choose photo",selection:$photo,matching:.images).onChange(of:photo) { _,item in
+            PhotosPicker("Choose photo",selection:$photo,matching:.images).onChange(of:photo) { item in
                 guard let item else { return }
                 Task {
                     guard let data = try? await item.loadTransferable(type:Data.self),
