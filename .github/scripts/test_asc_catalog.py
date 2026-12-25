@@ -51,7 +51,7 @@ class AllowlistTests(unittest.TestCase):
         # configure_subscription_group.LEVELS is the HolySteps Complete catalog (Choose 2 left out by default).
         self.assertEqual(set(ac.for_sale_ids(SWIFT).values()) | set(ac.choose_two_ids(SWIFT)), set(LEVELS))
         self.assertEqual(set(ac.choose_two_ids(SWIFT)),
-                         {"com.holysteps.app.choose2.monthly", "com.holysteps.app.choose2.yearly"})
+                         {"com.holysteps.app.choose2.monthly", "com.holysteps.app.unified.choose2.yearly"})
 
     def test_allowlist_is_the_for_sale_list_with_couple_gated_by_its_flag(self):
         couple_on = ac.swift_flag("coupleForSale", SWIFT)
@@ -63,7 +63,7 @@ class AllowlistTests(unittest.TestCase):
 
     def test_choose_two_is_submitted_while_the_app_sells_it_and_never_legacy(self):
         allow = set(ac.submit_allowlist(SWIFT))
-        self.assertEqual(len(ac.legacy_ids(SWIFT)), 10)
+        self.assertEqual(len(ac.legacy_ids(SWIFT)), 11)
         self.assertFalse(allow & ac.legacy_ids(SWIFT))
         self.assertTrue(ac.swift_flag("chooseTwoForSale", SWIFT))
         self.assertTrue(ac.choose_two_ids(SWIFT) <= allow)
@@ -88,7 +88,7 @@ class AllowlistTests(unittest.TestCase):
             ac.submit_allowlist(text)
 
     def test_refuses_choose_two_in_the_for_sale_list_when_it_is_switched_off(self):
-        text = SWIFT.replace('"com.holysteps.app.unified.cycle.yearly"', '"com.holysteps.app.choose2.yearly"', 1)
+        text = SWIFT.replace('"com.holysteps.app.unified.cycle.yearly"', '"com.holysteps.app.unified.choose2.yearly"', 1)
         text = text.replace("static let chooseTwoForSale = true", "static let chooseTwoForSale = false")
         with self.assertRaises(SystemExit):
             ac.submit_allowlist(text)

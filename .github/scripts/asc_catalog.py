@@ -160,6 +160,7 @@ _EN_US_EXTRA = {
 
 def _plan_key(pid):
     rest = pid[len(PREFIX):]
+    if rest.startswith("unified.choose2."): rest = rest[len("unified."):]
     return rest.rsplit(".", 1)[0], rest.rsplit(".", 1)[1]
 
 

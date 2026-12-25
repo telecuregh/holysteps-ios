@@ -12,7 +12,7 @@ from submit_review import make_jwt, api
 # Choose 2 (any two plans, $6.00 a month and $39.99 a year) is for sale (owner decision, Dec 17, 2026, the same switch as
 # StoreKitManager.chooseTwoForSale in the app). Set CHOOSE_TWO_FOR_SALE=no to leave it out of what these scripts touch.
 CHOOSE_TWO_FOR_SALE = os.environ.get("CHOOSE_TWO_FOR_SALE", "yes").lower() in ("yes", "true", "1")
-CHOOSE_TWO_IDS = {"com.holysteps.app.choose2.monthly", "com.holysteps.app.choose2.yearly"}
+CHOOSE_TWO_IDS = {"com.holysteps.app.choose2.monthly", "com.holysteps.app.unified.choose2.yearly"}
 
 LEVELS = {
     "com.holysteps.app.unified.family.yearly": 1,
@@ -20,7 +20,7 @@ LEVELS = {
     "com.holysteps.app.complete.monthly": 3,
     "com.holysteps.app.complete.yearly": 3,
     "com.holysteps.app.choose2.monthly": 4,
-    "com.holysteps.app.choose2.yearly": 4,
+    "com.holysteps.app.unified.choose2.yearly": 4,
     "com.holysteps.app.unified.calm.monthly": 5,
     "com.holysteps.app.unified.calm.yearly": 5,
     "com.holysteps.app.unified.fitness.monthly": 5,
@@ -49,7 +49,7 @@ PUBLIC_NAMES = {
         "es-MX": ("Elige 2 mensual", "Elige dos planes, cobro mensual."),
         "es-ES": ("Elige 2 mensual", "Elige dos planes, cobro mensual."),
     },
-    "com.holysteps.app.choose2.yearly": {
+    "com.holysteps.app.unified.choose2.yearly": {
         "en-US": ("Choose 2 Yearly", "Pick any two plans, billed yearly."),
         "es-MX": ("Elige 2 anual", "Elige dos planes, cobro anual."),
         "es-ES": ("Elige 2 anual", "Elige dos planes, cobro anual."),

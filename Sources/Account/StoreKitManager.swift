@@ -17,11 +17,8 @@ import CryptoKit
 final class StoreKitManager: ObservableObject {
     static let shared = StoreKitManager()
 
-    /// The monthly product is unfinished and there is no yearly product in App Store Connect.
-    /// While this is false it isn't in the App Store catalog the app loads (productIdsByItem), PlansView doesn't show it,
-    /// and purchase() can't find a product for it.
-    nonisolated static let chooseTwoForSale = false
-
+    /// Only present an offer when Apple returns a matching product for this storefront.
+    nonisolated static let chooseTwoForSale = true
     /// Couple (Faith, Cycle and Wellness for two) can't be bought in the iPhone app until delivering the second seat
     /// is tested end to end (APP-STORE-SUBSCRIPTIONS.md). Its product stays in the catalog so a Couple bought elsewhere
     /// or earlier is still recognized, restored and renewed; only new purchases are off (PlansView shows no Subscribe,
@@ -35,7 +32,7 @@ final class StoreKitManager: ObservableObject {
     /// The Choose 2 products, kept apart from the catalog below until chooseTwoForSale is turned on.
     static let chooseTwoProductIdsByItem: [String: String] = [
         "choose2_monthly": "com.holysteps.app.choose2.monthly",
-        "choose2_yearly": "com.holysteps.app.choose2.yearly",
+        "choose2_yearly": "com.holysteps.app.unified.choose2.yearly",
     ]
 
     /// The product sold to new customers for each website/Android plan-item id. Every id here belongs to the
@@ -63,6 +60,7 @@ final class StoreKitManager: ObservableObject {
     /// Products sold by earlier builds in separate Apple groups. They are never offered for a new purchase, but
     /// remain recognized forever so an existing subscriber keeps access through renewals, restores and Family Sharing.
     static let legacyProductIdsByItem: [String: Set<String>] = [
+        "choose2_yearly": ["com.holysteps.app.choose2.yearly"],
         "faith_monthly": ["com.holysteps.app.calm.monthly"],
         "faith_yearly": ["com.holysteps.app.calm.yearly"],
         "fitness_monthly": ["com.holysteps.app.fitness.monthly"],
@@ -139,7 +137,8 @@ final class StoreKitManager: ObservableObject {
         if itemId.hasPrefix("couple") { return [.faith, .cycle, .wellness] }
         if itemId.hasPrefix("choose2") {
             let pair = chosenPair ?? (UserDefaults.hs.stringArray(forKey: chooseTwoKey) ?? [])
-            return Set(pair.compactMap(Plan.init(rawValue:)))
+            let valid = Set(pair.compactMap(Plan.init(rawValue:)))
+            return pair.count == 2 && valid.count == 2 ? valid : []
         }
         for p in Plan.allCases where itemId.hasPrefix(p.rawValue) { return [p] }
         return []
@@ -295,7 +294,10 @@ final class StoreKitManager: ObservableObject {
             case .success(let verification):
                 // The pair is kept only once the purchase went through (a cancelled sheet leaves an earlier pair alone);
                 // EntPass.refresh sends it with the signed transaction so the server binds exactly these two plans.
-                if let pair { UserDefaults.hs.set(pair, forKey: Self.chooseTwoKey) }
+                if let pair, case .verified(let transaction) = verification,
+                   transaction.productID == product.id, transaction.revocationDate == nil {
+                    UserDefaults.hs.set(pair, forKey: Self.chooseTwoKey)
+                }
                 let outcome = await apply(verification)
                 if case .granted = outcome { UsageEvents.purchased() }
                 await AccountStore.shared.refreshAccount()

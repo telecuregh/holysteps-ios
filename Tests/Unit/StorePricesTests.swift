@@ -36,15 +36,16 @@ final class StorePricesTests: XCTestCase {
         XCTAssertEqual(StoreKitManager.productIdsByItem["cycle_yearly"], "com.holysteps.app.unified.cycle.yearly")
     }
 
-    @MainActor func testChooseTwoIsRestoreOnly() {
-        XCTAssertFalse(StoreKitManager.chooseTwoForSale)
+    @MainActor func testChooseTwoCatalogAndLegacyRestore() {
+        XCTAssertTrue(StoreKitManager.chooseTwoForSale)
         for item in ["choose2_monthly", "choose2_yearly"] {
-            XCTAssertFalse(StoreKitManager.forSaleInApp(item))
-            XCTAssertNil(StoreKitManager.productIdsByItem[item])
+            XCTAssertTrue(StoreKitManager.forSaleInApp(item))
+            XCTAssertNotNil(StoreKitManager.productIdsByItem[item])
             XCTAssertTrue(StoreKitManager.subscriptionItemIds.contains(item))
         }
         XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.choose2.monthly"), "choose2_monthly")
         XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.choose2.yearly"), "choose2_yearly")
+        XCTAssertEqual(StoreKitManager.itemId(forProductId: "com.holysteps.app.unified.choose2.yearly"), "choose2_yearly")
         let m = StorePrices.defaults.first { $0.id == "choose2_monthly" }, y = StorePrices.defaults.first { $0.id == "choose2_yearly" }
         XCTAssertEqual(m?.priceText, "$6.00"); XCTAssertEqual(y?.priceText, "$39.99")
         XCTAssertEqual(m?.kind, "choose2"); XCTAssertEqual(m?.seats, 1)

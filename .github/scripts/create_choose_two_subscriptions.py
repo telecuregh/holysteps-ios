@@ -30,7 +30,7 @@ PRODUCTS = {
         "subscriptionPeriod": "ONE_MONTH",
         "groupLevel": 4,
     },
-    "com.holysteps.app.choose2.yearly": {
+    "com.holysteps.app.unified.choose2.yearly": {
         "name": "Choose 2 Yearly",
         "subscriptionPeriod": "ONE_YEAR",
         "groupLevel": 4,

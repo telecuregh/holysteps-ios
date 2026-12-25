@@ -224,13 +224,15 @@ private struct PlanContents: View {
                 await AccountPass.refresh(watch: true)
                 if !Task.isCancelled && unlocked { dismiss() }
             }
+            .onChange(of: yearly) { _ in if bundleSize == 2 && !showsChooseTwo { bundleSize = 1 } }
             .onAppear { if let choice { UsageEvents.upgrade(choice.source) } else { UsageEvents.lock(feature) } }   // Plans opened for a locked feature (once per screen open)
             .task {
                 let started = Date()
                 chooseDefaultsIfNeeded()
-                await iap.loadProducts(); await prices.refresh()
+                await iap.loadProducts(); chooseDefaultsIfNeeded(); await prices.refresh()
                 UsageEvents.slow("plans", since: started)   // usage counts: slow to show its plans
             }
+            .onChange(of: iap.ownedItems) { _ in chooseDefaultsIfNeeded() }
             .onChange(of: phase) { p in if p == .active { Task { await AccountPass.refresh(watch: true); await account.refreshAccount(); if unlocked { dismiss() } } } }
         }
     }
@@ -320,11 +322,13 @@ private struct PlanContents: View {
     }
 
     /// Choose 2 is sold on iPhone, but never to a teen (Teen Mode offers no Choose 2 purchase).
-    private var showsChooseTwo: Bool { StoreKitManager.chooseTwoForSale && !TeenProfile.isTeen }
+    private var showsChooseTwo: Bool { StoreKitManager.chooseTwoForSale && !TeenProfile.isTeen &&
+        (iap.product(for: yearly ? "choose2_yearly" : "choose2_monthly") != nil || ownsAny(["choose2_monthly","choose2_yearly"])) }
 
     private var chooseTwoCard: some View {
         let id = yearly ? "choose2_yearly" : "choose2_monthly"
         let active = ownsAny(["choose2_monthly", "choose2_yearly"])
+        let needsPair = active && StoreKitManager.plans(forItem: id).count != 2
         return GlassCard(padding: 14) {
             VStack(alignment: .leading, spacing: 7) {
                 offerRow {
@@ -345,12 +349,22 @@ private struct PlanContents: View {
                         }.contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .disabled(active)
+                    .disabled((active && !needsPair) || busy != nil)
                 }
-                if !active && chosenTwo.count != 2 {
+                if (!active || needsPair) && chosenTwo.count != 2 {
                     T("Choose exactly two plans to continue.").font(.hs(12)).foregroundStyle(HS.peach)
                 }
-                if active {
+                if needsPair {
+                    Button(tr("Restore these two plans")) {
+                        guard let pair = ChooseTwo.validPair(chosenTwo), ownsAny(["choose2_monthly","choose2_yearly"]) else { return }
+                        UserDefaults.hs.set(pair, forKey: StoreKitManager.chooseTwoKey)
+                        Task {
+                            await account.refreshAccount()
+                            await EntPass.refreshFromStore(force: true)
+                            if unlocked { dismiss() }
+                        }
+                    }.disabled(chosenTwo.count != 2)
+                } else if active {
                     manageLink
                     T("Active · Your two plans are shown above and on your home screen.")
                         .font(.hs(13, .semibold)).foregroundStyle(HS.gold)
@@ -582,12 +596,8 @@ private struct PlanContents: View {
     }
 
     private func chooseDefaultsIfNeeded() {
-        guard !signup, chosenTwo.count != 2 else { return }
-        let running = Set(availablePlans.filter { account.runningPlans.contains($0) })
-        if running.count == 2 { chosenTwo = running; return }
-        var defaults: [Plan] = [primaryPlan]
-        defaults.append(contentsOf: availablePlans.filter { $0 != primaryPlan })
-        chosenTwo = Set(defaults.prefix(2))
+        guard ownsAny(["choose2_monthly", "choose2_yearly"]) else { return }
+        chosenTwo = StoreKitManager.plans(forItem: "choose2_monthly")
     }
 
     @ViewBuilder private var accountRefreshLink: some View {
