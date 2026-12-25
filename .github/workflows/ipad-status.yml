@@ -1,11 +1,11 @@
-name: Check availability of Choose 2
+name: submit-pair-1214
 
 # Read-only: prints appStoreVersions and reviewSubmissions for the app via the App Store Connect API.
 # Makes no changes. Trigger manually from Actions -> Run workflow when diagnosing submit-review.yml.
 
 on:
   push:
-    branches: [status-choices-1209]
+    branches: [submit-pair-1214]
 
 jobs:
   check:
@@ -25,13 +25,31 @@ jobs:
           APP_BUNDLE_ID: com.holysteps.app
         run: |
           PYTHONPATH=.github/scripts python3 -u - <<'PY'
-          import asc_catalog as ac, time
-          token = ac.token_from_env()
-          groups=ac.api("GET","/apps/6839025082/subscriptionGroups?limit=200",token)["data"]
-          for g in groups:
-              for s in ac.api("GET","/subscriptionGroups/"+g["id"]+"/subscriptions?limit=200",token)["data"]:
-                  a=s["attributes"]
-                  if "choose" in a["productId"].lower() or "choose" in a["name"].lower():
-                      print("::notice::",a["productId"],a["state"])
-          print("::notice::Checked groups",len(groups))
+          import asc_catalog as ac,time
+          from decimal import Decimal
+          token=ac.token_from_env()
+          cat=ac.Catalog(token,'6839025082')
+          wanted={'com.holysteps.app.choose2.monthly':('ONE_MONTH','6.00'),'com.holysteps.app.unified.choose2.yearly':('ONE_YEAR','39.99')}
+          todo=[]
+          for pid,(period,price) in wanted.items():
+              s=cat.by_pid[pid]
+              sid=s['id']
+              a=s['attributes']
+              print('::notice::',pid,a['state'],a['subscriptionPeriod'])
+              assert cat.group_of[pid]['id']=='22650321' and a['subscriptionPeriod']==period
+              assert a['state'] in ('READY_TO_SUBMIT','WAITING_FOR_REVIEW','IN_REVIEW','APPROVED')
+              r=ac.api('GET',f'/subscriptions/{sid}/prices?filter[territory]=USA&include=subscriptionPricePoint&limit=50',token)
+              prices={Decimal(str(x['attributes']['customerPrice'])) for x in r['included'] if x['type']=='subscriptionPricePoints'}
+              print('::notice::',pid,'USD',prices)
+              assert prices=={Decimal(price)}
+              if a['state']=='READY_TO_SUBMIT':
+                  shot=ac.api('GET',f'/subscriptions/{sid}/appStoreReviewScreenshot',token)['data']
+                  assert shot['attributes']['assetDeliveryState']['state']=='COMPLETE'
+                  todo.append((pid,sid))
+          for pid,sid in todo:
+              ac.api('POST','/subscriptionSubmissions',token,{'data':{'type':'subscriptionSubmissions','relationships':{'subscription':{'data':{'type':'subscriptions','id':sid}}}}})
+              print('::notice::Sent',pid)
+          time.sleep(15)
+          cat.refresh()
+          for pid in wanted:print('::notice::After',pid,cat.by_pid[pid]['attributes']['state'])
           PY
