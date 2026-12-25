@@ -166,7 +166,7 @@ enum SetupCopy {
 
 struct OnboardingView: View {
     @EnvironmentObject var store: AppStore
-    let onDone: () -> Void
+    let onDone: (Bool) -> Void
 
     enum Step: CaseIterable { case welcome, persona, gender, name, lifeStage, periodStart, cycleDetails, cycleGoal, faith, tradition, activity, fitnessFaith, goals, reminder, motivation, heard, email, ready }
 
@@ -273,7 +273,7 @@ struct OnboardingView: View {
         guard ExistingAccountSetup.skipsQuestions(legalAccepted: Legal.accepted, onboarded: Profile.onboarded,
                                                   signedIn: Account.status.signedIn, existingAccount: Account.signedInToExisting) else { return }
         ExistingAccountSetup.finish(store: store, typedName: name, gender: gender, personas: personas)
-        onDone()
+        onDone(false)
     }
 
     private func move(_ d: Int) {
@@ -604,7 +604,7 @@ struct OnboardingView: View {
         // Signed in during setup: these answers go into the account's backup now (as on Android), so signing in on
         // another phone brings them straight back and skips setup there. Nothing happens without backup on.
         if Account.status.signedIn { Task { await Backup.backUpNow() } }
-        onDone()
+        onDone(true)
     }
 
     // MARK: Pieces

@@ -23,6 +23,7 @@ struct HolyStepsApp: App {
     @UIApplicationDelegateAdaptor(FreedomAppDelegate.self) private var freedomDelegate
     @Environment(\.scenePhase) private var phase
     /// Someone who already used the app before setup existed (a name saved) skips it.
+    @State private var showSignupPlans = false
     @SealedStorage("onboarded") private var onboarded = UserDefaults.hs.object(forKey: "name") != nil
     /// The Terms and Privacy Policy version accepted on this phone (see Legal); a new version asks again.
     @SealedStorage("legalAcceptedVersion") private var legalAccepted = ""
@@ -163,8 +164,13 @@ struct HolyStepsApp: App {
                     RootTabView().id(rootEpoch).faithModeConsent(deferUntilFaithTab: true).planStatusNotices()
                 }
                 else if onboarded { RootTabView().id(rootEpoch).escrowRetirePrompt().ownBackupIntro().deviceBackupNotice().faithFamilyOffers().faithModeConsent().planStatusNotices() }
-                else { OnboardingView { withAnimation { onboarded = true }; Task { await AccountStore.shared.autoStartTrial() } } }
+                else { OnboardingView { newSetup in
+                    withAnimation { onboarded = true }
+                    showSignupPlans = newSetup && !TeenProfile.isTeen && !AccountStore.shared.hasAnyPlan
+                    Task { await AccountStore.shared.autoStartTrial() }
+                } }
             }
+                .sheet(isPresented: $showSignupPlans) { PlansView(signup: true) }
                 .onReceive(NotificationCenter.default.publisher(for: .existingAccountOpened)) { _ in
                     finishEntry(returning: true)
                 }

@@ -56,11 +56,12 @@ enum UpgradeChoice {
 struct PlansView: View {
     var feature: Feature? = nil
     var choice: UpgradeChoice? = nil
+    var signup = false
     var body: some View {
         if #available(iOS 17, *) {
-            ScenePlansView(feature: feature, choice: choice)
+            ScenePlansView(feature: feature, choice: choice, signup: signup)
         } else {
-            PlanContents(feature: feature, choice: choice) { product in try await product.purchase() }
+            PlanContents(feature: feature, choice: choice, signup: signup) { product in try await product.purchase() }
         }
     }
 }
@@ -69,20 +70,23 @@ struct PlansView: View {
 private struct ScenePlansView: View {
     let feature: Feature?
     let choice: UpgradeChoice?
+    let signup: Bool
     @Environment(\.purchase) private var purchase
     var body: some View {
-        PlanContents(feature: feature, choice: choice) { product in try await purchase(product) }
+        PlanContents(feature: feature, choice: choice, signup: signup) { product in try await purchase(product) }
     }
 }
 
 private struct PlanContents: View {
     var feature: Feature? = nil
     var choice: UpgradeChoice? = nil
+    var signup = false
     @ObservedObject private var account = AccountStore.shared
     @ObservedObject private var prices = StorePrices.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     let purchaseInScene: @MainActor (Product) async throws -> Product.PurchaseResult
+    @State private var bundleSize = 1
     @State private var yearly = true
     @State private var busy: String?
     @State private var note: String?
@@ -99,7 +103,11 @@ private struct PlanContents: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         T(headline).font(.hs(24, .semibold)).foregroundStyle(HS.text)
-                        if let choice {
+                        if signup {
+                            T("Pick only the areas you want. You can change your plan later in Profile.").font(.hs(14)).foregroundStyle(HS.textSecondary)
+                            Button { dismiss() } label: { T("Continue for free").frame(maxWidth: .infinity, minHeight: 44) }
+                                .disabled(busy != nil)
+                        } else if let choice {
                             D(choice.detail(faith:ContentMode.isFaith)).font(.hs(15)).foregroundStyle(HS.textSecondary)
                             if case .recording = choice {
                                 Button("Back to free stories") { dismiss() }
@@ -121,6 +129,16 @@ private struct PlanContents: View {
                             D(tr("Yearly")).tag(true)
                         }.pickerStyle(.segmented)
 
+                        if signup {
+                            Picker("Choose a plan", selection: $bundleSize) {
+                                D(tr("1 plan")).tag(1)
+                                if showsChooseTwo { D(tr("Choose 2")).tag(2) }
+                                D(tr("Complete")).tag(3)
+                            }.pickerStyle(.segmented)
+                            if bundleSize == 3 { completeCard }
+                            else if bundleSize == 2 && showsChooseTwo { chooseTwoCard }
+                            else { ForEach(availablePlans) { planCard($0) } }
+                        } else {
                         // The two primary plans first: the plan that fits what was tapped (Faith otherwise) and Complete.
                         // Choose 2 sits between the single plan and Complete (not in Teen Mode).
                         if choice != nil || feature?.suggestedPlan != nil {
@@ -153,6 +171,7 @@ private struct PlanContents: View {
                             }
                         }
 
+                        }
                         restoreLink
                         // App Store offers use Apple’s redemption sheet.
                         if !KidsMode.active { codeLink }
@@ -217,6 +236,7 @@ private struct PlanContents: View {
     }
 
     private var unlocked: Bool {
+        if signup { return account.hasAnyPlan }
         if let choice {
             switch choice {
             case .treadmill: return account.hasAnyPlan
@@ -228,6 +248,7 @@ private struct PlanContents: View {
         return account.canUse(feature)
     }
     private var headline: String {
+        if signup { return "Choose your plan" }
         if let choice { return choice.title }
         switch feature {
         case .adaptiveCoach: return "Build a week of workouts with Adaptive Coach"
@@ -561,7 +582,7 @@ private struct PlanContents: View {
     }
 
     private func chooseDefaultsIfNeeded() {
-        guard chosenTwo.count != 2 else { return }
+        guard !signup, chosenTwo.count != 2 else { return }
         let running = Set(availablePlans.filter { account.runningPlans.contains($0) })
         if running.count == 2 { chosenTwo = running; return }
         var defaults: [Plan] = [primaryPlan]
