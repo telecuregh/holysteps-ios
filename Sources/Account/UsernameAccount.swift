@@ -315,6 +315,11 @@ enum Account {
                 return .failed(reason)
             case .found(let copy):
                 await Backup.apply(copy, signingIn: true)
+                guard ServerAccount.shared.uid == uid else { return .failed(wrong) }
+                if !AgeGate.blocked && !TeenProfile.isTeen &&
+                    PhoneProfiles.hasCurrentTerms(copy, uid: uid) {
+                    Legal.accept()
+                }
                 return .restored(error: nil)
             }
         }
@@ -503,6 +508,9 @@ enum Account {
         do {
             var parts = Backup.snapshotParts()
             parts.body["localProfile"] = PhoneProfiles.slot(uid)
+            if Legal.accepted && AgeGate.band == .adult && !AgeGate.blocked {
+                parts.body["localTerms"] = Legal.version
+            }
             guard parts.unreadable.isEmpty else { return "Some records are locked. Unlock your phone and reopen HolySteps. You’re still signed in." }
             let now = Date()
             guard let blob = try Backup.sealedBlob(Backup.keys(code), body: parts.body, createdAt: now) else {

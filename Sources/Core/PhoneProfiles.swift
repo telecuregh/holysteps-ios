@@ -31,6 +31,13 @@ enum PhoneProfiles {
         return .found(copy)
     }
 
+    // Only called on an authenticated, decrypted local slot. Older slots stored the version in defaults.
+    static func hasCurrentTerms(_ copy: Backup.Fetched, uid: String) -> Bool {
+        guard !uid.isEmpty, copy.body["localProfile"] as? String == slot(uid) else { return false }
+        let saved = copy.body["localTerms"] ?? copy.defaults["legalAcceptedVersion"]
+        return saved as? String == Legal.version
+    }
+
     private static func ageFile(_ name: String) -> URL {
         root.appendingPathComponent(slot("age-v1|" + AccountRules.normalizeUsername(name)) + ".age")
     }

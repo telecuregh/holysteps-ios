@@ -67,7 +67,7 @@ enum Backup {
     /// safety plan (npPlan) were promised to stay on this phone only (Postpartum.swift, NewParentCare.swift).
     static func isDeviceKey(_ k: String) -> Bool {
         let exact: Set<String> = [
-            "accountUid", "lastBackupAt", "lastBackupError", "legalSyncedVersion", hereKey, RestoreAftercare.rearmKey,
+            "accountUid", "lastBackupAt", "lastBackupError", "legalAcceptedVersion", "legalSyncedVersion", hereKey, RestoreAftercare.rearmKey,
             // The sealed store's own bookkeeping (SealedDefaults): this phone's migration state.
             SealedDefaults.migratedKey, "hs.sealed.lastMigration",
             // When this phone last backed up and what it sent (AutoBackup.swift), and backup turned off here by choice.

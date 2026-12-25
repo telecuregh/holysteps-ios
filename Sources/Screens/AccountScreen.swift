@@ -86,7 +86,8 @@ struct AccountScreen: View {
     private func advance(_ action: Mode) {
         let returning = action == .signIn && PhoneProfiles.returningAdult(siUsername)
         let askAge = AgeGate.blocked || (AgeGate.needsCheck && !returning)
-        if onEntryDone != nil && (askAge || !Legal.accepted) {
+        // For a returning local profile, finishEntry checks terms after authentication and restore.
+        if onEntryDone != nil && (askAge || (!returning && !Legal.accepted)) {
             checkingAge = askAge
             pending = action
             return

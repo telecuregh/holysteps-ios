@@ -49,6 +49,21 @@ final class PhoneProfilesTests: XCTestCase {
         for name in files.suffix(2) { XCTAssertTrue(fm.fileExists(atPath: home.appendingPathComponent(name).path)) }
     }
 
+    func testPrivacyAcceptanceIsScopedToLocalAccountAndVersion() {
+        let code = Backup.newCode()
+        func saved(_ version: String?, legacy: Bool = false) -> Backup.Fetched {
+            var body: [String: Any] = ["localProfile": PhoneProfiles.slot("alpha")]
+            var defaults: [String: Any] = [:]
+            if legacy { defaults["legalAcceptedVersion"] = version } else { body["localTerms"] = version }
+            return Backup.Fetched(code: code, keys: Backup.keys(code), body: body, defaults: defaults)
+        }
+        XCTAssertTrue(PhoneProfiles.hasCurrentTerms(saved(Legal.version), uid: "alpha"))
+        XCTAssertTrue(PhoneProfiles.hasCurrentTerms(saved(Legal.version, legacy: true), uid: "alpha"))
+        XCTAssertFalse(PhoneProfiles.hasCurrentTerms(saved(Legal.version), uid: "beta"))
+        XCTAssertFalse(PhoneProfiles.hasCurrentTerms(saved("old"), uid: "alpha"))
+        XCTAssertFalse(PhoneProfiles.hasCurrentTerms(saved(nil), uid: "alpha"))
+    }
+
     func testAccountAndKeyMustBothMatch() throws {
         let code = Backup.newCode()
         let now = Date()
