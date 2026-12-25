@@ -7,6 +7,14 @@ final class ServerAccountTests: XCTestCase {
     private let day: Int64 = 86_400_000
     private let now: Int64 = 1_800_000_000_000
 
+    func testExpiredWeekCannotUsePaidOfflineGrace() throws {
+        let end = now + 7 * day
+        let record = try XCTUnwrap(AccountPass.parse(["pass":"p", "exp":end, "until":end + day,
+            "plans":["fitness","faith"], "trialUsedAt":now, "ends":["fitness":end, "faith":end + day]]))
+        XCTAssertEqual(AccountPass.ends(of: record, now: end - 1)[.fitness], end)
+        XCTAssertEqual(AccountPass.ends(of: record, now: end), [.faith:end + day])
+    }
+
     private func source(_ path: String) throws -> String {
         var root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         while root.path != "/", !FileManager.default.fileExists(atPath: root.appendingPathComponent("Sources").path) { root.deleteLastPathComponent() }

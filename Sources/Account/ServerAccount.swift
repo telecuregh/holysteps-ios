@@ -207,6 +207,7 @@ enum AccountPass {
         /// When the account's plans end (ms).
         var until: Int64
         var planEnds: [String: Int64]? = nil
+        var trialUsedAt: Int64? = nil
 
         /// The plans this pass opens.
         var planSet: Set<Plan> {
@@ -263,7 +264,7 @@ enum AccountPass {
         let lifetime = (j["until"] as? NSNumber)?.doubleValue == 0 && !(j["until"] is NSNull)
         guard j["until"] == nil || lifetime || rawUntil > 0 else { return nil }
         let s = Stored(pass: pass, passes: passes, exp: ms(j["exp"]), plans: plans, until: lifetime ? noEnd : rawUntil,
-                       planEnds: j["ends"] as? [String: Int64])
+                       planEnds: j["ends"] as? [String: Int64], trialUsedAt: (j["trialUsedAt"] as? NSNumber)?.int64Value)
         return s.planSet.isEmpty ? nil : s
     }
 
@@ -337,10 +338,15 @@ enum AccountPass {
     }
 
     /// Pure (tested): the plan ends the account pass gives, for EntitlementGate.
-    static func ends(of s: Stored?) -> [Plan: Int64] {
+    static func ends(of s: Stored?, now: Int64 = PlanClock.nowMs()) -> [Plan: Int64] {
         guard let s else { return [:] }
         var out: [Plan: Int64] = [:]
-        for p in s.planSet { out[p] = s.planEnds.map { $0[p.rawValue] ?? 0 } ?? s.endMs }
+        for p in s.planSet {
+            let end = s.planEnds.map { $0[p.rawValue] ?? 0 } ?? s.endMs
+            // A free week has a fixed end. Never give it the offline renewal grace of a purchase.
+            if let start = s.trialUsedAt, start > 0, end > start, end - start == 7 * 86_400_000, now >= end { continue }
+            out[p] = end
+        }
         return out
     }
 
