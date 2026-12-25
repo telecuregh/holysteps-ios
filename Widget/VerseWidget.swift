@@ -50,7 +50,7 @@ struct VerseProvider: TimelineProvider {
             let card = art.current(day:day,slot:slot.rawValue)
             e.art = art
             e.artSlot = slot.rawValue
-            e.turnMotivation = MotivationLine(header:art.kind,text:art.message(card,spanish:settings.lang == "es"),footer:card[0])
+            e.turnMotivation = MotivationLine(header:art.kind,text:art.message(card,spanish:settings.lang.hasPrefix("es")),footer:card[0])
             return e
         }
         if settings.wellness {

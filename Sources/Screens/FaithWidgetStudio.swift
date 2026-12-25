@@ -29,6 +29,7 @@ enum FaithArtSettings {
             center.removePendingNotificationRequests(withIdentifiers: old)
             guard !times.isEmpty else { return }
             let cal = Calendar.current, now = Date()
+            let spanish = MotivationShared.read().lang.hasPrefix("es")
             var remaining = max(0, 60 - pending.count + old.count)
             for day in 0...60 {
                 guard let base = cal.date(byAdding:.day,value:day,to:now) else { continue }
@@ -40,7 +41,7 @@ enum FaithArtSettings {
                     let card = art.current(day:d,slot:slot.rawValue)
                     let content = UNMutableNotificationContent()
                     content.title = card[0]
-                    content.body = art.message(card,spanish:MotivationShared.read().lang == "es")
+                    content.body = art.message(card,spanish:spanish)
                     let trigger = UNCalendarNotificationTrigger(dateMatching: cal.dateComponents([.year,.month,.day,.hour,.minute],from:fire),repeats:false)
                     try? await center.add(UNNotificationRequest(identifier:"faith.art.\(day).\(minutes)",content:content,trigger:trigger))
                     remaining -= 1
@@ -55,6 +56,8 @@ struct FaithWidgetStudio: View {
     @ObservedObject private var account = AccountStore.shared
     @State private var art = FaithArtSettings.choice
     @State private var index = 0
+    @State private var glow = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var photo: PhotosPickerItem?
     @State private var time = Date()
     @State private var error = ""
@@ -63,7 +66,7 @@ struct FaithWidgetStudio: View {
         return pool[index % pool.count]
     }
     private var preview: some View {
-        FaithLettering(kind:art.kind,message:art.message(card,spanish:MotivationShared.read().lang == "es"),reference:card[0])
+        FaithLettering(kind:art.kind,message:art.message(card,spanish:MotivationShared.read().lang.hasPrefix("es")),reference:card[0])
             .background { FaithBackdrop(art:art,slot:MotivationPicker.slotNow(Date(),calendar:.current).0.rawValue) }
     }
     private var image: Image {
@@ -98,12 +101,21 @@ struct FaithWidgetStudio: View {
     }
     @ViewBuilder private var customize: some View {
         Section {
-            preview.aspectRatio(1,contentMode:.fit).clipShape(RoundedRectangle(cornerRadius:18))
+            preview.aspectRatio(1,contentMode:.fit)
+                .overlay {
+                    if art.style == "Glow", art.photo == nil, !reduceMotion {
+                        LinearGradient(colors:[.yellow.opacity(glow ? 0.15 : 0.01),.clear],startPoint:.top,endPoint:.bottom)
+                            .onAppear { glow = true }
+                            .onDisappear { glow = false }
+                            .animation(.easeInOut(duration:3).repeatForever(autoreverses:true),value:glow)
+                    }
+                }.clipShape(RoundedRectangle(cornerRadius:18))
             HStack {
                 Button("Next") { index += 1 }
                 Spacer()
                 Button {
-                    if !art.saved.insert(card[0]).inserted { art.saved.remove(card[0]) }
+                    let ref = card[0]
+                    if !art.saved.insert(ref).inserted { art.saved.remove(ref) }
                 } label: { Image(systemName:art.saved.contains(card[0]) ? "heart.fill" : "heart") }
                 .accessibilityLabel("Favorite")
                 Spacer()
@@ -134,7 +146,7 @@ struct FaithWidgetStudio: View {
     }
     private var reflection: some View {
         Section(card[0]) {
-            Text(card[MotivationShared.read().lang == "es" ? 2 : 1]).italic()
+            Text(card[MotivationShared.read().lang.hasPrefix("es") ? 2 : 1]).italic()
             ForEach(4...7,id:\.self) { i in
                 VStack(alignment:.leading) {
                     Text(["Meaning","Today","Prayer","Affirmation"][i-4]).font(.caption.bold())
