@@ -1,11 +1,11 @@
-name: Check availability of Choose 2
+name: pair-yearly-regions
 
 # Read-only: prints appStoreVersions and reviewSubmissions for the app via the App Store Connect API.
 # Makes no changes. Trigger manually from Actions -> Run workflow when diagnosing submit-review.yml.
 
 on:
   push:
-    branches: [status-choices-1209]
+    branches: [pair-yearly-regions]
 
 jobs:
   check:
@@ -25,13 +25,43 @@ jobs:
           APP_BUNDLE_ID: com.holysteps.app
         run: |
           PYTHONPATH=.github/scripts python3 -u - <<'PY'
-          import asc_catalog as ac, time
-          token = ac.token_from_env()
-          groups=ac.api("GET","/apps/6839025082/subscriptionGroups?limit=200",token)["data"]
-          for g in groups:
-              for s in ac.api("GET","/subscriptionGroups/"+g["id"]+"/subscriptions?limit=200",token)["data"]:
-                  a=s["attributes"]
-                  if "choose" in a["productId"].lower() or "choose" in a["name"].lower():
-                      print("::notice::",a["productId"],a["state"])
-          print("::notice::Checked groups",len(groups))
+          import asc_catalog as ac, os
+          import create_choose_two_subscriptions as create
+          import configure_subscription_group as config
+          token=ac.token_from_env()
+          def items():
+              for g in ac.api('GET','/apps/6839025082/subscriptionGroups?limit=200',token)['data']:
+                  for s in ac.api('GET','/subscriptionGroups/'+g['id']+'/subscriptions?limit=200',token)['data']:
+                      pid=s['attributes']['productId']
+                      if pid in config.CHOOSE_TWO_IDS or pid in create.ANCHORS:
+                          print('::notice::',pid,g['id'],s['attributes']['state'],s['attributes']['subscriptionPeriod'])
+                          yield pid,s
+          old='com.holysteps.app.choose2.yearly'
+          new='com.holysteps.app.unified.choose2.yearly'
+          for d in (create.PRODUCTS,config.LEVELS,config.PUBLIC_NAMES):
+              d[new]=d.pop(old)
+          config.CHOOSE_TWO_IDS.remove(old)
+          config.CHOOSE_TWO_IDS.add(new)
+          import json
+          def explain(e):
+              if hasattr(e,'body'):
+                  for err in json.loads(e.body)['errors']:print('::notice::',err.get('code'),err.get('detail'),err.get('source'))
+              else:print('::notice::',type(e).__name__,str(e)[:180])
+          d=dict(items())
+          year=d[new]
+          month=d['com.holysteps.app.choose2.monthly']
+          assert year['attributes']['state']=='MISSING_METADATA'
+          try:
+              a=ac.api('GET','/subscriptions/'+month['id']+'/subscriptionAvailability',token)['data']
+              territories=ac.get_all('/subscriptionAvailabilities/'+a['id']+'/availableTerritories?limit=200',token)
+              ids=[{'type':'territories','id':x['id']} for x in territories]
+              assert 'USA' in [t['id'] for t in ids] and len(ids)>1
+              print('::notice::Monthly territories',len(ids))
+              ac.api('POST','/subscriptionAvailabilities',token,{'data':{'type':'subscriptionAvailabilities','attributes':{'availableInNewTerritories':a['attributes'].get('availableInNewTerritories',False)},'relationships':{'subscription':{'data':{'type':'subscriptions','id':year['id']}},'availableTerritories':{'data':ids}}}})
+              print('::notice::Matched regions')
+              os.environ['PRICES']='unified.choose2.yearly=39.99'
+              import set_sub_prices
+          except Exception as e:
+              explain(e)
+              raise
           PY
