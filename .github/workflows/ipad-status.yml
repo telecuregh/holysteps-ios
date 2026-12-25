@@ -1,11 +1,11 @@
-name: Read TestFlight 1204 status
+name: Read TestFlight 1214 status
 
 # Read-only: prints appStoreVersions and reviewSubmissions for the app via the App Store Connect API.
 # Makes no changes. Trigger manually from Actions -> Run workflow when diagnosing submit-review.yml.
 
 on:
   push:
-    branches: [status-ipad-1204]
+    branches: [status-ipad-1214]
 
 jobs:
   check:
@@ -28,12 +28,12 @@ jobs:
           import asc_catalog as ac, time
           for i in range(75):
               token = ac.token_from_env()
-              builds = ac.api("GET", "/builds?filter[app]=6839025082&filter[version]=1204&include=buildBetaDetail", token)
+              builds = ac.api("GET", "/builds?filter[app]=6839025082&filter[version]=1214&include=buildBetaDetail", token)
               state = [b['attributes']['processingState'] for b in builds['data']]
               internal = [x["attributes"].get("internalBuildState") for x in builds.get("included", [])]
               if i in (0, 5, 15, 21) or 'VALID' in state:
-                  print(f"::notice::Build 1204 processing {state} internal {internal}")
-              if 'VALID' in state or 'INVALID' in state or 'FAILED' in state: break
+                  print(f"::notice::Build 1214 processing {state} internal {internal}")
+              if "IN_BETA_TESTING" in internal or 'INVALID' in state or 'FAILED' in state: break
               time.sleep(60)
           token = ac.token_from_env()
           for v in ac.api("GET","/apps/6839025082/appStoreVersions?filter[platform]=IOS&limit=3",token)["data"]:
