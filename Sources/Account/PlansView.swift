@@ -134,6 +134,7 @@ private struct PlanContents: View {
                               : "Family can be shared with the people in your Apple Family Sharing group.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
                             // The website's own words (FreeForever), each item free on iPhone too; Wellness mode leaves out the faith items.
+                            if ContentMode.isFaith { Text("Faith includes custom verse widgets, prayers, reminders and shareable art.").font(.hs(12)) }
                             T(FreeForever.sentence(faith: ContentMode.isFaith)).font(.hs(12)).foregroundStyle(HS.textMuted)
                             T("Groups and circles come with any plan; your church with Complete.").font(.hs(12)).foregroundStyle(HS.textMuted)
                             HStack(spacing: 20) {

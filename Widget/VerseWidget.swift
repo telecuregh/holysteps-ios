@@ -23,6 +23,8 @@ struct MotivationLine: Hashable {
 struct VerseEntry: TimelineEntry {
     let date: Date
     let verse: DailyVerse
+    var art: FaithArt? = nil
+    var artSlot = 0
     /// Wellness mode: the reflection shown instead of the verse (never nil in Wellness mode).
     var reflection: MotivationLine? = nil
     /// The message for the large size (a new one every part of the day).
@@ -44,6 +46,13 @@ struct VerseProvider: TimelineProvider {
         let verse = DailyVerses.forWidget(date)
         let (slot, day) = MotivationPicker.slotNow(date, calendar: calendar)
         var e = VerseEntry(date: date, verse: verse)
+        if !settings.wellness, !settings.teen, let art = FaithArt.widget, art.active, date.timeIntervalSince1970 < art.until {
+            let card = art.current(day:day,slot:slot.rawValue)
+            e.art = art
+            e.artSlot = slot.rawValue
+            e.turnMotivation = MotivationLine(header:art.kind,text:art.message(card,spanish:settings.lang == "es"),footer:card[0])
+            return e
+        }
         if settings.wellness {
             let w = WellnessWords.word(slot, day: day), lang = settings.lang
             let slotName = WellnessWords.tr(["Morning", "Afternoon", "Evening"][slot.rawValue], lang)
@@ -77,7 +86,8 @@ struct VerseProvider: TimelineProvider {
         let cal = Calendar.current
         let start = cal.startOfDay(for: Date())
         let settings = MotivationShared.read()
-        guard settings.on || settings.wellness else {
+        let expires = Date(timeIntervalSince1970: FaithArt.widget?.until ?? 0)
+        guard settings.on || settings.wellness || expires > Date() else {
             // Faith mode, daily motivation off: today's verse and the next two days', as always.
             let entries = (0..<3).compactMap { d -> VerseEntry? in
                 guard let day = cal.date(byAdding: .day, value: d, to: start) else { return nil }
@@ -95,6 +105,7 @@ struct VerseProvider: TimelineProvider {
                 if let t = cal.date(bySettingHour: h, minute: 0, second: 0, of: day), t > now { dates.append(t) }
             }
         }
+        if let last = dates.last, expires > now, expires < last { dates.append(expires); dates.sort() }
         completion(Timeline(entries: dates.map { Self.entry(at: $0, settings: settings, calendar: cal) }, policy: .atEnd))
     }
 }
@@ -109,7 +120,10 @@ struct VerseWidgetView: View {
     let entry: VerseEntry
 
     var body: some View {
-        if family == .systemLarge, let m = entry.motivation {
+        if let art = entry.art, let m = entry.turnMotivation, family != .accessoryInline, family != .accessoryRectangular {
+            FaithLettering(kind:m.header,message:m.text,reference:m.footer)
+                .hsWidgetBackground { FaithBackdrop(art:art,slot:entry.artSlot) }
+        } else if family == .systemLarge, let m = entry.motivation {
             motivationView(m, withWord: true)
         } else if let m = entry.turnMotivation {
             motivationView(m, withWord: false)

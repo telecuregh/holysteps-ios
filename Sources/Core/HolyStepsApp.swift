@@ -293,6 +293,7 @@ struct HolyStepsApp: App {
                          wellness: UserDefaults.hs.string(forKey: "contentMode") == "WELLNESS", teen: TeenProfile.isTeen)
         // Daily motivation's choice, the app's language and the mode, for the verse widget.
         MotivationSettings.mirrorToWidget()
+        FaithArtSettings.publish()
         WidgetCenter.shared.reloadAllTimelines()
         WatchLink.shared.send(fitnessUntilMs: AccountStore.shared.openUntilMs(.walkPlus))
     }
