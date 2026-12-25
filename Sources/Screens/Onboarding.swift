@@ -282,6 +282,10 @@ struct OnboardingView: View {
         withAnimation(.easeInOut(duration: 0.3)) { step = flow[i + d] }
     }
     private func next() {
+        if step == .persona && !TeenProfile.isTeen && !personas.contains(.faith) {
+            contentMode = .wellness
+            ContentMode.current = .wellness
+        }
         if step == .welcome {
             ContentMode.current = contentMode
             UserDefaults.hs.set(true, forKey: "setupModeChosen")
@@ -293,7 +297,7 @@ struct OnboardingView: View {
         switch step {
         case .welcome: welcome
         case .persona:
-            Scaffold(title: "What brings you\nhere?", subtitle: "Choose all that apply. We'll open the app at your first choice; everything else is one tap away.",
+            Scaffold(title: "What brings you\nhere?", subtitle: "Choose one area to see only that tab and Profile. Choose several for the full layout. Change this later in Profile.",
                      enabled: !personas.isEmpty, next: next) {
                 // Only the real choices: "not answered" (.unset) is never a card (on Android it showed as an empty last one).
                 // Wellness mode: no "Faith & prayer" card, and no faith words on the others.
@@ -594,6 +598,7 @@ struct OnboardingView: View {
         ud.set(reminder, forKey: "reminderTime")
         MotivationSettings.save(on: motivationOn, topics: motivationTopics.filter { id in MotivationSettings.offered.contains { $0.id == id } })
         EngagementStore.setPersonas(faith ? personas : personas.filter { (p: EngagementStore.Persona) -> Bool in p != .faith })
+        ud.set(!TeenProfile.isTeen && personas.count == 1 ? EngagementStore.openingTabIndex : 0, forKey: "focusedTab")
         TabRouter.shared.tab = EngagementStore.openingTabIndex
         InstallCampaign.setHeard(heard)
         ud.set(true, forKey: "onboarded")
@@ -611,6 +616,8 @@ struct OnboardingView: View {
 
     private func personaCard(_ p: EngagementStore.Persona, _ emoji: String, _ title: String, _ desc: String) -> some View {
         option(emoji, title, desc, personas.contains(p)) {
+            if p == .cycle { personas.removeAll { $0 == .mensHealth } }
+            if p == .mensHealth { personas.removeAll { $0 == .cycle } }
             if let i = personas.firstIndex(of: p) { personas.remove(at: i) } else { personas.append(p) }
             // A women's or men's pick implies who they are: pre-select it on the next step (they can still change it),
             // but only when it's one or the other.

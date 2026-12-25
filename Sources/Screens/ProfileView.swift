@@ -7,6 +7,7 @@ struct ProfileView: View {
     @EnvironmentObject var i18n: I18n
     @ObservedObject private var listening = BibleListening.shared
     @Environment(\.openURL) private var openURL
+    @SealedStorage("focusedTab") private var focusedTab = 0
     @SealedStorage("stepGoal") private var stepGoal = 8000
     @State private var confirmErase = false
     /// Teen Mode's "Sign out of this phone" (TeenSignOut): asked first, with what it erases.
@@ -185,6 +186,17 @@ struct ProfileView: View {
                                 T("Grace and Michael, the narrators, are computer voices.").font(.hs(11)).foregroundStyle(HS.textSubtle)
                             }
                             .sheet(isPresented: $askAI) { AIConsentSheet() }
+                            if !TeenProfile.isTeen {
+                                Picker("Show in the app", selection: $focusedTab) {
+                                    Text("All tabs").tag(0)
+                                    if ContentMode.isFaith { Text("Faith only").tag(1) }
+                                    Text("Fitness only").tag(2)
+                                    Text(store.gender == "male" ? "Men’s wellness only" : "Women’s wellness only").tag(3)
+                                }.pickerStyle(.menu)
+                                .onChange(of: focusedTab) { value in
+                                    if value == 2 || value == 3 { ContentMode.current = .wellness }
+                                }
+                            }
                             // Faith in Fitness: faith in walks and workouts only (Faith mode; Wellness already has none). Never locked.
                             if ContentMode.isFaith { FitnessFaithRow() }
                             let now = Bible.known.first { $0.id == bible.translationId }

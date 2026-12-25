@@ -12,7 +12,11 @@ struct RootTabView: View {
     @SealedStorage("lifeStage") private var lifeStage = "CYCLING"
     /// Wellness mode: the second tab is "Mind" with a neutral icon, never "Faith" with a cross (Android Navigation.kt).
     @SealedStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
-    private var tab: Int { router.tab }
+    @SealedStorage("focusedTab") private var focusedTab = 0
+    private var visibleTabs: [Int] {
+        !TeenProfile.isTeen && (1...3).contains(focusedTab) ? [focusedTab, 4] : Array(0..<5)
+    }
+    private var tab: Int { visibleTabs.contains(router.tab) ? router.tab : visibleTabs[0] }
     /// Bumped once when the tabs first appear, so every page is built fresh outside any launch animation.
     @State private var pagesBuilt = 0
     private var tabs: [(label: String, symbol: String)] {
@@ -29,6 +33,7 @@ struct RootTabView: View {
         .fullScreenCover(item: $router.quick) { QuickRouteScreen(route: $0).environmentObject(store).environmentObject(i18n).environmentObject(appearance) }
         // The activity timeline starts on the tab showing (TabRouter.tab's didSet only notes the later switches).
         .onAppear {
+            if router.tab != tab { router.tab = tab }
             AppTelemetry.tab(router.tab, faithSection: router.faithTab)
             if pagesBuilt == 0 { DispatchQueue.main.async { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { pagesBuilt = 1 } } }
         }
@@ -47,7 +52,7 @@ struct RootTabView: View {
                     // so this is back to the shape that passes. What blanked the hidden pages on an upgraded iPhone was the
                     // first build happening inside the age gate's closing animation: the pages are now rebuilt once, right
                     // after the tabs appear (pagesBuilt), outside any animation, and the gate closes without one.
-                    ForEach(0..<5, id: \.self) { i in
+                    ForEach(visibleTabs, id: \.self) { i in
                         page(i)
                             .opacity(tab == i ? 1 : 0)
                             // The shown tab sits on top, so its own navigation (pushing a screen) works.
@@ -100,7 +105,8 @@ struct RootTabView: View {
         let light = HS.isLight
         let labelled = false   // Pearl, the only look that used a labelled bar, is retired; every current look is icons only.
         return HStack(spacing: 0) {
-            ForEach(Array(tabs.enumerated()), id: \.offset) { i, t in
+            ForEach(visibleTabs, id: \.self) { i in
+                let t = tabs[i]
                 let on = tab == i
                 Button { router.tab = i } label: {
                     Group {
