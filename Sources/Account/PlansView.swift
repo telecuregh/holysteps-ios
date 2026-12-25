@@ -115,7 +115,7 @@ private struct PlanContents: View {
                         } else if let feature, headline != feature.lockMessage {
                             T(feature.lockMessage).font(.hs(14)).foregroundStyle(HS.textSecondary)
                         } else if showsChooseTwo {
-                            T("Choose one plan, any two, or Complete. Your home screen shows only the areas you use.")
+                            T("Choose only the areas you want.")
                                 .font(.hs(14)).foregroundStyle(HS.textSecondary)
                         }
                         T("After you pay, your plan switches on here by itself.").font(.hs(14)).foregroundStyle(HS.textSecondary)
@@ -130,34 +130,37 @@ private struct PlanContents: View {
                         }.pickerStyle(.segmented)
 
                         if signup {
+                            if bundleSize == 1 {
+                                HStack {
+                                    T("1 plan").font(.hs(17, .semibold))
+                                    Spacer()
+                                    Button(tr("More options")) { bundleSize = showsChooseTwo ? 2 : 3 }
+                                }
+                            } else {
                             Picker("Choose a plan", selection: $bundleSize) {
                                 D(tr("1 plan")).tag(1)
                                 if showsChooseTwo { D(tr("Choose 2")).tag(2) }
                                 D(tr("Complete")).tag(3)
                             }.pickerStyle(.segmented)
+                            }
                             if bundleSize == 3 { completeCard }
                             else if bundleSize == 2 && showsChooseTwo { chooseTwoCard }
                             else { ForEach(availablePlans) { planCard($0) } }
                         } else {
-                        // The two primary plans first: the plan that fits what was tapped (Faith otherwise) and Complete.
-                        // Choose 2 sits between the single plan and Complete (not in Teen Mode).
-                        if choice != nil || feature?.suggestedPlan != nil {
-                            planCard(primaryPlan)
+                        if showAll || account.runningPlans.isSuperset(of: Plan.allCases) || TeenProfile.isTeen {
                             if showsChooseTwo { chooseTwoCard }
                             completeCard
-                        } else {
-                            if showsChooseTwo { chooseTwoCard }
-                            completeCard
-                            planCard(primaryPlan)
+                        } else if ownsAny(["choose2_monthly","choose2_yearly"]) && showsChooseTwo {
+                            chooseTwoCard
                         }
+                        planCard(primaryPlan)
+                        ForEach(otherPlans) { planCard($0) }
                         // Teen Mode: App Store prices only, and only what a teen can have (no Couple, no other apps' prices).
                         if TeenProfile.isTeen {
                             T("You buy only through the App Store. With Ask to Buy, your parent gets the request and decides.")
                                 .font(.hs(13)).foregroundStyle(HS.textSecondary)
-                        } else if yearly { compareCard }
+                        } else if yearly && showAll { compareCard }
                         if showAll {
-                            T("Or just the plan you use").font(.hs(15, .semibold)).foregroundStyle(HS.textSecondary).padding(.top, 4)
-                            ForEach(otherPlans) { planCard($0) }
                             // Couple shows only once it's for sale here, or to someone who already has it (Active). No card for a
                             // plan the reviewer can't buy (Guidelines 2.1 and 3.1.1); Restore purchases below still brings it back.
                             if !TeenProfile.isTeen && (StoreKitManager.forSaleInApp("couple_yearly") || ownsAny(["couple_yearly"])) {
@@ -166,7 +169,7 @@ private struct PlanContents: View {
                             simpleCard("family_yearly", "Family", "All four plans for up to 6 people in your home, shared through Apple Family Sharing")
                         } else {
                             Button { showAll = true } label: {
-                                T("See all plans").font(.hs(15, .semibold)).foregroundStyle(HS.gold)
+                                T("More options").font(.hs(15, .semibold)).foregroundStyle(HS.gold)
                                     .frame(maxWidth: .infinity, minHeight: 44)
                             }
                         }
@@ -179,21 +182,15 @@ private struct PlanContents: View {
                         Group {
                             T("Auto-renews until canceled. Cancel anytime in Settings at least 24 hours before renewal.")
                                 .font(.hs(12, .semibold)).foregroundStyle(HS.textSecondary)
-                            T(StoreKitManager.coupleForSale
-                              ? "Complete, Faith, Fitness, Cycle, Wellness, Couple and Family are billed through your Apple ID at the price shown and renew automatically for the same length unless you turn off auto-renew at least 24 hours before the current period ends. Manage or cancel any time in Settings on your iPhone, under your name then Subscriptions."
-                              : "Complete, Faith, Fitness, Cycle, Wellness and Family are billed through your Apple ID at the price shown and renew automatically for the same length unless you turn off auto-renew at least 24 hours before the current period ends. Manage or cancel any time in Settings on your iPhone, under your name then Subscriptions.")
+                            T("Your Apple ID is charged the displayed price for the selected billing period. Manage or cancel in Settings under your name, then Subscriptions.")
                                 .font(.hs(12)).foregroundStyle(HS.textMuted)
-                            if showsChooseTwo {
-                                T("Choose 2 is billed the same way: one subscription for the two plans you pick, at the price shown for monthly or yearly.")
-                                    .font(.hs(12)).foregroundStyle(HS.textMuted)
+                            if showAll || bundleSize == 2 {
+                                T("Choose 2 bills both selected areas as one subscription.").font(.hs(12)).foregroundStyle(HS.textMuted)
                             }
-                            T(StoreKitManager.coupleForSale ? "Couple and Family can be shared with the people in your Apple Family Sharing group."
-                              : "Family can be shared with the people in your Apple Family Sharing group.")
-                                .font(.hs(12)).foregroundStyle(HS.textMuted)
                             // The website's own words (FreeForever), each item free on iPhone too; Wellness mode leaves out the faith items.
                             if ContentMode.isFaith { Text("Faith includes custom verse widgets, prayers, reminders and shareable art.").font(.hs(12)) }
                             T(FreeForever.sentence(faith: ContentMode.isFaith)).font(.hs(12)).foregroundStyle(HS.textMuted)
-                            T("Groups and circles come with any plan; your church with Complete.").font(.hs(12)).foregroundStyle(HS.textMuted)
+                            T("Groups and circles come with any plan.").font(.hs(12)).foregroundStyle(HS.textMuted)
                             HStack(spacing: 20) {
                                 Link(tr("Terms of Service"), destination: URL(string: "https://holysteps.org/terms")!)
                                 Link(tr("Privacy Policy"), destination: URL(string: "https://holysteps.org/privacy")!)
