@@ -29,7 +29,6 @@ final class SermonPlayer: NSObject, ObservableObject {
     private var segments: [Sermon.Segment] = []
     private var task: Task<Void, Never>?
     private let clip = ClipPlayer()
-    private var speaking: CheckedContinuation<Void, Never>?
     private var pack: VoicePacks.Pack?
     private var spanishPack: VoicePacks.Pack?
     @Published var audioError: String?
@@ -236,7 +235,6 @@ final class SermonPlayer: NSObject, ObservableObject {
         recording = nil
         recordingDuration = 0
         audioLoader = nil
-        finishSpeaking()
         playing = false
     }
 
@@ -354,7 +352,7 @@ final class SermonPlayer: NSObject, ObservableObject {
         updateNowPlaying()
     }
 
-    private func loadSleep(_ s: Sermon) async -> Bool {
+    private func loadGraceStory(_ s: Sermon) async -> Bool {
         let localOnly = KidsMode.active
         let spanish = I18n.shared.spanish
         let library = VoicePacks.shared
@@ -395,8 +393,10 @@ final class SermonPlayer: NSObject, ObservableObject {
         // A recording uploaded in the admin console in place of this one plays first.
         if !KidsMode.active, let url = VoiceReplacements.url(for: s.id) ?? take(s), await runRecording(s, url) { return }
         if Task.isCancelled { return }
-        if s.group == .sleep {
-            guard await loadSleep(s) else { return }
+        // Daytime Bible stories use paragraph clips, bedtime stories use sentence clips.
+        let graceStory = s.group == .sleep || s.group == .stories || s.id.hasPrefix("bstory_")
+        if graceStory {
+            guard await loadGraceStory(s) else { return }
         } else if !(keepPack && pack != nil) && I18n.shared.language == "en" && !KidsMode.active {
             // These preacher/Grace recordings are English. Other languages keep translated captions on screen
             // without silently presenting English audio as localized narration.
@@ -407,7 +407,7 @@ final class SermonPlayer: NSObject, ObservableObject {
             }
         }
         // A child's space: only a story already saved on this phone (downloaded on the grown-up side), never streamed.
-        if s.group != .sleep && KidsMode.active && !I18n.shared.spanish {
+        if !graceStory && KidsMode.active && !I18n.shared.spanish {
             pack = await VoicePacks.shared.local(voice: s.voice ?? VoicePacks.preacher, packId: s.packId)
             if pack == nil { pack = await VoicePacks.shared.local(voice: "af_heart", packId: s.packId) }
         }
@@ -421,7 +421,7 @@ final class SermonPlayer: NSObject, ObservableObject {
             if Task.isCancelled { return }
             switch segments[index] {
             case .speech(let text):
-                if s.group == .sleep {
+                if graceStory {
                     let localized = spanishPack.flatMap { voice in
                         GraceSessionReader.recordingKey(text, translated: tr(text), has: voice.has).flatMap { voice.audio(for: $0) }
                     }
@@ -432,10 +432,13 @@ final class SermonPlayer: NSObject, ObservableObject {
                     }
                 } else if I18n.shared.language == "en", let data = pack?.audio(for: text) {
                     reader = s.voice == nil ? tr("Preacher") : "Grace"
-                    _ = await clip.play(data)
+                    guard await clip.play(data) else {
+                        unavailable(tr("This recording couldn’t play. Tap Play to retry."))
+                        return
+                    }
                 } else {
-                    reader = ""   // no recording of this line: nothing is spoken
-                    await speak(captions[index])
+                    unavailable(tr("Audio unavailable"))
+                    return
                 }
             case .pause(let n):
                 var left = Double(n)
@@ -458,18 +461,6 @@ final class SermonPlayer: NSObject, ObservableObject {
         if s.group != .sleep && s.group != .mind { SermonWeek.shared.markHeard(s.id); ReviewPrompt.positiveMoment() }
         updateNowPlaying()
         if sleepAtEnd { stop() }
-    }
-
-    private func speak(_ text: String) async {
-        // A line with no recording is never read by the phone's voice: the caption stays up for a calm reading pace.
-        let words = Double(text.split(separator: " ").count)
-        try? await Task.sleep(nanoseconds: UInt64(min(14, words / 2.6 + 0.8) * 1_000_000_000))
-    }
-
-    private func finishSpeaking() {
-        let c = speaking
-        speaking = nil
-        c?.resume()
     }
 
     /// Read line by line, the length is estimated from the words (about 2.5 a second) and the pauses.
