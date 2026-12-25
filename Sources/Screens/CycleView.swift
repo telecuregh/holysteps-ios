@@ -1174,21 +1174,14 @@ struct MensWellnessView: View {
     }
 
     @ViewBuilder private func today(_ phase: MensPhase, _ color: Color) -> some View {
-        let weekDay = (Calendar.current.dateComponents([.day], from: startOfWeek, to: Calendar.current.startOfDay(for: Date())).day ?? 0) + 1
+        let date = Date()
         Spacer().frame(height: 12)
         GlassCard(glow: color, warm: true) {
             VStack(spacing: 0) {
-                ZStack {
-                    Circle().stroke(HS.overlay(0.10), lineWidth: 6.3)
-                    Circle().trim(from: 0, to: max(0.001, min(1, Double(weekDay) / 7)))
-                        .stroke(color, style: StrokeStyle(lineWidth: 6.3, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    VStack(spacing: 2) {
-                        T("Day \(weekDay)").font(.hs(30)).foregroundStyle(HS.text)
-                        T("of 7 · your week").font(.hs(12)).foregroundStyle(HS.textMuted)
-                    }
-                }
-                .frame(width: 150, height: 150)
+                D(date.formatted(.dateTime.weekday(.wide).locale(I18n.shared.locale)))
+                    .font(.hs(28, .semibold)).foregroundStyle(HS.text)
+                D(date.formatted(.dateTime.month(.wide).day().locale(I18n.shared.locale)))
+                    .font(.hs(15)).foregroundStyle(HS.textMuted).padding(.top, 3)
                 D("\(phase.emoji) " + tr(phase.label)).font(.hs(20, .bold)).foregroundStyle(HS.peach).padding(.top, 10)
                 T("Today's energy mode").font(.hs(12)).foregroundStyle(HS.textMuted)
                 T(phase.tip).font(.hs(14)).foregroundStyle(HS.textSecondary).multilineTextAlignment(.center).padding(.top, 8)
