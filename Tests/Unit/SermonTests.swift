@@ -79,6 +79,15 @@ final class QuizTests: XCTestCase {
 }
 
 final class SleepRecordingTests: XCTestCase {
+    func testAudioPassSupportsBothGrantsAndPurchases() {
+        XCTAssertNil(VoicePacks.narrationPass(account: nil, store: nil, retry: false))
+        for retry in [false, true] {
+            XCTAssertEqual(VoicePacks.narrationPass(account: "gift", store: nil, retry: retry), "gift")
+            XCTAssertEqual(VoicePacks.narrationPass(account: nil, store: "purchase", retry: retry), "purchase")
+        }
+        XCTAssertEqual(VoicePacks.narrationPass(account: "gift", store: "purchase", retry: false), "gift")
+        XCTAssertEqual(VoicePacks.narrationPass(account: "gift", store: "purchase", retry: true), "purchase")
+    }
     func testTranslatedOriginalAndMissing() {
         XCTAssertEqual(GraceSessionReader.recordingKey("Night", translated: "Noche") { _ in true }, "Noche")
         XCTAssertEqual(GraceSessionReader.recordingKey("Night", translated: "Noche") { $0 == "Night" }, "Night")

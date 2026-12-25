@@ -75,6 +75,7 @@ private struct PlanContents: View {
                         T("After you pay, your plan switches on here by itself.").font(.hs(14)).foregroundStyle(HS.textSecondary)
                         // The free week, told to the person who has it: what it is and when it ends. Never an offer or a button.
                         if let end = account.freeWeekEnd { FreeWeekLine(end: end) }
+                        accountRefreshLink
                         if let note { D(note).font(.hs(13)).foregroundStyle(HS.peach) }
 
                         Picker("", selection: $yearly) {
@@ -155,8 +156,15 @@ private struct PlanContents: View {
             }
             .offerCodeRedemption(isPresented: $showCode) { result in
                 if case .success = result {
-                    Task { @MainActor in await iap.refreshOwned() }
+                    Task { @MainActor in
+                        await account.refreshAccount()
+                        await EntPass.refreshFromStore(force: true)
+                    }
                 }
+            }
+            .task {
+                await AccountPass.refresh(watch: true)
+                if !Task.isCancelled, let feature, account.canUse(feature) { dismiss() }
             }
             .onAppear { UsageEvents.lock(feature) }   // Plans opened for a locked feature (once per screen open)
             .task {
@@ -165,7 +173,7 @@ private struct PlanContents: View {
                 await iap.loadProducts(); await prices.refresh()
                 UsageEvents.slow("plans", since: started)   // usage counts: slow to show its plans
             }
-            .onChange(of: phase) { p in if p == .active { Task { await account.refreshAccount(); if let feature, account.canUse(feature) { dismiss() } } } }
+            .onChange(of: phase) { p in if p == .active { Task { await AccountPass.refresh(watch: true); await account.refreshAccount(); if let feature, account.canUse(feature) { dismiss() } } } }
         }
     }
 
@@ -500,6 +508,30 @@ private struct PlanContents: View {
         chosenTwo = Set(defaults.prefix(2))
     }
 
+    @ViewBuilder private var accountRefreshLink: some View {
+        if !KidsMode.active {
+            Button {
+                busy = "accountAccess"
+                Task { @MainActor in
+                    defer { busy = nil }
+                    let outcome = await AccountPass.refresh(force: true)
+                    switch outcome {
+                    case .granted:
+                        note = tr("Your account access has been updated.")
+                        if let feature, account.canUse(feature) { dismiss() }
+                    case .empty:
+                        note = tr("No active account grant found. Check which HolySteps account you’re signed in to.")
+                    case .keep:
+                        note = tr("Couldn’t confirm account access. Please try again.")
+                    }
+                }
+            } label: {
+                Label(tr(busy == "accountAccess" ? "Checking access…" : "Refresh account access"), systemImage: "arrow.clockwise")
+                    .font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(minHeight: 44)
+            }.disabled(busy != nil).accessibilityIdentifier("refresh-account-access")
+        }
+    }
+
     private var codeLink: some View {
         Button { showCode = true } label: {
             T("Redeem an App Store offer code").font(.hs(15, .semibold)).foregroundStyle(HS.gold).frame(maxWidth: .infinity).padding(.vertical, 6)
@@ -640,12 +672,14 @@ struct Gated<Content: View>: View {
             PlanLockView(info: info, onSeePlans: { showPlans = true }) {
                 if legacyKey == "baby" { BabySafetyGuide() }
             }
+            .task { _ = await AccountPass.refresh(watch: true) }
             .onAppear { UsageEvents.lock(feature) }   // usage counts: a plan lock was shown here (once per screen open)
             .sheet(isPresented: $showPlans) { PlansView(feature: feature) }
         case .teenHidden:
             TeenNotHereView(reason: "adult")
         case .card:
             PremiumLockCard(feature: feature) { showPlans = true }
+                .task { _ = await AccountPass.refresh(watch: true) }
                 .onAppear { UsageEvents.lock(feature) }   // usage counts: a plan lock was shown here (once per screen open)
                 .sheet(isPresented: $showPlans) { PlansView(feature: feature) }
         }

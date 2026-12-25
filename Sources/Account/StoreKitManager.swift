@@ -320,7 +320,7 @@ final class StoreKitManager: ObservableObject {
         PlanClock.noteOnline()
         await AccountStore.shared.refreshAccount()
         let any = !entitlements.isEmpty
-        if any { await EntPass.refreshFromStore() }
+        await EntPass.refreshFromStore(force: true)
         return any ? nil : tr("No HolySteps purchases were found for this Apple ID.")
     }
 

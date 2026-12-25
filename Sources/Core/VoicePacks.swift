@@ -63,13 +63,21 @@ actor VoicePacks {
         return d
     }
 
-    private func get(_ url: URL, timeout: TimeInterval = 30) async throws -> Data {
+    // Narration accepts either verified pass. A stale store pass must not mask an account grant.
+    nonisolated static func narrationPass(account: String?, store: String?, retry: Bool) -> String? {
+        retry ? (store ?? account) : (account ?? store)
+    }
+
+    private func get(_ url: URL, timeout: TimeInterval = 30, retry: Bool = false) async throws -> Data {
         var req = URLRequest(url: url, timeoutInterval: timeout)
         // Builds before 1.4.46 sent the bare name and no sign-in; the server uses the version to tell them apart.
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
         req.setValue("HolySteps-iOS/\(v)", forHTTPHeaderField: "User-Agent")
         // Narration for paid sessions is served with the plan pass (X-HS-Pass): it proves a plan and names no one.
-        if url.lastPathComponent != "index.json" { EntPass.apply(to: &req) }
+        if url.lastPathComponent != "index.json",
+           let pass = Self.narrationPass(account: AccountPass.current, store: EntPass.applePass, retry: retry) {
+            req.setValue(pass, forHTTPHeaderField: EntPass.header)
+        }
         let (data, resp) = try await URLSession.shared.data(for: req)
         let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
         // Paid narration refused to an account without a plan, told apart from a real failure (see ensure).
@@ -144,7 +152,7 @@ actor VoicePacks {
         if let e = entry {
             let pack = d.appendingPathComponent(e.file), json = d.appendingPathComponent(e.json)
             do {
-                let p = try await fetch(voice: voice, packId: packId, entry: e, pack: pack, json: json)
+                let p = try await fetch(voice: voice, packId: packId, entry: e, pack: pack, json: json, retry: !retryAccess)
                 loaded[key] = p
                 // Older recordings of this pack are cleared off the phone.
                 for f in (try? FileManager.default.contentsOfDirectory(atPath: d.path)) ?? []
@@ -189,18 +197,18 @@ actor VoicePacks {
         return nil
     }
 
-    private func fetch(voice: String, packId: String, entry e: Entry, pack: URL, json: URL) async throws -> Pack {
+    private func fetch(voice: String, packId: String, entry e: Entry, pack: URL, json: URL, retry: Bool) async throws -> Pack {
         let fm = FileManager.default
         let size = (try? fm.attributesOfItem(atPath: pack.path)[.size] as? NSNumber)?.intValue ?? -1
         if size != e.bytes {
-            let data = try await get(VoicePacks.baseURL.appendingPathComponent("\(voice)/\(e.file)"), timeout: 120)
+            let data = try await get(VoicePacks.baseURL.appendingPathComponent("\(voice)/\(e.file)"), timeout: 120, retry: retry)
             let hex = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
             if !e.sha256.isEmpty && hex.lowercased() != e.sha256.lowercased() { throw URLError(.cannotDecodeContentData) }
             try data.write(to: pack, options: .atomic)
             var v = URLResourceValues(); v.isExcludedFromBackup = true; var p = pack; try? p.setResourceValues(v)
         }
         if !fm.fileExists(atPath: json.path) {
-            let body = try await get(VoicePacks.baseURL.appendingPathComponent("\(voice)/\(e.json)"))
+            let body = try await get(VoicePacks.baseURL.appendingPathComponent("\(voice)/\(e.json)"), retry: retry)
             guard (try? JSONSerialization.jsonObject(with: body) as? [String: Any])?["clips"] != nil else { throw URLError(.cannotParseResponse) }
             try body.write(to: json, options: .atomic)
         }

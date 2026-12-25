@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import CryptoKit
 
@@ -193,6 +194,7 @@ enum AccountPass {
     @MainActor private static var revision = ""
     @MainActor private static var revisionOwner: String?
     @MainActor private static var generation = 0
+    @MainActor private static var forcedRefreshes = 0
     /// The server uses until=0 for an admin grant with no end date.
     private static let noEnd: Int64 = .max
 
@@ -361,6 +363,10 @@ enum AccountPass {
         let now = PlanClock.nowMs(), last = Int64(UserDefaults.hs.double(forKey: lastCheckKey))
         guard watch || force || now - last >= recheckMs else { return .keep }
         guard let owner = await ServerAccount.shared.ensureSignedIn() else { return .keep }
+        // A background revision poll must never supersede a pending manual refresh.
+        if watch && forcedRefreshes > 0 { return .keep }
+        if force { forcedRefreshes += 1 }
+        defer { if force { forcedRefreshes -= 1 } }
         generation += 1
         let ticket = generation
         let since = watch && revisionOwner == owner && now >= last && now - last < recheckMs ? revision : ""
@@ -389,7 +395,11 @@ enum AccountPass {
         let before = stored
         if let s = applied(result, to: before) { save(s) } else { clear() }
         if result != .keep { UserDefaults.hs.set(Double(now), forKey: lastCheckKey) }
-        if stored != before { await AccountStore.shared.refreshAccount() }
+        if stored != before {
+            // The account gate reads the pass directly. Publish before StoreKit network calls.
+            AccountStore.shared.objectWillChange.send()
+            await AccountStore.shared.refreshAccount()
+        }
         return result
     }
 }
