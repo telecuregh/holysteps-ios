@@ -1,0 +1,96 @@
+name: submit-415-1197
+
+
+on:
+  push:
+    branches: [submit-415-1197]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cryptography
+        run: pip3 install --quiet cryptography
+
+      - name: Check status
+        env:
+          ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
+          APP_BUNDLE_ID: com.holysteps.app
+        run: |
+          PYTHONPATH=.github/scripts python3 -u - <<'PY'
+          import asc_catalog as ac, time
+          t=ac.token_from_env()
+          def get(path):return ac.api("GET",path,t)["data"]
+          app="6839025082"
+          versions=get(f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=5")
+          for v in versions[:3]:print("::notice::",v["attributes"]["versionString"],v["attributes"]["appStoreState"])
+          previous=next(v for v in versions if v["attributes"]["versionString"]=="1.4.414")
+          if previous["attributes"]["appStoreState"]!="READY_FOR_SALE":
+              print("::notice::Submission deferred. Previous release",previous["attributes"]["appStoreState"])
+              raise SystemExit(0)
+          old=next(v['id'] for v in versions if v['attributes']['versionString']=='1.4.414' and v['attributes']['appStoreState']=='READY_FOR_SALE')
+          def ref(typ,id):return {"data":{"type":typ,"id":id}}
+          def post(typ,rels,attrs=None):
+           d={"type":typ,"relationships":rels}
+           if attrs:d["attributes"]=attrs
+           return ac.api("POST","/"+typ,t,{"data":d})["data"]["id"]
+          def patch(typ,id,attrs):
+           d=ref(typ,id)
+           d["data"]["attributes"]=attrs
+           ac.api("PATCH","/"+typ+"/"+id,t,d)
+          vid=next((v["id"] for v in versions if v["attributes"]["versionString"]=="1.4.415"),None)
+          if not vid:
+              vid=post("appStoreVersions",{"app":ref("apps",app)},{"platform":"IOS","versionString":"1.4.415","releaseType":"AFTER_APPROVAL"})
+          p="/appStoreVersions/"+vid
+          assert get(p)["attributes"]["appStoreState"]=="PREPARE_FOR_SUBMISSION"
+          import urllib.error,contextlib,io
+          a=get("/appStoreVersions/"+old+"/appStoreReviewDetail")["attributes"]
+          assert a["demoAccountName"]=="hs.playreview" and a["demoAccountPassword"]
+          fields=("contactFirstName","contactLastName","contactEmail","contactPhone","demoAccountName","demoAccountPassword","demoAccountRequired")
+          attrs={k:a[k] for k in fields}
+          attrs["notes"]="Sign in with the provided demo account. This update fixes sign-out and refreshes plan access after signing in. Vision Board is now an optional Home shortcut."
+          with contextlib.redirect_stderr(io.StringIO()):
+           try:detail=get(p+"/appStoreReviewDetail")
+           except urllib.error.HTTPError as e:
+            if e.code!=404:raise
+            detail=None
+           if detail:patch("appStoreReviewDetails",detail["id"],attrs)
+           else:post("appStoreReviewDetails",{"appStoreVersion":ref("appStoreVersions",vid)},attrs)
+           assert get(p+"/appStoreReviewDetail")["attributes"]["demoAccountName"]=="hs.playreview"
+          print("::notice::Review details verified")
+          for loc in get(p+"/appStoreVersionLocalizations"):
+              lang=loc["attributes"]["locale"]
+              es="Mejoramos el cierre de sesión y la actualización de tu plan al iniciar sesión. Ahora puedes elegir si quieres ver el acceso directo al tablero de visión en Inicio."
+              notes={"en-US":"We fixed an issue that could prevent sign-out and removed an unnecessary plan recovery prompt after sign-in. You can now choose whether Vision Board appears as a shortcut on Home.","es-ES":es,"es-MX":es}
+              patch("appStoreVersionLocalizations",loc["id"],{"whatsNew":notes[lang]})
+          assert get(p+"/appStoreReviewDetail")["attributes"]["demoAccountName"]=="hs.playreview"
+          assert all(l["attributes"]["whatsNew"] for l in get(p+"/appStoreVersionLocalizations"))
+          for i in range(22):
+              t=ac.token_from_env()
+              result=ac.api("GET",f"/builds?filter[app]={app}&filter[version]=1197&include=buildBetaDetail,preReleaseVersion",t)
+              if result["data"]:
+                  b,=result["data"]
+                  state=b["attributes"]["processingState"]
+                  beta=[v["attributes"]["internalBuildState"] for v in result["included"] if v["type"]=="buildBetaDetails"]
+                  print("::notice::1197",state,beta)
+                  if state=="VALID":
+                      assert any(v["type"]=="preReleaseVersions" and v["attributes"]["version"]=="1.4.415" for v in result["included"])
+                      break
+                  assert state=="PROCESSING"
+              time.sleep(60)
+          else:raise RuntimeError("Processing timeout")
+          assert b["attributes"]["minOsVersion"]=="16.4" and "IN_BETA_TESTING" in beta
+          ac.api("PATCH",p+"/relationships/build",t,ref("builds",b["id"]))
+          assert get(p+"/build")["id"]==b["id"]
+          print("::notice::Attached 1197")
+          sid=post("reviewSubmissions",{"app":ref("apps",app)},{"platform":"IOS"})
+          item=post("reviewSubmissionItems",{"reviewSubmission":ref("reviewSubmissions",sid),"appStoreVersion":ref("appStoreVersions",vid)})
+          assert [x["id"] for x in get("/reviewSubmissions/"+sid+"/items")]==[item]
+          patch("reviewSubmissions",sid,{"submitted":True})
+          print("::notice::Review",get("/reviewSubmissions/"+sid)["attributes"]["state"])
+          PY
