@@ -439,6 +439,7 @@ struct AccountScreen: View {
         }
         siPassword = ""; fPassword = ""; fConfirm = ""; fCode = ""; recoveryInput = ""
         needsCode = false
+        PlanClaim.shared.clearObsoleteClaim()
         let owner = ServerAccount.shared.uid
         if let done = onEntryDone { done(true) }
         else { NotificationCenter.default.post(name: .existingAccountOpened, object: nil) }

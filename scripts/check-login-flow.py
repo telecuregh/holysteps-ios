@@ -21,3 +21,9 @@ assert "guard attempt == id, !Task.isCancelled" in screen
 signup = account.split("static func create(usernameInput:",1)[1].split("// MARK: Sign in",1)[0]
 assert "await AccountStore.shared.refreshAccount()" not in signup
 assert signup.index("remember(username:") < signup.index("Task { @MainActor") < signup.index("await Backup.backUpNow()")
+assert login.count("Backup.apply(copy, signingIn: true)") == 2
+aftercare = (root / "Core/RestoreAftercare.swift").read_text()
+route = aftercare.split("static func didRestore",1)[1].split("static func launch",1)[0]
+assert route.index("if signingIn") < route.index("return") < route.index("PlanClaim.shared.begin") < route.index("RestartCover.show()")
+assert "await AccountStore.shared.refreshAccount()" in handle
+print("Account login bypasses plan transfer and restart while refreshing current access")

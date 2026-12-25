@@ -35,7 +35,7 @@ enum PlanRecord {
     static func result(status: Int) -> Result {
         switch status {
         case 200..<300: return .recorded
-        case 400, 404: return .gaveUp
+        case 400, 404, 410: return .gaveUp
         default: return .later
         }
     }
@@ -57,6 +57,7 @@ enum PlanRecord {
 
     /// markChanged, then try now in the background (never waits for it).
     static func changedSoon() {
+        guard !retired else { return }
         markChanged()
         Task.detached(priority: .utility) { _ = await sendIfDue() }
     }

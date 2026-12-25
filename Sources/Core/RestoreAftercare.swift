@@ -11,9 +11,16 @@ enum RestoreAftercare {
     /// Set by a restore, read at the next start of the app (never in a backup: Backup.isDeviceKey).
     static let rearmKey = "restoreRearmPending"
 
-    @MainActor static func didRestore(lookup: String, auth: String) {
+    @MainActor static func didRestore(lookup: String, auth: String, signingIn: Bool) {
         UserDefaults.hs.set(true, forKey: rearmKey)
         WidgetCenter.shared.reloadAllTimelines()
+        // AccountScreen refreshes the authenticated account pass and StoreKit after opening Home.
+        // An explicit file import still needs a fresh app launch.
+        if signingIn {
+            PlanClaim.shared.clearObsoleteClaim()
+            Task { await rearm() }
+            return
+        }
         PlanClaim.shared.begin(lookup: lookup, auth: auth)
         RestartCover.show()
     }
@@ -70,8 +77,22 @@ final class PlanClaim: ObservableObject {
         Keychain.set(p.flatMap { try? JSONEncoder().encode($0) }.flatMap { String(data: $0, encoding: .utf8) }, for: pendingKey)
     }
 
+    func clearObsoleteClaim() {
+        Self.save(nil)
+        needsRetry = false
+        moved = false
+        finished = false
+        monitor?.cancel()
+        monitor = nil
+    }
+
     /// Right after a restore.
     func begin(lookup: String, auth: String) {
+        guard !PlanRecord.retired else {
+            clearObsoleteClaim()
+            Task { await AccountStore.shared.refreshAccount() }
+            return
+        }
         Self.save(Pending(lookup: lookup, auth: auth, noAccountTries: 0))
         needsRetry = false; moved = false; finished = false
         watch()
@@ -85,6 +106,7 @@ final class PlanClaim: ObservableObject {
 
     /// At the start of the app: quietly tries a claim still waiting.
     func resume() async {
+        guard !PlanRecord.retired else { clearObsoleteClaim(); return }
         guard Self.load() != nil else { needsRetry = false; return }
         needsRetry = true
         watch()
@@ -98,6 +120,7 @@ final class PlanClaim: ObservableObject {
     }
 
     private func attempt() async {
+        guard !PlanRecord.retired else { clearObsoleteClaim(); return }
         guard !working, var p = Self.load() else { return }
         working = true
         defer { working = false }
@@ -106,7 +129,7 @@ final class PlanClaim: ObservableObject {
         switch status {
         case 200..<300:
             await done(moved: true)
-        case 400, 404, 403:
+        case 400, 404, 403, 410:
             // 400: nothing this phone can fix. 404 not_found / owner_unknown: no plans to bring back. 403: the account
             // is banned. None of these gets better by trying again.
             await done(moved: false)

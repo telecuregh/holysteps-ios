@@ -99,7 +99,7 @@ enum Backup {
         ]
         // usernameAccount…: the account this phone is signed in to. A restore must not wipe it (a new phone signs in,
         // then restores the account's backup, which may have been saved before the account existed).
-        let prefixes = ["usernameAccount", "Apple", "NS", "AK", "com.apple", "WebKit", "INNext", "PK", "MSV", "plan", "purchase", "trial",
+        let prefixes = ["accountPass.", "usernameAccount", "Apple", "NS", "AK", "com.apple", "WebKit", "INNext", "PK", "MSV", "plan", "purchase", "trial",
                         "steps", "stepCache", "featureUse.",
                         // This install's id, version and session for AppTelemetry: another phone is another install.
                         "telemetry.",
@@ -492,7 +492,7 @@ enum Backup {
     static func restore(_ input: String, owner: String? = nil) async -> String? {
         switch await fetch(input, owner: owner) {
         case .failed(let m): return m
-        case .found(let f): await apply(f); return nil
+        case .found(let f): await apply(f, signingIn: owner != nil); return nil
         }
     }
 
@@ -522,7 +522,7 @@ enum Backup {
     }
 
     /// Replaces this phone's HolySteps data with a fetched backup, then asks for a fresh start (RestoreAftercare).
-    static func apply(_ f: Fetched) async {
+    static func apply(_ f: Fetched, signingIn: Bool = false) async {
         if let model = f.web { WebBackupMerge.merge(model); return }
         let c = f.code, k = f.keys, j = f.body, dict = f.defaults
         // A backup started while the person looked at what was found must not land after the data changes.
@@ -580,7 +580,7 @@ enum Backup {
         // Bring the person's plan back to the account now on this phone, re-arm reminders, refresh widgets, and ask
         // for a fresh start so every screen reads the restored data.
         await MainActor.run { AvatarStore.shared.reload() }
-        await RestoreAftercare.didRestore(lookup: k.lookup, auth: k.secret)
+        await RestoreAftercare.didRestore(lookup: k.lookup, auth: k.secret, signingIn: signingIn)
     }
 }
 

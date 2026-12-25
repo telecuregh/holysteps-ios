@@ -314,7 +314,7 @@ enum Account {
                 signOut()
                 return .failed(reason)
             case .found(let copy):
-                await Backup.apply(copy)
+                await Backup.apply(copy, signingIn: true)
                 return .restored(error: nil)
             }
         }
@@ -336,7 +336,7 @@ enum Account {
         let err: String?
         switch result {
         case .found(let copy):
-            await Backup.apply(copy)
+            await Backup.apply(copy, signingIn: true)
             err = nil
         case .failed(let reason):
             err = reason

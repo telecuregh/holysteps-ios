@@ -119,3 +119,17 @@ final class PlanRecordTests: XCTestCase {
         XCTAssertTrue(Backup.isDeviceKey(PlanRecord.sentAtKey))
     }
 }
+
+extension PlanRecordTests {
+    @MainActor
+    func testRetiredClaimNeverRequestsRetryOrReportsTransfer() async {
+        XCTAssertEqual(PlanRecord.result(status: 410), .gaveUp)
+        let claim = PlanClaim()
+        claim.begin(lookup: "test", auth: "test")
+        await claim.resume()
+        await claim.retry()
+        XCTAssertFalse(claim.working)
+        XCTAssertFalse(claim.needsRetry)
+        XCTAssertFalse(claim.moved)
+    }
+}
