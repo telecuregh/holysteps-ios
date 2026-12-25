@@ -57,6 +57,8 @@ struct FaithWidgetStudio: View {
     @State private var art = FaithArtSettings.choice
     @State private var index = 0
     @State private var glow = false
+    @State private var demo = FaithArt(kind:"Prayer")
+    @State private var plans = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var photo: PhotosPickerItem?
     @State private var time = Date()
@@ -83,9 +85,17 @@ struct FaithWidgetStudio: View {
                     alerts
                 } else {
                     Text("Faith includes widget themes, photo backgrounds, prayers, reminders and shareable art.")
-                    NavigationLink("View plans") { AccountView() }
+                    let sample = FaithLibrary.cards[0]
+                    FaithLettering(kind:demo.kind,message:demo.message(sample,spanish:MotivationShared.read().lang.hasPrefix("es")),reference:sample[0])
+                        .background { FaithBackdrop(art:demo,slot:0) }
+                        .aspectRatio(1,contentMode:.fit).clipShape(RoundedRectangle(cornerRadius:18))
+                    Picker("Preview theme",selection:$demo.style) { ForEach(FaithArt.styles,id:\.self) { Text($0) } }
+                    Picker("Preview message",selection:$demo.kind) { ForEach(FaithArt.kinds,id:\.self) { Text($0) } }
+                    Button("View Faith plan") { plans = true }
+                    Button("Keep free widget") { dismiss() }
                 }
             }
+            .sheet(isPresented:$plans) { PlansView(choice:.widget) }
             .navigationTitle("Faith widgets").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
             .alert("Faith widgets",isPresented:Binding(get:{ !error.isEmpty },set:{ _ in error = "" })) { Button("OK") {} } message: { Text(error) }

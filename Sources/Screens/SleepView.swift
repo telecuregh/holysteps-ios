@@ -198,7 +198,7 @@ private struct SleepSection: View {
     let items: [Sermon]
     let onPlay: (Sermon) -> Void
     @State private var all = false
-    @State private var paywall = false
+    @State private var paywall: Sermon?
     @ObservedObject private var account = AccountStore.shared
 
     var body: some View {
@@ -209,7 +209,7 @@ private struct SleepSection: View {
             VStack(spacing: 10) {
                 ForEach(shown) { s in
                     let locked = SleepLibrary.locked(s)
-                    Button { if locked { paywall = true } else { onPlay(s) } } label: {
+                    Button { if locked { paywall = s } else { onPlay(s) } } label: {
                         GlassCard(padding: 14) {
                             HStack(spacing: 12) {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -230,6 +230,6 @@ private struct SleepSection: View {
             }
             .padding(.horizontal, 20)
         }
-        .sheet(isPresented: $paywall) { PlansView(feature: .sanctuaryFull) }
+        .sheet(item: $paywall) { s in PlansView(feature: .sanctuaryFull, choice: .recording(tr(s.title),tr(s.minutesLabel))) }
     }
 }

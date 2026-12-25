@@ -37,6 +37,8 @@ struct TreadmillView: View {
     @State private var minutes = ""
     @State private var distance = ""
     @State private var manualProblem: String?
+    @State private var showConnectionPlans = false
+    @ObservedObject private var access = AccountStore.shared
 
     var body: some View {
         ZStack {
@@ -48,9 +50,19 @@ struct TreadmillView: View {
                         .font(.hs(13)).foregroundStyle(HS.textMuted)
                     if link.active { liveSection }
                     else {
-                        bluetoothCard
-                        wifiCard
-                        appCard
+                        if access.hasAnyPlan {
+                            bluetoothCard
+                            wifiCard
+                            appCard
+                        } else {
+                            GlassCard(padding:16) {
+                                VStack(alignment:.leading,spacing:10) {
+                                    T("Connected workouts · Any plan").font(.hs(18,.semibold)).foregroundStyle(HS.text)
+                                    T("Track a live session over Bluetooth or Wi-Fi, or import a workout. Manual entry stays free.").foregroundStyle(HS.textSecondary)
+                                    GoldButton(title:"View plans") { showConnectionPlans = true }
+                                }
+                            }
+                        }
                         manualCard
                     }
                 }
@@ -60,6 +72,7 @@ struct TreadmillView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { FeatureUse.shared.use("Treadmill") }
         .onDisappear { link.stopScan(); wifi.stopSearch() }
+        .sheet(isPresented: $showConnectionPlans) { PlansView(choice:.treadmill) }
         .sheet(item: $saved) { r in
             NavigationStack { WalkSummaryView(record: r) { saved = nil } }
         }

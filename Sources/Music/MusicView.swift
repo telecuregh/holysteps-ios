@@ -54,7 +54,7 @@ struct LibraryItem: Identifiable, Hashable {
     let author: String
     let premium: Bool
     let url: URL?
-    var item: MusicItem? { url.map { MusicItem(id: "lib:\(id)", title: title, subtitle: author, source: .remote($0)) } }
+    var item: MusicItem? { url.map { MusicItem(id: "lib:\(id)", title: title, subtitle: author, source: .remote($0), premium: premium) } }
 }
 
 enum ContentLibrary {
@@ -63,8 +63,13 @@ enum ContentLibrary {
     /// The catalog for "music" or "hymn": only items recorded in the app's language. Premium items come without a link
     /// for accounts without a plan and stay listed (locked) until sign-in arrives in phase 2.
     static func catalog(_ type: String) async -> [LibraryItem] {
-        guard let u = URL(string: base + type),
-              let r = try? await URLSession.shared.data(from: u), (r.1 as? HTTPURLResponse)?.statusCode == 200,
+        guard let u = URL(string: base + type) else { return [] }
+        var request = URLRequest(url:u,cachePolicy:.reloadIgnoringLocalCacheData)
+        EntPass.apply(to:&request)
+        if let account = AccountPass.current, let store = EntPass.applePass, store != account {
+            request.setValue(account,forHTTPHeaderField:"X-HS-Account-Pass")
+        }
+        guard let r = try? await URLSession.shared.data(for: request), (r.1 as? HTTPURLResponse)?.statusCode == 200,
               let o = try? JSONSerialization.jsonObject(with: r.0) as? [String: Any], let items = o["items"] as? [[String: Any]] else { return [] }
         let lang = I18n.shared.contentLanguage
         return items.compactMap { i in
@@ -129,6 +134,9 @@ enum VoiceReplacements {
 // MARK: - Screen
 
 struct MusicView: View {
+    @ObservedObject private var access = AccountStore.shared
+    @State private var musicPlans = false
+    @State private var retryCatalog = false
     @ObservedObject private var player = MusicPlayer.shared
     @ObservedObject private var mine = MyMusicStore.shared
     @State var tab = 0
@@ -187,7 +195,9 @@ struct MusicView: View {
                 note = n == 0 ? tr("Those files are already in your list.") : tr(n == 1 ? "Added 1 song" : "Added \(n) songs")
             }
         }
-        .task {
+        .sheet(isPresented:$musicPlans) { PlansView(feature:.hymns) }
+        .task(id: "\(access.canUse(.hymns))-\(retryCatalog)") {
+            if access.canUse(.hymns) { await EntPass.refreshFromStore(force:retryCatalog) }
             async let m = ContentLibrary.catalog("music")
             async let h = ContentLibrary.catalog("hymn")
             libMusic = await m
@@ -255,7 +265,8 @@ struct MusicView: View {
     /// Makes the hymns (the one tapped first), then plays them in order from it.
     private func playHymns(from i: Int) {
         guard preparing == nil else { return }
-        let all = Hymn.all
+        let all = Hymn.all.filter { $0.item.allowed(full:access.canUse(.hymns)) }
+        guard all.indices.contains(i) else { return }
         preparing = all[i].id
         Task {
             for k in [i] + all.indices.filter({ $0 != i }) { _ = await all[k].file() }
@@ -306,7 +317,11 @@ struct MusicView: View {
                 HStack {
                     VStack(alignment: .leading) { D(li.title).foregroundStyle(HS.textMuted); D(li.author).font(.hs(12)).foregroundStyle(HS.textMuted) }
                     Spacer()
-                    T("Premium").font(.hs(11)).foregroundStyle(HS.textMuted)
+                    if access.canUse(.hymns) {
+                        Button("Refresh access") { retryCatalog.toggle() }
+                    } else {
+                        Button("Faith plan") { musicPlans = true }
+                    }
                 }
                 .listRowBackground(HS.card.opacity(0.4))
             }
@@ -331,13 +346,19 @@ struct MusicView: View {
 
     private func trackRow(_ item: MusicItem, scripture: String?, play: @escaping () -> Void) -> some View {
         let now = player.isCurrent(item)
-        return Button(action: { now ? player.toggle() : play() }) {
+        let locked = !item.allowed(full:access.canUse(.hymns))
+        return Button(action: {
+            if locked { musicPlans = true }
+            else if now { player.toggle() }
+            else { play() }
+        }) {
             HStack(spacing: 12) {
-                Image(systemName: now && player.playing ? "speaker.wave.2.fill" : "play.circle.fill")
+                Image(systemName: locked ? "lock.fill" : now && player.playing ? "speaker.wave.2.fill" : "play.circle.fill")
                     .font(.hs(22)).foregroundStyle(HS.goldButton).frame(width: 30)
                 VStack(alignment: .leading, spacing: 2) {
                     T(item.title).font(.hs(14, .semibold)).foregroundStyle(now ? HS.gold : HS.text)
                     T(item.subtitle).font(.hs(12)).foregroundStyle(HS.textMuted).lineLimit(2)
+                    if locked { T("Faith plan").font(.hs(11)).foregroundStyle(HS.textSecondary) }
                     if let scripture { T(scripture).font(.hs(11)).foregroundStyle(HS.faith) }
                 }
                 Spacer()

@@ -93,6 +93,11 @@ enum UsageEvents {
 
     /// A plan lock was shown on a paid feature (the paywall card, the full-screen lock, a locked tile tapped, Plans opened
     /// for that feature): once per screen open.
+    static func upgrade(_ source: String) {
+        guard ["sleep","treadmill","widgets"].contains(source) else { return }
+        UsageCounts.shared.record { e, day in e.lock(source, &day) }
+    }
+
     static func lock(_ paid: Feature?) {
         guard let paid, let id = UsageLogic.feature(forPaidFeature: paid.rawValue) else { return }
         UsageCounts.shared.record { e, day in e.lock(id, &day) }

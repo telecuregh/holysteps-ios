@@ -25,13 +25,42 @@ enum PlanPurchaseControl: Equatable {
 /// Every paid plan shown here is a real In-App Purchase (App Review Guideline 3.1.1): Complete, the four single plans,
 /// Couple and Family. Choose 2 (any two plans, one subscription) sits between the singles and Complete; never in Teen Mode. The 2-year Complete term has no Apple product (Apple's longest auto-renewable term is one
 /// year), so it isn't offered in the iPhone app at all, and nothing here links out to pay on the website.
+enum UpgradeChoice {
+    case recording(String, String), widget, treadmill
+    var source: String {
+        switch self {
+        case .recording: return "sleep"
+        case .widget: return "widgets"
+        case .treadmill: return "treadmill"
+        }
+    }
+    var plan: Plan {
+        switch self { case .treadmill: return .fitness; default: return .faith }
+    }
+    var title: String {
+        switch self {
+        case .recording(let title,_): return title
+        case .widget: return "Make this widget yours"
+        case .treadmill: return "Connect your treadmill"
+        }
+    }
+    func detail(faith: Bool) -> String {
+        switch self {
+        case .recording(_,let length): return length + " · " + (faith ? "Faith" : "Stillness") + " unlocks this recording and the full sleep library. Free stories stay available."
+        case .widget: return "Faith includes photo backgrounds, themed prayers, daily reminders and artwork to share."
+        case .treadmill: return "Any plan unlocks live treadmill connections and imports. You can always enter a walk by hand."
+        }
+    }
+}
+
 struct PlansView: View {
     var feature: Feature? = nil
+    var choice: UpgradeChoice? = nil
     var body: some View {
         if #available(iOS 17, *) {
-            ScenePlansView(feature: feature)
+            ScenePlansView(feature: feature, choice: choice)
         } else {
-            PlanContents(feature: feature) { product in try await product.purchase() }
+            PlanContents(feature: feature, choice: choice) { product in try await product.purchase() }
         }
     }
 }
@@ -39,14 +68,16 @@ struct PlansView: View {
 @available(iOS 17, *)
 private struct ScenePlansView: View {
     let feature: Feature?
+    let choice: UpgradeChoice?
     @Environment(\.purchase) private var purchase
     var body: some View {
-        PlanContents(feature: feature) { product in try await purchase(product) }
+        PlanContents(feature: feature, choice: choice) { product in try await purchase(product) }
     }
 }
 
 private struct PlanContents: View {
     var feature: Feature? = nil
+    var choice: UpgradeChoice? = nil
     @ObservedObject private var account = AccountStore.shared
     @ObservedObject private var prices = StorePrices.shared
     @Environment(\.dismiss) private var dismiss
@@ -64,11 +95,18 @@ private struct PlanContents: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                HSBackground().appScreen(feature == nil ? "plans" : "paywall")
+                HSBackground().appScreen(feature == nil && choice == nil ? "plans" : "paywall")
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         T(headline).font(.hs(24, .semibold)).foregroundStyle(HS.text)
-                        if showsChooseTwo {
+                        if let choice {
+                            D(choice.detail(faith:ContentMode.isFaith)).font(.hs(15)).foregroundStyle(HS.textSecondary)
+                            if case .recording = choice {
+                                Button("Back to free stories") { dismiss() }
+                            }
+                        } else if let feature, headline != feature.lockMessage {
+                            T(feature.lockMessage).font(.hs(14)).foregroundStyle(HS.textSecondary)
+                        } else if showsChooseTwo {
                             T("Choose one plan, any two, or Complete. Your home screen shows only the areas you use.")
                                 .font(.hs(14)).foregroundStyle(HS.textSecondary)
                         }
@@ -85,7 +123,7 @@ private struct PlanContents: View {
 
                         // The two primary plans first: the plan that fits what was tapped (Faith otherwise) and Complete.
                         // Choose 2 sits between the single plan and Complete (not in Teen Mode).
-                        if feature?.suggestedPlan != nil {
+                        if choice != nil || feature?.suggestedPlan != nil {
                             planCard(primaryPlan)
                             if showsChooseTwo { chooseTwoCard }
                             completeCard
@@ -165,20 +203,42 @@ private struct PlanContents: View {
             }
             .task {
                 await AccountPass.refresh(watch: true)
-                if !Task.isCancelled, let feature, account.canUse(feature) { dismiss() }
+                if !Task.isCancelled && unlocked { dismiss() }
             }
-            .onAppear { UsageEvents.lock(feature) }   // Plans opened for a locked feature (once per screen open)
+            .onAppear { if let choice { UsageEvents.upgrade(choice.source) } else { UsageEvents.lock(feature) } }   // Plans opened for a locked feature (once per screen open)
             .task {
                 let started = Date()
                 chooseDefaultsIfNeeded()
                 await iap.loadProducts(); await prices.refresh()
                 UsageEvents.slow("plans", since: started)   // usage counts: slow to show its plans
             }
-            .onChange(of: phase) { p in if p == .active { Task { await AccountPass.refresh(watch: true); await account.refreshAccount(); if let feature, account.canUse(feature) { dismiss() } } } }
+            .onChange(of: phase) { p in if p == .active { Task { await AccountPass.refresh(watch: true); await account.refreshAccount(); if unlocked { dismiss() } } } }
         }
     }
 
-    private var headline: String { feature?.lockMessage ?? "Choose what you need" }
+    private var unlocked: Bool {
+        if let choice {
+            switch choice {
+            case .treadmill: return account.hasAnyPlan
+            case .widget: return account.runningPlans.contains(.faith)
+            case .recording: return account.canUse(.sanctuaryFull)
+            }
+        }
+        guard let feature else { return false }
+        return account.canUse(feature)
+    }
+    private var headline: String {
+        if let choice { return choice.title }
+        switch feature {
+        case .adaptiveCoach: return "Build a week of workouts with Adaptive Coach"
+        case .formCoach: return "See your form as you train"
+        case .wearableInsights: return "Explore your sleep and heart trends"
+        case .cycleInsights: return "See patterns across your cycles"
+        case .mensHealth: return "Get a daily movement, meal and mindset plan"
+        case .devotionalPlans: return ContentMode.isFaith ? "Continue your guided devotional" : "Continue your guided plan"
+        default: return feature?.lockMessage ?? "Choose what you need"
+        }
+    }
 
     /// Personal plans follow the profile: Cycle for women, Wellness for men. Complete still grants all
     /// four on the server, while the app keeps the opposite personal-health area out of that person's navigation.
@@ -190,7 +250,7 @@ private struct PlanContents: View {
         }
     }
     private var primaryPlan: Plan {
-        if let suggested = feature?.suggestedPlan, availablePlans.contains(suggested) { return suggested }
+        if let suggested = choice?.plan ?? feature?.suggestedPlan, availablePlans.contains(suggested) { return suggested }
         return availablePlans.contains(.faith) ? .faith : availablePlans[0]
     }
     private var otherPlans: [Plan] { availablePlans.filter { $0 != primaryPlan } }
@@ -478,7 +538,7 @@ private struct PlanContents: View {
             }) {
             case .granted:
                 note = nil
-                if let feature, account.canUse(feature) { dismiss() }
+                if unlocked { dismiss() }
             case .pending:
                 // Ask to Buy: a teen's purchase waits for a parent (Teen Mode buys only through the App Store).
                 note = tr(TeenProfile.isTeen ? "Sent to your parent to approve. Your plan switches on as soon as they say yes."
@@ -519,7 +579,7 @@ private struct PlanContents: View {
                     switch outcome {
                     case .granted:
                         note = tr("Your account access has been updated.")
-                        if let feature, account.canUse(feature) { dismiss() }
+                        if unlocked { dismiss() }
                     case .empty:
                         note = tr("No active account grant found. Check which HolySteps account you’re signed in to.")
                     case .keep:

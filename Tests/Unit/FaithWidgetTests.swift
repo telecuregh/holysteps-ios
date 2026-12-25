@@ -16,3 +16,26 @@ final class FaithWidgetTests: XCTestCase {
         XCTAssertEqual(art.pool.first?.first,"Psalm 46:10")
     }
 }
+
+final class UpgradeAccessTests: XCTestCase {
+    func testAudioCatalog() throws {
+        let song = try XCTUnwrap(WorshipMusic.worship.first)
+        XCTAssertTrue(song.item.allowed(full:false))
+        XCTAssertTrue(try XCTUnwrap(Hymn.all.first).item.allowed(full:false))
+        for item in WorshipMusic.worship.dropFirst() {
+            XCTAssertFalse(item.item.allowed(full:false))
+            XCTAssertTrue(item.item.allowed(full:true))
+        }
+        XCTAssertTrue(MusicItem(id:"own",title:"Mine",subtitle:"",source:.own(Data())).allowed(full:false))
+        let url = try XCTUnwrap(URL(string:"https://example.org/test"))
+        XCTAssertFalse(MusicItem(id:"remote",title:"",subtitle:"",source:.remote(url),premium:true).allowed(full:false))
+    }
+    func testOfferContext() {
+        let offer = UpgradeChoice.recording("Evening", "6 min")
+        XCTAssertEqual(offer.source,"sleep")
+        XCTAssertTrue(offer.detail(faith:false).contains("Stillness"))
+        XCTAssertFalse(offer.detail(faith:false).contains("Evening"))
+        XCTAssertEqual(UpgradeChoice.treadmill.plan,.fitness)
+        XCTAssertEqual(UpgradeChoice.widget.plan,.faith)
+    }
+}
