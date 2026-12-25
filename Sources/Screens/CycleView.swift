@@ -3,17 +3,28 @@ import SwiftUI
 /// The fourth tab: Android's CycleScreen for women (Today, Plan, Insights, More), and a men's wellness rhythm for men.
 struct CycleView: View {
     @EnvironmentObject var store: AppStore
-    /// Android's wellnessScreen: men see Men, women past menopause see Vitality, everyone else sees the cycle.
     @SealedStorage("lifeStage") private var lifeStage = "CYCLING"
-    var body: some View { FirstUseConsentGate(area: .cycle) {
-        // Teen Mode: "My Cycle" (on-phone tracker and the Ready guide) for girls, Teen Body & Mind for everyone else.
+
+    // Only a cycle tracker collects cycle logs. Never ask while a profile is loading.
+    var body: some View {
         if TeenProfile.isTeen {
-            NavigationStack { if store.gender == "female" { CycleLockGate { TeenCycleView() } } else { TeenBodyMindView() } }
+            NavigationStack {
+                if store.gender == "female" {
+                    FirstUseConsentGate(area: .cycle) { CycleLockGate { TeenCycleView() } }
+                } else {
+                    TeenBodyMindView()
+                }
+            }
+        } else if store.gender == "male" {
+            MensWellnessView()
+        } else if store.gender != "female" {
+            T("Choose your profile in Profile to see your wellness tools.")
+        } else if lifeStage == "POSTMENOPAUSE" {
+            VitalityView()
+        } else {
+            FirstUseConsentGate(area: .cycle) { CycleLockGate { WomensCycleView() } }
         }
-        else if store.gender == "male" { MensWellnessView() }
-        else if lifeStage == "POSTMENOPAUSE" { VitalityView() }
-        else { CycleLockGate { WomensCycleView() } }
-    } }
+    }
 }
 
 private func prettyDate(_ d: Date) -> String { d.formatted(.dateTime.month(.abbreviated).day().locale(I18n.shared.locale)) }
