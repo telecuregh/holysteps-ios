@@ -239,6 +239,7 @@ struct VitalityView: View {
                         hero(focus)
                         // Three tabs keep Vitality short (Android's VitalityScreen): today, your body, and what to learn.
                         SubTabs(tabs: ["Today", "Body", "Learn"], selected: $vitalityTab).padding(.top, 10)
+                        if vitalityTab == 0 { WellnessFocus(name: store.name, stage: "MENOPAUSE", low: (CheckInStore.shared.today?.energy ?? 6) <= 3) }
                         if vitalityTab == 0 {
                         ReadinessCard().padding(.horizontal, 20).padding(.top, 12)
                         sessionCard().padding(.horizontal, 20).padding(.top, 12)

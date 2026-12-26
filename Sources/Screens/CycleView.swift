@@ -100,7 +100,9 @@ struct WomensCycleView: View {
                                 : cycleGoal == "POSTPARTUM" ? ["Today", "Plan", "Recovery", "More"]
                                 : ["Today", "Plan", "Insights", "More"], selected: $tab)
                         switch tab {
-                        case 0: today(rhythm)
+                        case 0:
+                            if !loss.isActive { WellnessFocus(name: store.name, stage: lifeStage == "PERIMENOPAUSE" ? "PERIMENOPAUSE" : (["CONCEIVE", "PREGNANT", "POSTPARTUM"].contains(cycleGoal) ? cycleGoal : "PERIODS"), low: (CheckInStore.shared.today?.energy ?? 6) <= 3) }
+                            today(rhythm)
                         case 1: plan(rhythm)
                         case 2: insights(rhythm)
                         default: more
@@ -1043,7 +1045,9 @@ struct MensWellnessView: View {
                         .padding(.top, 40).padding(.horizontal, 20).padding(.bottom, 12)
                         SubTabs(tabs: ["Today", "Plan", "Insights", "Mental Health", "More"], selected: $tab)
                         switch tab {
-                        case 0: today(phase, color)
+                        case 0:
+                            WellnessFocus(name: store.name, stage: "MEN", low: (checkIns.today?.energy ?? 6) <= 3)
+                            today(phase, color)
                         case 1: plan(phase, color)
                         case 2: insights(color)
                         case 3: MentalHealthTab(men: true)
