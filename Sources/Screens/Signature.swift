@@ -184,25 +184,11 @@ struct SignatureTrainingWeek: View {
     var body: some View {
         let dates = (-6...0).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: Date()) }
         let walked = Set(walks.walks.map { AppStore.dayKey($0.start) })
-        GlassCard {
-            VStack(alignment: .leading, spacing: 12) {
-                Label(tr("Training this past week"), systemImage: "dumbbell").font(.hs(15, .semibold))
-                HStack(spacing: 4) {
-                    ForEach(dates, id: \.self) { date in
-                        let key = AppStore.dayKey(date)
-                        let logged = walked.contains(key) || log.days[key] != nil
-                        VStack(spacing: 5) {
-                            Image(systemName: logged ? "checkmark.circle.fill" : "circle")
-                                .font(.system(size: 23)).foregroundStyle(logged ? HS.gold : HS.textMuted)
-                            D(date.formatted(.dateTime.weekday(.abbreviated).locale(I18n.shared.locale)))
-                                .font(.hs(11)).minimumScaleFactor(0.7).lineLimit(1)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .accessibilityElement(children: .combine)
-                        .accessibilityValue(Text(tr(logged ? "Activity logged" : "No activity logged")))
-                    }
-                }
-            }.foregroundStyle(HS.text)
+        let days = dates.map { date -> HomeWeekChart.Day in
+            let key = AppStore.dayKey(date)
+            let logged = walked.contains(key) || log.days[key] != nil
+            return HomeWeekChart.Day(key:key, date:date, steps:logged ? 1 : 0, showedUp:logged)
         }
+        DatedWeek(days:days,goal:1,target:1,locale:I18n.shared.locale,training:true)
     }
 }

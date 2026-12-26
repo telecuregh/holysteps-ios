@@ -584,20 +584,22 @@ struct FreedomWeekStrip: View {
     let struggleId: String
     var body: some View {
         let cal = Calendar.current
-        let letters = ["S", "M", "T", "W", "T", "F", "S"]
-        HStack {
+        HStack(spacing: 5) {
             ForEach(Array((0...6).reversed()), id: \.self) { back in
                 let day = cal.date(byAdding: .day, value: -back, to: Date()) ?? Date()
                 let status = state.checkIn(for: struggleId, on: AppStore.dayKey(day))?.status
-                VStack(spacing: 3) {
-                    Circle().fill(status.map { FreedomColor.of($0).opacity(0.85) } ?? HS.overlay(0.06))
-                        .overlay(Circle().strokeBorder(back == 0 ? HS.faith : .clear, lineWidth: 1))
-                        .frame(width: 26, height: 26)
-                    D(letters[cal.component(.weekday, from: day) - 1]).font(.hs(10)).foregroundStyle(HS.textMuted)
-                }
+                VStack(spacing: 5) {
+                    D(day.formatted(.dateTime.weekday(.abbreviated).locale(I18n.shared.locale)))
+                        .font(.hs(11)).foregroundStyle(HS.textMuted).minimumScaleFactor(0.7).lineLimit(1)
+                    ZStack {
+                        Circle().fill(back == 0 ? Color(hex:0xEFCC8C) : HS.overlay(0.06))
+                        Circle().strokeBorder(status.map { FreedomColor.of($0) } ?? HS.overlay(0.16),lineWidth:2)
+                        D(String(cal.component(.day,from:day))).font(.hs(13,.semibold))
+                            .foregroundStyle(back == 0 ? Color(hex:0x231806) : HS.text)
+                    }.aspectRatio(1,contentMode:.fit).frame(maxWidth:34)
+                }.frame(maxWidth:.infinity)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(D(day.formatted(.dateTime.weekday(.wide)) + ": " + tr(status?.label ?? "No check-in")))
-                if back > 0 { Spacer(minLength: 0) }
             }
         }
     }

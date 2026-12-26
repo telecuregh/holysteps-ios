@@ -120,11 +120,12 @@ extension HomeWeekChart {
     }
 }
 
-private struct DatedWeek: View {
+struct DatedWeek: View {
     let days: [HomeWeekChart.Day]
     let goal: Int
     let target: Int
     let locale: Locale
+    var training = false
     private let gold = Color(hex:0xEFCC8C)
     private let mint = Color(hex:0x91D8BE)
     private func portion(_ i: Int) -> CGFloat {
@@ -165,14 +166,14 @@ private struct DatedWeek: View {
     var body: some View {
         if days.count == 7 {
             let completed = days.indices.filter { portion($0) == 1 }.count
-            let summary = completed == 1 ? tr("Step goal reached on 1 day") : tr("Step goal reached on {0} days").replacingOccurrences(of:"{0}",with:String(completed))
-            let current = target > 0 ? String(Int((portion(6)*100).rounded())) + "% " + tr("today") : tr("Rest day")
+            let summary = training ? tr("Active days: {0} of 7").replacingOccurrences(of:"{0}", with:String(completed)) : completed == 1 ? tr("Step goal reached on 1 day") : tr("Step goal reached on {0} days").replacingOccurrences(of:"{0}",with:String(completed))
+            let current = training ? tr(portion(6) == 1 ? "Trained today" : "No activity logged") : target > 0 ? String(Int((portion(6)*100).rounded())) + "% " + tr("today") : tr("Rest day")
             VStack(spacing:13) {
                 HStack {
-                    T("Your week").font(.system(size:21,design:.serif)).foregroundStyle(Color.white)
+                    T(training ? "Training" : "Your week").font(.system(size:21,design:.serif)).foregroundStyle(Color.white)
                     Spacer()
                     D(period).font(.hs(12)).foregroundStyle(gold)
-                    Image(systemName:"chevron.right").font(.caption2).foregroundStyle(gold)
+                    if !training { Image(systemName:"chevron.right").font(.caption2).foregroundStyle(gold) }
                 }
                 HStack(spacing:5) { ForEach(0..<7,id:\.self) { n in cell(n) } }
                 Rectangle().fill(Color(hex:0x31413A)).frame(height:1)
