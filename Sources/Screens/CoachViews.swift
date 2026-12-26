@@ -337,6 +337,7 @@ struct RoutinePlayerView: View {
                     Spacer()
                     Color.clear.frame(width: 44, height: 44)
                 }
+                if r.venue != "INDOOR" { OutdoorForecastView() }
                 if !r.caution.isEmpty && runner.index == 0 {
                     T(r.caution).font(.hs(11)).foregroundStyle(.white.opacity(0.6)).multilineTextAlignment(.center)
                 }

@@ -287,6 +287,7 @@ struct FitnessView: View {
                         // The same four sections as Android's Fitness tab (WalkScreen.kt).
                         SubTabs(tabs: ["Today", "Train", "Progress", "Together"], selected: $tab)
                         if !TeenProfile.isTeen && tab < 2 {
+                            if tab == 1 { OutdoorForecastView() }
                             GoldButton(title: "My training") { training = true }
                                 .padding(.horizontal, 20).padding(.top, 10)
                         }

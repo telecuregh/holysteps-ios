@@ -618,6 +618,7 @@ struct WalkSetupView: View {
                 if !WalkPlan.byId(planId).isFree {
                     Toggle(isOn: $warmCool) { T("Warm-up and cool-down").font(.hs(14)).foregroundStyle(HS.text) }.tint(HS.goldButton)
                 }
+                if outdoor { OutdoorForecastView() }
                 GoldButton(title: "Start walking") {
                     let p = WalkPlan.byId(planId)
                     rec.start(outdoor: outdoor, plan: warmCool ? p : p.withoutWarmCool(), prayer: prayer)
@@ -646,6 +647,7 @@ struct WalkRecordingView: View {
                 Spacer()
             }
             VStack(spacing: 12) {
+                if rec.outdoor { OutdoorForecastView() }
                 if let p = cur.1 {
                     HStack {
                         T(p.kind.rawValue).font(.hs(12, .semibold)).foregroundStyle(p.target.color)

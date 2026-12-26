@@ -89,6 +89,7 @@ export function mount(root,host){
    s.active?main('Resume '+s.active.title,()=>go('Session')):next?text((next.date===today()?'Today':'Up next')+' · '+next.title):main('Plan my week',()=>go('Plan')),
    row(btn('10 minutes',()=>{page='Library';filter='10 min';render()}),btn('Log workout',()=>go('Session'))))))
   if(missed)add(card(title(missed+' missed session'+(missed===1?'':'s')),text('Keep your current dates or preview a new schedule.'),paid?btn('Preview new dates',()=>changePlan(realign(s.plan,today(),s.days,[...s.history.map(x=>x.date),s.active?.date]))):small('Move any session below for free.')))
+  if(doneToday())add(btn('After training · Meal ideas',()=>go('Meals')))
   planPreview()
   if(s.undo&&!s.active)add(btn('Undo schedule change',()=>{s.plan=s.undo;delete s.undo;commit()}))
   const start=monday(today()),end=plus(start,6)
@@ -288,7 +289,34 @@ export function mount(root,host){
    navigator.share?btn('Share invitation',async()=>{try{await navigator.share({text:message})}catch{say('Nothing shared.')}}):small('Select and copy the message above.'),
    buddy.box,btn('Save partner count',()=>{if(!Number.isInteger(buddy.num())||buddy.num()<0||buddy.num()>100)return say('Check the number of sessions.');s.partner={week:start,count:buddy.num()};commit('Saved for this week')}),small('Counts are entered manually. No contacts or routes are shared.')))
  }
+ const doneToday=()=>s.history.some(h=>h.date===today())
+ function mealIdeas(){
+  const recipes=[
+   ['Before','Banana and toast','Banana\nWhole grain bread','Toast the bread and top with sliced banana.'],
+   ['Before','Fruit and yogurt','Berries\nPlain yogurt','Combine the fruit with yogurt or a suitable alternative.'],
+   ['After','Rice and bean bowl','Rice\nCooked beans\nTomato\nAvocado','Combine hot cooked rice and beans. Top with chopped tomato and avocado.'],
+   ['After','Chicken and sweet potato','Cooked chicken\nSweet potato\nGreens','Serve cooked chicken with baked sweet potato and greens.'],
+   ['After','Tofu vegetable bowl','Tofu\nBrown rice\nMixed vegetables','Sauté tofu with vegetables and serve over cooked rice.'],
+   ['Anytime','Chickpea salad','Cooked chickpeas\nCucumber\nTomato\nOlive oil\nLemon','Toss chopped vegetables and chickpeas with lemon and oil.']
+  ]
+  const moment=select('Meal ideas',['Before','After','Anytime'],doneToday()?'After':'Before')
+  const content=el('div')
+  function showIdeas(){
+   const timing=moment.val()
+   content.replaceChildren(text(timing==='Before'?'If you’re hungry, pick a familiar light snack before training.':timing==='After'?'Pair a carbohydrate with protein after your workout.':'Try a simple meal with vegetables and a protein source.'),
+    small('Keep water handy. Check ingredients for allergies and your own dietary needs.'),
+    ...recipes.filter(([when])=>when===timing).map(([,name,items,method])=>el('details',el('summary',name),text(items.split('\n').join(' · ')),small(method),
+      btn('Save to my recipes',()=>{
+       if(s.meals.some(x=>x.name===name))return say('Already in your recipes.')
+       s.meals.unshift({id:Date.now(),name,items,code:'',macros:[null,null,null,null]})
+       commit('Recipe saved. Add a serving to include it in your menu.')
+      }))))
+  }
+  moment.n.onchange=showIdeas;showIdeas()
+  return card(kicker('Training and food'),moment.box,content)
+ }
  function meals(){
+  add(mealIdeas())
   const name=field('Food or recipe','','text',60),items=field('Ingredients, one per line','','area',600)
   const code=field('Product barcode (optional)','','text',24),search=field('Find a saved name or barcode','','search',60)
   const macros=['Protein (g)','Carbs (g)','Fat (g)','Energy (kcal)'].map(label=>field(label,'','number'))
