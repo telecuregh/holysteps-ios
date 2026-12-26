@@ -53,6 +53,25 @@ private struct TrainingPanel: UIViewRepresentable {
             guard message.frameInfo.isMainFrame, owner == AccountStore.shared.uid, !TeenProfile.isTeen,
                   let json = message.body as? String,
                   let obj = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else { return }
+            if let pair = obj["pair"] as? [String:Any], let id = obj["id"] as? Int,
+               let body = try? JSONSerialization.data(withJSONObject:pair), body.count <= 512,
+               let url = URL(string:"https://holysteps.org/holysteps/api/workout-pair"), let web = message.webView {
+                var request = URLRequest(url:url, timeoutInterval:12)
+                request.httpMethod = "POST"
+                request.httpShouldHandleCookies = false
+                request.setValue("application/json", forHTTPHeaderField:"Content-Type")
+                request.httpBody = body
+                Task { @MainActor [weak self, weak web] in
+                    var value = ""
+                    if let (data,response) = try? await URLSession.shared.data(for:request),
+                       let http = response as? HTTPURLResponse, [200,400].contains(http.statusCode) {
+                        value = data.base64EncodedString()
+                    }
+                    guard let self, self.owner == AccountStore.shared.uid, !TeenProfile.isTeen else { return }
+                    web?.evaluateJavaScript("window.trainingSaved(\(id),'\(value)')")
+                }
+                return
+            }
             if let bucket = obj["bucket"] as? Int, (0...255).contains(bucket), let id = obj["id"] as? Int {
                 let url = Bundle.main.url(forResource: "usda\(bucket)", withExtension: "bin")
                 let encoded = url.flatMap { try? Data(contentsOf: $0) }?.base64EncodedString() ?? ""

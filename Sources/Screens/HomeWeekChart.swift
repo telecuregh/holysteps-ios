@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The week at a glance under Home's hero line (Android's HomeWeekChart, ui/screens/HomeParityCards.kt): seven slim
-/// bars for the last seven days, oldest on the left and today on the right, each one that day's steps against the step
-/// goal. A small gold dot sits above a day the person prayed or listened (Faith: a guided prayer, a sleep story, a sermon
+/// The week at a glance under Home's hero line (Android's HomeWeekChart, ui/screens/HomeParityCards.kt): seven progress
+/// rings for the last seven days, oldest on the left and today on the right, each one that day's steps against the step
+/// goal. A small gold dot sits below a day the person prayed or listened (Faith: a guided prayer, a sleep story, a sermon
 /// or the prayer log), or listened (Wellness: a guided session or a sleep story). Tapping it opens the weekly recap.
 struct HomeWeekChart: View {
     let faith: Bool
@@ -27,12 +27,14 @@ struct HomeWeekChart: View {
         let atGoal: Int = Self.daysAtGoal(week, goal: goal)
         let summary: String = tr("This week: {0} of 7 days at your step goal").replacingOccurrences(of: "{0}", with: "\(atGoal)")
         return Button(action: onOpen) {
-            HStack(alignment: .bottom, spacing: 9) {
+            HStack(alignment: .center, spacing: 4) {
                 ForEach(0..<week.count, id: \.self) { i in
                     let isToday: Bool = i == week.count - 1
                     column(week[i], letter: letters[i], goal: goal, isToday: isToday, gold: gold, bar: bar, label: label)
                 }
             }
+            .frame(maxWidth: 340)
+            .frame(maxWidth: .infinity)
             .padding(.top, 6)
             .contentShape(Rectangle())
         }
@@ -43,15 +45,19 @@ struct HomeWeekChart: View {
     }
 
     private func column(_ d: Day, letter: String, goal: Int, isToday: Bool, gold: Color, bar: Color, label: Color) -> some View {
-        let height: CGFloat = Self.barHeight(steps: d.steps, goal: goal)
-        let shape = UnevenRoundedRectangle(topLeadingRadius: 4, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: 4)
-        return VStack(spacing: 3) {
+        let fraction = min(1, max(0, CGFloat(d.steps) / CGFloat(max(1,goal))))
+        return VStack(spacing: 4) {
+            ZStack {
+                Circle().fill(isToday ? gold.opacity(0.18) : Color.clear)
+                Circle().stroke(bar.opacity(0.35), lineWidth: 2.5)
+                Circle().trim(from: 0, to: fraction)
+                    .stroke(isToday || fraction == 1 ? gold : bar, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                D(letter).font(.hs(12, isToday ? .bold : .medium)).foregroundStyle(isToday ? gold : label)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+            }.aspectRatio(1, contentMode: .fit).frame(maxWidth: 32)
             Circle().fill(d.showedUp ? gold : Color.clear).frame(width: 4, height: 4)
-            shape.fill(isToday ? gold : bar).frame(width: 11, height: height)
-            D(letter).font(.hs(9, isToday ? .bold : .regular)).foregroundStyle(isToday ? gold : label)
-                .lineLimit(1).fixedSize()
-        }
-        .frame(minWidth: 11)
+        }.frame(maxWidth: .infinity)
     }
 }
 
