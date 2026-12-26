@@ -125,6 +125,7 @@ struct QRScanSheet: View {
     /// false only on the Link screen, which reads computer codes itself. Everywhere else a computer's link code opens
     /// the Link screen instead of being handed back as an invite or join code, or opened in Safari (it holds the key).
     var linkCodes = true
+    var products = false
     let onFound: (String) -> Void
     /// Where a computer's Link code goes: the screen that showed this sheet opens Link once the sheet has gone. Without
     /// it, the tab bar's own cover opens it (only works when nothing else is presented).
@@ -137,12 +138,12 @@ struct QRScanSheet: View {
                 Color.black.ignoresSafeArea()
                 switch access {
                 case .authorized:
-                    QRScannerView(onFound: found).ignoresSafeArea()
+                    QRScannerView(products: products, onFound: found).ignoresSafeArea()
                     VStack {
                         Spacer()
                         RoundedRectangle(cornerRadius: 20).stroke(Color.white.opacity(0.9), lineWidth: 3).frame(width: 240, height: 240)
                         Spacer()
-                        T("Point the camera at a QR code").font(.hs(15, .semibold)).foregroundStyle(.white)
+                        T(products ? "Scan a food barcode" : "Point the camera at a QR code").font(.hs(15, .semibold)).foregroundStyle(.white)
                             .padding(.bottom, 40)
                     }
                 case .notDetermined:
@@ -180,13 +181,15 @@ struct QRScanSheet: View {
 
 /// Camera preview that reads QR codes with AVFoundation, on the phone only. Calls back once, then stops.
 struct QRScannerView: UIViewControllerRepresentable {
+    var products = false
     let onFound: (String) -> Void
     func makeUIViewController(context: Context) -> ScannerController {
-        let c = ScannerController(); c.onFound = onFound; return c
+        let c = ScannerController(); c.products = products; c.onFound = onFound; return c
     }
     func updateUIViewController(_ uiViewController: ScannerController, context: Context) {}
 
     final class ScannerController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
+        var products = false
         var onFound: ((String) -> Void)?
         private let session = AVCaptureSession()
         private var preview: AVCaptureVideoPreviewLayer?
@@ -203,7 +206,8 @@ struct QRScannerView: UIViewControllerRepresentable {
             guard session.canAddOutput(output) else { return }
             session.addOutput(output)
             output.setMetadataObjectsDelegate(self, queue: .main)
-            output.metadataObjectTypes = output.availableMetadataObjectTypes.contains(.qr) ? [.qr] : []
+            let formats: [AVMetadataObject.ObjectType] = products ? [.ean8, .ean13] : [.qr]
+            output.metadataObjectTypes = formats.filter { output.availableMetadataObjectTypes.contains($0) }
             let layer = AVCaptureVideoPreviewLayer(session: session)
             layer.videoGravity = .resizeAspectFill
             view.layer.addSublayer(layer)

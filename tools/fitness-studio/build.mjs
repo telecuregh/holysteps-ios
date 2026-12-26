@@ -15,6 +15,12 @@ function send(message){
 let id=0
 const pending=new Map()
 window.trainingSaved=(n,ok)=>{pending.get(n)?.(ok);pending.delete(n)}
+host.products=bucket=>new Promise((resolve,reject)=>{
+ const request=++id
+ const timeout=setTimeout(()=>{pending.delete(request);reject(Error())},10000)
+ pending.set(request,value=>{clearTimeout(timeout);value?resolve(value):reject(Error())})
+ send({id:request,bucket})
+})
 host.save=raw=>new Promise(resolve=>{pending.set(++id,resolve);send({id,raw})})
 host.open=cmd=>send({cmd})
 HolyStudio.mount(document.getElementById('studio'),host)

@@ -53,6 +53,23 @@ private struct TrainingPanel: UIViewRepresentable {
             guard message.frameInfo.isMainFrame, owner == AccountStore.shared.uid, !TeenProfile.isTeen,
                   let json = message.body as? String,
                   let obj = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else { return }
+            if let bucket = obj["bucket"] as? Int, (0...255).contains(bucket), let id = obj["id"] as? Int {
+                let url = Bundle.main.url(forResource: "usda\(bucket)", withExtension: "bin")
+                let encoded = url.flatMap { try? Data(contentsOf: $0) }?.base64EncodedString() ?? ""
+                message.webView?.evaluateJavaScript("window.trainingSaved(\(id),'\(encoded)')")
+                return
+            }
+            if obj["cmd"] as? String == "scanFood", let web = message.webView {
+                var parent = web.window?.rootViewController
+                while let presented = parent?.presentedViewController { parent = presented }
+                let sheet = QRScanSheet(deniedHint: "Allow the camera in Settings or type the barcode.", linkCodes: false, products: true, onFound: { [weak web, weak parent] value in
+                    parent?.dismiss(animated: true)
+                    guard (8...14).contains(value.count), value.utf8.allSatisfy({ (48...57).contains($0) }) else { return }
+                    web?.evaluateJavaScript("window.foodScanned('\(value)')")
+                })
+                parent?.present(UIHostingController(rootView: sheet), animated: true)
+                return
+            }
             if let cmd = obj["cmd"] as? String { open(cmd); return }
             guard let id = obj["id"] as? Int, let raw = obj["raw"] as? String, raw.utf8.count <= 380000 else { return }
             UserDefaults.hs.set(raw, forKey: key)

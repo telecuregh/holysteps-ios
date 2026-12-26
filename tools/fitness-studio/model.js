@@ -139,3 +139,22 @@ export function reconcile(s,results){
  delete s.undo
  return true
 }
+
+// Project onto local track segments. An offset is an estimate, not a walking direction.
+export function routeProgress(points,[lat,lon]){
+ const wrap=x=>((x+540)%360)-180
+ const scale=Math.cos(lat*Math.PI/180)
+ let total=0,best=Infinity,along=0,index=0,ambiguous=false
+ const segments=[]
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],x=wrap(a[1]-lon)*scale,y=a[0]-lat
+  const dx=wrap(b[1]-a[1])*scale,dy=b[0]-a[0],span=dx*dx+dy*dy
+  const t=span?Math.min(1,Math.max(0,-(x*dx+y*dy)/span)):0
+  const d=111.195*Math.hypot(x+t*dx,y+t*dy),km=trackDistance([a,b])
+  if(d<best){best=d;along=total+t*km;index=i}
+  segments.push([d,total+t*km])
+  total+=km
+ }
+ ambiguous=segments.some(([d,s])=>d<best+.03&&Math.abs(s-along)>.15)
+ return {offset:best,remaining:total-along,index,ambiguous}
+}

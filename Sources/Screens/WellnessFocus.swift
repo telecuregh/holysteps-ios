@@ -24,7 +24,7 @@ private struct DailyFocus: View {
     let now: Date
     @State private var selection = "My day"
     @State private var dates = Set<String>()
-    private let options = ["My day","Energy","Sleep","Stress","Food","Connection","Checkups","Hide"]
+    private let options = ["My day","Energy","Sleep","Stress","Food","Connection","Checkups","Pelvic health","Hide"]
     var body: some View {
         let days = (0..<7).compactMap { Calendar.current.date(byAdding: .day, value: -$0, to: now) }.map { AppStore.dayKey($0) }
         let today = AppStore.dayKey(now)
@@ -48,6 +48,7 @@ private struct DailyFocus: View {
                 } label: { Label(selection == "Hide" ? "Show focus" : selection, systemImage: "chevron.down").font(.subheadline) }
             }
             if selection != "Hide" {
+                if selection == "Pelvic health" { BladderLog(key: key + ".bladder").id(key) }
                 Text(done ? "You made time for yourself today." : low && selection == "My day" ? "You logged low energy. Choose one thing to take off your plate today." : ideas[index])
                 HStack {
                     Text("\(count) of 7 days · past week").font(.footnote).foregroundStyle(.secondary)
@@ -65,5 +66,44 @@ private struct DailyFocus: View {
             selection = options.contains(saved) ? saved : "My day"
             dates = Set(UserDefaults.hs.stringArray(forKey: key + ".days") ?? []).intersection(days)
         }
+    }
+}
+
+private struct BladderLog: View {
+    let key: String
+    private let guide = wellnessIdeas["Pelvic guide"]!
+    @State private var entries = [String]()
+    @State private var limit = 5
+    @State private var confirm = false
+    private func save(_ list: [String]) {
+        guard key.hasPrefix("personalWellness." + (AccountStore.shared.uid ?? "local") + ".") else { return }
+        entries = Array(list.prefix(150))
+        UserDefaults.hs.set(entries, forKey: key)
+    }
+    var body: some View {
+        DisclosureGroup(guide[0]) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(guide[1]).font(.footnote)
+                ForEach(2...6, id: \.self) { index in
+                    Button("+ " + guide[index]) {
+                        save([Date.now.formatted(date: .abbreviated, time: .shortened) + " · " + guide[index]] + entries)
+                    }.buttonStyle(.bordered)
+                }
+                ForEach(0..<min(limit, entries.count), id: \.self) { n in Text(entries[n]).font(.footnote) }
+                if entries.count > limit { Button("Show more") { limit += 10 } }
+                if !entries.isEmpty {
+                    HStack {
+                        Button("Undo last") { save(Array(entries.dropFirst())) }
+                        Button("Clear diary", role: .destructive) { confirm = true }
+                    }.buttonStyle(.borderless)
+                    .confirmationDialog("Clear all diary entries?", isPresented: $confirm) {
+                        Button("Clear diary", role: .destructive) { save([]) }
+                    }
+                }
+                Text(guide[7]).bold()
+                Text(guide[8])
+                Text(guide[9]).font(.caption)
+            }
+        }.onAppear { entries = UserDefaults.hs.stringArray(forKey: key) ?? [] }
     }
 }

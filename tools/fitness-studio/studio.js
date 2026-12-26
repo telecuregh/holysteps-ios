@@ -1,4 +1,5 @@
-import {at,day,plus,weekday,monday,validDay,kg,weight,goalNames,days,groups,moves,gear,read,matches,schedule,realign,plates,trackDistance,parseRoute,summarize,finish,reconcile} from './model.js'
+import {barcode,portion,findFood,product} from './food.js'
+import {at,day,plus,weekday,monday,validDay,kg,weight,goalNames,days,groups,moves,gear,read,matches,schedule,realign,plates,trackDistance,routeProgress,parseRoute,summarize,finish,reconcile} from './model.js'
 
 // All personal text is rendered as text nodes. No third-party code, storage or network requests.
 export function mount(root,host){
@@ -315,7 +316,76 @@ export function mount(root,host){
   moment.n.onchange=showIdeas;showIdeas()
   return card(kicker('Training and food'),moment.box,content)
  }
+ function catalogue(){
+  const query=field('Food name or package barcode','','search',80),results=el('div')
+  let seq=0
+  function choose(food,code=''){
+   ++seq
+   const grams=field('Serving in grams',String(food[7]||100),'number'),preview=text('')
+   const label=[food[6],food[0]].filter(Boolean).join(' · ')
+   const save=main('Save this serving',()=>{
+    if(save.disabled)return
+    save.disabled=true
+    s.meals.unshift({id:Date.now(),name:label.slice(0,160),items:grams.val()+' g · USDA FDC '+food[1],macros:portion(food,grams.num()),code})
+    commit('Serving saved. Tap Add one serving to log it.')
+   })
+   function update(){
+    try{
+     const values=portion(food,grams.num())
+     preview.textContent=values.map((v,i)=>['Protein','Carbs','Fat','Energy'][i]+' '+(v===null?'unknown':fmt(v)+(i===3?' kcal':' g'))).join(' · ')
+     save.disabled=false
+    }catch{save.disabled=true;preview.textContent='Enter a serving above zero, up to 10,000 g.'}
+   }
+   grams.n.oninput=update
+   update()
+   results.replaceChildren(title(label),small('USDA FoodData Central · '+food[1]+(food[8]?' · '+food[8]:'')+' · Check against your package.'),grams.box,preview,save)
+  }
+  async function lookup(){
+   const id=++seq,q=query.val()
+   if(/^\d+$/.test(q)){
+    const code=barcode(q)
+    if(!code)return results.replaceChildren('Check the barcode digits.')
+    results.replaceChildren('Opening food labels…')
+    try{
+     const food=await product(code,host.products)
+     if(id!==seq)return
+     if(food)choose(food,q)
+     else results.replaceChildren('No match. Enter the package values below.')
+    }catch{if(id===seq)results.replaceChildren('Labels unavailable. Try again or enter the package values below.')}
+   }else{
+    const hits=findFood(q)
+    results.replaceChildren(...(hits.length?hits.map(f=>btn(f[0],()=>choose(f))):['Try a food name such as brown rice.']))
+   }
+  }
+  const scanned=value=>{if(alive&&query.n.isConnected){query.n.value=value;lookup()}}
+  let scan=null
+  if(!host.browser){
+   window.foodScanned=scanned
+   scan=btn('Scan barcode',()=>host.open('scanFood'))
+  }else if(typeof BarcodeDetector!=='undefined'){
+   const file=field('Scan barcode','','file')
+   file.n.accept='image/*'
+   file.n.setAttribute('capture','environment')
+   file.n.onchange=async()=>{
+    let image
+    try{
+     if(!file.n.files?.length)return
+     image=await createImageBitmap(file.n.files[0])
+     const codes=await new BarcodeDetector().detect(image)
+     const match=codes.find(c=>['ean_8','ean_13','upc_a'].includes(c.format)&&barcode(c.rawValue))
+     if(!match)throw Error()
+     scanned(match.rawValue)
+    }catch{results.replaceChildren('Could not read that barcode. Type the digits instead.')}
+    finally{image?.close();file.n.value=''}
+   }
+   scan=file.box
+  }
+  query.n.oninput=()=>{++seq;results.replaceChildren()}
+  query.n.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();lookup()}}
+  return card(kicker('USDA FoodData Central'),title('Find a food'),query.box,small(host.browser?'First barcode search downloads 19 MB of labels. Searches stay on this device.':'Search offline by name or barcode.'),btn('Search foods',lookup),scan,results)
+ }
  function meals(){
+  add(catalogue())
   add(mealIdeas())
   const name=field('Food or recipe','','text',60),items=field('Ingredients, one per line','','area',600)
   const code=field('Product barcode (optional)','','text',24),search=field('Find a saved name or barcode','','search',60)
@@ -333,7 +403,7 @@ export function mount(root,host){
     }),btn('Remove recipe',()=>{if(s.menu.some(p=>p.id===m.id))return say('Remove this recipe from your meal log first.');s.meals=s.meals.filter(x=>x!==m);commit()})))))
   }
   search.n.oninput=show
-  add(card(kicker('Your own food labels'),title('Recipes and meals'),small('Enter values per serving from your label. Blank values stay unknown. Barcodes match your saved foods only.'),
+  add(card(kicker('Your own food labels'),title('Recipes and meals'),small('Enter values per serving from your label. Blank values stay unknown.'),
    el('details',el('summary','Save a food or recipe'),name.box,items.box,code.box,row(...macros.map(f=>f.box)),btn('Save recipe',()=>{
     if(!name.val()||macros.some(m=>m.num()<0||m.num()>100000))return say('Enter a name and check the label values.')
     if(code.val()&&s.meals.some(m=>m.code===code.val()))return say('That barcode is already saved.')
@@ -357,8 +427,8 @@ export function mount(root,host){
  function routes(){
   if(!paid&&!s.routes.length){add(card(title('Route planner'),text('Save private route outlines for offline reference.'),upgrade('Create routes')));return}
   const titleField=field('Route name','','text',50),coords=field('Paste GPX or latitude,longitude pairs, one per line','','area',320000)
-  const addPoint=btn('Add current location',()=>{if(!navigator.geolocation)return say('Location is unavailable.')
-   navigator.geolocation.getCurrentPosition(p=>{coords.n.value+=(coords.n.value?'\n':'')+p.coords.latitude+','+p.coords.longitude},()=>say('Location unavailable. Paste points instead.'))})
+  const addPoint=btn('Add current location',()=>{if(!host.position)return say('Location is unavailable.')
+   host.position().then(p=>{coords.n.value+=(coords.n.value?'\n':'')+p.lat+','+p.lon},()=>say('Location unavailable. Paste points instead.'))})
   const file=field('Import GPX from this device','','file')
   file.n.accept='.gpx,application/gpx+xml'
   file.n.onchange=async()=>{
@@ -386,15 +456,22 @@ export function mount(root,host){
    c.stroke();c.fillStyle='#ffdf99';c.font='22px sans-serif';c.fillText('Start',30+(xs[0]-x0)*factor*scale,25+(y0-ys[0])*scale)
    const position=small('')
    const locate=btn('Check my position',()=>{
-    if(!navigator.geolocation)return say('Location unavailable.')
-    navigator.geolocation.getCurrentPosition(p=>{
-     const here=[p.coords.latitude,p.coords.longitude]
-     let best=Infinity,index=0
-     r.points.forEach((point,i)=>{const d=trackDistance([here,point]);if(d<best){best=d;index=i}})
-     position.textContent='Nearest saved point '+(index+1)+' of '+r.points.length+' · '+fmt(best)+' km away. GPS accuracy ±'+Math.ceil(p.coords.accuracy)+' m. For reference only.'
+    if(!host.position)return say('Location unavailable.')
+    host.position().then(p=>{
+     const here=[p.lat,p.lon]
+     const {offset,remaining,index,ambiguous}=routeProgress(r.points,here)
+     const uncertain=ambiguous||offset>0.1||p.accuracyM>50
+     position.textContent=fmt(offset)+' km from the outline · GPS ±'+Math.ceil(p.accuracyM)+' m. '+(uncertain?'Position uncertain. Check the route before continuing.':'About '+fmt(remaining)+' km left along the outline toward the finish. Next point '+(index+1)+'.')+' For reference only.'
     },()=>say('Location unavailable.'))
    })
-   add(card(title(r.title),small(fmt(trackDistance(r.points))+' km · route outline'),canvas,host.browser?locate:null,position,btn(r.star?'Unfavourite':'Favourite',()=>{r.star=!r.star;commit()}),btn('Remove route',()=>{s.routes=s.routes.filter(t=>t!==r);commit()})))
+   const check=field('Check a position offline · latitude,longitude','','text',45)
+   const offline=el('details',el('summary','Check distance remaining'),check.box,btn('Check coordinates',()=>{
+    const pair=check.val().split(',')
+    if(pair.length!==2||pair.some((x,i)=>!x.trim()||!Number.isFinite(Number(x))||Math.abs(Number(x))>(i?180:90)))return say('Check both coordinates.')
+    const m=routeProgress(r.points,pair.map(Number))
+    position.textContent=fmt(m.offset)+' km from the outline. '+(m.ambiguous||m.offset>0.1?'Position uncertain.':'About '+fmt(m.remaining)+' km left along this route.')
+   }))
+   add(card(title(r.title),small(fmt(trackDistance(r.points))+' km · route outline'),canvas,host.browser?locate:null,offline,position,btn(r.star?'Unfavourite':'Favourite',()=>{r.star=!r.star;commit()}),btn('Remove route',()=>{s.routes=s.routes.filter(t=>t!==r);commit()})))
   }
  }
  function render(){
