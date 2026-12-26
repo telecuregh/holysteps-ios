@@ -282,14 +282,30 @@ struct FitnessView: View {
                 HSBackground()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        ScreenPhoto(name: "screen_fitness")
+                        if HS.mode == .dark && !TeenProfile.isTeen {
+                            SignatureBanner(name: "strength") {
+                                VStack(alignment:.leading,spacing:12) {
+                                    HStack {
+                                        T("Fitness").font(.system(size:36,weight:.semibold,design:.serif))
+                                        Spacer()
+                                        HeaderSearchButton()
+                                    }
+                                    T(FitnessWords.header(fitLevel)).font(.accent(19)).padding(.trailing,90)
+                                    if streak > 0 { T("\(streak)-day goal streak").font(.hs(13,.semibold)) }
+                                    SignatureAction(label:"My training",symbol:"dumbbell") { training = true }
+                                }.foregroundStyle(.white)
+                            }
+                        } else {
+                            ScreenPhoto(name: "screen_fitness")
                         header
+                        }
                         // The same four sections as Android's Fitness tab (WalkScreen.kt).
                         SubTabs(tabs: ["Today", "Train", "Progress", "Together"], selected: $tab)
                         if !TeenProfile.isTeen && tab < 2 {
                             if tab == 1 { OutdoorForecastView() }
-                            GoldButton(title: "My training") { training = true }
-                                .padding(.horizontal, 20).padding(.top, 10)
+                            if HS.mode != .dark {
+                                GoldButton(title: "My training") { training = true }.padding(.horizontal, 20).padding(.top, 10)
+                            }
                         }
                         Spacer().frame(height: 16)
                         switch tab {

@@ -113,7 +113,15 @@ struct ReadinessCard: View {
                 if let r {
                     // A word and advice only, never a number (patent guardrail P4: no numeric readiness or recovery score).
                     VStack(alignment: .leading, spacing: 2) {
-                        T(r.label).font(.hs(22, .bold)).foregroundStyle(HS.text)
+                        if HS.mode == .dark {
+                            ZStack(alignment:.bottom) {
+                                Circle().trim(from:0.5,to:1)
+                                    .stroke(LinearGradient(colors:[HS.gold,Color(hex:0x6FE5B1)],startPoint:.leading,endPoint:.trailing),style:StrokeStyle(lineWidth:12,dash:[4,3]))
+                                    .frame(width:210,height:210).frame(height:105,alignment:.top).accessibilityHidden(true)
+                                T(r.label).font(.system(size:23,weight:.medium,design:.serif))
+                                    .multilineTextAlignment(.center).frame(maxWidth:160).foregroundStyle(HS.text)
+                            }.frame(maxWidth:.infinity).padding(.vertical,12)
+                        } else { T(r.label).font(.hs(22,.bold)).foregroundStyle(HS.text) }
                         T(r.advice).font(.hs(14)).foregroundStyle(HS.textSecondary)
                     }
                     if !r.reasons.isEmpty {

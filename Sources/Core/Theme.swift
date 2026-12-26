@@ -58,21 +58,21 @@ enum HS {
     // Dark is the Flagship look: a deep navy page (no plum), rich navy glass and satin gold. Canvas Light is its light
     // twin: warm alabaster, warm ivory cards and deeper gold. Sea and Canvas Dark keep Android's own palettes.
     static var bgTop: Color {
-        switch mode { case .dark: Color(hex: 0x11151F); case .sea: Color(hex: 0x25313D); case .canvasDark: Color(hex: 0x1A2230); case .canvasLight: Color(hex: 0xF1ECE3) }
+        switch mode { case .dark: Color(hex: 0x111612); case .sea: Color(hex: 0x25313D); case .canvasDark: Color(hex: 0x1A2230); case .canvasLight: Color(hex: 0xF1ECE3) }
     }
     static var bgMid: Color {
-        switch mode { case .dark: Color(hex: 0x0F131E); case .sea: Color(hex: 0x1D2732); case .canvasDark: Color(hex: 0x151C28); case .canvasLight: Color(hex: 0xEDE7DC) }
+        switch mode { case .dark: Color(hex: 0x0C100F); case .sea: Color(hex: 0x1D2732); case .canvasDark: Color(hex: 0x151C28); case .canvasLight: Color(hex: 0xEDE7DC) }
     }
     static var bgBottom: Color {
-        switch mode { case .dark: Color(hex: 0x0D111B); case .sea: Color(hex: 0x18212B); case .canvasDark: Color(hex: 0x0F1520); case .canvasLight: Color(hex: 0xE8E1D4) }
+        switch mode { case .dark: Color(hex: 0x090C0B); case .sea: Color(hex: 0x18212B); case .canvasDark: Color(hex: 0x0F1520); case .canvasLight: Color(hex: 0xE8E1D4) }
     }
     static var card: Color {
-        switch mode { case .dark: Color(hex: 0x161E33); case .sea: Color(hex: 0x1F2A35); case .canvasDark: Color(hex: 0x1A2233); case .canvasLight: Color(hex: 0xFBF7F0) }
+        switch mode { case .dark: Color(hex: 0x1C201D); case .sea: Color(hex: 0x1F2A35); case .canvasDark: Color(hex: 0x1A2233); case .canvasLight: Color(hex: 0xFBF7F0) }
     }
     /// Edge and gold text: the new gold on Dark, Android's CanvasDark/LightPalette.goldText on Canvas. Canvas Light's gold
     /// text is #7A572A, at least 5:1 on its pages and cards (design audit DC-09), and so is its italic accent.
     static var gold: Color {
-        switch mode { case .dark: Color(hex: 0xE8CC93); case .sea: Color(hex: 0xD4BC9E); case .canvasDark: Color(hex: 0xE8D4B0); case .canvasLight: Color(hex: 0x7A572A) }
+        switch mode { case .dark: Color(hex: 0xFFDA94); case .sea: Color(hex: 0xD4BC9E); case .canvasDark: Color(hex: 0xE8D4B0); case .canvasLight: Color(hex: 0x7A572A) }
     }
     /// Gold as one flat color (tints, toggles, icons, thin lines). Where gold fills a shape, use goldFill or GoldSatin.
     static var goldButton: Color {
@@ -81,9 +81,9 @@ enum HS {
     /// Text and icons on gold.
     static let onGold = Color(hex: 0x2B2110)
     /// HarmonyAccent, now the new gold on Dark and Canvas Dark and a deep gold on Canvas Light (Sea keeps champagne).
-    static var peach: Color { mode == .canvasLight ? Color(hex: 0x7E5A2A) : (isSea ? Color(hex: 0xECDDC4) : Color(hex: 0xE8CC93)) }
+    static var peach: Color { mode == .canvasLight ? Color(hex: 0x7E5A2A) : (isSea ? Color(hex: 0xECDDC4) : Color(hex: 0xFFDA94)) }
     /// The Playfair italic accent line (HarmonyItalicAccent); ItalicAccent draws it as metallic gold.
-    static var italic: Color { mode == .canvasLight ? Color(hex: 0x7A572A) : (isSea ? Color(hex: 0xECDDC4) : Color(hex: 0xE8CC93)) }
+    static var italic: Color { mode == .canvasLight ? Color(hex: 0x7A572A) : (isSea ? Color(hex: 0xECDDC4) : Color(hex: 0xFFDA94)) }
     static var text: Color {
         switch mode { case .dark: Color(hex: 0xFAF6F2); case .sea: Color(hex: 0xF3EDE4); case .canvasDark: Color(hex: 0xF5F0E8); case .canvasLight: Color(hex: 0x17140F) }
     }
@@ -101,7 +101,7 @@ enum HS {
     /// CanvasDark palette and Sea's slate glass elsewhere.
     static var cardFill: Color {
         switch mode {
-        case .dark: Color(hex: 0x1F2740, alpha: 0.96)
+        case .dark: Color(hex: 0x202521, alpha: 0.96)
         case .sea: Color(hex: 0x1E2A36, alpha: 0.66)
         case .canvasDark: Color(hex: 0x1A2233, alpha: Double(0xA6) / 255)
         case .canvasLight: Color(hex: 0xF1EADF)
@@ -114,7 +114,7 @@ enum HS {
     static let cardSheen = Color(hex: 0xF7E3D4, alpha: Double(0x18) / 255)
     /// Android's SolidSurface for dialogs and sheets (PremiumGlass's canvas-specific override on Canvas).
     static var solidSurface: Color {
-        switch mode { case .dark: Color(hex: 0x161D2E); case .sea: Color(hex: 0x1A242E); case .canvasDark: Color(hex: 0x131B2B); case .canvasLight: Color(hex: 0xFBF7F0) }
+        switch mode { case .dark: Color(hex: 0x151A17); case .sea: Color(hex: 0x1A242E); case .canvasDark: Color(hex: 0x131B2B); case .canvasLight: Color(hex: 0xFBF7F0) }
     }
     /// The radial accent glow and haze behind the page (Android's SkyGlass glow/haze, canvas-specific).
     static var glow: Color {
@@ -306,22 +306,22 @@ extension HS {
 
     /// The always-dark backdrop of night and story screens: deep navy on the rich looks, plum on the others.
     static var deepPage: [Color] {
-        isRich ? [Color(hex: 0x11151F), Color(hex: 0x0F131E), Color(hex: 0x0D111B)]
+        isRich ? [Color(hex: 0x111612), Color(hex: 0x0C100F), Color(hex: 0x090C0B)]
                : [Color(hex: 0x1A1226), Color(hex: 0x120D1A), Color(hex: 0x0B0810)]
     }
     /// The darkest of that backdrop, for scrims and dark panels over pictures.
-    static var deepInk: Color { Color(hex: isRich ? 0x0D111B : 0x140C18) }
+    static var deepInk: Color { Color(hex: isRich ? 0x090C0B : 0x140C18) }
 
     /// Round glass buttons over a photo (Home's hero, the walk map): navy glass on Dark, white glass on Canvas Light.
     static var chipFill: Color {
-        switch mode { case .dark: Color(hex: 0x1C2230, alpha: 0.86); case .canvasLight: Color.white.opacity(0.82); default: Color(hex: 0x140C18, alpha: 0.55) }
+        switch mode { case .dark: Color(hex: 0x1A201C, alpha: 0.86); case .canvasLight: Color.white.opacity(0.82); default: Color(hex: 0x140C18, alpha: 0.55) }
     }
     static var chipEdge: Color {
-        switch mode { case .dark: Color(hex: 0x2E3543); case .canvasLight: Color(hex: 0x3A3135, alpha: 0.18); default: Color.white.opacity(0.35) }
+        switch mode { case .dark: Color(hex: 0x343A35); case .canvasLight: Color(hex: 0x3A3135, alpha: 0.18); default: Color.white.opacity(0.35) }
     }
 
     // Pills and secondary buttons
-    static var pillFill: Color { Color(hex: isLight ? 0xF1EADF : 0x1F2740) }
+    static var pillFill: Color { Color(hex: isLight ? 0xF1EADF : 0x202521) }
     static var pillEdge: Color { isLight ? Color(hex: 0xDDD0BA) : Color.white.opacity(0.08) }
     static var pillText: Color { Color(hex: isLight ? 0x2A2217 : 0xE9ECF3) }
 

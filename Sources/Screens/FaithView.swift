@@ -15,9 +15,25 @@ struct FaithView: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
+                            if HS.mode == .dark && !TeenProfile.isTeen {
+                            SignatureBanner(name:"bible") {
+                                VStack(alignment:.leading,spacing:12) {
+                                    T("Faith").font(.system(size:36,weight:.semibold,design:.serif))
+                                    let verse = AppContent.verseOfTheDay()
+                                    D(verse.shown).font(.accent(22)).lineLimit(4).padding(.trailing,72)
+                                    D(tr(verse.ref)).font(.hs(14,.semibold))
+                                    SignatureAction(label:"Listen",symbol:"play.fill") {
+                                        ActivityLog.shared.add(.verse)
+                                        VerseSpeaker.shared.speak("\(verse.shown) \(tr(verse.ref))", recording: "verse_\(verse.id)_\(I18n.shared.spanish ? "es" : "en")")
+                                    }
+                                }.foregroundStyle(.white)
+                            }.id("top")
+                            FaithStatsPill(prayerDays: store.prayerStreak,bibleDay:max(0,bible.readingDay-1)).padding(.horizontal,20)
+                        } else {
                             ScreenPhoto(name: "screen_faith").id("top")
                             header
-                            Spacer().frame(height: 4)
+                            }
+                        Spacer().frame(height: 4)
                             // Four tabs, as Android's Faith tab (FaithScreen.kt): Today, Bible, Pray & Listen, Together.
                             // router.faithTab keeps its six section numbers (links and search open a section); Pray,
                             // Listen and Mind share the third tab, the section asked for first.

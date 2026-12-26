@@ -136,7 +136,9 @@ struct HomeView: View {
                         // four steps, the shortcuts they use most, and today's verse. Everything else lives on the tabs.
                         // Living Home: today's tailoring variables and four steps, gathered once per drawing.
                         let live = living()
-                        hero(live.today)
+                        if appearance.mode == .dark {
+                            signatureHome(live.today, target: live.target)
+                        } else { hero(live.today) }
                         dailyPlanCard(live.steps, target: live.target).padding(.horizontal, 16).onAppear { SharedCounts.shared.today() }
                         // Only an install from before the age gate, and only until its age group is answered (non-blocking).
                         AgeCatchUpCard()
@@ -323,27 +325,7 @@ struct HomeView: View {
 
     // MARK: Greeting
 
-    private func hero(_ today: LivingHome.Today) -> some View {
-        let light = HS.isLight
-        let ink = light ? Color(hex: 0x3A3135) : Color.white
-        let chip = HS.chipFill
-        let chipEdge = HS.chipEdge
-        return ZStack(alignment: .bottom) {
-            // The photo fills the width without widening the page (an image's own size never sets the layout).
-            Color.clear.frame(height: 318 + safeTop).frame(maxWidth: .infinity)
-                .overlay(alignment: .top) { Image(light ? "home_hero_light" : "home_hero_woman").resizable().scaledToFill() }
-                .clipped()
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.5), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
-                .accessibilityHidden(true)
-            LinearGradient(stops: [.init(color: light ? Color.white.opacity(0.45) : (HS.isRich ? Color(hex: 0x05080F, alpha: 0.55) : Color.black.opacity(0.5)), location: 0),
-                                   .init(color: .clear, location: light ? 0.25 : 0.28)], startPoint: .top, endPoint: .bottom)
-                .accessibilityHidden(true)
-            if HS.isRich && !light {
-                // The photo settles into the navy page.
-                LinearGradient(stops: [.init(color: .clear, location: 0.55), .init(color: Color(hex: 0x0D111B, alpha: 0.35), location: 1)], startPoint: .top, endPoint: .bottom)
-                    .accessibilityHidden(true)
-            }
-            VStack(spacing: 0) {
+    private func homeControls(light: Bool, ink: Color, chip: Color, chipEdge: Color) -> some View {
                 HStack(spacing: 6) {
                     HolyStepsMark().frame(width: 22, height: 22)
                     D("HolySteps").font(.hs(17)).foregroundStyle(light ? Color(hex: 0x3A3135) : Color.white.opacity(0.88))
@@ -372,6 +354,56 @@ struct HomeView: View {
                     }
                 }
                 .padding(.top, safeTop).padding(.leading, 20).padding(.trailing, 16)
+    }
+
+    @ViewBuilder private func signatureHome(_ today: LivingHome.Today, target: Int) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            homeControls(light: false, ink: .white, chip: HS.chipFill, chipEdge: HS.chipEdge)
+            VStack(alignment: .leading, spacing: 13) {
+                D(greeting).font(.system(size: 34, weight: .medium, design: .serif)).foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                D(tr(LivingHome.heroLine(today))).font(.hs(15)).foregroundStyle(.white)
+                if target > 0 && !today.bodyRest && !today.flareOrPain {
+                    SignatureAction(label: "Start a walk", symbol: "figure.walk") { route = .walk }
+                } else {
+                    SignatureAction(label: "Check in", symbol: "heart") { showCheckIn = true }
+                }
+            }.padding(.top, 32).padding(.horizontal, 20).padding(.bottom, 43)
+                .frame(maxWidth: 400, minHeight: 228, alignment: .leading)
+        }.frame(maxWidth:.infinity, alignment:.leading).background(SignaturePhoto(name:"dawn"))
+        SignatureSummary(goal: target, recap: { route = .recap }, sleep: { route = .sleep },
+                         devices: { route = .feature("Rings & watches") }).padding(.horizontal,16)
+        LazyVGrid(columns:[GridItem(.adaptive(minimum: 300),spacing:10)],spacing:10) {
+            if today.faith {
+                SignatureTile(art:"bible",label:"Today's Scripture",detail:AppContent.verseOfTheDay().shown,symbol:"book") { listenToVerse() }
+            }
+            SignatureTile(art:"muscle",label:"Fitness",detail:tr("My training"),symbol:"dumbbell") { router.open(tab:2) }
+        }.padding(.horizontal,16)
+        HomeWeekChart(faith: today.faith) { route = .recap }.padding(.horizontal,16)
+    }
+
+    private func hero(_ today: LivingHome.Today) -> some View {
+        let light = HS.isLight
+        let ink = light ? Color(hex: 0x3A3135) : Color.white
+        let chip = HS.chipFill
+        let chipEdge = HS.chipEdge
+        return ZStack(alignment: .bottom) {
+            // The photo fills the width without widening the page (an image's own size never sets the layout).
+            Color.clear.frame(height: 318 + safeTop).frame(maxWidth: .infinity)
+                .overlay(alignment: .top) { Image(light ? "home_hero_light" : "home_hero_woman").resizable().scaledToFill() }
+                .clipped()
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.5), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+                .accessibilityHidden(true)
+            LinearGradient(stops: [.init(color: light ? Color.white.opacity(0.45) : (HS.isRich ? Color(hex: 0x05080F, alpha: 0.55) : Color.black.opacity(0.5)), location: 0),
+                                   .init(color: .clear, location: light ? 0.25 : 0.28)], startPoint: .top, endPoint: .bottom)
+                .accessibilityHidden(true)
+            if HS.isRich && !light {
+                // The photo settles into the navy page.
+                LinearGradient(stops: [.init(color: .clear, location: 0.55), .init(color: Color(hex: 0x0D111B, alpha: 0.35), location: 1)], startPoint: .top, endPoint: .bottom)
+                    .accessibilityHidden(true)
+            }
+            VStack(spacing: 0) {
+                homeControls(light: light, ink: ink, chip: chip, chipEdge: chipEdge)
                 Spacer()
                 VStack(spacing: 4) {
                     D(greeting).font(.hs(14, light ? .semibold : .regular)).tracking(0.4)

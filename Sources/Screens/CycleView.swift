@@ -88,12 +88,21 @@ struct WomensCycleView: View {
                 HSBackground()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        ScreenPhoto(name: "screen_cycle")
+                        if HS.mode == .dark && !TeenProfile.isTeen {
+                            SignatureBanner(name:"bloom") {
+                                VStack(alignment:.leading,spacing:8) {
+                                    T("Women’s Wellness").font(.system(size:32,weight:.semibold,design:.serif))
+                                    T(seasonSubtitle).font(.accent(18))
+                                }.foregroundStyle(.white).padding(.trailing,74)
+                            }
+                        } else {
+                            ScreenPhoto(name: "screen_cycle")
                         VStack(alignment: .leading, spacing: 0) {
                             T("Cycle").font(.hs(28)).foregroundStyle(HS.text)
                             ItalicAccent(text: seasonSubtitle, size: 19)
                         }
                         .padding(.top, 40).padding(.horizontal, 20).padding(.bottom, 12)
+                        }
                         CycleModeChips()
                         // Four tabs (Android's CycleScreen): Mental Health opens from More, on its own screen.
                         SubTabs(tabs: cycleGoal == "PREGNANT" ? ["Today", "Plan", "Pregnancy", "More"]
@@ -197,6 +206,7 @@ struct WomensCycleView: View {
                         CycleRing(day: day, length: ringLength, periodLength: ringPeriod, ovulation: ovDay,
                                   lineWidth: 12, showsLuteal: true, caption: caption)
                             .frame(width: 184, height: 184)
+                            .background { if HS.mode == .dark { SignaturePetals() } }
                         CycleRingLegend(showsOvulation: CycleModel.showsOvulation).padding(.top, 12)
                     } else {
                         ZStack {
@@ -1031,7 +1041,17 @@ struct MensWellnessView: View {
                 ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        ScreenPhoto(name: ScreenPhoto.daily("screen_wellness_men")).id("top")
+                        if HS.mode == .dark && !TeenProfile.isTeen {
+                            SignatureBanner(name:"pine") {
+                                HStack(alignment:.top) {
+                                    T("Men’s Wellness").font(.system(size:32,weight:.semibold,design:.serif))
+                                        .foregroundStyle(.white).frame(maxWidth:220,alignment:.leading)
+                                    Spacer()
+                                    HeaderSearchButton()
+                                }
+                            }.id("top")
+                        } else {
+                            ScreenPhoto(name: ScreenPhoto.daily("screen_wellness_men")).id("top")
                         // The same layout as the Women tab (and Android's Men tab): photo, title, five sub tabs.
                         ZStack(alignment: .topTrailing) {
                             VStack(alignment: .leading, spacing: 0) {
@@ -1043,9 +1063,11 @@ struct MensWellnessView: View {
                             HeaderSearchButton()
                         }
                         .padding(.top, 40).padding(.horizontal, 20).padding(.bottom, 12)
+                        }
                         SubTabs(tabs: ["Today", "Plan", "Insights", "Mental Health", "More"], selected: $tab)
                         switch tab {
                         case 0:
+                            if HS.mode == .dark { ReadinessCard().padding(.horizontal,20).padding(.top,12) }
                             WellnessFocus(name: store.name, stage: "MEN", low: (checkIns.today?.energy ?? 6) <= 3)
                             today(phase, color)
                         case 1: plan(phase, color)

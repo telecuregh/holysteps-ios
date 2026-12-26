@@ -72,11 +72,11 @@ struct GlassCard<Content: View>: View {
                         // golden glow from the top over deep plum-free navy.
                         ZStack {
                             if warm {
-                                LinearGradient(stops: Self.stops([(0x252131, 0), (0x191C2C, 0.6), (0x141829, 1)]), startPoint: UnitPoint(x: 0.41, y: 0), endPoint: UnitPoint(x: 0.59, y: 1))
+                                LinearGradient(stops: Self.stops([(0x342D20, 0), (0x22251C, 0.6), (0x141815, 1)]), startPoint: UnitPoint(x: 0.41, y: 0), endPoint: UnitPoint(x: 0.59, y: 1))
                                 RadialGradient(colors: [Color(hex: 0xD6A05A, alpha: 0.38), .clear], center: UnitPoint(x: 0.5, y: 0), startRadius: 0, endRadius: w * 0.73)
                                 RadialGradient(colors: [Color(hex: 0xAA6E5A, alpha: 0.22), .clear], center: UnitPoint(x: 0.18, y: 0.8), startRadius: 0, endRadius: w * 0.47)
                             } else {
-                                LinearGradient(stops: Self.stops([(0x1C2540, 0), (0x141B2E, 0.6), (0x10172A, 1)]), startPoint: UnitPoint(x: 0.33, y: 0), endPoint: UnitPoint(x: 0.67, y: 1))
+                                LinearGradient(stops: Self.stops([(0x252B25, 0), (0x1B211D, 0.6), (0x121613, 1)]), startPoint: UnitPoint(x: 0.33, y: 0), endPoint: UnitPoint(x: 0.67, y: 1))
                             }
                             if let glow = shownGlow {
                                 RadialGradient(colors: [glow.opacity(glowAlpha(0.40)), .clear], center: glowAt, startRadius: 0, endRadius: w * 0.85)
@@ -121,11 +121,11 @@ struct GlassCard<Content: View>: View {
         case .dark:
             if warm {
                 ZStack {
-                    shape.fill(Color(hex: 0x141829)).shadow(color: Color(hex: 0xF0C878, alpha: 0.45), radius: 4)
-                    shape.fill(Color(hex: 0x141829)).shadow(color: Color(hex: 0xE2B460, alpha: 0.22), radius: 11)
+                    shape.fill(Color(hex: 0x141815)).shadow(color: Color(hex: 0xF0C878, alpha: 0.45), radius: 4)
+                    shape.fill(Color(hex: 0x141815)).shadow(color: Color(hex: 0xE2B460, alpha: 0.22), radius: 11)
                 }
             } else {
-                shape.fill(Color(hex: 0x10172A)).shadow(color: Color.black.opacity(0.35), radius: 13, x: 0, y: 10)
+                shape.fill(Color(hex: 0x121613)).shadow(color: Color.black.opacity(0.35), radius: 13, x: 0, y: 10)
             }
         case .canvasLight:
             if warm {

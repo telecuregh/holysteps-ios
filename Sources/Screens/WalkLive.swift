@@ -686,7 +686,8 @@ struct WalkRecordingView: View {
                 }
             }
             .padding(20)
-            .background(HS.solidSurface.opacity(0.96).ignoresSafeArea(edges: .bottom))
+            .background(HS.solidSurface.opacity(0.96), in: UnevenRoundedRectangle(topLeadingRadius: 26, topTrailingRadius: 26))
+            .overlay(alignment:.top) { Capsule().fill(HS.overlay(0.22)).frame(width:44,height:4).padding(.top,7) }
         }
         .confirmationDialog(tr("Finish this walk?"), isPresented: $confirmEnd, titleVisibility: .visible) {
             Button(tr("Finish and save")) { rec.finish() }
@@ -859,7 +860,7 @@ struct WalkMapView: View {
                     }
                 }
             }
-            .mapStyle(.hybrid(pointsOfInterest: .excludingAll))
+            .mapStyle(.standard(elevation: .realistic, pointsOfInterest: .excludingAll))
             .simultaneousGesture(
                 LongPressGesture(minimumDuration: 0.5)
                     .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .local))
