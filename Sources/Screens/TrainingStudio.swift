@@ -7,6 +7,7 @@ struct TrainingStudioView: View {
     @ObservedObject private var account = AccountStore.shared
     @State private var playing: GuidedRoutine?
     @State private var plans = false
+    @State private var revision = 0
 
     private var library: [GuidedRoutine] {
         Coach.routines.filter { r in
@@ -22,13 +23,14 @@ struct TrainingStudioView: View {
                 if cmd == "plans" { plans = true }
                 else { playing = library.first { "routine:" + $0.id == cmd } }
             }
+            .id(revision)
             .navigationTitle("My training")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
         }
         .onChange(of: account.uid) { _, _ in dismiss() }
-        .fullScreenCover(item: $playing) { RoutinePlayerView(routine: $0) }
-        .sheet(isPresented: $plans) { PlansView(feature: .walkPlus) }
+        .fullScreenCover(item: $playing, onDismiss: { revision += 1 }) { RoutinePlayerView(routine: $0) }
+        .sheet(isPresented: $plans, onDismiss: { revision += 1 }) { PlansView(feature: .walkPlus) }
     }
 }
 
@@ -70,7 +72,8 @@ private struct TrainingPanel: UIViewRepresentable {
              "equipment": r.equipment, "kind": r.kind.uppercased(),
              "gentle": r.zones.contains { ["low", "recover"].contains($0.lowercased()) }]
         }
-        let data: [String: Any] = ["library": items, "name": name, "paid": paid,
+        let result = UserDefaults.hs.dictionary(forKey: context.coordinator.key + ".result")
+        let data: [String: Any] = ["completed": [result].compactMap { $0 }, "library": items, "name": name, "paid": paid,
             "raw": UserDefaults.hs.string(forKey: context.coordinator.key) ?? ""]
         if let url = Bundle.main.url(forResource: "FitnessStudio", withExtension: "html"),
            let html = try? String(contentsOf: url, encoding: .utf8),

@@ -1,0 +1,385 @@
+import {at,day,plus,weekday,monday,validDay,kg,weight,goalNames,days,groups,moves,gear,read,matches,schedule,realign,plates,trackDistance,parseRoute,summarize,finish,reconcile} from './model.js'
+
+// All personal text is rendered as text nodes. No third-party code, storage or network requests.
+export function mount(root,host){
+ root.classList.add('hs-training')
+ let s
+ try{s=read(host.raw)}catch{root.textContent='Training history could not be read. Your saved copy has been left untouched.';return}
+ const library=host.library,paid=host.paid
+ let page=s.active?'Session':'Today',filter='All',period=7,preview=null,notice='',last=host.raw||'',timer,alive=true,pending=Promise.resolve(),rev=0
+ const el=(tag,...children)=>{const e=document.createElement(tag);e.append(...children.filter(x=>x!==null&&x!==undefined&&x!==false));return e}
+ const cls=(name,node)=>{node.className=name;return node}
+ const row=(...a)=>cls('ft-row',el('div',...a)),title=t=>el('h3',t),big=t=>el('h2',t),small=t=>el('small',t),text=t=>el('p',t),kicker=t=>cls('kicker',small(t))
+ const btn=(t,fn,c='')=>{const b=cls(c,el('button',t));b.type='button';b.onclick=fn;return b}
+ const main=(t,fn)=>btn(t,fn,'primary')
+ const card=(...nodes)=>el('section',...nodes)
+ const add=(...nodes)=>root.append(...nodes.filter(Boolean))
+ const output=el('output');output.setAttribute('role','status')
+ const say=t=>{output.textContent=t}
+ const field=(name,v='',type='text',max=300)=>{const n=el(type==='area'?'textarea':'input');if(type!=='area')n.type=type;n.value=v;n.maxLength=max;if(type==='number'){n.min='0';n.step='any';n.inputMode='decimal'}return {n,box:el('label',name,n),val:()=>n.value.trim(),num:()=>Number(n.value)}}
+ const select=(name,values,v,fn)=>{const n=el('select');values.forEach(x=>n.add(new Option(x,x)));n.value=v;if(fn)n.onchange=()=>fn(n.value);return {n,box:el('label',name,n),val:()=>n.value}}
+ const toggle=(a,x)=>{const i=a.indexOf(x);if(i<0)a.push(x);else a.splice(i,1)}
+ const today=()=>day(),date=d=>at(d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})
+ const fmt=n=>Number(n.toFixed(2)).toLocaleString()
+ function commit(message='',repaint=true){
+  const raw=JSON.stringify(s)
+  if(new TextEncoder().encode(raw).length>380000){s=read(last);render();say('Training storage is full. Remove an unused route or recipe to make room.');return}
+  const id=++rev
+  pending=pending.then(async()=>{
+   try{
+    if(!alive)return
+    if(!await host.save(raw))throw Error()
+    last=raw
+    if(id===rev&&message)say(message)
+   }catch{if(id===rev&&alive){s=read(last);render();say('Unable to save. The last saved copy was restored.')}}
+  })
+  if(repaint)render()
+ }
+ const go=p=>{page=p;preview=null;render();root.scrollIntoView({block:'start'})}
+ const upgrade=t=>btn(t+' · Fitness',()=>host.open('plans'))
+ const eligible=()=>library.filter(r=>matches(r,s))
+ const totals=(n=7)=>summarize(s.history,plus(today(),1-n),today())
+ const progress=(value,max)=>{const p=el('progress');p.max=max;p.value=Math.min(value,max);p.setAttribute('aria-label',value+' of '+max);return p}
+ const summary=t=>t.sessions+' sessions · '+t.minutes+' min · '+fmt(t.km)+' km'
+ function openRoutine(r,t){
+  if(s.active)return say('Finish your active workout before starting another.')
+  if(!library.some(x=>x.id===r.id))return say('Open the workout library to choose an available session.')
+  const planned=t||s.plan.find(x=>x.id===r.id&&x.date===today())
+  const launch={id:r.id,title:r.title,kind:r.kind,minutes:r.minutes,planned:planned?.date,start:Date.now()}
+  s.guided=launch
+  commit('',false)
+  pending.then(()=>{if(alive&&s.guided===launch)host.open('routine:'+r.id)})
+ }
+ function changePlan(list){
+  if(s.active)return say('Finish your session before changing the schedule.')
+  if(!list?.length)return say('No sessions fit. Try a different duration, day or equipment choice.')
+  preview=list;render()
+ }
+ function planPreview(){
+  if(!preview||s.active)return
+  add(cls('ft-hero',card(kicker('Preview • '+preview.length+' sessions'),title('Your next sessions'),
+   ...preview.map(t=>text(date(t.date)+' · '+t.title+' · '+t.minutes+' min')),
+   small('Replaces future and missed sessions. Completed workouts stay in History.'),
+   row(btn('Cancel',()=>{preview=null;render()}),paid?main('Use this plan',()=>{s.undo=s.plan;s.plan=preview;preview=null;page='Today';commit('Plan saved')}):upgrade('Save adaptive plan')))))
+ }
+ function repeat(t){
+  const routine=library.find(r=>r.id===t.routine)
+  if(routine)openRoutine(routine)
+  else start(t)
+ }
+ function start(t){
+  if(s.active){go('Session');say('Finish or discard this session first.');return}
+  const planned=s.plan.find(x=>x===t)
+  s.active={key:Date.now(),date:today(),title:t.title,kind:t.kind||'Strength',minutes:t.minutes||s.minutes,planned:planned?.date,sets:[],moves:[...t.moves||[]],effort:0,km:0,started:Date.now()}
+  page='Session';commit()
+ }
+ function planCard(t){
+  const r=library.find(x=>x.id===t.id),dest=field('Move to',t.date,'date')
+  const controls=el('details',el('summary','Move or change session'),dest.box,btn('Move session',()=>{
+   if(s.active)return say('Finish the active workout first.');if(!validDay(dest.val())||dest.val()<today()||s.plan.some(p=>p!==t&&p.date===dest.val())||s.history.some(h=>h.date===dest.val()))return say('Choose an open day from today onward.')
+   s.undo=structured(s.plan);t.date=dest.val();s.plan.sort((a,b)=>a.date.localeCompare(b.date));commit('Session moved')
+  }),...eligible().filter(x=>x.id!==t.id).map(x=>btn('Swap for '+x.title+' · '+x.minutes+' min',()=>{if(s.active)return say('Finish your active workout first.');s.undo=structured(s.plan);Object.assign(t,{id:x.id,title:x.title,minutes:x.minutes,kind:x.kind,reason:'Your choice'});commit()})))
+  return card(kicker((t.date<today()?'Missed · ':'')+date(t.date)),title(t.title+' · '+t.minutes+' min'),small(t.reason||'Use your own pace.'),r?main('Open guided workout',()=>openRoutine(r,t)):null,btn('Track this session',()=>start(t)),controls)
+ }
+ const structured=x=>JSON.parse(JSON.stringify(x))
+ function dashboard(){
+  const recent=totals(),next=s.plan.find(x=>x.date>=today()),missed=s.plan.filter(x=>x.date<today()).length
+  const greeting=host.name?'Hi, '+host.name.split(' ')[0]:'Your training'
+  add(cls('ft-hero',card(kicker(date(today())),big(greeting),text(recent.sessions?'You logged '+recent.minutes+' minutes across '+recent.sessions+' sessions in the last seven days.':'Start with a session that fits your day.'),
+   s.active?main('Resume '+s.active.title,()=>go('Session')):next?text((next.date===today()?'Today':'Up next')+' · '+next.title):main('Plan my week',()=>go('Plan')),
+   row(btn('10 minutes',()=>{page='Library';filter='10 min';render()}),btn('Log workout',()=>go('Session'))))))
+  if(missed)add(card(title(missed+' missed session'+(missed===1?'':'s')),text('Keep your current dates or preview a new schedule.'),paid?btn('Preview new dates',()=>changePlan(realign(s.plan,today(),s.days,[...s.history.map(x=>x.date),s.active?.date]))):small('Move any session below for free.')))
+  planPreview()
+  if(s.undo&&!s.active)add(btn('Undo schedule change',()=>{s.plan=s.undo;delete s.undo;commit()}))
+  const start=monday(today()),end=plus(start,6)
+  const done=s.history.filter(h=>h.date>=start&&h.date<=end)
+  const scheduled=s.plan.filter(t=>t.date>=start&&t.date<=end)
+  const completed=done.filter(h=>h.planned>=start&&h.planned<=end).length
+  if(done.length||scheduled.length)add(card(title('This week'),text(completed+' of '+(scheduled.length+completed)+' scheduled sessions completed · '+done.length+' total workouts'),...done.map(h=>small(date(h.date)+' · '+h.title+' ✓'))))
+  s.plan.forEach(t=>add(planCard(t)))
+  if(!s.plan.length)add(card(title('Ready when you are'),text('Find a guided workout or build a session from your own exercises.'),row(btn('Workouts',()=>go('Library')),btn('Strength log',()=>go('Session')))))
+  add(s.active?null:btn('Start interval timer',()=>go('Intervals')))
+ }
+ function plan(){
+  const pick=(label,list,key)=>select(label,list,s[key],v=>{s[key]=v;preview=null;commit()}).box
+  const min=select('Minutes per session',['10','15','20','30','45','60'],String(s.minutes),v=>{s.minutes=Number(v);preview=null;commit()})
+  const chooser=(arr,options,labels=options)=>row(...options.map((x,i)=>btn(labels[i],()=>{toggle(arr,x);preview=null;commit()},arr.includes(x)?'chosen':'')))
+  const target=field('Event date (optional)',s.race||'','date')
+  target.n.onchange=()=>{s.race=target.val();preview=null;commit()}
+  add(card(kicker('Weekly planner'),title('What are you working toward?'),pick('Goal',goalNames,'goal'),['5K','10K','Walk to run'].includes(s.goal)?target.box:null,
+   row(min.box,pick('Equipment profile',['Home','Gym'],'place')),small('Available days'),chooser(s.days,[0,1,2,3,4,5,6],days),
+   small('Equipment available at '+s.place.toLowerCase()+' • leave empty for no equipment'),chooser(s[s.place],gear),
+   small('Choose a goal and preview your schedule. Running and cycling entries are time slots you pace yourself.'),
+   main('Preview '+(paid?'four weeks':'one week'),()=>{
+    if(s.goal==="Cycling"&&!s[s.place].includes("Bike"))return say('Select Bike under available equipment to plan a ride.')
+    if(s.race&&['5K','10K','Walk to run'].includes(s.goal)&&(!validDay(s.race)||s.race<today()))return say('Choose an upcoming date.')
+    if(!s.days.length)return say('Choose at least one day.')
+    changePlan(schedule(s,library,today(),paid?4:1))
+   })))
+  planPreview()
+  const activity=select('Activity',kinds,'Strength'),when=field('Date',today(),'date'),what=field('Activity name','','text',55)
+  add(card(title('Schedule one workout'),activity.box,what.box,when.box,btn('Add to calendar',()=>{
+   if(!what.val()||!validDay(when.val())||when.val()<today()||s.history.some(h=>h.date===when.val())||s.plan.some(t=>t.date===when.val()))return say('Enter a name and an open date.')
+   s.undo=structured(s.plan);s.plan.push({date:when.val(),title:what.val(),kind:activity.val(),minutes:s.minutes});s.plan.sort((a,b)=>a.date.localeCompare(b.date));page='Today';commit()
+  })))
+ }
+ function browse(){
+  const search=field('Search exercises or equipment','','search'),list=el('div')
+  const selectKind=select('Activity',['All',...new Set(library.map(r=>r.kind))],'All')
+  const time=select('Up to (min)',['Any','5','10','15','20','30','45','60'],'Any')
+  const style=select('Focus',['All','Getting started','Low impact','Seated','No equipment'],'All')
+  const focus=r=>{
+   if(style.val()==='Getting started')return ['gentle_yoga','easy_walk','mobility_reset','restorative_stretch'].includes(r.id)
+   if(style.val()==='Low impact')return ['gentle_yoga','easy_walk','mobility_reset','restorative_stretch','heart_walk','pilates_core'].includes(r.id)
+   if(style.val()==='Seated')return /seated|sitting/i.test(r.title+' '+r.summary)
+   if(style.val()==='No equipment')return /^(none|optional)/i.test(r.equipment)
+   return true
+  }
+  const impact=select('Effort',['All','Gentle','Higher energy'],'All')
+  const show=()=>{
+   const rows=library.filter(r=>focus(r)&&(time.val()==='Any'||r.minutes<=+time.val())&&(filter==='All'||(filter==='10 min'?r.minutes<=10:matches(r,s)))&&(selectKind.val()==='All'||r.kind===selectKind.val())&&(impact.val()==='All'||(impact.val()==='Gentle'?r.gentle:!r.gentle))&&[r.title,r.equipment,r.summary].join(' ').toLowerCase().includes(search.val().toLowerCase()))
+   list.replaceChildren(small(rows.length?rows.length+' guided workouts':'No matches. Try All or another duration.'),...rows.map(r=>card(kicker(r.kind+' · '+r.minutes+' min'),title(r.title),text(r.summary),small(r.equipment),main('Start guided session',()=>openRoutine(r)),btn(s.avoid.includes(r.id)?'Allow in my plan':'Exclude from future plans',()=>{toggle(s.avoid,r.id);commit('Preference saved',false);show()}))))
+  }
+  time.n.onchange=show;style.n.onchange=show;search.n.oninput=show;selectKind.n.onchange=show;impact.n.onchange=show
+  add(card(title('Guided workouts'),search.box,row(selectKind.box,impact.box),row(time.box,style.box),row(...['All','10 min','My equipment'].map(x=>btn(x,()=>{filter=x;render()},filter===x?'chosen':'')))),list)
+  show()
+ }
+ const kinds=['Strength','Walk','Run','Cycling','Mobility','Other']
+ const unit=()=>select('Weight unit',['kg','lb'],s.unit,u=>{s.unit=u;commit()}).box
+ const showSet=t=>t.reps+' × '+weight(t.kg,s.unit)+' '+s.unit+(t.rpe?' · effort '+t.rpe+'/10':'')
+ function clock(seconds){return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}
+ function session(){
+  const a=s.active
+  if(!a){
+   const name=field('Session name (optional)','','text',55),kind=select('Activity',kinds,'Strength')
+   add(card(title('Start a session'),kind.box,name.box,main('Start logging',()=>start({title:name.val()||kind.val(),kind:kind.val()})),btn('Run / walk intervals',()=>go('Intervals'))))
+   if(s.history.length)add(card(kicker('Most recent'),title(s.history[0].title),small(summary(totals())),btn('Repeat last session',()=>repeat(s.history[0]))))
+   s.templates.forEach((t,i)=>add(card(title(t.title),small(t.moves.join(' · ')),row(btn('Start',()=>start(t)),btn('Remove template',()=>{s.templates.splice(i,1);commit()})))))
+   add(btn('Plate calculator',()=>go('Plates')))
+   return
+  }
+  const elapsed=cls('clock',text('')),count=cls('clock',text(''))
+  let announced=a.until&&a.until<Date.now()
+  const cue=typeof speechSynthesis==='undefined'?null:btn(s.cues?'Mute timer':'Enable voice cue',()=>{s.cues=!s.cues;commit()})
+  const tick=()=>{
+   if(!root.isConnected){clearInterval(timer);return}
+   elapsed.textContent=clock(Math.max(0,Math.floor((Date.now()-a.started)/1000)))
+   const left=Math.max(0,Math.ceil(((a.until||0)-Date.now())/1000))
+   if(left)announced=false
+   if(!left&&a.until&&!announced){
+    announced=true
+    if(s.cues&&cue)speechSynthesis.speak(new SpeechSynthesisUtterance((a.phase||'Rest')+' finished'))
+   }
+   count.textContent=left?(a.phase||'Rest')+' '+clock(left):a.until?(a.phase||'Rest')+' finished':''
+  }
+  timer=setInterval(tick,500)
+  const rest=select('Rest after each set',['0','30','45','60','90','120','180'],String(s.rest),v=>{s.rest=Number(v);commit('',false)})
+  add(cls('ft-hero',card(kicker('In progress'),big(a.title),elapsed,count,row(btn('Warm-up',()=>phase(180,'Warm-up')),btn('Cool down',()=>phase(180,'Cool down'))),row(rest.box,unit()),cue,row(btn('Add 15 seconds',()=>{a.until=Math.max(a.until||0,Date.now())+15000;commit('',false)}),btn('Skip rest',()=>{delete a.until;commit('',false)})))))
+  function phase(sec,label){a.until=Date.now()+sec*1000;a.phase=label;commit(label+' timer started')}
+  function exercise(name,i){
+   const sets=a.sets.filter(t=>t.name===name),previous=s.history.find(h=>h.sets.some(t=>t.name===name))?.sets.filter(t=>t.name===name)||[]
+   const prior=previous[sets.length]||sets[sets.length-1]||previous[previous.length-1]
+   const reps=field('Reps',prior?.reps||'','number'),load=field(s.unit,prior?weight(prior.kg,s.unit):0,'number'),effort=field('Effort 1–10','','number')
+   const group=moves.find(m=>m[0]===name)?.[1]||'Full body'
+   const alt=moves.filter(([n,g,k])=>g===group&&n!==name&&!a.moves.includes(n)&&(k==='None'||s[s.place].includes(k)))
+   const swap=select('Swap exercise',['Choose replacement',...alt.map(m=>m[0])],'Choose replacement',v=>{
+    if(v==='Choose replacement')return
+    if(sets.length)a.moves.push(v);else a.moves[i]=v
+    commit()
+   })
+   return card(kicker(group),title(name),previous.length?small('Last time · '+previous.map(showSet).join(' / ')):small('First entry for this exercise'),
+    paid&&prior?.rpe?small(prior.rpe>=8?'Your last set felt hard. Consider an easier option today.':'Use the previous set as a starting point. Adjust it to how you feel.'):null,
+    ...sets.map((t,j)=>row(small((j+1)+'. '+showSet(t)),btn('Undo set',()=>{a.sets.splice(a.sets.indexOf(t),1);delete a.until;commit()}))),
+    row(reps.box,load.box,effort.box),main('Log set',()=>{
+     if(!Number.isInteger(reps.num())||reps.num()<1||reps.num()>1000||load.num()<0||load.num()>2500||effort.num()<0||effort.num()>10||!load.val())return say('Enter reps and weight. Use zero for bodyweight.')
+     a.sets.push({name,group,reps:reps.num(),kg:prior&&load.num()===weight(prior.kg,s.unit)?prior.kg:kg(load.num(),s.unit),rpe:effort.num()})
+     delete a.phase
+     if(s.rest)a.until=Date.now()+s.rest*1000
+     commit('Set saved')
+    }),alt.length?swap.box:null,!sets.length?btn('Remove exercise',()=>{a.moves.splice(i,1);commit()}):null)
+  }
+  a.moves.forEach((m,i)=>add(exercise(m,i)))
+  const custom=field('Custom exercise','','text',48)
+  const addMove=n=>{if(!n||a.moves.includes(n))return say('Choose a new exercise.');a.moves.push(n);commit()}
+  const available=moves.filter(([n,g,k])=>!a.moves.includes(n)&&(k==='None'||s[s.place].includes(k)))
+  const choose=select('Exercises · '+s.place,['Choose exercise',...available.map(m=>m[0])],'Choose exercise',v=>{if(v!=='Choose exercise')addMove(v)})
+  add(card(title('Exercise log'),choose.box,row(custom.box,btn('Add exercise',()=>addMove(custom.val()))),btn('Plate calculator',()=>go('Plates')),
+   a.moves.length?(paid?btn('Save routine',()=>{s.templates=s.templates.filter(t=>t.title!==a.title);s.templates.unshift({title:a.title,moves:a.moves.slice(),kind:a.kind,minutes:a.minutes});commit('Saved to your routines')}):upgrade('Save custom routines')):null))
+  const duration=field('Minutes',a.actual||Math.max(1,Math.round((Date.now()-a.started)/60000)),'number')
+  const dist=field('Distance (km)',a.km||0,'number'),effort=field('Overall effort 1–10',a.effort||'','number')
+  const when=field('Completed on',a.date,'date')
+  when.n.onchange=()=>{if(validDay(when.val())&&when.val()<=today()){a.date=when.val();commit('',false)}}
+  duration.n.onchange=()=>{a.actual=duration.num();commit('',false)}
+  dist.n.onchange=()=>{a.km=dist.num();commit('',false)}
+  effort.n.onchange=()=>{a.effort=effort.num();commit('',false)}
+  add(card(title('Finish session'),small('Use this log for sessions you have not recorded elsewhere.'),when.box,row(duration.box,dist.box,effort.box),
+   main('Save workout',()=>{
+    if(!validDay(when.val())||when.val()>today()||duration.num()<=0||duration.num()>1440||dist.num()<0||dist.num()>1500||effort.num()<0||effort.num()>10)return say('Check the date, duration, distance and effort.')
+    const minutes=a.actual||Math.max(1,Math.round((Date.now()-a.started)/60000))
+    if(finish(s,{key:a.key,date:when.val(),kind:a.kind,title:a.title,minutes,km:dist.num(),moves:a.moves,sets:a.sets,effort:effort.num(),planned:a.planned})){
+     filter='All';page='History';commit('Workout saved')
+    }
+   }),el('details',el('summary','Discard session'),btn('Discard unsaved workout',()=>{delete s.active;commit()}))))
+ }
+ function calculator(){
+  const load=field('Target ('+s.unit+')','','number'),bar=field('Bar ('+s.unit+')',s.unit==='kg'?20:45,'number'),sizes=field('Plate sizes, separated by commas',s.unit==='kg'?'25,20,15,10,5,2.5,1.25':'45,35,25,10,5,2.5')
+  const result=text('')
+  add(card(title('Plate calculator'),unit(),row(load.box,bar.box),sizes.box,main('Calculate per side',()=>{
+   const p=plates(load.num(),bar.num(),sizes.val().split(',').map(Number))
+   result.textContent=p?'Each side: '+(p.result.map(([w,n])=>n+' × '+w+' '+s.unit).join(' + ')||'no plates')+(p.remaining?' · '+p.remaining+' '+s.unit+' short of target':''):'Check weight and plate sizes.'
+  }),result,btn('Back to session',()=>go('Session'))))
+ }
+ function intervals(){
+  const x=s.interval
+  if(!x){
+   const work=field('Run seconds',60,'number'),rest=field('Walk seconds',90,'number'),rounds=field('Rounds',5,'number')
+   const voice=select('Cues',typeof speechSynthesis==='undefined'?['Text']:['Text','Voice'],'Text')
+   add(card(title('Interval timer'),small('Choose your own intervals. Keep this screen open for cues.'),row(work.box,rest.box,rounds.box),voice.box,main('Begin intervals',()=>{
+    if(![work,rest,rounds].every(v=>Number.isInteger(v.num())&&v.num()>0&&v.num()<=3600)||rounds.num()>100)return say('Enter positive seconds and 1–100 rounds.')
+    s.interval={work:work.num(),rest:rest.num(),rounds:rounds.num(),voice:voice.val()==='Voice',start:Date.now()};commit()
+   })))
+   return
+  }
+  const label=big(''),remaining=cls('clock',text('')),total=x.rounds*(x.work+x.rest)
+  let spoken=''
+  function update(){
+   const seconds=Math.max(0,Math.floor(((x.pause||Date.now())-x.start)/1000)),pos=seconds%(x.work+x.rest),done=seconds>=total
+   const cue=done?'Finished':pos<x.work?'Run':'Walk'
+   label.textContent=done?cue:cue+' · '+(1+Math.floor(seconds/(x.work+x.rest)))+' of '+x.rounds
+   remaining.textContent=done?'0:00':clock((pos<x.work?x.work:x.work+x.rest)-pos)
+   if(!x.pause&&x.voice&&cue!==spoken&&typeof speechSynthesis!=='undefined'){speechSynthesis.speak(new SpeechSynthesisUtterance(cue));spoken=cue}
+   if(done){clearInterval(timer);again.disabled=true}
+  }
+  const again=btn(x.pause?'Resume':'Pause',()=>{if(x.pause){x.start+=Date.now()-x.pause;delete x.pause}else x.pause=Date.now();commit()})
+  add(card(label,remaining,again,btn('End timer',()=>{delete s.interval;page='Session';commit('Timer ended. Log your session when ready.')})))
+  timer=setInterval(()=>root.isConnected?update():clearInterval(timer),500);update()
+ }
+ function history(){
+  const selected=select('Activity',['All',...new Set(s.history.map(h=>h.kind))],filter,v=>{filter=v;render()})
+  const records=s.history.filter(h=>filter==='All'||filter===h.kind)
+  const start=plus(today(),1-period),current=summarize(records,start,today()),previous=summarize(records,plus(start,-period),plus(start,-1))
+  const volume=t=>fmt(weight(t.volume,s.unit))+' '+s.unit+' lifted'
+  add(card(title('Training history'),small('Sessions in this training log only.'),selected.box,row(...[7,28,90].map(n=>btn(n+' days',()=>{period=n;render()},n===period?'chosen':''))),big(current.sessions+' sessions'),text(current.minutes+' min · '+fmt(current.km)+' km'),small(volume(current)),
+   paid?text('Previous '+period+' days · '+summary(previous)+' · '+volume(previous)):upgrade('Compare periods')))
+  const recent=records.filter(h=>h.date>=start&&h.date<=today())
+  if(paid){
+   const sets=recent.flatMap(h=>h.sets)
+   const counts=groups.map(g=>[g,sets.filter(t=>t.group===g).length]).filter(x=>x[1])
+   if(counts.length)add(card(title('Sets by muscle group'),...counts.map(([g,n])=>el('div',small(g+' · '+n),progress(n,sets.length)))))
+  }
+  if(!recent.length)add(card(title('No sessions in this period'),btn('Log a session',()=>go('Session'))))
+  for(const h of recent.sort((a,b)=>b.date.localeCompare(a.date))){
+   const last=s.history.find(t=>t.key<h.key&&t.title===h.title)
+   const minutes=field('Duration in minutes',h.minutes,'number'),distance=field('Distance in km',h.km,'number')
+   add(card(kicker(date(h.date)+' · '+h.kind),title(h.title),small(h.minutes+' minutes · '+fmt(h.km)+' km'+(h.effort?' · effort '+h.effort+'/10':'')),
+    ...h.sets.map(t=>text(t.name+' · '+showSet(t))),last?small('Previous session · '+last.minutes+' min · '+last.sets.length+' sets'):null,
+    btn('Repeat workout',()=>repeat(h)),el('details',el('summary','Edit entry'),row(minutes.box,distance.box),btn('Update',()=>{
+     if(minutes.num()<=0||minutes.num()>1440||distance.num()<0||distance.num()>1500)return say('Check minutes and distance.')
+     h.minutes=minutes.num();h.km=distance.num();commit()
+    }),btn('Remove from log',()=>{s.history=s.history.filter(t=>t.key!==h.key);commit('Removed')}))))
+  }
+ }
+ function together(){
+  const start=monday(today()),n=summarize(s.history,start,today()).sessions
+  const target=select('Weekly sessions',[1,2,3,4,5,6,7].map(String),String(s.target),v=>{s.target=Number(v);commit()})
+  const message='Join me for '+s.target+' workouts this week in HolySteps! I’ve logged '+n+' so far.'
+  const buddy=field('Partner’s shared count',s.partner?.week===start?s.partner.count:0,'number')
+  add(card(kicker('Private challenge · '+date(start)),title('A week together'),target.box,progress(n,s.target),text(n+' of '+s.target+' sessions'),small('Share this message with a friend. Only the count and target are included.'),text(message),
+   navigator.share?btn('Share invitation',async()=>{try{await navigator.share({text:message})}catch{say('Nothing shared.')}}):small('Select and copy the message above.'),
+   buddy.box,btn('Save partner count',()=>{if(!Number.isInteger(buddy.num())||buddy.num()<0||buddy.num()>100)return say('Check the number of sessions.');s.partner={week:start,count:buddy.num()};commit('Saved for this week')}),small('Counts are entered manually. No contacts or routes are shared.')))
+ }
+ function meals(){
+  const name=field('Food or recipe','','text',60),items=field('Ingredients, one per line','','area',600)
+  const code=field('Product barcode (optional)','','text',24),search=field('Find a saved name or barcode','','search',60)
+  const macros=['Protein (g)','Carbs (g)','Fat (g)','Energy (kcal)'].map(label=>field(label,'','number'))
+  const dateInput=field('Meal date',today(),'date')
+  const list=el('div')
+  const show=()=>{
+   const q=search.val().toLowerCase()
+   const matches=s.meals.filter(m=>m.name.toLowerCase().includes(q)||(m.code&&m.code===q))
+   list.replaceChildren(...matches.map(m=>card(title(m.name),small(m.items),small(m.macros.map((v,i)=>v===null?'':macros[i].box.textContent+' '+v).filter(Boolean).join(' · ')),
+    row(btn('Add one serving',()=>{
+     if(!validDay(dateInput.val()))return say('Choose a date.')
+     if(dateInput.val()>today()&&!paid)return host.open('plans')
+     s.menu.push({date:dateInput.val(),id:m.id});commit('Added')
+    }),btn('Remove recipe',()=>{if(s.menu.some(p=>p.id===m.id))return say('Remove this recipe from your meal log first.');s.meals=s.meals.filter(x=>x!==m);commit()})))))
+  }
+  search.n.oninput=show
+  add(card(kicker('Your own food labels'),title('Recipes and meals'),small('Enter values per serving from your label. Blank values stay unknown. Barcodes match your saved foods only.'),
+   el('details',el('summary','Save a food or recipe'),name.box,items.box,code.box,row(...macros.map(f=>f.box)),btn('Save recipe',()=>{
+    if(!name.val()||macros.some(m=>m.num()<0||m.num()>100000))return say('Enter a name and check the label values.')
+    if(code.val()&&s.meals.some(m=>m.code===code.val()))return say('That barcode is already saved.')
+    s.meals.unshift({id:Date.now(),name:name.val(),code:code.val(),items:items.val(),macros:macros.map(m=>m.val()?m.num():null)});commit('Recipe saved')
+   })),dateInput.box,search.box),list)
+  show()
+  const weekly=s.menu.filter(p=>p.date>=today()&&p.date<=plus(today(),6))
+  const byId=id=>s.meals.find(m=>m.id===id)
+  const groceries=new Map()
+  for(const p of weekly){
+   const m=byId(p.id);if(!m)continue
+   for(const ingredient of (m.items||m.name).split('\n').map(x=>x.trim()).filter(Boolean))groceries.set(ingredient,(groceries.get(ingredient)||0)+1)
+  }
+  add(paid?card(title('Shopping list · next 7 days'),...Array.from(groceries,([v,n])=>text(n+' × '+v)),small('Counts are servings. Check quantities against each recipe.')):upgrade('Plan meals and build shopping lists'))
+  for(const d of [...new Set(s.menu.map(p=>p.date))].sort().reverse()){
+   const entries=s.menu.filter(p=>p.date===d&&byId(p.id))
+   const report=macros.map((m,i)=>entries.every(p=>byId(p.id).macros[i]!==null)?m.box.textContent+' '+fmt(entries.reduce((sum,p)=>sum+byId(p.id).macros[i],0)):null).filter(Boolean)
+   add(card(title(date(d)),small(report.join(' · ')),...entries.map(p=>row(text(byId(p.id).name),btn('Remove',()=>{s.menu.splice(s.menu.indexOf(p),1);commit()})))))
+  }
+ }
+ function routes(){
+  if(!paid&&!s.routes.length){add(card(title('Route planner'),text('Save private route outlines for offline reference.'),upgrade('Create routes')));return}
+  const titleField=field('Route name','','text',50),coords=field('Paste GPX or latitude,longitude pairs, one per line','','area',320000)
+  const addPoint=btn('Add current location',()=>{if(!navigator.geolocation)return say('Location is unavailable.')
+   navigator.geolocation.getCurrentPosition(p=>{coords.n.value+=(coords.n.value?'\n':'')+p.coords.latitude+','+p.coords.longitude},()=>say('Location unavailable. Paste points instead.'))})
+  const file=field('Import GPX from this device','','file')
+  file.n.accept='.gpx,application/gpx+xml'
+  file.n.onchange=async()=>{
+   const f=file.n.files?.[0]
+   if(!f||f.size>1000000)return say('Choose a GPX file under 1 MB.')
+   try{
+    const points=parseRoute(await f.text())
+    if(!points)return say('Choose a GPX track with 2 to 3,000 points.')
+    coords.n.value=points.map(p=>p.join(',')).join('\n')
+    if(!titleField.val())titleField.n.value=f.name.replace(/\.gpx$/i,'').slice(0,50)
+   }catch{say('Unable to read this file.')}
+  }
+  if(paid)add(card(title('Private routes'),small('Routes stay in your training data. No public sharing. This draws straight lines between points, without street directions.'),titleField.box,host.browser?file.box:null,coords.box,
+   host.browser?addPoint:null,main('Save route',()=>{
+    const points=parseRoute(coords.val());if(!points||!titleField.val())return say('Add a name and 2 to 3,000 valid points.')
+    s.routes.unshift({title:titleField.val(),points});commit()
+   })))
+  for(const r of [...s.routes].sort((a,b)=>Number(!!b.star)-Number(!!a.star))){
+   const canvas=el('canvas');canvas.width=700;canvas.height=380
+   const c=canvas.getContext('2d'),ys=r.points.map(p=>p[0]),xs=r.points.map(p=>p[1])
+   const x0=Math.min(...xs),y0=Math.max(...ys),factor=Math.cos(y0*Math.PI/180)
+   const scale=Math.min(640/Math.max(1e-8,(Math.max(...xs)-x0)*factor),320/Math.max(1e-8,y0-Math.min(...ys)))
+   c.lineWidth=6;c.strokeStyle='#a3e6ce';c.beginPath()
+   r.points.forEach(([lat,lon],i)=>{const x=30+(lon-x0)*factor*scale,y=30+(y0-lat)*scale;if(i)c.lineTo(x,y);else c.moveTo(x,y)})
+   c.stroke();c.fillStyle='#ffdf99';c.font='22px sans-serif';c.fillText('Start',30+(xs[0]-x0)*factor*scale,25+(y0-ys[0])*scale)
+   const position=small('')
+   const locate=btn('Check my position',()=>{
+    if(!navigator.geolocation)return say('Location unavailable.')
+    navigator.geolocation.getCurrentPosition(p=>{
+     const here=[p.coords.latitude,p.coords.longitude]
+     let best=Infinity,index=0
+     r.points.forEach((point,i)=>{const d=trackDistance([here,point]);if(d<best){best=d;index=i}})
+     position.textContent='Nearest saved point '+(index+1)+' of '+r.points.length+' · '+fmt(best)+' km away. GPS accuracy ±'+Math.ceil(p.coords.accuracy)+' m. For reference only.'
+    },()=>say('Location unavailable.'))
+   })
+   add(card(title(r.title),small(fmt(trackDistance(r.points))+' km · route outline'),canvas,host.browser?locate:null,position,btn(r.star?'Unfavourite':'Favourite',()=>{r.star=!r.star;commit()}),btn('Remove route',()=>{s.routes=s.routes.filter(t=>t!==r);commit()})))
+  }
+ }
+ function render(){
+  clearInterval(timer);say('');root.replaceChildren()
+  const tabs=['Today','Plan','Library','Session','History','More']
+  add(el('nav',...tabs.map(p=>btn(p,()=>{filter='All';go(p)},page===p?'chosen':''))))
+  const pages={Today:dashboard,Plan:plan,Library:browse,Session:session,History:history,Intervals:intervals,Plates:calculator,Meals:meals,Routes:routes,Challenge:together,
+   More:()=>add(...[['Intervals','Run / walk timer'],['Plates','Plate calculator'],['Meals','Recipes and shopping'],['Routes','Private routes'],['Challenge','Weekly challenge']].map(([id,name])=>btn(name,()=>go(id))))}
+  pages[page]()
+  if(!tabs.includes(page))add(btn('Back to tools',()=>go('More')))
+  add(output)
+ }
+ if(reconcile(s,host.completed||[]))commit('Guided workout saved')
+ else render()
+ return ()=>{alive=false;clearInterval(timer)}
+}
