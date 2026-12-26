@@ -1,0 +1,84 @@
+name: replace-home-1229
+
+
+on:
+  push:
+    branches: [replace-home-1229]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cryptography
+        run: pip3 install --quiet cryptography
+
+      - name: Verify and replace only the waiting iOS 1.4.415 submission
+        env:
+          ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
+          APP_BUNDLE_ID: com.holysteps.app
+        run: |
+          PYTHONPATH=.github/scripts python3 -u - <<'PY'
+          import asc_catalog as ac, time
+          t=ac.token_from_env()
+          def get(path):return ac.api("GET",path,t)["data"]
+          app="6839025082"
+          versions=get(f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=5")
+          for v in versions[:3]:print("::notice::",v["attributes"]["versionString"],v["attributes"]["appStoreState"])
+          def ref(typ,id):return {"data":{"type":typ,"id":id}}
+          def post(typ,rels,attrs=None):
+           d={"type":typ,"relationships":rels}
+           if attrs:d["attributes"]=attrs
+           return ac.api("POST","/"+typ,t,{"data":d})["data"]["id"]
+          def patch(typ,id,attrs):
+           d=ref(typ,id)
+           d["data"]["attributes"]=attrs
+           ac.api("PATCH","/"+typ+"/"+id,t,d)
+          vid=next((v["id"] for v in versions if v["attributes"]["versionString"]=="1.4.415"),None)
+          assert vid
+          p="/appStoreVersions/"+vid
+          def state():return get(p)["attributes"]["appStoreState"]
+          def build():return get(p+"/build")["attributes"]["version"]
+          r=ac.api("GET",f"/builds?filter[app]={app}&filter[version]=1229&include=buildBetaDetail,preReleaseVersion",t)
+          b,=r["data"]
+          assert b["attributes"]["processingState"]=="VALID" and not b["attributes"]["expired"]
+          assert any(v["type"]=="preReleaseVersions" and v["attributes"]["version"]=="1.4.415" for v in r["included"])
+          assert any(v["type"]=="buildBetaDetails" and v["attributes"]["internalBuildState"]=="IN_BETA_TESTING" for v in r["included"])
+          print("::notice::Verified 1229. Previous build",build(),state())
+          if build()=="1229" and state() in ("WAITING_FOR_REVIEW","IN_REVIEW"):raise SystemExit(0)
+          assert state()=="WAITING_FOR_REVIEW" and int(build())<1229
+          a=get(p+"/appStoreReviewDetail")["attributes"]
+          assert a["demoAccountName"]=="hs.playreview" and a["demoAccountRequired"]
+          locs=get(p+"/appStoreVersionLocalizations")
+          assert locs and all(l["attributes"]["whatsNew"] for l in locs)
+          subs=get(f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&limit=100")
+          waiting,=[x for x in subs if x["attributes"]["state"]=="WAITING_FOR_REVIEW"]
+          sid=waiting["id"]
+          items=ac.api("GET",f"/reviewSubmissions/{sid}/items?include=appStoreVersion",t)
+          assert len(items["data"])==1 and any(x["type"]=="appStoreVersions" and x["id"]==vid for x in items["included"])
+          assert state()=="WAITING_FOR_REVIEW"
+          patch("reviewSubmissions",sid,{"canceled":True})
+          for _ in range(60):
+              if state() in ("DEVELOPER_REJECTED","PREPARE_FOR_SUBMISSION","REJECTED"):break
+              time.sleep(5)
+          else:raise RuntimeError("Waiting for editable version")
+          print("::notice::Version editable",state())
+          ac.api("PATCH",p+"/relationships/build",t,ref("builds",b["id"]))
+          assert build()=="1229"
+          for l in locs:
+              lang=l["attributes"]["locale"]
+              if lang.startswith("en"): notes="Home now brings your usual shortcuts, daily progress and a timely suggestion together. Open More for today for your checklist and weekly trends. Find phone widgets in Profile. We also improved sign-out and plan refresh after sign-in."
+              elif lang.startswith("es"): notes="Inicio reúne tus accesos habituales, tu progreso diario y una sugerencia para el momento. En Más para hoy encontrarás tu lista y tendencias semanales. Busca los widgets en Perfil. También mejoramos el cierre de sesión y la actualización del plan."
+              else: continue
+              patch("appStoreVersionLocalizations",l["id"],{"whatsNew":notes})
+          print("::notice::Attached 1229")
+          sid=post("reviewSubmissions",{"app":ref("apps",app)},{"platform":"IOS"})
+          item=post("reviewSubmissionItems",{"reviewSubmission":ref("reviewSubmissions",sid),"appStoreVersion":ref("appStoreVersions",vid)})
+          assert [x["id"] for x in get("/reviewSubmissions/"+sid+"/items")]==[item]
+          patch("reviewSubmissions",sid,{"submitted":True})
+          print("::notice::Review",get("/reviewSubmissions/"+sid)["attributes"]["state"])
+          PY
