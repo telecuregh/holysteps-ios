@@ -138,12 +138,14 @@ struct HomeView: View {
                         let live = living()
                         if appearance.mode == .dark {
                             signatureHome(live.today, target: live.target)
-                        } else { hero(live.today) }
+                        } else {
+                            hero(live.today)
+                            shortcuts.padding(.horizontal,16)
+                        }
                         dailyPlanCard(live.steps, target: live.target).padding(.horizontal, 16).onAppear { SharedCounts.shared.today() }
                         // Only an install from before the age gate, and only until its age group is answered (non-blocking).
                         AgeCatchUpCard()
                         if activeOutcomeJourney != nil { outcomeJourneyCard.padding(.horizontal, 16) }
-                        shortcuts.padding(.horizontal, 16)
                         Button { moreToday.toggle() } label: {
                             HStack {
                                 T(moreToday ? "Show less" : "More for today")
@@ -384,6 +386,7 @@ struct HomeView: View {
             }.padding(.top, 32).padding(.horizontal, 20).padding(.bottom, 43)
                 .frame(maxWidth: 400, minHeight: 228, alignment: .leading)
         }.frame(maxWidth:.infinity, alignment:.leading).background(SignaturePhoto(name:"dawn"))
+        shortcuts.padding(.horizontal,16)
         SignatureSummary(goal: today.bodyRest || today.flareOrPain ? 0 : target, recap: { route = .recap }, sleep: { route = .sleep },
                          devices: { route = .feature("Rings & watches") }).padding(.horizontal,16)
         LazyVGrid(columns:[GridItem(.adaptive(minimum: 300),spacing:10)],spacing:10) {

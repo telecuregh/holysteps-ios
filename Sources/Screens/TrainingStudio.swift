@@ -68,7 +68,7 @@ private struct TrainingPanel: UIViewRepresentable {
                         value = data.base64EncodedString()
                     }
                     guard let self, self.owner == AccountStore.shared.uid, !TeenProfile.isTeen else { return }
-                    web?.evaluateJavaScript("window.trainingSaved(\(id),'\(value)')")
+                    _ = try? await web?.evaluateJavaScript("window.trainingSaved(\(id),'\(value)')")
                 }
                 return
             }
