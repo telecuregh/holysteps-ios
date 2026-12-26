@@ -389,11 +389,11 @@ struct HomeView: View {
         }.frame(maxWidth:.infinity, alignment:.leading).background(SignaturePhoto(name:"dawn"))
         HomeWeekChart(faith: today.faith, target: today.bodyRest || today.flareOrPain ? 0 : target) { route = .recap }.padding(.horizontal,14)
         shortcuts.padding(.horizontal,16)
+        WeeklyPatterns().padding(.horizontal,14)
     }
 
     @ViewBuilder private func optionalDetails(_ today: LivingHome.Today, target: Int) -> some View {
-        SignatureSummary(goal: today.bodyRest || today.flareOrPain ? 0 : target, recap: { route = .recap }, sleep: { route = .sleep },
-                         devices: { route = .feature("Rings & watches") }).padding(.horizontal,16)
+        SignatureSummary(goal: today.bodyRest || today.flareOrPain ? 0 : target, recap: { route = .recap }).padding(.horizontal,16)
         LazyVGrid(columns:[GridItem(.adaptive(minimum: 300),spacing:10)],spacing:10) {
             if today.faith {
                 SignatureTile(art:"bible",label:"Today's Scripture",detail:AppContent.verseOfTheDay().shown,symbol:"book") { listenToVerse() }

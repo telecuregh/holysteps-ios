@@ -72,8 +72,6 @@ struct SignatureTile: View {
 struct SignatureSummary: View {
     let goal: Int
     let recap: () -> Void
-    let sleep: () -> Void
-    let devices: () -> Void
     @ObservedObject private var steps = StepsModel.shared
     @ObservedObject private var wear = WearableModel.shared
     @ObservedObject private var account = AccountStore.shared
@@ -102,34 +100,55 @@ struct SignatureSummary: View {
             }
         }.buttonStyle(.plain)
     }
-    private var stats: some View {
-        let m = steps.sleepLastNight
-        let pulse = wear.on && account.canUse(.wearableInsights) ? wear.restingHR : nil
-        return HStack(spacing: 10) {
-            if let m, m > 0 { reading("Sleep",symbol:"moon",value:String(format:"%d h %02d m",m/60,m%60), action:sleep) }
-            if let pulse, pulse > 0 { reading("Resting heart rate",symbol:"heart",value:"\(pulse) bpm", action:devices) }
+    var body: some View { activity.foregroundStyle(HS.text) }
+}
+
+struct WeeklyPatterns: View {
+    @ObservedObject private var steps = StepsModel.shared
+    @ObservedObject private var wear = WearableModel.shared
+    @ObservedObject private var account = AccountStore.shared
+    @State private var pulse: [String:Int] = [:]
+    @State private var loadedFor = ""
+    @Environment(\.dynamicTypeSize) private var type
+    private var allowed: Bool { wear.on && account.canUse(.wearableInsights) }
+    private var source: String { (account.uid ?? "") + AppStore.dayKey() + String(allowed) + String(wear.lastSync?.timeIntervalSince1970 ?? 0) }
+    private func panel(_ sleep: Bool) -> some View {
+        let history = sleep ? steps.sleepByDay : (allowed && loadedFor == source ? pulse : [:])
+        let now = Date()
+        let samples: [Int?] = (-6...0).map { n in
+            guard let day = Calendar.current.date(byAdding:.day,value:n,to:now),
+                  let value = history[AppStore.dayKey(day)], value >= (sleep ? 60 : 1) else { return nil }
+            return value
         }
-    }
-    private func reading(_ label:String, symbol:String, value:String?, action:@escaping () -> Void) -> some View {
-        Button(action:action) {
-            GlassCard(padding:14) {
-                VStack(alignment:.leading,spacing:8) {
-                    Label(tr(label),systemImage:symbol).font(.hs(12,.semibold)).lineLimit(2).frame(minHeight: 30, alignment: .topLeading)
-                    D(value ?? tr(label == "Sleep" ? "Bedtime stories" : "Rings & watches")).font(.hs(value == nil ? 14 : 18,.semibold))
-                        .foregroundStyle(value == nil ? HS.gold : HS.text).minimumScaleFactor(0.8)
-                    if label == "Sleep", value != nil {
-                        SignatureSleepLine(history: steps.sleepByDay)
-                    }
-                }.multilineTextAlignment(.leading)
-            }
-        }.buttonStyle(.plain)
+        let recorded = samples.compactMap { $0 }
+        let mean = Int((Double(recorded.reduce(0,+))/Double(max(1,recorded.count))).rounded())
+        let shown = sleep ? String(format:"%d h %02d m",mean/60,mean%60) : String(mean) + " bpm"
+        let tint = Color(hex:sleep ? 0x9DE0CB : 0xFFA582)
+        return VStack(alignment:.leading,spacing:7) {
+            Label(tr(sleep ? "Sleep" : "Resting heart rate"),systemImage:sleep ? "moon" : "heart")
+                .font(.hs(12,.semibold)).foregroundStyle(HS.textSecondary).frame(minHeight:30,alignment:.top)
+            D(recorded.isEmpty ? tr("No readings") : shown).font(.hs(16,.semibold)).foregroundStyle(HS.text)
+            PatternLine(values:samples,tint:tint)
+            D((recorded.isEmpty ? tr("Last 7 days") : tr("Avg") + " · " + String(recorded.count) + "/7 " + tr("days")))
+                .font(.hs(11)).foregroundStyle(HS.textSecondary)
+        }.frame(maxWidth:.infinity,alignment:.leading).padding(12)
+            .background(LinearGradient(colors:[Color(hex:0x1D3029),Color(hex:0x0B1512)],startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:21))
+            .overlay(RoundedRectangle(cornerRadius:21).stroke(.white.opacity(0.14)))
+            .accessibilityElement(children:.combine)
     }
     var body: some View {
         Group {
-            if size == .regular && !type.isAccessibilitySize {
-                HStack(spacing: 12) { activity.frame(maxWidth: 275); stats }
-            } else { VStack(spacing: 10) { activity; stats } }
-        }.foregroundStyle(HS.text)
+            if type.isAccessibilitySize { VStack(spacing:10) { panel(true);panel(false) } }
+            else { HStack(alignment:.top,spacing:10) { panel(true);panel(false) } }
+        }.task(id:source) {
+            let key = source
+            pulse = [:]
+            guard allowed else { return }
+            let values = await wear.restingWeek()
+            guard !Task.isCancelled, allowed, source == key else { return }
+            pulse = values
+            loadedFor = key
+        }
     }
 }
 
@@ -145,22 +164,15 @@ struct SignaturePetals: View {
     }
 }
 
-/// A missing night leaves a break. The minute values come from the existing, authorized sleep history.
-private struct SignatureSleepLine: View {
-    let history: [String: Int]
+private struct PatternLine: View {
+    let values: [Int?]
+    let tint: Color
     var body: some View {
-        let now = Date()
-        let values: [Int?] = (-6...0).map { offset in
-            guard let day = Calendar.current.date(byAdding: .day, value: offset, to: now),
-                  let m = history[AppStore.dayKey(day)], m >= 60 else { return nil }
-            return m
-        }
         let recorded = values.compactMap { $0 }
-        if recorded.count > 1, let low = recorded.min(), let high = recorded.max() {
+        if let low = recorded.min(), let high = recorded.max() {
             Canvas { context, size in
                 var line = Path()
                 var connected = false
-                let tint = Color(hex: 0x9DE0CB)
                 for (i, sample) in values.enumerated() {
                     guard let m = sample else { connected = false; continue }
                     let fraction = high == low ? 0.5 : CGFloat(m - low) / CGFloat(high - low)
@@ -173,6 +185,13 @@ private struct SignatureSleepLine: View {
                 }
                 context.stroke(line, with: .color(tint), lineWidth: 2)
             }.frame(height: 26).accessibilityHidden(true)
+        } else {
+            Canvas { context,size in
+                var line = Path()
+                line.move(to:CGPoint(x:3,y:13))
+                line.addLine(to:CGPoint(x:max(3,size.width-3),y:13))
+                context.stroke(line,with:.color(tint.opacity(0.55)),style:StrokeStyle(lineWidth:1.5,dash:[4,5]))
+            }.frame(height:26).accessibilityHidden(true)
         }
     }
 }

@@ -162,6 +162,25 @@ final class WearableModel: ObservableObject {
         }
     }
 
+    /// One average per local calendar date. Never store readings or carry one into another day.
+    func restingWeek() async -> [String:Int] {
+        guard on, available else { return [:] }
+        let now = Date(), calendar = Calendar.current
+        let midnight = calendar.startOfDay(for:now)
+        guard let from = calendar.date(byAdding:.day,value:-6,to:midnight) else { return [:] }
+        let predicate = HKQuery.predicateForSamples(withStart:from,end:now,options:.strictStartDate)
+        let readings: [(Date,Double)] = await withCheckedContinuation { continuation in
+            let query = HKSampleQuery(sampleType:HKQuantityType(.restingHeartRate),predicate:predicate,limit:HKObjectQueryNoLimit,sortDescriptors:nil) { _, samples, _ in
+                let unit = HKUnit.count().unitDivided(by:.minute())
+                let pairs = (samples as? [HKQuantitySample] ?? []).map { ($0.startDate,$0.quantity.doubleValue(for:unit)) }
+                continuation.resume(returning:pairs)
+            }
+            health.execute(query)
+        }
+        let groups = Dictionary(grouping: readings.filter { $0.1.isFinite && $0.1 > 0 }, by: { AppStore.dayKey($0.0) })
+        return groups.mapValues { values in Int((values.reduce(0.0) { $0 + $1.1 } / Double(values.count)).rounded()) }
+    }
+
     private func average(_ id: HKQuantityTypeIdentifier, unit: HKUnit, from: Date, to: Date) async -> Double? {
         await withCheckedContinuation { cont in
             let q = HKStatisticsQuery(quantityType: HKQuantityType(id), quantitySamplePredicate: HKQuery.predicateForSamples(withStart: from, end: to),
