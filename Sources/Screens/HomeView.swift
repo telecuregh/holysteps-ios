@@ -153,6 +153,7 @@ struct HomeView: View {
                             }.frame(maxWidth: .infinity, minHeight: 44)
                         }.foregroundStyle(HS.gold)
                         if moreToday {
+                            if appearance.mode == .dark { optionalDetails(live.today, target: live.target) }
                             DailyTruthHomeCard(onOpen: { route = .dailyTruth }, onAction: performTruthAction)
                                 .padding(.horizontal, 16)
                             // Daily motivation (Profile > Reminders and routines): the widget's message, closable for the day.
@@ -386,7 +387,11 @@ struct HomeView: View {
             }.padding(.top, 32).padding(.horizontal, 20).padding(.bottom, 43)
                 .frame(maxWidth: 400, minHeight: 228, alignment: .leading)
         }.frame(maxWidth:.infinity, alignment:.leading).background(SignaturePhoto(name:"dawn"))
+        HomeWeekChart(faith: today.faith, target: today.bodyRest || today.flareOrPain ? 0 : target) { route = .recap }.padding(.horizontal,14)
         shortcuts.padding(.horizontal,16)
+    }
+
+    @ViewBuilder private func optionalDetails(_ today: LivingHome.Today, target: Int) -> some View {
         SignatureSummary(goal: today.bodyRest || today.flareOrPain ? 0 : target, recap: { route = .recap }, sleep: { route = .sleep },
                          devices: { route = .feature("Rings & watches") }).padding(.horizontal,16)
         LazyVGrid(columns:[GridItem(.adaptive(minimum: 300),spacing:10)],spacing:10) {
@@ -395,7 +400,6 @@ struct HomeView: View {
             }
             SignatureTile(art:"muscle",label:"Fitness",detail:tr("My training"),symbol:"dumbbell") { router.open(tab:2) }
         }.padding(.horizontal,16)
-        HomeWeekChart(faith: today.faith) { route = .recap }.padding(.horizontal,16)
     }
 
     private func hero(_ today: LivingHome.Today) -> some View {

@@ -106,8 +106,8 @@ struct SignatureSummary: View {
         let m = steps.sleepLastNight
         let pulse = wear.on && account.canUse(.wearableInsights) ? wear.restingHR : nil
         return HStack(spacing: 10) {
-            reading("Sleep",symbol:"moon",value:m.map { String(format:"%d h %02d m",$0/60,$0%60) }, action:sleep)
-            reading("Resting heart rate",symbol:"heart",value:pulse.map { "\($0) bpm" }, action:devices)
+            if let m, m > 0 { reading("Sleep",symbol:"moon",value:String(format:"%d h %02d m",m/60,m%60), action:sleep) }
+            if let pulse, pulse > 0 { reading("Resting heart rate",symbol:"heart",value:"\(pulse) bpm", action:devices) }
         }
     }
     private func reading(_ label:String, symbol:String, value:String?, action:@escaping () -> Void) -> some View {

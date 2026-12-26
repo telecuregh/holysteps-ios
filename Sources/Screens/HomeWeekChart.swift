@@ -6,6 +6,7 @@ import SwiftUI
 /// or the prayer log), or listened (Wellness: a guided session or a sleep story). Tapping it opens the weekly recap.
 struct HomeWeekChart: View {
     let faith: Bool
+    var target: Int? = nil
     let onOpen: () -> Void
     @EnvironmentObject var store: AppStore
     @ObservedObject private var steps = StepsModel.shared
@@ -27,6 +28,9 @@ struct HomeWeekChart: View {
         let atGoal: Int = Self.daysAtGoal(week, goal: goal)
         let summary: String = tr("This week: {0} of 7 days at your step goal").replacingOccurrences(of: "{0}", with: "\(atGoal)")
         return Button(action: onOpen) {
+            if let target {
+                DatedWeek(days: week, goal: store.stepGoal, target: target, locale: i18n.locale)
+            } else {
             HStack(alignment: .center, spacing: 4) {
                 ForEach(0..<week.count, id: \.self) { i in
                     let isToday: Bool = i == week.count - 1
@@ -37,10 +41,11 @@ struct HomeWeekChart: View {
             .frame(maxWidth: .infinity)
             .padding(.top, 6)
             .contentShape(Rectangle())
+            }
         }
         .buttonStyle(.plain)
         // One element for VoiceOver (a button merges its label): the week in words, and where a tap goes.
-        .accessibilityLabel(summary)
+        .accessibilityLabel(target == nil ? summary : tr("Your week"))
         .accessibilityHint(tr("Open your week"))
     }
 
@@ -111,6 +116,76 @@ extension HomeWeekChart {
         return days.map { d in
             let weekday: Int = calendar.component(.weekday, from: d.date)
             return symbols.indices.contains(weekday - 1) ? symbols[weekday - 1] : ""
+        }
+    }
+}
+
+private struct DatedWeek: View {
+    let days: [HomeWeekChart.Day]
+    let goal: Int
+    let target: Int
+    let locale: Locale
+    private let gold = Color(hex:0xEFCC8C)
+    private let mint = Color(hex:0x91D8BE)
+    private func portion(_ i: Int) -> CGFloat {
+        let limit = i == days.count-1 ? target : goal
+        return limit > 0 ? min(1, CGFloat(days[i].steps)/CGFloat(limit)) : 0
+    }
+    private func formatted(_ index: Int, _ format: String) -> String {
+        let f = DateFormatter()
+        f.locale = locale
+        f.setLocalizedDateFormatFromTemplate(format)
+        return f.string(from: days[index].date)
+    }
+    private var period: String {
+        let same = Calendar.current.isDate(days[0].date, equalTo:days[6].date, toGranularity:.month)
+        return formatted(0,"MMMd") + " – " + formatted(6,same ? "d" : "MMMd")
+    }
+    private func cell(_ i: Int) -> some View {
+        let today = i == 6
+        let progress = portion(i)
+        return VStack(spacing:6) {
+            D(formatted(i,"EEE")).font(.hs(11,.semibold)).foregroundStyle(today ? gold : Color(hex:0xB2C4BB))
+                .lineLimit(1).minimumScaleFactor(0.7)
+            ZStack {
+                if today {
+                    Circle().fill(LinearGradient(colors:[Color(hex:0xFFEDB7),Color(hex:0xDFA95A)],startPoint:.topLeading,endPoint:.bottomTrailing))
+                } else {
+                    Circle().stroke(Color(hex:0x3A4B43),lineWidth:2.5)
+                    if progress > 0 {
+                        Circle().trim(from:0,to:progress).stroke(progress == 1 ? mint : gold,style:StrokeStyle(lineWidth:2.5,lineCap:.round))
+                            .rotationEffect(.degrees(-90))
+                    }
+                }
+                D(formatted(i,"d")).font(.hs(14,.bold)).foregroundStyle(today ? Color(hex:0x231806) : Color.white)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }.aspectRatio(1,contentMode:.fit).frame(maxWidth:35)
+        }.frame(maxWidth:.infinity)
+    }
+    var body: some View {
+        if days.count == 7 {
+            let completed = days.indices.filter { portion($0) == 1 }.count
+            let summary = completed == 1 ? tr("Step goal reached on 1 day") : tr("Step goal reached on {0} days").replacingOccurrences(of:"{0}",with:String(completed))
+            let current = target > 0 ? String(Int((portion(6)*100).rounded())) + "% " + tr("today") : tr("Rest day")
+            VStack(spacing:13) {
+                HStack {
+                    T("Your week").font(.system(size:21,design:.serif)).foregroundStyle(Color.white)
+                    Spacer()
+                    D(period).font(.hs(12)).foregroundStyle(gold)
+                    Image(systemName:"chevron.right").font(.caption2).foregroundStyle(gold)
+                }
+                HStack(spacing:5) { ForEach(0..<7,id:\.self) { n in cell(n) } }
+                Rectangle().fill(Color(hex:0x31413A)).frame(height:1)
+                HStack(spacing:6) {
+                    if completed > 0 { Image(systemName:"checkmark.circle.fill").foregroundStyle(mint) }
+                    D(summary).font(.hs(12)).foregroundStyle(Color(hex:0xDAE6DD))
+                    Spacer(minLength:4)
+                    D(current).font(.hs(12,.semibold)).foregroundStyle(gold)
+                }
+            }.padding(15).frame(maxWidth:520)
+                .background(LinearGradient(colors:[Color(hex:0x1B3029),Color(hex:0x0E1916)],startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:23))
+                .overlay(RoundedRectangle(cornerRadius:23).stroke(Color(hex:0x32443B)))
+                .accessibilityElement(children:.ignore).accessibilityLabel(summary + ", " + current)
         }
     }
 }
