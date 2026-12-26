@@ -21,7 +21,8 @@ enum MotivationSettings {
     static var teen: Bool { TeenProfile.isTeen }
 
     /// The topics to offer now (Faith or Wellness mode, Teen Mode).
-    static var offered: [MotivationLibrary.Topic] { library?.offered(faith: ContentMode.isFaith, teen: teen) ?? [] }
+    static var faithWidget: Bool { ContentMode.isFaith && ((SharedState.values()["w.verseAccessUntil"] as? NSNumber)?.doubleValue ?? 0) > Date().timeIntervalSince1970 }
+    static var offered: [MotivationLibrary.Topic] { library?.offered(faith: faithWidget, teen: teen) ?? [] }
 
     /// The chosen topics that still fit the current mode.
     static var effectiveTopics: [String] { library?.effectiveTopics(chosen: topics, faith: ContentMode.isFaith, teen: teen) ?? [] }
@@ -69,7 +70,7 @@ struct MotivationChooser: View {
                 VStack(alignment: .leading, spacing: 2) {
                     T("Show daily motivation").font(.hs(15, .semibold)).foregroundStyle(HS.text)
                     T(on ? "On: the HolySteps widget shows a short message from the topics you pick."
-                         : (ContentMode.isFaith ? "Off: the widget shows only today's verse."
+                         : (MotivationSettings.faithWidget ? "Off: the widget shows only today's verse."
                                                 : "Off: the widget shows only the day's reflection."))
                         .font(.hs(12)).foregroundStyle(HS.textMuted).fixedSize(horizontal: false, vertical: true)
                     if on {
@@ -102,7 +103,7 @@ struct MotivationChooser: View {
                         }
                     }
                 }
-                T("To see it, add the HolySteps widget: touch and hold your Home Screen, tap Edit, then Add Widget.")
+                T("Touch and hold your Home Screen. Tap Edit, Add Widget, then search for HolySteps and choose Daily motivation.")
                     .font(.hs(11)).foregroundStyle(HS.textSubtle).fixedSize(horizontal: false, vertical: true)
             }
         }

@@ -42,7 +42,12 @@ struct VerseProvider: TimelineProvider {
     private static let library = MotivationLibrary.bundled()
 
     /// The entry for a moment, from the app's choice in the app group.
+    private static var verseExpiry: Date {
+        Date(timeIntervalSince1970: (SharedState.values()["w.verseAccessUntil"] as? NSNumber)?.doubleValue ?? 0)
+    }
     static func entry(at date: Date, settings: MotivationShared.Settings, calendar: Calendar = .current) -> VerseEntry {
+        var settings = settings
+        settings.wellness = settings.wellness || date >= verseExpiry
         let verse = DailyVerses.forWidget(date)
         let (slot, day) = MotivationPicker.slotNow(date, calendar: calendar)
         var e = VerseEntry(date: date, verse: verse)
@@ -73,12 +78,13 @@ struct VerseProvider: TimelineProvider {
                                   footer: ref.map { MotivationRef.shown($0, lang: settings.lang) }
                                       ?? lib.topic(m.topic).map { MotivationLibrary.text($0.label, settings.lang) } ?? "")
         }
+        guard !settings.wellness || (every.ref ?? "").isEmpty else { return e }
         e.motivation = line(every)
-        e.turnMotivation = turn.map(line)
+        e.turnMotivation = turn.flatMap { m in settings.wellness && !(m.ref ?? "").isEmpty ? nil : line(m) }
         return e
     }
 
-    func placeholder(in context: Context) -> VerseEntry { VerseEntry(date: Date(), verse: DailyVerses.forWidget()) }
+    func placeholder(in context: Context) -> VerseEntry { Self.entry(at:Date(),settings:MotivationShared.read()) }
     func getSnapshot(in context: Context, completion: @escaping (VerseEntry) -> Void) {
         completion(context.isPreview ? placeholder(in: context) : Self.entry(at: Date(), settings: MotivationShared.read()))
     }
@@ -87,15 +93,6 @@ struct VerseProvider: TimelineProvider {
         let start = cal.startOfDay(for: Date())
         let settings = MotivationShared.read()
         let expires = Date(timeIntervalSince1970: FaithArt.widget?.until ?? 0)
-        guard settings.on || settings.wellness || expires > Date() else {
-            // Faith mode, daily motivation off: today's verse and the next two days', as always.
-            let entries = (0..<3).compactMap { d -> VerseEntry? in
-                guard let day = cal.date(byAdding: .day, value: d, to: start) else { return nil }
-                return VerseEntry(date: d == 0 ? Date() : day, verse: DailyVerses.forWidget(day))
-            }
-            completion(Timeline(entries: entries, policy: .atEnd))
-            return
-        }
         // An entry now, at midnight (the new verse) and at each part of the day (5, 12 and 17 o'clock), for two days.
         let now = Date()
         var dates = [now]
@@ -105,7 +102,10 @@ struct VerseProvider: TimelineProvider {
                 if let t = cal.date(bySettingHour: h, minute: 0, second: 0, of: day), t > now { dates.append(t) }
             }
         }
-        if let last = dates.last, expires > now, expires < last { dates.append(expires); dates.sort() }
+        for end in [expires,Self.verseExpiry] where end > now && end < (dates.last ?? now) && !dates.contains(end) {
+            dates.append(end)
+            dates.sort()
+        }
         completion(Timeline(entries: dates.map { Self.entry(at: $0, settings: settings, calendar: cal) }, policy: .atEnd))
     }
 }
@@ -252,8 +252,8 @@ struct NavyGlassMotivationCard: View {
 struct VerseWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "HolyStepsVerse", provider: VerseProvider()) { VerseWidgetView(entry: $0) }
-            .configurationDisplayName(spanish ? "Versículo de hoy" : "Today's verse")
-            .description(spanish ? "El versículo del día de HolySteps." : "HolySteps' verse of the day.")
+            .configurationDisplayName(spanish ? "Motivación diaria" : "Daily motivation")
+            .description(spanish ? "Reflexiones y mensajes para tu día." : "Daily reflections, or Scripture with Faith enabled and an active Faith plan.")
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline])
             .contentMarginsDisabled()
     }

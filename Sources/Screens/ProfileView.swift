@@ -211,13 +211,16 @@ struct ProfileView: View {
                         group("Reminders and routines") {
                             let rem = Profile.reminders.first { $0.0 == reminderTime } ?? Profile.reminders[0]
                             item("bell", "Daily reminder", "\(rem.1) \(tr(rem.2))", 0xF59E0B) { sheet = .reminder }
-                            // Chosen at sign-up: a motivational message on the verse widget, from the topics picked.
+                        }
+                        group("Phone widgets") {
                             if ContentMode.isFaith && !TeenProfile.isTeen {
                                 item("rectangle.on.rectangle", "Faith widgets", "Themes, prayers & art", 0x7652C8) { sheet = .faithWidgets }
                             }
                             if MotivationSettings.available {
                                 item("quote.bubble", "Daily motivation widget", MotivationSettings.summary, 0xF59E0B) { sheet = .motivation }
                             }
+                        }
+                        group("Notifications") {
                             item("bell.badge", "Notifications", tr("App alerts"), 0xF59E0B) {
                                 openURL(URL(string: "app-settings:")!)
                             }

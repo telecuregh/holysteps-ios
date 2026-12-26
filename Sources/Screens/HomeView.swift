@@ -156,8 +156,6 @@ struct HomeView: View {
                             if appearance.mode == .dark { optionalDetails(live.today, target: live.target) }
                             DailyTruthHomeCard(onOpen: { route = .dailyTruth }, onAction: performTruthAction)
                                 .padding(.horizontal, 16)
-                            // Daily motivation (Profile > Reminders and routines): the widget's message, closable for the day.
-                            MotivationHomeCard(now: clock).padding(.horizontal, 16)
                             // Home follows the day (HomeOrder, same as Android): what fits this part of the day comes first,
                             // and as the day moves on the cards move with it. A new person's first week always leads; the week
                             // and the help footer always end it.
@@ -176,7 +174,7 @@ struct HomeView: View {
                             if YearReviewHomeCard.shows() { YearReviewHomeCard { route = .yearReview }.padding(.horizontal, 16) }
                             // The order is read from the minute timer's clock, so it changes when the hour's window does.
                             let order: [HomeOrder.Section] = HomeOrder.forHour(homeHour).filter {
-                                $0 != .shortcuts && ($0 != .feeling || checkIns.today == nil)
+                                $0 != .shortcuts && $0 != .verse && ($0 != .feeling || checkIns.today == nil)
                                     && $0 != .steps
                             }
                             ForEach(order, id: \.self) { section in
@@ -395,9 +393,6 @@ struct HomeView: View {
     @ViewBuilder private func optionalDetails(_ today: LivingHome.Today, target: Int) -> some View {
         SignatureSummary(goal: today.bodyRest || today.flareOrPain ? 0 : target, recap: { route = .recap }).padding(.horizontal,16)
         LazyVGrid(columns:[GridItem(.adaptive(minimum: 300),spacing:10)],spacing:10) {
-            if today.faith {
-                SignatureTile(art:"bible",label:"Today's Scripture",detail:AppContent.verseOfTheDay().shown,symbol:"book") { listenToVerse() }
-            }
             SignatureTile(art:"muscle",label:"Fitness",detail:tr("My training"),symbol:"dumbbell") { router.open(tab:2) }
         }.padding(.horizontal,16)
     }

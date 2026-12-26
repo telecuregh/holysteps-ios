@@ -16,6 +16,7 @@ enum FaithArtSettings {
         let allowed = ContentMode.isFaith && !TeenProfile.isTeen && AccountStore.shared.runningPlans.contains(.faith)
         art.until = Double(EntitlementGate.openUntil(.faith, AccountStore.shared.gateInputs))/1000
         var values = SharedState.values()
+        values["w.verseAccessUntil"] = NSNumber(value: ContentMode.isFaith && AccountStore.shared.runningPlans.contains(.faith) ? art.until : 0)
         let times = allowed ? art.times : []
         art.times = []
         values["w.art"] = allowed && art.active ? (try? PropertyListEncoder().encode(art)) : nil
