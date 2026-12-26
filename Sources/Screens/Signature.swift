@@ -76,6 +76,7 @@ struct SignatureSummary: View {
     let devices: () -> Void
     @ObservedObject private var steps = StepsModel.shared
     @ObservedObject private var wear = WearableModel.shared
+    @ObservedObject private var account = AccountStore.shared
     @Environment(\.horizontalSizeClass) private var size
     @Environment(\.dynamicTypeSize) private var type
     private var activity: some View {
@@ -102,10 +103,11 @@ struct SignatureSummary: View {
         }.buttonStyle(.plain)
     }
     private var stats: some View {
-        let m = steps.sleepLastNight ?? wear.sleepMinutes
+        let m = steps.sleepLastNight
+        let pulse = wear.on && account.canUse(.wearableInsights) ? wear.restingHR : nil
         return HStack(spacing: 10) {
             reading("Sleep",symbol:"moon",value:m.map { String(format:"%d h %02d m",$0/60,$0%60) }, action:sleep)
-            reading("Resting heart rate",symbol:"heart",value:wear.restingHR.map { "\($0) bpm" }, action:devices)
+            reading("Resting heart rate",symbol:"heart",value:pulse.map { "\($0) bpm" }, action:devices)
         }
     }
     private func reading(_ label:String, symbol:String, value:String?, action:@escaping () -> Void) -> some View {
@@ -113,8 +115,11 @@ struct SignatureSummary: View {
             GlassCard(padding:14) {
                 VStack(alignment:.leading,spacing:8) {
                     Label(tr(label),systemImage:symbol).font(.hs(12,.semibold)).lineLimit(2).frame(minHeight: 30, alignment: .topLeading)
-                    D(value ?? tr(label == "Sleep" ? "Sleep stories" : "Rings & watches")).font(.hs(value == nil ? 14 : 18,.semibold))
+                    D(value ?? tr(label == "Sleep" ? "Bedtime stories" : "Rings & watches")).font(.hs(value == nil ? 14 : 18,.semibold))
                         .foregroundStyle(value == nil ? HS.gold : HS.text).minimumScaleFactor(0.8)
+                    if label == "Sleep", value != nil {
+                        SignatureSleepLine(history: steps.sleepByDay)
+                    }
                 }.multilineTextAlignment(.leading)
             }
         }.buttonStyle(.plain)
@@ -137,5 +142,67 @@ struct SignaturePetals: View {
                     .offset(y:-40).rotationEffect(.degrees(Double(i)*36))
             }
         }.accessibilityHidden(true)
+    }
+}
+
+/// A missing night leaves a break. The minute values come from the existing, authorized sleep history.
+private struct SignatureSleepLine: View {
+    let history: [String: Int]
+    var body: some View {
+        let now = Date()
+        let values: [Int?] = (-6...0).map { offset in
+            guard let day = Calendar.current.date(byAdding: .day, value: offset, to: now),
+                  let m = history[AppStore.dayKey(day)], m >= 60 else { return nil }
+            return m
+        }
+        let recorded = values.compactMap { $0 }
+        if recorded.count > 1, let low = recorded.min(), let high = recorded.max() {
+            Canvas { context, size in
+                var line = Path()
+                var connected = false
+                let tint = Color(hex: 0x9DE0CB)
+                for (i, sample) in values.enumerated() {
+                    guard let m = sample else { connected = false; continue }
+                    let fraction = high == low ? 0.5 : CGFloat(m - low) / CGFloat(high - low)
+                    let x = 3 + CGFloat(i) * (size.width - 6) / 6
+                    let y = 3 + (1 - fraction) * (size.height - 6)
+                    let point = CGPoint(x: x, y: y)
+                    if connected { line.addLine(to: point) } else { line.move(to: point) }
+                    connected = true
+                    context.fill(Path(ellipseIn: CGRect(x: x - 2, y: y - 2, width: 4, height: 4)), with: .color(tint))
+                }
+                context.stroke(line, with: .color(tint), lineWidth: 2)
+            }.frame(height: 26).accessibilityHidden(true)
+        }
+    }
+}
+
+/// Only recorded activity marks a day. This is separate from the step goal and rest days.
+struct SignatureTrainingWeek: View {
+    @ObservedObject private var log = CoachLog.shared
+    @ObservedObject private var walks = WalkStore.shared
+    var body: some View {
+        let dates = (-6...0).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: Date()) }
+        let walked = Set(walks.walks.map { AppStore.dayKey($0.start) })
+        GlassCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Label(tr("Training this past week"), systemImage: "dumbbell").font(.hs(15, .semibold))
+                HStack(spacing: 4) {
+                    ForEach(dates, id: \.self) { date in
+                        let key = AppStore.dayKey(date)
+                        let logged = walked.contains(key) || log.days[key] != nil
+                        VStack(spacing: 5) {
+                            Image(systemName: logged ? "checkmark.circle.fill" : "circle")
+                                .font(.system(size: 23)).foregroundStyle(logged ? HS.gold : HS.textMuted)
+                            D(date.formatted(.dateTime.weekday(.abbreviated).locale(I18n.shared.locale)))
+                                .font(.hs(11)).minimumScaleFactor(0.7).lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityValue(Text(tr(logged ? "Activity logged" : "No activity logged")))
+                    }
+                }
+            }.foregroundStyle(HS.text)
+        }
     }
 }

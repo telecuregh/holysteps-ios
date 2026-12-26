@@ -297,7 +297,7 @@ struct FitnessView: View {
                             }
                         } else {
                             ScreenPhoto(name: "screen_fitness")
-                        header
+                            header
                         }
                         // The same four sections as Android's Fitness tab (WalkScreen.kt).
                         SubTabs(tabs: ["Today", "Train", "Progress", "Together"], selected: $tab)
@@ -308,6 +308,9 @@ struct FitnessView: View {
                             }
                         }
                         Spacer().frame(height: 16)
+                        if tab == 0 && HS.mode == .dark && !TeenProfile.isTeen {
+                            SignatureTrainingWeek().padding(.horizontal, 20).padding(.bottom, 14)
+                        }
                         switch tab {
                         case 0: today
                         case 1: train

@@ -96,7 +96,7 @@ struct HomeView: View {
     }
 
     private var male: Bool { store.gender == "male" }
-    private var name: String { store.name.isEmpty ? (male ? "Brother" : "Sister") : store.name }
+    private var name: String { store.name.isEmpty ? tr(ContentMode.isFaith ? (male ? "Brother" : "Sister") : "Friend") : store.name }
     private var greeting: String {
         let h = Calendar.current.component(.hour, from: Date())
         let part = h < 12 ? "Good morning, {0}" : (h < 17 ? "Good afternoon, {0}" : "Good evening, {0}")
@@ -327,8 +327,15 @@ struct HomeView: View {
 
     private func homeControls(light: Bool, ink: Color, chip: Color, chipEdge: Color) -> some View {
                 HStack(spacing: 6) {
-                    HolyStepsMark().frame(width: 22, height: 22)
-                    D("HolySteps").font(.hs(17)).foregroundStyle(light ? Color(hex: 0x3A3135) : Color.white.opacity(0.88))
+                    if appearance.mode == .dark {
+                        Image("brand_logo").resizable().scaledToFit().frame(width: 29, height: 29)
+                            .clipShape(Circle()).accessibilityHidden(true)
+                        D("HolySteps").font(.system(size: 18, weight: .semibold, design: .serif))
+                            .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                    } else {
+                        HolyStepsMark().frame(width: 22, height: 22)
+                        D("HolySteps").font(.hs(17)).foregroundStyle(light ? Color(hex: 0x3A3135) : Color.white.opacity(0.88))
+                    }
                     Spacer()
                     chipButton(ink: ink, fill: chip, edge: chipEdge, label: "Search") { showSearch = true } content: {
                         Image(systemName: "magnifyingglass").font(.scaled(15))
@@ -360,8 +367,14 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 0) {
             homeControls(light: false, ink: .white, chip: HS.chipFill, chipEdge: HS.chipEdge)
             VStack(alignment: .leading, spacing: 13) {
-                D(greeting).font(.system(size: 34, weight: .medium, design: .serif)).foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 0) {
+                    if greeting.hasSuffix(name) && !name.isEmpty {
+                        D(String(greeting.dropLast(name.count)).trimmingCharacters(in: .whitespaces))
+                        D(name).font(.system(size: 39, weight: .medium, design: .serif).italic())
+                    } else { D(greeting) }
+                }
+                .font(.system(size: 33, weight: .medium, design: .serif))
+                .foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
                 D(tr(LivingHome.heroLine(today))).font(.hs(15)).foregroundStyle(.white)
                 if target > 0 && !today.bodyRest && !today.flareOrPain {
                     SignatureAction(label: "Start a walk", symbol: "figure.walk") { route = .walk }
@@ -371,7 +384,7 @@ struct HomeView: View {
             }.padding(.top, 32).padding(.horizontal, 20).padding(.bottom, 43)
                 .frame(maxWidth: 400, minHeight: 228, alignment: .leading)
         }.frame(maxWidth:.infinity, alignment:.leading).background(SignaturePhoto(name:"dawn"))
-        SignatureSummary(goal: target, recap: { route = .recap }, sleep: { route = .sleep },
+        SignatureSummary(goal: today.bodyRest || today.flareOrPain ? 0 : target, recap: { route = .recap }, sleep: { route = .sleep },
                          devices: { route = .feature("Rings & watches") }).padding(.horizontal,16)
         LazyVGrid(columns:[GridItem(.adaptive(minimum: 300),spacing:10)],spacing:10) {
             if today.faith {
