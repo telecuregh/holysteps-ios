@@ -1,0 +1,87 @@
+import SwiftUI
+import WebKit
+
+struct TrainingStudioView: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var account = AccountStore.shared
+    @State private var playing: GuidedRoutine?
+    @State private var plans = false
+
+    private var library: [GuidedRoutine] {
+        Coach.routines.filter { r in
+            guard r.externalRoute == nil, r.id != "cramp_relief", r.id != "wake_stretch" else { return false }
+            if let week = WorkoutSafety.pregnancyWeek { return WorkoutSafety.pregnancySafe(r, week: week) }
+            return true
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            TrainingPanel(name: store.name, paid: account.canUse(.walkPlus), library: library) { cmd in
+                if cmd == "plans" { plans = true }
+                else { playing = library.first { "routine:" + $0.id == cmd } }
+            }
+            .navigationTitle("My training")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
+        }
+        .onChange(of: account.uid) { _, _ in dismiss() }
+        .fullScreenCover(item: $playing) { RoutinePlayerView(routine: $0) }
+        .sheet(isPresented: $plans) { PlansView(feature: .walkPlus) }
+    }
+}
+
+private struct TrainingPanel: UIViewRepresentable {
+    let name: String
+    let paid: Bool
+    let library: [GuidedRoutine]
+    let open: (String) -> Void
+
+    @MainActor final class Handler: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
+        let owner = AccountStore.shared.uid
+        var key: String { "fitnessStudioV1." + (owner ?? "local") }
+        var open: (String) -> Void
+        init(open: @escaping (String) -> Void) { self.open = open }
+        func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+            decisionHandler(action.request.url?.scheme == "about" ? .allow : .cancel)
+        }
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard message.frameInfo.isMainFrame, owner == AccountStore.shared.uid, !TeenProfile.isTeen,
+                  let json = message.body as? String,
+                  let obj = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else { return }
+            if let cmd = obj["cmd"] as? String { open(cmd); return }
+            guard let id = obj["id"] as? Int, let raw = obj["raw"] as? String, raw.utf8.count <= 380000 else { return }
+            UserDefaults.hs.set(raw, forKey: key)
+            let ok = UserDefaults.hs.string(forKey: key) == raw
+            message.webView?.evaluateJavaScript("window.trainingSaved(\(id),\(ok))")
+        }
+    }
+    func makeCoordinator() -> Handler { Handler(open: open) }
+    func makeUIView(context: Context) -> WKWebView {
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .nonPersistent()
+        config.userContentController.add(context.coordinator, name: "training")
+        let web = WKWebView(frame: .zero, configuration: config)
+        web.navigationDelegate = context.coordinator
+        let items: [[String: Any]] = library.map { r in
+            ["id": r.id, "title": r.title, "summary": r.summary, "minutes": r.minutes,
+             "equipment": r.equipment, "kind": r.kind.uppercased(),
+             "gentle": r.zones.contains { ["low", "recover"].contains($0.lowercased()) }]
+        }
+        let data: [String: Any] = ["library": items, "name": name, "paid": paid,
+            "raw": UserDefaults.hs.string(forKey: context.coordinator.key) ?? ""]
+        if let url = Bundle.main.url(forResource: "FitnessStudio", withExtension: "html"),
+           let html = try? String(contentsOf: url, encoding: .utf8),
+           let payload = try? JSONSerialization.data(withJSONObject: data) {
+            web.loadHTMLString(html.replacingOccurrences(of: "__BOOT__", with: payload.base64EncodedString()), baseURL: nil)
+        } else { web.loadHTMLString("Training could not open. Please update HolySteps.", baseURL: nil) }
+        return web
+    }
+    func updateUIView(_ uiView: WKWebView, context: Context) { context.coordinator.open = open }
+    static func dismantleUIView(_ web: WKWebView, coordinator: Handler) {
+        web.configuration.userContentController.removeScriptMessageHandler(forName: "training")
+        web.stopLoading()
+    }
+}

@@ -246,6 +246,7 @@ struct FitnessView: View {
     private var fitFaith: Bool { fitLevel == .full }
     @State private var tab = 0
     @State private var showManual = false
+    @State private var training = false
     @State private var showGoal = false
     @State private var music = false
     @State private var walkSetup = false
@@ -285,6 +286,10 @@ struct FitnessView: View {
                         header
                         // The same four sections as Android's Fitness tab (WalkScreen.kt).
                         SubTabs(tabs: ["Today", "Train", "Progress", "Together"], selected: $tab)
+                        if !TeenProfile.isTeen && tab < 2 {
+                            GoldButton(title: "My training") { training = true }
+                                .padding(.horizontal, 20).padding(.top, 10)
+                        }
                         Spacer().frame(height: 16)
                         switch tab {
                         case 0: today
@@ -298,6 +303,7 @@ struct FitnessView: View {
                 .ignoresSafeArea(edges: .top)
             }
             .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $training) { TrainingStudioView().environmentObject(store) }
             .sheet(isPresented: $showManual) { ManualWalkSheet(lastAdded: model.lastManualWalk, onUndo: { model.undoLastWalk() }) { model.logWalk(minutes: $0) } }
             .sheet(isPresented: $showGoal) { StepGoalSheet() }
             .navigationDestination(isPresented: $music) { MusicView(tab: fitFaith ? 0 : 2, only: true) }
