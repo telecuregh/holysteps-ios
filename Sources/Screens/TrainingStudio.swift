@@ -28,7 +28,7 @@ struct TrainingStudioView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
         }
-        .onChange(of: account.uid) { _, _ in dismiss() }
+        .onChange(of: account.uid) { _ in dismiss() }
         .fullScreenCover(item: $playing, onDismiss: { revision += 1 }) { RoutinePlayerView(routine: $0) }
         .sheet(isPresented: $plans, onDismiss: { revision += 1 }) { PlansView(feature: .walkPlus) }
     }
