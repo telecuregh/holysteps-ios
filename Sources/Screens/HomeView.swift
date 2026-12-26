@@ -142,7 +142,7 @@ struct HomeView: View {
                             hero(live.today)
                             shortcuts.padding(.horizontal,16)
                         }
-                        dailyPlanCard(live.steps, target: live.target).padding(.horizontal, 16).onAppear { SharedCounts.shared.today() }
+                        dailyPlanCard(live.steps, target: live.target, today: live.today).padding(.horizontal, 16).onAppear { SharedCounts.shared.today() }
                         // Only an install from before the age gate, and only until its age group is answered (non-blocking).
                         AgeCatchUpCard()
                         if activeOutcomeJourney != nil { outcomeJourneyCard.padding(.horizontal, 16) }
@@ -385,12 +385,12 @@ struct HomeView: View {
             }.padding(.top, 32).padding(.horizontal, 20).padding(.bottom, 43)
                 .frame(maxWidth: 400, minHeight: 228, alignment: .leading)
         }.frame(maxWidth:.infinity, alignment:.leading).background(SignaturePhoto(name:"dawn"))
-        HomeWeekChart(faith: today.faith, target: today.bodyRest || today.flareOrPain ? 0 : target) { route = .recap }.padding(.horizontal,14)
         shortcuts.padding(.horizontal,16)
-        WeeklyPatterns().padding(.horizontal,14)
     }
 
     @ViewBuilder private func optionalDetails(_ today: LivingHome.Today, target: Int) -> some View {
+        HomeWeekChart(faith: today.faith, target: today.bodyRest || today.flareOrPain ? 0 : target) { route = .recap }.padding(.horizontal,14)
+        WeeklyPatterns().padding(.horizontal,14)
         SignatureSummary(goal: today.bodyRest || today.flareOrPain ? 0 : target, recap: { route = .recap }).padding(.horizontal,16)
         LazyVGrid(columns:[GridItem(.adaptive(minimum: 300),spacing:10)],spacing:10) {
             SignatureTile(art:"muscle",label:"Fitness",detail:tr("My training"),symbol:"dumbbell") { router.open(tab:2) }
@@ -576,7 +576,7 @@ struct HomeView: View {
 
     @ViewBuilder private var shortcuts: some View {
         let labels = Learning.labels(gender: store.gender)
-        let keys = learning.settings.on ? Array((shortcutKeys.isEmpty ? learning.shortcuts(gender: store.gender) : shortcutKeys).filter { labels[$0] != nil }.prefix(4)) : []
+        let keys = learning.settings.on ? Array((shortcutKeys.isEmpty ? learning.shortcuts(gender: store.gender) : shortcutKeys).filter { labels[$0] != nil }.prefix(visionPinned ? 4 : 5)) : []
         if !keys.isEmpty || visionPinned {
             VStack(alignment: .leading, spacing: 8) {
                 T("Your usual").font(.hs(12, .semibold)).foregroundStyle(HS.textMuted)
@@ -1150,21 +1150,36 @@ struct HomeView: View {
     }
 
     /// Today's four steps (faith, learn, move, care), each fitted to the person; a done row says one true thing.
-    private func dailyPlanCard(_ steps: [LivingHome.Step], target: Int) -> some View {
+    private func dailyPlanCard(_ steps: [LivingHome.Step], target: Int, today: LivingHome.Today) -> some View {
         let items: [PlanRow] = steps.enumerated().map { i, s in
             PlanRow(id: i, emoji: s.emoji, title: s.title, subtitle: s.subtitle, done: s.done, action: action(for: s))
         }
         let doneCount = items.filter { $0.done }.count
-        let perfect   = doneCount == 4
+        let perfect = doneCount == items.count
+        let gentle = today.shortNight || today.lowCheckIn || (today.energy ?? 5) <= 2 || today.bodyRest || today.flareOrPain || target <= 0
+        let minute = homeHour * 60 + Calendar.current.component(.minute, from: clock)
+        let usual = (learned?.routines ?? []).filter { abs($0.minute - minute) <= 60 }
+            .sorted { abs($0.minute - minute) < abs($1.minute - minute) }.map(\.key)
+        let candidates = steps.filter { step in
+            switch step.kind {
+            case .walk, .workout: return !gentle && !today.workedOutToday && homeHour < 21 && homeHour >= 5
+            default: return true
+            }
+        }
+        let next = LivingHome.holyStep(candidates, hour: homeHour, careFirst: gentle, routines: usual)
+        let visible = moreToday ? items : items.filter { steps[$0.id].kind == next?.kind }
+        var highlights = items.filter { $0.done }.map { tr($0.title) }
+        if today.workedOutToday && !steps.contains(where: { $0.kind == .workout && $0.done }) { highlights.append(tr("Workout")) }
+        let summary = highlights.isEmpty ? tr("Start at your own pace.") : tr("Completed") + " · " + highlights.joined(separator: " · ")
         return GlassCard {
             VStack(spacing: 10) {
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 2) {
-                        T("Today · \(doneCount) of \(items.count) complete")
+                        T("Your day so far")
                             .font(.hs(15, .semibold)).foregroundStyle(HS.gold)
-                        T(LivingHome.encouragement(steps, count: self.steps.today, faith: ContentMode.isFaith))
+                        D(summary)
                             .font(.hs(14)).foregroundStyle(HS.text).fixedSize(horizontal: false, vertical: true)
-                        T(target > 0 ? "\(self.steps.today.formatted()) / \(target.formatted()) steps" : "\(self.steps.today.formatted()) steps · Rest day")
+                        T(target > 0 && !today.bodyRest && !today.flareOrPain ? "\(self.steps.today.formatted()) / \(target.formatted()) steps" : "\(self.steps.today.formatted()) steps · Rest day")
                             .font(.hs(13)).foregroundStyle(HS.gold)
                     }
                     Spacer()
@@ -1187,7 +1202,11 @@ struct HomeView: View {
                         }
                     }.frame(width: 48, height: 48)
                 }
-                ForEach(items) { item in
+                if !moreToday && !visible.isEmpty {
+                    T(gentle ? "Take it easy" : homeHour < 12 ? "This morning" : homeHour < 17 ? "This afternoon" : "This evening")
+                        .font(.hs(12, .semibold)).foregroundStyle(HS.gold).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                ForEach(visible) { item in
                     Button(action: item.action) {
                         HStack(spacing: 12) {
                             ZStack {
