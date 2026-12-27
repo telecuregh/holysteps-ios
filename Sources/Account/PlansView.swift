@@ -87,7 +87,7 @@ private struct PlanContents: View {
     @Environment(\.scenePhase) private var phase
     let purchaseInScene: @MainActor (Product) async throws -> Product.PurchaseResult
     @State private var bundleSize = 1
-    @State private var yearly = true
+    @State private var yearly = false
     @State private var busy: String?
     @State private var note: String?
     @State private var showAll = false
