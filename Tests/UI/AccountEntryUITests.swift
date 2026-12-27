@@ -75,7 +75,9 @@ final class AccountWaitingUITests: XCTestCase {
     func testStalledAgeOnSignUp() {
         let app = launch(["-uiTestDelayedAge"])
         app.buttons["Sign up"].tap()
-        XCTAssertTrue(app.staticTexts["Welcome to HolySteps"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["Create account"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Welcome to HolySteps"].exists)
+        XCTAssertEqual(app.secureTextFields.count, 2)
     }
 
     func testCreateAccountValidation() {

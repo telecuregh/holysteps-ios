@@ -67,6 +67,8 @@ struct AccountScreen: View {
                 AgeGateView {
                     checkingAge = false
                     if TeenProfile.isTeen || AgeGate.blocked {
+                        self.pending = nil
+                        cUsername = ""; cPassword = ""; cConfirm = ""; cAgreed = false
                         siPassword = ""
                         onEntryDone?(false)
                     } else { advance(pending) }
@@ -101,7 +103,7 @@ struct AccountScreen: View {
             startLogin(u, p)
         case .intro: siPassword = ""; onEntryDone?(false)
         case .forgot: siPassword = ""; fUsername = siUsername; mode = .forgot
-        case .create: siPassword = ""; mode = .create
+        case .create: beginRegistration()
         }
     }
 
@@ -267,14 +269,14 @@ struct AccountScreen: View {
         }
         if onEntryDone != nil {
             if mode == .signIn && !needsCode {
-                Button { advance(.create) } label: {
+                Button { siPassword = ""; message = ""; mode = .create } label: {
                     T("Sign up").font(.hs(16, .semibold)).foregroundStyle(HS.text)
                         .frame(maxWidth: .infinity, minHeight: 50)
                         .overlay(Capsule().stroke(HS.gold.opacity(0.65), lineWidth: 1))
                 }.buttonStyle(.plain)
                 Button(tr("Continue without an account")) { advance(.intro) }.foregroundStyle(HS.textSecondary).frame(maxWidth: .infinity, minHeight: 44)
             } else {
-                Button(tr("Back to sign in")) { mode = .signIn; message = ""; needsCode = false; recoveryInput = "" }
+                Button(tr("Back to sign in")) { cUsername = ""; cPassword = ""; cConfirm = ""; cAgreed = false; mode = .signIn; message = ""; needsCode = false; recoveryInput = "" }
             }
         } else if mode != .intro {
             Button(tr("Back")) { mode = .intro; message = "" }.buttonStyle(.bordered)
@@ -313,6 +315,10 @@ struct AccountScreen: View {
         guard cPassword == cConfirm else { message = tr("Type the same password again to confirm it."); isError = true; return }
         guard cAgreed else { message = tr("Tick the box to confirm you understand how recovery works."); isError = true; return }
         message = ""
+        advance(.create)
+    }
+
+    private func beginRegistration() {
         if Backup.code == nil {
             newCodeValue = Backup.newCode()
             showNewCode = true

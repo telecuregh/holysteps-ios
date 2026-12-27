@@ -131,7 +131,7 @@ struct AgeGateView: View {
     private var asking: some View {
         VStack(alignment: .leading, spacing: 14) {
             T("Welcome to HolySteps").font(.hs(26, .semibold)).foregroundStyle(HS.text)
-            T("To set things up for you, please enter your date of birth.").font(.hs(15)).foregroundStyle(HS.textSecondary)
+            T("We use your birth month and year to check eligibility and turn on Teen Mode when needed.").font(.hs(15)).foregroundStyle(HS.textSecondary)
             AgeGatePickers(month: $month, year: $year)
             GoldButton(title: "Continue") {
                 guard let m = month, let y = year else { return }
