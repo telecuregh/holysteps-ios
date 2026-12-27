@@ -70,6 +70,12 @@ final class AccountWaitingUITests: XCTestCase {
         let app = launch(["-uiTestDelayedAge"])
         enter(app)
         XCTAssertTrue(app.staticTexts["Welcome to HolySteps"].waitForExistence(timeout: 15))
+        for id in ["under13", "13-17", "18+"] {
+            XCTAssertTrue(app.buttons["age-group-" + id].exists)
+        }
+        XCTAssertFalse(app.buttons["Month"].exists)
+        XCTAssertFalse(app.buttons["Year"].exists)
+        XCTAssertFalse(app.buttons["Continue"].isEnabled)
     }
 
     func testStalledAgeOnSignUp() {

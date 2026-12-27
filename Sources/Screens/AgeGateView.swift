@@ -7,7 +7,7 @@ import DeclaredAgeRange
 /// Apple's Declared Age Range (iOS 26+): the age range the person or their parent already set for the Apple Account,
 /// shared with HolySteps through the system's own sheet. Asked with the gates 13 and 18. The answer is turned into a band
 /// at once and not kept (TEEN-CONTRACT §1.1). Nil when the phone can't answer (older iOS, declined, not available), and
-/// the neutral date gate is used instead.
+/// the neutral age-group choice is used instead.
 enum DeclaredAge {
     @MainActor static func request() async -> AgeBand? {
         #if DEBUG && targetEnvironment(simulator)
@@ -86,8 +86,7 @@ struct AgeGateView: View {
     var onDone: () -> Void
     enum Phase { case asking, checkingStore, teenWelcome, blocked }
     @State private var phase: Phase = AgeGate.blocked ? .blocked : .checkingStore
-    @State private var month: Int?
-    @State private var year: Int?
+    @State private var selection: AgeBand?
     @State private var explainer = false
     @State private var signal: AgeBand?
 
@@ -131,19 +130,34 @@ struct AgeGateView: View {
     private var asking: some View {
         VStack(alignment: .leading, spacing: 14) {
             T("Welcome to HolySteps").font(.hs(26, .semibold)).foregroundStyle(HS.text)
-            T("We use your birth month and year to check eligibility and turn on Teen Mode when needed.").font(.hs(15)).foregroundStyle(HS.textSecondary)
-            AgeGatePickers(month: $month, year: $year)
+            T("Choose your age group so HolySteps can set up the right experience.")
+                .font(.hs(15)).foregroundStyle(HS.textSecondary)
+            groupOption(.under13, "0–12")
+            groupOption(.teen, "13–17")
+            groupOption(.adult, "18+")
             GoldButton(title: "Continue") {
-                guard let m = month, let y = year else { return }
-                let typed = AgeGate.band(birthYear: y, birthMonth: m)
-                month = nil; year = nil   // the date itself is never kept
-                finish(AgeGate.combine(signal: signal, typed: typed) ?? typed, source: signal == nil ? .typed : .store)
+                guard let answer = selection else { return }
+                finish(AgeGate.combine(signal: signal, typed: answer) ?? answer, source: signal == nil ? .typed : .store)
             }
-            .disabled(month == nil || year == nil)
-            .opacity(month == nil || year == nil ? 0.5 : 1)
-            T("We use this only to set up the right experience, then keep just your age group. Your birth date isn't stored.")
-                .font(.hs(12)).foregroundStyle(HS.textMuted)
+            .disabled(selection == nil)
+            .opacity(selection == nil ? 0.5 : 1)
         }
+    }
+
+    private func groupOption(_ band: AgeBand, _ label: String) -> some View {
+        Button { selection = band } label: {
+            HStack {
+                Image(systemName: selection == band ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(HS.gold).accessibilityHidden(true)
+                Text(verbatim: label).font(.hs(17, .semibold)).foregroundStyle(HS.text)
+                Spacer()
+            }
+            .padding().background(HS.text.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("age-group-" + band.rawValue)
+        .accessibilityAddTraits(selection == band ? .isSelected : [])
     }
 
     private var teenWelcome: some View {
