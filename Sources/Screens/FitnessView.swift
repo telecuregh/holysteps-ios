@@ -283,7 +283,7 @@ struct FitnessView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         if HS.mode == .dark && !TeenProfile.isTeen {
-                            SignatureBanner(name: "strength") {
+                            SignatureBanner(name: TrainerClips.art(store.gender)) {
                                 VStack(alignment:.leading,spacing:12) {
                                     HStack {
                                         T("Fitness").font(.system(size:36,weight:.semibold,design:.serif))
@@ -296,7 +296,7 @@ struct FitnessView: View {
                                 }.foregroundStyle(.white)
                             }
                         } else {
-                            ScreenPhoto(name: "screen_fitness")
+                            ScreenPhoto(name: "prem_" + TrainerClips.art(store.gender) + ".jpg")
                             header
                         }
                         // The same four sections as Android's Fitness tab (WalkScreen.kt).

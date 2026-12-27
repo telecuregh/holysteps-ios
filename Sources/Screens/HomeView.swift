@@ -384,7 +384,7 @@ struct HomeView: View {
                 }
             }.padding(.top, 32).padding(.horizontal, 20).padding(.bottom, 43)
                 .frame(maxWidth: 400, minHeight: 228, alignment: .leading)
-        }.frame(maxWidth:.infinity, alignment:.leading).background(SignaturePhoto(name:"dawn"))
+        }.frame(maxWidth:.infinity, alignment:.leading).background(SignaturePhoto(name: store.gender == "male" ? "dawn" : TrainerClips.art(store.gender)))
         shortcuts.padding(.horizontal,16)
     }
 
@@ -393,7 +393,7 @@ struct HomeView: View {
         WeeklyPatterns().padding(.horizontal,14)
         SignatureSummary(goal: today.bodyRest || today.flareOrPain ? 0 : target, recap: { route = .recap }).padding(.horizontal,16)
         LazyVGrid(columns:[GridItem(.adaptive(minimum: 300),spacing:10)],spacing:10) {
-            SignatureTile(art:"muscle",label:"Fitness",detail:tr("My training"),symbol:"dumbbell") { router.open(tab:2) }
+            SignatureTile(art:TrainerClips.art(store.gender),label:"Fitness",detail:tr("My training"),symbol:"dumbbell") { router.open(tab:2) }
         }.padding(.horizontal,16)
     }
 

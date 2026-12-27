@@ -271,16 +271,22 @@ struct ProgramDetailView: View {
 /// A trainer's photo for a move (Kojo for men, Amara for everyone else), with a plain surface while it loads.
 struct TrainerThumb: View {
     let key: String
+    var body: some View { ProfileTrainerThumb(key: key).id(TrainerClips.profile + ":" + key) }
+}
+
+private struct ProfileTrainerThumb: View {
+    let key: String
     @State private var image: UIImage?
     var body: some View {
         ZStack {
             HS.overlay(0.06)
-            if let image { Image(uiImage: image).resizable().scaledToFill() }
+            if let image { Image(uiImage: image).resizable().scaledToFill() } else { Image(systemName: "figure.strengthtraining.traditional") }
         }
         .accessibilityLabel(tr("Trainer") + " " + TrainerClips.coachName(key))
-        .task(id: key) {
+        .task(id: TrainerClips.profile + ":" + key) {
+            image = nil
             guard let u = TrainerClips.photo(key) else { return }
-            if TrainerClips.sharedPoster.contains(key) {
+            if TrainerClips.hasLoop(u) && TrainerClips.sharedPoster.contains(key) {
                 if let f = await TrainerLoops.shared.load(TrainerClips.loop(forPhoto: u)) { image = await TrainerPhotos.frame(f) }
             } else { image = await TrainerPhotos.shared.image(u) }
         }

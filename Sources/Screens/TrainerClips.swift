@@ -108,14 +108,18 @@ enum TrainerClips {
     }
     static func isUnrecorded(_ key: String) -> Bool { unrecorded.contains(key) }
 
-    /// Coach Kojo for men, Coach Amara for everyone else (Android Programs.photo).
-    static var isMale: Bool { UserDefaults.hs.string(forKey: "gender") == "male" }
-    static var trainerName: String { isMale ? "Kojo" : "Amara" }
-    /// Moves Coach Amara has recorded herself; on the rest, the server's women's set carries Coach Kojo's clip,
-    /// so his name is shown with it (checked against every clip on the server, Nov 25, 2026).
-    static let amaraKeys: Set<String> = ["MARCH", "WALK", "RUN", "SQUAT", "SUMO_SQUAT", "LUNGE_LEFT", "LUNGE_RIGHT", "SIDE_LUNGE_LEFT",
-                                         "SIDE_LUNGE_RIGHT", "CURTSY_LUNGE", "DEADLIFT", "ROMANIAN_DEADLIFT", "STEP_UP", "JUMP_JACK", "SQUAT_JUMP"]
-    static func coachName(_ key: String) -> String { isMale || !amaraKeys.contains(key) ? "Kojo" : "Amara" }
+    static var profile: String { UserDefaults.hs.string(forKey: "gender") ?? "" }
+    static func art(_ gender: String) -> String {
+        gender == "male" ? "strength" : gender == "female" ? "bloom" : "meadow"
+    }
+    static func coach(_ gender: String) -> String? {
+        gender == "male" ? "Kojo" : gender == "female" ? "Amara" : nil
+    }
+    static var trainerName: String { coach(profile) ?? "" }
+    // Other woman_3d files duplicate the men's media, including cached copies.
+    static let amaraKeys: Set<String> = ["BOX_JUMP", "BROAD_JUMP", "CURTSY_LUNGE", "DEADLIFT", "GALLOP", "HOP_LEFT", "HOP_RIGHT", "JOG", "JUMP", "JUMP_JACK", "LATERAL_JUMP", "LUNGE_LEFT", "LUNGE_RIGHT", "MARCH", "ROMANIAN_DEADLIFT", "RUN", "SIDE_LUNGE_LEFT", "SIDE_LUNGE_RIGHT", "SKIP", "SPRINT", "SQUAT", "SQUAT_JUMP", "STAR_JUMP", "STEP_UP", "SUMO_SQUAT", "TUCK_JUMP", "WALK"]
+    static let stills: Set<String> = ["BEAR_CRAWL", "BICYCLE_CRUNCH", "BIRD_DOG", "BURPEE_DOWN", "BURPEE_UP", "BUTT_KICK", "CALF_RAISE", "CHIN_UP", "CRUNCH", "DEAD_BUG", "DIAMOND_PUSH_UP", "DIPS", "FLUTTER_KICK", "GLUTE_BRIDGE", "HIGH_KNEES", "HIP_THRUST", "HOLLOW_BODY", "INCHWORM", "LATERAL_SHUFFLE", "LEG_RAISE", "MOUNTAIN_CLIMBER", "PIKE_PUSH_UP", "PLANK", "PULL_UP", "PUSH_UP", "PUSH_UP_DOWN", "RUSSIAN_TWIST", "SIDE_PLANK_LEFT", "SIDE_PLANK_RIGHT", "SIT_UP", "SKATER", "STAND", "STRETCH", "SUPERMAN", "WALL_SIT", "WIDE_PUSH_UP"]
+    static func coachName(_ key: String) -> String { profile == "male" || amaraKeys.contains(key) ? trainerName : "" }
     /// These moves share their server photo with another move (the push-up photo, the calf-raise photo, the bird-dog
     /// photo), so their own video's frame is shown instead, and two moves never look the same.
     static let sharedPoster: Set<String> = ["MOUNTAIN_CLIMBER", "BURPEE_DOWN", "HIGH_KNEES", "BUTT_KICK", "SKATER", "BEAR_CRAWL"]
@@ -131,7 +135,17 @@ enum TrainerClips {
         if key == "SIDE_PLANK_LEFT" && (n.contains("right") || n.contains("derech")) { return "SIDE_PLANK_RIGHT" }
         return key
     }
-    static func photo(_ key: String, male: Bool = isMale) -> URL? { URL(string: "\(base)/\(male ? "man_3d" : "woman_3d")/\(key).jpg") }
+    static func photo(_ key: String, gender: String = profile) -> URL? {
+        let folder: String
+        switch gender {
+        case "male": folder = "man_3d"
+        case "female" where amaraKeys.contains(key): folder = "woman_3d"
+        case "female" where stills.contains(key): folder = "woman_a"
+        default: return nil
+        }
+        return URL(string: "\(base)/\(folder)/\(key).jpg")
+    }
+    static func hasLoop(_ photo: URL) -> Bool { photo.deletingLastPathComponent().lastPathComponent.hasSuffix("_3d") }
     static func loop(forPhoto url: URL) -> URL { url.deletingPathExtension().appendingPathExtension("mp4") }
 }
 
@@ -184,7 +198,11 @@ final class TrainerMedia: ObservableObject {
         if let a = try? FileManager.default.attributesOfItem(atPath: file.path)[.modificationDate] as? Date { lastFetch = a }
     }
 
-    func clip(_ id: String) -> TrainerClip? { clips[id] }
+    func clip(_ id: String) -> TrainerClip? {
+        guard let clip = clips[id], let name = TrainerClips.coach(TrainerClips.profile),
+              clip.trainer == name || clip.trainer == "Coach " + name else { return nil }
+        return clip
+    }
 
     /// Refreshes at most every 6 hours (or now with `force`); silent when offline.
     func refresh(force: Bool = false) async {
@@ -375,7 +393,7 @@ actor TrainerLoops {
             let u = TrainerClips.loop(forPhoto: p)
             guard seen.insert(u).inserted else { continue }
             _ = await TrainerPhotos.shared.image(p)
-            _ = await load(u)
+            if TrainerClips.hasLoop(p) { _ = await load(u) }
         }
     }
 }
@@ -390,6 +408,17 @@ struct TrainerMotion: View {
     let moveName: String
     let animate: Bool
     var mirrored = false
+    var body: some View {
+        ProfileTrainerMotion(moveKey: moveKey, moveName: moveName, animate: animate, mirrored: mirrored)
+            .id(TrainerClips.profile + ":" + moveKey)
+    }
+}
+
+private struct ProfileTrainerMotion: View {
+    let moveKey: String
+    let moveName: String
+    let animate: Bool
+    let mirrored: Bool
     @Environment(\.scenePhase) private var scene
     @State private var photo: UIImage?
     @State private var clip: URL?
@@ -400,11 +429,14 @@ struct TrainerMotion: View {
     var body: some View {
         ZStack {
             Color(hex: 0xECEBEE)
-            if let photo {
+            if TrainerClips.photo(moveKey) == nil {
+                VStack { Image(systemName: "figure.strengthtraining.traditional").font(.largeTitle); D(tr(moveName)) }
+                    .foregroundStyle(Color(hex: 0x2A2230))
+            } else if let photo {
                 Image(uiImage: photo).resizable().scaledToFill()
                     .scaleEffect(x: mirrored ? -1 : 1, y: 1)
                     .accessibilityLabel(tr("Trainer") + " " + TrainerClips.coachName(moveKey))
-            } else if photoTried && clip == nil {
+            } else if photoTried && clip == nil && TrainerClips.photo(moveKey) != nil {
                 VStack(spacing: 6) {
                     D(tr(moveName)).font(.hs(16, .semibold)).foregroundStyle(Color(hex: 0x2A2230))
                     T("Couldn’t load the training video.").font(.hs(12)).foregroundStyle(Color(hex: 0x5A5260))
@@ -412,7 +444,7 @@ struct TrainerMotion: View {
                 }
                 .padding(16)
             }
-            if photoTried && clip == nil {
+            if photoTried && clip == nil && TrainerClips.photo(moveKey) != nil {
                 VStack {
                     Spacer()
                     Button { attempt += 1 } label: { T("Try again") }
@@ -427,13 +459,18 @@ struct TrainerMotion: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 16))
-        .task(id: "\(moveKey)-\(attempt)") { await load() }
+        .task(id: "\(TrainerClips.profile)-\(moveKey)-\(attempt)") { await load() }
     }
 
     private func load() async {
         photo = nil; clip = nil; photoTried = false; firstFrame = false
         guard let p = TrainerClips.photo(moveKey) else { photoTried = true; return }
         let retry = attempt > 0
+        guard TrainerClips.hasLoop(p) else {
+            let still = await TrainerPhotos.shared.image(p)
+            guard !Task.isCancelled else { return }
+            photo = still; photoTried = true; return
+        }
         let loopURL = TrainerClips.loop(forPhoto: p)
         if TrainerClips.sharedPoster.contains(moveKey) {
             // Its server photo belongs to another move: show its own video, with its first frame while it loads.

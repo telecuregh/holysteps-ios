@@ -18,6 +18,17 @@ final class FaithWidgetTests: XCTestCase {
 }
 
 final class UpgradeAccessTests: XCTestCase {
+    func testProfileMedia() throws {
+        XCTAssertNil(TrainerClips.photo("SQUAT", gender: ""))
+        XCTAssertEqual(TrainerClips.art(""), "meadow")
+        let still = try XCTUnwrap(TrainerClips.photo("PUSH_UP", gender: "female"))
+        XCTAssertTrue(still.path.contains("/woman_a/"))
+        XCTAssertFalse(TrainerClips.hasLoop(still))
+        XCTAssertNil(TrainerClips.photo("UNKNOWN", gender: "female"))
+        XCTAssertTrue(try XCTUnwrap(TrainerClips.photo("SQUAT", gender: "female")).path.contains("/woman_3d/"))
+        XCTAssertTrue(try XCTUnwrap(TrainerClips.photo("SQUAT", gender: "male")).path.contains("/man_3d/"))
+    }
+
     func testAudioCatalog() throws {
         let song = try XCTUnwrap(WorshipMusic.worship.first)
         XCTAssertTrue(song.item.allowed(full:false))
