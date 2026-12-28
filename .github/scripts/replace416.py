@@ -17,7 +17,7 @@ def check(cond,msg):
 import time
 for _ in range(60):
     token = make_jwt(*(os.environ[k] for k in ('ASC_KEY_ID','ASC_ISSUER_ID','ASC_KEY_P8')))
-    builds=call('builds?filter[app]='+app+'&filter[version]=1232&filter[processingState]=VALID')
+    builds=call('builds?filter[app]='+app+'&filter[version]=1233&filter[processingState]=VALID')
     if builds: break
     time.sleep(60)
 b,=builds
@@ -46,7 +46,7 @@ if state(v) in active:
         time.sleep(5)
         v=call(path)
         if state(v)=='DEVELOPER_REJECTED': break
-check(state(v)=='DEVELOPER_REJECTED' and attached['attributes']['version'] in ('1231','1232'),'Check version status')
+check(state(v)=='DEVELOPER_REJECTED' and attached['attributes']['version'] in ('1231','1233'),'Check version status')
 call(path,'PATCH',type='appStoreVersions',id=vid,relationships={'build':ref('builds',bid)})
 check(call(path+'/build')['id']==bid and call(path)['attributes']['releaseType']=='MANUAL','Check attached build and release type')
 subs=call('reviewSubmissions?filter[app]='+app+'&filter[platform]=IOS&limit=50')
@@ -62,4 +62,4 @@ check(item['relationships']['appStoreVersion']['data']['id']==vid,'Other submiss
 result=patch('reviewSubmissions',sid,submitted=True)
 print('::notice::Apple submission',result['attributes']['state'],call(path)['attributes']['appStoreState'])
 check(call(path+'/build')['id']==bid and result['attributes']['state'] in active,'Check Apple status')
-print('::notice::Confirmed build 1232 submitted')
+print('::notice::Confirmed build 1233 submitted')
