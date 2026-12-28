@@ -50,9 +50,16 @@ jobs:
         env:
           ONLY: ${{ github.event_name == 'push' && github.ref_name == 'ci/account-entry' && 'HolyStepsUITests/AccountWaitingUITests' || github.event.inputs.only }}
         run: |
-          set -o pipefail
+          set -eo pipefail
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')))")
           echo "Simulator: $UDID"
+          # Complete cold boot and first installation before XCTest starts its launch timer.
+          xcrun simctl bootstatus "$UDID" -b
+          APP="$PWD/build/Build/Products/Debug-iphonesimulator/HolySteps.app"
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" com.holysteps.app -uiTestReset
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/first-launch.png"
+          xcrun simctl terminate "$UDID" com.holysteps.app
           mkdir -p screenshots
           TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots" xcodebuild -jobs 2 \
             -project HolySteps.xcodeproj \
@@ -65,6 +72,7 @@ jobs:
             ${ONLY:+-only-testing:$ONLY} \
             test | tee test.log | grep -E "error:|Test Case .*(passed|failed)|XCTAssert|TEST (SUCCEEDED|FAILED)|Executed" || true
           grep -q "TEST SUCCEEDED" test.log
+          xcrun simctl shutdown "$UDID"
 
       - name: Build Release for iPhone (unsigned, catches release-only errors)
         run: |
