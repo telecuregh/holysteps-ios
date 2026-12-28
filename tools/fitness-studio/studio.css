@@ -17,7 +17,8 @@
 .hs-training button:disabled{opacity:.56;cursor:default}
 .hs-training :focus-visible{outline:3px solid #8fc7ff;outline-offset:2px}
 .hs-training nav{position:static;display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
-.hs-training nav button{width:auto;flex:1;padding:7px;font-size:14px;margin:0}
+.hs-training nav button{width:auto;flex:1 0 max(26%,5.25em);padding:7px 5px;font-size:14px;margin:0;overflow-wrap:normal}
+@media(min-width:540px){.hs-training nav button{flex-basis:5.25em}}
 .hs-training .kicker{font-size:12px;text-transform:uppercase;font-weight:700;letter-spacing:.12em;color:#9de1d6}
 .hs-training .clock{font-size:30px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--gold)}
 .hs-training progress{accent-color:#92e1d3;width:100%;height:12px}
