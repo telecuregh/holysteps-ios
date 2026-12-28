@@ -1,5 +1,5 @@
 import {infer,candidates,license} from './mealVision.js'
-import {raceWeeks,recoveryTrend,coach,progression,importSessions,mealQuantity,nutritionRows} from './insights.js'
+import {raceWeeks,recoveryTrend,coach,progression,importSessions,mealParts,nutritionRows} from './insights.js'
 import {barcode,portion,findFood,product} from './food.js'
 import {at,day,plus,weekday,monday,validDay,kg,weight,goalNames,days,groups,moves,gear,read,matches,schedule,realign,plates,trackDistance,cues,nextCue,routeProgress,parseRoute,summarize,finish,reconcile} from './model.js'
 
@@ -79,6 +79,7 @@ export function mount(root,host){
  function start(t){
   if(s.active){go('Session');say('Finish or discard this session first.');return}
   const planned=s.plan.find(x=>x===t)
+  delete s.interval
   s.active={key:Date.now(),intervals:t.intervals,date:today(),title:t.title,kind:t.kind||'Strength',minutes:t.minutes||s.minutes,planned:planned?.date,sets:[],moves:[...t.moves||[]],effort:0,km:0,started:Date.now()}
   page='Session';commit()
  }
@@ -175,7 +176,7 @@ export function mount(root,host){
   let photo='',loading=false
   picker.n.onchange=async()=>{
    const f=picker.n.files?.[0]
-   previewBox.replaceChildren();recognition.replaceChildren();photo='';loading=false
+   previewBox.replaceChildren();recognition.replaceChildren();photo='';loading=false;label.n.oninput()
    if(!f)return
    if(f.size>15000000)return say('Choose a smaller photo.')
    loading=true
@@ -188,7 +189,7 @@ export function mount(root,host){
      reader.readAsDataURL(f)
     })
     await img.decode()
-    if(f!==picker.n.files[0])return
+    if(!alive||!picker.n.isConnected||f!==picker.n.files[0])return
     const canvas=el('canvas'),scale=Math.min(1,196/Math.max(img.width,img.height))
     canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale))
     canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
@@ -228,25 +229,37 @@ export function mount(root,host){
   let selected=null
   label.n.oninput=()=>{selected=null;suggestions.replaceChildren()}
   const matchFood=btn('Find nutrition values',()=>{
-   const parsed=mealQuantity(label.val())
+   const parts=mealParts(label.val())
    selected=null
-   if(!parsed)return suggestions.replaceChildren('Include a weight, for example “100 grams of banana”.')
-   const hits=findFood(parsed.query)
-   if(!hits.length)return suggestions.replaceChildren('No match. You can still log your meal without nutrition values.')
-   suggestions.replaceChildren(small('Choose the matching USDA food for '+parsed.grams+' g'),...hits.slice(0,6).map(food=>btn(food[0],()=>{
-    selected={name:food[0],items:parsed.grams+' g · USDA FDC '+food[1],macros:portion(food,parsed.grams)}
-    suggestions.replaceChildren(text(selected.name),small(selected.macros.map((n,i)=>['Protein','Carbs','Fat','Energy'][i]+' '+(n===null?'unknown':fmt(n)+(i===3?' kcal':' g'))).join(' · ')),btn('Clear match',()=>{selected=null;suggestions.replaceChildren()}))
-   })))
+   if(!parts.length)return suggestions.replaceChildren('Give each food a weight, for example “100 grams of banana and 50 grams of oats”.')
+   const choices=[],clear=()=>{selected=null;suggestions.replaceChildren()}
+   function choose(i){
+    if(i===parts.length){
+     selected=choices
+     suggestions.replaceChildren(...selected.map(x=>el('div',text(x.name),small(x.items),small(x.macros.map((n,j)=>['Protein','Carbs','Fat','Energy'][j]+' '+(n===null?'unknown':fmt(n)+(j===3?' kcal':' g'))).join(' · ')))),btn('Clear match',clear))
+     return
+    }
+    const part=parts[i],hits=findFood(part.query)
+    const heading=small((i+1)+' of '+parts.length+' · '+part.grams+' g · '+part.query)
+    if(!hits.length)return suggestions.replaceChildren(heading,text('No match. Edit the description or save a note without nutrition values.'),btn('Clear match',clear))
+    suggestions.replaceChildren(heading,small('Choose the matching USDA food.'),...hits.slice(0,6).map(food=>btn(food[0],()=>{
+     choices.push({name:food[0],items:part.grams+' g · USDA FDC '+food[1],macros:portion(food,part.grams)})
+     choose(i+1)
+    })),btn('Clear match',clear))
+   }
+   choose(0)
   })
-  return card(title('Quick meal log'),small('Type or use your keyboard microphone to dictate. Try “100 grams of banana”. Photo suggestions run on this device. Only small previews are saved.'),
+  return card(title('Quick meal log'),small('Type or use your keyboard microphone to dictate. Try “100 grams of banana and 50 grams of oats”. Photo suggestions run on this device. Only small previews are saved.'),
    picker.box,previewBox,recognition,label.box,matchFood,suggestions,main('Log meal',()=>{
     if(loading)return say('Wait for the photo preview.')
+    if(!selected&&suggestions.childElementCount)return say('Finish matching each food or clear the match to save a note.')
     if(!photo&&!label.val())return say('Choose a photo or describe your meal.')
     const entries=[{date:today(),name:label.val()||'Meal',photo},...photos]
     if(JSON.stringify(entries).length>100000||new TextEncoder().encode(JSON.stringify({...s,mealNotes:entries})).length>340000)return say('Remove an older photo or save a text entry instead.')
-    if(selected){
-     const existing=s.meals.find(m=>m.items===selected.items&&m.name===selected.name)
-     const recipe=existing||{...selected,id:Date.now(),code:''}
+    const base=Date.now()
+    for(const [index,item] of (selected??[]).entries()){
+     const existing=s.meals.find(m=>m.items===item.items&&m.name===item.name)
+     const recipe=existing||{...item,id:'meal-'+base+'-'+index,code:''}
      if(!existing)s.meals.unshift(recipe)
      s.menu.push({date:today(),id:recipe.id})
     }
@@ -281,11 +294,12 @@ export function mount(root,host){
   const completed=done.filter(h=>h.planned>=start&&h.planned<=end).length
   if(done.length||scheduled.length)add(card(title('This week'),text(completed+' of '+(scheduled.length+completed)+' scheduled sessions completed · '+done.length+' total workouts'),...done.map(h=>small(date(h.date)+' · '+h.title+' ✓'))))
   const visible=s.plan.filter(t=>t.date===today())
-  visible.forEach(t=>add(planCard(t)))
+  if(readiness()!=='rest')visible.forEach(t=>add(planCard(t)))
+  else if(visible.length)add(el('details',el('summary','Review today’s schedule'),...visible.map(planCard)))
   const rest=s.plan.filter(t=>t.date!==today())
   if(rest.length)add(el('details',el('summary','Other sessions · '+rest.length),...rest.map(planCard)))
-  if(!s.plan.length)add(card(title('Ready when you are'),text('Find a guided workout or build a session from your own exercises.'),row(btn('Workouts',()=>go('Library')),btn('Strength log',()=>go('Session')))))
-  add(s.active?null:btn('Start interval timer',()=>go('Intervals')))
+  if(readiness()!=='rest'&&!s.plan.length)add(card(title('Ready when you are'),text('Find a guided workout or build a session from your own exercises.'),row(btn('Workouts',()=>go('Library')),btn('Strength log',()=>go('Session')))))
+  add(s.active||readiness()==='rest'?null:btn('Start interval timer',()=>go('Intervals')))
  }
  function plan(){
   const pick=(label,list,key)=>select(label,list,s[key],v=>{s[key]=v;preview=null;commit()}).box
@@ -433,7 +447,7 @@ export function mount(root,host){
     if(finish(s,{key:a.key,date:when.val(),kind:a.kind,title:a.title,minutes,km:dist.num(),moves:a.moves,sets:a.sets,effort:effort.num(),planned:a.planned})){
      filter='All';page='History';commit('Workout saved')
     }
-   }),el('details',el('summary','Discard session'),btn('Discard unsaved workout',()=>{delete s.active;commit()}))))
+   }),el('details',el('summary','Discard session'),btn('Discard unsaved workout',()=>{delete s.interval;delete s.active;commit()}))))
  }
  function calculator(){
   const load=field('Target ('+s.unit+')','','number'),bar=field('Bar ('+s.unit+')',s.unit==='kg'?20:45,'number'),sizes=field('Plate sizes, separated by commas',s.unit==='kg'?'25,20,15,10,5,2.5,1.25':'45,35,25,10,5,2.5')
@@ -452,7 +466,7 @@ export function mount(root,host){
    add(card(title('Interval timer'),small('Choose your own intervals. Keep this screen open for cues.'),row(work.box,rest.box,rounds.box),voice.box,main('Begin intervals',()=>{
     if(![work,rest,rounds].every(v=>Number.isInteger(v.num())&&v.num()>0&&v.num()<=3600)||rounds.num()>100)return say('Enter positive seconds and 1–100 rounds.')
     if(!s.active)s.active={key:Date.now(),date:today(),title:'Walk / run',kind:'Run',minutes:Math.ceil((work.num()+rest.num())*rounds.num()/60),sets:[],moves:[],km:0,effort:0,started:Date.now()}
-    s.interval={work:work.num(),rest:rest.num(),rounds:rounds.num(),voice:voice.val()==='Voice',start:Date.now()};commit()
+    s.interval={session:s.active.key,work:work.num(),rest:rest.num(),rounds:rounds.num(),voice:voice.val()==='Voice',start:Date.now()};commit()
    })))
    return
   }
@@ -467,7 +481,7 @@ export function mount(root,host){
    if(done){clearInterval(timer);again.disabled=true}
   }
   const again=btn(x.pause?'Resume':'Pause',()=>{if(x.pause){x.start+=Date.now()-x.pause;delete x.pause}else x.pause=Date.now();commit()})
-  add(card(label,remaining,again,btn('End timer',()=>{if(s.active?.kind==='Run')s.active.actual=Math.min(1440,Math.max(1,Math.round(Math.min(total,((x.pause||Date.now())-x.start)/1000)/60)))
+  add(card(label,remaining,again,btn('End timer',()=>{if(s.active?.kind==='Run'&&x.session===s.active.key)s.active.actual=Math.min(1440,Math.max(1,Math.round(Math.min(total,((x.pause||Date.now())-x.start)/1000)/60)))
    delete s.interval;page='Session';commit('Timer ended. Log your session when ready.')})))
   timer=setInterval(()=>root.isConnected?update():clearInterval(timer),500);update()
  }

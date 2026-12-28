@@ -9,10 +9,24 @@ export function portion(food,g){
  if(!Number.isFinite(g)||g<=0||g>10000)throw Error('Check portion')
  return food.slice(2,6).map(n=>n===null?null:Number((n*g/100).toFixed(2)))
 }
+const words=text=>text.toLowerCase().match(/[a-z0-9]+/g)||[]
+const match=(w,t)=>w===t||w===t+'s'
+let searchIndex
 export function findFood(query){
- const terms=query.toLowerCase().trim().split(/\s+/)
- if(terms[0].length<2)return []
- return foods.filter(([name])=>terms.every(t=>name.toLowerCase().includes(t))).sort((a,b)=>a[0].length-b[0].length).slice(0,25)
+ const terms=words(query).filter(x=>x!=='of'&&x!=='and')
+ if(!terms.length||terms[0].length<2||terms.length>12)return []
+ searchIndex??=foods.map(food=>({food,tokens:words(food[0]),main:words(food[0].split(',')[0])}))
+ const results=[]
+ for(const {food,tokens,main} of searchIndex){
+  // A substring such as "oats" in "groats" is not a valid ingredient.
+  if(!terms.every(t=>tokens.some(w=>match(w,t))))continue
+  let score=terms.filter(t=>main.some(w=>match(w,t))).length*10
+  if(main.length===1&&terms.some(t=>match(main[0],t)))score+=6
+  if(tokens.includes('meatless')&&!terms.includes('meatless'))score-=20
+  if(tokens.includes('raw')||tokens.includes('cooked')||tokens.includes('steamed'))score++
+  results.push({food,score})
+ }
+ return results.sort((a,b)=>b.score-a.score||a.food[0].length-b.food[0].length).slice(0,25).map(x=>x.food)
 }
 export async function product(code,load){
  if(!code||barcode(code)!==code)throw Error('Invalid barcode')

@@ -143,7 +143,7 @@ export function finish(s,session){
  if(!s.active||session.key!==s.active.key||s.history.some(t=>t.key===session.key))return false
  s.history.unshift(session)
  s.plan=s.plan.filter(t=>t.date!==session.planned)
- delete s.undo;delete s.active
+ delete s.undo;delete s.interval;delete s.active
  return true
 }
 

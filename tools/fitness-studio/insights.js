@@ -148,3 +148,11 @@ export function raceWeeks(race,start){
  if(!validDay(race)||race<start)return 4
  return Math.min(24,1+Math.floor((Date.parse(race)-Date.parse(start))/604800000))
 }
+
+// Only split where the next food has its own explicit portion, so "rice and beans" stays together.
+export function mealParts(raw){
+ const parts=raw.split(/(?:\s*(?:,|\+)\s*|\s+(?:and|plus)\s+)(?=\d+(?:\.\d+)?\s*(?:grams?|g|ounces?|oz)\b)/i)
+ if(parts.length>6)return []
+ const items=parts.map(mealQuantity)
+ return items.every(Boolean)?items:[]
+}
