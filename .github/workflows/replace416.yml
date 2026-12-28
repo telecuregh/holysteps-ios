@@ -1,0 +1,34 @@
+name: Replace 1231 with 1232
+on:
+  push:
+    tags: ['replace416-1232-a']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v8
+        timeout-minutes: 180
+        with:
+          script: |
+            for (const run_id of [52338457647,52342086645]) {
+              while (true) {
+                const {data} = await github.rest.actions.getWorkflowRun({...context.repo,run_id})
+                if(data.head_sha !== 'b268a2a1ed585f8442219d77a6f659f6ebaa92de') throw Error('Unexpected source')
+                if(data.status === 'completed') {
+                  if(data.conclusion !== 'success') throw Error('Build failed '+run_id)
+                  break
+                }
+                await new Promise(resolve => setTimeout(resolve,60000))
+              }
+            }
+      - uses: actions/checkout@v4
+      - run: pip3 install --quiet cryptography
+      - name: Replace only the pending 1231 submission
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: python3 .github/scripts/replace416.py
