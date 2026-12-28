@@ -143,6 +143,11 @@ enum Account {
         /// another phone): the recovery code finishes signing in and re-seals it (finishWithRecoveryCode).
         case needsRecoveryCode
         case failed(String)
+
+        func retryOwner(_ uid: String?) -> String? {
+            guard case .restored(.some(_)) = self else { return nil }
+            return uid
+        }
     }
 
     private static let userKey = "usernameAccountName"
@@ -323,6 +328,48 @@ enum Account {
                 return .restored(error: nil)
             }
         }
+        return await restoreRemote(code: code, uid: uid)
+    }
+
+    static let retryKey = "usernameAccountRestoreRetry"
+
+    static func recordRestore(_ outcome: SignInOutcome) {
+        let error: String?
+        switch outcome {
+        case .restored(let reason): error = reason
+        case .ready, .noBackupYet:
+            guard UserDefaults.hs.string(forKey: retryKey) != nil else { return }
+            error = nil
+        default: return
+        }
+        UserDefaults.hs.set(outcome.retryOwner(ServerAccount.shared.uid), forKey: retryKey)
+        UserDefaults.hs.set(error, forKey: "lastBackupError")
+        BackupRunner.shared.reload()
+    }
+
+    private static var retrying = false
+
+    static func retryRestore(owner: String) async -> Bool {
+        guard !retrying, owner == ServerAccount.shared.uid,
+              owner == UserDefaults.hs.string(forKey: retryKey),
+              let code = profileCode else { return false }
+        retrying = true
+        defer { retrying = false }
+        let result = await restoreRemote(code: code, uid: owner)
+        guard owner == ServerAccount.shared.uid, status.signedIn else { return false }
+        recordRestore(result)
+        switch result {
+        case .restored(nil), .ready:
+            NotificationCenter.default.post(name: .existingAccountOpened, object: nil)
+            return true
+        case .noBackupYet:
+            if !Backup.offByChoice { Backup.code = code }
+            return true
+        default: return false
+        }
+    }
+
+    private static func restoreRemote(code: String, uid: String) async -> SignInOutcome {
         // Limit optional migration reads only. Never time out or abandon an in-progress local write.
         let migration = Task { @MainActor in
             let web = await fetchWebVault(code)
@@ -533,6 +580,7 @@ enum Account {
         UserDefaults.hs.removeObject(forKey: userKey)
         UserDefaults.hs.removeObject(forKey: uidKey)
         UserDefaults.hs.removeObject(forKey: codeFpKey)
+        UserDefaults.hs.removeObject(forKey: retryKey)
         UserDefaults.hs.removeObject(forKey: existingKey)
         Keychain.set(nil, for: pendingKey)
     }

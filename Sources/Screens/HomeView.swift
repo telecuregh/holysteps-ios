@@ -105,11 +105,11 @@ struct HomeView: View {
 
     var body: some View {
         // Teen Mode has its own Home (TeenHomeView, the owner's Dec 10 design): no adult cards, no night screen.
-        if TeenProfile.isTeen {
-            TeenHomeView()
-        } else {
-            adultHome
+        Group {
+            if TeenProfile.isTeen { TeenHomeView() }
+            else { adultHome }
         }
+        .safeAreaInset(edge: .top, spacing: 0) { RestoreRetryBar() }
     }
 
     private var adultHome: some View {
@@ -1811,5 +1811,40 @@ enum VerseInTranslation {
         guard from >= 1, to >= from, to <= verses.count else { return nil }
         let text = verses[(from - 1)..<to].joined(separator: " ").trimmingCharacters(in: .whitespaces)
         return text.isEmpty ? nil : text
+    }
+}
+
+private struct RestoreRetryBar: View {
+    @AppStorage(Account.retryKey, store: UserDefaults.hs) private var owner = ""
+    @ObservedObject private var session = ServerAccount.shared
+    @State private var confirm = false
+    @State private var busy = false
+    @State private var failed = false
+
+    var body: some View {
+        if !owner.isEmpty, owner == session.uid, Account.status.signedIn {
+            HStack {
+                T(busy ? "Restoring…" : failed ? "Restore failed again." : "Couldn’t restore saved data.")
+                Spacer()
+                Button(tr("Retry restore")) { confirm = true }
+                    .disabled(busy)
+            }
+            .font(.subheadline).padding(.horizontal).frame(minHeight: 44)
+            .background(.regularMaterial)
+            .alert(tr("Restore saved data?"), isPresented: $confirm) {
+                Button(tr("Cancel"), role: .cancel) {}
+                Button(tr("Restore"), role: .destructive) {
+                    let uid = owner
+                    busy = true
+                    Task { @MainActor in
+                        let restored = await Account.retryRestore(owner: uid)
+                        failed = !restored
+                        busy = false
+                    }
+                }
+            } message: {
+                T("Restoring can replace changes made on this phone since your last backup.")
+            }
+        }
     }
 }

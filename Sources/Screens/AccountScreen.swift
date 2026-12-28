@@ -442,10 +442,7 @@ struct AccountScreen: View {
         if case .noBackupYet(let code) = outcome, !Backup.offByChoice {
             Backup.code = code
         }
-        if case .restored(let error) = outcome {
-            UserDefaults.hs.set(error, forKey: "lastBackupError")
-            BackupRunner.shared.reload()
-        }
+        Account.recordRestore(outcome)
         siPassword = ""; fPassword = ""; fConfirm = ""; fCode = ""; recoveryInput = ""
         needsCode = false
         PlanClaim.shared.clearObsoleteClaim()

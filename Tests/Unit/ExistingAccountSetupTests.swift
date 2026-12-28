@@ -102,3 +102,16 @@ final class ExistingAccountSetupTests: XCTestCase {
         XCTAssertEqual(Set(choices.map { $0.card.title }).count, choices.count)
     }
 }
+
+extension ExistingAccountSetupTests {
+    func testOnlyFailedRestoreOffersRetryForItsOwner() {
+        typealias Outcome = Account.SignInOutcome
+        let failure = Outcome.restored(error: "Offline")
+        XCTAssertEqual(failure.retryOwner("one"), "one")
+        XCTAssertNil(failure.retryOwner(nil))
+        for result in [Outcome.ready, .restored(error: nil), .noBackupYet(code: "new"),
+                       .needsRecoveryCode, .failed("Login failed")] {
+            XCTAssertNil(result.retryOwner("one"))
+        }
+    }
+}

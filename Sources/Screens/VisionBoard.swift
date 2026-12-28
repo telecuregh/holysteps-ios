@@ -330,6 +330,9 @@ struct VisionBoardLauncher<Content: View>: View {
                                     Button { var changed = g; if !changed.checked.insert(m).inserted { changed.checked.remove(m) }; changed.finished = false; update(changed) } label: {
                                         Label(m,systemImage:g.checked.contains(m) ? "checkmark.circle.fill" : "circle").frame(maxWidth:.infinity,alignment:.leading)
                                     }
+                                    .accessibilityLabel(Text(verbatim: m))
+                                    .accessibilityValue(Text(tr(g.checked.contains(m) ? "Checked" : "Unchecked")))
+                                    .accessibilityHint(Text(tr(g.checked.contains(m) ? "Mark incomplete" : "Mark complete")))
                                 }
                             }
                             if g.year < 9999 && g.progress(values[g.metric] ?? 0) < g.total {
