@@ -11,7 +11,7 @@ concurrency:
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 85
+    timeout-minutes: 235
     steps:
       - uses: actions/github-script@v8
         name: Verify the signed upload and both simulator runs
@@ -21,13 +21,20 @@ jobs:
             for (const [run_id,sha,workflow] of [
               [52403696881, source, 'testflight'],
               [52380354393, source, 'fitness-check'],
-              [52403745034, 'd2a4a56a7a871d0d7c1def4424e407e485182f3e', 'ios16-check']
+              [52412233885, '142e80a2a45339d78c3f62059e8e44ae0c5b785a', 'ios16-check']
             ]) {
-              const {data} = await github.rest.actions.getWorkflowRun({...context.repo,run_id})
-              if (data.head_sha !== sha || data.conclusion !== 'success' ||
-                data.path !== '.github/workflows/'+workflow+'.yml' ||
-                (workflow === 'testflight' && data.run_number !== 234))
-                throw Error('Unexpected build or failed checks '+run_id)
+              while (true) {
+                const {data} = await github.rest.actions.getWorkflowRun({...context.repo,run_id})
+                if (data.head_sha !== sha || data.path !== '.github/workflows/'+workflow+'.yml' ||
+                  (workflow === 'testflight' && data.run_number !== 234))
+                  throw Error('Unexpected source or workflow '+run_id)
+                if (data.status === 'completed') {
+                  if (data.conclusion !== 'success') throw Error('Checks did not pass '+run_id)
+                  core.notice('Passed '+workflow+' '+run_id)
+                  break
+                }
+                await new Promise(resolve => setTimeout(resolve, 60000))
+              }
             }
       - uses: actions/checkout@v4
         with:
