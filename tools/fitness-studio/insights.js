@@ -92,3 +92,33 @@ export function importSessions(csv,history,today,unit='kg',distanceUnit='km'){
  }
  return {sessions:[...found.values()].sort((a,b)=>b.date.localeCompare(a.date)),skipped}
 }
+
+// Keyboard dictation delivers text. Do not take an audio recording or infer a serving size.
+export function mealQuantity(raw){
+ const phrase=raw.trim().replace(/[.?!]$/,'').replace(/^(i (ate|had)|log)\s+/i,'')
+ const match=phrase.match(/^(\d+(?:\.\d+)?)\s*(grams?|g|ounces?|oz)\s+(?:of\s+)?(.+)$/i)
+ if(!match)return null
+ const grams=+match[1]*(/^o/i.test(match[2])?28.349523125:1)
+ return grams>=0.1&&grams<=10000?{grams:+grams.toFixed(1),query:match[3]}:null
+}
+
+// MyFitnessPal meal summaries. Missing nutrients are unknown. No notes or free text are retained.
+export function nutritionRows(raw,menu,today){
+ const [header,...rows]=csvRows(raw)
+ const fields=header?.map(x=>x.toLowerCase().replace(/\s+\(g\)$/,''))||[]
+ if(!['date','meal','calories'].every(x=>fields.includes(x)))throw Error('Use a nutrition CSV with Date, Meal and Calories columns.')
+ const seen=new Set(menu.map(m=>m.source))
+ const meals=[]
+ for(const r of rows){
+  if(r.length!==fields.length)continue
+  const value=k=>r[fields.indexOf(k)]||''
+  const date=value('date'),name=value('meal').slice(0,60)
+  if(!validDay(date)||date>today||!name||/^(total|daily total)$/i.test(name))continue
+  const source='mfp:'+date+':'+name.toLowerCase()
+  const macros=['protein','carbohydrates','fat','calories'].map(k=>value(k)===''?null:Number(value(k)))
+  if(seen.has(source)||macros[3]===null||macros.some(n=>n!==null&&(!Number.isFinite(n)||n<0||n>100000)))continue
+  meals.push({source,date,name,macros})
+  seen.add(source)
+ }
+ return {meals,skipped:rows.length-meals.length}
+}

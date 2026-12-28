@@ -25,3 +25,6 @@
 .hs-training output{display:block;color:#ffe0a8;position:sticky;bottom:12px;background:#182932;border-radius:10px;padding:8px}
 .hs-training output:empty{display:none}
 .hs-training code{display:block;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;letter-spacing:0;font-size:15px;padding:10px}
+.hs-training canvas.meal-preview,.hs-training section img{width:auto;height:auto;max-width:100%;border-radius:12px}
+.hs-training details>summary{padding:12px 0;cursor:pointer;color:var(--gold);font-weight:600}
+.hs-training input[type=file]{width:100%;max-width:100%;overflow:hidden}

@@ -100,6 +100,7 @@ final class WalkSession: NSObject, ObservableObject, HKWorkoutSessionDelegate, H
     @Published var problem = ""
     private var held: Date?
     private var rest = 0.0
+    private var isRun = false
     func elapsed(_ now: Date) -> Int {
         max(0, Int((held ?? now).timeIntervalSince(start ?? now) - rest))
     }
@@ -119,6 +120,7 @@ final class WalkSession: NSObject, ObservableObject, HKWorkoutSessionDelegate, H
 
     private func startSession(run: Bool) {
         let c = HKWorkoutConfiguration()
+        isRun = run
         c.activityType = run ? .running : .walking
         c.locationType = .outdoor
         guard let s = try? HKWorkoutSession(healthStore: health, configuration: c) else { problem = L("Could not start", "No se pudo iniciar"); return }
@@ -151,26 +153,33 @@ final class WalkSession: NSObject, ObservableObject, HKWorkoutSessionDelegate, H
                 DispatchQueue.main.async { self.pending = false; self.problem = L("Unable to save", "No se pudo guardar") }
                 return
             }
-            builder.addMetadata([HKMetadataKeyWorkoutBrandName: WatchWords.healthName(self.level)]) { _, _ in
+            builder.addMetadata([HKMetadataKeyWorkoutBrandName: self.isRun ? "HolySteps run" : WatchWords.healthName(self.level)]) { _, _ in
                 builder.finishWorkout { result, _ in DispatchQueue.main.async {
                     self.pending = false; self.saved = result != nil
-                    if !self.saved { self.problem = L("Unable to save", "No se pudo guardar") }
+                    if self.saved { WKInterfaceDevice.current().play(.success) }
+                    else { self.problem = L("Unable to save", "No se pudo guardar") }
                 } }
             }
         }
         running = false
-        WKInterfaceDevice.current().play(.success)
     }
 
     func workoutBuilder(_ b: HKLiveWorkoutBuilder, didCollectDataOf types: Set<HKSampleType>) {
         let s = b.statistics(for: HKQuantityType(.stepCount))?.sumQuantity()?.doubleValue(for: .count()) ?? 0
         let h = b.statistics(for: HKQuantityType(.heartRate))?.mostRecentQuantity()?.doubleValue(for: HKUnit.count().unitDivided(by: .minute())) ?? 0
         let d = b.statistics(for: HKQuantityType(.distanceWalkingRunning))?.sumQuantity()?.doubleValue(for: .meter()) ?? 0
-        DispatchQueue.main.async { self.steps = Int(s); self.heart = Int(h); self.meters = d }
+        DispatchQueue.main.async { guard b === self.builder, self.running else { return }; self.steps = Int(s); self.heart = Int(h); self.meters = d }
     }
     func workoutBuilderDidCollectEvent(_ b: HKLiveWorkoutBuilder) {}
     func workoutSession(_ s: HKWorkoutSession, didChangeTo to: HKWorkoutSessionState, from: HKWorkoutSessionState, date: Date) {}
-    func workoutSession(_ s: HKWorkoutSession, didFailWithError error: Error) { DispatchQueue.main.async { self.running = false } }
+    func workoutSession(_ s: HKWorkoutSession, didFailWithError error: Error) {
+        DispatchQueue.main.async {
+            guard self.session === s else { return }
+            self.running = false
+            self.pending = false
+            self.problem = L("Workout interrupted", "Entrenamiento interrumpido")
+        }
+    }
 }
 
 struct WalkScreen: View {

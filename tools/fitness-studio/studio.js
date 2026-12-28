@@ -1,4 +1,4 @@
-import {coach,progression,importSessions} from './insights.js'
+import {coach,progression,importSessions,mealQuantity,nutritionRows} from './insights.js'
 import {barcode,portion,findFood,product} from './food.js'
 import {at,day,plus,weekday,monday,validDay,kg,weight,goalNames,days,groups,moves,gear,read,matches,schedule,realign,plates,trackDistance,cues,nextCue,routeProgress,parseRoute,summarize,finish,reconcile} from './model.js'
 
@@ -135,6 +135,30 @@ export function mount(root,host){
   return el('details',el('summary','Bring your workout history'),small('Hevy, Strong or Strava activities.csv · up to 1 MB. Choose units before opening the file. Original files stay on your device.'),
    row(mass.box,distance.box),file.box,previewBox)
  }
+ function importNutrition(){
+  const file=field('MyFitnessPal nutrition CSV','','file'),box=el('div')
+  file.n.accept='.csv,text/csv'
+  file.n.onchange=async()=>{
+   box.replaceChildren()
+   const f=file.n.files?.[0]
+   if(!f)return
+   if(f.size>1000000)return say('Choose a CSV under 1 MB.')
+   try{
+    const raw=await f.text()
+    if(!alive||!file.n.isConnected||file.n.files[0]!==f)return
+    const {meals,skipped}=nutritionRows(raw,s.menu,today())
+    if(!meals.length)return box.replaceChildren('No new meals found. Check the date format and column names.')
+    box.replaceChildren(title(meals.length+' meals · '+skipped+' rows skipped'),
+     ...meals.slice(0,6).map(m=>text(m.date+' · '+m.name+' · '+m.macros[3]+' kcal')),
+     btn('Add to daily logs',()=>{
+      const menu=[...s.menu,...meals.map(m=>({...m,id:m.source}))]
+      if(new TextEncoder().encode(JSON.stringify({...s,menu})).length>340000)return say('Select a smaller date range.')
+      s.menu=menu;commit('Meal history imported')
+     }),btn('Cancel',()=>{file.n.value='';box.replaceChildren()}))
+   }catch(e){box.replaceChildren(e.message)}
+  }
+  return el('details',el('summary','Import meal history'),small('One summary per date and meal. Use YYYY-MM-DD dates. Existing imports are skipped.'),file.box,box)
+ }
  function quickMeal(){
   const label=field('Meal description','','text',120),picker=field('Add a meal photo','','file'),previewBox=el('div')
   picker.n.accept='image/jpeg,image/png,image/webp'
@@ -159,19 +183,38 @@ export function mount(root,host){
     canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale))
     canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
     photo=canvas.toDataURL('image/jpeg',.65)
-    previewBox.replaceChildren(canvas)
+    previewBox.replaceChildren(cls('meal-preview',canvas))
    }catch{say('Choose a JPEG or PNG photo.')}
    finally{if(f===picker.n.files[0])loading=false}
   }
-  const photos=s.mealNotes||[]
-  return card(title('Quick meal log'),small('Type or use your keyboard microphone to dictate. Photos save as small previews. Use the food search below for nutrition values.'),
-   label.box,picker.box,previewBox,main('Log meal',()=>{
+  const photos=s.mealNotes||[],suggestions=el('div')
+  let selected=null
+  label.n.oninput=()=>{selected=null;suggestions.replaceChildren()}
+  const matchFood=btn('Find nutrition values',()=>{
+   const parsed=mealQuantity(label.val())
+   selected=null
+   if(!parsed)return suggestions.replaceChildren('Include a weight, for example “100 grams of banana”.')
+   const hits=findFood(parsed.query)
+   if(!hits.length)return suggestions.replaceChildren('No match. You can still log your meal without nutrition values.')
+   suggestions.replaceChildren(small('Choose the matching USDA food for '+parsed.grams+' g'),...hits.slice(0,6).map(food=>btn(food[0],()=>{
+    selected={name:food[0],items:parsed.grams+' g · USDA FDC '+food[1],macros:portion(food,parsed.grams)}
+    suggestions.replaceChildren(text(selected.name),small(selected.macros.map((n,i)=>['Protein','Carbs','Fat','Energy'][i]+' '+(n===null?'unknown':fmt(n)+(i===3?' kcal':' g'))).join(' · ')),btn('Clear match',()=>{selected=null;suggestions.replaceChildren()}))
+   })))
+  })
+  return card(title('Quick meal log'),small('Type or use your keyboard microphone to dictate. Try “100 grams of banana”. Photos save as small previews.'),
+   label.box,matchFood,suggestions,picker.box,previewBox,main('Log meal',()=>{
     if(loading)return say('Wait for the photo preview.')
     if(!photo&&!label.val())return say('Choose a photo or describe your meal.')
     const entries=[{date:today(),name:label.val()||'Meal',photo},...photos]
     if(JSON.stringify(entries).length>100000||new TextEncoder().encode(JSON.stringify({...s,mealNotes:entries})).length>340000)return say('Remove an older photo or save a text entry instead.')
-    s.mealNotes=entries;commit('Meal logged')
-   }),photos.length?el('details',el('summary','Meal journal · '+photos.length),...photos.map(entry=>{
+    if(selected){
+     const existing=s.meals.find(m=>m.items===selected.items&&m.name===selected.name)
+     const recipe=existing||{...selected,id:Date.now(),code:''}
+     if(!existing)s.meals.unshift(recipe)
+     s.menu.push({date:today(),id:recipe.id})
+    }
+    s.mealNotes=entries;commit(selected?'Meal and nutrition logged':'Meal logged')
+   }),photos.length?el('details',el('summary','Meal journal · '+photos.length),small('Removing a note leaves nutrition entries in your daily log.'),...photos.map(entry=>{
     const image=el('img')
     if(entry.photo?.startsWith('data:image/jpeg;base64,')){image.src=entry.photo;image.alt=entry.name}
     return card(small(entry.date),text(entry.name),entry.photo?image:null,btn('Remove entry',()=>{s.mealNotes=photos.filter(x=>x!==entry);commit()}))
@@ -180,7 +223,7 @@ export function mount(root,host){
 
  function dashboard(){
   const hour=new Date().getHours(),advice=coach(s,today(),hour)
-  const recent=totals(),next=s.plan.find(x=>x.date>=today()),missed=s.plan.filter(x=>x.date<today()).length
+  const next=advice.planned,missed=s.plan.filter(x=>x.date<today()).length
   const greeting=host.name?'Hi, '+host.name.split(' ')[0]:'Your training'
   const action=s.active?main('Resume '+s.active.title,()=>go('Session')):
    advice.done?main('View history',()=>go('History')):
@@ -600,7 +643,7 @@ export function mount(root,host){
   return card(kicker('USDA FoodData Central'),title('Find a food'),query.box,small(host.browser?'First barcode search downloads 19 MB of labels. Searches stay on this device.':'Search offline by name or barcode.'),btn('Search foods',lookup),scan,results)
  }
  function meals(){
-  add(quickMeal())
+  add(quickMeal(),importNutrition())
   add(catalogue())
   add(mealIdeas())
   const name=field('Food or recipe','','text',60),items=field('Ingredients, one per line','','area',600)
@@ -627,10 +670,12 @@ export function mount(root,host){
    })),dateInput.box,search.box),list)
   show()
   const weekly=s.menu.filter(p=>p.date>=today()&&p.date<=plus(today(),6))
-  const byId=id=>s.meals.find(m=>m.id===id)
+  const foods=new Map(s.meals.map(m=>[m.id,m]))
+  for(const item of s.menu)if(item.source?.startsWith('mfp:'))foods.set(item.id,item)
+  const byId=id=>foods.get(id)
   const groceries=new Map()
   for(const p of weekly){
-   const m=byId(p.id);if(!m)continue
+   const m=byId(p.id);if(!m||p.source)continue
    for(const ingredient of (m.items||m.name).split('\n').map(x=>x.trim()).filter(Boolean))groceries.set(ingredient,(groceries.get(ingredient)||0)+1)
   }
   add(paid?card(title('Shopping list · next 7 days'),...Array.from(groceries,([v,n])=>text(n+' × '+v)),small('Counts are servings. Check quantities against each recipe.')):upgrade('Plan meals and build shopping lists'))
