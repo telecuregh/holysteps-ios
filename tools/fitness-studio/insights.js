@@ -1,20 +1,20 @@
 import {plus,validDay,kg,moves} from './model.js'
 
 // Use reported observations, never fill a missing day with a score.
-export function coach(s,today,hour) {
+export function coach(s,today,hour,mode) {
  const week=s.history.filter(h=>h.date>=plus(today,-6)&&h.date<=today)
  const check=s.reflections?.find(c=>c.date===today)
  const last=week.filter(h=>h.date>=plus(today,-1))
- const easy=check?.energy==='Low'||check?.sleep==='Restless'||last.some(h=>h.effort>=8||h.sets.some(x=>x.rpe>=8))
+ const easy=mode==='rest'||mode==='light'||check?.energy==='Low'||check?.sleep==='Restless'||last.some(h=>h.effort>=8||h.sets.some(x=>x.rpe>=8))
  const planned=s.plan.find(t=>t.date===today)
  const done=week.filter(h=>h.date===today)
- const message=s.active?'Pick up where you paused.':done.length?
+ const message=mode==='rest'?'Today is a rest day. Your schedule can wait.':s.active?'Pick up where you paused.':done.length?
   'You logged '+done.reduce((n,x)=>n+x.minutes,0)+' minutes today. Take a moment to check how you feel.':
   easy?'Keep today flexible. Rest or choose an easier session if it feels right.':
   hour>=20?'Wind down for the evening. You can preview tomorrow’s schedule.':
   planned?'On your schedule today · '+planned.title+' · '+planned.minutes+' min.':
   'Your focus is '+s.goal.toLowerCase()+'. Choose a session that fits your time.'
- const reason=easy?(check?.energy==='Low'?'You reported low energy.':check?.sleep==='Restless'?'You reported restless sleep.':'You logged a hard effort today or yesterday.'):''
+ const reason=mode==='rest'||mode==='light'?'Based on your Body & energy check-in.':easy?(check?.energy==='Low'?'You reported low energy.':check?.sleep==='Restless'?'You reported restless sleep.':'You logged a hard effort today or yesterday.'):''
  return {message,reason,easy,done:done.length,planned}
 }
 
@@ -62,14 +62,23 @@ function duration(v){
 export function importSessions(csv,history,today,unit='kg',distanceUnit='km'){
  const [headers,...rows]=csvRows(csv)
  const keys=headers?.map(x=>x.toLowerCase().replaceAll(' ','_'))||[]
+ const garmin=keys.includes('activity_type')&&keys.includes('date')&&keys.includes('time')&&keys.includes('distance')&&keys.includes('title')
  const strava=keys.includes('activity_date')&&keys.includes('activity_id')
  const hevy=keys.includes('exercise_title')&&keys.includes('start_time')
  const strong=keys.includes('exercise_name')&&keys.includes('workout_name')
- if(!strava&&!hevy&&!strong)throw Error('Choose a Strava activities, Hevy or Strong workout CSV.')
+ if(!garmin&&!strava&&!hevy&&!strong)throw Error('Choose a Garmin Connect, Strava, Hevy or Strong workout CSV.')
  const found=new Map(),existing=new Set(history.map(x=>x.origin).filter(Boolean))
  let skipped=0
  for(const row of rows){
   const get=k=>row[keys.indexOf(k)]||''
+  if(garmin){
+   const stamp=get('date'),date=iso(stamp),title=get('title').slice(0,60),kind=get('activity_type').slice(0,30)
+   const origin='garmin:'+stamp+'|'+kind,elapsed=duration(get('time').replace(/\.\d+$/,''))
+   const km=Number(get('distance'))*(distanceUnit==='mi'?1.609344:1)
+   if(!validDay(date)||date>today||stamp.length>55||!title||!kind||!get('distance')||!(elapsed>0&&elapsed<=1440&&km>=0&&km<=1500)||row.length!==keys.length||existing.has(origin)||found.has(origin)){skipped++;continue}
+   found.set(origin,{origin,title,date,minutes:Math.max(1,Math.round(elapsed)),km,kind,sets:[],moves:[],effort:0})
+   continue
+  }
   const when=get(strava?'activity_date':hevy?'start_time':'date'),date=iso(when)
   const title=get(strava?'activity_name':hevy?'title':'workout_name').slice(0,60)
   const origin=strava?'strava:'+get('activity_id'):(hevy?'hevy:':'strong:')+when+'|'+title
@@ -121,4 +130,21 @@ export function nutritionRows(raw,menu,today){
   seen.add(source)
  }
  return {meals,skipped:rows.length-meals.length}
+}
+
+// Compare only actual check-ins, with separate denominators for missing days.
+export function recoveryTrend(s,d){
+ const stats=end=>{
+  const rows=(s.reflections||[]).filter(x=>x.date>=plus(end,-6)&&x.date<=end)
+  return {days:rows.length,low:rows.filter(x=>x.energy==='Low').length,restless:rows.filter(x=>x.sleep==='Restless').length}
+ }
+ const now=stats(d),before=stats(plus(d,-7))
+ if(now.days<3||before.days<3)return []
+ return [['Low energy','low'],['Restless sleep','restless']].map(([name,key])=>
+  name+' · '+now[key]+'/'+now.days+' vs '+before[key]+'/'+before.days+' days')
+}
+
+export function raceWeeks(race,start){
+ if(!validDay(race)||race<start)return 4
+ return Math.min(24,1+Math.floor((Date.parse(race)-Date.parse(start))/604800000))
 }

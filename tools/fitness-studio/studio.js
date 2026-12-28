@@ -1,4 +1,5 @@
-import {coach,progression,importSessions,mealQuantity,nutritionRows} from './insights.js'
+import {infer,candidates,license} from './mealVision.js'
+import {raceWeeks,recoveryTrend,coach,progression,importSessions,mealQuantity,nutritionRows} from './insights.js'
 import {barcode,portion,findFood,product} from './food.js'
 import {at,day,plus,weekday,monday,validDay,kg,weight,goalNames,days,groups,moves,gear,read,matches,schedule,realign,plates,trackDistance,cues,nextCue,routeProgress,parseRoute,summarize,finish,reconcile} from './model.js'
 
@@ -8,6 +9,7 @@ export function mount(root,host){
  let s
  try{s=read(host.raw)}catch{root.textContent='Training history could not be read. Your saved copy has been left untouched.';return}
  const library=host.library,paid=host.paid
+ let foodWeights
  let page=s.active?'Session':'Today',filter='All',period=7,preview=null,notice='',last=host.raw||'',timer,alive=true,pending=Promise.resolve(),rev=0
  const el=(tag,...children)=>{const e=document.createElement(tag);e.append(...children.filter(x=>x!==null&&x!==undefined&&x!==false));return e}
  const cls=(name,node)=>{node.className=name;return node}
@@ -21,6 +23,7 @@ export function mount(root,host){
  const field=(name,v='',type='text',max=300)=>{const n=el(type==='area'?'textarea':'input');if(type!=='area')n.type=type;n.value=v;n.maxLength=max;if(type==='number'){n.min='0';n.step='any';n.inputMode='decimal'}return {n,box:el('label',name,n),val:()=>n.value.trim(),num:()=>Number(n.value)}}
  const select=(name,values,v,fn)=>{const n=el('select');values.forEach(x=>n.add(new Option(x,x)));n.value=v;if(fn)n.onchange=()=>fn(n.value);return {n,box:el('label',name,n),val:()=>n.value}}
  const toggle=(a,x)=>{const i=a.indexOf(x);if(i<0)a.push(x);else a.splice(i,1)}
+ const readiness=()=>host.readinessDay===day()?host.readiness:null
  const today=()=>day(),date=d=>at(d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})
  const fmt=n=>Number(n.toFixed(2)).toLocaleString()
  function commit(message='',repaint=true){
@@ -56,13 +59,15 @@ export function mount(root,host){
  }
  function changePlan(list){
   if(s.active)return say('Finish your session before changing the schedule.')
+  if(readiness()==='rest'&&list?.some(t=>t.date===today()))return say('Keep today free. Preview your plan again from Plan.')
   if(!list?.length)return say('No sessions fit. Try a different duration, day or equipment choice.')
   preview=list;render()
  }
  function planPreview(){
   if(!preview||s.active)return
   add(cls('ft-hero',card(kicker('Preview • '+preview.length+' sessions'),title('Your next sessions'),
-   ...preview.map(t=>text(date(t.date)+' · '+t.title+' · '+t.minutes+' min')),
+   ...preview.slice(0,7).map(t=>text(date(t.date)+' · '+t.title+' · '+t.minutes+' min')),
+   preview.length>7?el('details',el('summary','Later sessions'),...preview.slice(7).map(t=>text(date(t.date)+' · '+t.title+' · '+t.minutes+' min'))):null,
    small('Replaces future and missed sessions. Completed workouts stay in History.'),
    row(btn('Cancel',()=>{preview=null;render()}),paid?main('Use this plan',()=>{s.undo=s.plan;s.plan=preview;preview=null;page='Today';commit('Plan saved')}):upgrade('Save adaptive plan')))))
  }
@@ -74,15 +79,16 @@ export function mount(root,host){
  function start(t){
   if(s.active){go('Session');say('Finish or discard this session first.');return}
   const planned=s.plan.find(x=>x===t)
-  s.active={key:Date.now(),date:today(),title:t.title,kind:t.kind||'Strength',minutes:t.minutes||s.minutes,planned:planned?.date,sets:[],moves:[...t.moves||[]],effort:0,km:0,started:Date.now()}
+  s.active={key:Date.now(),intervals:t.intervals,date:today(),title:t.title,kind:t.kind||'Strength',minutes:t.minutes||s.minutes,planned:planned?.date,sets:[],moves:[...t.moves||[]],effort:0,km:0,started:Date.now()}
   page='Session';commit()
  }
  function planCard(t){
   const r=library.find(x=>x.id===t.id),dest=field('Move to',t.date,'date')
   const controls=el('details',el('summary','Move or change session'),dest.box,btn('Move session',()=>{
    if(s.active)return say('Finish the active workout first.');if(!validDay(dest.val())||dest.val()<today()||s.plan.some(p=>p!==t&&p.date===dest.val())||s.history.some(h=>h.date===dest.val()))return say('Choose an open day from today onward.')
+   if(t.race&&(dest.val()>t.race||t.phase==='Event day'))return say('Change the event date in Plan and preview a new schedule.')
    s.undo=structured(s.plan);t.date=dest.val();s.plan.sort((a,b)=>a.date.localeCompare(b.date));commit('Session moved')
-  }),...eligible().filter(x=>x.id!==t.id).map(x=>btn('Swap for '+x.title+' · '+x.minutes+' min',()=>{if(s.active)return say('Finish your active workout first.');s.undo=structured(s.plan);Object.assign(t,{id:x.id,title:x.title,minutes:x.minutes,kind:x.kind,reason:'Your choice'});commit()})))
+  }),...eligible().filter(x=>x.id!==t.id).map(x=>btn('Swap for '+x.title+' · '+x.minutes+' min',()=>{if(s.active)return say('Finish your active workout first.');s.undo=structured(s.plan);delete t.intervals;delete t.race;delete t.phase;Object.assign(t,{id:x.id,title:x.title,minutes:x.minutes,kind:x.kind,reason:'Your choice'});commit()})))
   return card(kicker((t.date<today()?'Missed · ':'')+date(t.date)),title(t.title+' · '+t.minutes+' min'),small(t.reason||'Use your own pace.'),r?main('Open guided workout',()=>openRoutine(r,t)):null,btn('Track this session',()=>start(t)),controls)
  }
  const structured=x=>JSON.parse(JSON.stringify(x))
@@ -98,9 +104,11 @@ export function mount(root,host){
     s.reflections=[{date:d,energy:energy.val(),sleep:sleep.val()},...rows.filter(x=>x.date!==d&&x.date>=plus(d,-89))]
     commit('Check-in saved')
    }),current?btn('Remove today',()=>{s.reflections=rows.filter(x=>x!==current);commit()}):null))
-  const advice=coach(s,d,new Date().getHours())
+  const advice=coach(s,d,new Date().getHours(),readiness())
   add(card(kicker('Recovery · based on your log'),title(current?current.energy+' energy · '+current.sleep.toLowerCase()+' sleep':'No check-in yet'),
    text(advice.reason||advice.message),small('Last seven days · '+week.length+' check-ins'),
+   ...recoveryTrend(s,d).map(text),
+   recoveryTrend(s,d).length?small('Last 7 days vs the previous 7. Only days you logged count.'):null,
    ...week.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>text(date(x.date)+' · '+x.energy+' energy · '+x.sleep.toLowerCase()+' sleep')),
    text('Training · '+recent.minutes+' min over the last 7 days'),
    small(prior.sessions?'Previous 7 days · '+prior.minutes+' min':'No sessions logged in the previous 7 days'),
@@ -110,7 +118,7 @@ export function mount(root,host){
   const file=field('Workout export','','file'),previewBox=el('div')
   file.n.accept='.csv,text/csv'
   const reset=()=>{file.n.value='';previewBox.replaceChildren()}
-  const mass=select('Strong weights',['kg','lb'],s.unit,reset),distance=select('Strava distance',['km','mi'],'km',reset)
+  const mass=select('Strong weights',['kg','lb'],s.unit,reset),distance=select('Garmin / Strava distance',['km','mi'],'km',reset)
   file.n.onchange=async()=>{
    const f=file.n.files?.[0]
    previewBox.replaceChildren()
@@ -132,7 +140,7 @@ export function mount(root,host){
     }),btn('Cancel',reset))
    }catch(e){previewBox.replaceChildren(e.message||'Could not read the export.')}
   }
-  return el('details',el('summary','Bring your workout history'),small('Hevy, Strong or Strava activities.csv · up to 1 MB. Choose units before opening the file. Original files stay on your device.'),
+  return el('details',el('summary','Bring your workout history'),small('Garmin Connect, Hevy, Strong or Strava activities.csv · up to 1 MB. Choose units before opening the file. Original files stay on your device.'),
    row(mass.box,distance.box),file.box,previewBox)
  }
  function importNutrition(){
@@ -162,10 +170,12 @@ export function mount(root,host){
  function quickMeal(){
   const label=field('Meal description','','text',120),picker=field('Add a meal photo','','file'),previewBox=el('div')
   picker.n.accept='image/jpeg,image/png,image/webp'
+  const recognition=el('div')
+  recognition.setAttribute('role','status')
   let photo='',loading=false
   picker.n.onchange=async()=>{
    const f=picker.n.files?.[0]
-   previewBox.replaceChildren();photo='';loading=false
+   previewBox.replaceChildren();recognition.replaceChildren();photo='';loading=false
    if(!f)return
    if(f.size>15000000)return say('Choose a smaller photo.')
    loading=true
@@ -184,6 +194,33 @@ export function mount(root,host){
     canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
     photo=canvas.toDataURL('image/jpeg',.65)
     previewBox.replaceChildren(cls('meal-preview',canvas))
+    const current=()=>alive&&picker.n.isConnected&&f===picker.n.files[0]
+    if(!current())return
+    recognition.replaceChildren(small('Looking for a match on this device…'))
+    const crop=el('canvas'),side=Math.min(img.width,img.height)*.875
+    crop.width=crop.height=224
+    const ctx=crop.getContext('2d')
+    ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,224,224)
+    const pixels=ctx.getImageData(0,0,224,224).data
+    loading=false
+    try{
+     foodWeights??=host.foodModel()
+     const data=await foodWeights
+     if(!current())return
+     const hits=candidates(await infer(data,pixels,current))
+     if(!current())return
+     const grams=field('Portion in grams (optional)','','number')
+     recognition.replaceChildren(small(hits.length?'Possible matches · choose only if correct':'No clear match. Describe the meal instead.'),
+      hits.length?grams.box:null,...hits.map(name=>btn(name,()=>{
+       if(grams.val()&&(!Number.isFinite(grams.num())||grams.num()<.1||grams.num()>10000))return say('Check the portion in grams.')
+       label.n.value=(grams.val()?grams.val()+' g ':'')+name
+       label.n.oninput()
+       if(grams.val())matchFood.click()
+       label.n.focus()
+      })),el('details',el('summary','About photo suggestions'),small('Recognizes 101 dish types. It cannot determine ingredients, allergens or portion sizes.'),text(license(data))))
+    }catch{
+     if(current()){foodWeights=undefined;recognition.replaceChildren(small('Photo suggestions unavailable. Type a description or use dictation.'))}
+    }
    }catch{say('Choose a JPEG or PNG photo.')}
    finally{if(f===picker.n.files[0])loading=false}
   }
@@ -201,8 +238,8 @@ export function mount(root,host){
     suggestions.replaceChildren(text(selected.name),small(selected.macros.map((n,i)=>['Protein','Carbs','Fat','Energy'][i]+' '+(n===null?'unknown':fmt(n)+(i===3?' kcal':' g'))).join(' · ')),btn('Clear match',()=>{selected=null;suggestions.replaceChildren()}))
    })))
   })
-  return card(title('Quick meal log'),small('Type or use your keyboard microphone to dictate. Try “100 grams of banana”. Photos save as small previews.'),
-   label.box,matchFood,suggestions,picker.box,previewBox,main('Log meal',()=>{
+  return card(title('Quick meal log'),small('Type or use your keyboard microphone to dictate. Try “100 grams of banana”. Photo suggestions run on this device. Only small previews are saved.'),
+   picker.box,previewBox,recognition,label.box,matchFood,suggestions,main('Log meal',()=>{
     if(loading)return say('Wait for the photo preview.')
     if(!photo&&!label.val())return say('Choose a photo or describe your meal.')
     const entries=[{date:today(),name:label.val()||'Meal',photo},...photos]
@@ -222,10 +259,10 @@ export function mount(root,host){
  }
 
  function dashboard(){
-  const hour=new Date().getHours(),advice=coach(s,today(),hour)
+  const hour=new Date().getHours(),advice=coach(s,today(),hour,readiness())
   const next=advice.planned,missed=s.plan.filter(x=>x.date<today()).length
   const greeting=host.name?'Hi, '+host.name.split(' ')[0]:'Your training'
-  const action=s.active?main('Resume '+s.active.title,()=>go('Session')):
+  const action=readiness()==='rest'?main('Review recovery',()=>go('Recovery')):s.active?main('Resume '+s.active.title,()=>go('Session')):
    advice.done?main('View history',()=>go('History')):
    advice.easy?main('Review recovery',()=>go('Recovery')):
    hour>=20?main('View schedule',()=>go('Plan')):
@@ -255,16 +292,20 @@ export function mount(root,host){
   const min=select('Minutes per session',['10','15','20','30','45','60'],String(s.minutes),v=>{s.minutes=Number(v);preview=null;commit()})
   const chooser=(arr,options,labels=options)=>row(...options.map((x,i)=>btn(labels[i],()=>{toggle(arr,x);preview=null;commit()},arr.includes(x)?'chosen':'')))
   const target=field('Event date (optional)',s.race||'','date')
+  const running=['5K','10K','Half marathon','Marathon','Walk to run'].includes(s.goal)
+  const span=running&&s.race?raceWeeks(s.race,today()):4
   target.n.onchange=()=>{s.race=target.val();preview=null;commit()}
   add(card(kicker('Weekly planner'),title('What are you working toward?'),pick('Goal',goalNames,'goal'),['5K','10K','Half marathon','Marathon','Walk to run'].includes(s.goal)?target.box:null,
    row(min.box,pick('Equipment profile',['Home','Gym'],'place')),small('Available days'),chooser(s.days,[0,1,2,3,4,5,6],days),
    small('Equipment available at '+s.place.toLowerCase()+' • leave empty for no equipment'),chooser(s[s.place],gear),
    small('Choose a goal and preview your schedule. Running and cycling entries are time slots you pace yourself.'),
-   main('Preview '+(paid?'four weeks':'one week'),()=>{
+   running&&s.race&&!s.days.includes(weekday(s.race))?small('Event falls outside your training days. Select '+days[weekday(s.race)]+' to include it.'):null,
+   running&&s.race&&plus(today(),167)<s.race?small('Showing the first 24 weeks. Refresh later to include your event.'):null,
+   main('Preview '+(paid&&span>1?(span===4?'four':span)+' weeks':'one week'),()=>{
     if(s.goal==="Cycling"&&!s[s.place].includes("Bike"))return say('Select Bike under available equipment to plan a ride.')
     if(s.race&&['5K','10K','Half marathon','Marathon','Walk to run'].includes(s.goal)&&(!validDay(s.race)||s.race<today()))return say('Choose an upcoming date.')
     if(!s.days.length)return say('Choose at least one day.')
-    changePlan(schedule(s,library,today(),paid?4:1))
+    changePlan(schedule(s,library,today(),paid?span:1,readiness()))
    })))
   planPreview()
   const distance={'5K':5,'10K':10,'Half marathon':21.0975,'Marathon':42.195}[s.goal]
@@ -343,11 +384,14 @@ export function mount(root,host){
   const rest=select('Rest after each set',['0','30','45','60','90','120','180'],String(s.rest),v=>{s.rest=Number(v);commit('',false)})
   add(cls('ft-hero',card(kicker('In progress'),big(a.title),elapsed,count,row(btn('Warm-up',()=>phase(180,'Warm-up')),btn('Cool down',()=>phase(180,'Cool down'))),row(rest.box,unit()),cue,row(btn('Add 15 seconds',()=>{a.until=Math.max(a.until||0,Date.now())+15000;commit('',false)}),btn('Skip rest',()=>{delete a.until;commit('',false)})))))
   function phase(sec,label){a.until=Date.now()+sec*1000;a.phase=label;commit(label+' timer started')}
+  if(a.kind==='Run')add(card(title(a.intervals?'Your walk / run intervals':'Run timer'),small(a.intervals?a.intervals.rounds+' rounds · '+a.intervals.work+' s run / '+a.intervals.rest+' s walk':'Set your own rounds and cues.'),btn('Open interval timer',()=>go('Intervals'))))
+  if(paid&&a.moves.length)add(select('Next set targets',['Suggest only','Fill automatically'],s.autoTargets?'Fill automatically':'Suggest only',v=>{s.autoTargets=v==='Fill automatically';commit()}).box)
   function exercise(name,i){
    const sets=a.sets.filter(t=>t.name===name),previous=s.history.filter(h=>h.date<a.date).sort((x,y)=>y.date.localeCompare(x.date)).find(h=>h.sets.some(t=>t.name===name))?.sets.filter(t=>t.name===name)||[]
    const prior=previous[sets.length]||sets[sets.length-1]||previous[previous.length-1]
-   const suggested=paid&&a.date===today()&&!sets.some(t=>t.rpe>=8)&&progression(previous,prior,coach(s,today(),12).easy)
-   const reps=field('Reps',prior?.reps||'','number'),load=field(s.unit,prior?weight(prior.kg,s.unit):0,'number'),effort=field('Effort 1–10','','number')
+   const suggested=paid&&a.date===today()&&sets.length<previous.length&&!a.sets.some(t=>t.rpe>=8)&&progression(previous,prior,coach(s,today(),12,readiness()).easy)
+   const target=s.autoTargets&&suggested?suggested:prior
+   const reps=field('Reps',target?.reps||'','number'),load=field(s.unit,target?weight(target.kg,s.unit):0,'number'),effort=field('Effort 1–10','','number')
    const group=moves.find(m=>m[0]===name)?.[1]||'Full body'
    const alt=moves.filter(([n,g,k])=>g===group&&n!==name&&!a.moves.includes(n)&&(k==='None'||s[s.place].includes(k)))
    const swap=select('Swap exercise',['Choose replacement',...alt.map(m=>m[0])],'Choose replacement',v=>{
@@ -356,7 +400,7 @@ export function mount(root,host){
     commit()
    })
    return card(kicker(group),title(name),previous.length?small('Last time · '+previous.map(showSet).join(' / ')):small('First entry for this exercise'),
-    suggested?btn('Use next target · '+showSet({...suggested,rpe:0}),()=>{
+    suggested&&s.autoTargets?small('Target adjusted from your last session. Change it before logging if needed.'):suggested?btn('Use next target · '+showSet({...suggested,rpe:0}),()=>{
      reps.n.value=suggested.reps;load.n.value=weight(suggested.kg,s.unit)
     }):paid&&prior?.rpe?small(prior.rpe>=8?'Your last set felt hard. Consider an easier option today.':'Use the previous set as a starting point. Adjust it to how you feel.'):null,
     ...sets.map((t,j)=>row(small((j+1)+'. '+showSet(t)),btn('Undo set',()=>{a.sets.splice(a.sets.indexOf(t),1);delete a.until;commit()}))),
@@ -402,10 +446,12 @@ export function mount(root,host){
  function intervals(){
   const x=s.interval
   if(!x){
-   const work=field('Run seconds',60,'number'),rest=field('Walk seconds',90,'number'),rounds=field('Rounds',5,'number')
+   const preset=s.active?.intervals
+   const work=field('Run seconds',preset?.work||60,'number'),rest=field('Walk seconds',preset?.rest||90,'number'),rounds=field('Rounds',preset?.rounds||5,'number')
    const voice=select('Cues',typeof speechSynthesis==='undefined'?['Text']:['Text','Voice'],'Text')
    add(card(title('Interval timer'),small('Choose your own intervals. Keep this screen open for cues.'),row(work.box,rest.box,rounds.box),voice.box,main('Begin intervals',()=>{
     if(![work,rest,rounds].every(v=>Number.isInteger(v.num())&&v.num()>0&&v.num()<=3600)||rounds.num()>100)return say('Enter positive seconds and 1–100 rounds.')
+    if(!s.active)s.active={key:Date.now(),date:today(),title:'Walk / run',kind:'Run',minutes:Math.ceil((work.num()+rest.num())*rounds.num()/60),sets:[],moves:[],km:0,effort:0,started:Date.now()}
     s.interval={work:work.num(),rest:rest.num(),rounds:rounds.num(),voice:voice.val()==='Voice',start:Date.now()};commit()
    })))
    return
@@ -421,7 +467,8 @@ export function mount(root,host){
    if(done){clearInterval(timer);again.disabled=true}
   }
   const again=btn(x.pause?'Resume':'Pause',()=>{if(x.pause){x.start+=Date.now()-x.pause;delete x.pause}else x.pause=Date.now();commit()})
-  add(card(label,remaining,again,btn('End timer',()=>{delete s.interval;page='Session';commit('Timer ended. Log your session when ready.')})))
+  add(card(label,remaining,again,btn('End timer',()=>{if(s.active?.kind==='Run')s.active.actual=Math.min(1440,Math.max(1,Math.round(Math.min(total,((x.pause||Date.now())-x.start)/1000)/60)))
+   delete s.interval;page='Session';commit('Timer ended. Log your session when ready.')})))
   timer=setInterval(()=>root.isConnected?update():clearInterval(timer),500);update()
  }
  function history(){
@@ -702,7 +749,7 @@ export function mount(root,host){
     if(!titleField.val())titleField.n.value=f.name.replace(/\.gpx$/i,'').slice(0,50)
    }catch{say('Unable to read this file.')}
   }
-  if(paid)add(card(title('Private routes'),small('Routes stay in your training data. No public sharing. This draws straight lines between points, without street directions.'),titleField.box,host.browser?file.box:null,coords.box,
+  if(paid)add(card(title('Private routes'),small('Routes stay in your training data. No public sharing. This draws straight lines between points, without street directions.'),titleField.box,file.box,coords.box,
    host.browser?addPoint:null,main('Save route',()=>{
     const points=parseRoute(coords.val());if(!points||!titleField.val())return say('Add a name and 2 to 3,000 valid points.')
     s.routes.unshift({title:titleField.val(),points});commit()

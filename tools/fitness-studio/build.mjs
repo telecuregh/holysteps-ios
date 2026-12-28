@@ -27,6 +27,19 @@ host.products=bucket=>new Promise((resolve,reject)=>{
  pending.set(request,value=>{clearTimeout(timeout);value?resolve(value):reject(Error())})
  send({id:request,bucket})
 })
+host.foodModel=async()=>{
+ const data=new Uint8Array(2467884)
+ for(let part=0;part<10;part++){
+  const chunk=await new Promise((resolve,reject)=>{
+   const request=++id
+   const timeout=setTimeout(()=>{pending.delete(request);reject(Error())},8000)
+   pending.set(request,value=>{clearTimeout(timeout);value?resolve(value):reject(Error())})
+   send({id:request,part})
+  })
+  data.set(Uint8Array.from(atob(chunk),c=>c.charCodeAt(0)),part*262144)
+ }
+ return data.buffer
+}
 host.save=raw=>new Promise(resolve=>{pending.set(++id,resolve);send({id,raw})})
 host.open=cmd=>send({cmd})
 HolyStudio.mount(document.getElementById('studio'),host)

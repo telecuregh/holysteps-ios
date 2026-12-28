@@ -101,6 +101,7 @@ final class WalkSession: NSObject, ObservableObject, HKWorkoutSessionDelegate, H
     private var held: Date?
     private var rest = 0.0
     private var isRun = false
+    @Published var duration = 0
     func elapsed(_ now: Date) -> Int {
         max(0, Int((held ?? now).timeIntervalSince(start ?? now) - rest))
     }
@@ -131,7 +132,15 @@ final class WalkSession: NSObject, ObservableObject, HKWorkoutSessionDelegate, H
         session = s; builder = b
         let now = Date()
         s.startActivity(with: now)
-        b.beginCollection(withStart: now) { _, _ in }
+        b.beginCollection(withStart: now) { ok, _ in
+            guard !ok else { return }
+            DispatchQueue.main.async {
+                guard self.session === s, self.running else { return }
+                s.end()
+                self.running = false
+                self.problem = L("Unable to record. Check Health access.", "No se pudo iniciar. Revisa Salud.")
+            }
+        }
         start = now; running = true; saved = false
         WKInterfaceDevice.current().play(.start)
     }
@@ -147,6 +156,7 @@ final class WalkSession: NSObject, ObservableObject, HKWorkoutSessionDelegate, H
     func end() {
         guard let builder, !pending else { return }
         pending = true
+        duration = elapsed(Date())
         session?.end()
         builder.endCollection(withEnd: Date()) { ok, _ in
             guard ok else {
@@ -186,10 +196,14 @@ struct WalkScreen: View {
     let level: String?
     @StateObject private var walk = WalkSession()
     var body: some View {
-        VStack(spacing: 6) {
+        ScrollView { VStack(spacing: 6) {
             if walk.running, let start = walk.start {
                 TimelineView(.periodic(from: start, by: 1)) { ctx in
                     let t = walk.elapsed(ctx.date)
+                    if walk.meters >= 100 && t > 0 {
+                        let pace = Int((Double(t) * 1000 / walk.meters).rounded())
+                        Text(String(format: "%d:%02d / km", pace / 60, pace % 60)).font(.caption2)
+                    }
                     Text(String(format: "%d:%02d", t / 60, t % 60)).font(.title2.monospacedDigit().weight(.semibold))
                 }
                 HStack {
@@ -205,14 +219,17 @@ struct WalkScreen: View {
             } else {
                 if walk.pending { ProgressView() }
                 if !walk.problem.isEmpty { Text(walk.problem).font(.caption2) }
-                if walk.saved { Text(L("Saved to Apple Health.", "Guardado en Salud.")).font(.footnote).multilineTextAlignment(.center) }
+                if walk.saved {
+                    Text(L("Saved to Apple Health.", "Guardado en Salud.")).font(.footnote).multilineTextAlignment(.center)
+                    Text(String(format: "%d:%02d · %.2f km", walk.duration / 60, walk.duration % 60, walk.meters / 1000)).font(.caption2)
+                }
                 Button { walk.level = level; walk.begin() } label: { Label(L("Start walking", "Empezar"), systemImage: "play.fill") }.tint(NavyGlass.gold)
                     .disabled(walk.pending)
                 Button { walk.level = level; walk.begin(run: true) } label: {
                     Label(L("Start run", "Correr"), systemImage: "figure.run")
                 }.disabled(walk.pending)
             }
-        }
+        } }.navigationBarBackButtonHidden(walk.running || walk.pending)
     }
 }
 

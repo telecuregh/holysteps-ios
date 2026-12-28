@@ -35,6 +35,7 @@ struct HomeView: View {
     @State private var shortcutKeys: [String] = []
     @State private var showScan = false
     @State private var scanned: String?
+    @State private var showDailyCoach = false
     @State private var showCheckIn = false
     @State private var showSearch = false
     @State private var showVerseImage = false
@@ -247,6 +248,7 @@ struct HomeView: View {
             .sheet(isPresented: $showVerseImage) { VerseImageView(card: verseCardData) }
             .sheet(isPresented: $showNotifications) { NotificationsView() }
             .sheet(isPresented: $showGoal) { StepGoalSheet() }
+            .sheet(isPresented: $showDailyCoach) { TrainingStudioView().environmentObject(store) }
             .sheet(isPresented: $showCheckIn) { CheckInSheet() }
             .fullScreenCover(item: $playing) { s in SermonPlayerView(sermon: s) }
             .task {
@@ -377,7 +379,12 @@ struct HomeView: View {
                 .font(.system(size: 33, weight: .medium, design: .serif))
                 .foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
                 D(tr(LivingHome.heroLine(today))).font(.hs(15)).foregroundStyle(.white)
-                if target > 0 && !today.bodyRest && !today.flareOrPain {
+                if target > 0 && !today.bodyRest && !today.flareOrPain && !today.shortNight &&
+                    !today.lowCheckIn && (today.energy ?? 5) > 2 && (5...19).contains(homeHour) &&
+                    account.canUse(.walkPlus) && !today.workedOutToday && !TeenProfile.isTeen {
+                    SignatureAction(label: "Daily coach", symbol: "dumbbell") { showDailyCoach = true }
+                } else if target > 0 && !today.bodyRest && !today.flareOrPain && !today.shortNight &&
+                    !today.lowCheckIn && (today.energy ?? 5) > 2 && (5...19).contains(homeHour) {
                     SignatureAction(label: "Start a walk", symbol: "figure.walk") { route = .walk }
                 } else {
                     SignatureAction(label: "Check in", symbol: "heart") { showCheckIn = true }

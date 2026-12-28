@@ -42,28 +42,42 @@ export function matches(r,s,time=s.minutes){
  const needed=gear.filter(k=>equipment.includes(k.toLowerCase().replace(/s$/,'')))
  return needed.length>0&&needed.every(k=>s[s.place].includes(k))
 }
-export function schedule(s,library,today,weeks=4){
+export function schedule(s,library,today,weeks=4,mode){
  const result=[],activeDays=new Set(s.days)
  const choices=library.filter(r=>matches(r,s))
  const fav=s.goal==='Strength'?['STRENGTH','CORE']:s.goal==='Mobility'?['MOBILITY','YOGA','RESTORE']:['CARDIO','BALANCE','MOBILITY','STRENGTH']
  const recent=s.history.filter(h=>h.date>=plus(today,-3)&&h.date<=today)
- const light=recent.some(h=>h.effort>=8||h.sets.some(t=>t.rpe>=8))||
+ const light=mode==='light'||recent.some(h=>h.effort>=8||h.sets.some(t=>t.rpe>=8))||
   s.reflections?.some(r=>r.date===today&&(r.energy==='Low'||r.sleep==='Restless'))
  const candidates=choices.filter(r=>fav.includes(r.kind))
  const easy=choices.filter(r=>['MOBILITY','RESTORE'].includes(r.kind))
  for(let i=0;i<weeks*7;i++){
   const date=plus(today,i)
+  if(i===0&&mode==='rest')continue
   if(!activeDays.has(weekday(date))||s.history.some(h=>h.date===date)||s.active?.date===date)continue
   const index=result.length
   if(['Walk to run','5K','10K','Half marathon','Marathon','Cycling'].includes(s.goal)){
    if(s.goal!=="Cycling"&&s.race&&date>s.race)continue
-   const title=s.goal==='Cycling'?'Ride':s.goal==='Walk to run'?'Walk / run':s.goal+' practice'
-   const ride=s.goal==='Cycling'
-   const close=!ride&&s.race&&plus(date,6)>=s.race
-   const reduced=(index===0&&light)||close
-   const minutes=reduced?Math.min(20,s.minutes):s.minutes
-   const reason=close?'Event week · review your schedule.':reduced?'Lighter option based on your latest log.':'Fits your available time.'
-   result.push({date,title:!ride&&s.race===date?s.goal+' · event day':title,minutes,kind:ride?'Cycling':'Run',reason})
+   const ride=s.goal==='Cycling',walk=s.goal==='Walk to run'
+   const race=!ride&&s.race||null
+   const event=race===date,close=race&&plus(date,6)>=race
+   const week=Math.floor(i/7),previous=result.at(-1)
+   const adjacent=previous?.date===plus(date,-1)||recent.some(h=>h.date===plus(date,-1))
+   const logs=s.history.filter(h=>h.date>=plus(today,-27)&&h.date<=today&&/^(trail ?run|run|running)$/i.test(h.kind))
+   const baseline=logs.length?Math.min(s.minutes,Math.max(...logs.map(h=>h.minutes))):Math.min(20,s.minutes)
+   const lighter=(index===0&&light)||close||adjacent||week%4===3
+   const build=logs.length>=3&&week>0&&!lighter
+   const slot=ride?s.minutes:Math.min(s.minutes,Math.round(baseline*(build?1.05:1)))
+   const minutes=lighter?Math.min(20,slot):slot
+   const phase=event?'Event day':close?'Event week':lighter?'Recovery':build?'Practice':'Base'
+   const title=ride?'Ride':event?s.goal+' · event day':walk?'Walk / run':s.goal+' · '+phase.toLowerCase()
+   const reason=event?'Review your event plan. Log your actual time when done.':
+    close?'Shorter option before your event. Rest if you prefer.':
+    lighter?'Lighter option. Take a rest day or walk instead.':
+    ride?'Fits your available time.':build?'Based on your recent runs. Stay within your time limit.':
+    'Use a comfortable pace. Walking breaks are fine.'
+   result.push({date,title,minutes,kind:ride?'Cycling':'Run',reason,
+    ...(!ride?{race,phase,intervals:walk&&!event?{work:build?50:40,rest:build?70:80,rounds:Math.max(1,Math.floor(minutes/2))}:null}:{})})
   }else{
    const recovery=index===0&&light&&easy.length>0
    const list=recovery?easy:candidates
@@ -85,6 +99,7 @@ export function realign(plan,today,days,blocked=[]){
    if(++count>366)return null
    date=plus(date,1)
   }
+  if(task.race&&date>task.race)return null
   out.push({...task,date});occupied.add(date);cursor=plus(date,1)
  }
  return out

@@ -72,6 +72,16 @@ private struct TrainingPanel: UIViewRepresentable {
                 }
                 return
             }
+            if let part = obj["part"] as? Int, (0..<10).contains(part), let id = obj["id"] as? Int {
+                let offset = part * 262144
+                var value = ""
+                if let url = Bundle.main.url(forResource: "hsfood", withExtension: "bin"),
+                   let weights = try? Data(contentsOf: url, options: .mappedIfSafe), weights.count == 2467884 {
+                    value = weights.subdata(in: offset..<min(weights.count, offset + 262144)).base64EncodedString()
+                }
+                message.webView?.evaluateJavaScript("window.trainingSaved(\(id),'\(value)')")
+                return
+            }
             if let bucket = obj["bucket"] as? Int, (0...255).contains(bucket), let id = obj["id"] as? Int {
                 let url = Bundle.main.url(forResource: "usda\(bucket)", withExtension: "bin")
                 let encoded = url.flatMap { try? Data(contentsOf: $0) }?.base64EncodedString() ?? ""
@@ -109,7 +119,9 @@ private struct TrainingPanel: UIViewRepresentable {
              "gentle": r.zones.contains { ["low", "recover"].contains($0.lowercased()) }]
         }
         let result = UserDefaults.hs.dictionary(forKey: context.coordinator.key + ".result")
-        let data: [String: Any] = ["completed": [result].compactMap { $0 }, "library": items, "name": name, "paid": paid,
+        let body = BodyEnergy.todayAdjust
+        let mode = body.rest ? "rest" : (body.multiplier < 1 ? "light" : "normal")
+        let data: [String: Any] = ["readinessDay": AppStore.dayKey(), "readiness": mode, "completed": [result].compactMap { $0 }, "library": items, "name": name, "paid": paid,
             "raw": UserDefaults.hs.string(forKey: context.coordinator.key) ?? ""]
         if let url = Bundle.main.url(forResource: "FitnessStudio", withExtension: "html"),
            let html = try? String(contentsOf: url, encoding: .utf8),

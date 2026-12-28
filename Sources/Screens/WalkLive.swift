@@ -652,17 +652,26 @@ private struct PaceGuide: View {
     let speed: Double?
     var body: some View {
         let value = speed.flatMap { $0.isFinite && $0 >= 1 ? Int((3600 * (usesKm ? 1 : 1.609344) / $0).rounded()) : nil }
-        HStack {
+        VStack(spacing: 4) {
             if seconds > 0 {
-                Text(String(format: "%d:%02d", seconds / 60, seconds % 60) + "/" + distanceUnitShort)
+                HStack {
+                    Button { seconds = max(60,seconds-5) } label: { Image(systemName:"minus.circle") }.accessibilityLabel("Five seconds faster")
+                    Text(String(format: "%d:%02d", seconds / 60, seconds % 60) + "/" + distanceUnitShort).monospacedDigit()
+                    Button { seconds = min(6000,seconds+5) } label: { Image(systemName:"plus.circle") }.accessibilityLabel("Five seconds slower")
+                    Button { seconds = 0 } label: { T("Clear") }
+                }
                 if let value {
                     let gap = value - seconds
-                    T(abs(gap) <= 10 ? "On pace" : gap > 0 ? "Slower" : "Faster")
-                    if abs(gap) > 10 { Text(String(abs(gap)) + "s") }
+                    HStack {
+                        T(abs(gap) <= 10 ? "On pace" : gap > 0 ? "Slower" : "Faster")
+                        if abs(gap) > 10 { Text(String(abs(gap)) + "s") }
+                    }
+                } else { T("Waiting for pace") }
+            } else {
+                if let value {
+                    Button { seconds = value } label: { T("Use current pace as target") }
                 }
-                Button { seconds = 0 } label: { T("Clear") }
-            } else if let value {
-                Button { seconds = value } label: { T("Use current pace as target") }
+                Button { seconds = usesKm ? 360 : 579 } label: { T("Set a pace target") }
             }
         }.font(.hs(13))
     }
