@@ -1,0 +1,41 @@
+name: Submit HolySteps fitness update for manual release
+on:
+  push:
+    tags: ['review-fitness-416-1234-*']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: review-fitness-416
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    steps:
+      - uses: actions/github-script@v8
+        name: Verify the signed upload and both simulator runs
+        with:
+          script: |
+            const source = '01e3617240ff629d89f3f7e7be43a9c6892505b2'
+            for (const [run_id,sha,workflow] of [
+              [52403696881, source, 'testflight'],
+              [52380354393, source, 'fitness-check'],
+              [52403745034, 'd2a4a56a7a871d0d7c1def4424e407e485182f3e', 'ios16-check']
+            ]) {
+              const {data} = await github.rest.actions.getWorkflowRun({...context.repo,run_id})
+              if (data.head_sha !== sha || data.conclusion !== 'success' ||
+                data.path !== '.github/workflows/'+workflow+'.yml' ||
+                (workflow === 'testflight' && data.run_number !== 234))
+                throw Error('Unexpected build or failed checks '+run_id)
+            }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pip3 install --quiet cryptography
+      - name: Replace only waiting 1233 with valid 1234 and verify submission
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: python3 .github/scripts/review_fitness.py
