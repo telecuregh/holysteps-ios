@@ -33,6 +33,31 @@ enum PhoneMoveWire {
         }
         return nil
     }
+    static func board(_ book: VisionBook) throws -> [String: Any] {
+        let bytes = try JSONEncoder().encode(book)
+        guard var raw = try JSONSerialization.jsonObject(with: bytes) as? [String: Any],
+              let goals = raw["goals"] as? [[String: Any]] else { throw CocoaError(.fileReadCorruptFile) }
+        raw["goals"] = goals.map { goal -> [String: Any] in
+            var g = goal
+            if g["origin"] == nil { g["origin"] = "" }
+            if g["photo"] == nil { g["photo"] = "" }
+            g["guideChecks"] = g.removeValue(forKey: "completedGuide") ?? [String]()
+            return g
+        }
+        return raw
+    }
+    static func decodeBoard(_ raw: [String: Any]) throws -> VisionBook {
+        guard let goals = raw["goals"] as? [[String: Any]] else { throw CocoaError(.fileReadCorruptFile) }
+        var board = raw
+        board["goals"] = goals.map { goal -> [String: Any] in
+            var g = goal
+            if (g["origin"] as? String) == "" { g.removeValue(forKey: "origin") }
+            if (g["photo"] as? String) == "" { g.removeValue(forKey: "photo") }
+            g["completedGuide"] = g.removeValue(forKey: "guideChecks")
+            return g
+        }
+        return try JSONDecoder().decode(VisionBook.self, from: JSONSerialization.data(withJSONObject: board))
+    }
     static func frame(_ box: String) -> Data {
         var length = UInt32(box.utf8.count).bigEndian
         return Data(bytes: &length, count: 4) + Data(box.utf8)
@@ -49,6 +74,8 @@ enum PhoneMoveWire {
     private var identity = ""
     private var key = Data()
     private var active = false
+    private var awaitingReceipt = false
+    private var candidate: [String: Any]?
     private func owner() -> String? {
         guard !PhoneProfiles.switching, !TeenProfile.isTeen, !KidsMode.active, let uid = ServerAccount.shared.uid, !uid.isEmpty,
               let code = Backup.code, Account.ownsBackup(code) else { return nil }
@@ -63,6 +90,7 @@ enum PhoneMoveWire {
         connection = nil
         qr = ""
         key = Data()
+        candidate = nil
     }
     private func fail() {
         close()
@@ -83,7 +111,8 @@ enum PhoneMoveWire {
         let j: [[String: Any]] = journal.map { item in
             ["id": item.id.uuidString, "text": item.text, "reflection": item.reflection ?? "", "at": item.created.timeIntervalSince1970 * 1000]
         }
-        return ["t": "records", "prayers": p, "journal": j, "name": d.string(forKey: "name") ?? "",
+        let vision = try d.data(forKey: "visionBoard.v1").map { try JSONDecoder().decode(VisionBook.self, from: $0) } ?? VisionBook()
+        return ["vision": try PhoneMoveWire.board(vision), "t": "records", "prayers": p, "journal": j, "name": d.string(forKey: "name") ?? "",
                 "stepGoal": d.integer(forKey: "stepGoal"), "readDays": d.stringArray(forKey: "readDays") ?? []]
     }
     func start(_ input: String? = nil) {
@@ -140,7 +169,13 @@ enum PhoneMoveWire {
             DispatchQueue.main.async {
                 guard let self, self.active, let current = self.connection else { return }
                 if error != nil { self.fail() }
-                else if sending { self.close(); self.note = "Sent. Confirm on your new phone. This phone is unchanged." }
+                else if sending {
+                    self.awaitingReceipt = true
+                    self.read(current, sending: true)
+                } else if let model = self.candidate {
+                    self.close()
+                    self.pending = model
+                }
                 else { self.read(current, sending: false) }
             }
         })
@@ -159,14 +194,21 @@ enum PhoneMoveWire {
                 }
                 guard let obj = HSLink.open(String(decoding: data, as: UTF8.self), key: self.key, sid: self.identity, from: sending ? .web : .phone) else { self.fail(); return }
                 if sending {
+                    if self.awaitingReceipt {
+                        guard obj["t"] as? String == "received" else { self.fail(); return }
+                        self.close()
+                        self.note = "Received on your new phone. Confirm there to save. This phone is unchanged."
+                        return
+                    }
                     guard obj["t"] as? String == "receive", let model = try? self.records() else { self.fail(); return }
                     self.write(current, model, sending: true)
                 } else {
                     guard obj["t"] as? String == "records", let p = obj["prayers"] as? [[String: Any]],
                           let j = obj["journal"] as? [[String: Any]], let days = obj["readDays"] as? [String] else { self.fail(); return }
-                    self.close()
-                    self.pending = obj
-                    self.note = "\(p.count) prayers, \(j.count) journal entries and \(days.count) reading days. Existing entries are kept."
+                    guard let raw = obj["vision"] as? [String: Any], let vision = try? PhoneMoveWire.decodeBoard(raw) else { self.fail(); return }
+                    self.candidate = obj
+                    self.write(current, ["t": "received"], sending: false)
+                    self.note = "\(vision.goals.count) goals, \(p.count) prayers, \(j.count) journal entries and \(days.count) reading days. Existing entries are kept."
                 }
             }
         }
@@ -203,12 +245,25 @@ enum PhoneMoveWire {
             entry.reflection = j["reflection"] as? String
             journal.append(entry)
         }
+        do {
+            guard let raw = model["vision"] as? [String: Any] else { fail(); return }
+            let incoming = try PhoneMoveWire.decodeBoard(raw)
+            var local = try d.data(forKey: "visionBoard.v1").map { try JSONDecoder().decode(VisionBook.self, from: $0) } ?? VisionBook()
+            var ids = Set(local.goals.map { $0.id })
+            local.goals.append(contentsOf: incoming.goals.filter { ids.insert($0.id).inserted })
+            local.reflections.merge(incoming.reflections) { old, _ in old }
+            let bytes = try JSONEncoder().encode(local)
+            guard bytes.count <= 6_000_000 else { fail(); return }
+            d.set(bytes, forKey: "visionBoard.v1")
+            guard d.data(forKey: "visionBoard.v1") == bytes else { fail(); return }
+        } catch { fail(); return }
         if store.name.isEmpty, let name = model["name"] as? String { store.name = String(name.prefix(80)) }
         if d.integer(forKey: "stepGoal") <= 0, let goal = model["stepGoal"] as? Int, (1000...30000).contains(goal) { d.set(goal, forKey: "stepGoal") }
         store.prayers = prayers
         store.journal = journal.sorted { $0.created > $1.created }
         store.readDays.formUnion(model["readDays"] as? [String] ?? [])
         pending = nil
+        (d as? SealedDefaults)?.flush()
         note = "Copy complete."
     }
 }
@@ -220,7 +275,7 @@ struct PhoneMoveView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                Text("Sign in to the same account on both phones and join the same Wi-Fi. Copy prayers, faith journal, reading days and missing name or step goal. Other data stays on the old phone.")
+                Text("Sign in to the same account on both phones and join the same Wi-Fi. Copy your Vision Board, prayers, faith journal, reading days and missing name or step goal. Other data stays on the old phone.")
                 if session.note.isEmpty {
                     Button("Old phone · Show QR code") { session.start() }.buttonStyle(.borderedProminent)
                     Button("New phone · Scan code") { scan = true }.buttonStyle(.bordered)
