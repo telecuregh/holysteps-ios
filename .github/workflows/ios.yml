@@ -14,7 +14,7 @@ on:
 jobs:
   build:
     runs-on: macos-26-intel
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -36,28 +36,15 @@ jobs:
       - name: Build for iOS Simulator (no signing)
         run: |
           set -o pipefail
-          xcodebuild \
+          xcodebuild -jobs 2 \
             -project HolySteps.xcodeproj \
             -scheme HolySteps \
             -configuration Debug \
             -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath build ONLY_ACTIVE_ARCH=YES ARCHS=x86_64 \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO SWIFT_COMPILATION_MODE=incremental \
             build | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" || true
-          grep -q "BUILD SUCCEEDED" build.log
-
-      - name: Build Release for iPhone (unsigned, catches release-only errors)
-        run: |
-          set -o pipefail
-          xcodebuild \
-            -project HolySteps.xcodeproj \
-            -scheme HolySteps \
-            -configuration Release \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath build-release \
-            CODE_SIGNING_ALLOWED=NO \
-            build | tee release.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
-          grep -q "BUILD SUCCEEDED" release.log
+          grep -q "BUILD SUCCEEDED" build.log || { tail -30 build.log; exit 1; }
 
       - name: Run tests on the simulator
         env:
@@ -67,17 +54,30 @@ jobs:
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')))")
           echo "Simulator: $UDID"
           mkdir -p screenshots
-          TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots" xcodebuild \
+          TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots" xcodebuild -jobs 2 \
             -project HolySteps.xcodeproj \
             -scheme HolySteps \
             -destination "id=$UDID" \
-            -derivedDataPath build \
+            -derivedDataPath build ONLY_ACTIVE_ARCH=YES ARCHS=x86_64 \
             -resultBundlePath TestResults.xcresult \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO SWIFT_COMPILATION_MODE=incremental \
             -parallel-testing-enabled NO \
             ${ONLY:+-only-testing:$ONLY} \
             test | tee test.log | grep -E "error:|Test Case .*(passed|failed)|XCTAssert|TEST (SUCCEEDED|FAILED)|Executed" || true
           grep -q "TEST SUCCEEDED" test.log
+
+      - name: Build Release for iPhone (unsigned, catches release-only errors)
+        run: |
+          set -o pipefail
+          xcodebuild -jobs 2 \
+            -project HolySteps.xcodeproj \
+            -scheme HolySteps \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build-release \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            build | tee release.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" release.log
 
       - name: Collect crash reports
         if: failure()
