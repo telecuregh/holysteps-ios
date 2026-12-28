@@ -7,3 +7,5 @@ Use synthetic test data on two phones with the same adult test account and recov
 - Reopen both apps. Check that originals remain, and rescan without duplicating entries. Try cancellation, expired code, another account and disconnected Wi-Fi with test data.
 - This is a selective copy. Health and workout history, device permissions and purchases are outside this transfer. Keep the original phone.
 - Verify the update over the store version and check cold launch without reinstalling. Record device, OS and outcome before store submission.
+
+The paired Android build is 495 (1.4.466). For Google Play installations use a Play-signed test update. The standalone server APK is signed with the upload certificate and cannot replace the Play-signed app. Do not uninstall a user's existing app to work around that restriction.
