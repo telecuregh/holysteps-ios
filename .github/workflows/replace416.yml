@@ -1,7 +1,7 @@
 name: Replace 1231 with 1233
 on:
   push:
-    tags: ['replace416-1233-a']
+    tags: ['replace416-1233-b']
 permissions:
   contents: read
   actions: read
@@ -13,10 +13,10 @@ jobs:
         timeout-minutes: 180
         with:
           script: |
-            for (const run_id of [52338457647,52352858167]) {
+            for (const run_id of [52361019305,52352858167]) {
               while (true) {
                 const {data} = await github.rest.actions.getWorkflowRun({...context.repo,run_id})
-                if(data.head_sha !== 'b268a2a1ed585f8442219d77a6f659f6ebaa92de') throw Error('Unexpected source')
+                if(data.head_sha !== (run_id === 52361019305 ? '6e94d4228daad37a48f958958fdf9f475f2645af' : 'b268a2a1ed585f8442219d77a6f659f6ebaa92de')) throw Error('Unexpected source')
                 if(data.status === 'completed') {
                   if(data.conclusion !== 'success') throw Error('Build failed '+run_id)
                   break
