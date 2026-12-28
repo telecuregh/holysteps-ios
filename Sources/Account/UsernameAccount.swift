@@ -331,7 +331,7 @@ enum Account {
         return await restoreRemote(code: code, uid: uid)
     }
 
-    static let retryKey = "usernameAccountRestoreRetry"
+    nonisolated static let retryKey = "usernameAccountRestoreRetry"
 
     static func recordRestore(_ outcome: SignInOutcome) {
         let error: String?

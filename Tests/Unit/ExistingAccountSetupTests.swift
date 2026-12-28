@@ -104,8 +104,9 @@ final class ExistingAccountSetupTests: XCTestCase {
 }
 
 extension ExistingAccountSetupTests {
-    func testOnlyFailedRestoreOffersRetryForItsOwner() {
+    @MainActor func testOnlyFailedRestoreOffersRetryForItsOwner() {
         typealias Outcome = Account.SignInOutcome
+        XCTAssertTrue(Backup.isDeviceKey(Account.retryKey))
         let failure = Outcome.restored(error: "Offline")
         XCTAssertEqual(failure.retryOwner("one"), "one")
         XCTAssertNil(failure.retryOwner(nil))

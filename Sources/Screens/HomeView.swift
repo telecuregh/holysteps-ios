@@ -1815,7 +1815,8 @@ enum VerseInTranslation {
 }
 
 private struct RestoreRetryBar: View {
-    @AppStorage(Account.retryKey, store: UserDefaults.hs) private var owner = ""
+    @ObservedObject private var backup = BackupRunner.shared
+    private var owner: String { UserDefaults.hs.string(forKey: Account.retryKey) ?? "" }
     @ObservedObject private var session = ServerAccount.shared
     @State private var confirm = false
     @State private var busy = false
