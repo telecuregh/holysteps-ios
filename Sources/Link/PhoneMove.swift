@@ -50,7 +50,7 @@ enum PhoneMoveWire {
     private var key = Data()
     private var active = false
     private func owner() -> String? {
-        guard !TeenProfile.isTeen, !KidsMode.active, let uid = ServerAccount.shared.uid, !uid.isEmpty,
+        guard !PhoneProfiles.switching, !TeenProfile.isTeen, !KidsMode.active, let uid = ServerAccount.shared.uid, !uid.isEmpty,
               let code = Backup.code, Account.ownsBackup(code) else { return nil }
         return "move1|\(uid)|\(AccountRules.codeFingerprint(code))"
     }
@@ -71,11 +71,13 @@ enum PhoneMoveWire {
     }
     private func records() throws -> [String: Any] {
         let d = UserDefaults.hs
+        guard (d as? SealedDefaults)?.openNow(.fg) == true else { throw CocoaError(.fileReadNoPermission) }
         let prayers = try d.data(forKey: "prayers").map { try JSONDecoder().decode([PrayerItem].self, from: $0) } ?? []
         let journal = try d.data(forKey: "journal").map { try JSONDecoder().decode([JournalEntry].self, from: $0) } ?? []
         let p: [[String: Any]] = prayers.map { item in
             ["id": item.id.uuidString, "text": item.text, "forWhom": item.forWhom, "created": item.created.timeIntervalSince1970 * 1000,
              "answered": item.answered, "answeredAt": (item.answeredAt ?? item.created).timeIntervalSince1970 * 1000,
+             "testimony": item.testimony, "bed": item.bed, "lastPrayedDay": item.lastPrayedDay,
              "timesPrayed": item.timesPrayed, "daysPrayed": item.daysPrayed]
         }
         let j: [[String: Any]] = journal.map { item in
@@ -164,20 +166,55 @@ enum PhoneMoveWire {
                           let j = obj["journal"] as? [[String: Any]], let days = obj["readDays"] as? [String] else { self.fail(); return }
                     self.close()
                     self.pending = obj
-                    self.note = "\(p.count) prayers, \(j.count) journal entries and \(days.count) reading days. Matching text is skipped."
+                    self.note = "\(p.count) prayers, \(j.count) journal entries and \(days.count) reading days. Existing entries are kept."
                 }
             }
         }
     }
-    func save() {
+    func save(into store: AppStore) {
         guard let model = pending, owner() == identity, (try? records()) != nil else { fail(); return }
-        WebBackupMerge.merge(model)
+        let d = UserDefaults.hs
+        var prayers = store.prayers, journal = store.journal
+        let ms: (Date) -> Int64 = { Int64(($0.timeIntervalSince1970 * 1000).rounded()) }
+        var seenP = Set(prayers.map { "\(ms($0.created))|\($0.text)" })
+        var seenJ = Set(journal.map { "\(ms($0.created))|\($0.text)" })
+        var pids = Set(prayers.map { $0.id }), jids = Set(journal.map { $0.id })
+        for p in model["prayers"] as? [[String: Any]] ?? [] {
+            guard let text = p["text"] as? String, let at = p["created"] as? NSNumber else { fail(); return }
+            var item = PrayerItem(text: text, forWhom: p["forWhom"] as? String ?? "")
+            item.created = Date(timeIntervalSince1970: at.doubleValue / 1000)
+            item.id = UUID(uuidString: p["id"] as? String ?? "") ?? item.id
+            guard pids.insert(item.id).inserted, seenP.insert("\(ms(item.created))|\(text)").inserted else { continue }
+            item.answered = p["answered"] as? Bool ?? false
+            if item.answered, let a = p["answeredAt"] as? NSNumber { item.answeredAt = Date(timeIntervalSince1970: a.doubleValue / 1000) }
+            item.timesPrayed = p["timesPrayed"] as? Int ?? 0
+            item.daysPrayed = p["daysPrayed"] as? Int ?? 0
+            item.lastPrayedDay = p["lastPrayedDay"] as? String ?? ""
+            item.bed = p["bed"] as? Int ?? 0
+            item.testimony = p["testimony"] as? String ?? ""
+            prayers.append(item)
+        }
+        for j in model["journal"] as? [[String: Any]] ?? [] {
+            guard let text = j["text"] as? String, let at = j["at"] as? NSNumber else { fail(); return }
+            var entry = JournalEntry(text: text)
+            entry.id = UUID(uuidString: j["id"] as? String ?? "") ?? entry.id
+            entry.created = Date(timeIntervalSince1970: at.doubleValue / 1000)
+            guard jids.insert(entry.id).inserted, seenJ.insert("\(ms(entry.created))|\(text)").inserted else { continue }
+            entry.reflection = j["reflection"] as? String
+            journal.append(entry)
+        }
+        if store.name.isEmpty, let name = model["name"] as? String { store.name = String(name.prefix(80)) }
+        if d.integer(forKey: "stepGoal") <= 0, let goal = model["stepGoal"] as? Int, (1000...30000).contains(goal) { d.set(goal, forKey: "stepGoal") }
+        store.prayers = prayers
+        store.journal = journal.sorted { $0.created > $1.created }
+        store.readDays.formUnion(model["readDays"] as? [String] ?? [])
         pending = nil
         note = "Copy complete."
     }
 }
 
 struct PhoneMoveView: View {
+    @EnvironmentObject private var store: AppStore
     @StateObject private var session = PhoneMoveSession()
     @State private var scan = false
     var body: some View {
@@ -191,7 +228,7 @@ struct PhoneMoveView: View {
                 if !session.qr.isEmpty { QRImage(text: session.qr, size: 260) }
                 Text(session.note)
                 if session.pending != nil {
-                    Button("Add to this phone") { session.save() }.buttonStyle(.borderedProminent)
+                    Button("Add to this phone") { session.save(into: store) }.buttonStyle(.borderedProminent)
                 }
             }.padding()
         }.navigationTitle("Phone transfer")
