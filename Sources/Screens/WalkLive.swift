@@ -164,6 +164,18 @@ enum WalkTick {
         let kmh: Double?
     }
 
+    // A display estimate only. Do not infer a gait from the indoor timer.
+    static func gait(_ s: Sensors) -> String? {
+        guard moving(s) else { return nil }
+        let speed = s.outdoor ? (s.gpsKmh ?? 0) : 0
+        let cadence = s.stepsAvailable ? (s.cadence ?? 0) : 0
+        if speed >= 14 && cadence < 60 { return nil }
+        if cadence >= 160 || (speed >= 9.5 && (cadence == 0 || cadence >= 110)) { return "Running" }
+        if cadence >= 140 { return "Jogging" }
+        if cadence >= 20 || speed >= gpsFallbackKmh { return "Walking" }
+        return nil
+    }
+
     static func moving(_ s: Sensors) -> Bool {
         guard !s.inVehicle else { return false }
         guard s.stepsAvailable else { return s.outdoor ? (s.gpsKmh ?? 0) >= gpsFallbackKmh : true }
@@ -303,6 +315,7 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
     @Published private(set) var activeSec = 0
     @Published private(set) var distanceM = 0.0
     @Published private(set) var steps = 0
+    @Published private(set) var gait: String?
     @Published private(set) var speedKmh: Double?
     @Published private(set) var band: PaceBand?
     @Published private(set) var route: [RoutePoint] = []
@@ -355,6 +368,7 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         activeSec = 0; distanceM = 0; steps = 0; speedKmh = nil; band = nil; route = []; kcal = 0; bandSec = [0, 0, 0, 0, 0]; stillSec = 0
         samples = []; lastFix = nil; segment = 0; pedometerSteps = 0; pedometerBase = 0; pedometerDistance = 0; pedometerBaseDistance = 0
         startDate = Date(); finished = nil
+        gait = nil; cadence = nil
         notMoving = false; inVehicle = false; lastStepAt = startDate; lastStepTotal = 0; rawM = 0
         stepsAvailable = CMPedometer.isStepCountingAvailable() && ![.denied, .restricted].contains(CMPedometer.authorizationStatus())
         pedometerStart = startDate; lastPedometerAt = startDate; querying = false
@@ -455,6 +469,7 @@ final class WalkRecorder: NSObject, ObservableObject, CLLocationManagerDelegate 
         let out = WalkTick.advance(&st, sensors, manualPause: false, kg: WalkBody.current.kg)
         activeSec = st.activeSec; stillSec = st.stillSec; bandSec = st.bandSec; kcal = st.kcal
         band = out.band
+        gait = out.motion == .moving ? WalkTick.gait(sensors) : nil
         let still = out.motion != .moving
         if still != notMoving {
             notMoving = still
@@ -658,6 +673,7 @@ struct WalkRecordingView: View {
                 // Paused by the button, or by itself while standing still (no steps): two different chips, no animation.
                 if rec.paused { pausedChip("Paused", symbol: "pause.fill") }
                 else if rec.notMoving { pausedChip("Paused · not moving", symbol: "figure.stand") }
+                else if let gait = rec.gait { pausedChip(gait, symbol: gait == "Walking" ? "figure.walk" : "figure.run") }
                 T(walkCoachLine(cur.1, rec.band)).font(.hs(14)).foregroundStyle(HS.text).multilineTextAlignment(.center)
                 HStack {
                     tile("Time", clock(rec.activeSec), "")

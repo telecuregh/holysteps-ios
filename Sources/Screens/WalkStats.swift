@@ -345,6 +345,7 @@ struct WalkDetectedBanner: View {
     @SealedStorage("autoOfferWalk") private var offerWalk = true
     @SealedStorage("autoNotice") private var noticeOn = true
     @State private var walking = false
+    @State private var detectedRun = false
     @State private var dismissed = false
     private let manager = CMMotionActivityManager()
 
@@ -354,7 +355,7 @@ struct WalkDetectedBanner: View {
                 GlassCard {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
-                            T("🚶 Walk detected").font(.hs(14, .semibold)).foregroundStyle(HS.text)
+                            T(detectedRun ? "🏃 Run detected" : "🚶 Walk detected").font(.hs(14, .semibold)).foregroundStyle(HS.text)
                             T("Track with map?").font(.hs(12)).foregroundStyle(HS.textMuted)
                         }
                         Spacer()
@@ -371,7 +372,7 @@ struct WalkDetectedBanner: View {
             let acts: [CMMotionActivity] = await withCheckedContinuation { cont in
                 manager.queryActivityStarting(from: Date().addingTimeInterval(-180), to: Date(), to: .main) { a, _ in cont.resume(returning: a ?? []) }
             }
-            if let a = acts.last, (a.walking || a.running), a.confidence != .low, Date().timeIntervalSince(a.startDate) >= 60 { walking = true }
+            if let a = acts.last, (a.walking || a.running), a.confidence != .low, Date().timeIntervalSince(a.startDate) >= 60 { detectedRun = a.running; walking = true }
         }
     }
 }

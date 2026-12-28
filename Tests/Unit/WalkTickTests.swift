@@ -4,6 +4,17 @@ import XCTest
 /// The live walk's auto-pause (WalkTick): standing still with GPS drifting never counts as walking, the clock and the
 /// calories stop a few seconds after the last footstep, and they go on again by themselves with the next steps.
 final class WalkTickTests: XCTestCase {
+    func testLiveGait() {
+        XCTAssertEqual(WalkTick.gait(.init(sinceStep: 1, gpsKmh: 5, cadence: 105)), "Walking")
+        XCTAssertEqual(WalkTick.gait(.init(sinceStep: 1, gpsKmh: 7.5, cadence: 144)), "Jogging")
+        XCTAssertEqual(WalkTick.gait(.init(sinceStep: 1, outdoor: false, cadence: 155)), "Jogging")
+        XCTAssertEqual(WalkTick.gait(.init(sinceStep: 1, gpsKmh: 10, cadence: 150)), "Running")
+        XCTAssertEqual(WalkTick.gait(.init(sinceStep: 1, cadence: 160)), "Running")
+        XCTAssertNil(WalkTick.gait(.init(sinceStep: 30, cadence: 160)))
+        XCTAssertNil(WalkTick.gait(.init(sinceStep: 0, inVehicle: true, gpsKmh: 45)))
+        XCTAssertNil(WalkTick.gait(.init(sinceStep: nil, outdoor: false, stepsAvailable: false)))
+    }
+
     private let kg = 70.0
 
     /// A little GPS drift while standing: 0 to 3 km/h, the same every run.
