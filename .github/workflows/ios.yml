@@ -2,7 +2,7 @@ name: iOS build
 
 on:
   push:
-    branches: [main]
+    branches: [main, ci/account-entry]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -13,8 +13,7 @@ on:
 
 jobs:
   build:
-    # macos-26 (the image every build so far used). The xcode-27 image isn't offered to this account yet: jobs sat unassigned.
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -26,11 +25,13 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version && sw_vers -productVersion
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate Xcode project
-        run: xcodegen generate
+      - name: Generate project
+        run: |
+          set -eu
+          curl --retry 3 --max-time 90 -fsSL https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o "$RUNNER_TEMP/generator.zip"
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/generator.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/generator.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
 
       - name: Build for iOS Simulator (no signing)
         run: |
@@ -60,7 +61,7 @@ jobs:
 
       - name: Run tests on the simulator
         env:
-          ONLY: ${{ github.event.inputs.only }}
+          ONLY: ${{ github.event_name == 'push' && github.ref_name == 'ci/account-entry' && 'HolyStepsUITests/AccountWaitingUITests' || github.event.inputs.only }}
         run: |
           set -o pipefail
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')))")
@@ -73,6 +74,7 @@ jobs:
             -derivedDataPath build \
             -resultBundlePath TestResults.xcresult \
             CODE_SIGNING_ALLOWED=NO \
+            -parallel-testing-enabled NO \
             ${ONLY:+-only-testing:$ONLY} \
             test | tee test.log | grep -E "error:|Test Case .*(passed|failed)|XCTAssert|TEST (SUCCEEDED|FAILED)|Executed" || true
           grep -q "TEST SUCCEEDED" test.log
