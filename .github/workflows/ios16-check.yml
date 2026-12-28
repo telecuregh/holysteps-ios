@@ -1,7 +1,7 @@
 name: Check iOS compatibility
 on:
   push:
-    tags: ['verify-fitness-416-01e3617']
+    tags: ['verify-fitness-416-retry1']
 permissions:
   contents: read
 jobs:
