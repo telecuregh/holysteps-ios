@@ -5,7 +5,7 @@ final class PhoneMoveTests: XCTestCase {
     @MainActor func testHomeProfilePortrait() {
         XCTAssertEqual(TrainerClips.art("male"), "strength")
         XCTAssertEqual(TrainerClips.art("female"), "bloom")
-        XCTAssertEqual(TrainerClips.art(""), "meadow")
+        XCTAssertEqual(TrainerClips.art(""), "together")
     }
     func testPortableBoard() throws {
         var goal = VisionGoal(year: 2027)

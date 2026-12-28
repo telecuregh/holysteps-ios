@@ -110,7 +110,7 @@ enum TrainerClips {
 
     static var profile: String { UserDefaults.hs.string(forKey: "gender") ?? "" }
     static func art(_ gender: String) -> String {
-        gender == "male" ? "strength" : gender == "female" ? "bloom" : "meadow"
+        gender == "male" ? "strength" : gender == "female" ? "bloom" : "together"
     }
     static func coach(_ gender: String) -> String? {
         gender == "male" ? "Kojo" : gender == "female" ? "Amara" : nil
