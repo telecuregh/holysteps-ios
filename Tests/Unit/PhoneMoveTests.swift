@@ -2,6 +2,11 @@ import XCTest
 @testable import HolySteps
 
 final class PhoneMoveTests: XCTestCase {
+    @MainActor func testHomeProfilePortrait() {
+        XCTAssertEqual(TrainerClips.art("male"), "strength")
+        XCTAssertEqual(TrainerClips.art("female"), "bloom")
+        XCTAssertEqual(TrainerClips.art(""), "meadow")
+    }
     func testPortableBoard() throws {
         var goal = VisionGoal(year: 2027)
         goal.title = "Learn"

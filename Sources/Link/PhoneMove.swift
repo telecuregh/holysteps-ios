@@ -113,7 +113,7 @@ enum PhoneMoveWire {
         }
         let vision = try d.data(forKey: "visionBoard.v1").map { try JSONDecoder().decode(VisionBook.self, from: $0) } ?? VisionBook()
         return ["vision": try PhoneMoveWire.board(vision), "t": "records", "prayers": p, "journal": j, "name": d.string(forKey: "name") ?? "",
-                "stepGoal": d.integer(forKey: "stepGoal"), "readDays": d.stringArray(forKey: "readDays") ?? []]
+                "gender": d.string(forKey: "gender") ?? "", "stepGoal": d.integer(forKey: "stepGoal"), "readDays": d.stringArray(forKey: "readDays") ?? []]
     }
     func start(_ input: String? = nil) {
         guard note.isEmpty, let id = owner(), let ip = PhoneMoveWire.wifi() else { fail(); return }
@@ -258,6 +258,7 @@ enum PhoneMoveWire {
             guard d.data(forKey: "visionBoard.v1") == bytes else { fail(); return }
         } catch { fail(); return }
         if store.name.isEmpty, let name = model["name"] as? String { store.name = String(name.prefix(80)) }
+        if store.gender.isEmpty, let gender = model["gender"] as? String, ["male", "female"].contains(gender) { store.gender = gender }
         if d.integer(forKey: "stepGoal") <= 0, let goal = model["stepGoal"] as? Int, (1000...30000).contains(goal) { d.set(goal, forKey: "stepGoal") }
         store.prayers = prayers
         store.journal = journal.sorted { $0.created > $1.created }
@@ -275,7 +276,7 @@ struct PhoneMoveView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                Text("Sign in to the same account on both phones and join the same Wi-Fi. Copy your Vision Board, prayers, faith journal, reading days and missing name or step goal. Other data stays on the old phone.")
+                Text("Sign in to the same account on both phones and join the same Wi-Fi. Copy your Vision Board, prayers, faith journal, reading days and missing name, gender or step goal. Other data stays on the old phone.")
                 if session.note.isEmpty {
                     Button("Old phone · Show QR code") { session.start() }.buttonStyle(.borderedProminent)
                     Button("New phone · Scan code") { scan = true }.buttonStyle(.bordered)

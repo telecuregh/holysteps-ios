@@ -96,7 +96,7 @@ struct HomeView: View {
     }
 
     private var male: Bool { store.gender == "male" }
-    private var name: String { store.name.isEmpty ? tr(ContentMode.isFaith ? (male ? "Brother" : "Sister") : "Friend") : store.name }
+    private var name: String { store.name.isEmpty ? tr(ContentMode.isFaith && ["male", "female"].contains(store.gender) ? (male ? "Brother" : "Sister") : "Friend") : store.name }
     private var greeting: String {
         let h = Calendar.current.component(.hour, from: Date())
         let part = h < 12 ? "Good morning, {0}" : (h < 17 ? "Good afternoon, {0}" : "Good evening, {0}")
@@ -384,7 +384,7 @@ struct HomeView: View {
                 }
             }.padding(.top, 32).padding(.horizontal, 20).padding(.bottom, 43)
                 .frame(maxWidth: 400, minHeight: 228, alignment: .leading)
-        }.frame(maxWidth:.infinity, alignment:.leading).background(SignaturePhoto(name: store.gender == "male" ? "dawn" : TrainerClips.art(store.gender)))
+        }.frame(maxWidth:.infinity, alignment:.leading).background(SignaturePhoto(name: TrainerClips.art(store.gender)))
         shortcuts.padding(.horizontal,16)
     }
 
@@ -405,7 +405,14 @@ struct HomeView: View {
         return ZStack(alignment: .bottom) {
             // The photo fills the width without widening the page (an image's own size never sets the layout).
             Color.clear.frame(height: 318 + safeTop).frame(maxWidth: .infinity)
-                .overlay(alignment: .top) { Image(light ? "home_hero_light" : "home_hero_woman").resizable().scaledToFill() }
+                .overlay(alignment: .trailing) {
+                    Image(uiImage: UIImage(named: "prem_" + TrainerClips.art(store.gender) + ".jpg") ?? UIImage())
+                        .resizable().scaledToFill()
+                }
+                .overlay {
+                    let shade = light ? Color.white : Color.black
+                    LinearGradient(colors: [shade.opacity(light ? 0.86 : 0.76), shade.opacity(0.48), .clear], startPoint: .leading, endPoint: .trailing)
+                }
                 .clipped()
                 .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.5), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
                 .accessibilityHidden(true)
