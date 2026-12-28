@@ -1,7 +1,8 @@
+import {coach,progression,importSessions} from './insights.js'
 import {barcode,portion,findFood,product} from './food.js'
-import {at,day,plus,weekday,monday,validDay,kg,weight,goalNames,days,groups,moves,gear,read,matches,schedule,realign,plates,trackDistance,routeProgress,parseRoute,summarize,finish,reconcile} from './model.js'
+import {at,day,plus,weekday,monday,validDay,kg,weight,goalNames,days,groups,moves,gear,read,matches,schedule,realign,plates,trackDistance,cues,nextCue,routeProgress,parseRoute,summarize,finish,reconcile} from './model.js'
 
-// All personal text is rendered as text nodes. No third-party code, storage or network requests.
+// All personal text is rendered as text nodes. No third-party code, direct storage or direct network requests.
 export function mount(root,host){
  root.classList.add('hs-training')
  let s
@@ -31,6 +32,8 @@ export function mount(root,host){
     if(!alive)return
     if(!await host.save(raw))throw Error()
     last=raw
+    if(id===rev&&s.club)clubUpdate()
+    if(id===rev&&s.pair&&lastCount!==summarize(s.history,monday(today()),today()).sessions)exchange()
     if(id===rev&&message)say(message)
    }catch{if(id===rev&&alive){s=read(last);render();say('Unable to save. The last saved copy was restored.')}}
   })
@@ -83,12 +86,111 @@ export function mount(root,host){
   return card(kicker((t.date<today()?'Missed · ':'')+date(t.date)),title(t.title+' · '+t.minutes+' min'),small(t.reason||'Use your own pace.'),r?main('Open guided workout',()=>openRoutine(r,t)):null,btn('Track this session',()=>start(t)),controls)
  }
  const structured=x=>JSON.parse(JSON.stringify(x))
+ function recovery(){
+  const d=today(),rows=s.reflections||[],current=rows.find(x=>x.date===d)
+  const energy=select('Energy',['Choose','Low','Steady','High'],current?.energy||'Choose')
+  const sleep=select('Sleep',['Choose','Restless','Fair','Restful'],current?.sleep||'Choose')
+  const week=rows.filter(x=>x.date>=plus(d,-6)&&x.date<=d)
+  const recent=totals(),prior=summarize(s.history,plus(d,-13),plus(d,-7))
+  add(card(kicker('Daily check-in'),title('How ready do you feel?'),row(energy.box,sleep.box),
+   main(current?'Update today':'Save for today',()=>{
+    if([energy.val(),sleep.val()].includes('Choose'))return say('Choose energy and sleep.')
+    s.reflections=[{date:d,energy:energy.val(),sleep:sleep.val()},...rows.filter(x=>x.date!==d&&x.date>=plus(d,-89))]
+    commit('Check-in saved')
+   }),current?btn('Remove today',()=>{s.reflections=rows.filter(x=>x!==current);commit()}):null))
+  const advice=coach(s,d,new Date().getHours())
+  add(card(kicker('Recovery · based on your log'),title(current?current.energy+' energy · '+current.sleep.toLowerCase()+' sleep':'No check-in yet'),
+   text(advice.reason||advice.message),small('Last seven days · '+week.length+' check-ins'),
+   ...week.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>text(date(x.date)+' · '+x.energy+' energy · '+x.sleep.toLowerCase()+' sleep')),
+   text('Training · '+recent.minutes+' min over the last 7 days'),
+   small(prior.sessions?'Previous 7 days · '+prior.minutes+' min':'No sessions logged in the previous 7 days'),
+   btn('Back to today',()=>go('Today'))))
+ }
+ function importPanel(){
+  const file=field('Workout export','','file'),previewBox=el('div')
+  file.n.accept='.csv,text/csv'
+  const reset=()=>{file.n.value='';previewBox.replaceChildren()}
+  const mass=select('Strong weights',['kg','lb'],s.unit,reset),distance=select('Strava distance',['km','mi'],'km',reset)
+  file.n.onchange=async()=>{
+   const f=file.n.files?.[0]
+   previewBox.replaceChildren()
+   if(!f)return
+   if(f.size>1000000)return say('Choose a CSV under 1 MB.')
+   try{
+    const raw=await f.text()
+    if(!alive||!file.n.isConnected||f!==file.n.files[0])return
+    const {sessions,skipped}=importSessions(raw,s.history,today(),mass.val(),distance.val())
+    const message=sessions.length+' workouts · '+skipped+' duplicate or unsupported rows skipped'
+    if(!sessions.length)return previewBox.replaceChildren(message)
+    const sample=sessions.slice(0,10).map(h=>text(h.date+' · '+h.title+' · '+h.minutes+' min · '+(h.sets.length?h.sets.length+' sets':fmt(h.km)+' km')))
+    previewBox.replaceChildren(title(message),...sample,small('Check the units. Importing adds these workouts to your history and weekly counts.'),main('Import '+sessions.length+' workouts',()=>{
+     const first=Math.min(0,...s.history.map(h=>h.key).filter(Number.isSafeInteger))-1
+     sessions.forEach((h,n)=>h.key=first-n)
+     const next=[...s.history,...sessions].sort((a,b)=>b.date.localeCompare(a.date))
+     if(new TextEncoder().encode(JSON.stringify({...s,history:next})).length>340000)return say('Choose fewer rows so there is space for new sessions.')
+     s.history=next;filter='All';commit('Workouts imported')
+    }),btn('Cancel',reset))
+   }catch(e){previewBox.replaceChildren(e.message||'Could not read the export.')}
+  }
+  return el('details',el('summary','Bring your workout history'),small('Hevy, Strong or Strava activities.csv · up to 1 MB. Choose units before opening the file. Original files stay on your device.'),
+   row(mass.box,distance.box),file.box,previewBox)
+ }
+ function quickMeal(){
+  const label=field('Meal description','','text',120),picker=field('Add a meal photo','','file'),previewBox=el('div')
+  picker.n.accept='image/jpeg,image/png,image/webp'
+  let photo='',loading=false
+  picker.n.onchange=async()=>{
+   const f=picker.n.files?.[0]
+   previewBox.replaceChildren();photo='';loading=false
+   if(!f)return
+   if(f.size>15000000)return say('Choose a smaller photo.')
+   loading=true
+   const img=new Image()
+   try{
+    img.src=await new Promise((resolve,reject)=>{
+     const reader=new FileReader()
+     reader.onload=()=>resolve(reader.result)
+     reader.onerror=reject
+     reader.readAsDataURL(f)
+    })
+    await img.decode()
+    if(f!==picker.n.files[0])return
+    const canvas=el('canvas'),scale=Math.min(1,196/Math.max(img.width,img.height))
+    canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale))
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
+    photo=canvas.toDataURL('image/jpeg',.65)
+    previewBox.replaceChildren(canvas)
+   }catch{say('Choose a JPEG or PNG photo.')}
+   finally{if(f===picker.n.files[0])loading=false}
+  }
+  const photos=s.mealNotes||[]
+  return card(title('Quick meal log'),small('Type or use your keyboard microphone to dictate. Photos save as small previews. Use the food search below for nutrition values.'),
+   label.box,picker.box,previewBox,main('Log meal',()=>{
+    if(loading)return say('Wait for the photo preview.')
+    if(!photo&&!label.val())return say('Choose a photo or describe your meal.')
+    const entries=[{date:today(),name:label.val()||'Meal',photo},...photos]
+    if(JSON.stringify(entries).length>100000||new TextEncoder().encode(JSON.stringify({...s,mealNotes:entries})).length>340000)return say('Remove an older photo or save a text entry instead.')
+    s.mealNotes=entries;commit('Meal logged')
+   }),photos.length?el('details',el('summary','Meal journal · '+photos.length),...photos.map(entry=>{
+    const image=el('img')
+    if(entry.photo?.startsWith('data:image/jpeg;base64,')){image.src=entry.photo;image.alt=entry.name}
+    return card(small(entry.date),text(entry.name),entry.photo?image:null,btn('Remove entry',()=>{s.mealNotes=photos.filter(x=>x!==entry);commit()}))
+   })):null)
+ }
+
  function dashboard(){
+  const hour=new Date().getHours(),advice=coach(s,today(),hour)
   const recent=totals(),next=s.plan.find(x=>x.date>=today()),missed=s.plan.filter(x=>x.date<today()).length
   const greeting=host.name?'Hi, '+host.name.split(' ')[0]:'Your training'
-  add(cls('ft-hero',card(kicker(date(today())),big(greeting),text(recent.sessions?'You logged '+recent.minutes+' minutes across '+recent.sessions+' sessions in the last seven days.':'Start with a session that fits your day.'),
-   s.active?main('Resume '+s.active.title,()=>go('Session')):next?text((next.date===today()?'Today':'Up next')+' · '+next.title):main('Plan my week',()=>go('Plan')),
-   row(btn('10 minutes',()=>{page='Library';filter='10 min';render()}),btn('Log workout',()=>go('Session'))))))
+  const action=s.active?main('Resume '+s.active.title,()=>go('Session')):
+   advice.done?main('View history',()=>go('History')):
+   advice.easy?main('Review recovery',()=>go('Recovery')):
+   hour>=20?main('View schedule',()=>go('Plan')):
+   advice.planned?main('Start '+next.title,()=>next.id&&library.some(r=>r.id===next.id)?openRoutine(library.find(r=>r.id===next.id),next):start(next)):
+   main('Plan my week',()=>go('Plan'))
+  add(cls('ft-hero',card(kicker('Daily coach · '+date(today())),big(greeting),text(advice.message),
+   advice.reason?small(advice.reason):null,action,
+   row(btn('Recovery',()=>go('Recovery')),btn('Log workout',()=>go('Session'))))))
   if(missed)add(card(title(missed+' missed session'+(missed===1?'':'s')),text('Keep your current dates or preview a new schedule.'),paid?btn('Preview new dates',()=>changePlan(realign(s.plan,today(),s.days,[...s.history.map(x=>x.date),s.active?.date]))):small('Move any session below for free.')))
   if(doneToday())add(btn('After training · Meal ideas',()=>go('Meals')))
   planPreview()
@@ -98,7 +200,10 @@ export function mount(root,host){
   const scheduled=s.plan.filter(t=>t.date>=start&&t.date<=end)
   const completed=done.filter(h=>h.planned>=start&&h.planned<=end).length
   if(done.length||scheduled.length)add(card(title('This week'),text(completed+' of '+(scheduled.length+completed)+' scheduled sessions completed · '+done.length+' total workouts'),...done.map(h=>small(date(h.date)+' · '+h.title+' ✓'))))
-  s.plan.forEach(t=>add(planCard(t)))
+  const visible=s.plan.filter(t=>t.date===today())
+  visible.forEach(t=>add(planCard(t)))
+  const rest=s.plan.filter(t=>t.date!==today())
+  if(rest.length)add(el('details',el('summary','Other sessions · '+rest.length),...rest.map(planCard)))
   if(!s.plan.length)add(card(title('Ready when you are'),text('Find a guided workout or build a session from your own exercises.'),row(btn('Workouts',()=>go('Library')),btn('Strength log',()=>go('Session')))))
   add(s.active?null:btn('Start interval timer',()=>go('Intervals')))
  }
@@ -108,17 +213,34 @@ export function mount(root,host){
   const chooser=(arr,options,labels=options)=>row(...options.map((x,i)=>btn(labels[i],()=>{toggle(arr,x);preview=null;commit()},arr.includes(x)?'chosen':'')))
   const target=field('Event date (optional)',s.race||'','date')
   target.n.onchange=()=>{s.race=target.val();preview=null;commit()}
-  add(card(kicker('Weekly planner'),title('What are you working toward?'),pick('Goal',goalNames,'goal'),['5K','10K','Walk to run'].includes(s.goal)?target.box:null,
+  add(card(kicker('Weekly planner'),title('What are you working toward?'),pick('Goal',goalNames,'goal'),['5K','10K','Half marathon','Marathon','Walk to run'].includes(s.goal)?target.box:null,
    row(min.box,pick('Equipment profile',['Home','Gym'],'place')),small('Available days'),chooser(s.days,[0,1,2,3,4,5,6],days),
    small('Equipment available at '+s.place.toLowerCase()+' • leave empty for no equipment'),chooser(s[s.place],gear),
    small('Choose a goal and preview your schedule. Running and cycling entries are time slots you pace yourself.'),
    main('Preview '+(paid?'four weeks':'one week'),()=>{
     if(s.goal==="Cycling"&&!s[s.place].includes("Bike"))return say('Select Bike under available equipment to plan a ride.')
-    if(s.race&&['5K','10K','Walk to run'].includes(s.goal)&&(!validDay(s.race)||s.race<today()))return say('Choose an upcoming date.')
+    if(s.race&&['5K','10K','Half marathon','Marathon','Walk to run'].includes(s.goal)&&(!validDay(s.race)||s.race<today()))return say('Choose an upcoming date.')
     if(!s.days.length)return say('Choose at least one day.')
     changePlan(schedule(s,library,today(),paid?4:1))
    })))
   planPreview()
+  const distance={'5K':5,'10K':10,'Half marathon':21.0975,'Marathon':42.195}[s.goal]
+  if(distance){
+   const runs=s.history.filter(h=>/^(run|running|trail run|trailrun)$/i.test(h.kind)&&h.minutes>0&&h.km>0&&h.date>=plus(today(),-27)&&h.date<=today())
+   const recent=summarize(runs,plus(today(),-27),today())
+   const pace=recent.km?Math.round(60*recent.minutes/recent.km):0
+   const seconds=field('Seconds per km',pace%60,'number'),minutes=field('Minutes per km',pace?Math.floor(pace/60):'','number')
+   const estimate=el('div')
+   const format=t=>[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(x=>String(x).padStart(2,'0')).join(':')
+   const update=()=>{
+    const value=minutes.num()*60+seconds.num()
+    if(!minutes.val()||!Number.isInteger(minutes.num())||!Number.isInteger(seconds.num())||seconds.num()<0||seconds.num()>=60||value<60||value>3600)return estimate.replaceChildren('Enter a pace from 1 to 60 minutes per km.')
+    const points=[1,5,10,15,20,25,30,35,40].filter(km=>km<distance)
+    estimate.replaceChildren(title('Finish at this pace · '+format(Math.round(distance*value))),...points.map(km=>small(km+' km · '+format(km*value))))
+   }
+   minutes.n.oninput=seconds.n.oninput=update;update()
+   add(card(kicker('Even splits · '+s.goal),title('Plan your pace'),small(pace?'Based on '+runs.length+' logged runs in the last 28 days. Adjust the pace to compare finish times.':'Choose a pace to see split times. These are estimates at a constant pace.'),row(minutes.box,seconds.box),estimate))
+  }
   const activity=select('Activity',kinds,'Strength'),when=field('Date',today(),'date'),what=field('Activity name','','text',55)
   add(card(title('Schedule one workout'),activity.box,what.box,when.box,btn('Add to calendar',()=>{
    if(!what.val()||!validDay(when.val())||when.val()<today()||s.history.some(h=>h.date===when.val())||s.plan.some(t=>t.date===when.val()))return say('Enter a name and an open date.')
@@ -179,8 +301,9 @@ export function mount(root,host){
   add(cls('ft-hero',card(kicker('In progress'),big(a.title),elapsed,count,row(btn('Warm-up',()=>phase(180,'Warm-up')),btn('Cool down',()=>phase(180,'Cool down'))),row(rest.box,unit()),cue,row(btn('Add 15 seconds',()=>{a.until=Math.max(a.until||0,Date.now())+15000;commit('',false)}),btn('Skip rest',()=>{delete a.until;commit('',false)})))))
   function phase(sec,label){a.until=Date.now()+sec*1000;a.phase=label;commit(label+' timer started')}
   function exercise(name,i){
-   const sets=a.sets.filter(t=>t.name===name),previous=s.history.find(h=>h.sets.some(t=>t.name===name))?.sets.filter(t=>t.name===name)||[]
+   const sets=a.sets.filter(t=>t.name===name),previous=s.history.filter(h=>h.date<a.date).sort((x,y)=>y.date.localeCompare(x.date)).find(h=>h.sets.some(t=>t.name===name))?.sets.filter(t=>t.name===name)||[]
    const prior=previous[sets.length]||sets[sets.length-1]||previous[previous.length-1]
+   const suggested=paid&&a.date===today()&&!sets.some(t=>t.rpe>=8)&&progression(previous,prior,coach(s,today(),12).easy)
    const reps=field('Reps',prior?.reps||'','number'),load=field(s.unit,prior?weight(prior.kg,s.unit):0,'number'),effort=field('Effort 1–10','','number')
    const group=moves.find(m=>m[0]===name)?.[1]||'Full body'
    const alt=moves.filter(([n,g,k])=>g===group&&n!==name&&!a.moves.includes(n)&&(k==='None'||s[s.place].includes(k)))
@@ -190,7 +313,9 @@ export function mount(root,host){
     commit()
    })
    return card(kicker(group),title(name),previous.length?small('Last time · '+previous.map(showSet).join(' / ')):small('First entry for this exercise'),
-    paid&&prior?.rpe?small(prior.rpe>=8?'Your last set felt hard. Consider an easier option today.':'Use the previous set as a starting point. Adjust it to how you feel.'):null,
+    suggested?btn('Use next target · '+showSet({...suggested,rpe:0}),()=>{
+     reps.n.value=suggested.reps;load.n.value=weight(suggested.kg,s.unit)
+    }):paid&&prior?.rpe?small(prior.rpe>=8?'Your last set felt hard. Consider an easier option today.':'Use the previous set as a starting point. Adjust it to how you feel.'):null,
     ...sets.map((t,j)=>row(small((j+1)+'. '+showSet(t)),btn('Undo set',()=>{a.sets.splice(a.sets.indexOf(t),1);delete a.until;commit()}))),
     row(reps.box,load.box,effort.box),main('Log set',()=>{
      if(!Number.isInteger(reps.num())||reps.num()<1||reps.num()>1000||load.num()<0||load.num()>2500||effort.num()<0||effort.num()>10||!load.val())return say('Enter reps and weight. Use zero for bodyweight.')
@@ -257,6 +382,7 @@ export function mount(root,host){
   timer=setInterval(()=>root.isConnected?update():clearInterval(timer),500);update()
  }
  function history(){
+  add(importPanel())
   const selected=select('Activity',['All',...new Set(s.history.map(h=>h.kind))],filter,v=>{filter=v;render()})
   const records=s.history.filter(h=>filter==='All'||filter===h.kind)
   const start=plus(today(),1-period),current=summarize(records,start,today()),previous=summarize(records,plus(start,-period),plus(start,-1))
@@ -281,10 +407,99 @@ export function mount(root,host){
     }),btn('Remove from log',()=>{s.history=s.history.filter(t=>t.key!==h.key);commit('Removed')}))))
   }
  }
+ let busy=false,partnerStatus='',lastCount=-1
+ async function exchange(op='sync',invite=''){
+  if(!host.exchange||busy||!alive)return
+  const week=monday(today()),pair=s.pair
+  if(op==='sync'&&pair?.week!==week)return
+  const count=summarize(s.history,week,today()).sessions
+  busy=true
+  try{
+   const reply=await host.exchange({op,key:invite||pair?.key||'',week,count})
+   if(!alive||week!==monday(today())||s.pair!==pair)return
+   if(op==='leave'||reply.expired&&op==='sync'){
+    delete s.pair;lastCount=-1;commit(op==='leave'?'Sharing stopped':'Challenge ended. Start a new one to reconnect.');return
+   }
+   if(reply.expired||!('partner' in reply))throw Error()
+   lastCount=count
+   if(op!=='sync'){
+    if(!/^[\w-]{32}$/.test(reply.key))throw Error()
+    s.pair={week,key:reply.key,invite:reply.invite}
+    commit()
+   }
+   partnerStatus=reply.partner===null?'Waiting for your partner':'Partner · '+reply.partner+' workouts this week'
+   if(reply.partner!==null&&s.pair.invite){delete s.pair.invite;commit()}
+  }catch{
+   partnerStatus='Could not update. Check your connection or invitation.'
+   if(page==='Challenge')say(partnerStatus)
+  }finally{
+   busy=false
+   const status=root.querySelector('[data-partner]')
+   if(status)status.textContent=partnerStatus
+  }
+ }
+ function pairing(week){
+  if(!host.exchange)return
+  if(s.pair?.week===week){
+   const status=small(partnerStatus||'Updating…');status.dataset.partner='yes'
+   add(card(title('Together this week'),status,s.pair.invite?el('label','Send this single-use invitation privately',el('code',s.pair.invite)):null,
+    btn('Refresh',()=>exchange()),btn('End challenge',()=>exchange('leave'))))
+   exchange()
+  }else{
+   const code=field('Invitation code','','text',32)
+   code.n.autocapitalize='none';code.n.spellcheck=false
+   add(card(title('Connect with a friend'),small('Share only your weekly workout count with one friend until Sunday. Counts update when My training is open. The temporary connection ends if the server restarts.'),
+    main('Create invitation',()=>exchange('create')),code.box,btn('Join and share count',()=>exchange('join',code.val()))))
+  }
+ }
+ let clubBusy=false,clubPanel=null
+ async function clubUpdate(action='sync',invite=''){
+  const week=monday(today()),before=s.club
+  if(!alive||!host.exchange||clubBusy||(!paid&&action!=='leave'))return
+  if(['sync','leave'].includes(action)!==(before?.week===week))return
+  clubBusy=true
+  try{
+   const count=summarize(s.history,week,today()).sessions
+   const reply=await host.exchange({op:'club-'+action,key:invite||before?.key||'',week,count})
+   if(!alive||before!==s.club||week!==monday(today()))return
+   if(reply.closed||reply.expired&&before?.week===week){
+    delete s.club;commit(reply.closed?'Club sharing stopped':'Club expired');return
+   }
+   if(!/^[\w-]{32}$/.test(reply.key)||!Array.isArray(reply.scores))throw Error()
+   if(action!=='sync'){
+    s.club={week,key:reply.key,number:reply.number}
+    commit('Club connected')
+   }
+   if(page!=='Challenge'||!clubPanel)return
+   clubPanel.replaceChildren(title('Weekly standings'),small('Updated '+new Date().toLocaleTimeString()+' · ties share a rank'),
+    ...reply.scores.map(x=>text('#'+(1+reply.scores.filter(y=>y.count>x.count).length)+' · '+(x.number===reply.number?'You':'Member '+x.number)+' · '+x.count+' workouts')),
+    ...reply.invite?[small('Send this single-use code privately. Refresh for another after someone joins.'),el('code',reply.invite)]:[])
+  }catch{if(page==='Challenge')say('Club unavailable. Check your invitation or try again.')}
+  finally{clubBusy=false}
+ }
+ function clubs(week){
+  if(!host.exchange)return
+  const joined=s.club?.week===week
+  if(!paid&&!joined)return add(upgrade('Private clubs'))
+  const code=field('Club invitation','','text',32)
+  code.n.autocapitalize='none';code.n.spellcheck=false
+  clubPanel=el('div')
+  add(card(kicker('Private club · up to 10 people'),title('Most workouts this week'),
+   small('Members see your number and weekly session count, including imported workouts. Only counts and random codes sync while training is open. Ends Sunday or on a server restart.'),
+   ...(joined?[clubPanel,btn('Refresh standings',()=>clubUpdate()),btn(s.club.number===1?'Close club for everyone':'Leave club',()=>clubUpdate('leave'))]:
+    [main('Create club and share count',()=>clubUpdate('create')),code.box,btn('Join club and share count',()=>{
+     if(!/^[\w-]{32}$/.test(code.val()))return say('Check the club invitation.')
+     clubUpdate('join',code.val())
+    })])))
+  if(joined)clubUpdate()
+ }
  function together(){
   const start=monday(today()),n=summarize(s.history,start,today()).sessions
   const target=select('Weekly sessions',[1,2,3,4,5,6,7].map(String),String(s.target),v=>{s.target=Number(v);commit()})
   const message='Join me for '+s.target+' workouts this week in HolySteps! I’ve logged '+n+' so far.'
+  clubs(start)
+  pairing(start)
+  if(host.exchange)return add(card(target.box,progress(n,s.target),text(n+' of '+s.target+' sessions')))
   const buddy=field('Partner’s shared count',s.partner?.week===start?s.partner.count:0,'number')
   add(card(kicker('Private challenge · '+date(start)),title('A week together'),target.box,progress(n,s.target),text(n+' of '+s.target+' sessions'),small('Share this message with a friend. Only the count and target are included.'),text(message),
    navigator.share?btn('Share invitation',async()=>{try{await navigator.share({text:message})}catch{say('Nothing shared.')}}):small('Select and copy the message above.'),
@@ -385,6 +600,7 @@ export function mount(root,host){
   return card(kicker('USDA FoodData Central'),title('Find a food'),query.box,small(host.browser?'First barcode search downloads 19 MB of labels. Searches stay on this device.':'Search offline by name or barcode.'),btn('Search foods',lookup),scan,results)
  }
  function meals(){
+  add(quickMeal())
   add(catalogue())
   add(mealIdeas())
   const name=field('Food or recipe','','text',60),items=field('Ingredients, one per line','','area',600)
@@ -454,6 +670,9 @@ export function mount(root,host){
    c.lineWidth=6;c.strokeStyle='#a3e6ce';c.beginPath()
    r.points.forEach(([lat,lon],i)=>{const x=30+(lon-x0)*factor*scale,y=30+(y0-lat)*scale;if(i)c.lineTo(x,y);else c.moveTo(x,y)})
    c.stroke();c.fillStyle='#ffdf99';c.font='22px sans-serif';c.fillText('Start',30+(xs[0]-x0)*factor*scale,25+(y0-ys[0])*scale)
+   const sheet=cues(r.points)
+   const guide=el('details',el('summary','Route guide'),small('Estimated bends on your saved line. Check paths and signs before following it.'),
+    ...sheet.map(c=>text(fmt(c.km)+' km · '+c.label)))
    const position=small('')
    const locate=btn('Check my position',()=>{
     if(!host.position)return say('Location unavailable.')
@@ -461,7 +680,7 @@ export function mount(root,host){
      const here=[p.lat,p.lon]
      const {offset,remaining,index,ambiguous}=routeProgress(r.points,here)
      const uncertain=ambiguous||offset>0.1||p.accuracyM>50
-     position.textContent=fmt(offset)+' km from the outline · GPS ±'+Math.ceil(p.accuracyM)+' m. '+(uncertain?'Position uncertain. Check the route before continuing.':'About '+fmt(remaining)+' km left along the outline toward the finish. Next point '+(index+1)+'.')+' For reference only.'
+     position.textContent=fmt(offset)+' km from the outline · GPS ±'+Math.ceil(p.accuracyM)+' m. '+(uncertain?'Position uncertain. Check the route before continuing.':'About '+fmt(remaining)+' km left along the outline toward the finish. Next point '+(index+1)+'.')+ ' '+nextCue(sheet,{offset,remaining,ambiguous},p.accuracyM)
     },()=>say('Location unavailable.'))
    })
    const check=field('Check a position offline · latitude,longitude','','text',45)
@@ -469,22 +688,27 @@ export function mount(root,host){
     const pair=check.val().split(',')
     if(pair.length!==2||pair.some((x,i)=>!x.trim()||!Number.isFinite(Number(x))||Math.abs(Number(x))>(i?180:90)))return say('Check both coordinates.')
     const m=routeProgress(r.points,pair.map(Number))
-    position.textContent=fmt(m.offset)+' km from the outline. '+(m.ambiguous||m.offset>0.1?'Position uncertain.':'About '+fmt(m.remaining)+' km left along this route.')
+    position.textContent=fmt(m.offset)+' km from the outline. '+(m.ambiguous||m.offset>0.1?'Position uncertain.':'About '+fmt(m.remaining)+' km left along this route. '+nextCue(sheet,m))
    }))
-   add(card(title(r.title),small(fmt(trackDistance(r.points))+' km · route outline'),canvas,host.browser?locate:null,offline,position,btn(r.star?'Unfavourite':'Favourite',()=>{r.star=!r.star;commit()}),btn('Remove route',()=>{s.routes=s.routes.filter(t=>t!==r);commit()})))
+   add(card(title(r.title),small(fmt(trackDistance(r.points))+' km · route outline'),canvas,guide,host.routeMap?.(r.points),host.browser?locate:null,offline,position,btn(r.star?'Unfavourite':'Favourite',()=>{r.star=!r.star;commit()}),btn('Remove route',()=>{s.routes=s.routes.filter(t=>t!==r);commit()})))
   }
  }
  function render(){
   clearInterval(timer);say('');root.replaceChildren()
   const tabs=['Today','Plan','Library','Session','History','More']
   add(el('nav',...tabs.map(p=>btn(p,()=>{filter='All';go(p)},page===p?'chosen':''))))
-  const pages={Today:dashboard,Plan:plan,Library:browse,Session:session,History:history,Intervals:intervals,Plates:calculator,Meals:meals,Routes:routes,Challenge:together,
-   More:()=>add(...[['Intervals','Run / walk timer'],['Plates','Plate calculator'],['Meals','Recipes and shopping'],['Routes','Private routes'],['Challenge','Weekly challenge']].map(([id,name])=>btn(name,()=>go(id))))}
+  const pages={Today:dashboard,Recovery:recovery,Plan:plan,Library:browse,Session:session,History:history,Intervals:intervals,Plates:calculator,Meals:meals,Routes:routes,Challenge:together,
+   More:()=>add(...[['Recovery','Recovery and readiness'],['Intervals','Run / walk timer'],['Plates','Plate calculator'],['Meals','Recipes and shopping'],['Routes','Private routes'],['Challenge','Weekly challenge']].map(([id,name])=>btn(name,()=>go(id))))}
   pages[page]()
   if(!tabs.includes(page))add(btn('Back to tools',()=>go('More')))
   add(output)
  }
  if(reconcile(s,host.completed||[]))commit('Guided workout saved')
  else render()
- return ()=>{alive=false;clearInterval(timer)}
+ const poll=setInterval(()=>{if(!root.isConnected){clearInterval(poll);return}
+  if(!document.hidden&&s.pair)exchange()
+  if(!document.hidden&&s.club)clubUpdate()
+ },30000)
+ if(s.pair)exchange()
+ return ()=>{clearInterval(poll);alive=false;clearInterval(timer)}
 }

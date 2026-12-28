@@ -603,6 +603,9 @@ struct WomensCycleView: View {
         Spacer().frame(height: 16)
         // ── Pattern insights ──
         SectionHeader(title: "Your patterns 📊")
+        if account.canUse(.cycleInsights) {
+            CheckInComparison(log: log, allowed: CycleLog.common + CycleLog.more.flatMap { $0.1 } + Perimenopause.symptoms)
+        }
         let history = CycleLogic.symptomHistory(log.symptoms, periodStarts: store.periodStarts)
         let patternInsights = CycleLogic.buildInsights(history, conditions: HealthProfile.conditions, periodLength: store.periodLength)
         GlassCard(glow: HS.cycle) {
@@ -1357,6 +1360,9 @@ struct MensWellnessView: View {
     @ViewBuilder private func insights(_ color: Color) -> some View {
         Spacer().frame(height: 8)
         SectionHeader(title: "This week")
+        if account.canUse(.mensHealth) {
+            CheckInComparison(log: cycle, allowed: Self.symptoms)
+        }
         // Android's Men › Insights: a word for today, the body today, readiness, the quick log, then the numbers.
         VStack(spacing: 10) {
             ComfortCard(word: ComfortWords.word(ComfortWords.forMen(MensPhase.today()), daySeed: ComfortWords.epochDay))
@@ -1620,6 +1626,39 @@ struct CycleModeChips: View {
                      ? tr("Period and fertile-window predictions will pause, and this tab will show your week-by-week pregnancy guide instead. Your logs are kept, and you can switch back anytime.")
                      : tr("Period predictions will pause until your period returns, and this tab will focus on recovery after birth. Your logs are kept, and you can switch back anytime."))
             }
+        }
+    }
+}
+
+private struct CheckInComparison: View {
+    @ObservedObject var log: CycleLog
+    let allowed: [String]
+    private var rows: [String] {
+        let today = AppStore.dayKey()
+        let tags = Set(allowed)
+        func window(_ offsets: Range<Int>) -> [Set<String>] {
+            offsets.compactMap { offset in
+                let entries = tags.intersection(log.symptoms[BodyEnergy.plus(today, -offset)] ?? [])
+                return entries.isEmpty ? nil : entries
+            }
+        }
+        let recent = window(0..<14), prior = window(14..<28)
+        guard recent.count >= 3 && prior.count >= 3 else { return [] }
+        func times(_ tag: String) -> Int { recent.filter { $0.contains(tag) }.count }
+        let top = allowed.filter { times($0) >= 2 }.sorted { times($0) > times($1) }
+        return top.prefix(3).map { tag in
+            let before = prior.filter { $0.contains(tag) }.count
+            return tr(tag) + " · \(times(tag))/\(recent.count) vs \(before)/\(prior.count)"
+        }
+    }
+    var body: some View {
+        let lines = rows
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                T("Days logged · latest 14 vs previous 14").font(.hs(14,.semibold))
+                ForEach(lines.indices, id: \.self) { n in D(lines[n]).font(.hs(13)) }
+                T("Only days with check-ins are counted.").font(.hs(12))
+            }.padding(.horizontal,20).foregroundStyle(HS.textSecondary)
         }
     }
 }

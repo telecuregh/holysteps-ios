@@ -7,7 +7,7 @@ export const monday=s=>plus(s,-weekday(s))
 export const kg=(value,unit)=>Number(value)*(unit==='lb'?0.45359237:1)
 export const weight=(value,unit)=>+(value/(unit==='lb'?0.45359237:1)).toFixed(2)
 export const validDay=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&day(at(s))===s
-export const goalNames=['Strength','Stay active','Mobility','Walk to run','5K','10K','Cycling']
+export const goalNames=['Strength','Stay active','Mobility','Walk to run','5K','10K','Half marathon','Marathon','Cycling']
 export const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
 export const groups=['Legs','Back','Chest','Shoulders','Arms','Core','Full body']
 export const moves=[
@@ -47,17 +47,23 @@ export function schedule(s,library,today,weeks=4){
  const choices=library.filter(r=>matches(r,s))
  const fav=s.goal==='Strength'?['STRENGTH','CORE']:s.goal==='Mobility'?['MOBILITY','YOGA','RESTORE']:['CARDIO','BALANCE','MOBILITY','STRENGTH']
  const recent=s.history.filter(h=>h.date>=plus(today,-3)&&h.date<=today)
- const light=recent.some(h=>h.effort>=8)
+ const light=recent.some(h=>h.effort>=8||h.sets.some(t=>t.rpe>=8))||
+  s.reflections?.some(r=>r.date===today&&(r.energy==='Low'||r.sleep==='Restless'))
  const candidates=choices.filter(r=>fav.includes(r.kind))
  const easy=choices.filter(r=>['MOBILITY','RESTORE'].includes(r.kind))
  for(let i=0;i<weeks*7;i++){
   const date=plus(today,i)
   if(!activeDays.has(weekday(date))||s.history.some(h=>h.date===date)||s.active?.date===date)continue
   const index=result.length
-  if(['Walk to run','5K','10K','Cycling'].includes(s.goal)){
+  if(['Walk to run','5K','10K','Half marathon','Marathon','Cycling'].includes(s.goal)){
    if(s.goal!=="Cycling"&&s.race&&date>s.race)continue
    const title=s.goal==='Cycling'?'Ride':s.goal==='Walk to run'?'Walk / run':s.goal+' practice'
-   result.push({date,title,minutes:s.minutes,kind:s.goal==='Cycling'?'Cycling':'Run'})
+   const ride=s.goal==='Cycling'
+   const close=!ride&&s.race&&plus(date,6)>=s.race
+   const reduced=(index===0&&light)||close
+   const minutes=reduced?Math.min(20,s.minutes):s.minutes
+   const reason=close?'Event week · review your schedule.':reduced?'Lighter option based on your latest log.':'Fits your available time.'
+   result.push({date,title:!ride&&s.race===date?s.goal+' · event day':title,minutes,kind:ride?'Cycling':'Run',reason})
   }else{
    const recovery=index===0&&light&&easy.length>0
    const list=recovery?easy:candidates
@@ -157,4 +163,31 @@ export function routeProgress(points,[lat,lon]){
  }
  ambiguous=segments.some(([d,s])=>d<best+.03&&Math.abs(s-along)>.15)
  return {offset:best,remaining:total-along,index,ambiguous}
+}
+
+// Geometry along the imported line only. Avoid directions at ambiguous crossings.
+export function cues(points){
+ const directions=['N','NE','E','SE','S','SW','W','NW']
+ let km=0,last=null,lastKm=0
+ const result=[]
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],distance=trackDistance([a,b])
+  if(distance<=0)continue
+  const angle=Math.atan2(((b[1]-a[1]+540)%360-180)*Math.cos(a[0]*Math.PI/180),b[0]-a[0])*180/Math.PI
+  const delta=(angle-last+540)%360-180
+  if(last===null||(Math.abs(delta)>=42&&km-lastKm>=.025)){
+   result.push({km,label:(last===null?'Start':Math.abs(delta)>150?'Reverse direction':delta>0?'Bend right':'Bend left')+' · '+directions[(Math.round(angle/45)+8)%8]})
+   last=angle;lastKm=km
+  }
+  km+=distance
+ }
+ result.push({km,label:'Finish'})
+ return result
+}
+export function nextCue(sheet,progress,accuracy=0){
+ if(progress.ambiguous||progress.offset>.1||!Number.isFinite(accuracy)||accuracy>50)return 'Position uncertain. Check the map.'
+ const at=sheet[sheet.length-1].km-progress.remaining
+ if(progress.remaining<.015&&progress.offset<.015)return 'Near the finish'
+ const next=sheet.find(c=>c.km>at+.005)||sheet[sheet.length-1]
+ return next.label+' in '+Math.round(1000*(next.km-at))+' m along the outline'
 }

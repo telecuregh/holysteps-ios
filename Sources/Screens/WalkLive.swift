@@ -647,6 +647,27 @@ struct WalkSetupView: View {
     }
 }
 
+private struct PaceGuide: View {
+    @State private var seconds = 0
+    let speed: Double?
+    var body: some View {
+        let value = speed.flatMap { $0.isFinite && $0 >= 1 ? Int((3600 * (usesKm ? 1 : 1.609344) / $0).rounded()) : nil }
+        HStack {
+            if seconds > 0 {
+                Text(String(format: "%d:%02d", seconds / 60, seconds % 60) + "/" + distanceUnitShort)
+                if let value {
+                    let gap = value - seconds
+                    T(abs(gap) <= 10 ? "On pace" : gap > 0 ? "Slower" : "Faster")
+                    if abs(gap) > 10 { Text(String(abs(gap)) + "s") }
+                }
+                Button { seconds = 0 } label: { T("Clear") }
+            } else if let value {
+                Button { seconds = value } label: { T("Use current pace as target") }
+            }
+        }.font(.hs(13))
+    }
+}
+
 struct WalkRecordingView: View {
     @ObservedObject private var rec = WalkRecorder.shared
     @State private var confirmEnd = false
@@ -685,6 +706,7 @@ struct WalkRecordingView: View {
                     if !TeenProfile.isTeen { tile("Calories", "\(Int(rec.kcal))", "kcal") }
                     tile("Pace band", rec.band?.label ?? "Still", "")
                 }
+                PaceGuide(speed: rec.paused || rec.notMoving || (rec.outdoor && rec.weakSignal) ? nil : rec.speedKmh)
                 if !rec.stepsAvailable {
                     T("Turn on Motion & Fitness for HolySteps so it can tell when you stop.")
                         .font(.hs(11)).foregroundStyle(HS.textMuted).multilineTextAlignment(.center)

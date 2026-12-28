@@ -327,7 +327,7 @@ actor TrainerLoops {
     /// The cached clip, if it's on the phone (and marks it as recently used).
     func cached(_ url: URL) -> URL? {
         let f = dir.appendingPathComponent(Self.name(url, ext: "mp4"))
-        guard let size = (try? FileManager.default.attributesOfItem(atPath: f.path)[.size] as? NSNumber)?.intValue, size > 0 else { return nil }
+        guard let size = (try? FileManager.default.attributesOfItem(atPath: f.path)[.size] as? NSNumber)?.intValue, size > 10_000, size <= Self.maxBytes else { return nil }
         try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: f.path)
         return f
     }
@@ -339,7 +339,13 @@ actor TrainerLoops {
         if let t = inFlight[url] { return await t.value }
         if !retry, let f = failedAt[url], Date().timeIntervalSince(f) < 120 { return nil }
         let dest = dir.appendingPathComponent(Self.name(url, ext: "mp4"))
-        let t = Task<URL?, Never> { await Self.download(url, to: dest) }
+        let t = Task<URL?, Never> {
+            let first = await Self.download(url, to: dest)
+            guard first == nil, !retry else { return first }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            guard !Task.isCancelled else { return nil }
+            return await Self.download(url, to: dest)
+        }
         inFlight[url] = t
         let out = await t.value
         inFlight[url] = nil
@@ -452,6 +458,7 @@ private struct ProfileTrainerMotion: View {
                 }
                 .padding(16)
             }
+            if photo == nil && !photoTried && !firstFrame { ProgressView() }
             if photoTried, clip == nil, let poster = TrainerClips.photo(moveKey), photo == nil || TrainerClips.hasLoop(poster) {
                 VStack {
                     Spacer()
@@ -461,7 +468,15 @@ private struct ProfileTrainerMotion: View {
             }
             if let clip {
                 LoopingVideo(url: clip, playing: animate && scene == .active, firstFrame: $firstFrame)
+                    .id(clip)
                     .opacity(firstFrame ? 1 : 0)
+                    .task(id: animate && scene == .active) {
+                        guard animate, scene == .active else { return }
+                        try? await Task.sleep(nanoseconds: 9_000_000_000)
+                        guard !Task.isCancelled, !firstFrame, self.clip == clip else { return }
+                        self.clip = nil
+                        photoTried = true
+                    }
                     .scaleEffect(x: mirrored ? -1 : 1, y: 1)
                     .accessibilityLabel(tr("Trainer") + " " + TrainerClips.coachName(moveKey))
             }
@@ -483,15 +498,23 @@ private struct ProfileTrainerMotion: View {
         if TrainerClips.sharedPoster.contains(moveKey) {
             // Its server photo belongs to another move: show its own video, with its first frame while it loads.
             let f = await TrainerLoops.shared.load(loopURL, retry: retry)
+            let frame = if let f { await TrainerPhotos.frame(f) } else { nil as UIImage? }
+            guard !Task.isCancelled else { return }
             photoTried = true
-            if let f { photo = await TrainerPhotos.frame(f); clip = f }
+            photo = frame
+            clip = f
             return
         }
-        photo = await TrainerPhotos.shared.cached(p)
-        if let c = await TrainerLoops.shared.cached(loopURL) { clip = c; return }
+        let cachedPhoto = await TrainerPhotos.shared.cached(p)
+        let localClip = await TrainerLoops.shared.cached(loopURL)
+        guard !Task.isCancelled else { return }
+        photo = cachedPhoto
+        if let localClip { clip = localClip; return }
         async let img = TrainerPhotos.shared.image(p)
         async let file = TrainerLoops.shared.load(loopURL, retry: retry)
-        if photo == nil { photo = await img }
+        let image = await img
+        guard !Task.isCancelled else { return }
+        if photo == nil { photo = image }
         let loaded = await file
         guard !Task.isCancelled else { return }
         clip = loaded

@@ -96,20 +96,33 @@ final class WalkSession: NSObject, ObservableObject, HKWorkoutSessionDelegate, H
     @Published var heart = 0
     @Published var meters = 0.0
 
-    func begin() {
+    @Published var pending = false
+    @Published var problem = ""
+    private var held: Date?
+    private var rest = 0.0
+    func elapsed(_ now: Date) -> Int {
+        max(0, Int((held ?? now).timeIntervalSince(start ?? now) - rest))
+    }
+    func begin(run: Bool = false) {
+        guard !pending && !running else { return }
+        pending = true; saved = false; problem = ""
         let share: Set<HKSampleType> = [HKObjectType.workoutType()]
         let read: Set<HKObjectType> = [HKQuantityType(.stepCount), HKQuantityType(.heartRate), HKQuantityType(.distanceWalkingRunning), HKQuantityType(.activeEnergyBurned)]
         health.requestAuthorization(toShare: share, read: read) { ok, _ in
-            guard ok else { return }
-            DispatchQueue.main.async { self.startSession() }
+            DispatchQueue.main.async {
+                self.pending = false
+                guard ok else { self.problem = L("Check Health access", "Revisa el acceso a Salud"); return }
+                self.startSession(run: run)
+            }
         }
     }
 
-    private func startSession() {
+    private func startSession(run: Bool) {
         let c = HKWorkoutConfiguration()
-        c.activityType = .walking
+        c.activityType = run ? .running : .walking
         c.locationType = .outdoor
-        guard let s = try? HKWorkoutSession(healthStore: health, configuration: c) else { return }
+        guard let s = try? HKWorkoutSession(healthStore: health, configuration: c) else { problem = L("Could not start", "No se pudo iniciar"); return }
+        steps = 0; meters = 0; heart = 0; paused = false; held = nil; rest = 0
         let b = s.associatedWorkoutBuilder()
         b.dataSource = HKLiveWorkoutDataSource(healthStore: health, workoutConfiguration: c)
         s.delegate = self; b.delegate = self
@@ -121,13 +134,28 @@ final class WalkSession: NSObject, ObservableObject, HKWorkoutSessionDelegate, H
         WKInterfaceDevice.current().play(.start)
     }
 
-    func togglePause() { paused ? session?.resume() : session?.pause(); paused.toggle() }
+    func togglePause() {
+        if let since = held {
+            rest += Date().timeIntervalSince(since)
+            held = nil; session?.resume()
+        } else { held = Date(); session?.pause() }
+        paused.toggle()
+    }
 
     func end() {
+        guard let builder, !pending else { return }
+        pending = true
         session?.end()
-        builder?.endCollection(withEnd: Date()) { _, _ in
-            self.builder?.addMetadata([HKMetadataKeyWorkoutBrandName: WatchWords.healthName(self.level)]) { _, _ in
-                self.builder?.finishWorkout { _, _ in DispatchQueue.main.async { self.saved = true } }
+        builder.endCollection(withEnd: Date()) { ok, _ in
+            guard ok else {
+                DispatchQueue.main.async { self.pending = false; self.problem = L("Unable to save", "No se pudo guardar") }
+                return
+            }
+            builder.addMetadata([HKMetadataKeyWorkoutBrandName: WatchWords.healthName(self.level)]) { _, _ in
+                builder.finishWorkout { result, _ in DispatchQueue.main.async {
+                    self.pending = false; self.saved = result != nil
+                    if !self.saved { self.problem = L("Unable to save", "No se pudo guardar") }
+                } }
             }
         }
         running = false
@@ -152,7 +180,7 @@ struct WalkScreen: View {
         VStack(spacing: 6) {
             if walk.running, let start = walk.start {
                 TimelineView(.periodic(from: start, by: 1)) { ctx in
-                    let t = Int(ctx.date.timeIntervalSince(start))
+                    let t = walk.elapsed(ctx.date)
                     Text(String(format: "%d:%02d", t / 60, t % 60)).font(.title2.monospacedDigit().weight(.semibold))
                 }
                 HStack {
@@ -166,10 +194,14 @@ struct WalkScreen: View {
                     Button(L("End", "Terminar"), role: .destructive) { walk.end() }
                 }
             } else {
-                if walk.saved { Text(L("Saved to Apple Health. Well walked!", "Guardado en Salud. ¡Bien caminado!")).font(.footnote).multilineTextAlignment(.center) }
+                if walk.pending { ProgressView() }
+                if !walk.problem.isEmpty { Text(walk.problem).font(.caption2) }
+                if walk.saved { Text(L("Saved to Apple Health.", "Guardado en Salud.")).font(.footnote).multilineTextAlignment(.center) }
                 Button { walk.level = level; walk.begin() } label: { Label(L("Start walking", "Empezar"), systemImage: "play.fill") }.tint(NavyGlass.gold)
-                Text(WatchWords.walkHint(level, spanish: spanish))
-                    .font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .disabled(walk.pending)
+                Button { walk.level = level; walk.begin(run: true) } label: {
+                    Label(L("Start run", "Correr"), systemImage: "figure.run")
+                }.disabled(walk.pending)
             }
         }
     }

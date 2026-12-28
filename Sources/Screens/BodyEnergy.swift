@@ -410,6 +410,24 @@ struct BodyEnergyView: View {
         T("Everything here stays on this phone. HolySteps doesn't diagnose or treat anything; talk with your doctor about your care.").font(.hs(11)).foregroundStyle(HS.textMuted)
     }
 
+    private var weeklyChange: some View {
+        let metrics: [(String, [Int])] = [
+            ("Energy", BodyEnergy.series(14, \.energy)), ("Sleep", BodyEnergy.series(14, \.sleep)),
+            ("Mood", BodyEnergy.series(14, \.mood)), ("Pain", BodyEnergy.series(14, \.pain))
+        ]
+        return VStack(alignment: .leading, spacing: 6) {
+            T("Last 7 days vs previous 7").font(.hs(13, .semibold))
+            ForEach(metrics.indices, id: \.self) { n in
+                let recent = metrics[n].1.suffix(7).filter { $0 > 0 }
+                let prior = metrics[n].1.prefix(7).filter { $0 > 0 }
+                if recent.count >= 3 && prior.count >= 3 {
+                    D(tr(metrics[n].0) + String(format: " · %.1f vs %.1f (%d / %d)", Double(recent.reduce(0,+))/Double(recent.count), Double(prior.reduce(0,+))/Double(prior.count), recent.count, prior.count)).font(.hs(13))
+                }
+            }
+            T("Each comparison needs three entries per week. Missing days are left out.").font(.hs(12))
+        }.foregroundStyle(HS.textSecondary)
+    }
+
     private var trend: some View {
         let w = BodyEnergy.window(30).filter(\.rated)
         func f(_ v: Double?) -> String { v.map(BodyEnergy.one) ?? "–" }
@@ -417,6 +435,7 @@ struct BodyEnergyView: View {
             VStack(alignment: .leading, spacing: 8) {
                 if w.isEmpty { T("Nothing logged yet. Your trends appear here after a few days.").font(.hs(13)).foregroundStyle(HS.textSecondary) }
                 else {
+                    weeklyChange
                     T("Energy").font(.hs(13, .semibold)).foregroundStyle(HS.text)
                     bars(BodyEnergy.series(30, \.energy), teal).accessibilityElement().accessibilityLabel(tr("Energy for the last 30 days"))
                     T("Pain").font(.hs(13, .semibold)).foregroundStyle(HS.text)
