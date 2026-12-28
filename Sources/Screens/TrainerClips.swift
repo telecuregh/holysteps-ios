@@ -135,17 +135,24 @@ enum TrainerClips {
         if key == "SIDE_PLANK_LEFT" && (n.contains("right") || n.contains("derech")) { return "SIDE_PLANK_RIGHT" }
         return key
     }
+    // Use only known exercise recordings when no preference is set.
+    private static let otherRecorded: Set<String> = ["ARM_CIRCLES", "BELLY_BREATH", "CHILDS_POSE", "FARMER_CARRY", "FORWARD_FOLD", "HIP_CIRCLES", "HUNDRED", "INCLINE_PUSH_UP", "LOW_LUNGE", "NECK_ROLLS", "ROW", "SHOULDER_TAPS", "SIDE_LYING_LEG_LIFT", "SINGLE_LEG_STRETCH", "SIT_TO_STAND", "SUPPORTED_SQUAT", "SWIMMING", "TORSO_TWIST", "WORLDS_GREATEST"]
+    private static let malePosters: Set<String> = ["BURPEE_UP", "CHIN_UP", "CRUNCH", "FLUTTER_KICK", "HOLLOW_BODY", "LEG_RAISE", "PULL_UP", "SIT_UP"]
     static func photo(_ key: String, gender: String = profile) -> URL? {
         let folder: String
         switch gender {
-        case "male": folder = "man_3d"
+        case "male": folder = malePosters.contains(key) ? "man_b" : "man_3d"
         case "female" where amaraKeys.contains(key): folder = "woman_3d"
         case "female" where stills.contains(key): folder = "woman_a"
+        case "female": return nil
+        case _ where amaraKeys.contains(key): folder = "woman_3d"
+        case _ where malePosters.contains(key): folder = "woman_a"
+        case _ where stills.contains(key) || otherRecorded.contains(key): folder = "man_3d"
         default: return nil
         }
         return URL(string: "\(base)/\(folder)/\(key).jpg")
     }
-    static func hasLoop(_ photo: URL) -> Bool { photo.deletingLastPathComponent().lastPathComponent.hasSuffix("_3d") }
+    static func hasLoop(_ photo: URL) -> Bool { photo.lastPathComponent != "PUSH_UP_DOWN.jpg" && photo.deletingLastPathComponent().lastPathComponent.hasSuffix("_3d") }
     static func loop(forPhoto url: URL) -> URL { url.deletingPathExtension().appendingPathExtension("mp4") }
 }
 
@@ -199,8 +206,9 @@ final class TrainerMedia: ObservableObject {
     }
 
     func clip(_ id: String) -> TrainerClip? {
-        guard let clip = clips[id], let name = TrainerClips.coach(TrainerClips.profile),
-              clip.trainer == name || clip.trainer == "Coach " + name else { return nil }
+        guard let clip = clips[id] else { return nil }
+        let coaches = TrainerClips.coach(TrainerClips.profile).map { [$0] } ?? ["Kojo", "Amara"]
+        guard coaches.contains(where: { clip.trainer == $0 || clip.trainer == "Coach " + $0 }) else { return nil }
         return clip
     }
 
@@ -444,7 +452,7 @@ private struct ProfileTrainerMotion: View {
                 }
                 .padding(16)
             }
-            if photoTried && clip == nil && TrainerClips.photo(moveKey) != nil {
+            if photoTried, clip == nil, let poster = TrainerClips.photo(moveKey), photo == nil || TrainerClips.hasLoop(poster) {
                 VStack {
                     Spacer()
                     Button { attempt += 1 } label: { T("Try again") }

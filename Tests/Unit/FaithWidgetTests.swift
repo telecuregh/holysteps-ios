@@ -19,7 +19,11 @@ final class FaithWidgetTests: XCTestCase {
 
 final class UpgradeAccessTests: XCTestCase {
     func testProfileMedia() throws {
-        XCTAssertNil(TrainerClips.photo("SQUAT", gender: ""))
+        XCTAssertTrue(try XCTUnwrap(TrainerClips.photo("SQUAT", gender: "")).path.contains("/woman_3d/"))
+        XCTAssertTrue(try XCTUnwrap(TrainerClips.photo("PUSH_UP", gender: "")).path.contains("/man_3d/"))
+        XCTAssertNil(TrainerClips.photo("UNKNOWN", gender: ""))
+        XCTAssertFalse(TrainerClips.hasLoop(try XCTUnwrap(TrainerClips.photo("CRUNCH", gender: "male"))))
+        XCTAssertFalse(TrainerClips.hasLoop(try XCTUnwrap(TrainerClips.photo("PUSH_UP_DOWN", gender: "male"))))
         XCTAssertEqual(TrainerClips.art(""), "together")
         let still = try XCTUnwrap(TrainerClips.photo("PUSH_UP", gender: "female"))
         XCTAssertTrue(still.path.contains("/woman_a/"))
