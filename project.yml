@@ -55,7 +55,7 @@ targets:
         # iOS 26+: the wake-up alarm is a real system alarm (AlarmKit), so it rings through the silent switch.
         NSAlarmKitUsageDescription: HolySteps rings your wake-up alarm at the time you choose, even when your phone is on silent.
         # HolySteps Link (Sources/Link) and live rooms' WebRTC may reach devices on the local network.
-        NSLocalNetworkUsageDescription: HolySteps connects to devices on your network only when you use HolySteps Link with your computer, join a live voice room, or look for your treadmill on your Wi-Fi. Nothing about it leaves your home network.
+        NSLocalNetworkUsageDescription: HolySteps connects to devices on your network when you transfer to another phone, use HolySteps Link with your computer, join a live voice room, or look for your treadmill on your Wi-Fi. Nothing about it leaves your home network.
         # Treadmill over Wi-Fi (TreadmillWifi.swift, Wahoo Direct Connect): the only Bonjour service the app looks for.
         NSBonjourServices: [_wahoo-fitness-tnp._tcp]
     entitlements:

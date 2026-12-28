@@ -79,6 +79,7 @@ struct ProfileView: View {
                             link("lock.shield", "Privacy & security", tr("Your data is encrypted on this phone"), HS.goldEdgeHex) { LocalPrivacyView() }
                             // Own backup (OWN-BACKUP-CONTRACT 3): a sealed file in a folder the person chooses. Not in Teen Mode (no backup).
                             if !TeenProfile.isTeen {
+                                link("iphone.gen3.radiowaves.left.and.right", "Transfer between phones", tr("Copy data by QR code on the same Wi-Fi"), 0x8B5CF6) { PhoneMoveView() }
                                 link("lock.shield", "Backup", tr("A sealed backup file in a folder you choose, for a new phone"), 0x8B5CF6) { OwnBackupView() }
                             }
                             link("laptopcomputer.and.iphone", "Link a computer", tr("See your HolySteps on a computer, sent straight from this phone"), 0x8B5CF6) { CycleLockGate { LinkComputerView() } }
