@@ -22,7 +22,15 @@ final class DuelModel: ObservableObject {
     @Published var searchStarted: Date?
     @SealedStorage("duelRating") var rating = 1000
     /// The kind of duel picked on the duel screen (DuelMode), kept between duels.
-    @SealedStorage("duelMode") var modeId = "blanks"
+    @SealedStorage("duelMode") private(set) var modeId = "blanks"
+
+    // The storage wrapper registers view changes only when hosted by a View.
+    // Here the view observes the model, so publish the selection explicitly.
+    func selectMode(_ mode: DuelMode) {
+        guard modeId != mode.rawValue else { return }
+        objectWillChange.send()
+        modeId = mode.rawValue
+    }
     private var pairedUid = "", ready = false, skipUntil: [String: Int64] = [:], loop: Task<Void, Never>?, settled = Set<String>()
     private var searchMode = DuelMode.blanks
     var uid: String? { AccountStore.shared.uid }
@@ -553,7 +561,7 @@ struct DuelsView: View {
 
     private func modeCard(_ k: DuelMode) -> some View {
         let on = m.modeId == k.rawValue
-        return Button { m.modeId = k.rawValue } label: {
+        return Button { m.selectMode(k) } label: {
             HStack(spacing: 12) {
                 Image(systemName: k.symbol).font(.scaled(22)).foregroundStyle(on ? HS.gold : HS.textSecondary).frame(width: 28)
                 VStack(alignment: .leading, spacing: 2) {
@@ -569,6 +577,8 @@ struct DuelsView: View {
             .background(RoundedRectangle(cornerRadius: 16).fill(on ? Self.amber.opacity(0.12) : HS.cardFill))
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(on ? Self.amber.opacity(0.8) : HS.overlay(0.12), lineWidth: 1))
         }.buttonStyle(.plain)
+        .accessibilityIdentifier("duel-mode-" + k.rawValue)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     /// The verse with each missing word shown as a blank, in order.

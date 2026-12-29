@@ -642,11 +642,12 @@ final class SmokeUITests: XCTestCase {
         capture("A12-duels-mix") { app in
             faith(app, dark: true)
             duels(app)
-            // Mode cards draw a checkmark and border but expose no selected trait.
-            let mix = button(app, containing: "Surprise Mix")
-            let before = mix.screenshot().pngRepresentation
+            let gap = visible(app, app.buttons.matching(identifier: "duel-mode-blanks"), "Fill the Gap", scroll: true)
+            gap.tap()
+            selected(gap)
+            let mix = visible(app, app.buttons.matching(identifier: "duel-mode-mix"), "Surprise Mix", scroll: true)
             mix.tap()
-            XCTAssertNotEqual(before, button(app, containing: "Surprise Mix").screenshot().pngRepresentation)
+            selected(mix)
         }
     }
 
