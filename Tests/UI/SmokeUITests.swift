@@ -12,498 +12,732 @@ final class SmokeUITests: XCTestCase {
         a.lifetime = .keepAlways
         add(a)
         if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"], !dir.isEmpty {
-            try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-            try? s.pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+            do {
+                try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+                try s.pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+            } catch {
+                XCTFail("Could not export screenshot \(name)")
+            }
         }
     }
 
     private func launch(_ args: [String]) -> XCUIApplication {
         let app = XCUIApplication()
-        // -uiTestAcceptLegal: the app accepts its current Terms version (Legal.version) at launch, so the consent screen
-        // doesn't stand in front of every test each time the Terms are updated.
-        // It goes last, so it never sits between a setting and its value.
-        app.launchArguments = args + ["-uiTestReset", "-sermonAskedNotify", "YES", "-hs_dayHome", "YES", "-recoveryEmailAsked", "YES"] + (args.contains("-onboarded") ? [] : ["-onboarded", "YES"])
-            + ["-uiTestAcceptLegal"]
+        var defaults = ["-uiTestReset", "-sermonAskedNotify", "YES", "-recoveryEmailAsked", "YES"]
+        if !args.contains("-hs_nightHome") { defaults += ["-hs_dayHome", "YES"] }
+        if !args.contains("-onboarded") { defaults += ["-onboarded", "YES"] }
+        if !args.contains("-themeMode") { defaults += ["-themeMode", "canvasDark"] }
+        app.launchArguments = args + defaults + ["-uiTestAcceptLegal"]
         app.launch()
         return app
     }
 
-    private func button(_ app: XCUIApplication, containing s: String) -> XCUIElement {
-        let all = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", s))
-        _ = all.firstMatch.waitForExistence(timeout: 5)
-        return all.allElementsBoundByIndex.first { $0.isHittable } ?? all.firstMatch
+    // All five pages stay mounted. Re-query after transitions and scrolling, never tap a hidden first match.
+    @discardableResult
+    private func visible(_ app: XCUIApplication, _ query: XCUIElementQuery, _ name: String,
+                         timeout: TimeInterval = 10, scroll: Bool = false,
+                         file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let start = Date()
+        let end = start.addingTimeInterval(timeout)
+        var swipes = 0
+        repeat {
+            let matches = query.allElementsBoundByIndex
+            if let target = matches.first(where: { $0.isHittable }) { return target }
+            if scroll, swipes < 10 {
+                let frame = matches.first?.frame ?? .zero
+                let height = app.frame.height
+                if frame.isEmpty {
+                    // Lazy rows may not enter the accessibility tree until scrolled into view.
+                    if swipes == 0 && Date().timeIntervalSince(start) < 1 {
+                        usleep(200_000)
+                        continue
+                    }
+                    app.swipeUp()
+                    swipes += 1
+                } else if frame.midY < height * 0.15 { app.swipeDown(); swipes += 1 }
+                else if frame.midY > height * 0.75 { app.swipeUp(); swipes += 1 }
+            }
+            usleep(200_000)
+        } while Date() < end
+        XCTFail("No hittable \(name)", file: file, line: line)
+        // XCTest stops at the failure above (continueAfterFailure is false).
+        return query.firstMatch
     }
 
-    /// The visible button with this label (hidden tabs keep their own buttons with the same names).
-    private func tab(_ app: XCUIApplication, _ label: String) -> XCUIElement {
-        let all = app.buttons.matching(NSPredicate(format: "label == %@", label))
-        _ = all.firstMatch.waitForExistence(timeout: 10)
-        return all.allElementsBoundByIndex.first { $0.isHittable } ?? all.firstMatch
+    @discardableResult
+    private func control(_ app: XCUIApplication, _ label: String) -> XCUIElement {
+        visible(app, app.buttons.matching(NSPredicate(format: "label == %@", label)), label, scroll: true)
     }
 
-    private func dump(_ app: XCUIApplication, _ ok: Bool) { if !ok { print("UI TREE:\n" + app.debugDescription) } }
+    @discardableResult
+    private func button(_ app: XCUIApplication, containing label: String) -> XCUIElement {
+        visible(app, app.buttons.matching(NSPredicate(format: "label CONTAINS %@", label)), label, scroll: true)
+    }
 
-    /// First launch: setup for a woman, from welcome to the ready plan, then into the app.
+    @discardableResult
+    private func heading(_ app: XCUIApplication, _ label: String) -> XCUIElement {
+        visible(app, app.staticTexts.matching(NSPredicate(format: "label == %@", label)), label, scroll: true)
+    }
+
+    private func selected(_ element: XCUIElement) {
+        XCTAssertTrue(element.wait(for: \.isSelected, toEqual: true, timeout: 10))
+        XCTAssertTrue(element.isHittable)
+    }
+
+    private func bottom(_ app: XCUIApplication, _ index: Int, _ label: String, tap: Bool = true) {
+        let query = app.buttons.matching(identifier: "bottom-\(index)")
+        let item = visible(app, query, label, timeout: 30)
+        XCTAssertEqual(item.label, label)
+        if tap { item.tap() }
+        selected(visible(app, query, label))
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
+    private func section(_ app: XCUIApplication, _ label: String) {
+        control(app, label).tap()
+        selected(control(app, label))
+    }
+
+    private func home(_ app: XCUIApplication) {
+        bottom(app, 0, "Home", tap: false)
+        control(app, "Scan a QR code")
+    }
+
+    private func faith(_ app: XCUIApplication, dark: Bool = false) {
+        bottom(app, 1, "Faith")
+        heading(app, dark ? "Faith" : "Daily Devotion")
+        selected(control(app, "Today"))
+    }
+
+    private func profile(_ app: XCUIApplication) {
+        bottom(app, 4, "Profile")
+        selected(control(app, "Plan & account"))
+    }
+
+    private func back(_ app: XCUIApplication) {
+        let back = NSPredicate(format: "identifier == 'Back' OR label == 'Back' OR label == 'Search'")
+        visible(app, app.navigationBars.buttons.matching(back), "navigation Back").tap()
+    }
+
+    private func close(_ app: XCUIApplication) {
+        let b = visible(app, app.navigationBars.buttons.matching(identifier: "Close"), "Close")
+        b.tap()
+        XCTAssertTrue(b.wait(for: \.exists, toEqual: false, timeout: 8))
+    }
+
+    private func search(_ app: XCUIApplication, _ term: String) -> XCUIElement {
+        control(app, "Search").tap()
+        let field = visible(app, app.searchFields, "feature search")
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText(term)
+        XCTAssertEqual(field.value as? String, term)
+        return field
+    }
+
+    private func openResult(_ app: XCUIApplication, _ title: String) {
+        XCTAssertTrue(app.searchFields.firstMatch.isHittable)
+        // Search rows are NavigationLinks in a SwiftUI List. Exclude Home cards behind the sheet.
+        let rows = app.collectionViews.firstMatch.exists ? app.collectionViews.buttons : app.tables.buttons
+        visible(app, rows.matching(NSPredicate(format: "label ENDSWITH %@", title)), title).tap()
+    }
+
+    /// Account entry now precedes setup. The current app uses the device language on first launch.
     func testOnboarding() {
         let app = launch(["-onboarded", "NO", "-AppleLanguages", "(en)"])
-        // Language comes first on a fresh install (FirstRunLanguageView).
-        XCTAssertTrue(app.buttons["language-en"].waitForExistence(timeout: 10))
-        shot(app, "onb-00-language")
-        app.buttons["language-en"].tap()
-        app.buttons["confirmLanguage"].tap()
-        XCTAssertTrue(button(app, containing: "Get Started").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Sign up"].waitForExistence(timeout: 30))
+        let guest = control(app, "Continue without an account")
+        shot(app, "onb-00-entry")
+        guest.tap()
+        XCTAssertTrue(app.buttons["Get Started"].waitForExistence(timeout: 10))
         shot(app, "onb-01-welcome")
-        button(app, containing: "Get Started").tap()
-        button(app, containing: "Faith & prayer").tap()                 // "What brings you here?"
-        button(app, containing: "Continue").tap()
-        button(app, containing: "a Woman").tap()
-        button(app, containing: "Continue").tap()
-        app.textFields.firstMatch.tap(); app.textFields.firstMatch.typeText("Ama\n")
-        button(app, containing: "Continue").tap()
+        control(app, "Get Started").tap()
+
+        func advance() { control(app, "Continue").tap() }
+        func choose(_ option: String) {
+            button(app, containing: option).tap()
+            advance()
+        }
+        choose("Faith & prayer")
+        choose("a Woman")
+        let name = visible(app, app.textFields, "setup name")
+        name.tap()
+        name.typeText("Test\n")
+        advance()
         button(app, containing: "I have periods").tap()
         shot(app, "onb-02-season")
-        button(app, containing: "Continue").tap()
-        button(app, containing: "Today").tap()
-        button(app, containing: "Continue").tap()
-        button(app, containing: "Continue").tap()                        // cycle details: keep the defaults
-        button(app, containing: "Track my period").tap(); button(app, containing: "Continue").tap()
-        button(app, containing: "Growing").tap(); button(app, containing: "Continue").tap()
-        button(app, containing: "Scripture-first").tap(); button(app, containing: "Continue").tap()
-        button(app, containing: "Lightly active").tap(); button(app, containing: "Continue").tap()
-        // Faith in your workouts? (Full, Light or Fitness only): keep Full.
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "workouts?")).firstMatch.waitForExistence(timeout: 5))
+        advance()
+        choose("Today")
+        heading(app, "How regular is it?")
+        advance()
+        for option in ["Track my period", "Growing", "Scripture-first", "Lightly active"] { choose(option) }
+        let workouts = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "workouts?"))
+        XCTAssertTrue(workouts.firstMatch.waitForExistence(timeout: 5))
+        visible(app, workouts, "Faith in your workouts")
         shot(app, "onb-02b-fitness-faith")
-        button(app, containing: "Prayer walks, scripture cues").tap(); button(app, containing: "Continue").tap()
-        button(app, containing: "prayer life").tap(); button(app, containing: "Continue").tap()
-        button(app, containing: "No reminders").tap(); button(app, containing: "Continue").tap()
-        // Two steps sit between the reminder and the backup step: "Daily motivation on your Home Screen" (off by default,
-        // so Continue is enabled; only shown when the motivation library is bundled) and "How did you hear about HolySteps?"
-        // (optional, not asked in Teen Mode). Pass both without choosing anything.
-        for title in ["Daily motivation on", "How did you hear about"] {
-            let t = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
-            if t.waitForExistence(timeout: 3) { button(app, containing: "Continue").tap() }
-        }
-        // Recovery email has ended (subpoena-free): the backup step takes its place. "Not now" reminds in 7 days.
-        XCTAssertFalse(app.textFields["recoveryEmailField"].exists)
-        let notNow = app.buttons["backup-not-now"]
+        choose("Prayer walks, scripture cues")
+        choose("prayer life")
+        choose("No reminders")
+        // The library adds motivation. The adult attribution screen always appears but needs no answer.
+        let motivation = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Daily motivation on"))
+        if motivation.firstMatch.waitForExistence(timeout: 3) { advance() }
+        heading(app, "How did you hear about HolySteps?")
+        advance()
+        let notNow = visible(app, app.buttons.matching(identifier: "backup-not-now"), "backup deferral", scroll: true)
         XCTAssertTrue(notNow.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.textFields["recoveryEmailField"].exists)
         shot(app, "onb-03-backup")
         notNow.tap()
-        let ready = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "your plan")).firstMatch.waitForExistence(timeout: 5)
+        let ready = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS[c] %@", "your plan", "is ready"))
+        XCTAssertTrue(ready.firstMatch.waitForExistence(timeout: 5))
+        visible(app, ready, "ready plan")
         shot(app, "onb-04-ready")
-        dump(app, ready)
-        XCTAssertTrue(ready)
         button(app, containing: "Start My Journey").tap()
-        XCTAssertTrue(tab(app, "Faith").waitForExistence(timeout: 10))
+        heading(app, "Choose your plan")
+        let free = control(app, "Continue for free")
+        XCTAssertTrue(free.isEnabled)
+        shot(app, "onb-05-free-choice")
+        free.tap()
+        bottom(app, 1, "Faith", tap: false)
+        heading(app, "Daily Devotion")
     }
 
-    /// Phase 2 and 3 screens: the prayer garden, calm check, breathing pace, body & energy, men's plan and the plans.
+    // The unconfigured Debug app exposes these trackers. A free configured build shows a named lock.
+    // A lock screenshot must never be reported as a successfully saved log.
+    private func trackerLocked(_ app: XCUIApplication, _ title: String, _ name: String) -> Bool {
+        guard app.staticTexts[title].firstMatch.waitForExistence(timeout: 3) else { return false }
+        heading(app, title)
+        control(app, "See plans")
+        shot(app, name + "-locked")
+        return true
+    }
+
     func testNewScreens() {
-        let app = launch(["-hs_lang", "en"])
-        XCTAssertTrue(tab(app, "Faith").waitForExistence(timeout: 20))
-        tab(app, "Faith").tap()
-        tab(app, "Pray & Listen").tap(); sleep(1)
-        button(app, containing: "Your prayer garden").tap(); sleep(1)
+        let app = launch(["-hs_lang", "en", "-gender", "female"])
+        home(app)
+        faith(app)
+        section(app, "Pray & Listen")
+        button(app, containing: "Your prayer garden").tap()
+        heading(app, "Fresh soil, ready for your first prayer")
         shot(app, "60-garden-empty")
-        button(app, containing: "Plant a prayer").tap()
-        let want = NSPredicate(format: "placeholderValue CONTAINS %@", "praying for")
-        let tf = app.textFields.matching(want).firstMatch, tv = app.textViews.matching(want).firstMatch
-        var field = tf.waitForExistence(timeout: 5) ? tf : tv
-        if !field.exists {
-            // The sheet sometimes misses the first tap while the garden is still settling: tap once more.
-            button(app, containing: "Plant a prayer").tap()
-            field = tf.waitForExistence(timeout: 8) ? tf : tv
-        }
-        XCTAssertTrue(field.waitForExistence(timeout: 5)); sleep(1)
-        if field.isHittable { field.tap() } else { field.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
-        field.typeText("Healing for Mum")
-        button(app, containing: "Plant").tap(); sleep(1)
+        control(app, "Plant a prayer").tap()
+        let want = NSPredicate(format: "placeholderValue CONTAINS %@ OR label CONTAINS %@", "praying for", "praying for")
+        let fields = app.textFields.matching(want)
+        let views = app.textViews.matching(want)
+        let field = visible(app, fields.firstMatch.waitForExistence(timeout: 2) ? fields : views, "prayer field")
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("Test prayer")
+        control(app, "Plant").tap()
+        let planted = "A new seed is planted in your garden."
+        XCTAssertTrue(app.staticTexts[planted].waitForExistence(timeout: 5))
+        heading(app, planted)
         shot(app, "61-garden-planted")
-        XCTAssertTrue(app.staticTexts["A new seed is planted in your garden."].waitForExistence(timeout: 5))
-        app.navigationBars.buttons.firstMatch.tap(); sleep(1)
-        tab(app, "Pray & Listen").tap(); app.swipeUp()
-        button(app, containing: "Calm Check").tap(); sleep(1)
-        shot(app, "62-calm-check")
-        app.navigationBars.buttons.firstMatch.tap(); sleep(1)
-        button(app, containing: "Breathing Pace").tap(); sleep(1)
-        shot(app, "63-breath-pace")
-        app.navigationBars.buttons.firstMatch.tap(); sleep(1)
-        tab(app, "Cycle").tap(); sleep(1)
-        tab(app, "More").tap(); sleep(1)
-        // Body & energy moved out of Women › More (as on Android): only walk it when its card is on this screen.
-        let bodyEnergy = button(app, containing: "menopause, arthritis")
-        if bodyEnergy.waitForExistence(timeout: 3), bodyEnergy.isHittable {
-            bodyEnergy.tap(); sleep(1)
+        back(app)
+        for (tool, title, name) in [("Calm Check", "How calm are you?", "62-calm-check"),
+                                    ("Breathing Pace", "How fast are you breathing?", "63-breath-pace")] {
+            button(app, containing: tool).tap()
+            heading(app, title)
+            shot(app, name)
+            back(app)
+        }
+
+        bottom(app, 0, "Home")
+        _ = search(app, "Body & energy")
+        openResult(app, "Body & energy")
+        if !trackerLocked(app, "Body & energy", "64-body-energy") {
+            heading(app, "How your body is today")
             shot(app, "64-body-energy")
             button(app, containing: "Arthritis").tap()
-            button(app, containing: "Save").tap(); sleep(1)
+            // The first selection immediately replaces the picker with today's tracker.
+            control(app, "Change conditions").tap()
+            selected(button(app, containing: "Arthritis"))
+            control(app, "Save").tap()
+            heading(app, "Anything else today?")
             shot(app, "65-body-energy-log")
-            button(app, containing: "Close").tap(); sleep(1)
         }
-        // The new-parents screens, Temperature and Headaches, when Women › More still lists them.
-        let newBaby = button(app, containing: "A new baby in your life")
-        if newBaby.waitForExistence(timeout: 3), newBaby.isHittable {
-            button(app, containing: "A new baby in your life").tap(); sleep(1)
-            shot(app, "69-new-parents")
-            tab(app, "Learn").tap(); sleep(1)
-            shot(app, "70-new-parents-learn")
-            tab(app, "Support").tap(); sleep(1)
-            button(app, containing: "Baby log").tap(); sleep(1)
-            button(app, containing: "Add your baby").tap(); sleep(1)
-            app.textFields.firstMatch.tap(); app.textFields.firstMatch.typeText("Kofi")
-            button(app, containing: "Save").tap(); sleep(1)
-            button(app, containing: "Diaper").tap(); sleep(1)
-            button(app, containing: "Save").tap(); sleep(1)
+        back(app)
+        close(app)
+
+        _ = search(app, "New parents")
+        openResult(app, "New parents")
+        heading(app, "After the baby arrives")
+        selected(control(app, "Check in"))
+        shot(app, "69-new-parents")
+        section(app, "Learn")
+        shot(app, "70-new-parents-learn")
+        section(app, "Support")
+        button(app, containing: "Baby log").tap()
+        if !trackerLocked(app, "Baby tracker", "71-baby-log") {
+            control(app, "Add your baby").tap()
+            let name = visible(app, app.textFields, "baby name")
+            name.tap()
+            name.typeText("Test")
+            control(app, "Save").tap()
+            button(app, containing: "Diaper").tap()
+            control(app, "Save").tap()
+            visible(app, app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Diapers 1 wet'")),
+                    "saved diaper", scroll: true)
             shot(app, "71-baby-log")
-            app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1)
-            button(app, containing: "Temperature").tap(); sleep(1)
-            app.textFields.firstMatch.tap(); app.textFields.firstMatch.typeText("101.2")
-            button(app, containing: "Check").tap(); sleep(1)
-            shot(app, "72-temperature")
-            app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1)
-            button(app, containing: "Close").tap(); sleep(1)
-            app.swipeUp()
-            button(app, containing: "Headaches").tap(); sleep(1)
-            button(app, containing: "Log a headache").tap(); sleep(1)
-            button(app, containing: "Stress").tap()
-            button(app, containing: "Save").tap(); sleep(1)
-            shot(app, "73-headache")
-            app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1)
         }
-        tab(app, "Profile").tap(); sleep(1)
-        button(app, containing: "Your plan").tap(); sleep(1)
+        back(app)
+        button(app, containing: "Temperature").tap()
+        heading(app, "Fever check")
+        button(app, containing: "Log a temperature").tap()
+        let temperature = visible(app, app.textFields, "temperature")
+        temperature.tap()
+        temperature.typeText("101.2")
+        control(app, "Save").tap()
+        heading(app, "Fever")
+        shot(app, "72-temperature")
+        back(app)
+        selected(control(app, "Support"))
+        back(app)
+        close(app)
+
+        bottom(app, 3, "Cycle")
+        section(app, "More")
+        button(app, containing: "Headaches").tap()
+        button(app, containing: "Log a headache today").tap()
+        control(app, "Pain 4 of 10").tap()
+        control(app, "Save").tap()
+        button(app, containing: "Edit today's headache (4/10)")
+        shot(app, "73-headache")
+        back(app)
+
+        profile(app)
+        button(app, containing: "Your plan").tap()
+        XCTAssertTrue(app.navigationBars["Plan and account"].waitForExistence(timeout: 10))
+        let plans = control(app, "See plans")
         shot(app, "66-account")
-        button(app, containing: "See plans").tap(); sleep(2)
+        plans.tap()
+        heading(app, "Choose what you need")
+        control(app, "Close")
         shot(app, "67-plans")
-        app.swipeUp(); shot(app, "68-plans-more")
+        control(app, "More options").tap()
+        heading(app, "HolySteps Complete")
+        shot(app, "68-plans-more")
+        close(app)
+        control(app, "See plans")
     }
 
-    // Renamed testZEnglishBible so it runs last — it downloads KJV (up to 90s network wait) and
-    // leaves the simulator exhausted; nothing should follow it alphabetically.
+    private func john(_ app: XCUIApplication) -> XCUIElement {
+        let verse = visible(app, app.buttons.matching(identifier: "verse-1"), "John 1:1", timeout: 90)
+        XCTAssertTrue(verse.waitForExistence(timeout: 5), "KJV should open John 1")
+        XCTAssertTrue(verse.label.contains("In the beginning was the Word"))
+        selected(control(app, "KJV"))
+        return verse
+    }
+
     func testZEnglishBible() {
         let app = launch(["-hs_lang", "en", "-bibleTranslation", "KJV", "-bibleLastBook", "John", "-bibleLastCh", "1"])
-        XCTAssertTrue(tab(app, "Home").waitForExistence(timeout: 20))
+        home(app)
         shot(app, "01-home")
-        tab(app, "Faith").tap()
+        faith(app)
         shot(app, "02-faith")
-        tab(app, "Bible").tap()
+        section(app, "Bible")
+        let read = button(app, containing: "Read the Bible")
         shot(app, "02c-faith-bible-tab")
-        button(app, containing: "Read the Bible").tap()
-        let verse = app.buttons["verse-1"]
-        let found = verse.waitForExistence(timeout: 90)
+        read.tap()
+        let verse = john(app)
         shot(app, "03-reader-john1")
-        dump(app, found)
-        XCTAssertTrue(found, "KJV should download and open John 1")
         verse.tap()
         XCTAssertTrue(app.buttons["Gold highlight"].waitForExistence(timeout: 5))
-        app.buttons["Gold highlight"].tap()
+        control(app, "Gold highlight").tap()
+        selected(control(app, "Gold highlight"))
         shot(app, "04-verse-actions")
-        button(app, containing: "References").tap()
-        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 10))
-        sleep(1)
+        let refs = app.buttons.matching(NSPredicate(format: "label CONTAINS 'References'"))
+        if !refs.firstMatch.exists || !refs.firstMatch.isHittable { button(app, containing: "Listen from here").swipeLeft() }
+        visible(app, refs, "References").tap()
+        XCTAssertTrue(app.navigationBars["References for John 1:1"].waitForExistence(timeout: 10))
         shot(app, "05-cross-references")
-        app.navigationBars.buttons["Close"].tap()
-        app.buttons["Search the Bible"].tap()
-        let field = app.textFields.firstMatch
+        close(app)
+        control(app, "Search the Bible").tap()
+        let field = visible(app, app.textFields, "Bible search")
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        sleep(1)   // the field is focused when the search opens
-        app.typeText("love one another")
-        sleep(3)
+        field.tap()
+        field.typeText("love one another")
+        visible(app, app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'love one another'")), "verse result")
         shot(app, "06-search")
-        app.navigationBars.buttons["Close"].tap()
-        app.buttons["Places on this chapter's map"].tap()
-        sleep(3)
+        close(app)
+        control(app, "Places on this chapter's map").tap()
+        XCTAssertTrue(app.navigationBars["John 1"].waitForExistence(timeout: 10))
         shot(app, "08-map")
-        app.navigationBars.buttons["Close"].tap()
-        app.buttons["Listen to this chapter"].tap()
-        sleep(3)
+        close(app)
+        control(app, "Listen to this chapter").tap()
+        control(app, "Stop listening")
+        control(app, "Pause")
         shot(app, "09-listening")
-    }
-
-    /// Taps the button whose label contains `label`, swiping up (at most 6 times) until it is hittable.
-    private func tapScrolling(_ app: XCUIApplication, _ label: String) {
-        // BEGINSWITH, not CONTAINS: "Gospel songs to walk with" on the Fitness tab's worship card must not match.
-        let find = { () -> XCUIElement in
-            let all = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label))
-            return all.allElementsBoundByIndex.first { $0.isHittable } ?? all.firstMatch
-        }
-        var b = find()
-        var tries = 0
-        while !(b.exists && b.isHittable) && tries < 6 { app.swipeUp(); sleep(1); b = find(); tries += 1 }
-        b.tap()
     }
 
     func testFaithTabs() {
         let app = launch(["-hs_lang", "en"])
-        XCTAssertTrue(tab(app, "Faith").waitForExistence(timeout: 20))
-        tab(app, "Faith").tap()
-        // Sermons are weekly-only now: this week's sermon card lives on Today, not a Mind-tab topic picker.
-        // Its header reads "New sermon today" on the sermon's own day, "This week's sermon" the rest of the week.
-        let weeklySermon = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "sermon today", "week's sermon")).firstMatch.waitForExistence(timeout: 5)
-        dump(app, weeklySermon)
-        XCTAssertTrue(weeklySermon, "Faith Today should show this week's sermon")
-        app.swipeUp()
+        home(app)
+        faith(app)
+        let sermon = app.staticTexts.matching(NSPredicate(format: "label == %@ OR label == %@",
+                                                          "New sermon today", "This week's sermon"))
+        XCTAssertTrue(sermon.firstMatch.waitForExistence(timeout: 10), "Faith Today should show this week's sermon")
+        visible(app, sermon, "weekly sermon", scroll: true)
         shot(app, "20b-faith-today-scrolled")
-        app.swipeDown(); app.swipeDown()
-        tab(app, "Bible").tap()
-        button(app, containing: "Devotional Plans").tap()
-        sleep(1)
-        shot(app, "19-devotional")
-        app.navigationBars.buttons.firstMatch.tap()
-        tab(app, "Pray & Listen").tap()
+        section(app, "Bible")
+        let devotional = button(app, containing: "Devotional Plans")
+        let planRequired = devotional.label.contains("Faith plan")
+        devotional.tap()
+        if planRequired {
+            heading(app, "Continue your guided devotional")
+            heading(app, "Devotional plans are part of the Faith plan.")
+            shot(app, "19-devotional-plans")
+            close(app)
+        } else {
+            button(app, containing: "Other devotionals")
+            shot(app, "19-devotional")
+            back(app)
+        }
+        section(app, "Pray & Listen")
+        button(app, containing: "Your prayer garden")
         shot(app, "25-faith-listen")
-        // The Pray & Listen tab is long: scroll until Gospel songs is on screen and tappable.
-        tapScrolling(app, "Gospel songs")
+        visible(app, app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Gospel songs'")),
+                "Gospel songs", scroll: true).tap()
         let song = button(app, containing: "Midnight Praise")
-        let found = song.waitForExistence(timeout: 10)
-        dump(app, found)
-        XCTAssertTrue(found)
+        XCTAssertTrue(song.waitForExistence(timeout: 10))
+        let locked = song.label.contains("Faith plan")
         song.tap()
-        sleep(3)
+        if locked {
+            visible(app, app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Every hymn and worship song'")),
+                    "Faith music plan")
+            shot(app, "24-music-plans")
+            close(app)
+            button(app, containing: "The Battle Is Not Mine").tap()
+        }
+        control(app, "Pause")
+        heading(app, locked ? "The Battle Is Not Mine" : "Midnight Praise")
         shot(app, "24-music-playing")
-        app.navigationBars.buttons.firstMatch.tap()
-        tab(app, "Pray & Listen").tap()
+        control(app, "Stop").tap()
+        back(app)
+        // Mind tools share Pray & Listen. Returning from music preserves the scroll position.
+        let stories = button(app, containing: "True stories")
         shot(app, "26-faith-mind")
-        // The old topic-by-topic sermon picker ("Sermons for what you're facing") was removed when sermons
-        // became weekly-only; Mind keeps its own support tools instead, e.g. True stories.
-        tapScrolling(app, "True stories")
-        let storiesShown = app.staticTexts["Someone came through this"].waitForExistence(timeout: 5)
-        dump(app, storiesShown)
+        stories.tap()
+        let title = "Someone came through this"
+        XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5), "True stories should open from Pray & Listen")
+        heading(app, title)
         shot(app, "21-true-stories")
-        XCTAssertTrue(storiesShown, "True stories should open from Mind")
-        app.navigationBars.buttons.firstMatch.tap()
+        back(app)
     }
 
     func testSpanishBible() {
-        let app = launch(["-hs_lang", "es", "-bibleTranslation", "RVES", "-bibleLastBook", "Psalms", "-bibleLastCh", "23"])
-        XCTAssertTrue(tab(app, "Inicio").waitForExistence(timeout: 30))
+        let app = launch(["-hs_lang", "es-419", "-bibleTranslation", "RVES", "-bibleLastBook", "Psalms", "-bibleLastCh", "23"])
+        bottom(app, 0, "Inicio", tap: false)
         shot(app, "10-es-home")
-        tab(app, "Fe").tap()
+        bottom(app, 1, "Fe")
+        control(app, "Biblia")
         shot(app, "11-es-faith")
-        tab(app, "Biblia").tap()
+        section(app, "Biblia")
         button(app, containing: "Leer la Biblia").tap()
-        let verse = app.buttons.matching(NSPredicate(format: "label CONTAINS 'pastor'")).firstMatch
-        let found = verse.waitForExistence(timeout: 90)
+        let verse = visible(app, app.buttons.matching(identifier: "verse-1"), "Salmos 23:1", timeout: 90)
+        XCTAssertTrue(verse.label.lowercased().contains("pastor"), "RVES should open Salmos 23")
+        selected(control(app, "RVES"))
         shot(app, "12-es-reader-psalm23")
-        dump(app, found)
-        XCTAssertTrue(found, "RVES should download and open Salmos 23")
     }
 
-    /// Canvas Light and Canvas Dark (Profile › Appearance), with a switch back to Dark from the toggle.
+    private func theme(_ app: XCUIApplication, _ mode: String) -> XCUIElement {
+        visible(app, app.buttons.matching(identifier: "theme-\(mode)"), mode, scroll: true)
+    }
+
     func testThemes() {
         for mode in ["canvasLight", "canvasDark"] {
             let app = launch(["-hs_lang", "en", "-themeMode", mode])
-            XCTAssertTrue(tab(app, "Home").waitForExistence(timeout: 20))
+            home(app)
             shot(app, "30-\(mode)-home")
-            tab(app, "Faith").tap()
+            faith(app)
             shot(app, "31-\(mode)-faith")
-            tab(app, "Profile").tap()
+            profile(app)
             shot(app, "32-\(mode)-profile")
+            section(app, "App")
+            selected(theme(app, mode))
             app.terminate()
         }
         let app = launch(["-hs_lang", "en", "-themeMode", "canvasDark"])
-        tab(app, "Profile").tap()
-        // Appearance is on Profile's "App" sub-tab now (Plan & account, You, App, Help).
-        let appTab = app.buttons["App"]
-        if appTab.waitForExistence(timeout: 5) { appTab.tap() }
-        let dark = app.buttons["theme-dark"]
-        let found = dark.waitForExistence(timeout: 10)
-        dump(app, found)
-        XCTAssertTrue(found)
-        if !dark.isHittable { app.swipeUp() }
+        profile(app)
+        section(app, "App")
+        selected(theme(app, "canvasDark"))
+        let dark = theme(app, "dark")
+        XCTAssertTrue(dark.waitForExistence(timeout: 10))
+        XCTAssertFalse(dark.isSelected)
         dark.tap()
         XCTAssertTrue(app.buttons["theme-dark"].waitForExistence(timeout: 5))
+        selected(theme(app, "dark"))
         XCTAssertTrue(app.buttons["theme-dark"].isSelected)
         shot(app, "33-back-to-dark")
     }
 
-    /// Pictures for the ad (walk, pray, duel): each from a fresh launch in Dark, following tabs and buttons by name.
-    /// Soft steps: a missing button skips that picture only.
+    private func fitness(_ app: XCUIApplication) {
+        bottom(app, 2, "Fitness")
+        selected(control(app, "Today"))
+        button(app, containing: "My training")
+    }
+
+    private func duels(_ app: XCUIApplication) {
+        section(app, "Together")
+        button(app, containing: "Scripture Duels").tap()
+        heading(app, "Choose a duel")
+    }
+
+    /// Every requested picture must have a destination. Never start a walk or match.
     func testAdShots() {
-        let plan: [(String, [String])] = [
-            ("A01-home", []), ("A02-bethlehem", ["Walk to Bethlehem"]), ("A03-faith-today", ["Faith"]),
-            ("A04-faith-pray", ["Faith", "Pray & Listen"]), ("A05-prayer-walk", ["Faith", "Pray & Listen", "Prayer Walk"]),
-            ("A06-bible", ["Faith", "Bible", "Read the Bible"]), ("A07-walk-bible", ["Faith", "Bible", "Walk through the Bible"]),
-            ("A08-bible-studies", ["Faith", "Bible", "Bible studies"]), ("A09-listen", ["Faith", "Pray & Listen"]),
-            ("A10-together", ["Faith", "Together"]), ("A11-duels", ["Faith", "Together", "Scripture Duels"]),
-            ("A12-duels-mix", ["Faith", "Together", "Scripture Duels", "Surprise Mix"]),
-            ("A13-workouts", ["Fitness", "Train", "Workouts"]), ("A14-prayer-walk-map", ["Fitness", "Train", "Prayer Walk Map"]),
-            ("A15-fitness", ["Fitness"]),
-        ]
-        for (name, path) in plan {
+        func capture(_ name: String, _ route: (XCUIApplication) -> Void) {
             let app = launch(["-hs_lang", "en", "-themeMode", "dark"])
-            guard tab(app, "Home").waitForExistence(timeout: 20) else { app.terminate(); continue }
-            sleep(1)
-            var ok = true
-            for label in path {
-                var b = tab(app, label)
-                if !(b.exists && b.isHittable) { b = button(app, containing: label) }
-                var tries = 0
-                while !(b.exists && b.isHittable) && tries < 4 { app.swipeUp(); sleep(1); b = button(app, containing: label); tries += 1 }
-                if b.exists && b.isHittable { b.tap(); sleep(2) } else { ok = false; break }
-            }
-            if ok { shot(app, name) }
-            app.terminate()
+            defer { app.terminate() }
+            home(app)
+            route(app)
+            shot(app, name)
+        }
+        func bible(_ app: XCUIApplication) {
+            faith(app, dark: true)
+            section(app, "Bible")
+        }
+        func pray(_ app: XCUIApplication) {
+            faith(app, dark: true)
+            section(app, "Pray & Listen")
+        }
+
+        capture("A01-home") { heading($0, "Your day so far") }
+        capture("A02-bethlehem") { app in
+            // The Advent Home card is seasonal. Journeys has this route all year.
+            _ = search(app, "Journeys")
+            openResult(app, "Journeys")
+            heading(app, "Choose a journey")
+            button(app, containing: "Nazareth to Bethlehem").tap()
+            heading(app, "Nazareth to Bethlehem")
+            heading(app, "Now walking")
+        }
+        capture("A03-faith-today") { faith($0, dark: true) }
+        capture("A04-faith-pray") { app in
+            pray(app)
+            button(app, containing: "Your prayer garden")
+        }
+        capture("A05-prayer-walk") { app in
+            pray(app)
+            button(app, containing: "Pray as you walk").tap()
+            heading(app, "Prayer Walk")
+            control(app, "Start")
+        }
+        capture("A06-bible") { app in
+            bible(app)
+            button(app, containing: "Read the Bible").tap()
+            _ = john(app)
+        }
+        capture("A07-walk-bible") { app in
+            bible(app)
+            button(app, containing: "Walk through the Bible").tap()
+            control(app, "Start at Genesis 1 today")
+        }
+        capture("A08-bible-studies") { app in
+            bible(app)
+            button(app, containing: "Bible studies").tap()
+            heading(app, "START HERE · FREE")
+        }
+        capture("A09-listen") { app in
+            pray(app)
+            heading(app, "Audio")
+        }
+        capture("A10-together") { app in
+            faith(app, dark: true)
+            section(app, "Together")
+            heading(app, "Community")
+        }
+        capture("A11-duels") { app in
+            faith(app, dark: true)
+            duels(app)
+        }
+        capture("A12-duels-mix") { app in
+            faith(app, dark: true)
+            duels(app)
+            // Mode cards draw a checkmark and border but expose no selected trait.
+            let mix = button(app, containing: "Surprise Mix")
+            let before = mix.screenshot().pngRepresentation
+            mix.tap()
+            XCTAssertNotEqual(before, button(app, containing: "Surprise Mix").screenshot().pngRepresentation)
+        }
+        capture("A13-workouts") { app in
+            fitness(app)
+            section(app, "Train")
+            button(app, containing: "Workouts").tap()
+            heading(app, "Workouts")
+        }
+        capture("A15-fitness") { fitness($0) }
+        // Capture the map only after its own content is ready, or explicitly identify the free-plan notice.
+        let app = launch(["-hs_lang", "en", "-themeMode", "dark"])
+        defer { app.terminate() }
+        home(app)
+        fitness(app)
+        section(app, "Train")
+        let map = button(app, containing: "Prayer Walk Map")
+        let mapLocked = map.label.contains("Faith plan")
+        map.tap()
+        if !mapLocked {
+            XCTAssertTrue(app.navigationBars["Prayer Walk Map"].waitForExistence(timeout: 10))
+            heading(app, "Start a Walk to begin")
+            control(app, "Start walking")
+            shot(app, "A14-prayer-walk-map")
+        } else {
+            visible(app, app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'The Prayer walk map is part of the Faith plan'")),
+                    "map plan notice")
+            control(app, "Close")
+            shot(app, "A14-prayer-walk-map-locked")
         }
     }
 
-    /// Every main screen in each look (Sea, Canvas Dark, Canvas Light, Dark), so the text, tab and card colors can be
-    /// checked by eye.
-    /// Soft steps: a screen that isn't there is skipped, so one missing button never hides the rest of the pictures.
     func testThemeTour() {
         for mode in ["sea", "canvasDark", "canvasLight", "dark"] {
-            let app = launch(["-hs_lang", "en", "-themeMode", mode])
-            XCTAssertTrue(tab(app, "Home").waitForExistence(timeout: 20))
-            sleep(2); shot(app, "T-\(mode)-01-home")
-            app.swipeUp(); sleep(1); shot(app, "T-\(mode)-02-home-more")
-            let steps: [(String, String)] = [("Faith", "03-faith"), ("Fitness", "04-fitness"), ("Train", "05-fitness-train"),
-                                             ("Progress", "06-fitness-progress"), ("Cycle", "07-women"), ("Plan", "08-women-plan"),
-                                             ("Insights", "09-women-insights"), ("Profile", "10-profile")]
-            for (label, name) in steps {
-                let b = tab(app, label)
-                if b.exists && b.isHittable { b.tap(); sleep(1); shot(app, "T-\(mode)-\(name)") }
-            }
-            app.swipeUp(); sleep(1); shot(app, "T-\(mode)-11-profile-more")
-            let faith = tab(app, "Faith")
-            if faith.exists && faith.isHittable {
-                faith.tap(); sleep(1)
-                let duels = button(app, containing: "Scripture Duels")
-                if !duels.isHittable { app.swipeUp(); sleep(1) }
-                if duels.exists && duels.isHittable { duels.tap(); sleep(2); shot(app, "T-\(mode)-12-duels") }
-            }
+            let app = launch(["-hs_lang", "en", "-themeMode", mode, "-gender", "female"])
+            home(app)
+            shot(app, "T-\(mode)-01-home")
+            button(app, containing: "More for today").tap()
+            button(app, containing: "Show less")
+            shot(app, "T-\(mode)-02-home-more")
+            faith(app, dark: mode == "dark")
+            shot(app, "T-\(mode)-03-faith")
+            fitness(app)
+            shot(app, "T-\(mode)-04-fitness")
+            section(app, "Train")
+            button(app, containing: "Log a Walk")
+            shot(app, "T-\(mode)-05-fitness-train")
+            section(app, "Progress")
+            heading(app, "Your data")
+            shot(app, "T-\(mode)-06-fitness-progress")
+            bottom(app, 3, "Cycle")
+            button(app, containing: "Log my last period")
+            shot(app, "T-\(mode)-07-women")
+            section(app, "Plan")
+            shot(app, "T-\(mode)-08-women-plan")
+            section(app, "Insights")
+            heading(app, "Your cycle history")
+            shot(app, "T-\(mode)-09-women-insights")
+            profile(app)
+            shot(app, "T-\(mode)-10-profile")
+            button(app, containing: "Bring your data")
+            shot(app, "T-\(mode)-11-profile-more")
+            section(app, "App")
+            selected(theme(app, mode))
+            bottom(app, 1, "Faith")
+            duels(app)
+            shot(app, "T-\(mode)-12-duels")
             app.terminate()
         }
     }
 
-    /// Night Home: "Show everything" swaps in the full Home for the rest of the night.
     func testNightShowEverything() {
-        var results: [String: Bool] = [:]
-        for variant in [""] {
-            let app = launch(["-hs_lang", "en", "-hs_nightHome", "YES", "-hs_nightVariant", variant])
-            XCTAssertTrue(tab(app, "Home").waitForExistence(timeout: 20))
-            // The system's notification question can cover the screen on a fresh install: answer it first.
-            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-            for label in ["Allow", "Don\u{2019}t Allow", "Don't Allow"] {
-                let b = springboard.buttons[label]
-                if b.waitForExistence(timeout: 2) { b.tap(); break }
-            }
-            sleep(1)
-            let night = app.staticTexts["Tonight"]
-            print("NIGHT[\(variant)] night at launch=\(night.exists)")
-            var show = app.buttons["night-show-everything"]
-            if !show.waitForExistence(timeout: 5) { show = button(app, containing: "Show everything") }
-            print("NIGHT[\(variant)] button exists=\(show.exists) hittable=\(show.isHittable) frame=\(show.frame)")
-            // The first touch right after the system's question closes can be lost: let it settle, and try twice.
-            sleep(4)
-            var attempt = 0
-            while attempt < 3 && night.exists && show.exists {
-                attempt += 1
-                show.tap(); sleep(3)
-                print("NIGHT[\(variant)] attempt \(attempt): night=\(night.exists)")
-            }
-            shot(app, "9\(results.count)-night-\(variant.isEmpty ? "base" : variant)")
-            results[variant] = !night.exists
-            print("NIGHT[\(variant)] full Home after tap=\(!night.exists)")
-            app.terminate()
-        }
-        print("NIGHT results \(results)")
-        XCTAssertTrue(results[""] == true, "Night Home still showing after Show everything: \(results)")
+        let app = launch(["-hs_lang", "en", "-hs_nightHome", "YES", "-hs_hour", "22", "-themeMode", "dark"])
+        bottom(app, 0, "Home", tap: false)
+        let night = heading(app, "Tonight")
+        let show = visible(app, app.buttons.matching(identifier: "night-show-everything"), "Show everything", scroll: true)
+        shot(app, "90-night-before")
+        show.tap()
+        XCTAssertTrue(night.wait(for: \.exists, toEqual: false, timeout: 10), "Night Home still showing after Show everything")
+        XCTAssertFalse(app.buttons["night-show-everything"].exists)
+        home(app)
+        heading(app, "Your day so far")
+        shot(app, "90-night-base")
     }
 
-    /// The clarity-plan Home: first week, rings, verse, tiles, search, Sleep and the weekly recap.
     func testHomePlan() {
-        let app = launch(["-hs_lang", "en"])
-        XCTAssertTrue(tab(app, "Home").waitForExistence(timeout: 20))
-        sleep(2)
+        // Fresh installs have no learned row. Supply today's cached shortcuts, leaving learning settings alone.
+        let day = DateFormatter()
+        day.locale = Locale(identifier: "en_US_POSIX")
+        day.dateFormat = "yyyy-MM-dd"
+        let app = launch(["-hs_lang", "en", "-learnShortcutsDay", day.string(from: Date()),
+                          "-learnShortcuts", "(\"open:Read the Bible\", \"open:Prayer List\")"])
+        home(app)
         shot(app, "40-home-top")
-        app.swipeUp()
+        button(app, containing: "More for today").tap()
+        button(app, containing: "Show less")
         shot(app, "41-home-middle")
-        app.swipeUp()
-        sleep(1)
+        control(app, "Safety help")
         shot(app, "42-home-bottom")
-        // A Home button that switches tabs (today's plan: Pray), then one that pushes a screen.
-        app.swipeDown(); app.swipeDown(); sleep(1)
-        let faithTile = button(app, containing: "Start with a short prayer")
-        faithTile.tap()
-        let faithShown = app.staticTexts["Daily Devotion"].waitForExistence(timeout: 5)
+        button(app, containing: "Start with a short prayer").tap()
+        bottom(app, 1, "Faith", tap: false)
+        let faithShown = heading(app, "Daily Devotion")
+        XCTAssertTrue(faithShown.isHittable, "Pray in today's plan should open Faith")
         shot(app, "42b-faith-from-home")
-        tab(app, "Home").tap()
-        sleep(1)
-        let open = tab(app, "Open")
-        open.tap()
-        let reader = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'verse-'")).firstMatch.waitForExistence(timeout: 60)
+        bottom(app, 0, "Home")
+        // HomeOrder excludes the former verse card. Open the reader directly from Home's shortcut row.
+        heading(app, "Your usual")
+        button(app, containing: "Read the Bible").tap()
+        let reader = john(app)
+        XCTAssertTrue(reader.isHittable, "The Home shortcut should open the Bible at a readable verse")
         shot(app, "42c-verse-open")
-        tab(app, "Back").tap()
-        sleep(1)
-        XCTAssertTrue(faithShown, "Pray in today's plan should open Faith")
-        XCTAssertTrue(reader, "Open should show the verse in the Bible")
-        // "Your usual": the things this person uses most (their onboarding picks until there's history).
-        app.swipeUp()
-        let shortcuts = app.staticTexts["Your usual"].waitForExistence(timeout: 5)
+        control(app, "Back").tap()
+        heading(app, "Your usual")
         shot(app, "43-shortcuts")
-        // "Your usual" shows only once something has been learned on this phone (a fresh test install has nothing yet).
-        if !shortcuts { print("Your usual not shown: nothing learned yet on this fresh install") }
-        let first = button(app, containing: "Prayer List")
-        if first.waitForExistence(timeout: 3) {
-            first.tap(); sleep(2); shot(app, "43b-shortcut-opened")
-            if tab(app, "Back").waitForExistence(timeout: 3) { tab(app, "Back").tap() }
-            sleep(1)
-        }
-
-        app.swipeDown(); app.swipeDown(); sleep(1)
-        tab(app, "Search").tap()
-        let field = app.searchFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
-        field.typeText("sleep")
+        button(app, containing: "Prayer List").tap()
+        heading(app, "Watch God answer")
+        shot(app, "43b-shortcut-opened")
+        control(app, "Back").tap()
+        let field = search(app, "sleep")
+        button(app, containing: "Bedtime stories")
         shot(app, "44-search")
-        let recap = button(app, containing: "Your week")
-        // Home's own "This week" card also says "Your week"; only tap a result the search sheet shows.
-        if recap.waitForExistence(timeout: 3), recap.isHittable { recap.tap(); sleep(2); shot(app, "45-recap") }
+        // Recap is indexed by "week", not "sleep". Require the result inside Search.
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "weekly recap")
+        XCTAssertEqual(field.value as? String, "weekly recap")
+        openResult(app, "Your week")
+        heading(app, "Your week")
+        button(app, containing: "The whole you")
+        shot(app, "45-recap")
     }
 
-    /// Fitness, Cycle and Profile, rebuilt to match Android; and the men's Wellness tab.
     func testTabs() {
-        let app = launch(["-hs_lang", "en"])
-        XCTAssertTrue(tab(app, "Home").waitForExistence(timeout: 20))
-        tab(app, "Fitness").tap(); sleep(1)
+        let app = launch(["-hs_lang", "en", "-gender", "female"])
+        home(app)
+        fitness(app)
         shot(app, "50-fitness-today")
-        tab(app, "Train").tap(); sleep(1)
+        section(app, "Train")
+        let walk = button(app, containing: "Log a Walk")
         shot(app, "51-fitness-train")
-        // "Log a Walk" sits further down Train since its rebuild: scroll to it if needed.
-        var logAWalk = button(app, containing: "Log a Walk")
-        if !logAWalk.isHittable { app.swipeUp(); sleep(1); logAWalk = button(app, containing: "Log a Walk") }
-        logAWalk.tap()
-        let log = button(app, containing: "Add walk")   // the "Log a walk" sheet's button
+        walk.tap()
+        let log = control(app, "Add walk")
         XCTAssertTrue(log.waitForExistence(timeout: 5))
-        log.tap(); sleep(1)
-        tab(app, "Progress").tap(); sleep(1)
+        log.tap()
+        XCTAssertTrue(log.wait(for: \.exists, toEqual: false, timeout: 5))
+        button(app, containing: "Log a Walk").tap()
+        button(app, containing: "Remove the last walk you added")
+        control(app, "Cancel").tap()
+        section(app, "Progress")
+        heading(app, "Your data")
         shot(app, "52-fitness-progress")
-        tab(app, "Cycle").tap(); sleep(1)
+        bottom(app, 3, "Cycle")
+        let period = button(app, containing: "Log my last period")
         shot(app, "53-cycle-empty")
-        button(app, containing: "Log my last period").tap()
-        let save = button(app, containing: "Save")   // Period days: today comes marked, Save logs it
+        period.tap()
+        XCTAssertTrue(app.navigationBars["Period days"].waitForExistence(timeout: 10))
+        let save = control(app, "Save")
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         shot(app, "53b-period-days")
-        save.tap(); sleep(1)
+        save.tap()
+        XCTAssertTrue(app.staticTexts["Day 1"].firstMatch.waitForExistence(timeout: 10))
+        heading(app, "Day 1")
         shot(app, "54-cycle-today")
-        XCTAssertTrue(app.staticTexts["Day 1"].waitForExistence(timeout: 5))
-        tab(app, "Plan").tap(); sleep(1)
+        section(app, "Plan")
         shot(app, "55-cycle-plan")
-        tab(app, "Insights").tap(); sleep(1)
+        section(app, "Insights")
+        heading(app, "Your cycle history")
         shot(app, "56-cycle-insights")
-        tab(app, "Profile").tap(); sleep(1)
+        profile(app)
         shot(app, "57-profile")
-        app.swipeUp(); sleep(1)
+        button(app, containing: "Bring your data")
         shot(app, "58-profile-more")
         app.terminate()
+
         let man = launch(["-hs_lang", "en", "-gender", "male"])
-        XCTAssertTrue(tab(man, "Men").waitForExistence(timeout: 20))
-        tab(man, "Men").tap(); sleep(1)
+        home(man)
+        bottom(man, 3, "Men")
+        heading(man, "Energy today")
         shot(man, "59-mens-wellness")
         button(man, containing: "Good").tap()
-        button(man, containing: "Save today's check-in").tap(); sleep(1)
-        tab(man, "Plan").tap(); sleep(1)
+        button(man, containing: "Save today's check-in").tap()
+        button(man, containing: "Checked in today")
+        section(man, "Plan")
+        button(man, containing: "Nourish")
         shot(man, "59b-mens-plan")
     }
 }

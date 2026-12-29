@@ -9,9 +9,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [account, navigation, tablet]
-    runs-on: macos-26-intel
-    timeout-minutes: 135
+        part: ${{ fromJSON(endsWith(github.ref_name, '-tours') && '["tours"]' || '["account","navigation","tablet"]') }}
+    runs-on: ${{ matrix.part == 'tours' && 'macos-26' || 'macos-26-intel' }}
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
         with:
