@@ -62,9 +62,18 @@ for row in get(f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&limit
         continue
     rows=get('/reviewSubmissions/'+row['id']+'/items?include=appStoreVersion,subscriptionVersion')
     print('::notice::Submission',state, len(rows),[(x['attributes']['state'], [k for k,v in x.get('relationships',{}).items() if v and v.get('data')]) for x in rows])
-builds=get(f"/builds?filter[app]={app}&sort=-uploadedDate&limit=2")
-for build in builds:
-    fields=build['attributes']
-    if fields['version'] == '1235':
-        details=get(f"/builds/{build['id']}/buildBetaDetail")['attributes']
-        print('::notice::Build',fields['version'], fields['processingState'], details.get('internalBuildState'), details.get('externalBuildState'))
+for attempt in range(18):
+    builds = get(f"/builds?filter[app]={app}&filter[version]=1235&limit=5")
+    if builds:
+        build, = builds
+        state = build['attributes']['processingState']
+        if state != 'PROCESSING':
+            details = get(f"/builds/{build['id']}/buildBetaDetail")['attributes']
+            release = get(f"/builds/{build['id']}/preReleaseVersion")['attributes']
+            print('::notice::Apple build',release['version'],build['attributes']['version'],state,details.get('internalBuildState'), details.get('externalBuildState'))
+            if state != "VALID" or release['version'] != '1.4.416':
+                raise SystemExit("Unexpected build")
+            break
+    time.sleep(20)
+else:
+    print("::notice::Apple has not yet validated 1235")
