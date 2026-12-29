@@ -1,0 +1,41 @@
+name: Submit HolySteps Complete support for manual release
+on:
+  push:
+    tags: ['review-complete-416-1235-a']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: review-fitness-416
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    steps:
+      - uses: actions/github-script@v8
+        name: Verify the signed upload and the iPhone test results
+        with:
+          script: |
+            const source = 'eadaae0073bcd96717ed88a0349bf10bdb86922a'
+            for (const [run_id,sha,workflow] of [
+              [52437654134, source, 'testflight'],
+              [52442431033, '96f0f2ab611304b6c8db22970a8abd9b79f405fd', 'promotion-check']
+            ]) {
+              const {data} = await github.rest.actions.getWorkflowRun({...context.repo,run_id})
+              if (data.head_sha !== sha || data.conclusion !== 'success' ||
+                data.path !== '.github/workflows/'+workflow+'.yml' ||
+                (workflow === 'testflight' && data.run_number !== 235))
+                throw Error('Unexpected build or failed checks '+run_id)
+            }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify review and activation protections without contacting Apple
+        run: python3 .github/scripts/test_complete_review.py
+      - name: Replace only waiting 1234 with valid 1235 and verify submission
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: /usr/bin/python3 .github/scripts/review_complete.py
