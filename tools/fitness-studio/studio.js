@@ -47,7 +47,8 @@ export function mount(root,host){
  const eligible=()=>library.filter(r=>matches(r,s))
  const totals=(n=7)=>summarize(s.history,plus(today(),1-n),today())
  const progress=(value,max)=>{const p=el('progress');p.max=max;p.value=Math.min(value,max);p.setAttribute('aria-label',value+' of '+max);return p}
- const summary=t=>t.sessions+' sessions · '+t.minutes+' min · '+fmt(t.km)+' km'
+ const countLabel=(n,label)=>n+' '+label+(n===1?'':'s')
+ const summary=t=>countLabel(t.sessions,'session')+' · '+t.minutes+' min · '+fmt(t.km)+' km'
  function openRoutine(r,t){
   if(s.active)return say('Finish your active workout before starting another.')
   if(!library.some(x=>x.id===r.id))return say('Open the workout library to choose an available session.')
@@ -65,7 +66,7 @@ export function mount(root,host){
  }
  function planPreview(){
   if(!preview||s.active)return
-  add(cls('ft-hero',card(kicker('Preview • '+preview.length+' sessions'),title('Your next sessions'),
+  add(cls('ft-hero',card(kicker('Preview • '+countLabel(preview.length,'session')),title('Your next sessions'),
    ...preview.slice(0,7).map(t=>text(date(t.date)+' · '+t.title+' · '+t.minutes+' min')),
    preview.length>7?el('details',el('summary','Later sessions'),...preview.slice(7).map(t=>text(date(t.date)+' · '+t.title+' · '+t.minutes+' min'))):null,
    small('Replaces future and missed sessions. Completed workouts stay in History.'),
@@ -129,10 +130,10 @@ export function mount(root,host){
     const raw=await f.text()
     if(!alive||!file.n.isConnected||f!==file.n.files[0])return
     const {sessions,skipped}=importSessions(raw,s.history,today(),mass.val(),distance.val())
-    const message=sessions.length+' workouts · '+skipped+' duplicate or unsupported rows skipped'
+    const message=countLabel(sessions.length,'workout')+' · '+skipped+' duplicate or unsupported rows skipped'
     if(!sessions.length)return previewBox.replaceChildren(message)
     const sample=sessions.slice(0,10).map(h=>text(h.date+' · '+h.title+' · '+h.minutes+' min · '+(h.sets.length?h.sets.length+' sets':fmt(h.km)+' km')))
-    previewBox.replaceChildren(title(message),...sample,small('Check the units. Importing adds these workouts to your history and weekly counts.'),main('Import '+sessions.length+' workouts',()=>{
+    previewBox.replaceChildren(title(message),...sample,small('Check the units. Importing adds these workouts to your history and weekly counts.'),main('Import '+countLabel(sessions.length,'workout'),()=>{
      const first=Math.min(0,...s.history.map(h=>h.key).filter(Number.isSafeInteger))-1
      sessions.forEach((h,n)=>h.key=first-n)
      const next=[...s.history,...sessions].sort((a,b)=>b.date.localeCompare(a.date))
@@ -278,7 +279,7 @@ export function mount(root,host){
   const action=readiness()==='rest'?main('Review recovery',()=>go('Recovery')):s.active?main('Resume '+s.active.title,()=>go('Session')):
    advice.done?main('View history',()=>go('History')):
    advice.easy?main('Review recovery',()=>go('Recovery')):
-   hour>=20?main('View schedule',()=>go('Plan')):
+   hour>=20?main(s.plan.length?'View schedule':'Plan my week',()=>go('Plan')):
    advice.planned?main('Start '+next.title,()=>next.id&&library.some(r=>r.id===next.id)?openRoutine(library.find(r=>r.id===next.id),next):start(next)):
    main('Plan my week',()=>go('Plan'))
   add(cls('ft-hero',card(kicker('Daily coach · '+date(today())),big(greeting),text(advice.message),
@@ -288,11 +289,11 @@ export function mount(root,host){
   if(doneToday())add(btn('After training · Meal ideas',()=>go('Meals')))
   planPreview()
   if(s.undo&&!s.active)add(btn('Undo schedule change',()=>{s.plan=s.undo;delete s.undo;commit()}))
-  const start=monday(today()),end=plus(start,6)
-  const done=s.history.filter(h=>h.date>=start&&h.date<=end)
-  const scheduled=s.plan.filter(t=>t.date>=start&&t.date<=end)
-  const completed=done.filter(h=>h.planned>=start&&h.planned<=end).length
-  if(done.length||scheduled.length)add(card(title('This week'),text(completed+' of '+(scheduled.length+completed)+' scheduled sessions completed · '+done.length+' total workouts'),...done.map(h=>small(date(h.date)+' · '+h.title+' ✓'))))
+  const weekStart=monday(today()),end=plus(weekStart,6)
+  const done=s.history.filter(h=>h.date>=weekStart&&h.date<=end)
+  const scheduled=s.plan.filter(t=>t.date>=weekStart&&t.date<=end)
+  const completed=done.filter(h=>h.planned>=weekStart&&h.planned<=end).length
+  if(done.length||scheduled.length)add(card(title('This week'),text(completed+' of '+countLabel(scheduled.length+completed,'scheduled session')+' completed · '+countLabel(done.length,'total workout')),...done.map(h=>small(date(h.date)+' · '+h.title+' ✓'))))
   const visible=s.plan.filter(t=>t.date===today())
   if(readiness()!=='rest')visible.forEach(t=>add(planCard(t)))
   else if(visible.length)add(el('details',el('summary','Review today’s schedule'),...visible.map(planCard)))
@@ -360,10 +361,19 @@ export function mount(root,host){
   const impact=select('Effort',['All','Gentle','Higher energy'],'All')
   const show=()=>{
    const rows=library.filter(r=>focus(r)&&(time.val()==='Any'||r.minutes<=+time.val())&&(filter==='All'||(filter==='10 min'?r.minutes<=10:matches(r,s)))&&(selectKind.val()==='All'||r.kind===selectKind.val())&&(impact.val()==='All'||(impact.val()==='Gentle'?r.gentle:!r.gentle))&&[r.title,r.equipment,r.summary].join(' ').toLowerCase().includes(search.val().toLowerCase()))
-   list.replaceChildren(small(rows.length?rows.length+' guided workouts':'No matches. Try All or another duration.'),...rows.map(r=>card(kicker(r.kind+' · '+r.minutes+' min'),title(r.title),text(r.summary),small(r.equipment),main('Start guided session',()=>openRoutine(r)),btn(s.avoid.includes(r.id)?'Allow in my plan':'Exclude from future plans',()=>{toggle(s.avoid,r.id);commit('Preference saved',false);show()}))))
+   list.replaceChildren(small(rows.length?countLabel(rows.length,'guided workout'):'No matches. Try All or another duration.'),...rows.map(r=>card(kicker(r.kind+' · '+r.minutes+' min'),title(r.title),text(r.summary),small(r.equipment),main('Start guided session',()=>openRoutine(r)),btn(s.avoid.includes(r.id)?'Allow in my plan':'Exclude from future plans',()=>{toggle(s.avoid,r.id);commit('Preference saved',false);show()}))))
   }
   time.n.onchange=show;style.n.onchange=show;search.n.oninput=show;selectKind.n.onchange=show;impact.n.onchange=show
-  add(card(title('Guided workouts'),search.box,row(selectKind.box,impact.box),row(time.box,style.box),row(...['All','10 min','My equipment'].map(x=>btn(x,()=>{filter=x;render()},filter===x?'chosen':'')))),list)
+  const shortcuts=['All','10 min','My equipment'].map(x=>btn(x,()=>{filter=x;markSelected();show()}))
+  function markSelected(){
+   for(const button of shortcuts){
+    const selected=filter===button.textContent
+    button.classList.toggle('chosen',selected)
+    button.setAttribute('aria-pressed',String(selected))
+   }
+  }
+  markSelected()
+  add(card(title('Guided workouts'),search.box,row(selectKind.box,impact.box),row(time.box,style.box),row(...shortcuts)),list)
   show()
  }
  const kinds=['Strength','Walk','Run','Cycling','Mobility','Other']
@@ -491,7 +501,7 @@ export function mount(root,host){
   const records=s.history.filter(h=>filter==='All'||filter===h.kind)
   const start=plus(today(),1-period),current=summarize(records,start,today()),previous=summarize(records,plus(start,-period),plus(start,-1))
   const volume=t=>fmt(weight(t.volume,s.unit))+' '+s.unit+' lifted'
-  add(card(title('Training history'),small('Sessions in this training log only.'),selected.box,row(...[7,28,90].map(n=>btn(n+' days',()=>{period=n;render()},n===period?'chosen':''))),big(current.sessions+' sessions'),text(current.minutes+' min · '+fmt(current.km)+' km'),small(volume(current)),
+  add(card(title('Training history'),small('Sessions in this training log only.'),selected.box,row(...[7,28,90].map(n=>btn(n+' days',()=>{period=n;render()},n===period?'chosen':''))),big(countLabel(current.sessions,'session')),text(current.minutes+' min · '+fmt(current.km)+' km'),small(volume(current)),
    paid?text('Previous '+period+' days · '+summary(previous)+' · '+volume(previous)):upgrade('Compare periods')))
   const recent=records.filter(h=>h.date>=start&&h.date<=today())
   if(paid){
@@ -737,7 +747,9 @@ export function mount(root,host){
   const groceries=new Map()
   for(const p of weekly){
    const m=byId(p.id);if(!m||p.source)continue
-   for(const ingredient of (m.items||m.name).split('\n').map(x=>x.trim()).filter(Boolean))groceries.set(ingredient,(groceries.get(ingredient)||0)+1)
+   const serving=/^([\d.]+ g) · USDA FDC \d+$/.exec(m.items)
+   const ingredients=serving?m.name+' · '+serving[1]:m.items||m.name
+   for(const ingredient of ingredients.split('\n').map(x=>x.trim()).filter(Boolean))groceries.set(ingredient,(groceries.get(ingredient)||0)+1)
   }
   add(paid?card(title('Shopping list · next 7 days'),...Array.from(groceries,([v,n])=>text(n+' × '+v)),small('Counts are servings. Check quantities against each recipe.')):upgrade('Plan meals and build shopping lists'))
   for(const d of [...new Set(s.menu.map(p=>p.date))].sort().reverse()){

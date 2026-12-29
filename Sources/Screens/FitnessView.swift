@@ -552,7 +552,7 @@ struct FitnessView: View {
                          destination: AnyView(PrayerWalkMapView(faith: fitFaith)), locked: AccountStore.shared.canUse(.prayerWalkMap) ? nil : Feature.prayerWalkMap.lockLabel, lockedFeature: .prayerWalkMap),
                 ToolItem(symbol: "camera", color: HS.peach, title: "Form Coach", sub: "Squats, push-ups, lunges and more, checked on-device",
                          destination: AnyView(FormCoachPickerView()), locked: AccountStore.shared.canUse(.formCoach) ? nil : Feature.formCoach.lockLabel, lockedFeature: .formCoach),
-                ToolItem(symbol: "figure.strengthtraining.traditional", color: HS.body, title: "Workouts", sub: "\(Coach.routines.count - 1) guided sessions with a coach's voice",
+                ToolItem(symbol: "figure.strengthtraining.traditional", color: HS.body, title: "Workouts", sub: "\(WorkoutLibraryView.routines(gender: store.gender).count) guided sessions with a coach's voice",
                          destination: AnyView(WorkoutLibraryView())),
                 ToolItem(symbol: "dumbbell", color: HS.body, title: "Strength log", sub: "Sets, reps, weight and your bests", destination: AnyView(StrengthLogView())),
                 ToolItem(symbol: "plus", color: HS.mind, title: "Log a Walk", sub: "Walked without your phone? Add it", action: { showManual = true }),

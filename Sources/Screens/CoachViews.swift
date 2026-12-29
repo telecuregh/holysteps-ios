@@ -178,9 +178,20 @@ struct WorkoutLibraryView: View {
     @State private var venue = 0
     @State private var playing: GuidedRoutine?
 
+    /// The Train count and the All tab use the same set before filtering by venue.
+    static func routines(gender: String, lifeStage: String = Profile.lifeStage,
+                         pregnancyWeek: Int? = WorkoutSafety.pregnancyWeek) -> [GuidedRoutine] {
+        let showCramp = gender == "female" && lifeStage != "POSTMENOPAUSE" && pregnancyWeek == nil
+        return Coach.routines.filter { routine in
+            guard routine.externalRoute == nil, routine.id != "wake_stretch" else { return false }
+            if routine.id == "cramp_relief" && !showCramp { return false }
+            guard let week = pregnancyWeek else { return true }
+            return WorkoutSafety.pregnancySafe(routine, week: week)
+        }
+    }
+
     var body: some View {
-        let female = store.gender == "female"
-        let all = Coach.routines.filter { $0.externalRoute == nil && ($0.id != "cramp_relief" || female) && $0.id != "wake_stretch" }
+        let all = Self.routines(gender: store.gender)
         let shown: [GuidedRoutine] = switch venue {
         case 1: all.filter { $0.venue == "INDOOR" || $0.venue == "EITHER" }
         case 2: all.filter { $0.venue == "OUTDOOR" || $0.venue == "EITHER" }

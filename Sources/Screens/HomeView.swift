@@ -937,7 +937,7 @@ struct HomeView: View {
         } else if let day = rhythm.cycleDay, let phase = rhythm.phase {
             out.append(NightStat(label: "Cycle", value: tr("Day {0}").replacingOccurrences(of: "{0}", with: "\(day)"), sub: phase.label,
                                  progress: min(1, Double(day) / Double(max(1, store.cycleLength)))) { router.open(tab: 3) })
-        } else {
+        } else if store.gender == "female" {
             out.append(NightStat(label: "Cycle", value: "Set up", sub: "add your last period", progress: nil) { router.open(tab: 3) })
         }
         if let hr = wear.restingHR {

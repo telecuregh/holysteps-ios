@@ -2,6 +2,54 @@ import XCTest
 @testable import HolySteps
 
 final class TrainerTests: XCTestCase {
+    @MainActor
+    func testWorkoutLibraryProfiles() {
+        func ids(_ gender: String, _ stage: String, _ week: Int? = nil) -> Set<String> {
+            Set(WorkoutLibraryView.routines(gender: gender, lifeStage: stage, pregnancyWeek: week).map(\.id))
+        }
+        let base = ids("female", "CYCLING")
+        XCTAssertEqual(base.count, 14)
+        XCTAssertTrue(base.contains("cramp_relief"))
+        XCTAssertEqual(ids("female", "PERIMENOPAUSE"), base)
+        for other in [ids("female", "POSTMENOPAUSE"), ids("male", "CYCLING"), ids("", "CYCLING")] {
+            XCTAssertEqual(other, base.subtracting(["cramp_relief"]))
+        }
+        let early = ids("female", "CYCLING", 13)
+        let later = ids("female", "CYCLING", 14)
+        XCTAssertEqual(early, ids("female", "CYCLING", 1))
+        XCTAssertTrue(early.isDisjoint(with: ["hiit_power", "cramp_relief"]))
+        XCTAssertEqual(early.count, 9)
+        XCTAssertEqual(later.count, 4)
+        XCTAssertTrue(later.isStrictSubset(of: early))
+    }
+
+    func testSlowTrainingCanStillOpenWithoutRetry() {
+        var startup = TrainingStartup.loading
+        startup.markSlow()
+        XCTAssertEqual(startup, .slow)
+        startup.controlsRendered()
+        startup.markSlow()
+        startup.navigationFailed(URLError(.notConnectedToInternet))
+        XCTAssertEqual(startup, .ready)
+    }
+
+    func testTrainingIgnoresCancellationAndBlockedNavigation() {
+        var startup = TrainingStartup.loading
+        startup.navigationFailed(URLError(.cancelled))
+        XCTAssertEqual(startup, .loading)
+        startup.markSlow()
+        startup.navigationFailed(NSError(domain: "WebKitErrorDomain", code: 102))
+        XCTAssertEqual(startup, .slow)
+    }
+
+    func testTrainingFailureSurvivesLateCallbacks() {
+        var startup = TrainingStartup.loading
+        startup.navigationFailed(URLError(.cannotLoadFromNetwork))
+        startup.markSlow()
+        startup.controlsRendered()
+        XCTAssertEqual(startup, .failed)
+    }
+
     @MainActor func testAdaptiveCoachRespondsToCheckIn() {
         let plain = AdaptiveCoachModel.nextStep(sleep: "great", worries: 0)
         XCTAssertFalse(plain.isEmpty)

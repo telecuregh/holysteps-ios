@@ -11,7 +11,7 @@ export function coach(s,today,hour,mode) {
  const message=mode==='rest'?'Today is a rest day. Your schedule can wait.':s.active?'Pick up where you paused.':done.length?
   'You logged '+done.reduce((n,x)=>n+x.minutes,0)+' minutes today. Take a moment to check how you feel.':
   easy?'Keep today flexible. Rest or choose an easier session if it feels right.':
-  hour>=20?'Wind down for the evening. You can preview tomorrow’s schedule.':
+  hour>=20?(s.plan.some(t=>t.date===plus(today,1))?'Wind down for the evening. You can preview tomorrow’s schedule.':'Wind down for the evening. Plan your next workout when you’re ready.'):
   planned?'On your schedule today · '+planned.title+' · '+planned.minutes+' min.':
   'Your focus is '+s.goal.toLowerCase()+'. Choose a session that fits your time.'
  const reason=mode==='rest'||mode==='light'?'Based on your Body & energy check-in.':easy?(check?.energy==='Low'?'You reported low energy.':check?.sleep==='Restless'?'You reported restless sleep.':'You logged a hard effort today or yesterday.'):''
