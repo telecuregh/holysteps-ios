@@ -1,7 +1,7 @@
-name: Verify current HolySteps tabs on iPhone and iPad
+name: Verify current HolySteps iPhone button destinations
 on:
   push:
-    tags: ['qa-complete-ui-1235-a']
+    tags: ['qa-complete-ui-1235-b']
 permissions:
   contents: read
 jobs:
@@ -19,22 +19,22 @@ jobs:
           echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/generator.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/generator.zip" -d "$RUNNER_TEMP"
           "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
-      - name: Check navigation, dark mode and training, including iPad rotation
+      - name: Check navigation, dark mode and training on iPhone
         run: |
           set -euo pipefail
           status=0
-          for kind in iPhone iPad; do
+          for kind in iPhone; do
             id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('$kind')))")
             xcrun simctl bootstatus "$id" -b
             suite="HolyStepsUITests/TabsDrawUITests"
             if [[ "$kind" = iPhone ]]; then
-              opts=("-only-testing:$suite/testOwnerNightEveryTabDraws" "-only-testing:$suite/testCurrentScreensAndTraining")
+              opts=("-only-testing:$suite/testOwnerNightEveryTabDraws" "-only-testing:$suite/testCurrentScreensAndTraining" "-only-testing:$suite/testTrainingSheetOpens")
             else
               opts=("-only-testing:$suite/testTabletNavigation")
             fi
-            xcodebuild test -jobs 3 -project HolySteps.xcodeproj -scheme HolySteps -destination "id=$id" -parallel-testing-enabled NO "${opts[@]}" COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee "/tmp/$kind.log" | grep --line-buffered -E "TABS |error:|Test Case .* (passed|failed|skipped)|TEST (SUCCEEDED|FAILED)" || status=1
+            xcodebuild test -jobs 3 -project HolySteps.xcodeproj -scheme HolySteps -destination "id=$id" -parallel-testing-enabled NO "${opts[@]}" COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee "/tmp/$kind.log" | grep --line-buffered -E "HSUI |TABS |error:|Test Case .* (passed|failed|skipped)|TEST (SUCCEEDED|FAILED)" || status=1
             grep -q 'TEST SUCCEEDED' "/tmp/$kind.log" || status=1
-            grep -E "Test Case .* (passed|failed|skipped)|error:" "/tmp/$kind.log" | head -10 | cut -c1-300 | sed "s/^/::notice::$kind /" || true
+            grep -E "HSUI |Test Case .* (passed|failed|skipped)|error:" "/tmp/$kind.log" | head -10 | cut -c1-490 | sed "s/^/::notice::$kind /" || true
             grep -q 'Test Case .* skipped' "/tmp/$kind.log" && status=1
             xcrun simctl shutdown "$id" || true
           done

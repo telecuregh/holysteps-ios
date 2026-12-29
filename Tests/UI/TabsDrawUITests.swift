@@ -110,7 +110,13 @@ final class TabsDrawUITests: XCTestCase {
         let night = prefix == "TD-night"
         let steps: [(String, (XCUIApplication) -> XCUIElement, String)] = [
             ("Faith", { $0.staticTexts[night ? "Faith" : "Daily Devotion"] }, "the Faith header"),
-            ("Fitness", { $0.staticTexts[night ? "Fitness" : "Move with Purpose"] }, "the Fitness header"),
+            ("Fitness", { app in
+                if night {
+                    XCTAssertTrue(app.staticTexts["Fitness"].firstMatch.waitForExistence(timeout: 8))
+                    return app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "My training")).firstMatch
+                }
+                return app.staticTexts["Move with Purpose"]
+            }, "the Fitness heading or training action"),
             ("Men", { $0.staticTexts[night ? "Men’s Wellness" : "your rhythm & strength"] }, "the Men header"),
             ("Profile", { $0.buttons["Plan & account"] }, "Profile's first section tab"),
             // Back again: a tab shown before must draw a second time, and Home after the others.
@@ -212,12 +218,31 @@ final class TabsDrawUITests: XCTestCase {
         XCTAssertTrue(app.buttons["bottom-0"].firstMatch.waitForExistence(timeout: 35))
         answerSystemAlert()
         func select(_ id: String) {
-            let b = app.buttons[id].firstMatch
-            XCTAssertTrue(waitHittable(b, 16), "Not hittable: \(id)")
+            let q = id.hasPrefix("bottom-") ? app.buttons.matching(identifier: id)
+                : app.buttons.matching(NSPredicate(format:"label == %@", id))
+            _ = q.firstMatch.waitForExistence(timeout: 9)
+            var buttons = q.allElementsBoundByIndex
+            if !buttons.contains(where:{ $0.isHittable }) {
+                print("HSUI \(id) before scroll: \(buttons.map { $0.frame }) window: \(app.windows.firstMatch.frame)")
+                if !id.hasPrefix("bottom-"), let frame = buttons.first?.frame {
+                    if frame.minY < 60 { app.swipeDown() }
+                    else if frame.maxY > app.windows.firstMatch.frame.height - 90 { app.swipeUp() }
+                }
+                buttons = q.allElementsBoundByIndex
+            }
+            guard let b = buttons.first(where: { $0.isHittable }) else {
+                let labels = app.buttons.allElementsBoundByIndex.prefix(12).map { String($0.label.prefix(27)) }
+                XCTFail("\(id) unreachable. Frames \(buttons.map { $0.frame }) Visible controls \(labels)")
+                return
+            }
             b.tap()
             XCTAssertTrue(b.wait(for: \.isSelected, toEqual: true, timeout: 14), "Did not switch: \(id)")
             XCTAssertEqual(app.state, .runningForeground)
         }
+        select("bottom-2")
+        select("Progress")
+        select("Train")
+        select("Today")
         select("bottom-1")
         select("Bible")
         select("Pray & Listen")
@@ -230,10 +255,15 @@ final class TabsDrawUITests: XCTestCase {
         XCTAssertTrue(waitHittable(app.buttons["Plan & account"].firstMatch, 15))
         select("bottom-0")
         XCTAssertTrue(waitHittable(app.buttons["Scan a QR code"].firstMatch, 15))
-        select("bottom-2")
-        select("Progress")
-        select("Train")
-        select("Today")
+    }
+
+    func testTrainingSheetOpens() {
+        let app = launchAsOwner(["-hs_dayHome","YES","-hs_hour","10","-themeMode","dark","-usernameAccountExisting","YES"])
+        continueAfterFailure = false
+        let fitness = app.buttons["bottom-2"].firstMatch
+        XCTAssertTrue(fitness.waitForExistence(timeout: 35))
+        answerSystemAlert()
+        fitness.tap()
         let trainer = app.buttons.matching(NSPredicate(format:"label CONTAINS %@", "My training")).firstMatch
         XCTAssertTrue(waitHittable(trainer, 15))
         trainer.tap()
