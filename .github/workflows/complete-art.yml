@@ -1,7 +1,7 @@
-name: Request Apple review of Complete artwork and stage inactive placements
+name: Inspect current Apple localization and artwork states before submission
 on:
   push:
-    tags: ['art-complete-1234-b']
+    tags: ['art-complete-1234-c']
 permissions:
   contents: read
 jobs:
@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Request Apple review of Complete artwork and stage inactive placements
+      - name: Inspect current Apple localization and artwork states before submission
         env:
           ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
