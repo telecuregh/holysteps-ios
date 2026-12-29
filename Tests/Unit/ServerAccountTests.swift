@@ -7,6 +7,18 @@ final class ServerAccountTests: XCTestCase {
     private let day: Int64 = 86_400_000
     private let now: Int64 = 1_800_000_000_000
 
+    func testGrantDatesDoNotPresentLifetimeAsAChargeDate() throws {
+        var doc = AccountDoc()
+        doc.adminGrantedPremium = true
+        for sentinel: Int64 in [0, 9_007_199_254_740_991, .max] {
+            doc.premiumExpiresAt = sentinel
+            XCTAssertNil(doc.adminGrantExpiry)
+            XCTAssertNil(AccountDoc.displayEnd(sentinel))
+        }
+        doc.premiumExpiresAt = now + day
+        XCTAssertEqual(try XCTUnwrap(doc.adminGrantExpiry).timeIntervalSince1970, Double(now + day) / 1000)
+    }
+
     func testExpiredWeekCannotUsePaidOfflineGrace() throws {
         let end = now + 7 * day
         let record = try XCTUnwrap(AccountPass.parse(["pass":"p", "exp":end, "until":end + day,

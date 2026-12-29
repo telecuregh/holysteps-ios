@@ -216,10 +216,16 @@ struct AccountDoc: Codable, Equatable {
     }
     /// True when this account has an active admin grant.
     var hasAdminGrant: Bool { isPremium && adminGrantedPremium }
+    /// Formatting only. Never pass lifetime sentinels to Foundation date formatters.
+    static func displayEnd(_ ms: Int64) -> Date? {
+        guard ms > 0, ms < 253_402_300_800_000 else { return nil } // Jan 1, year 10000
+        return Date(timeIntervalSince1970: Double(ms) / 1000)
+    }
+
     /// The admin grant expiry date, or nil for lifetime. Only meaningful alongside hasAdminGrant.
     var adminGrantExpiry: Date? {
         guard adminGrantedPremium, premiumExpiresAt > 0 else { return nil }
-        return Date(timeIntervalSince1970: TimeInterval(premiumExpiresAt) / 1000)
+        return Self.displayEnd(premiumExpiresAt)
     }
     func running(now: Int64) -> Set<Plan> { Set(Plan.allCases.filter { endsAt($0) > now }) }
 }
@@ -386,11 +392,13 @@ final class AccountStore: ObservableObject {
         return "Free"
     }
 
-    /// The latest end date among the running plans (for "Renews or ends on …").
+    /// Display a single App Store date only when the store plans agree.
+    /// Account grants have their own gift badge and never imply automatic renewal.
     var latestEnd: Date? {
         guard let doc else { return nil }
-        let ends = (Plan.allCases.map { doc.endsAt($0) } + AccountPass.ends.values).filter { $0 > now }
-        return ends.max().map { Date(timeIntervalSince1970: Double($0) / 1000) }
+        let dates = Set(Plan.allCases.map { doc.endsAt($0) }.filter { $0 > now })
+        guard dates.count == 1, let end = dates.first else { return nil }
+        return AccountDoc.displayEnd(end)
     }
 
     // MARK: Start

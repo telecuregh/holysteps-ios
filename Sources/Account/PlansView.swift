@@ -708,7 +708,7 @@ struct AccountView: View {
                     }.disabled(restoring)
                     if let restoreNote { D(restoreNote).font(.hs(13)).foregroundStyle(HS.peach) }
                     if let until = AccountPass.giftUntil(now: account.now) {
-                        AdminGrantBadge(expiry: Date(timeIntervalSince1970: Double(until) / 1000))
+                        AdminGrantBadge(expiry: AccountDoc.displayEnd(until))
                     }
                     if let uid = server.uid {
                         GlassCard {
