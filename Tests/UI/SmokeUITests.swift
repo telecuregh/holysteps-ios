@@ -715,8 +715,15 @@ final class SmokeUITests: XCTestCase {
         button(app, containing: "Bedtime stories")
         shot(app, "44-search")
         // Recap is indexed by "week", not "sleep". Require the result inside Search.
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "weekly recap")
-        XCTAssertEqual(field.value as? String, "weekly recap")
+        // Scrolling results can dismiss the keyboard. Refocus and use the real clear action.
+        field.tap()
+        let clear = field.buttons.firstMatch
+        XCTAssertTrue(clear.waitForExistence(timeout: 8), "Missing search clear button")
+        clear.tap()
+        field.tap()
+        field.typeText("weekly recap")
+        let replacement = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "weekly recap"), object: field)
+        wait(for: [replacement], timeout: 10)
         openResult(app, "Your week")
         heading(app, "Your week")
         button(app, containing: "The whole you")
@@ -740,7 +747,9 @@ final class SmokeUITests: XCTestCase {
         button(app, containing: "Remove the last walk you added")
         control(app, "Cancel").tap()
         section(app, "Progress")
-        heading(app, "Your data")
+        // Profile has an identical heading. Check the actual Fitness controls.
+        visible(app, app.buttons.matching(identifier: "tool-Statistics"), "Fitness statistics", scroll: true)
+        visible(app, app.buttons.matching(identifier: "tool-Wearables"), "Fitness wearables", scroll: true)
         shot(app, "52-fitness-progress")
         bottom(app, 3, "Cycle")
         let period = button(app, containing: "Log my last period")
