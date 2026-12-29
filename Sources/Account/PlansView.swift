@@ -281,15 +281,28 @@ private struct PlanContents: View {
     /// Personal plans follow the profile: Cycle for women, Wellness for men. Complete still grants all
     /// four on the server, while the app keeps the opposite personal-health area out of that person's navigation.
     private var availablePlans: [Plan] {
-        switch UserDefaults.hs.string(forKey: "gender") ?? "" {
-        case "male": Plan.allCases.filter { $0 != .cycle }
-        case "female": Plan.allCases.filter { $0 != .wellness }
-        default: Plan.allCases
+        let gender = UserDefaults.hs.string(forKey: "gender") ?? ""
+        let eligible = Plan.allCases.filter { plan in
+            !(plan == .cycle && gender == "male") && !(plan == .wellness && gender == "female")
+        }
+        let male: Bool? = gender == "male" ? true : gender == "female" ? false : nil
+        let focus = UserDefaults.hs.integer(forKey: "focusedTab")
+        let interests: [EngagementStore.Persona]
+        switch focus {
+        case 1: interests = [.faith]
+        case 2: interests = [.fitness]
+        case 3 where male == true: interests = [.mensHealth]
+        case 3 where male == false: interests = [.cycle]
+        default: interests = EngagementStore.personas
+        }
+        let preferred = Profile.preferredPlans(male: male, faith: ContentMode.isFaith, interests: interests)
+        return eligible.sorted {
+            (preferred.firstIndex(of: $0) ?? Int.max) < (preferred.firstIndex(of: $1) ?? Int.max)
         }
     }
     private var primaryPlan: Plan {
         if let suggested = choice?.plan ?? feature?.suggestedPlan, availablePlans.contains(suggested) { return suggested }
-        return availablePlans.contains(.faith) ? .faith : availablePlans[0]
+        return availablePlans.first ?? .faith
     }
     private var otherPlans: [Plan] { availablePlans.filter { $0 != primaryPlan } }
 

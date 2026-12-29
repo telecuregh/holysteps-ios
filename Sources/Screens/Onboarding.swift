@@ -80,10 +80,8 @@ enum Profile {
     /// The daily verse/streak reminder chosen in onboarding (Profile.reminders' key); changeable later in Profile.
     static var reminderTime: String { UserDefaults.hs.string(forKey: "reminderTime") ?? "MORNING" }
 
-    /// Plans.kt fittingPlans: their body plan, Faith (only in Faith mode: Wellness mode never suggests a faith plan), and
-    /// Fitness when the goals or step goal point there; Fitness when nothing else fits.
-    static func fittingPlans(male: Bool?, goals: [String], stepGoal: Int, faith: Bool = true, interests: [EngagementStore.Persona] = []) -> [Plan] {
-        let chosen = interests.compactMap { interest -> Plan? in
+    static func preferredPlans(male: Bool?, faith: Bool, interests: [EngagementStore.Persona]) -> [Plan] {
+        interests.compactMap { interest -> Plan? in
             switch interest {
             case .fitness: return .fitness
             case .cycle: return male == false ? .cycle : nil
@@ -92,6 +90,12 @@ enum Profile {
             case .unset: return nil
             }
         }
+    }
+
+    /// Plans.kt fittingPlans: their body plan, Faith (only in Faith mode: Wellness mode never suggests a faith plan), and
+    /// Fitness when the goals or step goal point there; Fitness when nothing else fits.
+    static func fittingPlans(male: Bool?, goals: [String], stepGoal: Int, faith: Bool = true, interests: [EngagementStore.Persona] = []) -> [Plan] {
+        let chosen = preferredPlans(male: male, faith: faith, interests: interests)
         if !chosen.isEmpty { return chosen }
         let g = goals.joined(separator: " ").lowercased()
         func has(_ w: String...) -> Bool { w.contains { g.contains($0) } }
@@ -577,13 +581,7 @@ struct OnboardingView: View {
                                     T(p.tagline).font(.hs(12)).foregroundStyle(HS.textMuted)
                                 }
                                 Spacer()
-                                if let y = StorePrices.shared.shown("\(p.rawValue)_yearly") { D(y.text + tr("/yr")).font(.hs(12, .semibold)).foregroundStyle(HS.gold) }
                             }
-                        }
-                        if fits.count >= 2, let c = StorePrices.shared.shown("complete_yearly") {
-                            let apart = fits.compactMap { StorePrices.shared.shown("\($0.rawValue)_yearly")?.value }.reduce(0, +)
-                            D(StorePrices.completeNote(completeText: c.text, complete: c.value, apart: apart, count: fits.count))
-                                .font(.hs(12, .semibold)).foregroundStyle(HS.gold)
                         }
                         // No free-week offer here (it starts by itself when it can): just where the plans are.
                         T("Nothing is charged now. You can see them anytime in Profile.").font(.hs(11)).foregroundStyle(HS.textSubtle)

@@ -45,6 +45,13 @@ final class SetupCopyTests: XCTestCase {
         XCTAssertEqual(Profile.goals(male: false, faith: true).first, "🙏 Deepen my prayer life")
     }
 
+    func testPricePickerMatchesSetupPreferences() {
+        XCTAssertEqual(Profile.preferredPlans(male: false, faith: false, interests: [.fitness]), [.fitness])
+        XCTAssertEqual(Profile.preferredPlans(male: true, faith: true, interests: [.fitness, .faith]), [.fitness, .faith])
+        XCTAssertEqual(Profile.preferredPlans(male: false, faith: false, interests: [.mensHealth, .faith, .cycle]), [.cycle])
+        XCTAssertTrue(Profile.preferredPlans(male: nil, faith: true, interests: []).isEmpty)
+    }
+
     func testFitnessSetupHonorsSelectedInterests() {
         for interests: [EngagementStore.Persona] in [[.fitness], [.faith], [.faith, .fitness], [.mensHealth]] {
             XCTAssertFalse(OnboardingView.includesCycle(female: true, teen: false, interests: interests))
@@ -148,8 +155,9 @@ final class SetupCopyTests: XCTestCase {
         XCTAssertTrue(teenBranch.contains("SetupCopy.teenDataLine"))
         XCTAssertFalse(teenBranch.contains("StorePrices"))
         XCTAssertFalse(teenBranch.contains("Plans made for you"))
-        let firstPrice = try XCTUnwrap(ready.range(of: "StorePrices.shared.shown"))
-        XCTAssertGreaterThan(firstPrice.lowerBound, other.lowerBound)
+        // Only the actual StoreKit picker should quote prices, including for adults.
+        XCTAssertFalse(ready.contains("StorePrices.shared.shown"))
+        XCTAssertFalse(ready.contains("_yearly"))
         let fits = try XCTUnwrap(ready.range(of: "Profile.fittingPlans("))
         XCTAssertGreaterThan(fits.lowerBound, other.lowerBound)
         // Both header and welcome actions must be inside the signed-out adult branch.

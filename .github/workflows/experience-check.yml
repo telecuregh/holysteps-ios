@@ -55,7 +55,7 @@ jobs:
               if r != 'passed': print('::notice::'+r+' '+c)
           for err in list(dict.fromkeys(line for line in s.splitlines() if 'error:' in line))[:20]:
               print('::notice::'+err[:230])
-          minimum={'grants':972,'account':978,'navigation':5,'tablet':4,'tours':12,'signup':975}[os.environ['PART']]
+          minimum={'grants':972,'account':978,'navigation':5,'tablet':4,'tours':12,'signup':976}[os.environ['PART']]
           print('::notice::' + str(dict(collections.Counter(c.split()[0] for c,r in cases if 'UITests' in c))))
           assert len(cases)>=minimum and all(r=='passed' for _,r in cases)
           PYTHON
