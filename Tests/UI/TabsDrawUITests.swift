@@ -268,6 +268,21 @@ final class TabsDrawUITests: XCTestCase {
         XCTAssertTrue(waitHittable(trainer, 15))
         trainer.tap()
         XCTAssertTrue(app.navigationBars["My training"].waitForExistence(timeout: 18))
+        // The navigation bar is native. It can appear before WebKit has drawn the bundled studio.
+        let opened = Date()
+        let panel = app.webViews.firstMatch
+        XCTAssertTrue(panel.waitForExistence(timeout: 20))
+        let recovery = panel.buttons["Recovery"].firstMatch
+        XCTAssertTrue(recovery.waitForExistence(timeout: 35), "The training interface did not present Recovery")
+        if !recovery.isHittable { panel.swipeUp() }
+        XCTAssertTrue(waitHittable(recovery, 10))
+        let contrast = pageContrast(app)
+        print("HSUI Training content ready in \(Date().timeIntervalSince(opened)) seconds, contrast \(contrast)")
+        XCTAssertGreaterThan(contrast, 0.04)
+        recovery.tap()
+        let heading = panel.descendants(matching: .any).matching(NSPredicate(format:"label CONTAINS %@", "How ready do you feel")).firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 18))
+        XCTAssertTrue(panel.buttons["Save for today"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(pageContrast(app), 0.04)
     }
 }

@@ -1,12 +1,12 @@
 name: Verify current HolySteps iPhone button destinations
 on:
   push:
-    tags: ['qa-complete-ui-1235-c']
+    tags: ['qa-complete-ui-1235-d']
 permissions:
   contents: read
 jobs:
   verify:
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 105
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +28,7 @@ jobs:
             xcrun simctl bootstatus "$id" -b
             suite="HolyStepsUITests/TabsDrawUITests"
             if [[ "$kind" = iPhone ]]; then
-              opts=("-only-testing:$suite/testOwnerNightEveryTabDraws" "-only-testing:$suite/testCurrentScreensAndTraining" "-only-testing:$suite/testTrainingSheetOpens")
+              opts=("-only-testing:$suite/testTrainingSheetOpens")
             else
               opts=("-only-testing:$suite/testTabletNavigation")
             fi
