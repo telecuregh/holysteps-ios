@@ -28,46 +28,6 @@ def report_versions():
     print('::notice::Recent builds', [(b['attributes']['version'], b['attributes']['processingState']) for b in builds])
 
 
-def upload(sid, name):
-    file = Path("Store/Promotions") / (name + ".png")
-    data = file.read_bytes()
-    if data[16:24] != (1024).to_bytes(4, 'big') * 2 or data[25] != 2:
-        raise ValueError('Need a 1024 px RGB PNG')
-    digest = hashlib.md5(data).hexdigest()
-    images = get(f"/subscriptions/{sid}/images")
-    if images:
-        if len(images) != 1 or images[0]['attributes'].get('sourceFileChecksum') != digest:
-            raise SystemExit("Keeping existing image for " + name)
-        image = images[0]
-    else:
-        image = api("POST", "/subscriptionImages", token, {"data": {
-            "type": "subscriptionImages",
-            "attributes": {"fileName": file.name, "fileSize": len(data)},
-            "relationships": {"subscription": relation("subscriptions", sid)}}})["data"]
-        for op in image['attributes']['uploadOperations']:
-            if not op['url'].startswith('https://') or op['method'] != 'PUT':
-                raise SystemExit('Apple returned an unexpected upload operation')
-            part = data[op['offset']:op['offset'] + op['length']]
-            headers = {x['name']: x['value'] for x in op['requestHeaders']}
-            req = urllib.request.Request(op['url'], data=part, method="PUT", headers=headers)
-            try:
-                with urllib.request.urlopen(req, timeout=60) as r:
-                    r.read()
-            except Exception:
-                raise SystemExit("Apple upload did not finish") from None
-        image = api("PATCH", "/subscriptionImages/" + image['id'], token, {"data": {
-            "type": "subscriptionImages", "id": image['id'],
-            "attributes": {"uploaded": True, "sourceFileChecksum": digest}}})["data"]
-    for _ in range(15):
-        current = get('/subscriptionImages/' + image['id'])['attributes']
-        if current['state'] not in ('AWAITING_UPLOAD','UPLOAD_COMPLETE'):
-            break
-        time.sleep(3)
-    print('::notice::Image', name, current['state'])
-    if current['state'] not in ('PREPARE_FOR_SUBMISSION', 'WAITING_FOR_REVIEW', 'APPROVED'):
-        raise SystemExit('Image not ready')
-
-
 report_versions()
 found = {}
 for group in get(f"/apps/{app}/subscriptionGroups?limit=50"):
@@ -78,6 +38,40 @@ for group in get(f"/apps/{app}/subscriptionGroups?limit=50"):
 if set(found) != {'monthly', 'yearly'}:
     raise SystemExit('Unexpected catalog')
 for term, sub in found.items():
-    if sub['attributes']['state'] != 'APPROVED':
-        raise SystemExit('Check product state before proceeding')
-    upload(sub['id'], "complete-" + term)
+    sid = sub['id']
+    labels = get(f'/subscriptions/{sid}/subscriptionLocalizations?limit=50')
+    if not labels or any(x["attributes"].get("state") != "APPROVED" for x in labels):
+        raise SystemExit('Other metadata pending. Do not submit.')
+    imgs = get(f'/subscriptions/{sid}/images')
+    digest = hashlib.md5(Path(f"Store/Promotions/complete-{term}.png").read_bytes()).hexdigest()
+    if len(imgs) != 1 or imgs[0]["attributes"].get("sourceFileChecksum") != digest:
+        raise SystemExit("Keeping other product artwork unchanged")
+    state = imgs[0]["attributes"]["state"]
+    if state not in ['PREPARE_FOR_SUBMISSION', 'APPROVED', 'WAITING_FOR_REVIEW']:
+        raise SystemExit("Cannot submit image in " + state)
+    try:
+        promo = get(f'/subscriptions/{sid}/promotedPurchase')
+    except urllib.error.HTTPError as err:
+        if err.code != 404:
+            raise
+        promo = None
+    if not promo:
+        try:
+            promo = api("POST", "/promotedPurchases", token, {"data": {
+                "type": "promotedPurchases",
+                "attributes": {"visibleForAllUsers": True, "enabled": False},
+                "relationships": {"app": relation("apps", app), "subscription": relation("subscriptions", sid)}}})["data"]
+        except urllib.error.HTTPError as e:
+            print(f"::warning::Cannot stage {term} placement yet, HTTP {e.code}")
+    if promo:
+        print("::notice::Placement", term, 'enabled', promo['attributes']['enabled'])
+    if state == 'PREPARE_FOR_SUBMISSION':
+        try:
+            api("POST", "/subscriptionSubmissions", token, {"data": {
+                "type":"subscriptionSubmissions", "relationships":{"subscription":relation("subscriptions", sid)}}})
+        except urllib.error.HTTPError as err:
+            import json
+            print(f"::warning::{term} " + str(json.loads(err.body)['errors'][0].get('detail',''))[:175])
+        time.sleep(3)
+    state = get(f'/subscriptions/{sid}/images')[0]['attributes']['state']
+    print('::notice::Review', term, state)

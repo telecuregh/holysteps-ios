@@ -1,7 +1,7 @@
-name: Stage Complete artwork
+name: Request Apple review of Complete artwork and stage inactive placements
 on:
   push:
-    tags: ['art-complete-1234-a']
+    tags: ['art-complete-1234-b']
 permissions:
   contents: read
 jobs:
@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Stage monthly and annual artwork only
+      - name: Request Apple review of Complete artwork and stage inactive placements
         env:
           ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
