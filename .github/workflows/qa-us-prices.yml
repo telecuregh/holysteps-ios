@@ -1,7 +1,7 @@
 name: Check HolySteps US subscription prices
 on:
   push:
-    tags: ['qa-price-1234-a']
+    tags: ['qa-price-1234-b']
 permissions:
   contents: read
 jobs:
