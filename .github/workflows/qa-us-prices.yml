@@ -1,0 +1,20 @@
+name: Check HolySteps US subscription prices
+on:
+  push:
+    tags: ['qa-price-1234-a']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read Apple subscription prices and availability
+        env:
+          ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
+        run: /usr/bin/python3 .github/scripts/qa_us_prices.py
