@@ -107,13 +107,14 @@ final class TabsDrawUITests: XCTestCase {
 
     /// Taps each tab and checks it drew: (tab label, the page's element, what it is).
     private func walkTabs(_ app: XCUIApplication, _ prefix: String, home: @escaping (XCUIApplication) -> XCUIElement) {
+        let night = prefix == "TD-night"
         let steps: [(String, (XCUIApplication) -> XCUIElement, String)] = [
-            ("Faith", { $0.staticTexts["Daily Devotion"] }, "the Faith header"),
-            ("Fitness", { $0.staticTexts["Move with Purpose"] }, "the Fitness header"),
-            ("Men", { $0.staticTexts["your rhythm & strength"] }, "the Men header"),
+            ("Faith", { $0.staticTexts[night ? "Faith" : "Daily Devotion"] }, "the Faith header"),
+            ("Fitness", { $0.staticTexts[night ? "Fitness" : "Move with Purpose"] }, "the Fitness header"),
+            ("Men", { $0.staticTexts[night ? "Men’s Wellness" : "your rhythm & strength"] }, "the Men header"),
             ("Profile", { $0.buttons["Plan & account"] }, "Profile's first section tab"),
             // Back again: a tab shown before must draw a second time, and Home after the others.
-            ("Faith", { $0.staticTexts["Daily Devotion"] }, "the Faith header (second visit)"),
+            ("Faith", { $0.staticTexts[night ? "Faith" : "Daily Devotion"] }, "the Faith header (second visit)"),
             ("Home", home, "Home"),
         ]
         for (n, (label, element, what)) in steps.enumerated() {
@@ -200,5 +201,43 @@ final class TabsDrawUITests: XCTestCase {
                 shot(app, "\(prefix)-\(index)")
             }
         }
+    }
+
+    /// Current home actions vary by plan and time. Test the five destinations by stable identifier
+    /// and verify that switching a sub-tab changes its selected trait.
+    func testCurrentScreensAndTraining() {
+        let app = launchAsOwner(["-hs_dayHome","YES","-hs_hour","10","-themeMode","dark",
+                                 "-usernameAccountExisting","YES"])
+        continueAfterFailure = false
+        XCTAssertTrue(app.buttons["bottom-0"].firstMatch.waitForExistence(timeout: 35))
+        answerSystemAlert()
+        func select(_ id: String) {
+            let b = app.buttons[id].firstMatch
+            XCTAssertTrue(waitHittable(b, 16), "Not hittable: \(id)")
+            b.tap()
+            XCTAssertTrue(b.wait(for: \.isSelected, toEqual: true, timeout: 14), "Did not switch: \(id)")
+            XCTAssertEqual(app.state, .runningForeground)
+        }
+        select("bottom-1")
+        select("Bible")
+        select("Pray & Listen")
+        select("Together")
+        select("Today")
+        select("bottom-3")
+        select("Insights")
+        select("Today")
+        select("bottom-4")
+        XCTAssertTrue(waitHittable(app.buttons["Plan & account"].firstMatch, 15))
+        select("bottom-0")
+        XCTAssertTrue(waitHittable(app.buttons["Scan a QR code"].firstMatch, 15))
+        select("bottom-2")
+        select("Progress")
+        select("Train")
+        select("Today")
+        let trainer = app.buttons.matching(NSPredicate(format:"label CONTAINS %@", "My training")).firstMatch
+        XCTAssertTrue(waitHittable(trainer, 15))
+        trainer.tap()
+        XCTAssertTrue(app.navigationBars["My training"].waitForExistence(timeout: 18))
+        XCTAssertGreaterThan(pageContrast(app), 0.04)
     }
 }

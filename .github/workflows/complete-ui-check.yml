@@ -1,0 +1,41 @@
+name: Verify current HolySteps tabs on iPhone and iPad
+on:
+  push:
+    tags: ['qa-complete-ui-1235-a']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-26
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Generate project
+        run: |
+          set -eu
+          curl --retry 3 --max-time 90 -fsSL https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o "$RUNNER_TEMP/generator.zip"
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/generator.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/generator.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+      - name: Check navigation, dark mode and training, including iPad rotation
+        run: |
+          set -euo pipefail
+          status=0
+          for kind in iPhone iPad; do
+            id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('$kind')))")
+            xcrun simctl bootstatus "$id" -b
+            suite="HolyStepsUITests/TabsDrawUITests"
+            if [[ "$kind" = iPhone ]]; then
+              opts=("-only-testing:$suite/testOwnerNightEveryTabDraws" "-only-testing:$suite/testCurrentScreensAndTraining")
+            else
+              opts=("-only-testing:$suite/testTabletNavigation")
+            fi
+            xcodebuild test -jobs 3 -project HolySteps.xcodeproj -scheme HolySteps -destination "id=$id" -parallel-testing-enabled NO "${opts[@]}" COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee "/tmp/$kind.log" | grep --line-buffered -E "TABS |error:|Test Case .* (passed|failed|skipped)|TEST (SUCCEEDED|FAILED)" || status=1
+            grep -q 'TEST SUCCEEDED' "/tmp/$kind.log" || status=1
+            grep -E "Test Case .* (passed|failed|skipped)|error:" "/tmp/$kind.log" | head -10 | cut -c1-300 | sed "s/^/::notice::$kind /" || true
+            grep -q 'Test Case .* skipped' "/tmp/$kind.log" && status=1
+            xcrun simctl shutdown "$id" || true
+          done
+          exit "$status"
