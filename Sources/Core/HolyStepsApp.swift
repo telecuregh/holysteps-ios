@@ -41,6 +41,7 @@ struct HolyStepsApp: App {
     @SealedStorage(I18n.preferenceKey) private var languageChoice = ""
 
     init() {
+        StoreKitManager.shared.listenForPromotions()
         guard profileReady else {
             // iOS can relaunch for a pending task even while the profile is locked.
             DailyCheck.register()
@@ -170,7 +171,8 @@ struct HolyStepsApp: App {
                     Task { await AccountStore.shared.autoStartTrial() }
                 } }
             }
-                .sheet(isPresented: $showSignupPlans) { PlansView(signup: true) }
+                .modifier(CompletePromotionPresenter(signup: $showSignupPlans,
+                    eligible: !held && kids.active == nil && legalAccepted == Legal.version && (returningHome || onboarded)))
                 .onReceive(NotificationCenter.default.publisher(for: .existingAccountOpened)) { _ in
                     finishEntry(returning: true)
                 }

@@ -61,33 +61,39 @@ struct AccountScreen: View {
     @State private var lostCodeForSignIn = false
     @State private var recoveryRefresh = 0
 
+    // The age gate records the band before showing its teen welcome. Keep that welcome
+    // visible until completion, with consent and every account view behind TeenGuard.
     var body: some View {
-        if let pending {
-            if checkingAge {
-                AgeGateView {
-                    checkingAge = false
-                    if TeenProfile.isTeen || AgeGate.blocked {
-                        self.pending = nil
-                        cUsername = ""; cPassword = ""; cConfirm = ""; cAgreed = false
-                        siPassword = ""
-                        onEntryDone?(false)
-                    } else { advance(pending) }
-                }
-            } else if !Legal.accepted {
-                ConsentGateView {
-                    Legal.accept()
-                    advance(pending)
-                }
-            }
+        if let pending, checkingAge {
+            AgeGateView { advance(pending) }
         } else {
             TeenGuard(screen: "AccountScreen") { teenGuardedBody }
         }
     }
 
+    @ViewBuilder private var teenGuardedBody: some View {
+        if let pending {
+            ConsentGateView {
+                Legal.accept()
+                advance(pending)
+            }
+        } else {
+            accountForm
+        }
+    }
+
     // Hold the action in memory until this device has completed the required checks.
     private func advance(_ action: Mode) {
+        checkingAge = false
+        guard !TeenProfile.isTeen, !AgeGate.blocked else {
+            pending = nil
+            cUsername = ""; cPassword = ""; cConfirm = ""; cAgreed = false
+            siUsername = ""; siPassword = ""; revealPassword = false
+            onEntryDone?(false)
+            return
+        }
         let returning = action == .signIn && PhoneProfiles.returningAdult(siUsername)
-        let askAge = AgeGate.blocked || (AgeGate.needsCheck && !returning)
+        let askAge = AgeGate.needsCheck && !returning
         // For a returning local profile, finishEntry checks terms after authentication and restore.
         if onEntryDone != nil && (askAge || (!returning && !Legal.accepted)) {
             checkingAge = askAge
@@ -162,9 +168,9 @@ struct AccountScreen: View {
             if attempt != nil {
                 signInForm.disabled(true)
                 if authenticated {
-                    Text("Opening your profile…")
+                    T("Opening your profile…")
                 } else {
-                    Button("Cancel sign-in") { stopLogin(timedOut: false) }.buttonStyle(.bordered)
+                    Button(tr("Cancel sign-in")) { stopLogin(timedOut: false) }.buttonStyle(.bordered)
                 }
             } else if busy && mode == .create {
                 createForm.disabled(true)
@@ -181,7 +187,7 @@ struct AccountScreen: View {
         }
     }
 
-    @ViewBuilder private var teenGuardedBody: some View {
+    private var accountForm: some View {
         ZStack {
             HSBackground()
             GeometryReader { geo in

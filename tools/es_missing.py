@@ -2,7 +2,7 @@
 """Lists every user-visible English line in the iOS app that has no Spanish.
 
 It copies I18n.Table.translate (Sources/Core/I18n.swift) so a line counts as translated exactly when the app would
-show it in Spanish: es.json.gz (shared with Android) plus Resources/ios_es*.json, exact keys, {0} templates, and the
+show it in Spanish: shared packs and iOS overlays in app order, exact keys, {0} templates, and the
 separator/quote/Bible-reference/leading-number fallbacks. It scans tr("…"), T("…") and the components that pass a
 title/label/text straight to T() or tr() (see COMPONENTS). Interpolations become {X} and are probed as "7".
 
@@ -13,15 +13,25 @@ import re,json,gzip,os,sys,glob
 args=[a for a in sys.argv[1:] if not a.startswith('--')]
 root=args[0] if args else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 obj=json.load(gzip.open(f'{root}/Resources/es.json.gz'))
-for f in sorted(glob.glob(f'{root}/Resources/ios_es_*.json'))+[f'{root}/Resources/ios_es.json']:
-    d=json.load(open(f))
-    fill=f.endswith('ios_es_faithfamily.json') or f.endswith('ios_es_parity.json')
+# Only registered files participate. In particular, ios_es.json is the first iOS layer, not the last.
+with open(f'{root}/Sources/Core/I18n.swift', encoding='utf-8') as source:
+    registry=re.search(r'static let iosSpanishFiles\s*=\s*(\[[^\]]*\])', source.read())
+if not registry:
+    raise ValueError('Cannot find I18n.iosSpanishFiles')
+for name in json.loads(registry.group(1)):
+    with open(f'{root}/Resources/{name}', encoding='utf-8') as f:
+        d=json.load(f)
+    fill=name in ('ios_es_faithfamily.json','ios_es_parity.json')
     for k,v in d.items():
         if not fill or k not in obj: obj[k]=v
-# Then the certified es-419 pack fills what's still missing, and ios_es-419.json goes last (I18n.entries).
+# The certified es-419 pack fills gaps before the final overlays (I18n.entries).
 if os.path.exists(f'{root}/Resources/es-419.json.gz'):
     for k,v in json.load(gzip.open(f'{root}/Resources/es-419.json.gz')).items(): obj.setdefault(k,v)
-if os.path.exists(f'{root}/Resources/ios_es-419.json'): obj.update(json.load(open(f'{root}/Resources/ios_es-419.json')))
+for name in ('ios_es-419.json','ios_corrections_es-419.json'):
+    path=f'{root}/Resources/{name}'
+    if os.path.exists(path):
+        with open(path, encoding='utf-8') as f:
+            obj.update(json.load(f))
 ph=re.compile(r'\{(\d+)\}')
 exact={};tpls=[]
 for en,es in obj.items():

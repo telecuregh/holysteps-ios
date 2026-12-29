@@ -61,7 +61,7 @@ enum ContentLibrary {
     static let base = "https://holysteps.org/holysteps/library/index.json?type="
 
     /// The catalog for "music" or "hymn": only items recorded in the app's language. Premium items come without a link
-    /// for accounts without a plan and stay listed (locked) until sign-in arrives in phase 2.
+    /// for accounts without access and stay listed with a plan or refresh action.
     static func catalog(_ type: String) async -> [LibraryItem] {
         guard let u = URL(string: base + type) else { return [] }
         var request = URLRequest(url:u,cachePolicy:.reloadIgnoringLocalCacheData)
@@ -195,7 +195,7 @@ struct MusicView: View {
                 note = n == 0 ? tr("Those files are already in your list.") : tr(n == 1 ? "Added 1 song" : "Added \(n) songs")
             }
         }
-        .sheet(isPresented:$musicPlans) { PlansView(feature:.hymns) }
+        .sheet(isPresented: $musicPlans) { PlansView(feature: .hymns) }
         .task(id: "\(access.canUse(.hymns))-\(retryCatalog)") {
             if access.canUse(.hymns) { await EntPass.refreshFromStore(force:retryCatalog) }
             async let m = ContentLibrary.catalog("music")
@@ -242,9 +242,9 @@ struct MusicView: View {
         Section(header: header("Instrumental hymns"),
                 footer: T("These tunes are old public-domain melodies, played by a synthesizer on your phone, so they're instrumental. The first play of a hymn takes a moment while it's made.")
                     .font(.hs(11)).foregroundStyle(HS.textMuted)) {
-            ForEach(Array(Hymn.all.enumerated()), id: \.element.id) { i, h in
+            ForEach(Hymn.all) { h in
                 VStack(alignment: .leading, spacing: 4) {
-                    trackRow(h.item, scripture: nil) { playHymns(from: i) }
+                    trackRow(h.item, scripture: nil) { playHymns(from: h) }
                     HStack {
                         T(h.blurb).font(.hs(12)).foregroundStyle(HS.textSecondary)
                         Spacer()
@@ -263,16 +263,17 @@ struct MusicView: View {
     }
 
     /// Makes the hymns (the one tapped first), then plays them in order from it.
-    private func playHymns(from i: Int) {
+    private func playHymns(from selected: Hymn) {
         guard preparing == nil else { return }
-        let all = Hymn.all.filter { $0.item.allowed(full:access.canUse(.hymns)) }
-        guard all.indices.contains(i) else { return }
-        preparing = all[i].id
+        let full = access.canUse(.hymns)
+        let all = Hymn.all.filter { $0.item.allowed(full: full) }
+        guard let i = all.firstIndex(where: { $0.id == selected.id }) else { return }
+        preparing = selected.id
         Task {
             for k in [i] + all.indices.filter({ $0 != i }) { _ = await all[k].file() }
             preparing = nil
             let ready = all.filter { Hymn.cachedFile($0.id) != nil }
-            guard let start = ready.firstIndex(where: { $0.id == all[i].id }) else { return }
+            guard let start = ready.firstIndex(where: { $0.id == selected.id }) else { return }
             player.play(ready.map(\.item), start: start)
         }
     }
@@ -318,9 +319,9 @@ struct MusicView: View {
                     VStack(alignment: .leading) { D(li.title).foregroundStyle(HS.textMuted); D(li.author).font(.hs(12)).foregroundStyle(HS.textMuted) }
                     Spacer()
                     if access.canUse(.hymns) {
-                        Button("Refresh access") { retryCatalog.toggle() }
+                        Button(tr("Refresh access")) { retryCatalog.toggle() }
                     } else {
-                        Button("Faith plan") { musicPlans = true }
+                        Button(tr("Faith plan")) { musicPlans = true }
                     }
                 }
                 .listRowBackground(HS.card.opacity(0.4))
@@ -346,7 +347,7 @@ struct MusicView: View {
 
     private func trackRow(_ item: MusicItem, scripture: String?, play: @escaping () -> Void) -> some View {
         let now = player.isCurrent(item)
-        let locked = !item.allowed(full:access.canUse(.hymns))
+        let locked = !item.allowed(full: access.canUse(.hymns))
         return Button(action: {
             if locked { musicPlans = true }
             else if now { player.toggle() }

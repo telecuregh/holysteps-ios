@@ -1,0 +1,43 @@
+name: Complete promotion and iOS regression checks
+on:
+  push:
+    branches: ['fix/complete-promotion']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: macos-26
+    timeout-minutes: 165
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project
+        run: |
+          set -eu
+          curl --retry 3 --max-time 90 -fsSL https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o "$RUNNER_TEMP/generator.zip"
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/generator.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/generator.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+      - name: Check login and translation routing
+        run: |
+          python3 scripts/check-login-flow.py
+          python3 tools/es_missing.py
+      - name: Test in the iPhone simulator
+        run: |
+          set -euo pipefail
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')))")
+          xcrun simctl bootstatus "$id" -b
+          result=0
+          xcodebuild test -jobs 3 -project HolySteps.xcodeproj -scheme HolySteps -destination "id=$id" -parallel-testing-enabled NO -only-testing:HolyStepsTests -only-testing:HolyStepsUITests/AccountEntryUITests -only-testing:HolyStepsUITests/TabsDrawUITests/testProfileSwitchRelaunch COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee /tmp/checks.log | grep --line-buffered -E 'error:|Test Case .* failed|CompletePromotionTests|Executed [0-9]+ tests|TEST (SUCCEEDED|FAILED)' || result=$?
+          python3 - <<'PYTHON'
+          import collections, re
+          s = open('/tmp/checks.log', errors='replace').read()
+          cases = re.findall(r"Test Case '([^']+)' (passed|failed|skipped)", s)
+          print('::notice::Totals '+str(dict(collections.Counter(x for _,x in cases))))
+          for c, r in cases:
+              if r != 'passed': print('::notice::'+r+' '+c)
+          for err in list(dict.fromkeys(line for line in s.splitlines() if 'error:' in line))[:6]:
+              print('::notice::'+err[:230])
+          assert sum('CompletePromotionTests' in c and r=='passed' for c,r in cases) >= 2
+          PYTHON
+          test "$result" -eq 0
+          grep -q 'TEST SUCCEEDED' /tmp/checks.log

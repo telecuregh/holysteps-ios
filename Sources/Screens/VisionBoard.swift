@@ -226,7 +226,7 @@ struct VisionBoardLauncher<Content: View>: View {
             } else { error = "Your board is unavailable. Unlock this phone and try again." }
         } label: { label() }.buttonStyle(.plain)
         .fullScreenCover(isPresented: $showing) { board.tint(visionPurple).foregroundStyle(visionInk).preferredColorScheme(.light) }
-        .alert("Vision Board", isPresented: Binding(get: { !showing && !error.isEmpty }, set: { if !$0 { error = "" } })) { Button("OK") {} } message: { Text(error) }
+        .alert(tr("Vision Board"), isPresented: Binding(get: { !showing && !error.isEmpty }, set: { if !$0 { error = "" } })) { Button("OK") {} } message: { T(error) }
     }
 
     @State private var section = 0
@@ -244,24 +244,24 @@ struct VisionBoardLauncher<Content: View>: View {
                         VisionCollage(goals:goals, year:year) { id in selectedGoal = id }
                     }
                     if section == 1 {
-                        Picker("Show goals",selection:$filter) {
-                            Text("All (\(goals.count))").tag(0)
-                            Text("In Progress").tag(1)
-                            Text("Achieved").tag(2)
-                            Text("Pending").tag(3)
+                        Picker(tr("Show goals"),selection:$filter) {
+                            T("All (\(goals.count))").tag(0)
+                            T("In Progress").tag(1)
+                            T("Achieved").tag(2)
+                            T("Pending").tag(3)
                         }.pickerStyle(.segmented)
                     }
                     if section == 2 { VisionReport(goals:goals,values:values) }
                     if section == 3 {
                         VStack(alignment:.leading,spacing:12) {
-                            Text("My highlights").font(.title2.bold())
-                            TextField("What are you proud of this year?",text:$reflection,axis:.vertical).lineLimit(4...10).textFieldStyle(.roundedBorder)
-                            Button("Save reflection") { _ = saveReflection() }.buttonStyle(.bordered)
+                            T("My highlights").font(.title2.bold())
+                            TextField(tr("What are you proud of this year?"),text:$reflection,axis:.vertical).lineLimit(4...10).textFieldStyle(.roundedBorder)
+                            Button(tr("Save reflection")) { _ = saveReflection() }.buttonStyle(.bordered)
                         }.visionPanel()
                     }
                     if section < 2 {
                         Button { edit = VisionGoal(year:year,pending:true) } label: {
-                            Label("Create New Goal",systemImage:"plus").visionPrimary()
+                            Label(tr("Create New Goal"),systemImage:"plus").visionPrimary()
                         }
                     }
                     if section == 0, let focus = goals.first(where:{ $0.progress(values[$0.metric] ?? 0) < $0.total }) {
@@ -275,18 +275,18 @@ struct VisionBoardLauncher<Content: View>: View {
                             VisionRow(goal:g,value:n,details:{ selectedGoal = g.id },change:update)
                         }
                     }
-                    if section == 1 && goals.isEmpty { Text("Your goals for this year will appear here.").foregroundStyle(.secondary) }
+                    if section == 1 && goals.isEmpty { T("Your goals for this year will appear here.").foregroundStyle(.secondary) }
                 }.frame(maxWidth:680).padding(.horizontal,16).padding(.bottom,28).frame(maxWidth:.infinity)
             }
             .background(visionPaper).navigationTitle("").navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement:.topBarLeading) { Button("Done") { if saveReflection() { showing = false } } }
+                ToolbarItem(placement:.topBarLeading) { Button(tr("Done")) { if saveReflection() { showing = false } } }
                 ToolbarItem(placement:.topBarTrailing) {
                     Menu {
-                        Button("This year") { select(current) }
-                        Button("Yearly reflection") { section = 3 }
-                        ShareLink(item:goals.map { $0.title }.joined(separator:"\n")) { Label("Share goal titles",systemImage:"square.and.arrow.up") }.disabled(goals.isEmpty)
-                    } label: { Image(systemName:"gearshape") }.accessibilityLabel("Vision Board Settings")
+                        Button(tr("This year")) { select(current) }
+                        Button(tr("Yearly reflection")) { section = 3 }
+                        ShareLink(item:goals.map { $0.title }.joined(separator:"\n")) { Label(tr("Share goal titles"),systemImage:"square.and.arrow.up") }.disabled(goals.isEmpty)
+                    } label: { Image(systemName:"gearshape") }.accessibilityLabel(tr("Vision Board Settings"))
                 }
             }
             .hsDestination(item:$selectedGoal) { id in
@@ -301,11 +301,11 @@ struct VisionBoardLauncher<Content: View>: View {
                     return false
                 }
             }
-            .alert("Delete this vision?", isPresented: Binding(get: { remove != nil }, set: { if !$0 { remove = nil } }), presenting: remove) { goal in
-                Button("Delete", role: .destructive) { selectedGoal = nil; var b = book; b.goals.removeAll { $0.id == goal.id }; save(b) }
-                Button("Cancel", role: .cancel) {}
+            .alert(tr("Delete this vision?"), isPresented: Binding(get: { remove != nil }, set: { if !$0 { remove = nil } }), presenting: remove) { goal in
+                Button(tr("Delete"), role: .destructive) { selectedGoal = nil; var b = book; b.goals.removeAll { $0.id == goal.id }; save(b) }
+                Button(tr("Cancel"), role: .cancel) {}
             }
-            .alert("Vision Board", isPresented: Binding(get: { edit == nil && !error.isEmpty }, set: { if !$0 { error = "" } })) { Button("OK") {} } message: { Text(error) }
+            .alert(tr("Vision Board"), isPresented: Binding(get: { edit == nil && !error.isEmpty }, set: { if !$0 { error = "" } })) { Button("OK") {} } message: { T(error) }
         }
     }
     @ViewBuilder private func goalDetails(_ id:UUID) -> some View {
@@ -336,13 +336,13 @@ struct VisionBoardLauncher<Content: View>: View {
                                 }
                             }
                             if g.year < 9999 && g.progress(values[g.metric] ?? 0) < g.total {
-                                Button("Carry forward to " + String(g.year+1)) { var b = book; b.goals.append(g.nextYear()); save(b) }
+                                Button(tr("Carry forward to \(g.year + 1)")) { var b = book; b.goals.append(g.nextYear()); save(b) }
                                     .disabled(book.goals.contains { $0.origin == g.id })
                             }
-                            Button("Delete goal",role:.destructive) { remove = g }
+                            Button(tr("Delete goal"),role:.destructive) { remove = g }
                         }.padding().frame(maxWidth:680)
-                    }.background(visionPaper).navigationTitle("Goal Details")
-                        .toolbar { ToolbarItem(placement:.topBarTrailing) { Button("Edit") { edit = g } } }
+                    }.background(visionPaper).navigationTitle(tr("Goal Details"))
+                        .toolbar { ToolbarItem(placement:.topBarTrailing) { Button(tr("Edit")) { edit = g } } }
                 }
     }
     private func saveReflection() -> Bool {
@@ -387,45 +387,46 @@ private struct VisionEditor: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment:.leading,spacing:15) {
-                    Text("What do you want to achieve?").font(.headline)
-                    TextField("Buy my first home",text:$goal.title,axis:.vertical).textFieldStyle(.roundedBorder).lineLimit(1...4)
+                    T("What do you want to achieve?").font(.headline)
+                    TextField(tr("Buy my first home"),text:$goal.title,axis:.vertical).textFieldStyle(.roundedBorder).lineLimit(1...4)
                     HStack {
-                        PhotosPicker(selection:$photo,matching:.images) { Label(goal.photo == nil ? "Add photo" : "Change photo",systemImage:"photo") }
+                        PhotosPicker(selection:$photo,matching:.images) { Label(tr(goal.photo == nil ? "Add photo" : "Change photo"),systemImage:"photo") }
                         Spacer()
-                        if goal.photo != nil { Button("Remove photo") { photo = nil; goal.photo = nil } }
+                        if goal.photo != nil { Button(tr("Remove photo")) { photo = nil; goal.photo = nil } }
                     }
                     if let data = goal.photo,let img = UIImage(data:data) {
                         Image(uiImage:img).resizable().scaledToFit().frame(maxHeight:170).clipShape(RoundedRectangle(cornerRadius:12))
                     }
-                    Text("Category · Optional").font(.headline)
+                    T("Category · Optional").font(.headline)
                     LazyVGrid(columns:Array(repeating:GridItem(.flexible()),count:4)) {
                         ForEach(VisionGoal.categories,id:\.self) { c in
                             Button { goal.category = c } label: {
-                                VStack { Image(systemName:visionIcon(c)).foregroundStyle(.orange).font(.title2); Text(c).font(.caption.bold()).minimumScaleFactor(0.7).lineLimit(1) }
+                                VStack { Image(systemName:visionIcon(c)).foregroundStyle(.orange).font(.title2); T(c).font(.caption.bold()).minimumScaleFactor(0.7).lineLimit(1) }
                                     .frame(maxWidth:.infinity,minHeight:64).background(.white,in:RoundedRectangle(cornerRadius:10))
                                     .overlay(RoundedRectangle(cornerRadius:10).stroke(goal.category == c ? visionPurple : visionInk.opacity(0.12),lineWidth:1.5))
                             }.buttonStyle(.plain)
+                            .accessibilityAddTraits(goal.category == c ? .isSelected : [])
                         }
                     }
-                    TextField("Why this matters to me (optional)",text:$goal.inspiration,axis:.vertical).textFieldStyle(.roundedBorder)
-                    if goal.due == nil { Button { goal.due = VisionRoute.key(range.upperBound) } label: { Label("Add target date",systemImage:"calendar") } }
+                    TextField(tr("Why this matters to me (optional)"),text:$goal.inspiration,axis:.vertical).textFieldStyle(.roundedBorder)
+                    if goal.due == nil { Button { goal.due = VisionRoute.key(range.upperBound) } label: { Label(tr("Add target date"),systemImage:"calendar") } }
                     else {
-                        DatePicker("Target date",selection:day,in:range,displayedComponents:.date)
-                        Button("Remove date") { goal.due = nil }
+                        DatePicker(tr("Target date"),selection:day,in:range,displayedComponents:.date)
+                        Button(tr("Remove date")) { goal.due = nil }
                     }
-                    if !isNew { TextField("Notes",text:$goal.memory,axis:.vertical).textFieldStyle(.roundedBorder) }
-                    if !error.isEmpty { Text(error).foregroundStyle(.red) }
+                    if !isNew { TextField(tr("Notes"),text:$goal.memory,axis:.vertical).textFieldStyle(.roundedBorder) }
+                    if !error.isEmpty { T(error).foregroundStyle(.red) }
                 }.frame(maxWidth:640).padding().frame(maxWidth:.infinity)
             }.background(visionPaper).foregroundStyle(visionInk)
             .safeAreaInset(edge:.bottom) {
                 Button {
                     goal.title = goal.title.trimmingCharacters(in:.whitespacesAndNewlines)
                     if !onSave(goal) { error = "Unable to save. Try a smaller photo." }
-                } label: { Text(busy ? "Preparing photo…" : "Save Goal").visionPrimary() }
+                } label: { T(busy ? "Preparing photo…" : "Save Goal").visionPrimary() }
                 .disabled(busy || goal.title.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty).padding().background(.regularMaterial)
             }
-            .navigationTitle(isNew ? "Create a New Goal" : "Edit Goal").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement:.cancellationAction) { Button("Cancel") { dismiss() } } }
+            .navigationTitle(tr(isNew ? "Create a New Goal" : "Edit Goal")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement:.cancellationAction) { Button(tr("Cancel")) { dismiss() } } }
             .task(id: photo) {
                 guard let item = photo else { return }
                 busy = true; defer { busy = false }
@@ -514,35 +515,36 @@ private struct VisionGuide: View {
         let left = max(0,goal.target-route.amount)
         let paceText: String = route.paceLabel(goal.target,year:goal.year,today:today)
         VStack(alignment:.leading,spacing:12) {
-            Label("My Roadmap",systemImage:"point.topleft.down.to.point.bottomright.curvepath").font(.headline)
-            Text(route.action(goal.target,year:goal.year,today:today))
+            Label(tr("My Roadmap"),systemImage:"point.topleft.down.to.point.bottomright.curvepath").font(.headline)
+            T(route.action(goal.target,year:goal.year,today:today))
             if left > 0 {
-                Text("Next milestone  ·  " + String(route.milestone(goal.target)) + " of " + String(goal.target)).font(.subheadline.bold()).foregroundStyle(HS.gold)
+                T("Next milestone  ·  \(route.milestone(goal.target)) of \(goal.target)").font(.subheadline.bold()).foregroundStyle(HS.gold)
                 if days > 0 {
-                    Text("By " + route.deadline(goal.year).formatted(date:.abbreviated,time:.omitted) + "  ·  " + String(left) + " left")
-                    Text(verbatim: paceText).font(.footnote)
+                    let date = route.deadline(goal.year).formatted(date:.abbreviated,time:.omitted)
+                    T("By \(date)  ·  \(left) left")
+                    T(paceText).font(.footnote)
                 }
                 if goal.year == VisionRoute.calendar.component(.year,from:today) {
                     HStack {
-                        TextField("Amount to add",text:$input).keyboardType(.numberPad).textFieldStyle(.roundedBorder)
-                        Button("Log progress") {
+                        TextField(tr("Amount to add"),text:$input).keyboardType(.numberPad).textFieldStyle(.roundedBorder)
+                        Button(tr("Log progress")) {
                             guard let n = Int(input), n > 0, n <= left else {return}
                             var r = route; r.entries[key,default:0] += n
                             var g = goal; g.route = r; update(g); input = ""
                         }.buttonStyle(.borderedProminent).disabled((Int(input) ?? 0) <= 0 || (Int(input) ?? 0) > left)
                     }
-                    if !input.isEmpty && ((Int(input) ?? 0) <= 0 || (Int(input) ?? 0) > left) { Text("Enter a whole number from 1 to \(left).").font(.caption) }
+                    if !input.isEmpty && ((Int(input) ?? 0) <= 0 || (Int(input) ?? 0) > left) { T("Enter a whole number from 1 to \(left).").font(.caption) }
                 }
             }
             if route.entries[key] != nil {
-                Button("Undo today’s entries") {
+                Button(tr("Undo today’s entries")) {
                     var g = goal; g.route?.entries.removeValue(forKey:key); update(g)
                 }.font(.footnote)
             }
-            DisclosureGroup("Weekly review") {
+            DisclosureGroup(tr("Weekly review")) {
                 VStack(alignment:.leading,spacing:10) {
-                    Text("Last 7 days  +\(route.lastWeek(today))")
-                    Text("What helped this week? Choose one thing to repeat. If your pace feels too fast, edit your deadline.")
+                    T("Last 7 days  +\(route.lastWeek(today))")
+                    T("What helped this week? Choose one thing to repeat. If your pace feels too fast, edit your deadline.")
                     VisionReminder()
                 }.frame(maxWidth:.infinity,alignment:.leading).padding(.top,8)
             }
@@ -569,7 +571,7 @@ private func visionIcon(_ category:String) -> String {
 private struct VisionNote: View {
     let title:String
     let text:String
-    var body: some View { VStack(alignment:.leading,spacing:8) { Text(title).font(.headline); Text(text) }.visionPanel() }
+    var body: some View { VStack(alignment:.leading,spacing:8) { T(title).font(.headline); Text(text) }.visionPanel() }
 }
 private struct VisionHeader: View {
     let year:Int
@@ -582,8 +584,8 @@ private struct VisionHeader: View {
             ZStack(alignment:.top) {
                 Color.clear.frame(height:172).overlay { Image("vision_sun.jpg").resizable().scaledToFill() }.clipped()
                 VStack(spacing:6) {
-                    Text("My Vision Board").font(.title.bold())
-                    Text("Vision, Goals & Growth").font(.subheadline.bold())
+                    T("My Vision Board").font(.title.bold())
+                    T("Vision, Goals & Growth").font(.subheadline.bold())
                 }.padding(.top,14)
             }.frame(height:172).clipped().padding(.horizontal,-16)
             HStack(spacing:6) {
@@ -591,20 +593,25 @@ private struct VisionHeader: View {
                     Button { section = i } label: {
                         VStack(spacing:9) {
                             Image(systemName:symbols[i]).font(.title2).foregroundStyle([Color.orange,visionPurple,Color.blue,Color.pink][i])
-                            Text(names[i]).font(.caption.bold()).minimumScaleFactor(0.75).lineLimit(2)
+                            T(names[i]).font(.caption.bold()).minimumScaleFactor(0.75).lineLimit(2)
                         }.frame(maxWidth:.infinity,minHeight:84).background(.white,in:RoundedRectangle(cornerRadius:12))
                             .overlay(RoundedRectangle(cornerRadius:12).stroke(section == i ? visionPurple : visionPurple.opacity(0.12),lineWidth:1.5))
                             .shadow(color:.black.opacity(0.09),radius:4,y:3)
                     }.buttonStyle(.plain)
+                    .accessibilityAddTraits(section == i ? .isSelected : [])
                 }
             }
         }
         HStack {
-            Button { select(year-1) } label: { Image(systemName:"chevron.left").frame(width:44,height:44) }.disabled(year<=1900)
+            Button { select(year-1) } label: { Image(systemName:"chevron.left").frame(width:44,height:44) }
+                .accessibilityLabel(tr("Previous year"))
+                .disabled(year <= 1900)
             Spacer()
-            Text("My " + String(year) + " " + ["Vision","Goals","Progress","Highlights"][section]).font(.title2.bold())
+            T(["My \(year) Vision", "My \(year) Goals", "My \(year) Progress", "My \(year) Highlights"][section]).font(.title2.bold())
             Spacer()
-            Button { select(year+1) } label: { Image(systemName:"chevron.right").frame(width:44,height:44) }.disabled(year>=9999)
+            Button { select(year+1) } label: { Image(systemName:"chevron.right").frame(width:44,height:44) }
+                .accessibilityLabel(tr("Next year"))
+                .disabled(year >= 9999)
         }
     }
 }
@@ -627,7 +634,7 @@ private struct VisionCollage: View {
                 }
             }
             let categories = VisionGoal.categories.filter { c in goals.contains { $0.category == c } }
-            Text(categories.isEmpty ? "What do you want to achieve?" : categories.joined(separator:"  •  ")).font(.headline.italic()).multilineTextAlignment(.center)
+            Text(categories.isEmpty ? tr("What do you want to achieve?") : categories.map(tr).joined(separator:"  •  ")).font(.headline.italic()).multilineTextAlignment(.center)
         }
     }
 }
@@ -644,29 +651,29 @@ private struct VisionRow: View {
                 Image(systemName:visionIcon(goal.category)).font(.title2).foregroundStyle(.orange)
                 VStack(alignment:.leading,spacing:5) {
                     Text(goal.title).font(.headline)
-                    Text(goal.category).font(.caption.bold()).padding(.horizontal,8).padding(.vertical,3).background(visionPurple.opacity(0.09),in:Capsule())
+                    T(goal.category).font(.caption.bold()).padding(.horizontal,8).padding(.vertical,3).background(visionPurple.opacity(0.09),in:Capsule())
                 }
                 Spacer()
                 if goal.metric == "Manual" && goal.milestones.isEmpty {
                     Menu {
-                        Button("Pending") { var g = goal.marked(false); g.pending = true; change(g) }
-                        Button("In progress") { change(goal.marked(false)) }
-                        Button("Achieved") { change(goal.marked(true)) }
+                        Button(tr("Pending")) { var g = goal.marked(false); g.pending = true; change(g) }
+                        Button(tr("In progress")) { change(goal.marked(false)) }
+                        Button(tr("Achieved")) { change(goal.marked(true)) }
                     } label: {
-                        Text(done ? "Achieved ▾" : (goal.pending == true ? "Pending ▾" : "In progress ▾")).font(.caption.bold()).padding(6).background(visionGreen.opacity(0.1),in:Capsule())
+                        Text(tr(done ? "Achieved" : (goal.pending == true ? "Pending" : "In progress")) + " ▾").font(.caption.bold()).padding(6).background(visionGreen.opacity(0.1),in:Capsule())
                     }
-                } else { Text(done ? "Achieved" : "In progress").font(.caption.bold()) }
+                } else { T(done ? "Achieved" : "In progress").font(.caption.bold()) }
             }
             if goal.total > 1 { ProgressView(value:fraction).tint(visionGreen) }
-            if let day = goal.achievedOn, done { Label("Achieved " + day,systemImage:"checkmark.seal.fill").foregroundStyle(visionGreen).font(.subheadline) }
+            if let day = goal.achievedOn, done { Label(tr("Achieved \(day)"),systemImage:"checkmark.seal.fill").foregroundStyle(visionGreen).font(.subheadline) }
             else if let day = goal.due { Label(day,systemImage:"calendar").font(.subheadline) }
             HStack {
                 if goal.metric == "Manual" {
                     Button {
                         change(goal.marked(!done))
-                    } label: { Label(done ? "Reopen" : "Mark complete",systemImage:done ? "arrow.uturn.backward" : "checkmark.circle") }.buttonStyle(.borderedProminent)
+                    } label: { Label(tr(done ? "Reopen" : "Mark complete"),systemImage:done ? "arrow.uturn.backward" : "checkmark.circle") }.buttonStyle(.borderedProminent)
                 }
-                if let details { Button(done ? "View Details" : "View steps",action:details).buttonStyle(.bordered) }
+                if let details { Button(tr(done ? "View Details" : "View steps"),action:details).buttonStyle(.bordered) }
             }.font(.subheadline.bold())
         }.visionPanel()
     }
@@ -683,21 +690,21 @@ private struct VisionReport: View {
                 ZStack {
                     Circle().stroke(visionInk.opacity(0.08),lineWidth:12)
                     Circle().trim(from:0,to:CGFloat(ratio)).stroke(visionGreen,style:StrokeStyle(lineWidth:12,lineCap:.round)).rotationEffect(.degrees(-90))
-                    VStack { Text(ratio.formatted(.percent.precision(.fractionLength(0)))).font(.title.bold()); Text("Completed").font(.caption) }
+                    VStack { Text(ratio.formatted(.percent.precision(.fractionLength(0)))).font(.title.bold()); T("Completed").font(.caption) }
                 }.frame(width:125,height:125)
                 VStack(alignment:.leading,spacing:12) {
-                    Text("\(goals.count) total goals")
-                    Text("\(pending) pending")
-                    Text("\(goals.count-done.count-pending) in progress")
-                    Text("\(done.count) completed")
+                    T("\(goals.count) total goals")
+                    T("\(pending) pending")
+                    T("\(goals.count-done.count-pending) in progress")
+                    T("\(done.count) completed")
                 }.font(.subheadline.bold())
             }
-            Text("Category progress").font(.headline)
+            T("Category progress").font(.headline)
             ForEach(VisionGoal.categories,id:\.self) { c in
                 let total = goals.filter { $0.category == c }.count
                 let n = done.filter { $0.category == c }.count
                 if total > 0 {
-                    HStack { Label(c,systemImage:visionIcon(c)); Spacer(); Text("\(n) of \(total)") }
+                    HStack { Label(tr(c),systemImage:visionIcon(c)); Spacer(); T("\(n) of \(total)") }
                     ProgressView(value:Double(n)/Double(total)).tint(visionGreen)
                 }
             }
@@ -711,10 +718,10 @@ private struct VisionJournal: View {
     @State private var note = ""
     var body: some View {
         VStack(alignment:.leading,spacing:10) {
-            Text("My reflections").font(.headline)
+            T("My reflections").font(.headline)
             if !goal.memory.isEmpty { Text(goal.memory).font(.subheadline) }
-            TextField("What changed today?",text:$note,axis:.vertical).textFieldStyle(.roundedBorder)
-            Button("Add reflection") {
+            TextField(tr("What changed today?"),text:$note,axis:.vertical).textFieldStyle(.roundedBorder)
+            Button(tr("Add reflection")) {
                 var g = goal
                 let entry = VisionRoute.key(Date()) + "  ·  " + note.trimmingCharacters(in:.whitespacesAndNewlines)
                 g.memory = g.memory.isEmpty ? entry : entry + "\n\n" + g.memory
@@ -727,7 +734,7 @@ private struct VisionJournal: View {
 private struct VisionReminder: View {
     @State private var reminder = ""
     var body: some View {
-                    Button("Remind me next week") {
+                    Button(tr("Remind me next week")) {
                         Task {
                             let center = UNUserNotificationCenter.current()
                             do {
@@ -740,7 +747,7 @@ private struct VisionReminder: View {
                             } catch { reminder = "Couldn’t set a reminder." }
                         }
                     }
-                    if !reminder.isEmpty { Text(reminder).font(.caption) }
+                    if !reminder.isEmpty { T(reminder).font(.caption) }
     }
 }
 
@@ -753,10 +760,10 @@ private struct VisionIdeaCard:View {
         let options = goal.ideas(done:done,today:VisionRoute.key(now))
         let offset = VisionRoute.calendar.ordinality(of:.day,in:.year,for:now) ?? 1
         VStack(alignment:.leading,spacing:10) {
-            Label(done ? "Celebrate your goal" : "Today’s idea",systemImage:"lightbulb.fill").foregroundStyle(visionPurple).font(.subheadline.bold())
+            Label(tr(done ? "Celebrate your goal" : "Today’s idea"),systemImage:"lightbulb.fill").foregroundStyle(visionPurple).font(.subheadline.bold())
             Text(goal.title).font(.headline)
-            Text(options[(index + offset - 1) % options.count]).fixedSize(horizontal:false,vertical:true)
-            Button("Another idea") { index += 1 }.font(.subheadline.bold())
+            T(options[(index + offset - 1) % options.count]).fixedSize(horizontal:false,vertical:true)
+            Button(tr("Another idea")) { index += 1 }.font(.subheadline.bold())
         }.visionPanel()
     }
 }
@@ -779,9 +786,9 @@ private struct VisionActions: View {
         let next = actions.first { !checks.contains($0) }
         VStack(alignment:.leading,spacing:12) {
             HStack {
-                Text("How to get there").font(.headline)
+                T("How to get there").font(.headline)
                 Spacer()
-                Text("\(checks.count) of \(actions.count)").font(.subheadline.bold()).foregroundStyle(visionPurple)
+                T("\(checks.count) of \(actions.count)").font(.subheadline.bold()).foregroundStyle(visionPurple)
             }
             if !actions.isEmpty {
                 ProgressView(value:Double(checks.count),total:Double(actions.count)).tint(visionGreen)
@@ -792,26 +799,26 @@ private struct VisionActions: View {
                         HStack(alignment:.top,spacing:10) {
                             Image(systemName:checks.contains(item) ? "checkmark.circle.fill" : "circle").foregroundStyle(checks.contains(item) ? visionGreen : visionPurple).font(.title3)
                             VStack(alignment:.leading,spacing:3) {
-                                if next == item { Text("UP NEXT").font(.caption2.bold()).foregroundStyle(visionPurple) }
+                                if next == item { T("UP NEXT").font(.caption2.bold()).foregroundStyle(visionPurple) }
                                 Text(item).strikethrough(checks.contains(item)).fixedSize(horizontal:false,vertical:true)
                             }
                         }.frame(maxWidth:.infinity,minHeight:44,alignment:.leading).contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityValue(checks.contains(item) ? "Done" : "To do")
+                    }.buttonStyle(.plain).accessibilityValue(tr(checks.contains(item) ? "Done" : "To do"))
                     Menu {
-                        Button("Edit") { edit(item) }
-                        Button("Remove",role:.destructive) { update(goal.editAction(item,text:"")) }
-                    } label: { Image(systemName:"ellipsis").frame(width:44,height:44) }.accessibilityLabel("Edit or remove " + item)
+                        Button(tr("Edit")) { edit(item) }
+                        Button(tr("Remove"),role:.destructive) { update(goal.editAction(item,text:"")) }
+                    } label: { Image(systemName:"ellipsis").frame(width:44,height:44) }.accessibilityLabel(tr("Edit or remove") + " " + item)
                 }
             }
             if next == nil && !actions.isEmpty && !goal.finished {
-                Text("You finished your plan. Mark the goal complete when you reach it, or add another step.").font(.subheadline)
+                T("You finished your plan. Mark the goal complete when you reach it, or add another step.").font(.subheadline)
             }
-            Button { edit(nil) } label: { Label("Add a step",systemImage:"plus") }
+            Button { edit(nil) } label: { Label(tr("Add a step"),systemImage:"plus") }
         }.visionPanel()
-        .alert(original == nil ? "Add a step" : "Edit step",isPresented:$editing) {
-            TextField("What will you do?",text:$draft)
-            Button("Save") { update(goal.editAction(original,text:clean)) }.disabled(clean.isEmpty || actions.contains(clean))
-            Button("Cancel",role:.cancel) {}
+        .alert(tr(original == nil ? "Add a step" : "Edit step"),isPresented:$editing) {
+            TextField(tr("What will you do?"),text:$draft)
+            Button(tr("Save")) { update(goal.editAction(original,text:clean)) }.disabled(clean.isEmpty || actions.contains(clean))
+            Button(tr("Cancel"),role:.cancel) {}
         }
     }
 }

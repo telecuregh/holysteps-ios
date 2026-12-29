@@ -57,11 +57,12 @@ struct PlansView: View {
     var feature: Feature? = nil
     var choice: UpgradeChoice? = nil
     var signup = false
+    var promotion: CompletePromotion? = nil
     var body: some View {
         if #available(iOS 17, *) {
-            ScenePlansView(feature: feature, choice: choice, signup: signup)
+            ScenePlansView(feature: feature, choice: choice, signup: signup, promotion: promotion)
         } else {
-            PlanContents(feature: feature, choice: choice, signup: signup) { product in try await product.purchase() }
+            PlanContents(feature: feature, choice: choice, signup: signup, promotion: promotion) { product in try await product.purchase() }
         }
     }
 }
@@ -71,9 +72,10 @@ private struct ScenePlansView: View {
     let feature: Feature?
     let choice: UpgradeChoice?
     let signup: Bool
+    let promotion: CompletePromotion?
     @Environment(\.purchase) private var purchase
     var body: some View {
-        PlanContents(feature: feature, choice: choice, signup: signup) { product in try await purchase(product) }
+        PlanContents(feature: feature, choice: choice, signup: signup, promotion: promotion) { product in try await purchase(product) }
     }
 }
 
@@ -81,11 +83,13 @@ private struct PlanContents: View {
     var feature: Feature? = nil
     var choice: UpgradeChoice? = nil
     var signup = false
+    var promotion: CompletePromotion? = nil
     @ObservedObject private var account = AccountStore.shared
     @ObservedObject private var prices = StorePrices.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     let purchaseInScene: @MainActor (Product) async throws -> Product.PurchaseResult
+    @State private var checkedOwnership = false
     @State private var bundleSize = 1
     @State private var yearly = false
     @State private var busy: String?
@@ -110,7 +114,7 @@ private struct PlanContents: View {
                         } else if let choice {
                             D(choice.detail(faith:ContentMode.isFaith)).font(.hs(15)).foregroundStyle(HS.textSecondary)
                             if case .recording = choice {
-                                Button("Back to free stories") { dismiss() }
+                                Button(tr("Back to free stories")) { dismiss() }
                             }
                         } else if let feature, headline != feature.lockMessage {
                             T(feature.lockMessage).font(.hs(14)).foregroundStyle(HS.textSecondary)
@@ -124,6 +128,13 @@ private struct PlanContents: View {
                         accountRefreshLink
                         if let note { D(note).font(.hs(13)).foregroundStyle(HS.peach) }
 
+                        if let promotion {
+                            if checkedOwnership {
+                                completeOffer(promotion.rawValue)
+                            } else {
+                                ProgressView().accessibilityLabel(tr("Checking access…"))
+                            }
+                        } else {
                         Picker("", selection: $yearly) {
                             D(tr("Monthly")).tag(false)
                             D(tr("Yearly")).tag(true)
@@ -137,7 +148,7 @@ private struct PlanContents: View {
                                     Button(tr("More options")) { bundleSize = showsChooseTwo ? 2 : 3 }
                                 }
                             } else {
-                            Picker("Choose a plan", selection: $bundleSize) {
+                            Picker(tr("Choose a plan"), selection: $bundleSize) {
                                 D(tr("1 plan")).tag(1)
                                 if showsChooseTwo { D(tr("Choose 2")).tag(2) }
                                 D(tr("Complete")).tag(3)
@@ -175,6 +186,7 @@ private struct PlanContents: View {
                         }
 
                         }
+                        }
                         restoreLink
                         // App Store offers use Apple’s redemption sheet.
                         if !KidsMode.active { codeLink }
@@ -188,7 +200,7 @@ private struct PlanContents: View {
                                 T("Choose 2 bills both selected areas as one subscription.").font(.hs(12)).foregroundStyle(HS.textMuted)
                             }
                             // The website's own words (FreeForever), each item free on iPhone too; Wellness mode leaves out the faith items.
-                            if ContentMode.isFaith { Text("Faith includes custom verse widgets, prayers, reminders and shareable art.").font(.hs(12)) }
+                            if ContentMode.isFaith { T("Faith includes custom verse widgets, prayers, reminders and shareable art.").font(.hs(12)) }
                             T(FreeForever.sentence(faith: ContentMode.isFaith)).font(.hs(12)).foregroundStyle(HS.textMuted)
                             T("Groups and circles come with any plan.").font(.hs(12)).foregroundStyle(HS.textMuted)
                             HStack(spacing: 20) {
@@ -225,6 +237,11 @@ private struct PlanContents: View {
             .onAppear { if let choice { UsageEvents.upgrade(choice.source) } else { UsageEvents.lock(feature) } }   // Plans opened for a locked feature (once per screen open)
             .task {
                 let started = Date()
+                if promotion != nil {
+                    await iap.refreshOwned()
+                    guard !Task.isCancelled else { return }
+                    checkedOwnership = true
+                }
                 chooseDefaultsIfNeeded()
                 await iap.loadProducts(); chooseDefaultsIfNeeded(); await prices.refresh()
                 UsageEvents.slow("plans", since: started)   // usage counts: slow to show its plans
@@ -247,6 +264,7 @@ private struct PlanContents: View {
         return account.canUse(feature)
     }
     private var headline: String {
+        if promotion != nil { return "HolySteps Complete" }
         if signup { return "Choose your plan" }
         if let choice { return choice.title }
         switch feature {
@@ -373,7 +391,10 @@ private struct PlanContents: View {
     }
 
     private var completeCard: some View {
-        let id = yearly ? "complete_yearly" : "complete_monthly"
+        completeOffer(yearly ? "complete_yearly" : "complete_monthly")
+    }
+
+    private func completeOffer(_ id: String) -> some View {
         return GlassCard(padding: 14) {
             VStack(alignment: .leading, spacing: 7) {
                 offerRow {
@@ -570,7 +591,7 @@ private struct PlanContents: View {
             }) {
             case .granted:
                 note = nil
-                if unlocked { dismiss() }
+                if promotion != nil || unlocked { dismiss() }
             case .pending:
                 // Ask to Buy: a teen's purchase waits for a parent (Teen Mode buys only through the App Store).
                 note = tr(TeenProfile.isTeen ? "Sent to your parent to approve. Your plan switches on as soon as they say yes."

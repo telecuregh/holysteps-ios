@@ -41,8 +41,22 @@ final class TeenProfileTests: XCTestCase {
         let src = try Self.allSources()
         XCTAssertGreaterThan(TeenProfile.hiddenScreens.count, 40)
         for name in TeenProfile.hiddenScreens.keys.sorted() {
-            XCTAssertTrue(src.contains("struct \(name)"), "no view named \(name)")
-            XCTAssertTrue(src.contains("var body: some View { TeenGuard(screen: \"\(name)\") { teenGuardedBody } }"), "\(name) has no TeenGuard")
+            let guarded = "TeenGuard(screen: \"\(name)\") { teenGuardedBody }"
+            // The age question must finish its teen welcome after recording the band.
+            // Only that view can precede the guard. No account form or consent is exempt.
+            let body = name == "AccountScreen"
+                ? "if let pending, checkingAge { AgeGateView { advance(pending) } } else { \(guarded) }"
+                : guarded
+            let declaration = try XCTUnwrap(src.range(of: "struct \(name): View {"), name)
+            let end = try XCTUnwrap(src.range(of: "\n}", range: declaration.upperBound..<src.endIndex), name)
+            let view = src[declaration.upperBound..<end.lowerBound].split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+            let start = try XCTUnwrap(view.range(of: "var body: some View { "), name)
+            XCTAssertTrue(view[start.upperBound...].hasPrefix("\(body) }"), "\(name) has no TeenGuard")
+            if name == "AccountScreen" {
+                // Recheck the band before a pending sign-in or signup can resume.
+                XCTAssertTrue(view.contains("private func advance(_ action: Mode) { checkingAge = false guard !TeenProfile.isTeen, !AgeGate.blocked else {"))
+                XCTAssertTrue(view.contains("onEntryDone?(false) return }"))
+            }
         }
         // Every guard in the sources names a screen on the list (no stray, unlisted guard).
         let re = try NSRegularExpression(pattern: #"TeenGuard\(screen: "([A-Za-z]+)"\)"#)

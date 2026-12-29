@@ -2,7 +2,7 @@ import XCTest
 @testable import HolySteps
 
 /// "Free forever" says only what is free on iPhone, in the website's own words (holysteps.org "A lot is free for good"
-/// and Android's FreeForever), and no plan claims something iPhone gives away (worship songs, Bible listening).
+/// and Android's FreeForever), and no plan claims something iPhone gives away (music samples, personal files, Bible listening).
 final class FreeForeverTests: XCTestCase {
     private static let testsDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     private static var repoRoot: URL { testsDir.deletingLastPathComponent().deletingLastPathComponent() }
@@ -54,13 +54,44 @@ final class FreeForeverTests: XCTestCase {
         XCTAssertTrue(try source("Sources/Screens/BabyGuide.swift").contains("free for everyone"))
     }
 
-    /// Worship songs, hymns and your own music aren't locked on iPhone, so no plan or "the paid plans add" list claims them,
-    /// and listening to the Bible (free) isn't listed as paid either.
-    @MainActor func testNoPlanClaimsWhatIsFree() throws {
-        for f in ["Sources/Music/MusicView.swift", "Sources/Screens/FaithView.swift", "Sources/Screens/AppSearch.swift"] {
-            let s = try source(f)
-            XCTAssertFalse(s.contains("canUse(.hymns)") || s.contains("feature: .hymns"), f)
+    /// The Faith plan unlocks the full catalog. Keep both samples, personal files and free streams playable.
+    @MainActor func testMusicAccessIsPerTrack() throws {
+        let song = try XCTUnwrap(WorshipMusic.worship.first)
+        let hymn = try XCTUnwrap(Hymn.all.first)
+        let mine = MyTrack(id: UUID(), title: "Mine", bookmark: Data())
+        let stream = try XCTUnwrap(URL(string: "https://example.org/audio"))
+        let free = LibraryItem(id: "free", title: "", author: "", premium: false, url: stream)
+        let premium = LibraryItem(id: "paid", title: "", author: "", premium: true, url: stream)
+        for item in [song.item, hymn.item, mine.item, try XCTUnwrap(free.item)] {
+            XCTAssertTrue(item.allowed(full: false), item.id)
         }
+        let paid = WorshipMusic.all.dropFirst().map(\.item) + Hymn.all.dropFirst().map(\.item)
+        for item in paid + [try XCTUnwrap(premium.item)] {
+            XCTAssertFalse(item.allowed(full: false), item.id)
+            XCTAssertTrue(item.allowed(full: true), item.id)
+        }
+        XCTAssertEqual(Feature.hymns.plans, [.faith])
+
+        // No plan gate on navigation, the music picker, or the personal library.
+        for f in ["Sources/Screens/FaithView.swift", "Sources/Screens/AppSearch.swift"] {
+            let s = try source(f)
+            XCTAssertFalse(s.contains("canUse(.hymns)") || s.contains("feature: .hymns") || s.contains("feature:.hymns"), f)
+        }
+        let music = try source("Sources/Music/MusicView.swift")
+        // Only the catalog refresh, individual track rows and their plan sheet need the entitlement.
+        for (start, end) in [("struct MusicView: View {", ".sheet(isPresented: $musicPlans)"),
+                             ("private var gospel: some View {", "private func playHymns("),
+                             ("private var own: some View {", "private var library: some View {")] {
+            let from = try XCTUnwrap(music.range(of: start)).upperBound
+            let to = try XCTUnwrap(music.range(of: end, range: from..<music.endIndex)).lowerBound
+            let section = music[from..<to]
+            XCTAssertFalse(section.contains("canUse(") || section.contains(".hymns") || section.contains("PlansView("), start)
+        }
+        XCTAssertTrue(music.contains("let locked = !item.allowed(full: access.canUse(.hymns))"))
+    }
+
+    /// Paid lists must not advertise the entire music category or Bible listening as paid.
+    @MainActor func testNoPlanClaimsWhatIsFree() throws {
         let paid = Plan.allCases.flatMap(\.features) + Plan.everyPlanPerks + FreeWeekPanel.adds
         for line in paid {
             let l = line.lowercased()

@@ -657,7 +657,7 @@ struct ManualWalkSheet: View {
                     .font(.hs(12)).foregroundStyle(HS.textSubtle).multilineTextAlignment(.center)
                 Slider(value: Binding(get: { Double(minutes) }, set: { minutes = Int($0) }), in: 5...120, step: 1).tint(HS.goldButton)
                     .accessibilityLabel(Text(tr("Walk duration")))
-                    .accessibilityValue(Text("\(minutes) minutes"))
+                    .accessibilityValue(T("\(minutes) minutes"))
                     .accessibilityAdjustableAction { direction in
                         switch direction {
                         case .increment: minutes = min(120, minutes + 1)

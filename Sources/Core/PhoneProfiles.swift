@@ -112,7 +112,8 @@ enum PhoneProfiles {
                 guard Keychain.get(key) == nil else { return step }
             }
             Backup.forgetPreviousInstallCode()
-            UserDefaults.standard.removePersistentDomain(forName: domain)
+            // Open the sealed store only after isolating the old files. Its reset also clears the app's plain domain.
+            UserDefaults.hs.removePersistentDomain(forName: domain)
             UserDefaults(suiteName: SharedState.group)?.removePersistentDomain(forName: SharedState.group)
             step = "finish"
             try fm.removeItem(at: marker)
@@ -142,12 +143,12 @@ struct ProfileClosedView: View {
         VStack(spacing: 18) {
             Image(systemName: "lock.shield").font(.largeTitle)
             if let issue {
-                Text("Your profile is locked").font(.title2)
-                Text("We couldn’t finish switching profiles. Keep HolySteps installed. Close it from the app switcher and reopen to retry.")
-                Text("Support reference: " + issue).font(.footnote)
+                T("Your profile is locked").font(.title2)
+                T("We couldn’t finish switching profiles. Keep HolySteps installed. Close it from the app switcher and reopen to retry.")
+                D(tr("Support reference") + " · " + issue).font(.footnote)
             } else {
-                Text("You’re signed out").font(.title2)
-                Text("Your saved profile is locked. Swipe up in the app switcher to close HolySteps, then reopen to sign in.")
+                T("You’re signed out").font(.title2)
+                T("Your saved profile is locked. Swipe up in the app switcher to close HolySteps, then reopen to sign in.")
             }
         }.multilineTextAlignment(.center).padding(24)
     }

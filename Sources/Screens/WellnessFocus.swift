@@ -36,24 +36,24 @@ private struct DailyFocus: View {
         let index = (Calendar.current.ordinality(of: .day, in: .era, for: now) ?? 0) % ideas.count
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(first.isEmpty ? "Your focus" : first + " · Today").font(.headline).lineLimit(1)
+                Text(first.isEmpty ? tr("Your focus") : first + " · " + tr("Today")).font(.headline).lineLimit(1)
                 Spacer()
                 Menu {
                     ForEach(options, id: \.self) { choice in
-                        Button(choice) {
+                        Button(tr(choice)) {
                             selection = choice
                             UserDefaults.hs.set(choice, forKey: key + ".topic")
                         }
                     }
-                } label: { Label(selection == "Hide" ? "Show focus" : selection, systemImage: "chevron.down").font(.subheadline) }
+                } label: { Label(tr(selection == "Hide" ? "Show focus" : selection), systemImage: "chevron.down").font(.subheadline) }
             }
             if selection != "Hide" {
                 if selection == "Pelvic health" { BladderLog(key: key + ".bladder").id(key) }
-                Text(done ? "You made time for yourself today." : low && selection == "My day" ? "You logged low energy. Choose one thing to take off your plate today." : ideas[index])
+                T(done ? "You made time for yourself today." : low && selection == "My day" ? "You logged low energy. Choose one thing to take off your plate today." : ideas[index])
                 HStack {
-                    Text("\(count) of 7 days · past week").font(.footnote).foregroundStyle(.secondary)
+                    T("\(count) of 7 days · past week").font(.footnote).foregroundStyle(.secondary)
                     Spacer()
-                    Button(done ? "Undo" : "Mark done") {
+                    Button(tr(done ? "Undo" : "Mark done")) {
                         if done { dates.remove(today) } else { dates.insert(today) }
                         UserDefaults.hs.set(Array(dates), forKey: key + ".days")
                     }.buttonStyle(.bordered)
@@ -81,28 +81,28 @@ private struct BladderLog: View {
         UserDefaults.hs.set(entries, forKey: key)
     }
     var body: some View {
-        DisclosureGroup(guide[0]) {
+        DisclosureGroup(tr(guide[0])) {
             VStack(alignment: .leading, spacing: 10) {
-                Text(guide[1]).font(.footnote)
+                T(guide[1]).font(.footnote)
                 ForEach(2...6, id: \.self) { index in
-                    Button("+ " + guide[index]) {
+                    Button("+ " + tr(guide[index])) {
                         save([Date.now.formatted(date: .abbreviated, time: .shortened) + " · " + guide[index]] + entries)
                     }.buttonStyle(.bordered)
                 }
                 ForEach(0..<min(limit, entries.count), id: \.self) { n in Text(entries[n]).font(.footnote) }
-                if entries.count > limit { Button("Show more") { limit += 10 } }
+                if entries.count > limit { Button(tr("Show more")) { limit += 10 } }
                 if !entries.isEmpty {
                     HStack {
-                        Button("Undo last") { save(Array(entries.dropFirst())) }
-                        Button("Clear diary", role: .destructive) { confirm = true }
+                        Button(tr("Undo last")) { save(Array(entries.dropFirst())) }
+                        Button(tr("Clear diary"), role: .destructive) { confirm = true }
                     }.buttonStyle(.borderless)
-                    .confirmationDialog("Clear all diary entries?", isPresented: $confirm) {
-                        Button("Clear diary", role: .destructive) { save([]) }
+                    .confirmationDialog(tr("Clear all diary entries?"), isPresented: $confirm) {
+                        Button(tr("Clear diary"), role: .destructive) { save([]) }
                     }
                 }
-                Text(guide[7]).bold()
-                Text(guide[8])
-                Text(guide[9]).font(.caption)
+                T(guide[7]).bold()
+                T(guide[8])
+                T(guide[9]).font(.caption)
             }
         }.onAppear { entries = UserDefaults.hs.stringArray(forKey: key) ?? [] }
     }

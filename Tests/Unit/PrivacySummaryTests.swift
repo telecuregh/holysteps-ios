@@ -27,7 +27,13 @@ final class PrivacySummaryTests: XCTestCase {
         let s = PrivacyPromise.summary
         XCTAssertTrue(PrivacyPromise.text.hasPrefix("We keep as little as we can."))
         XCTAssertTrue(s.contains("Teen Mode entries stay on this phone"))
-        XCTAssertTrue(PrivacyPromise.text.contains("Signed-in adults sync encrypted backups"))
+        XCTAssertTrue(PrivacyPromise.text.contains("Teen Mode entries stay on this phone"))
+        XCTAssertTrue(s.contains("backup files can include encrypted health logs, journals and prayers"))
+        // Backup.upload writes a private file first. A second copy depends on the chosen folder.
+        XCTAssertTrue(PrivacyPromise.text.contains("When you turn on backups, HolySteps saves an encrypted file on this phone"))
+        XCTAssertTrue(PrivacyPromise.text.contains("can also save it in a folder you choose"))
+        XCTAssertTrue(PrivacyPromise.text.contains("can include health logs, journals and prayers"))
+        XCTAssertFalse(PrivacyPromise.text.contains("Signed-in adults sync encrypted backups"))
         XCTAssertTrue(s.contains("your purchases"), "names what is kept")
         XCTAssertTrue(PrivacyPromise.text.contains("your purchases"))
         XCTAssertFalse(s.contains("can't hand over"))
@@ -41,6 +47,7 @@ final class PrivacySummaryTests: XCTestCase {
         // The Terms screen's Read more: the whole promise, then what stays on the phone and what the account keeps.
         let consent = ConsentGateView.privacyLines(PrivacyPromise.lines(full: false))
         XCTAssertEqual(Array(consent.prefix(3)), PrivacyPromise.lines(full: false))
+        XCTAssertTrue(consent.contains { $0.contains("Earlier server copies may still be available") })
         XCTAssertTrue(consent.contains(ConsentText.activity))
     }
 

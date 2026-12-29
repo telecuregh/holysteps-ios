@@ -106,6 +106,28 @@ final class StoreKitManager: ObservableObject {
     @Published private(set) var ownedProductIds: Set<String> = []
 
     private var startedUpdatesListener = false
+    @Published private(set) var promotedOffer: CompletePromotion?
+    private var promotedProduct: Product?
+    private var intentListener: Task<Void, Never>?
+
+    func listenForPromotions() {
+        guard intentListener == nil else { return }
+        intentListener = Task { @MainActor [weak self] in
+            for await intent in PurchaseIntent.intents {
+                guard let self else { return }
+                let product = intent.product
+                guard product.type == .autoRenewable, product.subscription != nil,
+                      let offer = CompletePromotion.match(product.id), !self.purchasing else { continue }
+                self.promotedProduct = product
+                self.promotedOffer = offer
+            }
+        }
+    }
+
+    func clearPromotion() {
+        promotedOffer = nil
+        promotedProduct = nil
+    }
 
     /// One App Store entitlement on this phone, verified by StoreKit 2 (Apple's signature, checked on the iPhone).
     struct Entitlement: Equatable {
@@ -245,7 +267,9 @@ final class StoreKitManager: ObservableObject {
     }
 
     func product(for itemId: String) -> Product? {
-        Self.productIdsByItem[itemId].flatMap { products[$0] }
+        guard let sku = Self.productIdsByItem[itemId] else { return nil }
+        if let promotedProduct, promotedProduct.id == sku { return promotedProduct }
+        return products[sku]
     }
 
     /// Apple only treats a single/Choose 2/Complete change as one subscription when both products are in the same

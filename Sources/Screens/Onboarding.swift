@@ -204,6 +204,7 @@ struct OnboardingView: View {
     /// Backup already on when onboarding started (fixed, so turning it on in the step doesn't move the steps).
     @State private var backupWasOn = Backup.code != nil
 
+    private var canOfferAccount: Bool { !TeenProfile.isTeen && !Account.status.signedIn }
     private var isFemale: Bool { gender == "female" }
     private var faith: Bool { contentMode == .faith }
     private var postMenopause: Bool { isFemale && lifeStage == "POSTMENOPAUSE" }
@@ -250,7 +251,7 @@ struct OnboardingView: View {
                         .frame(height: 6)
                         // Changed their mind part way through setup: sign in to an account from any step (not in Teen Mode,
                         // which has no account).
-                        if !TeenProfile.isTeen {
+                        if canOfferAccount {
                             Button { signingIn = true } label: { T("Sign in").font(.hs(13, .semibold)).foregroundStyle(HS.gold) }
                                 .padding(.leading, 6)
                         }
@@ -270,7 +271,8 @@ struct OnboardingView: View {
     /// An account that existed before: no new-person questions. Its restored backup already finished setup; without
     /// one, setup finishes with its defaults and the account's name, and Home opens (ExistingAccountSetup).
     private func finishIfExistingAccount() {
-        guard ExistingAccountSetup.skipsQuestions(legalAccepted: Legal.accepted, onboarded: Profile.onboarded,
+        guard !TeenProfile.isTeen,
+              ExistingAccountSetup.skipsQuestions(legalAccepted: Legal.accepted, onboarded: Profile.onboarded,
                                                   signedIn: Account.status.signedIn, existingAccount: Account.signedInToExisting) else { return }
         ExistingAccountSetup.finish(store: store, typedName: name, gender: gender, personas: personas)
         onDone(false)
@@ -439,7 +441,7 @@ struct OnboardingView: View {
                         option(m.emoji, m.label, m.blurb, contentMode == m) { contentMode = m }
                     }
                     // Teen Mode has no backup and no account, so neither is offered here (as on Android).
-                    if !TeenProfile.isTeen && !Account.status.signedIn {
+                    if canOfferAccount {
                         // A new phone (or a reinstall): bring an encrypted backup back instead of starting over.
                         Button { restoringBackup = true } label: { T("New phone? Restore your backup").font(.hs(14)).foregroundStyle(HS.gold) }
                             .padding(.top, 12)
@@ -504,7 +506,6 @@ struct OnboardingView: View {
         let reminderText = reminder == "OFF" ? tr("off") : tr((Profile.reminders.first { $0.0 == reminder }?.2 ?? "").components(separatedBy: " ·").first ?? "").lowercased()
         let stage = Profile.faithStages.first { $0.0 == (faithStage ?? "GROWING") }!
         let trad = Profile.traditions.first { $0.0 == (tradition ?? "NON_DENOMINATIONAL") }!
-        let fits = Profile.fittingPlans(male: gender.map { $0 == "male" }, goals: goals, stepGoal: stepGoal, faith: faith)
         return Scaffold(title: first.isEmpty ? "Your plan is ready ✨" : "\(first), your plan\nis ready ✨",
                         subtitle: "Here's how HolySteps will walk with you every day.", button: SetupCopy.startButton(faith: faith), next: finish) {
             Image("welcome_shoes").resizable().scaledToFill().frame(height: 150).frame(maxWidth: .infinity).clipped()
@@ -547,6 +548,7 @@ struct OnboardingView: View {
                 }
                 .padding(.top, 6)
             } else {
+                let fits = Profile.fittingPlans(male: gender.map { $0 == "male" }, goals: goals, stepGoal: stepGoal, faith: faith)
                 GlassCard {
                     VStack(alignment: .leading, spacing: 6) {
                         T("👑 Plans made for you").font(.hs(14, .bold)).foregroundStyle(HS.text)
@@ -608,7 +610,7 @@ struct OnboardingView: View {
         Task { await Profile.scheduleDaily(r) }
         // Signed in during setup: these answers go into the account's backup now (as on Android), so signing in on
         // another phone brings them straight back and skips setup there. Nothing happens without backup on.
-        if Account.status.signedIn { Task { await Backup.backUpNow() } }
+        if !TeenProfile.isTeen && Account.status.signedIn { Task { await Backup.backUpNow() } }
         onDone(true)
     }
 

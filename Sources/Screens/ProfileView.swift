@@ -188,10 +188,10 @@ struct ProfileView: View {
                             }
                             .sheet(isPresented: $askAI) { AIConsentSheet() }
                             if !TeenProfile.isTeen {
-                                Picker("Show in the app", selection: $focusedTab) {
-                                    Text("All tabs").tag(0)
-                                    if ContentMode.isFaith { Text("Faith only").tag(1) }
-                                    Text("Fitness only").tag(2)
+                                Picker(tr("Show in the app"), selection: $focusedTab) {
+                                    T("All tabs").tag(0)
+                                    if ContentMode.isFaith { T("Faith only").tag(1) }
+                                    T("Fitness only").tag(2)
                                     Text(store.gender == "male" ? "Men’s wellness only" : "Women’s wellness only").tag(3)
                                 }.pickerStyle(.menu)
                                 .onChange(of: focusedTab) { value in

@@ -108,8 +108,8 @@ struct SharedCountsSetting: View {
     @ObservedObject private var sharing=SharedCounts.shared
     var body: some View {
         if AgeGate.band == .adult && !TeenProfile.isTeen && !KidsMode.active {
-            Toggle("Screens and features I use",isOn:Binding(get:{sharing.choice==true},set:{sharing.choose($0)}))
-            Text(SharedCounts.notice).font(.footnote)
+            Toggle(tr("Screens and features I use"),isOn:Binding(get:{sharing.choice==true},set:{sharing.choose($0)}))
+            T(SharedCounts.notice).font(.footnote)
         }
     }
 }

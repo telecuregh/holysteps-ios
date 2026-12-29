@@ -24,9 +24,9 @@ struct TrainingStudioView: View {
                 else { playing = library.first { "routine:" + $0.id == cmd } }
             }
             .id(revision)
-            .navigationTitle("My training")
+            .navigationTitle(tr("My training"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("Done") { dismiss() } }
+            .toolbar { Button(tr("Done")) { dismiss() } }
         }
         .onChange(of: account.uid) { _ in dismiss() }
         .fullScreenCover(item: $playing, onDismiss: { revision += 1 }) { RoutinePlayerView(routine: $0) }

@@ -85,21 +85,21 @@ struct FaithWidgetStudio: View {
                     reflection
                     alerts
                 } else {
-                    Text("Faith includes widget themes, photo backgrounds, prayers, reminders and shareable art.")
+                    T("Faith includes widget themes, photo backgrounds, prayers, reminders and shareable art.")
                     let sample = FaithLibrary.cards[0]
                     FaithLettering(kind:demo.kind,message:demo.message(sample,spanish:MotivationShared.read().lang.hasPrefix("es")),reference:sample[0])
                         .background { FaithBackdrop(art:demo,slot:0) }
                         .aspectRatio(1,contentMode:.fit).clipShape(RoundedRectangle(cornerRadius:18))
-                    Picker("Preview theme",selection:$demo.style) { ForEach(FaithArt.styles,id:\.self) { Text($0) } }
-                    Picker("Preview message",selection:$demo.kind) { ForEach(FaithArt.kinds,id:\.self) { Text($0) } }
-                    Button("View Faith plan") { plans = true }
-                    Button("Keep free widget") { dismiss() }
+                    Picker(tr("Preview theme"),selection:$demo.style) { ForEach(FaithArt.styles,id:\.self) { T($0) } }
+                    Picker(tr("Preview message"),selection:$demo.kind) { ForEach(FaithArt.kinds,id:\.self) { T($0) } }
+                    Button(tr("View Faith plan")) { plans = true }
+                    Button(tr("Keep free widget")) { dismiss() }
                 }
             }
             .sheet(isPresented:$plans) { PlansView(choice:.widget) }
-            .navigationTitle("Faith widgets").navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("Done") { dismiss() } }
-            .alert("Faith widgets",isPresented:Binding(get:{ !error.isEmpty },set:{ _ in error = "" })) { Button("OK") {} } message: { Text(error) }
+            .navigationTitle(tr("Faith widgets")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button(tr("Done")) { dismiss() } }
+            .alert(tr("Faith widgets"),isPresented:Binding(get:{ !error.isEmpty },set:{ _ in error = "" })) { Button("OK") {} } message: { T(error) }
             .onChange(of:art) { value in
                 guard account.runningPlans.contains(.faith) else { return }
                 if value.pool.isEmpty { art.topic = "All"; return }
@@ -122,24 +122,27 @@ struct FaithWidgetStudio: View {
                     }
                 }.clipShape(RoundedRectangle(cornerRadius:18))
             HStack {
-                Button("Next") { index += 1 }
+                Button(tr("Next")) { index += 1 }
                 Spacer()
                 Button {
                     let ref = card[0]
                     if !art.saved.insert(ref).inserted { art.saved.remove(ref) }
                 } label: { Image(systemName:art.saved.contains(card[0]) ? "heart.fill" : "heart") }
-                .accessibilityLabel("Favorite")
+                .accessibilityLabel(tr("Favorite"))
+                .accessibilityAddTraits(art.saved.contains(card[0]) ? .isSelected : [])
                 Spacer()
-                ShareLink(item:image,preview:SharePreview(card[0],image:image)) { Label("Share art",systemImage:"square.and.arrow.up") }
+                ShareLink(item:image,preview:SharePreview(card[0],image:image)) { Label(tr("Share art"),systemImage:"square.and.arrow.up") }
             }.buttonStyle(.borderless)
-            Picker("Topic",selection:$art.topic) {
-                ForEach(FaithArt.topics.filter { $0 != "Favorites" || !art.saved.isEmpty },id:\.self) { Text($0) }
+            Picker(tr("Topic"),selection:$art.topic) {
+                ForEach(FaithArt.topics.filter { $0 != "Favorites" || !art.saved.isEmpty },id:\.self) { T($0) }
             }.onChange(of:art.topic) { _ in index = 0 }
-            Picker("Show",selection:$art.kind) { ForEach(FaithArt.kinds,id:\.self) { Text($0) } }
+            Picker(tr("Show"),selection:$art.kind) { ForEach(FaithArt.kinds,id:\.self) { T($0) } }
             if art.photo == nil {
-                Picker("Theme",selection:$art.style) { ForEach(FaithArt.styles,id:\.self) { Text($0) } }
-            } else { Button("Remove photo") { art.photo = nil; photo = nil } }
-            PhotosPicker("Choose photo",selection:$photo,matching:.images).onChange(of:photo) { item in
+                Picker(tr("Theme"),selection:$art.style) { ForEach(FaithArt.styles,id:\.self) { T($0) } }
+            } else { Button(tr("Remove photo")) { art.photo = nil; photo = nil } }
+            PhotosPicker(selection:$photo,matching:.images) {
+                T("Choose photo")
+            }.onChange(of:photo) { item in
                 guard let item else { return }
                 Task {
                     guard let data = try? await item.loadTransferable(type:Data.self),
@@ -151,28 +154,28 @@ struct FaithWidgetStudio: View {
                     art.photo = UIImage(cgImage:thumb).jpegData(compressionQuality:0.76)
                 }
             }
-            Toggle("Use on verse widget",isOn:$art.active)
-            Toggle("Refresh three times a day",isOn:$art.often)
-        } footer: { Text("Add the HolySteps verse widget to your Home Screen. It rotates through your topic. Any photo you choose will be visible there.") }
+            Toggle(tr("Use on verse widget"),isOn:$art.active)
+            Toggle(tr("Refresh three times a day"),isOn:$art.often)
+        } footer: { T("Add the HolySteps verse widget to your Home Screen. It rotates through your topic. Any photo you choose will be visible there.") }
     }
     private var reflection: some View {
         Section(card[0]) {
             Text(card[MotivationShared.read().lang.hasPrefix("es") ? 2 : 1]).italic()
             ForEach(4...7,id:\.self) { i in
                 VStack(alignment:.leading) {
-                    Text(["Meaning","Today","Prayer","Affirmation"][i-4]).font(.caption.bold())
+                    T(["Meaning","Today","Prayer","Affirmation"][i-4]).font(.caption.bold())
                     Text(card[i])
                 }
             }
         }
     }
     private var alerts: some View {
-        Section("Daily reminders") {
+        Section(tr("Daily reminders")) {
             ForEach(art.times.sorted(),id:\.self) { minute in
-                Button(String(format:"Remove %02d:%02d",minute/60,minute%60)) { art.times.remove(minute) }
+                Button(tr("Remove") + String(format:" %02d:%02d",minute/60,minute%60)) { art.times.remove(minute) }
             }
-            DatePicker("Time",selection:$time,displayedComponents:.hourAndMinute)
-            Button("Add reminder") {
+            DatePicker(tr("Time"),selection:$time,displayedComponents:.hourAndMinute)
+            Button(tr("Add reminder")) {
                 Task {
                     guard (try? await UNUserNotificationCenter.current().requestAuthorization(options:[.alert,.sound])) == true
                     else { error = "Enable notifications in Settings."; return }

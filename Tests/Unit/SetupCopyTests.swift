@@ -139,10 +139,26 @@ final class SetupCopyTests: XCTestCase {
         XCTAssertFalse(teenBranch.contains("Plans made for you"))
         let firstPrice = try XCTUnwrap(ready.range(of: "StorePrices.shared.shown"))
         XCTAssertGreaterThan(firstPrice.lowerBound, other.lowerBound)
-        // No account or backup in Teen Mode: setup doesn't offer them.
-        XCTAssertTrue(src.contains("if !TeenProfile.isTeen {\n                        // A new phone (or a reinstall)"))
-        XCTAssertTrue(src.contains("if !TeenProfile.isTeen {\n                            Button { signingIn = true }"))
-        XCTAssertFalse(OnboardingView.flow(faith: true, teen: true, female: true, postMenopause: false, skipBackup: false).contains(.email))
+        let fits = try XCTUnwrap(ready.range(of: "Profile.fittingPlans("))
+        XCTAssertGreaterThan(fits.lowerBound, other.lowerBound)
+        // Both header and welcome actions must be inside the signed-out adult branch.
+        XCTAssertTrue(src.contains("private var canOfferAccount: Bool { !TeenProfile.isTeen && !Account.status.signedIn }"))
+        let offers = src.components(separatedBy: "if canOfferAccount {").dropFirst().map { branch in
+            branch.components(separatedBy: "\n").prefix { $0.trimmingCharacters(in: .whitespaces) != "}" }.joined(separator: "\n")
+        }
+        XCTAssertEqual(offers.count, 2)
+        for offer in offers { XCTAssertTrue(offer.contains("Button { signingIn = true }")) }
+        XCTAssertTrue(offers.contains { $0.contains("Button { restoringBackup = true }") })
+        XCTAssertEqual(src.components(separatedBy: "signingIn = true").count - 1, 2)
+        XCTAssertEqual(src.components(separatedBy: "restoringBackup = true").count - 1, 1)
+        let compact = src.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+        XCTAssertTrue(compact.contains("guard !TeenProfile.isTeen, ExistingAccountSetup.skipsQuestions"))
+        XCTAssertTrue(src.contains("if !TeenProfile.isTeen && Account.status.signedIn { Task { await Backup.backUpNow() } }"))
+        for faith in [true, false] {
+            let steps = OnboardingView.flow(faith: faith, teen: true, female: true, postMenopause: false, skipBackup: false)
+            XCTAssertFalse(steps.contains(.email))
+            XCTAssertEqual(steps.last, .ready)
+        }
     }
 
     func testTeenDataLine() throws {

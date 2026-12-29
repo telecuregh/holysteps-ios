@@ -276,18 +276,18 @@ struct PhoneMoveView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                Text("Sign in to the same account on both phones and join the same Wi-Fi. Copy your Vision Board, prayers, faith journal, reading days and missing name, gender or step goal. Other data stays on the old phone.")
+                T("Sign in to the same account on both phones and join the same Wi-Fi. Copy your Vision Board, prayers, faith journal, reading days and missing name, gender or step goal. Other data stays on the old phone.")
                 if session.note.isEmpty {
-                    Button("Old phone · Show QR code") { session.start() }.buttonStyle(.borderedProminent)
-                    Button("New phone · Scan code") { scan = true }.buttonStyle(.bordered)
+                    Button(tr("Old phone · Show QR code")) { session.start() }.buttonStyle(.borderedProminent)
+                    Button(tr("New phone · Scan code")) { scan = true }.buttonStyle(.bordered)
                 }
                 if !session.qr.isEmpty { QRImage(text: session.qr, size: 260) }
-                Text(session.note)
+                T(session.note)
                 if session.pending != nil {
-                    Button("Add to this phone") { session.save(into: store) }.buttonStyle(.borderedProminent)
+                    Button(tr("Add to this phone")) { session.save(into: store) }.buttonStyle(.borderedProminent)
                 }
             }.padding()
-        }.navigationTitle("Phone transfer")
+        }.navigationTitle(tr("Phone transfer"))
         .sheet(isPresented: $scan) {
             QRScanSheet(deniedHint: "Allow camera access in Settings to scan the old phone.", linkCodes: false) { text in
                 if scan { scan = false; session.start(text) }

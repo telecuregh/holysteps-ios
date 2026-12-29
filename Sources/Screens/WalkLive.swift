@@ -655,9 +655,9 @@ private struct PaceGuide: View {
         VStack(spacing: 4) {
             if seconds > 0 {
                 HStack {
-                    Button { seconds = max(60,seconds-5) } label: { Image(systemName:"minus.circle") }.accessibilityLabel("Five seconds faster")
+                    Button { seconds = max(60,seconds-5) } label: { Image(systemName:"minus.circle") }.accessibilityLabel(tr("Five seconds faster"))
                     Text(String(format: "%d:%02d", seconds / 60, seconds % 60) + "/" + distanceUnitShort).monospacedDigit()
-                    Button { seconds = min(6000,seconds+5) } label: { Image(systemName:"plus.circle") }.accessibilityLabel("Five seconds slower")
+                    Button { seconds = min(6000,seconds+5) } label: { Image(systemName:"plus.circle") }.accessibilityLabel(tr("Five seconds slower"))
                     Button { seconds = 0 } label: { T("Clear") }
                 }
                 if let value {

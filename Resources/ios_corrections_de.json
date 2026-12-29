@@ -38,11 +38,14 @@
   "Saved: {0}": "Gespeichert: {0}",
   "Saving {0}'s recordings for offline use… {1}%": "Speichere Aufzeichnungen von {0} für die Offline-Nutzung… {1} %",
   "Saving…": "Wird gespeichert…",
+  "Show less": "Weniger anzeigen",
+  "Sign in": "Anmelden",
   "Song of Solomon": "Hoheslied",
   "Song of Songs": "Hoheslied",
   "Walking goals, workouts, and staying active every day.": "Gehziele, Workouts und jeden Tag aktiv bleiben.",
   "Your morning calm is ready": "Deine Ruhe am Morgen ist bereit",
   "Your morning prayer is ready": "Dein Morgengebet ist bereit",
   "Zephaniah": "Zefanja",
-  "every step counts": "jeder Schritt zählt"
+  "every step counts": "jeder Schritt zählt",
+  "{0}h {1}m": "{0}h {1}m"
 }

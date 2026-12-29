@@ -56,7 +56,7 @@ struct ConsentGateView: View {
     /// The privacy lines behind "Read more": the whole promise as it stands now, then what stays on the phone and what
     /// the account keeps.
     static func privacyLines(_ promise: [String]) -> [String] {
-        promise + ["This version saves backups on your phone and in a folder you choose. Earlier server copies may still be available. Keep your file and recovery code safe.",
+        promise + ["Earlier server copies may still be available. Keep your backup file and recovery code safe.",
                    ConsentText.activity,
                    "Nothing is sold or used to market to you."]
     }
