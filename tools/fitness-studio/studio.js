@@ -100,9 +100,19 @@ export function mount(root,host){
   const sleep=select('Sleep',['Choose','Restless','Fair','Restful'],current?.sleep||'Choose')
   const week=rows.filter(x=>x.date>=plus(d,-6)&&x.date<=d)
   const recent=totals(),prior=summarize(s.history,plus(d,-13),plus(d,-7))
-  add(card(kicker('Daily check-in'),title('How ready do you feel?'),row(energy.box,sleep.box),
+  const hint=el('small')
+  hint.setAttribute('role','status')
+  hint.hidden=true
+  function checkChoices(){
+   const missing=[energy,sleep].filter(x=>x.val()==='Choose')
+   hint.hidden=missing.length===0
+   hint.textContent=missing.length===2?'Choose your energy level and how you slept.':missing.length===1?(missing[0]===energy?'Choose your energy level.':'Choose how you slept.'):''
+   return !missing.length
+  }
+  energy.n.onchange=sleep.n.onchange=()=>{if(!hint.hidden)checkChoices()}
+  add(card(kicker('Daily check-in'),title('How ready do you feel?'),row(energy.box,sleep.box),hint,
    main(current?'Update today':'Save for today',()=>{
-    if([energy.val(),sleep.val()].includes('Choose'))return say('Choose energy and sleep.')
+    if(!checkChoices())return
     s.reflections=[{date:d,energy:energy.val(),sleep:sleep.val()},...rows.filter(x=>x.date!==d&&x.date>=plus(d,-89))]
     commit('Check-in saved')
    }),current?btn('Remove today',()=>{s.reflections=rows.filter(x=>x!==current);commit()}):null))

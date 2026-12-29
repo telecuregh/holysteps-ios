@@ -13,7 +13,8 @@ export function coach(s,today,hour,mode) {
   easy?'Keep today flexible. Rest or choose an easier session if it feels right.':
   hour>=20?(s.plan.some(t=>t.date===plus(today,1))?'Wind down for the evening. You can preview tomorrow’s schedule.':'Wind down for the evening. Plan your next workout when you’re ready.'):
   planned?'On your schedule today · '+planned.title+' · '+planned.minutes+' min.':
-  'Your focus is '+s.goal.toLowerCase()+'. Choose a session that fits your time.'
+  s.goal==='Stay active'?'A short walk counts toward your goal of staying active. Choose a session that fits your day.':
+  'Today’s focus · '+s.goal+'. Choose a session that fits your time.'
  const reason=mode==='rest'||mode==='light'?'Based on your Body & energy check-in.':easy?(check?.energy==='Low'?'You reported low energy.':check?.sleep==='Restless'?'You reported restless sleep.':'You logged a hard effort today or yesterday.'):''
  return {message,reason,easy,done:done.length,planned}
 }
