@@ -1,7 +1,7 @@
-name: Distinguish monthly and yearly Complete in Apple review
+name: Check both promotions and the public build before activation
 on:
   push:
-    tags: ['art-complete-1234-d']
+    tags: ['art-complete-1234-status']
 permissions:
   contents: read
 jobs:
@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Distinguish monthly and yearly Complete in Apple review
+      - name: Check both promotions and the public build before activation
         env:
           ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
