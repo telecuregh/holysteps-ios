@@ -65,6 +65,6 @@ for row in get(f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&limit
 builds=get(f"/builds?filter[app]={app}&sort=-uploadedDate&limit=2")
 for build in builds:
     fields=build['attributes']
-    if fields['version'] in ('1234','1235','1236'):
+    if fields['version'] == '1235':
         details=get(f"/builds/{build['id']}/buildBetaDetail")['attributes']
         print('::notice::Build',fields['version'], fields['processingState'], details.get('internalBuildState'), details.get('externalBuildState'))
