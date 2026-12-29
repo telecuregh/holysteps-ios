@@ -1,7 +1,7 @@
-name: Verify the current Apple review queue and approved placements before submission
+name: Confirm Apple accepted build 1235 for review and kept both promotions intact
 on:
   push:
-    tags: ['art-complete-1235-preflight']
+    tags: ['art-complete-1235-confirm']
 permissions:
   contents: read
 jobs:
@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Verify the current Apple review queue and approved placements before submission
+      - name: Confirm Apple accepted build 1235 for review and kept both promotions intact
         env:
           ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
