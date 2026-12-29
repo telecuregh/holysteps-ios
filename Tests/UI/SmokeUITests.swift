@@ -6,6 +6,7 @@ final class SmokeUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     private func shot(_ app: XCUIApplication, _ name: String) {
+        print("QA screen reached " + name)
         let s = app.screenshot()
         let a = XCTAttachment(screenshot: s)
         a.name = name
@@ -40,23 +41,25 @@ final class SmokeUITests: XCTestCase {
                          file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         // On a busy simulator even a single hierarchy snapshot can take several seconds.
         // A missing lazy row must be sought in both directions, including after expansion.
-        let end = Date().addingTimeInterval(scroll ? max(timeout, 55) : timeout)
+        let end = Date().addingTimeInterval(scroll ? max(timeout, 120) : timeout)
         var attempts = 0
         var positions: [String] = []
         repeat {
-            let matches = query.allElementsBoundByIndex
-            if let hit = matches.first(where: { $0.isHittable }) { return hit }
+            // Most controls are unique. Avoid resolving every mounted page for every lookup.
+            let first = query.firstMatch
+            let exists = first.waitForExistence(timeout: attempts == 0 ? 2 : 0.5)
+            if exists && first.isHittable { return first }
+            let frame = exists ? first.frame : .zero
+            if exists && app.frame.intersects(frame) {
+                // Duplicated labels can have an inaccessible copy in another tab.
+                if let hit = query.allElementsBoundByIndex.first(where: { $0.isHittable }) { return hit }
+            }
             if scroll && attempts < 12 {
-                if attempts == 0 && matches.isEmpty {
-                    _ = query.firstMatch.waitForExistence(timeout: 1)
-                    if query.firstMatch.exists { continue }
-                }
-                let frame = matches.first?.frame ?? .zero
                 let height = app.frame.height
                 let up = frame.isEmpty ? attempts < 6 : frame.midY > height * 0.45
                 positions.append(String(describing: frame))
-                let origin = app.coordinate(withNormalizedOffset: CGVector(dx: 0.47, dy: up ? 0.74 : 0.29))
-                let destination = app.coordinate(withNormalizedOffset: CGVector(dx: 0.47, dy: up ? 0.29 : 0.74))
+                let origin = app.coordinate(withNormalizedOffset: CGVector(dx: 0.47, dy: up ? 0.80 : 0.23))
+                let destination = app.coordinate(withNormalizedOffset: CGVector(dx: 0.47, dy: up ? 0.23 : 0.80))
                 origin.press(forDuration: 0.08, thenDragTo: destination, withVelocity: .slow, thenHoldForDuration: 0.15)
                 attempts += 1
             }
@@ -256,7 +259,9 @@ final class SmokeUITests: XCTestCase {
         back(app)
         for (tool, title, name) in [("Calm Check", "How calm are you?", "62-calm-check"),
                                     ("Breathing Pace", "How fast are you breathing?", "63-breath-pace")] {
-            button(app, containing: tool).tap()
+            // Use the real navigation link, not a same-named card. XCTest scrolls it into view.
+            let link = app.buttons.matching(identifier: "tool-" + tool)
+            visible(app, link, tool, scroll: true).tap()
             heading(app, title)
             shot(app, name)
             back(app)
@@ -529,7 +534,11 @@ final class SmokeUITests: XCTestCase {
             _ = search(app, "Journeys")
             openResult(app, "Journeys")
             heading(app, "Choose a journey")
-            button(app, containing: "Nazareth to Bethlehem").tap()
+            // This is a non-lazy ScrollView. A direct tap on its unique row lets XCTest
+            // scroll to that element. Require the actual journey heading afterwards.
+            let route = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Nazareth to Bethlehem")).firstMatch
+            XCTAssertTrue(route.waitForExistence(timeout: 15), "Missing Bethlehem route")
+            route.tap()
             heading(app, "Nazareth to Bethlehem")
             heading(app, "Now walking")
         }

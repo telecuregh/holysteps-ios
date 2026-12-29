@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(endsWith(github.ref_name, '-signup') && '["signup"]' || endsWith(github.ref_name, '-grants') && '["grants"]' || endsWith(github.ref_name, '-tours') && '["tours"]' || '["account","navigation","tablet"]') }}
+        part: ${{ fromJSON(endsWith(github.ref_name, '-journeys') && '["reader","explore"]' || endsWith(github.ref_name, '-signup') && '["signup"]' || endsWith(github.ref_name, '-grants') && '["grants"]' || endsWith(github.ref_name, '-tours') && '["tours"]' || '["account","navigation","tablet"]') }}
     runs-on: macos-26-intel
     timeout-minutes: 210
     steps:
@@ -35,6 +35,8 @@ jobs:
           kind=iPhone
           suite=HolyStepsUITests/TabsDrawUITests
           case "$PART" in
+            reader) opts=(-only-testing:HolyStepsUITests/SmokeUITests/testZEnglishBible -only-testing:HolyStepsUITests/SmokeUITests/testTabs -only-testing:HolyStepsUITests/SmokeUITests/testHomePlan) ;;
+            explore) opts=(-only-testing:HolyStepsUITests/SmokeUITests/testNewScreens -only-testing:HolyStepsUITests/SmokeUITests/testAdShots) ;;
             signup) opts=(-only-testing:HolyStepsTests -only-testing:HolyStepsUITests/SmokeUITests/testFitnessOnlySetup -only-testing:HolyStepsUITests/SmokeUITests/testOnboarding) ;;
             grants) opts=(-only-testing:HolyStepsTests) ;;
             account) opts=(-only-testing:HolyStepsTests -only-testing:HolyStepsUITests/AccountEntryUITests -only-testing:HolyStepsUITests/AccountWaitingUITests) ;;
@@ -54,8 +56,12 @@ jobs:
           for c, r in cases:
               if r != 'passed': print('::notice::'+r+' '+c)
           for err in list(dict.fromkeys(line for line in s.splitlines() if 'error:' in line))[:20]:
-              print('::notice::'+err[:230])
-          minimum={'grants':972,'account':978,'navigation':5,'tablet':4,'tours':12,'signup':976}[os.environ['PART']]
+              print('::notice::'+err.split('/Tests/UI/')[-1][:460])
+          for block in re.split(r"Test Case '", s):
+              if block.startswith('-[HolyStepsUITests.') and 'started' in block[:180]:
+                  screens = re.findall(r'QA screen reached ([^\n]+)', block)
+                  print('::notice::Last screen '+block.split("'")[0][:90]+' '+(screens[-1][:70] if screens else 'before capture'))
+          minimum={'reader':3,'explore':2,'grants':972,'account':978,'navigation':5,'tablet':4,'tours':12,'signup':976}[os.environ['PART']]
           print('::notice::' + str(dict(collections.Counter(c.split()[0] for c,r in cases if 'UITests' in c))))
           assert len(cases)>=minimum and all(r=='passed' for _,r in cases)
           PYTHON
