@@ -1,4 +1,4 @@
-name: Check both promotions and the public build before activation
+name: Check Apple review items and latest iOS processing status
 on:
   push:
     tags: ['art-complete-1234-status']
@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check both promotions and the public build before activation
+      - name: Check Apple review items and latest iOS processing status
         env:
           ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

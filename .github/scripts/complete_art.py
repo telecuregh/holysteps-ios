@@ -19,15 +19,6 @@ def relation(kind, key):
     return {"data": {"type": kind, "id": key}}
 
 
-def report_versions():
-    versions = get(f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=5")
-    for version in versions[:3]:
-        a = version["attributes"]
-        print('::notice::iOS', a["versionString"], a['appStoreState'])
-    builds = get(f"/builds?filter[app]={app}&sort=-uploadedDate&limit=3")
-    print('::notice::Recent builds', [(b['attributes']['version'], b['attributes']['processingState']) for b in builds])
-
-
 found = {}
 for group in get(f"/apps/{app}/subscriptionGroups?limit=50"):
     for sub in get(f"/subscriptionGroups/{group['id']}/subscriptions?limit=100"):
@@ -55,22 +46,25 @@ for term, sub in found.items():
 
 versions = get('/apps/' + app + '/appStoreVersions?filter[platform]=IOS&limit=6')
 matched = False
-for version in versions[:3]:
+for version in versions[:2]:
     a = version["attributes"]
     build = get('/appStoreVersions/' + version['id'] + '/build')
     number = build['attributes']['version'] if build else None
-    print("::notice::iOS", a["versionString"], number, a['appStoreState'])
+    print("::notice::iOS", a["versionString"], number, a['appStoreState'], a.get('releaseType'))
     if (a["versionString"] == '1.4.416' and a['appStoreState'] == 'READY_FOR_SALE'
             and number == '1235' and build['attributes']['processingState'] == 'VALID'):
         matched = True
 
-if os.environ.get('ENABLE_COMPLETE') == 'yes':
-    if not matched or len(ready) != 2:
-        raise SystemExit("::error::Keep placements off until both approvals and the compatible public build are verified.")
-    for promo in ready:
-        if not promo["attributes"]["enabled"]:
-            api('PATCH', '/promotedPurchases/' + promo['id'], token, {'data':{
-                'type':'promotedPurchases','id':promo['id'],'attributes':{'enabled':True}}})
-        if not get('/promotedPurchases/' + promo['id'])['attributes']['enabled']:
-            raise SystemExit('Verify placement status in App Store Connect')
-    print("::notice::Both Complete placements enabled")
+
+for row in get(f"/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&limit=50"):
+    state=row['attributes']['state']
+    if state=='COMPLETE':
+        continue
+    rows=get('/reviewSubmissions/'+row['id']+'/items?include=appStoreVersion,subscriptionVersion')
+    print('::notice::Submission',state, len(rows),[(x['attributes']['state'], [k for k,v in x.get('relationships',{}).items() if v and v.get('data')]) for x in rows])
+builds=get(f"/builds?filter[app]={app}&sort=-uploadedDate&limit=2")
+for build in builds:
+    fields=build['attributes']
+    if fields['version'] in ('1234','1235','1236'):
+        details=get(f"/builds/{build['id']}/buildBetaDetail")['attributes']
+        print('::notice::Build',fields['version'], fields['processingState'], details.get('internalBuildState'), details.get('externalBuildState'))
