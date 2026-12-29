@@ -153,6 +153,8 @@ struct HomeView: View {
                                 Image(systemName: moreToday ? "chevron.up" : "chevron.down")
                             }.frame(maxWidth: .infinity, minHeight: 44)
                         }.foregroundStyle(HS.gold)
+                        .accessibilityIdentifier("home-more-today")
+                        .accessibilityLabel(Text(tr(moreToday ? "Show less" : "More for today")))
                         if moreToday {
                             if appearance.mode == .dark { optionalDetails(live.today, target: live.target) }
                             DailyTruthHomeCard(onOpen: { route = .dailyTruth }, onAction: performTruthAction)

@@ -29,6 +29,7 @@ final class SmokeUITests: XCTestCase {
         if !args.contains("-themeMode") { defaults += ["-themeMode", "canvasDark"] }
         app.launchArguments = args + defaults + ["-uiTestAcceptLegal"]
         app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 40))
         return app
     }
 
@@ -37,29 +38,32 @@ final class SmokeUITests: XCTestCase {
     private func visible(_ app: XCUIApplication, _ query: XCUIElementQuery, _ name: String,
                          timeout: TimeInterval = 10, scroll: Bool = false,
                          file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
-        let start = Date()
-        let end = start.addingTimeInterval(timeout)
-        var swipes = 0
+        // On a busy simulator even a single hierarchy snapshot can take several seconds.
+        // A missing lazy row must be sought in both directions, including after expansion.
+        let end = Date().addingTimeInterval(scroll ? max(timeout, 55) : timeout)
+        var attempts = 0
+        var positions: [String] = []
         repeat {
             let matches = query.allElementsBoundByIndex
-            if let target = matches.first(where: { $0.isHittable }) { return target }
-            if scroll, swipes < 10 {
+            if let hit = matches.first(where: { $0.isHittable }) { return hit }
+            if scroll && attempts < 12 {
+                if attempts == 0 && matches.isEmpty {
+                    _ = query.firstMatch.waitForExistence(timeout: 1)
+                    if query.firstMatch.exists { continue }
+                }
                 let frame = matches.first?.frame ?? .zero
                 let height = app.frame.height
-                if frame.isEmpty {
-                    // Lazy rows may not enter the accessibility tree until scrolled into view.
-                    if swipes == 0 && Date().timeIntervalSince(start) < 1 {
-                        usleep(200_000)
-                        continue
-                    }
-                    app.swipeUp()
-                    swipes += 1
-                } else if frame.midY < height * 0.15 { app.swipeDown(); swipes += 1 }
-                else if frame.midY > height * 0.75 { app.swipeUp(); swipes += 1 }
+                let up = frame.isEmpty ? attempts < 6 : frame.midY > height * 0.45
+                positions.append(String(describing: frame))
+                let origin = app.coordinate(withNormalizedOffset: CGVector(dx: 0.47, dy: up ? 0.74 : 0.29))
+                let destination = app.coordinate(withNormalizedOffset: CGVector(dx: 0.47, dy: up ? 0.29 : 0.74))
+                origin.press(forDuration: 0.08, thenDragTo: destination, withVelocity: .slow, thenHoldForDuration: 0.15)
+                attempts += 1
             }
-            usleep(200_000)
+            usleep(250_000)
         } while Date() < end
-        XCTFail("No hittable \(name)", file: file, line: line)
+        shot(app, "missing-" + name)
+        XCTFail("No hittable \(name) · \(attempts) drags · \(positions.suffix(3))", file: file, line: line)
         // XCTest stops at the failure above (continueAfterFailure is false).
         return query.firstMatch
     }
@@ -221,13 +225,12 @@ final class SmokeUITests: XCTestCase {
         heading(app, "Fresh soil, ready for your first prayer")
         shot(app, "60-garden-empty")
         control(app, "Plant a prayer").tap()
-        let want = NSPredicate(format: "placeholderValue CONTAINS %@ OR label CONTAINS %@", "praying for", "praying for")
-        let fields = app.textFields.matching(want)
-        let views = app.textViews.matching(want)
-        let field = visible(app, fields.firstMatch.waitForExistence(timeout: 2) ? fields : views, "prayer field")
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        let field = visible(app, app.descendants(matching: .any).matching(identifier: "garden-prayer"), "prayer field", timeout: 20)
         field.tap()
-        field.typeText("Test prayer")
+        // Multiline SwiftUI text fields expose a nested editor on some iOS versions.
+        // Type into the focused responder, then require the real confirmation to become enabled.
+        app.typeText("Test prayer")
+        XCTAssertTrue(app.buttons["Plant"].firstMatch.wait(for: \.isEnabled, toEqual: true, timeout: 8))
         control(app, "Plant").tap()
         let planted = "A new seed is planted in your garden."
         XCTAssertTrue(app.staticTexts[planted].waitForExistence(timeout: 5))
@@ -396,8 +399,7 @@ final class SmokeUITests: XCTestCase {
         section(app, "Pray & Listen")
         button(app, containing: "Your prayer garden")
         shot(app, "25-faith-listen")
-        visible(app, app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Gospel songs'")),
-                "Gospel songs", scroll: true).tap()
+        visible(app, app.buttons.matching(identifier: "tool-Gospel songs"), "Gospel songs", scroll: true).tap()
         let song = button(app, containing: "Midnight Praise")
         XCTAssertTrue(song.waitForExistence(timeout: 10))
         let locked = song.label.contains("Faith plan")
@@ -487,7 +489,10 @@ final class SmokeUITests: XCTestCase {
     func testAdShots() {
         func capture(_ name: String, _ route: (XCUIApplication) -> Void) {
             let app = launch(["-hs_lang", "en", "-themeMode", "dark"])
-            defer { app.terminate() }
+            defer {
+                app.terminate()
+                XCTAssertTrue(app.wait(for: .notRunning, timeout: 20))
+            }
             home(app)
             route(app)
             shot(app, name)
@@ -593,15 +598,14 @@ final class SmokeUITests: XCTestCase {
             let app = launch(["-hs_lang", "en", "-themeMode", mode, "-gender", "female"])
             home(app)
             shot(app, "T-\(mode)-01-home")
-            button(app, containing: "More for today").tap()
-            button(app, containing: "Show less")
+            expandToday(app)
             shot(app, "T-\(mode)-02-home-more")
             faith(app, dark: mode == "dark")
             shot(app, "T-\(mode)-03-faith")
             fitness(app)
             shot(app, "T-\(mode)-04-fitness")
             section(app, "Train")
-            button(app, containing: "Log a Walk")
+            visible(app, app.buttons.matching(identifier: "tool-Log a Walk"), "Log a Walk", scroll: true)
             shot(app, "T-\(mode)-05-fitness-train")
             section(app, "Progress")
             heading(app, "Your data")
@@ -641,6 +645,14 @@ final class SmokeUITests: XCTestCase {
         shot(app, "90-night-base")
     }
 
+    private func expandToday(_ app: XCUIApplication) {
+        let disclosure = app.buttons.matching(identifier: "home-more-today")
+        let toggle = visible(app, disclosure, "More for today", scroll: true)
+        XCTAssertEqual(toggle.label, "More for today")
+        toggle.tap()
+        XCTAssertTrue(disclosure.firstMatch.wait(for: \.label, toEqual: "Show less", timeout: 12))
+    }
+
     func testHomePlan() {
         // Fresh installs have no learned row. Supply today's cached shortcuts, leaving learning settings alone.
         let day = DateFormatter()
@@ -650,8 +662,7 @@ final class SmokeUITests: XCTestCase {
                           "-learnShortcuts", "(\"open:Read the Bible\", \"open:Prayer List\")"])
         home(app)
         shot(app, "40-home-top")
-        button(app, containing: "More for today").tap()
-        button(app, containing: "Show less")
+        expandToday(app)
         shot(app, "41-home-middle")
         control(app, "Safety help")
         shot(app, "42-home-bottom")
@@ -692,14 +703,14 @@ final class SmokeUITests: XCTestCase {
         fitness(app)
         shot(app, "50-fitness-today")
         section(app, "Train")
-        let walk = button(app, containing: "Log a Walk")
+        let walk = visible(app, app.buttons.matching(identifier: "tool-Log a Walk"), "Log a Walk", scroll: true)
         shot(app, "51-fitness-train")
         walk.tap()
         let log = control(app, "Add walk")
         XCTAssertTrue(log.waitForExistence(timeout: 5))
         log.tap()
         XCTAssertTrue(log.wait(for: \.exists, toEqual: false, timeout: 5))
-        button(app, containing: "Log a Walk").tap()
+        visible(app, app.buttons.matching(identifier: "tool-Log a Walk"), "Log a Walk", scroll: true).tap()
         button(app, containing: "Remove the last walk you added")
         control(app, "Cancel").tap()
         section(app, "Progress")

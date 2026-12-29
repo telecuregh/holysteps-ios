@@ -413,8 +413,10 @@ struct ToolTile: View {
                 .sheet(isPresented: $plans) { PlansView(feature: item.lockedFeature) }
         } else if let d = item.destination {
             NavigationLink { d.onAppear { Learning.shared.recordOpen(item.title) } } label: { face }.buttonStyle(.plain)
+                .accessibilityIdentifier("tool-" + item.id)
         } else {
             Button { item.action?() } label: { face }.buttonStyle(.plain)
+                .accessibilityIdentifier("tool-" + item.id)
         }
     }
 }

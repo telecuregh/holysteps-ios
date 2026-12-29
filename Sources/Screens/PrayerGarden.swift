@@ -421,10 +421,16 @@ struct AddPrayerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
     @State private var who = ""
+    @FocusState private var editingPrayer: Bool
     var body: some View {
         NavigationStack {
             Form {
-                Section { TextField(tr("What are you praying for?"), text: $text, axis: .vertical).lineLimit(2...5) }
+                Section {
+                    TextField(tr("What are you praying for?"), text: $text, axis: .vertical)
+                        .lineLimit(2...5)
+                        .accessibilityIdentifier("garden-prayer")
+                        .focused($editingPrayer)
+                }
                 Section { TextField(tr("For whom? (optional)"), text: $who) } footer: { T("Leave it empty or write \"me\" for your own prayer.") }
             }
             .navigationTitle(tr("Plant a prayer")).navigationBarTitleDisplayMode(.inline)
@@ -436,7 +442,8 @@ struct AddPrayerSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
+        .onAppear { editingPrayer = true }
     }
 }
 
