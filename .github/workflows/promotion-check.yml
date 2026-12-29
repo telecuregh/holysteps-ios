@@ -27,7 +27,7 @@ jobs:
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')))")
           xcrun simctl bootstatus "$id" -b
           result=0
-          xcodebuild test -jobs 3 -project HolySteps.xcodeproj -scheme HolySteps -destination "id=$id" -parallel-testing-enabled NO -only-testing:HolyStepsTests -only-testing:HolyStepsUITests/AccountEntryUITests -only-testing:HolyStepsUITests/TabsDrawUITests/testProfileSwitchRelaunch COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee /tmp/checks.log | grep --line-buffered -E 'error:|Test Case .* failed|CompletePromotionTests|Executed [0-9]+ tests|TEST (SUCCEEDED|FAILED)' || result=$?
+          xcodebuild test -jobs 3 -project HolySteps.xcodeproj -scheme HolySteps -destination "id=$id" -parallel-testing-enabled NO -only-testing:HolyStepsTests -only-testing:HolyStepsUITests/AccountEntryUITests -only-testing:HolyStepsUITests/AccountWaitingUITests -only-testing:HolyStepsUITests/TabsDrawUITests/testProfileSwitchRelaunch COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee /tmp/checks.log | grep --line-buffered -E 'error:|Test Case .* failed|CompletePromotionTests|Executed [0-9]+ tests|TEST (SUCCEEDED|FAILED)' || result=$?
           python3 - <<'PYTHON'
           import collections, re
           s = open('/tmp/checks.log', errors='replace').read()

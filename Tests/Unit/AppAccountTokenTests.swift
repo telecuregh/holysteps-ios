@@ -30,7 +30,17 @@ final class AppAccountTokenTests: XCTestCase {
     func testPartialCatalogNeedsExactProductEvenIfLegacyExists() {
         let active = StoreKitManager.productIdsByItem.filter { StoreKitManager.forSaleInApp($0.key) }
         var ids = Set(active.values)
-        XCTAssertEqual(ids.count, 11)
+        // Six individual or bundle choices at two billing intervals, plus Family yearly.
+        // Couple remains restore-only. Reject a missing plan even if an unrelated SKU replaces it.
+        let expected: Set<String> = [
+            "faith_monthly", "faith_yearly", "fitness_monthly", "fitness_yearly",
+            "cycle_monthly", "cycle_yearly", "wellness_monthly", "wellness_yearly",
+            "choose2_monthly", "choose2_yearly", "complete_monthly", "complete_yearly", "family_yearly"
+        ]
+        XCTAssertEqual(Set(active.keys), expected)
+        XCTAssertEqual(ids.count, expected.count, "Every offer needs a distinct Apple product ID")
+        XCTAssertEqual(active["choose2_monthly"], "com.holysteps.app.choose2.monthly")
+        XCTAssertEqual(active["choose2_yearly"], "com.holysteps.app.unified.choose2.yearly")
         XCTAssertTrue(StoreKitManager.missingItems(in: ids).isEmpty)
         for (item, id) in active {
             ids.remove(id)
