@@ -421,6 +421,7 @@ struct CycleRing: View {
                 if let caption {
                     VStack(spacing: 4) {
                         D(tr("Day {0}").replacingOccurrences(of: "{0}", with: "\(day)"))
+                            .accessibilityIdentifier("cycle-ring-day")
                             .font(.hs(32, .semibold).monospacedDigit()).foregroundStyle(HS.text)
                             .lineLimit(1).minimumScaleFactor(0.7)
                         D(caption).font(.hs(12)).foregroundStyle(HS.textMuted)

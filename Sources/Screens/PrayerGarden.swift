@@ -125,7 +125,8 @@ struct PrayerGardenView: View {
                     if let p = plants.first(where: { $0.id == selectedId }) { detail(p) }
 
                     HStack(spacing: 8) {
-                        gardenButton("Plant a prayer", primary: !plants.isEmpty) { showAdd = true }
+                        gardenButton("Plant a prayer", primary: true) { showAdd = true }
+                            .accessibilityIdentifier("garden-add-prayer")
                         if !plants.isEmpty, let img = shareImage(scene, t) {
                             ShareLink(item: img, message: Text(tr("My prayer garden on HolySteps") + " " + ShareLinks.text(.garden)), preview: SharePreview(tr("My prayer garden"), image: img)) {
                                 T("Share my garden").font(.hs(13, .semibold)).foregroundStyle(HS.text).frame(maxWidth: .infinity).padding(.vertical, 11)
@@ -285,7 +286,6 @@ struct PrayerGardenView: View {
                     VStack(spacing: 6) {
                         T("Fresh soil, ready for your first prayer").font(.hs(15, .semibold)).foregroundStyle(.white).multilineTextAlignment(.center)
                         T("Pray for someone or something on your heart and a seed will be planted.").font(.hs(12)).foregroundStyle(.white.opacity(0.85)).multilineTextAlignment(.center)
-                        gardenButton("Plant a prayer", primary: true) { showAdd = true }.padding(.top, 4)
                     }
                     .padding(16)
                     .background(RoundedRectangle(cornerRadius: 16).fill(HS.deepInk.opacity(0.7)))

@@ -86,44 +86,52 @@ struct WomensCycleView: View {
         NavigationStack {
             ZStack {
                 HSBackground()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        if HS.mode == .dark && !TeenProfile.isTeen {
-                            SignatureBanner(name:"bloom") {
-                                VStack(alignment:.leading,spacing:8) {
-                                    T("Women’s Wellness").font(.system(size:32,weight:.semibold,design:.serif))
-                                    T(seasonSubtitle).font(.accent(18))
-                                }.foregroundStyle(.white).padding(.trailing,74)
-                            }
-                        } else {
-                            ScreenPhoto(name: "screen_cycle")
+                ScrollViewReader { scroll in
+                    ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
-                            T("Cycle").font(.hs(28)).foregroundStyle(HS.text)
-                            ItalicAccent(text: seasonSubtitle, size: 19)
+                            if HS.mode == .dark && !TeenProfile.isTeen {
+                                SignatureBanner(name:"bloom") {
+                                    VStack(alignment:.leading,spacing:8) {
+                                        T("Women’s Wellness").font(.system(size:32,weight:.semibold,design:.serif))
+                                        T(seasonSubtitle).font(.accent(18))
+                                    }.foregroundStyle(.white).padding(.trailing,74)
+                                }
+                            } else {
+                                ScreenPhoto(name: "screen_cycle")
+                            VStack(alignment: .leading, spacing: 0) {
+                                T("Cycle").font(.hs(28)).foregroundStyle(HS.text)
+                                ItalicAccent(text: seasonSubtitle, size: 19)
+                            }
+                            .padding(.top, 40).padding(.horizontal, 20).padding(.bottom, 12)
+                            }
+                            CycleModeChips()
+                            // Four tabs (Android's CycleScreen): Mental Health opens from More, on its own screen.
+                            SubTabs(tabs: cycleGoal == "PREGNANT" ? ["Today", "Plan", "Pregnancy", "More"]
+                                    : cycleGoal == "POSTPARTUM" ? ["Today", "Plan", "Recovery", "More"]
+                                    : ["Today", "Plan", "Insights", "More"], selected: $tab)
+                            switch tab {
+                            case 0:
+                                if !loss.isActive { WellnessFocus(name: store.name, stage: lifeStage == "PERIMENOPAUSE" ? "PERIMENOPAUSE" : (["CONCEIVE", "PREGNANT", "POSTPARTUM"].contains(cycleGoal) ? cycleGoal : "PERIODS"), low: (CheckInStore.shared.today?.energy ?? 6) <= 3) }
+                                today(rhythm)
+                            case 1: plan(rhythm)
+                            case 2: insights(rhythm)
+                            default: more
+                            }
+                            Spacer().frame(height: 100)
                         }
-                        .padding(.top, 40).padding(.horizontal, 20).padding(.bottom, 12)
-                        }
-                        CycleModeChips()
-                        // Four tabs (Android's CycleScreen): Mental Health opens from More, on its own screen.
-                        SubTabs(tabs: cycleGoal == "PREGNANT" ? ["Today", "Plan", "Pregnancy", "More"]
-                                : cycleGoal == "POSTPARTUM" ? ["Today", "Plan", "Recovery", "More"]
-                                : ["Today", "Plan", "Insights", "More"], selected: $tab)
-                        switch tab {
-                        case 0:
-                            if !loss.isActive { WellnessFocus(name: store.name, stage: lifeStage == "PERIMENOPAUSE" ? "PERIMENOPAUSE" : (["CONCEIVE", "PREGNANT", "POSTPARTUM"].contains(cycleGoal) ? cycleGoal : "PERIODS"), low: (CheckInStore.shared.today?.energy ?? 6) <= 3) }
-                            today(rhythm)
-                        case 1: plan(rhythm)
-                        case 2: insights(rhythm)
-                        default: more
-                        }
-                        Spacer().frame(height: 100)
                     }
+                    .ignoresSafeArea(edges: .top)
+                    .fullScreenCover(isPresented: $showLog, onDismiss: {
+                        // Saving replaces a short setup card with the full cycle ring.
+                        // Keep the result in view after dismissal, without jumping on Cancel.
+                        if savedNote != nil && tab == 0 {
+                            scroll.scrollTo("cycle-today-result", anchor: .center)
+                        }
+                    }) { periodEditor }
                 }
-                .ignoresSafeArea(edges: .top)
             }
             .toolbar(.hidden, for: .navigationBar)
             .overlay(alignment: .topTrailing) { TabSearchButton() }
-            .fullScreenCover(isPresented: $showLog) { periodEditor }
         }
     }
 
@@ -285,6 +293,7 @@ struct WomensCycleView: View {
             .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, 20)
+        .id("cycle-today-result")
 
         AboutYouCard().padding(.horizontal, 20).padding(.top, 12)
         HeadacheEntryCard().padding(.horizontal, 20).padding(.top, 12)

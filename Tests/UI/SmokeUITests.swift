@@ -244,8 +244,11 @@ final class SmokeUITests: XCTestCase {
         button(app, containing: "Your prayer garden").tap()
         heading(app, "Fresh soil, ready for your first prayer")
         shot(app, "60-garden-empty")
-        control(app, "Plant a prayer").tap()
-        let field = visible(app, app.descendants(matching: .any).matching(identifier: "garden-prayer"), "prayer field", timeout: 20)
+        let add = visible(app, app.buttons.matching(identifier: "garden-add-prayer"), "Plant a prayer", scroll: true)
+        XCTAssertEqual(add.label, "Plant a prayer")
+        add.tap()
+        let field = app.descendants(matching: .any).matching(identifier: "garden-prayer").firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 20), "Missing prayer editor")
         field.tap()
         // Multiline SwiftUI text fields expose a nested editor on some iOS versions.
         // Type into the focused responder, then require the real confirmation to become enabled.
@@ -257,6 +260,13 @@ final class SmokeUITests: XCTestCase {
         heading(app, planted)
         shot(app, "61-garden-planted")
         back(app)
+    }
+
+    func testCalmAndBreathing() {
+        let app = launch(["-hs_lang", "en"])
+        home(app)
+        faith(app)
+        section(app, "Pray & Listen")
         for (tool, title, name) in [("Calm Check", "How calm are you?", "62-calm-check"),
                                     ("Breathing Pace", "How fast are you breathing?", "63-breath-pace")] {
             // Use the real navigation link, not a same-named card. XCTest scrolls it into view.
@@ -266,8 +276,11 @@ final class SmokeUITests: XCTestCase {
             shot(app, name)
             back(app)
         }
+    }
 
-        bottom(app, 0, "Home")
+    func testBodyEnergy() {
+        let app = launch(["-hs_lang", "en", "-gender", "female"])
+        home(app)
         _ = search(app, "Body & energy")
         openResult(app, "Body & energy")
         if !trackerLocked(app, "Body & energy", "64-body-energy") {
@@ -283,7 +296,11 @@ final class SmokeUITests: XCTestCase {
         }
         back(app)
         close(app)
+    }
 
+    func testNewParents() {
+        let app = launch(["-hs_lang", "en", "-gender", "female"])
+        home(app)
         _ = search(app, "New parents")
         openResult(app, "New parents")
         heading(app, "After the baby arrives")
@@ -319,7 +336,11 @@ final class SmokeUITests: XCTestCase {
         selected(control(app, "Support"))
         back(app)
         close(app)
+    }
 
+    func testHeadache() {
+        let app = launch(["-hs_lang", "en", "-gender", "female"])
+        home(app)
         bottom(app, 3, "Cycle")
         section(app, "More")
         button(app, containing: "Headaches").tap()
@@ -329,7 +350,11 @@ final class SmokeUITests: XCTestCase {
         button(app, containing: "Edit today's headache (4/10)")
         shot(app, "73-headache")
         back(app)
+    }
 
+    func testPlansFromProfile() {
+        let app = launch(["-hs_lang", "en", "-gender", "female"])
+        home(app)
         profile(app)
         button(app, containing: "Your plan").tap()
         XCTAssertTrue(app.navigationBars["Plan and account"].waitForExistence(timeout: 10))
@@ -508,27 +533,30 @@ final class SmokeUITests: XCTestCase {
     }
 
     /// Every requested picture must have a destination. Never start a walk or match.
-    func testAdShots() {
-        func capture(_ name: String, _ route: (XCUIApplication) -> Void) {
-            let app = launch(["-hs_lang", "en", "-themeMode", "dark"])
-            defer {
-                app.terminate()
-                XCTAssertTrue(app.wait(for: .notRunning, timeout: 20))
-            }
-            home(app)
-            route(app)
-            shot(app, name)
+    private func capture(_ name: String, _ route: (XCUIApplication) -> Void) {
+        let app = launch(["-hs_lang", "en", "-themeMode", "dark"])
+        defer {
+            app.terminate()
+            XCTAssertTrue(app.wait(for: .notRunning, timeout: 20))
         }
-        func bible(_ app: XCUIApplication) {
-            faith(app, dark: true)
-            section(app, "Bible")
-        }
-        func pray(_ app: XCUIApplication) {
-            faith(app, dark: true)
-            section(app, "Pray & Listen")
-        }
+        home(app)
+        route(app)
+        shot(app, name)
+    }
+    private func adBible(_ app: XCUIApplication) {
+        faith(app, dark: true)
+        section(app, "Bible")
+    }
+    private func adPray(_ app: XCUIApplication) {
+        faith(app, dark: true)
+        section(app, "Pray & Listen")
+    }
 
+    func testAdShots() {
         capture("A01-home") { heading($0, "Your day so far") }
+    }
+
+    func testCaptureBethlehem() {
         capture("A02-bethlehem") { app in
             // The Advent Home card is seasonal. Journeys has this route all year.
             _ = search(app, "Journeys")
@@ -542,45 +570,75 @@ final class SmokeUITests: XCTestCase {
             heading(app, "Nazareth to Bethlehem")
             heading(app, "Now walking")
         }
+    }
+
+    func testCaptureFaithToday() {
         capture("A03-faith-today") { faith($0, dark: true) }
+    }
+
+    func testCaptureFaithPrayer() {
         capture("A04-faith-pray") { app in
-            pray(app)
+            adPray(app)
             button(app, containing: "Your prayer garden")
         }
+    }
+
+    func testCapturePrayerWalk() {
         capture("A05-prayer-walk") { app in
-            pray(app)
+            adPray(app)
             button(app, containing: "Pray as you walk").tap()
             heading(app, "Prayer Walk")
             control(app, "Start")
         }
+    }
+
+    func testCaptureBibleEntry() {
         capture("A06-bible") { app in
-            bible(app)
+            adBible(app)
             button(app, containing: "Read the Bible").tap()
             _ = john(app)
         }
+    }
+
+    func testCaptureBibleWalk() {
         capture("A07-walk-bible") { app in
-            bible(app)
+            adBible(app)
             button(app, containing: "Walk through the Bible").tap()
             control(app, "Start at Genesis 1 today")
         }
+    }
+
+    func testCaptureBibleStudy() {
         capture("A08-bible-studies") { app in
-            bible(app)
+            adBible(app)
             button(app, containing: "Bible studies").tap()
             heading(app, "START HERE · FREE")
         }
+    }
+
+    func testCaptureAudioSection() {
         capture("A09-listen") { app in
-            pray(app)
+            adPray(app)
             heading(app, "Audio")
         }
+    }
+
+    func testCaptureTogether() {
         capture("A10-together") { app in
             faith(app, dark: true)
             section(app, "Together")
             heading(app, "Community")
         }
+    }
+
+    func testCaptureDuelEntry() {
         capture("A11-duels") { app in
             faith(app, dark: true)
             duels(app)
         }
+    }
+
+    func testCaptureDuelMix() {
         capture("A12-duels-mix") { app in
             faith(app, dark: true)
             duels(app)
@@ -590,13 +648,22 @@ final class SmokeUITests: XCTestCase {
             mix.tap()
             XCTAssertNotEqual(before, button(app, containing: "Surprise Mix").screenshot().pngRepresentation)
         }
+    }
+
+    func testCaptureWorkoutEntry() {
         capture("A13-workouts") { app in
             fitness(app)
             section(app, "Train")
             button(app, containing: "Workouts").tap()
             heading(app, "Workouts")
         }
+    }
+
+    func testCaptureFitnessEntry() {
         capture("A15-fitness") { fitness($0) }
+    }
+
+    func testCaptureMap() {
         // Capture the map only after its own content is ready, or explicitly identify the free-plan notice.
         let app = launch(["-hs_lang", "en", "-themeMode", "dark"])
         defer { app.terminate() }
@@ -751,6 +818,11 @@ final class SmokeUITests: XCTestCase {
         visible(app, app.buttons.matching(identifier: "tool-Statistics"), "Fitness statistics", scroll: true)
         visible(app, app.buttons.matching(identifier: "tool-Wearables"), "Fitness wearables", scroll: true)
         shot(app, "52-fitness-progress")
+    }
+
+    func testPeriodAndInsights() {
+        let app = launch(["-hs_lang", "en", "-gender", "female"])
+        home(app)
         bottom(app, 3, "Cycle")
         let period = button(app, containing: "Log my last period")
         shot(app, "53-cycle-empty")
@@ -760,20 +832,27 @@ final class SmokeUITests: XCTestCase {
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         shot(app, "53b-period-days")
         save.tap()
-        XCTAssertTrue(app.staticTexts["Day 1"].firstMatch.waitForExistence(timeout: 10))
-        heading(app, "Day 1")
+        let day = visible(app, app.staticTexts.matching(identifier: "cycle-ring-day"), "cycle day after saving", timeout: 20)
+        XCTAssertEqual(day.label, "Day 1")
         shot(app, "54-cycle-today")
         section(app, "Plan")
         shot(app, "55-cycle-plan")
         section(app, "Insights")
         heading(app, "Your cycle history")
         shot(app, "56-cycle-insights")
+    }
+
+    func testBringData() {
+        let app = launch(["-hs_lang", "en", "-gender", "female"])
+        home(app)
         profile(app)
         shot(app, "57-profile")
         button(app, containing: "Bring your data")
         shot(app, "58-profile-more")
         app.terminate()
+    }
 
+    func testMensCheckIn() {
         let man = launch(["-hs_lang", "en", "-gender", "male"])
         home(man)
         bottom(man, 3, "Men")
