@@ -1,7 +1,7 @@
-name: Check TestFlight internal availability of 1235 and promotion reviews
+name: Verify the current Apple review queue and approved placements before submission
 on:
   push:
-    tags: ['art-complete-1235-valid']
+    tags: ['art-complete-1235-preflight']
 permissions:
   contents: read
 jobs:
@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check TestFlight internal availability of 1235 and promotion reviews
+      - name: Verify the current Apple review queue and approved placements before submission
         env:
           ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
