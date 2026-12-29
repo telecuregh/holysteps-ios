@@ -1,12 +1,12 @@
 name: Verify current HolySteps iPhone button destinations
 on:
   push:
-    tags: ['qa-complete-ui-1235-b']
+    tags: ['qa-complete-ui-1235-c']
 permissions:
   contents: read
 jobs:
   verify:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 105
     steps:
       - uses: actions/checkout@v4
