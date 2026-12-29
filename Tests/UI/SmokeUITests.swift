@@ -176,8 +176,10 @@ final class SmokeUITests: XCTestCase {
             button(app, containing: option).tap()
             advance()
         }
-        button(app, containing: "Cycle & women's wellness").tap()
-        choose("Faith & prayer")
+        // The first interest determines the landing tab. This case expects Faith
+        // and also checks the cycle questions for users who explicitly want both.
+        button(app, containing: "Faith & prayer").tap()
+        choose("Cycle & women's wellness")
         choose("a Woman")
         let name = visible(app, app.textFields, "setup name")
         name.tap()
