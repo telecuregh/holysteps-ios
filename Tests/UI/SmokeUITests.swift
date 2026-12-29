@@ -147,6 +147,20 @@ final class SmokeUITests: XCTestCase {
     }
 
     /// Account entry now precedes setup. The current app uses the device language on first launch.
+    func testFitnessOnlySetup() {
+        let app = launch(["-onboarded", "NO", "-AppleLanguages", "(en)"])
+        control(app, "Continue without an account").tap()
+        control(app, "Get Started").tap()
+        button(app, containing: "Fitness & steps").tap()
+        control(app, "Continue").tap()
+        button(app, containing: "a Woman").tap()
+        control(app, "Continue").tap()
+        control(app, "Skip").tap()
+        button(app, containing: "Lightly active")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS 'I have periods'")).firstMatch.exists)
+        shot(app, "fitness-after-name")
+    }
+
     func testOnboarding() {
         let app = launch(["-onboarded", "NO", "-AppleLanguages", "(en)"])
         XCTAssertTrue(app.buttons["Sign up"].waitForExistence(timeout: 30))
@@ -162,6 +176,7 @@ final class SmokeUITests: XCTestCase {
             button(app, containing: option).tap()
             advance()
         }
+        button(app, containing: "Cycle & women's wellness").tap()
         choose("Faith & prayer")
         choose("a Woman")
         let name = visible(app, app.textFields, "setup name")

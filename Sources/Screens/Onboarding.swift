@@ -82,7 +82,17 @@ enum Profile {
 
     /// Plans.kt fittingPlans: their body plan, Faith (only in Faith mode: Wellness mode never suggests a faith plan), and
     /// Fitness when the goals or step goal point there; Fitness when nothing else fits.
-    static func fittingPlans(male: Bool?, goals: [String], stepGoal: Int, faith: Bool = true) -> [Plan] {
+    static func fittingPlans(male: Bool?, goals: [String], stepGoal: Int, faith: Bool = true, interests: [EngagementStore.Persona] = []) -> [Plan] {
+        let chosen = interests.compactMap { interest -> Plan? in
+            switch interest {
+            case .fitness: return .fitness
+            case .cycle: return male == false ? .cycle : nil
+            case .mensHealth: return male == true ? .wellness : nil
+            case .faith: return faith ? .faith : nil
+            case .unset: return nil
+            }
+        }
+        if !chosen.isEmpty { return chosen }
         let g = goals.joined(separator: " ").lowercased()
         func has(_ w: String...) -> Bool { w.contains { g.contains($0) } }
         var out: [Plan] = []
@@ -207,9 +217,15 @@ struct OnboardingView: View {
     private var canOfferAccount: Bool { !TeenProfile.isTeen && !Account.status.signedIn }
     private var isFemale: Bool { gender == "female" }
     private var faith: Bool { contentMode == .faith }
-    private var postMenopause: Bool { isFemale && lifeStage == "POSTMENOPAUSE" }
+    private var cycleSetup: Bool {
+        Self.includesCycle(female: isFemale, teen: TeenProfile.isTeen, interests: personas)
+    }
+    static func includesCycle(female: Bool, teen: Bool, interests: [EngagementStore.Persona]) -> Bool {
+        female && (teen || interests.contains(.cycle))
+    }
+    private var postMenopause: Bool { cycleSetup && lifeStage == "POSTMENOPAUSE" }
     private var flow: [Step] {
-        Self.flow(faith: faith, teen: TeenProfile.isTeen, female: isFemale, postMenopause: postMenopause, skipBackup: emailKnown || backupWasOn)
+        Self.flow(faith: faith, teen: TeenProfile.isTeen, female: cycleSetup, postMenopause: postMenopause, skipBackup: emailKnown || backupWasOn)
     }
 
     /// The steps for these answers (pure, tested).
@@ -526,7 +542,7 @@ struct OnboardingView: View {
             }
             if postMenopause {
                 planRow("🌿", "Vitality plan", "Strength, balance and heart days built for this season, no cycle tracking")
-            } else if isFemale {
+            } else if cycleSetup {
                 if let lp = lastPeriod {
                     let day = CycleLogic.cycleDay(lastStart: lp, length: cycleLen)
                     let phase = CyclePhase.forDay(day, periodLength: periodLen, cycleLength: cycleLen)
@@ -548,7 +564,7 @@ struct OnboardingView: View {
                 }
                 .padding(.top, 6)
             } else {
-                let fits = Profile.fittingPlans(male: gender.map { $0 == "male" }, goals: goals, stepGoal: stepGoal, faith: faith)
+                let fits = Profile.fittingPlans(male: gender.map { $0 == "male" }, goals: goals, stepGoal: stepGoal, faith: faith, interests: personas)
                 GlassCard {
                     VStack(alignment: .leading, spacing: 6) {
                         T("👑 Plans made for you").font(.hs(14, .bold)).foregroundStyle(HS.text)
@@ -585,17 +601,21 @@ struct OnboardingView: View {
         ContentMode.current = contentMode
         store.name = first.isEmpty ? SetupCopy.defaultName(faith: faith, male: gender == "male") : first
         store.gender = gender ?? ""
-        store.cycleLength = cycleLen
-        store.periodLength = periodLen
-        if !postMenopause, let lp = lastPeriod, isFemale { store.eraseCycleData(); store.setLegacyStart(lp) }
+        if cycleSetup {
+            store.cycleLength = cycleLen
+            store.periodLength = periodLen
+        }
+        if !postMenopause, let lp = lastPeriod, cycleSetup { store.eraseCycleData(); store.setLegacyStart(lp) }
         ud.set(stepGoal, forKey: "stepGoal")
         // Wellness mode has no faith in workouts whatever this says (FitnessFaith.effective); the Faith answer is kept.
         if faith { FitnessFaith.setting = fitnessFaith }
-        ud.set(isFemale && !TeenProfile.isTeen ? (lifeStage ?? "CYCLING") : "CYCLING", forKey: "lifeStage")
+        if cycleSetup {
+            ud.set(TeenProfile.isTeen ? "CYCLING" : (lifeStage ?? "CYCLING"), forKey: "lifeStage")
+            ud.set(TeenProfile.isTeen ? "TRACK" : (cycleGoal ?? "WELLNESS"), forKey: "cycleGoal")
+            ud.set(regularity, forKey: "cycleRegularity")
+        }
         ud.set(faithStage ?? "GROWING", forKey: "faithStage")
         ud.set(tradition ?? "NON_DENOMINATIONAL", forKey: "faithTradition")
-        ud.set(TeenProfile.isTeen ? "TRACK" : (cycleGoal ?? "WELLNESS"), forKey: "cycleGoal")
-        ud.set(regularity, forKey: "cycleRegularity")
         ud.set(goals, forKey: "goals")
         ud.set(reminder, forKey: "reminderTime")
         MotivationSettings.save(on: motivationOn, topics: motivationTopics.filter { id in MotivationSettings.offered.contains { $0.id == id } })

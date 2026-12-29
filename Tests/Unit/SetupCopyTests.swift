@@ -45,6 +45,17 @@ final class SetupCopyTests: XCTestCase {
         XCTAssertEqual(Profile.goals(male: false, faith: true).first, "🙏 Deepen my prayer life")
     }
 
+    func testFitnessSetupHonorsSelectedInterests() {
+        for interests: [EngagementStore.Persona] in [[.fitness], [.faith], [.faith, .fitness], [.mensHealth]] {
+            XCTAssertFalse(OnboardingView.includesCycle(female: true, teen: false, interests: interests))
+        }
+        XCTAssertTrue(OnboardingView.includesCycle(female: true, teen: false, interests: [.cycle, .fitness]))
+        XCTAssertFalse(OnboardingView.includesCycle(female: false, teen: false, interests: [.cycle]))
+        for male in [false, true] {
+            XCTAssertEqual(Profile.fittingPlans(male: male, goals: [], stepGoal: 5000, faith: false, interests: [.fitness]), [.fitness])
+        }
+    }
+
     func testWellnessSkipsTheFaithQuestions() {
         let faithSteps: Set<OnboardingView.Step> = [.faith, .tradition, .fitnessFaith]
         let wellness = OnboardingView.flow(faith: false, teen: false, female: true, postMenopause: false, skipBackup: false)
