@@ -1,7 +1,7 @@
 name: Check HolySteps US subscription prices
 on:
   push:
-    tags: ['qa-price-1234-b']
+    tags: ['qa-price-1234-c']
 permissions:
   contents: read
 jobs:
@@ -17,4 +17,6 @@ jobs:
           ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
-        run: /usr/bin/python3 .github/scripts/qa_us_prices.py
+        run: |
+          /usr/bin/python3 .github/scripts/qa_us_prices.py
+          /usr/bin/python3 .github/scripts/qa_regions.py
