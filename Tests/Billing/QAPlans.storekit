@@ -1,0 +1,66 @@
+{
+  "identifier": "037A5EDC",
+  "nonRenewingSubscriptions": [],
+  "products": [],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [
+    {
+      "id": "48813290",
+      "localizations": [],
+      "name": "Local Plans",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "10.00",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "8000000001",
+          "localizations": [
+            {
+              "description": "Complete plan test fixture",
+              "displayName": "Complete",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.holysteps.app.complete.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Complete",
+          "subscriptionGroupID": "48813290",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "3.00",
+          "familyShareable": false,
+          "groupNumber": 2,
+          "internalID": "8000000002",
+          "localizations": [
+            {
+              "description": "Faith plan test fixture",
+              "displayName": "Faith",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.holysteps.app.unified.calm.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Faith",
+          "subscriptionGroupID": "48813290",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}
