@@ -23,7 +23,13 @@ struct TodayStepCard: View {
                     T("3 minutes of prayer with Grace").font(.hs(18, .semibold)).foregroundStyle(HS.text)
                     T(streak > 0 ? "Keep your streak going today." : "One short prayer starts your streak.")
                         .font(.hs(13)).foregroundStyle(HS.textMuted)
-                    NavigationLink { AudioPrayerView() } label: { gold("Pray now") }.buttonStyle(.plain)
+                    if let prayer = AudioPrayerSession.find("strength_grace_enough") {
+                        T(prayer.title).font(.hs(14, .semibold)).foregroundStyle(HS.textSecondary)
+                        NavigationLink { AudioPrayerView(startingSession: prayer) } label: { gold("Pray now") }
+                            .buttonStyle(.plain).accessibilityIdentifier("today.grace")
+                    } else {
+                        T("This prayer is unavailable.").font(.hs(14)).foregroundStyle(HS.textSecondary)
+                    }
                     Button { store.togglePrayer(firstOpen) } label: {
                         T("I already prayed today").font(.hs(13, .semibold)).foregroundStyle(HS.peach).frame(maxWidth: .infinity, minHeight: 36)
                     }

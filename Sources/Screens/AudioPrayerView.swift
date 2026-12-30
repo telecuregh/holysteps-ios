@@ -189,6 +189,14 @@ enum ListenPlanner {
 // MARK: - Screen
 
 struct AudioPrayerView: View {
+    @Environment(\.dismiss) private var dismiss
+    private let direct: Bool
+
+    init(startingSession: AudioPrayerSession? = nil) {
+        direct = startingSession != nil
+        _activeSession = State(initialValue: startingSession)
+    }
+
     @State private var activeSession: AudioPrayerSession?
     @State private var completed: Set<String> = {
         let raw = UserDefaults.hs.stringArray(forKey: "audioPrayerCompleted") ?? []
@@ -215,7 +223,7 @@ struct AudioPrayerView: View {
                         UserDefaults.hs.set(Array(completed), forKey: "audioPrayerCompleted")
                         ActivityLog.shared.add(.prayerAudio)
                     },
-                    onClose: { activeSession = nil }
+                    onClose: { if direct { dismiss() } else { activeSession = nil } }
                 )
             } else {
                 listView
@@ -481,7 +489,13 @@ struct AudioPlayerView: View {
                     Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                         .font(.scaled(32)).foregroundStyle(HS.onGold)
                 }
+                .contentShape(Circle())
                 .onTapGesture { togglePlay() }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(tr(isPlaying ? "Pause" : "Play"))
+                .accessibilityIdentifier("grace.play")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { togglePlay() }
                 .padding(.bottom, 32)
 
                 // Title

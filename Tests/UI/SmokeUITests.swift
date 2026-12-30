@@ -488,6 +488,23 @@ final class SmokeUITests: XCTestCase {
         shot(app, "09-listening")
     }
 
+    func testTodayGracePrayer() {
+        let app = launch(["-hs_lang", "en"])
+        home(app)
+        faith(app)
+        let link = app.buttons["today.grace"]
+        XCTAssertTrue(link.waitForExistence(timeout: 15))
+        link.tap()
+        let play = app.buttons["grace.play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 12))
+        XCTAssertTrue(app.staticTexts["My Grace Is Enough"].exists)
+        XCTAssertFalse(app.staticTexts["Guided Prayer"].exists)
+        XCTAssertEqual(play.label, "Play")
+        shot(app, "today-grace-ready")
+        play.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == %@ AND label == %@", "grace.play", "Pause")).firstMatch.waitForExistence(timeout: 6))
+    }
+
     func testFaithTabs() {
         let app = launch(["-hs_lang", "en"])
         home(app)

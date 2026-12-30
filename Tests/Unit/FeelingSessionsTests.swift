@@ -14,9 +14,20 @@ final class FeelingSessionsTests: XCTestCase {
         "w_menopause_cool", "w_menopause_growing", "w_hot_flash_calm", "w_night_sweats",
     ]
 
+    @MainActor func testTodayGracePrayer() throws {
+        let prayer = try XCTUnwrap(AudioPrayerSession.find("strength_grace_enough"))
+        XCTAssertEqual(prayer.title, "My Grace Is Enough")
+        XCTAssertEqual(prayer.durationSeconds, 180)
+        XCTAssertFalse(prayer.premium)
+        let keys: Set<String> = ["011e9524d67dae52", "0c3fab83b72dd577", "22af7405da076397", "251ae9e67f577ac9", "31efff2627d2936f", "3d1436de1134dc33", "502450ab7b317fe3", "506c6f8ca1d5db3e", "5aa990a1a2fb073f", "5ca0e0bedf8f8a68", "760f2fcd24f3db28", "82ce818a0ee5ec04", "8e11c8f66ca75510", "95841a6c360267d7", "be454d964720e7dc", "c0ac77d8f670ede5", "f5d45bb6e844d71c"]
+        let items = GraceSessionReader.items(prayer.script)
+        XCTAssertEqual(GraceSessionReader.spokenLines(items), keys.count)
+        XCTAssertTrue(GraceSessionReader.unrecorded(items) { keys.contains(Narration.key($0)) }.isEmpty)
+    }
+
     @MainActor func testEverySessionIsBundled() {
         let byId = Dictionary(uniqueKeysWithValues: audioPrayerSessions.map { ($0.id, $0) })
-        XCTAssertEqual(audioPrayerSessions.count, 38)
+        XCTAssertEqual(audioPrayerSessions.count, 39)
         for id in newIds {
             guard let s = byId[id] else { XCTFail("\(id) missing from sanctuary.json"); continue }
             XCTAssertTrue(["After a workout", "Cycle care", "Menopause care"].contains(s.category), id)

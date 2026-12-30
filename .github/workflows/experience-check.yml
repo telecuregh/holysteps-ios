@@ -9,9 +9,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(endsWith(github.ref_name, '-catalog') && '["catalog"]' || endsWith(github.ref_name, '-recheck') && '["entry","care"]' || endsWith(github.ref_name, '-retry') && '["retry"]' || endsWith(github.ref_name, '-return') && '["care"]' || endsWith(github.ref_name, '-newphone') && '["newphone"]' || endsWith(github.ref_name, '-care') && '["care","settings"]' || endsWith(github.ref_name, '-billing') && '["billing"]' || endsWith(github.ref_name, '-followup') && '["tracking","care","discovery"]' || endsWith(github.ref_name, '-recap') && '["recap"]' || endsWith(github.ref_name, '-journeys') && '["reader","explore"]' || endsWith(github.ref_name, '-signup') && '["signup"]' || endsWith(github.ref_name, '-grants') && '["grants"]' || endsWith(github.ref_name, '-tours') && '["tours"]' || '["account","navigation","tablet"]') }}
+        part: ${{ fromJSON(endsWith(github.ref_name, '-prayer') && '["prayer"]' || endsWith(github.ref_name, '-catalog') && '["catalog"]' || endsWith(github.ref_name, '-recheck') && '["entry","care"]' || endsWith(github.ref_name, '-retry') && '["retry"]' || endsWith(github.ref_name, '-return') && '["care"]' || endsWith(github.ref_name, '-newphone') && '["newphone"]' || endsWith(github.ref_name, '-care') && '["care","settings"]' || endsWith(github.ref_name, '-billing') && '["billing"]' || endsWith(github.ref_name, '-followup') && '["tracking","care","discovery"]' || endsWith(github.ref_name, '-recap') && '["recap"]' || endsWith(github.ref_name, '-journeys') && '["reader","explore"]' || endsWith(github.ref_name, '-signup') && '["signup"]' || endsWith(github.ref_name, '-grants') && '["grants"]' || endsWith(github.ref_name, '-tours') && '["tours"]' || '["account","navigation","tablet"]') }}
     # Permit a hosted Intel Mac fallback when the arm64 queue is unavailable.
-    runs-on: ${{ !contains(github.ref_name, '-intel-') && contains(fromJSON('["billing","care","entry","catalog"]'), matrix.part) && 'macos-26' || 'macos-26-intel' }}
+    runs-on: ${{ !contains(github.ref_name, '-intel-') && contains(fromJSON('["billing","care","entry","catalog","prayer"]'), matrix.part) && 'macos-26' || 'macos-26-intel' }}
     timeout-minutes: 210
     steps:
       - uses: actions/checkout@v4
@@ -44,6 +44,7 @@ jobs:
           smoke=HolyStepsUITests/SmokeUITests
           modes() { opts=(); for name in "$@"; do opts+=("-only-testing:$smoke/test$name"); done; }
           case "$PART" in
+            prayer) modes TodayGracePrayer; opts+=("-only-testing:HolyStepsTests/FeelingSessionsTests") ;;
             billing) opts=(-only-testing:HolyStepsTests/LocalPlanTests -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 360) ;;
             newphone) modes NewPhoneWellnessProfile MensCheckIn PeriodAndInsights; opts+=("-only-testing:HolyStepsTests/PhoneMoveTests" "-only-testing:HolyStepsTests/WellnessPreferenceTests") ;;
             tracking) modes Tabs PeriodAndInsights BringData MensCheckIn Headache ;;
