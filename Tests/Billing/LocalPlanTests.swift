@@ -26,11 +26,20 @@ final class LocalPlanTests: XCTestCase {
         print("QA billing read entitlements", item)
         await initial.refreshOwned()
         XCTAssertTrue(initial.ownedItems.isEmpty)
-        // SKTestSession only. This exercises a fresh device recovering a purchase
-        // made elsewhere, with no App Store login or live purchase sheet.
+        // Use the same StoreKit 2 purchase API as the Subscribe button. Do not
+        // attempt checkout unless BOTH the host and offer match the local catalog.
         #if DEBUG && targetEnvironment(simulator)
+        guard Bundle.main.bundleIdentifier == "qa.local.com.holysteps.app",
+              let offer = try await Product.products(for: [id]).first,
+              offer.id == id, offer.description.hasSuffix(" plan test fixture"),
+              offer.type == .autoRenewable, offer.subscription?.subscriptionPeriod.unit == .month,
+              offer.price == Decimal(item == "faith_monthly" ? 3 : 10) else {
+            return XCTFail("The local monthly catalog was not loaded by StoreKit")
+        }
         print("QA billing start local purchase", item)
-        let purchase = try await session.buyProduct(identifier: id, options: [])
+        guard case .success(.verified(let purchase)) = try await offer.purchase() else {
+            return XCTFail("The simulator did not verify the local purchase")
+        }
         #else
         #error("Billing checks require a Debug simulator")
         #endif
