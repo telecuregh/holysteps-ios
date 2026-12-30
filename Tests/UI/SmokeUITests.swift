@@ -276,7 +276,12 @@ final class SmokeUITests: XCTestCase {
         add.tap()
         let field = app.descendants(matching: .any).matching(identifier: "garden-prayer").firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 20), "Missing prayer editor")
-        field.tap()
+        // The sheet requests focus in onAppear. Wait for that transition before
+        // querying the editing responder. Tap only when focus was not acquired.
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 8) {
+            XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 15))
+            field.tap()
+        }
         // Multiline SwiftUI text fields expose a nested editor on some iOS versions.
         // Type into the focused responder, then require the real confirmation to become enabled.
         app.typeText("Test prayer")
@@ -788,7 +793,9 @@ final class SmokeUITests: XCTestCase {
             visible(app, app.buttons.matching(identifier: "tool-Log a Walk"), "Log a Walk", scroll: true)
             shot(app, "T-\(mode)-05-fitness-train")
             section(app, "Progress")
-            heading(app, "Your data")
+            visible(app, app.buttons.matching(identifier: "tool-Statistics"), "Fitness statistics", scroll: true)
+            visible(app, app.buttons.matching(identifier: "tool-Wearables"), "Fitness wearables", scroll: true)
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == %@", "Your data")).allElementsBoundByIndex.contains { $0.isHittable }, "Check the heading in the visible tab, not the hidden Profile copy")
             shot(app, "T-\(mode)-06-fitness-progress")
             bottom(app, 3, "Cycle")
             button(app, containing: "Log my last period")
@@ -869,13 +876,11 @@ final class SmokeUITests: XCTestCase {
         button(app, containing: "Bedtime stories")
         shot(app, "44-search")
         // Recap is indexed by "week", not "sleep". Require the result inside Search.
-        // Scrolling results can dismiss the keyboard. Refocus and use the real clear action.
-        field.tap()
-        let clear = field.buttons.firstMatch
-        XCTAssertTrue(clear.waitForExistence(timeout: 8), "Missing search clear button")
+        // The named clear button sits beside the TextField in the pinned search bar.
+        let clear = control(app, "Clear")
         clear.tap()
-        field.tap()
-        field.typeText("weekly recap")
+        XCTAssertTrue(clear.waitForNonExistence(timeout: 8), "Clear must remove the search text")
+        enter(app, field, "weekly recap")
         let replacement = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "weekly recap"), object: field)
         wait(for: [replacement], timeout: 10)
         openResult(app, "Your week")
