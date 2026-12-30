@@ -1,13 +1,15 @@
 name: Submit HolySteps Grace and Wellness update for manual release
 on:
   push:
-    tags: ['review-wellness-416-1240-b']
+    tags: ['review-wellness-416-1240-c']
 permissions:
   contents: read
   actions: read
+  checks: read
 concurrency:
   group: review-fitness-416
-  cancel-in-progress: false
+  # Supersede the waiting 1240 submission job only. UI tests run in a separate workflow.
+  cancel-in-progress: ${{ github.ref_name == 'review-wellness-416-1240-c' }}
 jobs:
   review:
     runs-on: ubuntu-latest
@@ -20,7 +22,7 @@ jobs:
             const deadline = Date.now() + 200*60*1000
             for (const [run_id,sha,workflow] of [
               [52804868250, '41cdd228e7ae62e2952e5e6fd0ebfcf3672770b6', 'experience-check'],
-              [52854260999, '8278a24618ead2ce174d0f87d7cc7bed51312aba', 'experience-check'],
+              [52856708935, 'c29dcd7b367c958716d705bcded74c40dbf5e66d', 'check-status'],
               [52847140292, '4b96d8c41ff687159d1f388d4bc38b534da5b060', 'testflight']
             ]) {
               for (;;) {
@@ -30,6 +32,15 @@ jobs:
                   throw Error('Unexpected release input '+run_id)
                 if (data.status === 'completed') {
                   if (data.conclusion !== 'success') throw Error('Failed checks or upload '+run_id)
+                  if (workflow === 'check-status') {
+                    const jobs = await github.rest.actions.listJobsForWorkflowRun({...context.repo,run_id})
+                    const job = jobs.data.jobs.find(job => job.name === 'build-status' && job.conclusion === 'success')
+                    if (!job) throw Error('Missing Apple status evidence')
+                    const {data: annotations} = await github.rest.checks.listAnnotations({...context.repo,check_run_id:job.id})
+                    const notes = annotations.map(a => a.message.trim())
+                    if (!['Build 1240 VALID expired False','Version 1.4.416','TestFlight IN_BETA_TESTING READY_FOR_BETA_SUBMISSION'].every(note => notes.includes(note)))
+                      throw Error('Apple has not confirmed valid TestFlight build 1240')
+                  }
                   core.info('Verified '+run_id)
                   break
                 }
