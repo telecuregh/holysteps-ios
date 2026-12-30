@@ -133,13 +133,13 @@ final class SmokeUITests: XCTestCase {
     }
 
     private func closeSearch(_ app: XCUIApplication) {
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.textFields.matching(identifier: "feature-query").firstMatch.waitForExistence(timeout: 10))
         let closeSearch = visible(app, app.buttons.matching(identifier: "close-feature-search"), "Close search")
         XCTAssertEqual(closeSearch.label, "Close")
         closeSearch.tap()
         XCTAssertTrue(closeSearch.waitForNonExistence(timeout: 25), "The search sheet must close on one tap")
         home(app)
-        XCTAssertFalse(app.searchFields.firstMatch.exists && app.searchFields.firstMatch.isHittable)
+        XCTAssertFalse(app.textFields.matching(identifier: "feature-query").firstMatch.exists && app.textFields.matching(identifier: "feature-query").firstMatch.isHittable)
     }
 
     private func enter(_ app: XCUIApplication, _ field: XCUIElement, _ value: String) {
@@ -163,14 +163,14 @@ final class SmokeUITests: XCTestCase {
 
     private func search(_ app: XCUIApplication, _ term: String) -> XCUIElement {
         control(app, "Search").tap()
-        let field = visible(app, app.searchFields, "feature search")
+        let field = visible(app, app.textFields.matching(identifier: "feature-query"), "feature search")
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         enter(app, field, term)
         return field
     }
 
     private func openResult(_ app: XCUIApplication, _ title: String) {
-        XCTAssertTrue(app.searchFields.firstMatch.isHittable)
+        XCTAssertTrue(app.textFields.matching(identifier: "feature-query").firstMatch.isHittable)
         // Search rows are NavigationLinks in a SwiftUI List. Exclude Home cards behind the sheet.
         let rows = app.collectionViews.firstMatch.exists ? app.collectionViews.buttons : app.tables.buttons
         visible(app, rows.matching(NSPredicate(format: "label ENDSWITH %@", title)), title).tap()
@@ -390,6 +390,9 @@ final class SmokeUITests: XCTestCase {
         XCTAssertTrue(save.isEnabled)
         save.tap()
         XCTAssertTrue(temperature.waitForNonExistence(timeout: 25), "Temperature form stayed open")
+        let saved = app.staticTexts["101.2°F"].firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 20), "Saved temperature missing. Empty state: \(app.staticTexts["Check for a fever"].exists)")
+        heading(app, "101.2°F")
         heading(app, "Fever")
         shot(app, "72-temperature")
         back(app)

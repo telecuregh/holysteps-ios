@@ -180,11 +180,31 @@ struct AppSearchView: View {
                 }
                 .scrollContentBackground(.hidden)
             }
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: tr("Find anything in HolySteps"))
+            // Keep editing and dismissal separate. System search can collapse
+            // the toolbar after navigating back from a result.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                HStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass").accessibilityHidden(true)
+                    TextField(tr("Find anything in HolySteps"), text: $query)
+                        .accessibilityIdentifier("feature-query")
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .submitLabel(.search)
+                        .frame(minHeight: 44)
+                    if !query.isEmpty {
+                        Button { query = "" } label: {
+                            Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+                        }.accessibilityLabel(tr("Clear"))
+                    }
+                }
+                .foregroundStyle(HS.text)
+                .padding(.leading, 12)
+                .background(HS.cardFill, in: RoundedRectangle(cornerRadius: 12))
+                .padding(.horizontal, 16).padding(.vertical, 6)
+                .background(HS.solidSurface)
+            }
             .navigationTitle(D(tr("Search")))
             .navigationBarTitleDisplayMode(.inline)
-            // Control the presenting sheet, even after returning from a nested detail.
-            // The system search field also has a cancel action that only exits editing.
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button(tr("Close")) { isOpen = false }

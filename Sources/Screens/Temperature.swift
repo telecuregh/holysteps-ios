@@ -101,7 +101,9 @@ enum TempLog {
 struct TemperatureView: View {
     @EnvironmentObject var store: AppStore
     @State private var logging = false
-    @State private var refresh = 0
+    // Load only inside the consent gate. Use the saved entries as the view's
+    // state so a write or deletion immediately updates both summary and history.
+    @State private var savedReadings: [TempLog.Entry]?
     @StateObject private var health = HealthTemps()
     @SealedStorage("cycleGoal") private var cycleGoal = "WELLNESS"
 
@@ -123,7 +125,7 @@ struct TemperatureView: View {
 
     @ViewBuilder private var teenGuardedBody: some View { FirstUseConsentGate(area: .temp) {
         let pregnancyYear = cycleGoal == "PREGNANT" || cycleGoal == "POSTPARTUM"
-        let mine = TempLog.entries.map { ($0, false) }
+        let mine = (savedReadings ?? TempLog.entries).map { ($0, false) }
         let all = (mine + health.body.map { ($0, true) }).sorted { $0.0.at < $1.0.at }
         let entries = all.map(\.0)
         ZStack {
@@ -192,7 +194,10 @@ struct TemperatureView: View {
                                     }
                                     Spacer(minLength: 0)
                                     if !fromDevice {
-                                        Button { TempLog.entries = TempLog.entries.filter { $0 != e }; refresh += 1 } label: {
+                                        Button {
+                                            TempLog.entries = TempLog.entries.filter { $0 != e }
+                                            savedReadings = TempLog.entries
+                                        } label: {
                                             D("✕").font(.hs(14)).foregroundStyle(HS.textMuted).frame(width: 36, height: 36)
                                         }
                                         .buttonStyle(.plain).accessibilityLabel(tr("Delete"))
@@ -201,7 +206,6 @@ struct TemperatureView: View {
                                 .padding(.vertical, 6)
                             }
                         }
-                        .id(refresh)
                     }
 
                     // ── How to take it ──
@@ -228,6 +232,7 @@ struct TemperatureView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { savedReadings = TempLog.entries }
         .task { await health.load() }
         .sheet(isPresented: $logging) {
             LogTempSheet(cycling: !pregnancyYear && !store.periodStarts.isEmpty) { e, morning in
@@ -235,7 +240,7 @@ struct TemperatureView: View {
                 ActivityLog.shared.add(.tracker)
                 // Taken first thing on waking by a woman tracking her cycle: it also counts as her morning (basal) temperature.
                 if morning && e.who == "me" && (94.0...101.5).contains(e.f) { FertilitySigns.shared.setTemp(e.f, day: AppStore.dayKey(e.at)) }
-                refresh += 1
+                savedReadings = TempLog.entries
             }
         }
     } }
