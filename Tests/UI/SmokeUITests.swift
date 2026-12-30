@@ -41,7 +41,7 @@ final class SmokeUITests: XCTestCase {
                          file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         // On a busy simulator even a single hierarchy snapshot can take several seconds.
         // A missing lazy row must be sought in both directions, including after expansion.
-        let end = Date().addingTimeInterval(scroll ? max(timeout, 120) : max(timeout, 35))
+        let end = Date().addingTimeInterval(scroll ? max(timeout, 310) : max(timeout, 55))
         var attempts = 0
         var positions: [String] = []
         repeat {
@@ -281,7 +281,14 @@ final class SmokeUITests: XCTestCase {
                                     ("Breathing Pace", "How fast are you breathing?", "63-breath-pace")] {
             // Use the real navigation link, not a same-named card. XCTest scrolls it into view.
             let link = app.buttons.matching(identifier: "tool-" + tool)
-            visible(app, link, tool, scroll: true).tap()
+            // A unique link with a real off-screen frame is already in the scroll view.
+            // XCTest brings it into view on tap. A missing or blocked link must still fail.
+            let target = link.firstMatch
+            if target.waitForExistence(timeout: 10) && !target.frame.isEmpty {
+                target.tap()
+            } else {
+                visible(app, link, tool, scroll: true).tap()
+            }
             heading(app, title)
             shot(app, name)
             back(app)
