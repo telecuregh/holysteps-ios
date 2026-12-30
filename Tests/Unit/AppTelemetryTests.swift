@@ -32,7 +32,7 @@ final class AppTelemetryTests: XCTestCase {
                   "Baby tracker", "Baby log", "Headache diary", "Temperature & fever", "Medicines & supplements", "Wellness helper",
                   "Blood pressure", "Symptom severity", "Skin journal", "Bring your data", "Cycle Circles", "Support her cycle",
                   "Partner coaching", "Calm Check", "Crisis help", "Rings & watches", "Apple Health", "Life & Wellness Trends",
-                  "Your week", "Body & energy", "Women", "Vitality"] {
+                  "Your week", "Body & energy", "Women", "Vitality", "Wellness"] {
             XCTAssertEqual(AppTelemetry.key(title: t), "health", t)
         }
         // The Cycle and Vitality tabs, and anything opened from inside them.

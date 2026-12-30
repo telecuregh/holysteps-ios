@@ -36,6 +36,9 @@ final class AccountEntryUITests: XCTestCase {
                                "-usernameAccountExisting", "YES", "-deviceBackupNotice.v1", "due",
                                "-hs_lang", "en", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
+        guard app.wait(for: .runningForeground, timeout: 25) else {
+            return XCTFail("The returning profile never reached the foreground (state \(app.state.rawValue))")
+        }
         XCTAssertTrue(app.buttons["Home"].firstMatch.waitForExistence(timeout: 25))
         let interruptions = app.descendants(matching: .any).matching(NSPredicate(
             format: "label IN %@", ["HolySteps no longer moves with iCloud", "Get Started",

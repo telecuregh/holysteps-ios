@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(endsWith(github.ref_name, '-prayer') && '["prayer"]' || endsWith(github.ref_name, '-catalog') && '["catalog"]' || endsWith(github.ref_name, '-recheck') && '["entry","care"]' || endsWith(github.ref_name, '-retry') && '["retry"]' || endsWith(github.ref_name, '-return') && '["care"]' || endsWith(github.ref_name, '-newphone') && '["newphone"]' || endsWith(github.ref_name, '-care') && '["care","settings"]' || endsWith(github.ref_name, '-billing') && '["billing"]' || endsWith(github.ref_name, '-followup') && '["tracking","care","discovery"]' || endsWith(github.ref_name, '-recap') && '["recap"]' || endsWith(github.ref_name, '-journeys') && '["reader","explore"]' || endsWith(github.ref_name, '-signup') && '["signup"]' || endsWith(github.ref_name, '-grants') && '["grants"]' || endsWith(github.ref_name, '-tours') && '["tours"]' || '["account","navigation","tablet"]') }}
+        part: ${{ fromJSON(endsWith(github.ref_name, '-account') && '["account"]' || endsWith(github.ref_name, '-prayer') && '["prayer"]' || endsWith(github.ref_name, '-catalog') && '["catalog"]' || endsWith(github.ref_name, '-recheck') && '["entry","care"]' || endsWith(github.ref_name, '-retry') && '["retry"]' || endsWith(github.ref_name, '-return') && '["care"]' || endsWith(github.ref_name, '-newphone') && '["newphone"]' || endsWith(github.ref_name, '-care') && '["care","settings"]' || endsWith(github.ref_name, '-billing') && '["billing"]' || endsWith(github.ref_name, '-followup') && '["tracking","care","discovery"]' || endsWith(github.ref_name, '-recap') && '["recap"]' || endsWith(github.ref_name, '-journeys') && '["reader","explore"]' || endsWith(github.ref_name, '-signup') && '["signup"]' || endsWith(github.ref_name, '-grants') && '["grants"]' || endsWith(github.ref_name, '-tours') && '["tours"]' || '["account","navigation","tablet"]') }}
     # Permit a hosted Intel Mac fallback when the arm64 queue is unavailable.
     runs-on: ${{ !contains(github.ref_name, '-intel-') && contains(fromJSON('["billing","care","entry","catalog","prayer"]'), matrix.part) && 'macos-26' || 'macos-26-intel' }}
     timeout-minutes: 210
@@ -73,6 +73,11 @@ jobs:
           s = open('/tmp/checks.log', errors='replace').read()
           cases = re.findall(r"Test Case '([^']+)' (passed|failed|skipped)", s)
           print('::notice::Totals '+str(dict(collections.Counter(x for _,x in cases))))
+          # The runner limits notices. Put failures before synthetic transfer data.
+          failed = [c for c,r in cases if r != 'passed']
+          if failed: print('::notice::Unsuccessful tests ' + ' | '.join(failed)[:2400])
+          failures = [line.split('/Tests/')[-1][:300] for line in s.splitlines() if 'error:' in line]
+          if failures: print('::notice::Failures ' + ' | '.join(dict.fromkeys(failures))[:3000])
           if os.environ['PART']=='billing': print('::notice::Billing progress '+str(re.findall(r'QA billing [^\n]+',s)[-8:]))
           if os.environ['PART']=='catalog': print('::notice::Offers '+str(re.findall(r'QA catalog offer [^\n]+',s)))
           for vector in re.findall(r'QA_SYNTHETIC_RETURN ([a-zA-Z0-9_-]{100,12000})', s):
@@ -86,8 +91,6 @@ jobs:
                   screens = re.findall(r'QA screen reached ([^\n]+)', block)
                   if 'failed' not in s: continue
                   print('::notice::Last screen '+block.split("'")[0][:90]+' '+(screens[-1][:70] if screens else 'before capture'))
-          failures = [line.split('/Tests/UI/')[-1][:250] for line in s.splitlines() if 'error:' in line]
-          if failures: print('::notice::Failures ' + ' | '.join(dict.fromkeys(failures))[:3000])
           minimum={'prayer':7,'newphone':9,'billing':2,'tracking':5,'catalog':1,'entry':4,'retry':2,'care':2,'settings':4,'discovery':15,'recap':2,'reader':3,'explore':2,'grants':972,'account':978,'navigation':5,'tablet':4,'tours':12,'signup':976}[os.environ['PART']]
           print('::notice::' + str(dict(collections.Counter(c.split()[0] for c,r in cases if 'UITests' in c))))
           assert len(cases)>=minimum and all(r=='passed' for _,r in cases)

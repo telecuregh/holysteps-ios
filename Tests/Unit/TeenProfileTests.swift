@@ -103,6 +103,10 @@ final class TeenProfileTests: XCTestCase {
     /// Every search title is decided for Teen Mode: either hidden, or on this list of screens a teen may open. A new
     /// screen has to be added to one or the other.
     func testEverySearchTitleIsClassified() {
+        // The unconfigured adult profile points to the same fourth tab as Men and Cycle.
+        XCTAssertTrue(AppFeature.all(gender: "", teen: false).contains { $0.title == "Wellness" })
+        XCTAssertFalse(AppFeature.all(gender: "", teen: true).contains { $0.title == "Wellness" })
+        XCTAssertFalse(TeenProfile.allows(feature: "Wellness", teen: true))
         let allowed: Set<String> = [
             "Read the Bible", "Bible studies", "Bible stories for hard days", "Other ancient writings", "Highlights and notes",
             "Bible Reading Plan", "Devotional Plans", "Bible Quiz", "Prayer List", "Faith Journal", "Prayer Log", "This week's sermon",

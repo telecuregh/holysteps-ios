@@ -172,7 +172,7 @@ enum TeenProfile {
         "Reading together", "Weekly league", "Scripture duels", "Safety circle", "Partner coaching", "Prayer Wall", "Habit Circles",
         "Family Faith Relay", "My church", "Live rooms", "Calm Check", "Temperature & fever", "Baby tracker", "Challenges", "Fasting",
         "Body basics", "Checkups & self-checks", "Cycle Circles", "Mood and tests", "Pregnancy tools", "New parents",
-        "Men's wellness", "Support your partner's cycle", "Vitality", "Cycle", "Men", "Backup & restore",
+        "Men's wellness", "Support your partner's cycle", "Vitality", "Cycle", "Men", "Wellness", "Backup & restore",
     ]
 
     /// Search words that point at adult topics: a teen's search for them finds nothing.
