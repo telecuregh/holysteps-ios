@@ -40,3 +40,12 @@ project.write_text(text.replace("      - path: Sources\n", """      - path: Sour
       - path: Tests/Billing/QAPlans.storekit
         buildPhase: resources
 """))
+
+# Scope the local catalog to this generated, disposable simulator scheme.
+text = project.read_text()
+assert text.count("    test:\n") == 1
+project.write_text(text.replace("    test:\n", """    run:
+      config: Debug
+      storeKitConfiguration: Tests/Billing/QAPlans.storekit
+    test:
+"""))

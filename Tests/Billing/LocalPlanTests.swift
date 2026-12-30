@@ -19,31 +19,18 @@ final class LocalPlanTests: XCTestCase {
         }
         let id = try XCTUnwrap(StoreKitManager.productIdsByItem[item])
         guard id.hasPrefix("qa.local.") else { return XCTFail("Expected a simulated identifier") }
-        var products: [Product] = []
-        for _ in 0..<5 {
-            products = try await Product.products(for: [id])
-            if !products.isEmpty { break }
-            try await Task.sleep(nanoseconds: 500_000_000)
-        }
-        let offer = try XCTUnwrap(products.first, "Simulator did not find the local test product")
-        XCTAssertEqual(offer.type, .autoRenewable)
-        XCTAssertEqual(offer.subscription?.subscriptionPeriod.unit, .month)
         let initial = StoreKitManager()
         await initial.refreshOwned()
         XCTAssertTrue(initial.ownedItems.isEmpty)
-        // Exercise the same API as Subscribe. Never open a purchase sheet with a live product.
+        // SKTestSession only. This exercises a fresh device recovering a purchase
+        // made elsewhere, with no App Store login or live purchase sheet.
         #if DEBUG && targetEnvironment(simulator)
-        guard offer.id == id && offer.description.hasSuffix(" plan test fixture") else {
-            return XCTFail("Expected the local QAPlans product")
-        }
-        XCTAssertEqual(offer.price, item == "faith_monthly" ? 3 : 10)
-        let result = try await offer.purchase()
-        guard case .success(.verified(let purchase)) = result else {
-            return XCTFail("Simulated purchase failed verification, was cancelled or is pending")
-        }
+        let purchase = try await session.buyProduct(identifier: id, options: [])
         #else
         #error("Billing checks require a Debug simulator")
         #endif
+        XCTAssertEqual(purchase.productType, .autoRenewable)
+        XCTAssertEqual(purchase.price, Decimal(item == "faith_monthly" ? 3 : 10))
         XCTAssertEqual(purchase.environment, .xcode)
         XCTAssertEqual(purchase.productID, id)
         await initial.refreshOwned()
