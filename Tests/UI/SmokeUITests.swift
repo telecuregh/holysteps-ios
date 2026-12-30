@@ -132,6 +132,14 @@ final class SmokeUITests: XCTestCase {
         XCTAssertTrue(b.wait(for: \.exists, toEqual: false, timeout: 8))
     }
 
+    private func closeSearch(_ app: XCUIApplication) {
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10))
+        visible(app, app.navigationBars.buttons.matching(identifier: "Close"), "Close search").tap()
+        // A different mounted sheet can also have a Close button. Verify the destination.
+        home(app)
+        XCTAssertFalse(app.searchFields.firstMatch.exists && app.searchFields.firstMatch.isHittable)
+    }
+
     private func search(_ app: XCUIApplication, _ term: String) -> XCUIElement {
         control(app, "Search").tap()
         let field = visible(app, app.searchFields, "feature search")
@@ -278,6 +286,24 @@ final class SmokeUITests: XCTestCase {
         }
     }
 
+    func testWellnessPreferences() {
+        let app = launch(["-hs_lang", "en", "-gender", "male", "-contentMode", "WELLNESS"])
+        home(app)
+        profile(app)
+        let family = app.buttons.matching(NSPredicate(format: "label CONTAINS 'My Faith Family'")).count
+        section(app, "App")
+        let off = app.switches.matching(NSPredicate(format: "label CONTAINS 'Faith content'"))
+        let toggle = visible(app, off, "Faith content", scroll: true)
+        XCTAssertEqual(toggle.value as? String, "0", "Expected Wellness mode")
+        button(app, containing: "Narrator")
+        shot(app, "wellness-settings")
+        let labels = app.buttons.allElementsBoundByIndex.map { $0.label }
+        let unexpected = ["Bible language", "Faith Walk", "Faith Tradition", "Weekly sermon"].filter { name in
+            labels.contains { $0.contains(name) }
+        }
+        XCTAssertTrue(unexpected.isEmpty && family == 0, "Wellness settings showed \(unexpected), family rows \(family)")
+    }
+
     func testBodyEnergy() {
         let app = launch(["-hs_lang", "en", "-gender", "female"])
         home(app)
@@ -295,7 +321,7 @@ final class SmokeUITests: XCTestCase {
             shot(app, "65-body-energy-log")
         }
         back(app)
-        close(app)
+        closeSearch(app)
     }
 
     func testNewParents() {
@@ -310,7 +336,10 @@ final class SmokeUITests: XCTestCase {
         shot(app, "70-new-parents-learn")
         section(app, "Support")
         button(app, containing: "Baby log").tap()
-        if !trackerLocked(app, "Baby tracker", "71-baby-log") {
+        if trackerLocked(app, "Baby tracker", "71-baby-log") {
+            // PlanLock hides the navigation bar and supplies an accessible custom Back button.
+            control(app, "Back").tap()
+        } else {
             control(app, "Add your baby").tap()
             let name = visible(app, app.textFields, "baby name")
             name.tap()
@@ -321,8 +350,9 @@ final class SmokeUITests: XCTestCase {
             visible(app, app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Diapers 1 wet'")),
                     "saved diaper", scroll: true)
             shot(app, "71-baby-log")
+            back(app)
         }
-        back(app)
+        selected(control(app, "Support"))
         button(app, containing: "Temperature").tap()
         heading(app, "Fever check")
         button(app, containing: "Log a temperature").tap()
@@ -335,7 +365,7 @@ final class SmokeUITests: XCTestCase {
         back(app)
         selected(control(app, "Support"))
         back(app)
-        close(app)
+        closeSearch(app)
     }
 
     func testHeadache() {
