@@ -6,7 +6,7 @@ name: Check App Store Review Status
 on:
   workflow_dispatch:
   push:
-    tags: ['qa-read-1237']
+    tags: ['qa-read-1239']
 permissions:
   contents: read
 
@@ -57,7 +57,10 @@ jobs:
           for version in versions:
               a = version["attributes"]
               print("::notice::iOS", a["versionString"], a["appStoreState"], a.get("releaseType"))
-          results = api("GET", f"/builds?filter[app]={app}&filter[version]=1237&include=buildBetaDetail,preReleaseVersion", token)
+              if a["versionString"] == "1.4.416":
+                  link = api("GET", "/appStoreVersions/" + version["id"] + "/build", token).get("data")
+                  if link: print("::notice::Selected build", link["attributes"]["version"])
+          results = api("GET", f"/builds?filter[app]={app}&filter[version]=1239&include=buildBetaDetail,preReleaseVersion", token)
           assert len(results["data"]) == 1
           build = results["data"][0]["attributes"]
           print("::notice::Build", build["version"], build["processingState"], "expired", build["expired"])
