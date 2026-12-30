@@ -52,6 +52,13 @@ final class PhoneMoveTests: XCTestCase {
         let prayers = try XCTUnwrap(message["prayers"] as? [[String: Any]])
         XCTAssertEqual(prayers.first?["answered"] as? Bool, true)
         XCTAssertEqual(prayers.first?["answeredAt"] as? Int64, 1_800_000_005_000)
+        // Re-encode this fixed, entirely synthetic fixture with the iOS wire format.
+        // This never reads device storage or uses account credentials.
+        var outgoing = message
+        outgoing["vision"] = try PhoneMoveWire.board(book)
+        let response = try HSLink.seal(outgoing, key: key, sid: transfer, from: .phone)
+        XCTAssertEqual(HSLink.open(response, key: key, sid: transfer, from: .phone)?["t"] as? String, "records")
+        print("QA_SYNTHETIC_RETURN " + response)
         XCTAssertNil(HSLink.open(box, key: key, sid: "move1|other|test-records", from: .phone))
     }
 

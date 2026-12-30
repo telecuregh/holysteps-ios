@@ -22,7 +22,7 @@ struct AppFeature: Identifiable {
 
     private static func adultAndShared(gender: String) -> [AppFeature] {
         // The same tab names as RootTabView: the women's tab is "Cycle" in every season ("Vitality" after menopause).
-        let cycle = gender == "male" ? "Men" : UserDefaults.hs.string(forKey: "lifeStage") == "POSTMENOPAUSE" ? "Vitality" : "Cycle"
+        let cycle = gender == "male" ? "Men" : gender != "female" ? "Wellness" : UserDefaults.hs.string(forKey: "lifeStage") == "POSTMENOPAUSE" ? "Vitality" : "Cycle"
         var list: [AppFeature] = [
             AppFeature(title: "Read the Bible", symbol: "book", words: "bible scripture chapter verse translation read", target: .view { AnyView(BibleReaderView()) }),
             AppFeature(title: "Bible studies", symbol: "graduationcap", words: "bible study studies lesson tithe tithing giving melchizedek baptism salvation prayer grace faith repentance communion church heaven forgiveness worry fear grief marriage", target: .view { AnyView(BibleStudiesView()) }),
@@ -61,8 +61,8 @@ struct AppFeature: Identifiable {
             AppFeature(title: "Weekly report", symbol: "doc.text.magnifyingglass", words: "weekly report whole you body sleep mind faith peace what helps summary insights", target: .view { AnyView(WeeklyReportView()) }),
             AppFeature(title: "Your week", symbol: "calendar.badge.clock", words: "weekly recap week summary insights", target: .view { AnyView(WeeklyRecapView()) }),
             AppFeature(title: "Steps", symbol: "figure.walk", words: "steps walk walking fitness goal", target: .tab(2, faith: nil)),
-            AppFeature(title: cycle, symbol: gender == "male" ? "dumbbell" : "arrow.triangle.2.circlepath",
-                       words: gender == "male" ? "wellness health strength" : "cycle period phase", target: .tab(3, faith: nil)),
+            AppFeature(title: cycle, symbol: gender == "male" ? "dumbbell" : gender == "female" ? "arrow.triangle.2.circlepath" : "heart",
+                       words: gender == "male" ? "wellness health strength" : gender == "female" ? "cycle period phase" : "wellness profile", target: .tab(3, faith: nil)),
             AppFeature(title: "Profile and settings", symbol: "person", words: "profile settings name language spanish theme appearance dark light pearl erase",
                        target: .tab(4, faith: nil)),
             AppFeature(title: "Crisis help", symbol: "phone", words: "crisis help hotline helpline suicide emergency safety", target: .tab(1, faith: 4)),
@@ -108,7 +108,7 @@ struct AppFeature: Identifiable {
             AppFeature(title: "Body & energy", symbol: "bolt", words: "body energy readiness recovery", target: .view { AnyView(Gated(feature: .bodyEnergy, legacyKey: "body") { BodyEnergyView() }) }),
             AppFeature(title: "Trust and privacy", symbol: "lock.shield", words: "privacy trust data security", target: .view { AnyView(TrustView()) }),
         ]
-        if gender != "male" {
+        if gender == "female" {
             list += [
                 AppFeature(title: "Cycle Circles", symbol: "person.3", words: "circle support group endometriosis pcos ttc community women", target: .view { AnyView(CycleCirclesView()) }),
                 AppFeature(title: "Skin journal", symbol: "face.smiling", words: "skin acne breakout photo journal selfie", target: .view { AnyView(CycleLockGate { SkinJournalView() }) }),
@@ -118,6 +118,9 @@ struct AppFeature: Identifiable {
                 AppFeature(title: "Pregnancy tools", symbol: "figure.and.child.holdinghands", words: "pregnancy kick counter contraction timer appointment", target: .view { AnyView(CycleLockGate { PregnancyToolsView() }) }),
                 AppFeature(title: "New parents", symbol: "heart.circle", words: "postpartum new mom baby blues depression after birth", target: .view { AnyView(PostpartumView()) }),
             ]
+        }
+        if gender != "male" && gender != "female" {
+            list.removeAll { $0.title == "Checkups & self-checks" }
         }
         if gender == "male" {
             list += [

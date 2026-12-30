@@ -895,7 +895,12 @@ final class SmokeUITests: XCTestCase {
         let deadEnd = stranded.waitForExistence(timeout: 4)
         shot(app, "new-phone-wellness")
         XCTAssertTrue(initial == "Wellness" && !deadEnd, "New phone fourth tab: \(initial), instructions without chooser: \(deadEnd)")
+        let save = app.buttons["wellness-save-choice"].firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 10))
+        XCTAssertFalse(save.isEnabled)
         control(app, "A man").tap()
+        XCTAssertTrue(save.wait(for: \.isEnabled, toEqual: true, timeout: 8))
+        visible(app, app.buttons.matching(identifier: "wellness-save-choice"), "Continue", scroll: true).tap()
         bottom(app, 3, "Men", tap: false)
         heading(app, "Energy today")
         app.terminate()

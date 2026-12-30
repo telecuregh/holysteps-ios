@@ -18,12 +18,75 @@ struct CycleView: View {
         } else if store.gender == "male" {
             MensWellnessView()
         } else if store.gender != "female" {
-            T("Choose your profile in Profile to see your wellness tools.")
+            WellnessProfileChoice()
         } else if lifeStage == "POSTMENOPAUSE" {
             VitalityView()
         } else {
             FirstUseConsentGate(area: .cycle) { CycleLockGate { WomensCycleView() } }
         }
+    }
+}
+
+/// Someone signing into a new phone can bring a profile over or make the one-time
+/// choice here. Opening the tab never starts cycle tracking or changes a profile.
+private struct WellnessProfileChoice: View {
+    @EnvironmentObject var store: AppStore
+    @State private var choice: String?
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                HSBackground()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        ScreenTitle(text: "Wellness")
+                        T("I am").font(.hs(18, .semibold)).foregroundStyle(HS.text)
+                        option("male", "A man", "dumbbell")
+                        option("female", "A woman", "leaf")
+                        T("This can't be changed in the app. If it was set by mistake, email support@holysteps.org and we'll fix it.")
+                            .font(.hs(14)).foregroundStyle(HS.textSecondary)
+                        GoldButton(title: "Continue") {
+                            guard let choice, store.gender.isEmpty else { return }
+                            store.gender = choice
+                        }
+                        .accessibilityIdentifier("wellness-save-choice")
+                        .disabled(choice == nil)
+                        .opacity(choice == nil ? 0.5 : 1)
+                        if !KidsMode.active && !TeenProfile.isTeen {
+                            NavigationLink {
+                                PhoneMoveView()
+                            } label: {
+                                Label(tr("Transfer between phones"), systemImage: "iphone.gen3.radiowaves.left.and.right")
+                                    .frame(maxWidth: .infinity, minHeight: 48)
+                            }
+                            .foregroundStyle(HS.goldText)
+                        }
+                    }
+                    .frame(maxWidth: 540)
+                    .padding(24)
+                    .frame(maxWidth: .infinity)
+                }
+            }
+        }
+    }
+
+    private func option(_ value: String, _ label: String, _ symbol: String) -> some View {
+        Button { choice = value } label: {
+            HStack(spacing: 14) {
+                Image(systemName: symbol).foregroundStyle(HS.goldText)
+                T(label).font(.hs(17, .semibold)).foregroundStyle(HS.text)
+                Spacer()
+                Image(systemName: choice == value ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(choice == value ? HS.goldText : HS.textSecondary)
+            }
+            .padding(18)
+            .background(RoundedRectangle(cornerRadius: 18).fill(HS.cardFill))
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(choice == value ? HS.goldEdge : HS.cardRim))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(tr(label)))
+        .accessibilityAddTraits(choice == value ? .isSelected : [])
     }
 }
 

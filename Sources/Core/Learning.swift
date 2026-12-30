@@ -258,7 +258,7 @@ final class Learning: ObservableObject {
     /// First shortcuts from the onboarding picks, before anything is learned.
     @MainActor static func starters(gender: String) -> [String] {
         var t: [String] = []
-        let cycle = gender == "male" ? "Men" : "Cycle"
+        let cycle = gender == "male" ? "Men" : gender == "female" ? "Cycle" : "Wellness"
         for p in EngagementStore.personas {
             switch p {
             case .faith: t += ["Prayer List", "Devotional Plans", "Read the Bible", "This week's sermon"]

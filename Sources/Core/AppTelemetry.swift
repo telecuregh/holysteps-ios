@@ -259,6 +259,11 @@ enum AppTelemetry {
     /// A tab was chosen (or showed first). On Faith, the section showing.
     static func tab(_ i: Int, faithSection: Int = 0) {
         let d = UserDefaults.hs
+        // No tracker was opened while the fourth tab is still choosing a profile.
+        if i == 3 && !["male", "female"].contains(d.string(forKey: "gender") ?? "") {
+            recorder.setHealthArea(false)
+            return
+        }
         let name = tabName(i, male: d.string(forKey: "gender") == "male", postMenopause: d.string(forKey: "lifeStage") == "POSTMENOPAUSE")
         let k = key(name)
         recorder.setHealthArea(k == "health")

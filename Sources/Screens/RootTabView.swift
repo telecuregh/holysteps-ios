@@ -25,6 +25,7 @@ struct RootTabView: View {
         [("Home", "house.fill"), contentMode == ContentMode.wellness.rawValue ? ("Mind", "figure.mind.and.body") : ("Faith", "cross"), ("Fitness", "figure.run"),
          TeenProfile.isTeen ? (store.gender == "female" ? ("My Cycle", "arrow.triangle.2.circlepath") : ("Body & Mind", "figure.mind.and.body"))
             : store.gender == "male" ? ("Men", "dumbbell")
+            : store.gender != "female" ? ("Wellness", "heart")
             : lifeStage == "POSTMENOPAUSE" ? ("Vitality", "leaf") : ("Cycle", "arrow.triangle.2.circlepath"),
          ("Profile", "person")]
     }
@@ -190,6 +191,7 @@ final class TabRouter: ObservableObject {
             let d = UserDefaults.hs
             if TeenProfile.isTeen { return d.string(forKey: "gender") == "female" ? "cycle" : "teen_body_mind" }
             if d.string(forKey: "gender") == "male" { return "mens_health" }
+            guard d.string(forKey: "gender") == "female" else { return "profile" }
             return d.string(forKey: "lifeStage") == "POSTMENOPAUSE" ? "vitality" : "cycle"
         default: return "profile"
         }

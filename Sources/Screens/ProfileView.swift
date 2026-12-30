@@ -115,12 +115,12 @@ struct ProfileView: View {
                             item("gift", "Birth Year", birthYear > 0 ? "\(birthYear)" : tr("Optional — helps pick content for your age"), 0x14B8A6) {
                                 birthYearText = birthYear > 0 ? "\(birthYear)" : ""; showBirthYear = true
                             }
-                            if store.gender != "male" {
+                            if store.gender == "female" {
                                 let season = Profile.seasons.first { $0.id == Profile.season } ?? Profile.seasons[0]
                                 item("leaf", "Life Stage", "\(season.emoji) \(tr(season.label))", 0x14B8A6) { sheet = .season }
                             }
                             // Past menopause there is no cycle to set (Android hides these rows too).
-                            if store.gender != "male" && lifeStage != "POSTMENOPAUSE" {
+                            if store.gender == "female" && lifeStage != "POSTMENOPAUSE" {
                                 item("arrow.triangle.2.circlepath", "Cycle Length", tr("\(store.cycleLength) days"), 0xEC4899) { sheet = .cycleLength }
                                 item("calendar", "Period Length", tr("\(store.periodLength) days"), 0xEC4899) { sheet = .periodLength }
                             }
@@ -192,7 +192,9 @@ struct ProfileView: View {
                                     T("All tabs").tag(0)
                                     if ContentMode.isFaith { T("Faith only").tag(1) }
                                     T("Fitness only").tag(2)
-                                    Text(store.gender == "male" ? "Men’s wellness only" : "Women’s wellness only").tag(3)
+                                    let healthLabel = store.gender == "male" ? "Men’s wellness only" :
+                                        (store.gender == "female" ? "Women’s wellness only" : tr("Wellness"))
+                                    Text(healthLabel).tag(3)
                                 }.pickerStyle(.menu)
                                 .onChange(of: focusedTab) { value in
                                     if value == 2 || value == 3 { ContentMode.current = .wellness }
