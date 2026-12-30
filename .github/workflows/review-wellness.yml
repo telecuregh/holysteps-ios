@@ -1,0 +1,41 @@
+name: Submit HolySteps Wellness update for manual release
+on:
+  push:
+    tags: ['review-wellness-416-1239-a']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: review-fitness-416
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    steps:
+      - uses: actions/github-script@v8
+        name: Verify the signed upload and the iPhone test results
+        with:
+          script: |
+            const source = 'f36b8f855428b8e9152bc1a3dd471e9e043bdf33'
+            for (const [run_id,sha,workflow] of [
+              [52748196616, source, 'testflight'],
+              [52736511545, '0ced4960e759c5a6864ed28af37dd9c6bd99f2f5', 'experience-check']
+            ]) {
+              const {data} = await github.rest.actions.getWorkflowRun({...context.repo,run_id})
+              if (data.head_sha !== sha || data.conclusion !== 'success' ||
+                data.path !== '.github/workflows/'+workflow+'.yml' ||
+                (workflow === 'testflight' && data.run_number !== 239))
+                throw Error('Unexpected build or failed checks '+run_id)
+            }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify review replacement protections without contacting Apple
+        run: python3 .github/scripts/test_wellness_review.py
+      - name: Replace only waiting 1235 with valid 1239 and verify submission
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: /usr/bin/python3 .github/scripts/review_wellness.py
