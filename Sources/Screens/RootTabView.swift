@@ -4,6 +4,8 @@ import SwiftUI
 /// gradient with a hairline gold edge; the chosen tab glows violet behind a peach icon, with a gold line above it.
 /// Each tab has its own navigation, and the bar stays on every screen, as on Android.
 struct RootTabView: View {
+    @Environment(\.scenePhase) private var phase
+    @ObservedObject private var serverAccount = ServerAccount.shared
     @ObservedObject private var nightChoice = NightChoice.shared
     @EnvironmentObject var i18n: I18n
     @EnvironmentObject var store: AppStore
@@ -28,8 +30,13 @@ struct RootTabView: View {
     }
 
     var body: some View {
+        // Only the current owner can read a saved preference, and Home stays usable offline.
         // Keep one navigation surface across rotation and window resizing.
         tabContent
+        .task(id: [serverAccount.uid ?? "", store.gender, phase == .active ? "active" : "away"]) {
+            guard phase == .active, Account.status.signedIn else { return }
+            await Account.syncWellness(into: store)
+        }
         .fullScreenCover(item: $router.quick) { QuickRouteScreen(route: $0).environmentObject(store).environmentObject(i18n).environmentObject(appearance) }
         // The activity timeline starts on the tab showing (TabRouter.tab's didSet only notes the later switches).
         .onAppear {

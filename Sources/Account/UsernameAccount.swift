@@ -693,3 +693,42 @@ extension AccountStore {
     /// or a reinstall that hasn't reached the server since launch). The recovery and reset endpoints accept any identity.
     func serverToken() async -> String? { await ServerAccount.shared.token() }
 }
+
+extension Account {
+    /// Best effort after account entry, outside the sign-in and backup flows.
+    static func syncWellness(into store: AppStore) async {
+        guard let uid = ServerAccount.shared.uid, let code = profileCode,
+              let url = URL(string: Backup.api + "/account/wellness") else { return }
+        func current() -> Bool {
+            !Task.isCancelled && !PhoneProfiles.switching && !ProfileCurtain.shared.signedOut &&
+            AgeGate.band == .adult && !AgeGate.blocked && !KidsMode.active && !TeenProfile.isTeen &&
+            ServerAccount.shared.uid == uid && status.signedIn && profileCode == code
+        }
+        guard current(), let token = await ServerAccount.shared.token(), current() else { return }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 6)
+        request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+        request.setValue("1", forHTTPHeaderField: "X-HolySteps-Adult")
+        guard let (data, response) = try? await loginSession.data(for: request), current(),
+              (response as? HTTPURLResponse)?.statusCode == 200, data.count <= 1024,
+              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
+        if let box = object["choice"] as? String, store.gender.isEmpty {
+            let saved = await Task.detached {
+                WellnessPreference.decode(uid: uid, code: code, box: box)
+            }.value
+            guard let saved, current(), store.gender.isEmpty,
+                  (UserDefaults.hs.string(forKey: "gender") ?? "").isEmpty else { return }
+            store.gender = saved
+        } else if object["choice"] is NSNull, let version = object["version"] as? String {
+            let value = store.gender
+            guard !value.isEmpty, UserDefaults.hs.string(forKey: "gender") == value else { return }
+            let encoded = await Task.detached {
+                WellnessPreference.encode(uid: uid, code: code, gender: value)
+            }.value
+            guard let encoded, current(), value == store.gender else { return }
+            request.httpMethod = "PUT"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try? JSONSerialization.data(withJSONObject: ["choice": encoded, "version": version])
+            _ = try? await loginSession.data(for: request)
+        }
+    }
+}
