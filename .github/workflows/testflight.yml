@@ -125,6 +125,7 @@ jobs:
           xcodebuild \
             -project HolySteps.xcodeproj \
             -scheme HolySteps \
+            -jobs 3 \
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath build/HolySteps.xcarchive \
