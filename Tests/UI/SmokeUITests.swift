@@ -163,8 +163,8 @@ final class SmokeUITests: XCTestCase {
 
     private func search(_ app: XCUIApplication, _ term: String) -> XCUIElement {
         control(app, "Search").tap()
+        // visible already waits for an existing, hittable field. Avoid a second full snapshot.
         let field = visible(app, app.textFields.matching(identifier: "feature-query"), "feature search")
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
         enter(app, field, term)
         return field
     }
@@ -274,16 +274,12 @@ final class SmokeUITests: XCTestCase {
         let add = visible(app, app.buttons.matching(identifier: "garden-add-prayer"), "Plant a prayer", scroll: true)
         XCTAssertEqual(add.label, "Plant a prayer")
         add.tap()
-        let field = app.descendants(matching: .any).matching(identifier: "garden-prayer").firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 20), "Missing prayer editor")
-        // The sheet requests focus in onAppear. Wait for that transition before
-        // querying the editing responder. Tap only when focus was not acquired.
-        if !app.keyboards.firstMatch.waitForExistence(timeout: 8) {
-            XCTAssertTrue(field.wait(for: \.isHittable, toEqual: true, timeout: 15))
+        // Wait for automatic focus before querying the editor as the sheet animates in.
+        // Only resolve a descendant if the system hasn't already focused the text field.
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 15) {
+            let field = visible(app, app.descendants(matching: .any).matching(identifier: "garden-prayer"), "prayer editor")
             field.tap()
         }
-        // Multiline SwiftUI text fields expose a nested editor on some iOS versions.
-        // Type into the focused responder, then require the real confirmation to become enabled.
         app.typeText("Test prayer")
         XCTAssertTrue(app.buttons["Plant"].firstMatch.wait(for: \.isEnabled, toEqual: true, timeout: 8))
         control(app, "Plant").tap()
