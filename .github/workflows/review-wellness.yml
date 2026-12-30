@@ -1,7 +1,7 @@
 name: Submit HolySteps Grace and Wellness update for manual release
 on:
   push:
-    tags: ['review-wellness-416-1240-a']
+    tags: ['review-wellness-416-1240-b']
 permissions:
   contents: read
   actions: read
@@ -20,7 +20,7 @@ jobs:
             const deadline = Date.now() + 200*60*1000
             for (const [run_id,sha,workflow] of [
               [52804868250, '41cdd228e7ae62e2952e5e6fd0ebfcf3672770b6', 'experience-check'],
-              [52824310910, '24e21b4b6ec94a6526c70d929b4d72932e23604c', 'experience-check'],
+              [52854260999, '8278a24618ead2ce174d0f87d7cc7bed51312aba', 'experience-check'],
               [52847140292, '4b96d8c41ff687159d1f388d4bc38b534da5b060', 'testflight']
             ]) {
               for (;;) {
