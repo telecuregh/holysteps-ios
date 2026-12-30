@@ -15,6 +15,8 @@ final class LocalPlanTests: XCTestCase {
         let session = try SKTestSession(configurationFileNamed: "QAPlans")
         session.resetToDefaultState()
         session.clearTransactions()
+        session.storefront = "USA"
+        session.locale = Locale(identifier: "en_US")
         session.disableDialogs = true
         defer {
             session.clearTransactions()
@@ -22,20 +24,35 @@ final class LocalPlanTests: XCTestCase {
         }
         let id = try XCTUnwrap(StoreKitManager.productIdsByItem[item])
         guard id.hasPrefix("qa.local.") else { return XCTFail("Expected a simulated identifier") }
-        let initial = StoreKitManager()
-        print("QA billing read entitlements", item)
-        await initial.refreshOwned()
-        XCTAssertTrue(initial.ownedItems.isEmpty)
         // Use the same StoreKit 2 purchase API as the Subscribe button. Do not
         // attempt checkout unless BOTH the host and offer match the local catalog.
         #if DEBUG && targetEnvironment(simulator)
         guard Bundle.main.bundleIdentifier == "qa.local.com.holysteps.app",
-              let offer = try await Product.products(for: [id]).first,
-              offer.id == id, offer.description.hasSuffix(" plan test fixture"),
-              offer.type == .autoRenewable, offer.subscription?.subscriptionPeriod.unit == .month,
-              offer.price == Decimal(item == "faith_monthly" ? 3 : 10) else {
-            return XCTFail("The local monthly catalog was not loaded by StoreKit")
+              StoreKitManager.allProductIds.allSatisfy({ $0.hasPrefix("qa.local.") }) else {
+            return XCTFail("Only the local test host and simulated offers may check out")
         }
+        // Read the mock catalog before the first entitlement query. Give the
+        // simulator service time to install the configuration on a cold start.
+        var candidate: Product?
+        for attempt in 1...4 {
+            let products = try await Product.products(for: StoreKitManager.allProductIds)
+            print("QA billing catalog", item, attempt, products.count)
+            candidate = products.first { $0.id == id }
+            if candidate != nil { break }
+            if attempt < 4 { try await Task.sleep(nanoseconds: 1_000_000_000) }
+        }
+        guard let offer = candidate else { return XCTFail("No matching QA product in local simulator catalog") }
+        guard offer.description.hasSuffix(" plan test fixture") else { return XCTFail("Missing QA description") }
+        guard offer.type == .autoRenewable, offer.subscription?.subscriptionPeriod.unit == .month,
+              offer.subscription?.subscriptionPeriod.value == 1 else { return XCTFail("Incorrect QA offer period") }
+        guard offer.priceFormatStyle.currencyCode == "USD",
+              offer.price == Decimal(item == "faith_monthly" ? 3 : 10) else {
+            return XCTFail("Unexpected QA price in the USA storefront")
+        }
+        let initial = StoreKitManager()
+        print("QA billing read entitlements", item)
+        await initial.refreshOwned()
+        XCTAssertTrue(initial.ownedItems.isEmpty)
         print("QA billing start local purchase", item)
         guard case .success(.verified(let purchase)) = try await offer.purchase() else {
             return XCTFail("The simulator did not verify the local purchase")

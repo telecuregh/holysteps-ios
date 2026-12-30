@@ -64,7 +64,17 @@ jobs:
             tablet) kind=iPad; opts=(-only-testing:$suite/testTabletNavigation -only-testing:HolyStepsUITests/AccountEntryUITests) ;;
             tours) opts=(-only-testing:HolyStepsUITests/SmokeUITests) ;;
           esac
-          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('$kind')))")
+          id=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys,re
+          devices=json.load(sys.stdin)['devices']
+          choices=[(tuple(map(int,re.findall(r'[0-9]+',k.split('iOS-')[-1]))),x['udid']) for k in devices if 'iOS-' in k for x in devices[k] if x['name'].startswith('$kind')]
+          # Prefer a different installed runtime for local StoreKit, isolated from
+          # the current OS catalog read. Report the runtime actually selected.
+          previous=[c for c in choices if (18,) <= c[0] < (26,5)]
+          versions=previous if '$PART'=='billing' and previous else choices
+          version=max(v for v,_ in versions)
+          print('Simulator iOS '+'.'.join(map(str,version)),file=sys.stderr)
+          print(next(d for v,d in versions if v==version))")
           xcrun simctl bootstatus "$id" -b
           result=0
           xcodebuild test -jobs 3 -project HolySteps.xcodeproj -scheme HolySteps -destination "id=$id" -parallel-testing-enabled NO "${opts[@]}" COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee /tmp/checks.log | grep --line-buffered -E 'QA billing|error:|Test Case .*(UITests|LocalPlanTests).*(started|passed|failed)|CompletePromotionTests|Executed [0-9]+ tests|TEST (SUCCEEDED|FAILED)' || result=$?
