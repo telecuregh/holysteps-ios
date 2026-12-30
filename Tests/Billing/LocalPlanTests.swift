@@ -26,7 +26,20 @@ final class LocalPlanTests: XCTestCase {
         let initial = StoreKitManager()
         await initial.refreshOwned()
         XCTAssertTrue(initial.ownedItems.isEmpty)
-        let purchase = try await session.buyProduct(identifier: id)
+        // Exercise the same API as Subscribe. Never open a purchase sheet with a live product.
+        #if DEBUG && targetEnvironment(simulator)
+        guard offer.description.hasSuffix(" plan test fixture"),
+              offer.subscription?.subscriptionGroupID == "48813290" else {
+            return XCTFail("Expected the local QAPlans product")
+        }
+        XCTAssertEqual(offer.price, item == "faith_monthly" ? 3 : 10)
+        let result = try await offer.purchase()
+        guard case .success(.verified(let purchase)) = result else {
+            return XCTFail("Simulated purchase failed verification, was cancelled or is pending")
+        }
+        #else
+        #error("Billing checks require a Debug simulator")
+        #endif
         XCTAssertEqual(purchase.environment, .xcode)
         XCTAssertEqual(purchase.productID, id)
         await initial.refreshOwned()
