@@ -491,7 +491,8 @@ final class SmokeUITests: XCTestCase {
     func testTodayGracePrayer() {
         let app = launch(["-hs_lang", "en"])
         home(app)
-        faith(app)
+        bottom(app, 1, "Faith")
+        control(app, "Today").tap()
         let link = app.buttons["today.grace"]
         XCTAssertTrue(link.waitForExistence(timeout: 15))
         link.tap()
