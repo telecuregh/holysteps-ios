@@ -179,7 +179,7 @@ struct TeenHomeView: View {
             .toolbar(.hidden, for: .navigationBar)
             // Both open only when tapped (UI tests start from -uiTestReset with nothing on top).
             .sheet(isPresented: $showTeenMode) { TeenModeExplainerView() }
-            .sheet(isPresented: $showSearch) { AppSearchView().environmentObject(store) }
+            .sheet(isPresented: $showSearch) { AppSearchView(isOpen: $showSearch).environmentObject(store) }
         }
     }
 

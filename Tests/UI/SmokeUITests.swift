@@ -134,9 +134,10 @@ final class SmokeUITests: XCTestCase {
 
     private func closeSearch(_ app: XCUIApplication) {
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10))
-        visible(app, app.navigationBars.buttons.matching(identifier: "Close"), "Close search").tap()
-        // Wait for the search sheet to finish dismissing before looking for the Home tab.
-        XCTAssertTrue(app.searchFields.firstMatch.wait(for: \.exists, toEqual: false, timeout: 25))
+        let closeSearch = visible(app, app.buttons.matching(identifier: "close-feature-search"), "Close search")
+        XCTAssertEqual(closeSearch.label, "Close")
+        closeSearch.tap()
+        XCTAssertTrue(closeSearch.waitForNonExistence(timeout: 25), "The search sheet must close on one tap")
         home(app)
         XCTAssertFalse(app.searchFields.firstMatch.exists && app.searchFields.firstMatch.isHittable)
     }

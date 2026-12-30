@@ -245,7 +245,7 @@ struct HomeView: View {
                 .environmentObject(appearance)
                 .environmentObject(I18n.shared)
             }
-            .sheet(isPresented: $showSearch) { AppSearchView() }
+            .sheet(isPresented: $showSearch) { AppSearchView(isOpen: $showSearch) }
             .modifier(QRScanFlow(show: $showScan, scanned: $scanned))
             .sheet(isPresented: $showVerseImage) { VerseImageView(card: verseCardData) }
             .sheet(isPresented: $showNotifications) { NotificationsView() }

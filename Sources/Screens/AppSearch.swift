@@ -147,14 +147,14 @@ struct TabSearchButton: View {
         }
         .accessibilityLabel(tr("Search"))
         .padding(.top, 48).padding(.trailing, 16)
-        .sheet(isPresented: $showSearch) { AppSearchView() }
+        .sheet(isPresented: $showSearch) { AppSearchView(isOpen: $showSearch) }
     }
 }
 
 struct AppSearchView: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject private var router = TabRouter.shared
-    @Environment(\.dismiss) private var dismiss
+    @Binding var isOpen: Bool
     @State private var query = ""
     @State private var sleep = false
 
@@ -183,7 +183,14 @@ struct AppSearchView: View {
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: tr("Find anything in HolySteps"))
             .navigationTitle(D(tr("Search")))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close")) { dismiss() } } }
+            // Control the presenting sheet, even after returning from a nested detail.
+            // The system search field also has a cancel action that only exits editing.
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button(tr("Close")) { isOpen = false }
+                        .accessibilityIdentifier("close-feature-search")
+                }
+            }
             .navigationDestination(isPresented: $sleep) { SleepView() }
         }
     }
@@ -196,7 +203,7 @@ struct AppSearchView: View {
         switch f.target {
         case .view(let make): NavigationLink { make().onAppear { Learning.shared.recordOpen(f.title) } } label: { label }
         case .sleep: Button { Learning.shared.recordOpen(f.title); sleep = true } label: { label }
-        case .tab(let t, let faith): Button { Learning.shared.recordOpen(f.title); router.open(tab: t, faith: faith); dismiss() } label: { label }
+        case .tab(let t, let faith): Button { Learning.shared.recordOpen(f.title); router.open(tab: t, faith: faith); isOpen = false } label: { label }
         }
     }
 }

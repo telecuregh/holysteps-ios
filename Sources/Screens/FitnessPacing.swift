@@ -353,6 +353,6 @@ struct HeaderSearchButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(tr("Search"))
-        .sheet(isPresented: $show) { AppSearchView() }
+        .sheet(isPresented: $show) { AppSearchView(isOpen: $show) }
     }
 }
