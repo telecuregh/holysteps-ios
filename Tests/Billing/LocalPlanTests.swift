@@ -9,8 +9,7 @@ import StoreKitTest
 final class LocalPlanTests: XCTestCase {
     @MainActor
     private func verify(_ item: String, plans: Set<Plan>, refund: Bool) async throws {
-        let config = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "QAPlans", withExtension: "storekit"))
-        let session = try SKTestSession(contentsOf: config)
+        let session = try SKTestSession(configurationFileNamed: "QAPlans")
         session.resetToDefaultState()
         session.clearTransactions()
         session.disableDialogs = true
@@ -19,8 +18,14 @@ final class LocalPlanTests: XCTestCase {
             session.resetToDefaultState()
         }
         let id = try XCTUnwrap(StoreKitManager.productIdsByItem[item])
-        let products = try await Product.products(for: [id])
-        let offer = try XCTUnwrap(products.first)
+        guard id.hasPrefix("qa.local.") else { return XCTFail("Expected a simulated identifier") }
+        var products: [Product] = []
+        for _ in 0..<5 {
+            products = try await Product.products(for: [id])
+            if !products.isEmpty { break }
+            try await Task.sleep(nanoseconds: 500_000_000)
+        }
+        let offer = try XCTUnwrap(products.first, "Simulator did not find the local test product")
         XCTAssertEqual(offer.type, .autoRenewable)
         XCTAssertEqual(offer.subscription?.subscriptionPeriod.unit, .month)
         let initial = StoreKitManager()
@@ -28,8 +33,7 @@ final class LocalPlanTests: XCTestCase {
         XCTAssertTrue(initial.ownedItems.isEmpty)
         // Exercise the same API as Subscribe. Never open a purchase sheet with a live product.
         #if DEBUG && targetEnvironment(simulator)
-        guard offer.description.hasSuffix(" plan test fixture"),
-              offer.subscription?.subscriptionGroupID == "48813290" else {
+        guard offer.id == id && offer.description.hasSuffix(" plan test fixture") else {
             return XCTFail("Expected the local QAPlans product")
         }
         XCTAssertEqual(offer.price, item == "faith_monthly" ? 3 : 10)

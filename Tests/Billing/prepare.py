@@ -20,3 +20,23 @@ project.write_text(text.replace("sources: [Tests/Unit]", """sources:
       - path: Tests/Billing/LocalPlanTests.swift
       - path: Tests/Billing/QAPlans.storekit
         buildPhase: resources"""))
+# The test host and the test bundle need the same fixture. Use identifiers
+# that exist only in this checkout, so a missing StoreKit session fails closed.
+import json
+fixture = pathlib.Path("Tests/Billing/QAPlans.storekit")
+catalog = json.loads(fixture.read_text())
+manager, = pathlib.Path("Sources").rglob("StoreKitManager.swift")
+code = manager.read_text()
+for row in catalog["subscriptionGroups"][0]["subscriptions"]:
+    sku = row["productID"]
+    assert '"' + sku + '"' in code
+    row["productID"] = "qa.local." + sku
+    code = code.replace('"' + sku + '"', '"' + row["productID"] + '"')
+manager.write_text(code)
+fixture.write_text(json.dumps(catalog, indent=2))
+text = project.read_text()
+assert text.count("      - path: Sources\n") == 1
+project.write_text(text.replace("      - path: Sources\n", """      - path: Sources
+      - path: Tests/Billing/QAPlans.storekit
+        buildPhase: resources
+"""))
