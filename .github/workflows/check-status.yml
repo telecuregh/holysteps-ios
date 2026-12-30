@@ -5,9 +5,14 @@ name: Check App Store Review Status
 
 on:
   workflow_dispatch:
+  push:
+    tags: ['qa-read-1237']
+permissions:
+  contents: read
 
 jobs:
   check:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -23,3 +28,43 @@ jobs:
           ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
           APP_BUNDLE_ID: com.holysteps.app
         run: python3 .github/scripts/check_status.py
+
+  build-status:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install cryptography
+        run: pip3 install --quiet cryptography
+
+      - name: Check status
+        env:
+          ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8:    ${{ secrets.ASC_KEY_P8 }}
+          APP_BUNDLE_ID: com.holysteps.app
+        run: |
+          PYTHONPATH=.github/scripts python3 - <<'PY'
+          from asc_catalog import api, token_from_env, find_app_id
+          token = token_from_env()
+          app = find_app_id(token)
+          assert app == "6839025082"
+          versions = api("GET", f"/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=3", token)["data"]
+          for version in versions:
+              a = version["attributes"]
+              print("::notice::iOS", a["versionString"], a["appStoreState"], a.get("releaseType"))
+          results = api("GET", f"/builds?filter[app]={app}&filter[version]=1237&include=buildBetaDetail,preReleaseVersion", token)
+          assert len(results["data"]) == 1
+          build = results["data"][0]["attributes"]
+          print("::notice::Build", build["version"], build["processingState"], "expired", build["expired"])
+          for related in results.get("included", []):
+              a = related["attributes"]
+              if related["type"] == "buildBetaDetails":
+                  print("::notice::TestFlight", a.get("internalBuildState"), a.get("externalBuildState"))
+              elif related["type"] == "preReleaseVersions":
+                  print("::notice::Version", a.get("version"))
+          PY
