@@ -883,6 +883,28 @@ final class SmokeUITests: XCTestCase {
         app.terminate()
     }
 
+    func testNewPhoneWellnessProfile() {
+        // Fresh local state immediately after existing-account sign-in, before any phone transfer.
+        // No gender argument: a launch override would conceal the real saved choice on relaunch.
+        let app = launch(["-hs_lang", "en"])
+        home(app)
+        let wellness = visible(app, app.buttons.matching(identifier: "bottom-3"), "wellness tab")
+        let initial = wellness.label
+        wellness.tap()
+        let stranded = app.staticTexts["Choose your profile in Profile to see your wellness tools."].firstMatch
+        let deadEnd = stranded.waitForExistence(timeout: 4)
+        shot(app, "new-phone-wellness")
+        XCTAssertTrue(initial == "Wellness" && !deadEnd, "New phone fourth tab: \(initial), instructions without chooser: \(deadEnd)")
+        control(app, "A man").tap()
+        bottom(app, 3, "Men", tap: false)
+        heading(app, "Energy today")
+        app.terminate()
+        app.launchArguments = app.launchArguments.filter { $0 != "-uiTestReset" }
+        app.launch()
+        bottom(app, 3, "Men")
+        heading(app, "Energy today")
+    }
+
     func testMensCheckIn() {
         let man = launch(["-hs_lang", "en", "-gender", "male"])
         home(man)
