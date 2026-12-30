@@ -10,7 +10,8 @@ jobs:
       fail-fast: false
       matrix:
         part: ${{ fromJSON(endsWith(github.ref_name, '-catalog') && '["catalog"]' || endsWith(github.ref_name, '-recheck') && '["entry","care"]' || endsWith(github.ref_name, '-retry') && '["retry"]' || endsWith(github.ref_name, '-return') && '["care"]' || endsWith(github.ref_name, '-newphone') && '["newphone"]' || endsWith(github.ref_name, '-care') && '["care","settings"]' || endsWith(github.ref_name, '-billing') && '["billing"]' || endsWith(github.ref_name, '-followup') && '["tracking","care","discovery"]' || endsWith(github.ref_name, '-recap') && '["recap"]' || endsWith(github.ref_name, '-journeys') && '["reader","explore"]' || endsWith(github.ref_name, '-signup') && '["signup"]' || endsWith(github.ref_name, '-grants') && '["grants"]' || endsWith(github.ref_name, '-tours') && '["tours"]' || '["account","navigation","tablet"]') }}
-    runs-on: ${{ contains(fromJSON('["billing","care","entry","catalog"]'), matrix.part) && 'macos-26' || 'macos-26-intel' }}
+    # Permit a hosted Intel Mac fallback when the arm64 queue is unavailable.
+    runs-on: ${{ !contains(github.ref_name, '-intel-') && contains(fromJSON('["billing","care","entry","catalog"]'), matrix.part) && 'macos-26' || 'macos-26-intel' }}
     timeout-minutes: 210
     steps:
       - uses: actions/checkout@v4
