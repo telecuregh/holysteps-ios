@@ -142,13 +142,30 @@ final class SmokeUITests: XCTestCase {
         XCTAssertFalse(app.searchFields.firstMatch.exists && app.searchFields.firstMatch.isHittable)
     }
 
+    private func enter(_ app: XCUIApplication, _ field: XCUIElement, _ value: String) {
+        let placeholder = field.value as? String
+        for attempt in 0...1 {
+            field.tap()
+            _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+            if field.value as? String == value { return }
+            // Retry only if no keys arrived. Never append to a partial entry.
+            guard field.value as? String == placeholder else { break }
+            field.typeText(value)
+            let end = Date().addingTimeInterval(15)
+            repeat {
+                if field.value as? String == value { return }
+                usleep(350_000)
+            } while Date() < end
+            if attempt == 0 { shot(app, "input-retry") }
+        }
+        XCTAssertEqual(field.value as? String, value)
+    }
+
     private func search(_ app: XCUIApplication, _ term: String) -> XCUIElement {
         control(app, "Search").tap()
         let field = visible(app, app.searchFields, "feature search")
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
-        field.typeText(term)
-        XCTAssertEqual(field.value as? String, term)
+        enter(app, field, term)
         return field
     }
 
@@ -368,9 +385,11 @@ final class SmokeUITests: XCTestCase {
         heading(app, "Fever check")
         button(app, containing: "Log a temperature").tap()
         let temperature = visible(app, app.textFields, "temperature")
-        temperature.tap()
-        temperature.typeText("101.2")
-        control(app, "Save").tap()
+        enter(app, temperature, "101.2")
+        let save = control(app, "Save")
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+        XCTAssertTrue(temperature.waitForNonExistence(timeout: 25), "Temperature form stayed open")
         heading(app, "Fever")
         shot(app, "72-temperature")
         back(app)
