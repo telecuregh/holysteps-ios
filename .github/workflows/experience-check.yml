@@ -62,7 +62,7 @@ jobs:
           cases = re.findall(r"Test Case '([^']+)' (passed|failed|skipped)", s)
           print('::notice::Totals '+str(dict(collections.Counter(x for _,x in cases))))
           for c, r in cases:
-              if r != 'passed' or os.environ['PART'] in ('tracking','care','discovery','billing'): print('::notice::'+r+' '+c)
+              if r != 'passed' or 'PhoneMoveTests' in c or os.environ['PART'] in ('tracking','care','discovery','billing'): print('::notice::'+r+' '+c)
           for err in list(dict.fromkeys(line for line in s.splitlines() if 'error:' in line))[:20]:
               print('::notice::'+err.split('/Tests/UI/')[-1][:460])
           for block in re.split(r"Test Case '", s):
