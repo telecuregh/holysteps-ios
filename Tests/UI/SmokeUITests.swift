@@ -335,7 +335,10 @@ final class SmokeUITests: XCTestCase {
         home(app)
         _ = search(app, "Body & energy")
         openResult(app, "Body & energy")
-        if !trackerLocked(app, "Body & energy", "64-body-energy") {
+        if trackerLocked(app, "Body & energy", "64-body-energy") {
+            // The locked screen uses hsBackButton and hides the navigation bar.
+            control(app, "Back").tap()
+        } else {
             heading(app, "How your body is today")
             shot(app, "64-body-energy")
             button(app, containing: "Arthritis").tap()
@@ -345,8 +348,8 @@ final class SmokeUITests: XCTestCase {
             control(app, "Save").tap()
             heading(app, "Anything else today?")
             shot(app, "65-body-energy-log")
+            back(app)
         }
-        back(app)
         closeSearch(app)
     }
 
