@@ -7,6 +7,8 @@ struct ProfileView: View {
     @EnvironmentObject var i18n: I18n
     @ObservedObject private var listening = BibleListening.shared
     @Environment(\.openURL) private var openURL
+    @SealedStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
+    private var showsFaith: Bool { contentMode == ContentMode.faith.rawValue }
     @SealedStorage("focusedTab") private var focusedTab = 0
     @SealedStorage("stepGoal") private var stepGoal = 8000
     @State private var confirmErase = false
@@ -64,7 +66,7 @@ struct ProfileView: View {
                             link("creditcard", "Plans and pricing", tr("What's free, what each plan adds, and how paying works"), 0x8B5CF6) { PlansView() }
                             link("gift", "Invite a friend", tr("Share HolySteps with someone"), 0xF59E0B) { InviteFriendView() }
                             // My Faith Family (teens: "My groups"); hidden when the owner's switch is off.
-                            if FaithFamilyFlag.isOn && !KidsMode.active {
+                            if FaithFamilyFlag.isOn && !KidsMode.active && (showsFaith || TeenProfile.isTeen) {
                                 link("person.3", TeenProfile.isTeen ? "My groups" : "My Faith Family",
                                      TeenProfile.isTeen ? "" : FaithFamily.headline(FaithFamily.counts(FaithFamilyStore.peek())), 0xF59E0B) { FaithFamilyView() }
                             }
@@ -190,33 +192,37 @@ struct ProfileView: View {
                             if !TeenProfile.isTeen {
                                 Picker(tr("Show in the app"), selection: $focusedTab) {
                                     T("All tabs").tag(0)
-                                    if ContentMode.isFaith { T("Faith only").tag(1) }
+                                    if showsFaith { T("Faith only").tag(1) }
                                     T("Fitness only").tag(2)
                                     let healthLabel = store.gender == "male" ? "Men’s wellness only" :
                                         (store.gender == "female" ? "Women’s wellness only" : tr("Wellness"))
                                     Text(healthLabel).tag(3)
                                 }.pickerStyle(.menu)
                                 .onChange(of: focusedTab) { value in
-                                    if value == 2 || value == 3 { ContentMode.current = .wellness }
+                                    if value == 2 || value == 3 { contentMode = ContentMode.wellness.rawValue }
                                 }
                             }
                             // Faith in Fitness: faith in walks and workouts only (Faith mode; Wellness already has none). Never locked.
-                            if ContentMode.isFaith { FitnessFaithRow() }
-                            let now = Bible.known.first { $0.id == bible.translationId }
-                            item("book", "Bible language", now.map { "\($0.language) · \($0.id)" } ?? "English", 0x0EA5E9) { sheet = .bibleLanguage }
-                            let stage = Profile.faithStages.first { $0.0 == faithStage } ?? Profile.faithStages[2]
-                            item("leaf", "Faith Walk", "\(stage.1) \(tr(stage.2))", 0xF59E0B) { sheet = .faithWalk }
-                            let trad = Profile.traditions.first { $0.0 == faithTradition } ?? Profile.traditions[3]
-                            item("building.columns", "Faith Tradition", "\(trad.1) \(tr(trad.2))", 0x8B5CF6) { sheet = .tradition }
+                            if showsFaith {
+                                FitnessFaithRow()
+                                let now = Bible.known.first { $0.id == bible.translationId }
+                                item("book", "Bible language", now.map { "\($0.language) · \($0.id)" } ?? "English", 0x0EA5E9) { sheet = .bibleLanguage }
+                                let stage = Profile.faithStages.first { $0.0 == faithStage } ?? Profile.faithStages[2]
+                                item("leaf", "Faith Walk", "\(stage.1) \(tr(stage.2))", 0xF59E0B) { sheet = .faithWalk }
+                                let trad = Profile.traditions.first { $0.0 == faithTradition } ?? Profile.traditions[3]
+                                item("building.columns", "Faith Tradition", "\(trad.1) \(tr(trad.2))", 0x8B5CF6) { sheet = .tradition }
+                            }
                             item("mic", "Narrator", VoicePacks.narrators.first { $0.id == listening.narrator }?.name ?? "Grace", 0x8B5CF6) { sheet = .narrator }
-                            item("calendar.badge.clock", "Weekly sermon", tr("Day and reminder"), 0x8B5CF6) { sheet = .sermon }
+                            if showsFaith {
+                                item("calendar.badge.clock", "Weekly sermon", tr("Day and reminder"), 0x8B5CF6) { sheet = .sermon }
+                            }
                         }
                         group("Reminders and routines") {
                             let rem = Profile.reminders.first { $0.0 == reminderTime } ?? Profile.reminders[0]
                             item("bell", "Daily reminder", "\(rem.1) \(tr(rem.2))", 0xF59E0B) { sheet = .reminder }
                         }
                         group("Phone widgets") {
-                            if ContentMode.isFaith && !TeenProfile.isTeen {
+                            if showsFaith && !TeenProfile.isTeen {
                                 item("rectangle.on.rectangle", "Faith widgets", "Themes, prayers & art", 0x7652C8) { sheet = .faithWidgets }
                             }
                             if MotivationSettings.available {

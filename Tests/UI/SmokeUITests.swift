@@ -41,7 +41,7 @@ final class SmokeUITests: XCTestCase {
                          file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         // On a busy simulator even a single hierarchy snapshot can take several seconds.
         // A missing lazy row must be sought in both directions, including after expansion.
-        let end = Date().addingTimeInterval(scroll ? max(timeout, 120) : timeout)
+        let end = Date().addingTimeInterval(scroll ? max(timeout, 120) : max(timeout, 35))
         var attempts = 0
         var positions: [String] = []
         repeat {
@@ -135,7 +135,8 @@ final class SmokeUITests: XCTestCase {
     private func closeSearch(_ app: XCUIApplication) {
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10))
         visible(app, app.navigationBars.buttons.matching(identifier: "Close"), "Close search").tap()
-        // A different mounted sheet can also have a Close button. Verify the destination.
+        // Wait for the search sheet to finish dismissing before looking for the Home tab.
+        XCTAssertTrue(app.searchFields.firstMatch.wait(for: \.exists, toEqual: false, timeout: 25))
         home(app)
         XCTAssertFalse(app.searchFields.firstMatch.exists && app.searchFields.firstMatch.isHittable)
     }
@@ -352,6 +353,8 @@ final class SmokeUITests: XCTestCase {
             shot(app, "71-baby-log")
             back(app)
         }
+        // The detail view can pop back to a scrolled parent. Reveal the tab row first.
+        if !app.buttons["Support"].firstMatch.exists || !app.buttons["Support"].firstMatch.isHittable { app.swipeDown() }
         selected(control(app, "Support"))
         button(app, containing: "Temperature").tap()
         heading(app, "Fever check")
@@ -363,6 +366,8 @@ final class SmokeUITests: XCTestCase {
         heading(app, "Fever")
         shot(app, "72-temperature")
         back(app)
+        // The detail view can pop back to a scrolled parent. Reveal the tab row first.
+        if !app.buttons["Support"].firstMatch.exists || !app.buttons["Support"].firstMatch.isHittable { app.swipeDown() }
         selected(control(app, "Support"))
         back(app)
         closeSearch(app)
