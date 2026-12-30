@@ -17,13 +17,13 @@ def check(cond,msg):
 import time
 for _ in range(60):
     token = make_jwt(*(os.environ[k] for k in ('ASC_KEY_ID','ASC_ISSUER_ID','ASC_KEY_P8')))
-    builds=call('builds?filter[app]='+app+'&filter[version]=1239&filter[processingState]=VALID')
+    builds=call('builds?filter[app]='+app+'&filter[version]=1240&filter[processingState]=VALID')
     if builds: break
-    if not _ % 5: print('::notice::Waiting for Apple to process build 1239', flush=True)
+    if not _ % 5: print('::notice::Waiting for Apple to process build 1240', flush=True)
     time.sleep(60)
-check(len(builds)==1,'Expected one valid build 1239')
+check(len(builds)==1,'Expected one valid build 1240')
 b,=builds
-check(b['attributes']['version']=='1239' and b['attributes']['processingState']=='VALID', 'Unexpected build')
+check(b['attributes']['version']=='1240' and b['attributes']['processingState']=='VALID', 'Unexpected build')
 check(b['attributes']['expired'] is False,'Expired')
 bid=b['id']
 check(call('builds/'+bid+'/preReleaseVersion')['attributes']['version']=='1.4.416','Unexpected version')
@@ -39,10 +39,10 @@ attached=call(path+'/build')
 check(attached is not None,'Unexpected empty review')
 if state(v) in active:
     if attached['id']==bid:
-        print('::notice::Build 1239 already submitted',state(v))
+        print('::notice::Build 1240 already submitted',state(v))
         quit()
     check(state(v)=='WAITING_FOR_REVIEW','Review already started, did not withdraw')
-    check(attached['attributes']['version']=='1235','Other build')
+    check(attached['attributes']['version']=='1239','Other build')
     subs=call('reviewSubmissions?filter[app]='+app+'&filter[platform]=IOS&limit=50')
     sub,=[s for s in subs if s['attributes']['state'] in active]
     item,=call('reviewSubmissions/'+sub['id']+'/items?include=appStoreVersion')
@@ -52,15 +52,15 @@ if state(v) in active:
     check(state(call(path))=='WAITING_FOR_REVIEW' and call(path+'/build')['id']==attached['id'],'Build changed')
     check(call('reviewSubmissions/'+sub['id'])['attributes']['state']=='WAITING_FOR_REVIEW','Review has begun')
     check(call(path)['attributes']['releaseType']=='MANUAL','Release mode changed')
-    print('::notice::Valid 1239 ready, replacing waiting 1235 only',flush=True)
+    print('::notice::Valid 1240 ready, replacing waiting 1239 only',flush=True)
     patch('reviewSubmissions',sub['id'],canceled=True)
     for _ in range(60):
         time.sleep(5)
         v=call(path)
         if state(v)=='DEVELOPER_REJECTED' and call('reviewSubmissions/'+sub['id'])['attributes']['state']!='CANCELING': break
-check(state(v)=='DEVELOPER_REJECTED' and attached['attributes']['version'] in ('1235','1239'),'Check version status')
+check(state(v)=='DEVELOPER_REJECTED' and attached['attributes']['version'] in ('1239','1240'),'Check version status')
 current=call(path+'/build')
-check(current and current['attributes']['version'] in ('1235','1239'),'Unexpected build after withdrawal')
+check(current and current['attributes']['version'] in ('1239','1240'),'Unexpected build after withdrawal')
 if current['id']!=bid:
     call(path,'PATCH',type='appStoreVersions',id=vid,relationships={'build':ref('builds',bid)})
 check(call(path+'/build')['id']==bid and call(path)['attributes']['releaseType']=='MANUAL','Check attached build and release type')
@@ -79,4 +79,4 @@ check(call(path+'/build')['id']==bid and call(path)['attributes']['releaseType']
 result=patch('reviewSubmissions',sid,submitted=True)
 print('::notice::Apple submission',result['attributes']['state'],call(path)['attributes']['appStoreState'])
 check(call(path+'/build')['id']==bid and result['attributes']['state'] in active,'Check Apple status')
-print('::notice::Confirmed build 1239 submitted for iOS 1.4.416 with manual release')
+print('::notice::Confirmed build 1240 submitted for iOS 1.4.416 with manual release')

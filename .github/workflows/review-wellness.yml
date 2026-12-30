@@ -1,7 +1,7 @@
-name: Submit HolySteps Wellness update for manual release
+name: Submit HolySteps Grace and Wellness update for manual release
 on:
   push:
-    tags: ['review-wellness-416-1239-a']
+    tags: ['review-wellness-416-1240-a']
 permissions:
   contents: read
   actions: read
@@ -11,29 +11,39 @@ concurrency:
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 85
+    timeout-minutes: 280
     steps:
       - uses: actions/github-script@v8
         name: Verify the signed upload and the iPhone test results
         with:
           script: |
-            const source = 'f36b8f855428b8e9152bc1a3dd471e9e043bdf33'
+            const deadline = Date.now() + 200*60*1000
             for (const [run_id,sha,workflow] of [
-              [52748196616, source, 'testflight'],
-              [52736511545, '0ced4960e759c5a6864ed28af37dd9c6bd99f2f5', 'experience-check']
+              [52804868250, '41cdd228e7ae62e2952e5e6fd0ebfcf3672770b6', 'experience-check'],
+              [52824310910, '24e21b4b6ec94a6526c70d929b4d72932e23604c', 'experience-check'],
+              [52847140292, '4b96d8c41ff687159d1f388d4bc38b534da5b060', 'testflight']
             ]) {
-              const {data} = await github.rest.actions.getWorkflowRun({...context.repo,run_id})
-              if (data.head_sha !== sha || data.conclusion !== 'success' ||
-                data.path !== '.github/workflows/'+workflow+'.yml' ||
-                (workflow === 'testflight' && data.run_number !== 239))
-                throw Error('Unexpected build or failed checks '+run_id)
+              for (;;) {
+                const {data} = await github.rest.actions.getWorkflowRun({...context.repo,run_id})
+                if (data.head_sha !== sha || data.path !== '.github/workflows/'+workflow+'.yml' ||
+                    (workflow === 'testflight' && data.run_number !== 240))
+                  throw Error('Unexpected release input '+run_id)
+                if (data.status === 'completed') {
+                  if (data.conclusion !== 'success') throw Error('Failed checks or upload '+run_id)
+                  core.info('Verified '+run_id)
+                  break
+                }
+                if (Date.now() > deadline) throw Error('Timed out waiting for '+run_id)
+                core.info('Waiting for '+run_id+' ('+data.status+')')
+                await new Promise(resolve => setTimeout(resolve,60000))
+              }
             }
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Verify review replacement protections without contacting Apple
         run: python3 .github/scripts/test_wellness_review.py
-      - name: Replace only waiting 1235 with valid 1239 and verify submission
+      - name: Replace only waiting 1239 with valid 1240 and verify submission
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
