@@ -190,6 +190,7 @@ struct ProfileView: View {
                             }
                             .sheet(isPresented: $askAI) { AIConsentSheet() }
                             if !TeenProfile.isTeen {
+                                EditHomeButton(faith: showsFaith, focused: focusedTab != 0)
                                 Picker(tr("Show in the app"), selection: $focusedTab) {
                                     T("All tabs").tag(0)
                                     if showsFaith { T("Faith only").tag(1) }

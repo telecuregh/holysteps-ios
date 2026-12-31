@@ -30,6 +30,11 @@ struct HomeView: View {
     @State private var learned: Learning.Analysis?
     /// The feelings' order for this visit (Living Home): decided once when Home opens, so it never jumps while in view.
     @State private var feelingOrder: [String] = []
+    @SealedStorage("homeLayout.faith") private var faithLayout = ""
+    @SealedStorage("homeLayout.wellness") private var wellnessLayout = ""
+    private var homeBlocks: [HomeBlock] {
+        HomeBlock.read(ContentMode.isFaith ? faithLayout : wellnessLayout, faith: ContentMode.isFaith)
+    }
     @State private var moreToday = false
     @State private var visionPinned = VisionPin.enabled
     @State private var shortcutKeys: [String] = []
@@ -141,9 +146,11 @@ struct HomeView: View {
                             signatureHome(live.today, target: live.target)
                         } else {
                             hero(live.today)
-                            shortcuts.padding(.horizontal,16)
                         }
-                        dailyPlanCard(live.steps, target: live.target, today: live.today).padding(.horizontal, 16).onAppear { SharedCounts.shared.today() }
+                        EditHomeButton(faith: ContentMode.isFaith)
+                        ForEach(homeBlocks) { block in
+                            homeBlock(block, live: live)
+                        }
                         // Only an install from before the age gate, and only until its age group is answered (non-blocking).
                         AgeCatchUpCard()
                         if activeOutcomeJourney != nil { outcomeJourneyCard.padding(.horizontal, 16) }
@@ -186,7 +193,6 @@ struct HomeView: View {
                             // Insights from this phone's own data (steps, sleep, cycle, patterns), each only with enough to say.
                             HomeInsights().padding(.horizontal, 16)
                         }
-                        weekStrip(live.today.faith).padding(.horizontal, 16)
                         footer.padding(.horizontal, 16).padding(.bottom, 24)
                     }
                 }
@@ -295,6 +301,43 @@ struct HomeView: View {
     }
 
     @ViewBuilder
+    private func homeBlock(_ block: HomeBlock, live: (today: LivingHome.Today, steps: [LivingHome.Step], target: Int)) -> some View {
+        switch block {
+        case .shortcuts: shortcuts.padding(.horizontal, 16)
+        case .verse: homeSection(.verse, live: live, cards: [])
+        case .plan:
+            dailyPlanCard(live.steps, target: live.target, today: live.today)
+                .padding(.horizontal, 16).onAppear { SharedCounts.shared.today() }
+        case .week: weekStrip(live.today.faith).padding(.horizontal, 16)
+        case .rings: rings.padding(.horizontal, 16)
+        case .season: SeasonHomeCard { route = .season($0.id) }.padding(.horizontal, 16)
+        default:
+            Button {
+                switch block {
+                case .devotion: route = .devotional
+                case .bible: route = .bible(nil, nil, nil)
+                case .prayer: route = .prayer
+                case .walk: route = .walk
+                case .wellness: router.open(tab: 3)
+                case .fitness: router.open(tab: 2)
+                case .journal: route = .journal
+                case .sleep: route = .sleep
+                case .checkIn: showCheckIn = true
+                default: break
+                }
+            } label: {
+                GlassCard(warm: true) {
+                    HStack {
+                        Text(tr(block.title)).font(.hs(16, .semibold)).foregroundStyle(HS.text)
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundStyle(HS.gold)
+                    }.frame(minHeight: 44).contentShape(Rectangle())
+                }
+            }.buttonStyle(.plain).padding(.horizontal, 16)
+        }
+    }
+
+    @ViewBuilder
     private func homeSection(_ section: HomeOrder.Section, live: (today: LivingHome.Today, steps: [LivingHome.Step], target: Int), cards: [String]) -> some View {
         switch section {
         case .verse:
@@ -318,11 +361,11 @@ struct HomeView: View {
                 if cards.contains("session") { rhythmCard.padding(.horizontal, 16) }
                 // Freedom's optional day count (never what it's about), or its one-time invitation.
                 FreedomHomeCards { route = .feature("Freedom") }.padding(.horizontal, 16)
-                if cards.contains("season") { SeasonHomeCard { route = .season($0.id) }.padding(.horizontal, 16) }
+                if !homeBlocks.contains(.season) && cards.contains("season") { SeasonHomeCard { route = .season($0.id) }.padding(.horizontal, 16) }
                 if cards.contains("forYou") { forYou.padding(.horizontal, 16) }
             }
         case .rings:
-            rings.padding(.horizontal, 16)
+            if !homeBlocks.contains(.rings) { rings.padding(.horizontal, 16) }
         case .shortcuts:
             shortcuts.padding(.horizontal, 16)
         }
@@ -394,7 +437,6 @@ struct HomeView: View {
             }.padding(.top, 32).padding(.horizontal, 20).padding(.bottom, 43)
                 .frame(maxWidth: 400, minHeight: 228, alignment: .leading)
         }.frame(maxWidth:.infinity, alignment:.leading).background(SignaturePhoto(name: TrainerClips.art(store.gender)))
-        shortcuts.padding(.horizontal,16)
     }
 
     @ViewBuilder private func optionalDetails(_ today: LivingHome.Today, target: Int) -> some View {
