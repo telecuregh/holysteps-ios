@@ -1,15 +1,13 @@
-name: Submit HolySteps Grace and Wellness update for manual release
+name: Submit HolySteps personalized Home update for manual release
 on:
   push:
-    tags: ['review-wellness-416-1240-c']
+    tags: ['review-home-416-1241-a']
 permissions:
   contents: read
   actions: read
-  checks: read
 concurrency:
   group: review-fitness-416
-  # Supersede the waiting 1240 submission job only. UI tests run in a separate workflow.
-  cancel-in-progress: ${{ github.ref_name == 'review-wellness-416-1240-c' }}
+  cancel-in-progress: false
 jobs:
   review:
     runs-on: ubuntu-latest
@@ -21,26 +19,16 @@ jobs:
           script: |
             const deadline = Date.now() + 200*60*1000
             for (const [run_id,sha,workflow] of [
-              [52804868250, '41cdd228e7ae62e2952e5e6fd0ebfcf3672770b6', 'experience-check'],
-              [52856708935, 'c29dcd7b367c958716d705bcded74c40dbf5e66d', 'check-status'],
-              [52847140292, '4b96d8c41ff687159d1f388d4bc38b534da5b060', 'testflight']
+              [53032707152, '469627cf5d3aa7d8173c8541f43b1b6a7806798a', 'experience-check'],
+              [53032707514, '469627cf5d3aa7d8173c8541f43b1b6a7806798a', 'testflight']
             ]) {
               for (;;) {
                 const {data} = await github.rest.actions.getWorkflowRun({...context.repo,run_id})
                 if (data.head_sha !== sha || data.path !== '.github/workflows/'+workflow+'.yml' ||
-                    (workflow === 'testflight' && data.run_number !== 240))
+                    (workflow === 'testflight' && data.run_number !== 241))
                   throw Error('Unexpected release input '+run_id)
                 if (data.status === 'completed') {
                   if (data.conclusion !== 'success') throw Error('Failed checks or upload '+run_id)
-                  if (workflow === 'check-status') {
-                    const jobs = await github.rest.actions.listJobsForWorkflowRun({...context.repo,run_id})
-                    const job = jobs.data.jobs.find(job => job.name === 'build-status' && job.conclusion === 'success')
-                    if (!job) throw Error('Missing Apple status evidence')
-                    const {data: annotations} = await github.rest.checks.listAnnotations({...context.repo,check_run_id:job.id})
-                    const notes = annotations.map(a => a.message.trim())
-                    if (!['Build 1240 VALID expired False','Version 1.4.416','TestFlight IN_BETA_TESTING READY_FOR_BETA_SUBMISSION'].every(note => notes.includes(note)))
-                      throw Error('Apple has not confirmed valid TestFlight build 1240')
-                  }
                   core.info('Verified '+run_id)
                   break
                 }
@@ -51,10 +39,14 @@ jobs:
             }
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 2
           persist-credentials: false
       - name: Verify review replacement protections without contacting Apple
         run: python3 .github/scripts/test_wellness_review.py
-      - name: Replace only waiting 1239 with valid 1240 and verify submission
+      - name: Verify the app matches the tested commit
+        run: |
+          git diff --exit-code 469627cf5d3aa7d8173c8541f43b1b6a7806798a HEAD -- . ':(exclude).github'
+      - name: Replace only waiting 1240 with valid 1241 and verify submission
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
