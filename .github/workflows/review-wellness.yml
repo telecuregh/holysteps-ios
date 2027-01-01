@@ -1,7 +1,7 @@
-name: Submit HolySteps personalized Home update for manual release
+name: Submit HolySteps daily counts update for manual release
 on:
   push:
-    tags: ['review-home-416-1241-a']
+    tags: ['review-counts-416-1242-a']
 permissions:
   contents: read
   actions: read
@@ -19,13 +19,13 @@ jobs:
           script: |
             const deadline = Date.now() + 200*60*1000
             for (const [run_id,sha,workflow] of [
-              [53032707152, '469627cf5d3aa7d8173c8541f43b1b6a7806798a', 'experience-check'],
-              [53032707514, '469627cf5d3aa7d8173c8541f43b1b6a7806798a', 'testflight']
+              [53078018113, 'b8c9715c5cd2b7e6b27feb3257510e8feffbfa55', 'experience-check'],
+              [53078017825, 'b8c9715c5cd2b7e6b27feb3257510e8feffbfa55', 'testflight']
             ]) {
               for (;;) {
                 const {data} = await github.rest.actions.getWorkflowRun({...context.repo,run_id})
                 if (data.head_sha !== sha || data.path !== '.github/workflows/'+workflow+'.yml' ||
-                    (workflow === 'testflight' && data.run_number !== 241))
+                    (workflow === 'testflight' && data.run_number !== 242))
                   throw Error('Unexpected release input '+run_id)
                 if (data.status === 'completed') {
                   if (data.conclusion !== 'success') throw Error('Failed checks or upload '+run_id)
@@ -45,8 +45,8 @@ jobs:
         run: python3 .github/scripts/test_wellness_review.py
       - name: Verify the app matches the tested commit
         run: |
-          git diff --exit-code 469627cf5d3aa7d8173c8541f43b1b6a7806798a HEAD -- . ':(exclude).github'
-      - name: Replace only waiting 1240 with valid 1241 and verify submission
+          git diff --exit-code b8c9715c5cd2b7e6b27feb3257510e8feffbfa55 HEAD -- . ':(exclude).github'
+      - name: Replace only waiting 1241 with valid 1242 and verify submission
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

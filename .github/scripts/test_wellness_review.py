@@ -37,7 +37,7 @@ def review(scenario):
     waiting = "WAITING_FOR_REVIEW"
     state = "IN_REVIEW" if scenario == "active" else waiting
     mode = "AFTER_APPROVAL" if scenario == "automatic" else "MANUAL"
-    build = {"other":"1229", "already":"1241"}.get(scenario, "1240")
+    build = {"other":"1229", "already":"1242"}.get(scenario, "1241")
     new_items = []
 
     def respond(method, path, body):
@@ -46,10 +46,10 @@ def review(scenario):
         version = data("ver", versionString="1.4.416", appStoreState=state, releaseType=mode)
         item = {"relationships":{"appStoreVersion":{"data":{"id":"another" if scenario=="wrong" else "ver"}}}}
         if p == "/builds":
-            return [data("1241", version="1241", processingState="VALID", expired=scenario=="expired")]
-        if p == "/builds/1241/buildBetaDetail":
+            return [data("1242", version="1242", processingState="VALID", expired=scenario=="expired")]
+        if p == "/builds/1242/buildBetaDetail":
             return data("detail", internalBuildState="PROCESSING" if scenario=="processing" else "IN_BETA_TESTING", externalBuildState="READY_FOR_BETA_SUBMISSION")
-        if p == "/builds/1241/preReleaseVersion":
+        if p == "/builds/1242/preReleaseVersion":
             return data("release", version="1.4.416")
         if p == "/apps/6839025082/appStoreVersions":
             return [version]
@@ -76,7 +76,7 @@ def review(scenario):
             new_items.append(item)
             return item
         if p == "/reviewSubmissions/new":
-            assert build=="1241" and body["attributes"] == {"submitted":True}
+            assert build=="1242" and body["attributes"] == {"submitted":True}
             state = waiting
             return data("new", state=state)
         raise AssertionError((method,p))
