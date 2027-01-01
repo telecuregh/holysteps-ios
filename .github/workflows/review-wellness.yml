@@ -1,7 +1,7 @@
 name: Submit HolySteps daily counts update for manual release
 on:
   push:
-    tags: ['review-counts-416-1242-a']
+    tags: ['review-counts-416-1242-b']
 permissions:
   contents: read
   actions: read
@@ -19,7 +19,7 @@ jobs:
           script: |
             const deadline = Date.now() + 200*60*1000
             for (const [run_id,sha,workflow] of [
-              [53078018113, 'b8c9715c5cd2b7e6b27feb3257510e8feffbfa55', 'experience-check'],
+              [53087212754, 'b8c9715c5cd2b7e6b27feb3257510e8feffbfa55', 'experience-check'],
               [53078017825, 'b8c9715c5cd2b7e6b27feb3257510e8feffbfa55', 'testflight']
             ]) {
               for (;;) {
@@ -39,7 +39,7 @@ jobs:
             }
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - name: Verify review replacement protections without contacting Apple
         run: python3 .github/scripts/test_wellness_review.py
