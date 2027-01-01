@@ -58,6 +58,7 @@ final class DevotionalState: ObservableObject {
         d.set(lastDate, forKey: "devotionalDatePrev")
         lastDate = today
         day += 1
+        SharedCounts.shared.enqueue("devotion_done")
         LivingHome.mark("devotional")   // Home's plan and "What your days show" read the devotional by date
         Points.award(20) // matches Android's completeDevotionalDay (prefs.award(20))
     }

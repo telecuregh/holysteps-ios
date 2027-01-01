@@ -223,7 +223,7 @@ struct HolyStepsApp: App {
                     UsageEvents.appOpened()
                     UsageCounts.shared.sendIfDue()
                     Task { await DailyActivity.foreground() }
-                    Task { await SharedCounts.shared.send("") }
+                    if phase == .active { SharedCounts.shared.foreground() }
                     // Linked usage details: only if the server says on; nothing else happens while it is off.
                     InstallCampaign.purgeIfNeeded(); LinkedUsage.shared.ageOrModeChanged()
                     await LinkedUsage.shared.checkServer(force: true)
@@ -259,6 +259,7 @@ struct HolyStepsApp: App {
                 }
                 .fullScreenCover(isPresented: $notifications.ringing) { WakeRingView { notifications.ringing = false }.environmentObject(i18n) }
                 .onChange(of: phase) { p in
+                    if p == .background { SharedCounts.shared.background() }
                     guard !curtain.signedOut, !PhoneProfiles.switching else { return }
                     if p != .active { shareWithWidgets() }
                     if p == .background { Task { await LinkedUsage.shared.flush(force: true); LinkedUsage.shared.persistNow() } }
@@ -272,7 +273,7 @@ struct HolyStepsApp: App {
                         UsageEvents.appOpened()
                         UsageCounts.shared.sendIfDue()
                     Task { await DailyActivity.foreground() }
-                    Task { await SharedCounts.shared.send("") }
+                        SharedCounts.shared.foreground()
                         InstallCampaign.purgeIfNeeded(); LinkedUsage.shared.ageOrModeChanged()
                         Task { await LinkedUsage.shared.checkServer(); await LinkedUsage.shared.flush() }
                         // Groups, duels and circles: new end-to-end encrypted items from the relay.

@@ -30,12 +30,12 @@ struct LocalPrivacyView: View {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 8) {
                             UsageCountsToggle()
-                            // Only while the server has "Screens and features I use" on (and for an adult with counts on).
+                            // Optional account counts have a separate notice.
                             SharedCountsSetting()
                             Button(es ? "Qué se envía" : "What's sent") { showSent.toggle() }.font(.hs(13))
                             if showSent {
-                                D(es ? "Una vez al día: versión de la app, la versión principal del sistema, el país de la tienda o la región del teléfono, si tienes un plan, y cuántas veces abriste las funciones principales ese día. Nunca se envía: ningún identificador, nada de lo que escribes o registras, tus áreas de bienestar ni tu ubicación."
-                                     : "Once a day: the app version, the system's major version, the store country or the phone's region, whether you have a plan, and how often the main features were opened that day. Never sent: any ID, anything you write or log, your wellness areas, your location.")
+                                D(es ? "Solo recuentos anónimos. Una vez al día: versión de la app, la versión principal del sistema, el país de la tienda o la región del teléfono, si tienes un plan, y cuántas veces abriste las funciones principales ese día. Nunca se envía: ningún identificador, nada de lo que escribes o registras, tus áreas de bienestar ni tu ubicación."
+                                     : "Anonymous counts only. Once a day: the app version, the system's major version, the store country or the phone's region, whether you have a plan, and how often the main features were opened that day. Never sent: any ID, anything you write or log, your wellness areas, your location.")
                                     .font(.hs(12)).foregroundStyle(HS.textMuted)
                             }
                         }

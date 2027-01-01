@@ -49,6 +49,9 @@ final class UsageCounts: @unchecked Sendable {
                 // The campaign on file and the linked details (their ID is deleted on the server too) go with the counts.
                 InstallCampaign.forget(d)
                 LinkedUsage.shared.countsTurnedOff()
+                if d === UserDefaults.hs { Task { @MainActor in
+                    if SharedCounts.shared.choice == true { SharedCounts.shared.choose(false) }
+                } }
                 // What opened Plans and which purchase was started: not kept either (the once-per-install memory stays).
                 lock.lock(); defer { lock.unlock() }
                 var e = UsageEngine.from(stored: d.dictionary(forKey: Self.engineKey))

@@ -40,7 +40,10 @@ actor Integrity {
         }
         guard let ip = answer?["ipass"] as? String, let exp = (answer?["exp"] as? NSNumber)?.int64Value else {
             // The server lost this key ("attest_first"): attest again next time.
-            if answer?["code"] as? String == "attest_first" { UserDefaults.hs.set(false, forKey: Self.attestedKey) }
+            if answer?["code"] as? String == "attest_first" {
+                UserDefaults.hs.removeObject(forKey: Self.keyIdKey)
+                UserDefaults.hs.set(false, forKey: Self.attestedKey)
+            }
             let code = (answer?["code"] as? String).map { FeatureUse.key($0) } ?? "failed"
             Self.note("refused_" + code)
             ErrorCodes.record("attest_" + code)
@@ -61,16 +64,25 @@ actor Integrity {
         return (r, (d["t"] as? NSNumber)?.int64Value ?? 0)
     }
 
-    private func post(_ route: String, _ body: [String: Any]) async -> [String: Any]? {
+    private func post(_ route: String, _ body: [String: Any], stamp: String? = nil) async -> [String: Any]? {
         guard let url = URL(string: "\(base)/\(route)") else { return nil }
         var r = URLRequest(url: url, timeoutInterval: 20)
         r.httpMethod = "POST"
         r.setValue("application/json", forHTTPHeaderField: "Content-Type")
         // The server applies the minimum version and blocked builds to tamper checks too (RELAY-API.md "App control").
         r.setValue(ConfigGate.appVersion, forHTTPHeaderField: ContentKeys.versionHeader)
+        if let stamp { r.setValue(stamp, forHTTPHeaderField: "X-HS-Pow") }
         r.httpBody = try? JSONSerialization.data(withJSONObject: body)
         guard let (data, resp) = try? await UsageEvents.watch(r, { try await URLSession.shared.data(for: r) }) else { return nil }
         PlanClock.observe(resp)
+        if route == "nonce", stamp == nil, !KidsMode.active,
+           case .stamp(let bits, let slot) = UsageLogic.decide(status: (resp as? HTTPURLResponse)?.statusCode, body: data), slot > 0 {
+            let reply = await Task.detached(priority: .utility) {
+                UsageLogic.stamp(cls: "integrity-nonce", bits: bits, slot: slot)
+            }.value
+            guard !KidsMode.active else { return nil }
+            return await post(route, body, stamp: reply)
+        }
         if (resp as? HTTPURLResponse)?.statusCode == 403, String(data: data, encoding: .utf8)?.contains("update_required") == true {
             ConfigGate.setLocked(true)
         }

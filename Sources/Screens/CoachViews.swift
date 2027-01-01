@@ -281,6 +281,7 @@ final class RoutineRunner: ObservableObject {
         finished = true
         if live { LiveActivities.end(.init(headline: tr("Workout complete. Well done."), detail: tr(routine.title), endsAt: nil, since: nil, progress: 1, paused: false)) }
         CoachLog.shared.finished(routine)
+        SharedCounts.shared.enqueue("workout_done")
         let result: [String: Any] = ["id": routine.id, "date": AppStore.dayKey(), "t": Int(Date().timeIntervalSince1970 * 1000)]
         UserDefaults.hs.set(result, forKey: "fitnessStudioV1." + (AccountStore.shared.uid ?? "local") + ".result")
         await say(GuidedRoutine.done)
