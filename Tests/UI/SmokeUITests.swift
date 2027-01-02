@@ -320,18 +320,19 @@ final class SmokeUITests: XCTestCase {
         profile(app)
         section(app, "Settings")
         let edit = app.buttons.matching(identifier: "edit-home")
+        let save = app.buttons.matching(identifier: "edit-home-save")
+        let restore = app.buttons.matching(identifier: "edit-home-restore")
         let any = app.descendants(matching: .any)
         func openEditor() {
             let entry = visible(app, edit, "Edit Home", scroll: true)
             entry.tap()
-            let save = app.buttons.matching(NSPredicate(format: "label == %@", "Save changes"))
             if !save.firstMatch.waitForExistence(timeout: 10) && entry.isHittable {
                 // A tap can stop the settings list's deceleration.
                 entry.tap()
             }
             let back = app.buttons.matching(identifier: "edit-home-back").firstMatch
             print("QA editor back " + String(back.exists) + " save " + String(save.firstMatch.exists))
-            visible(app, save, "Save changes")
+            XCTAssertEqual(visible(app, save, "Save changes").label, "Save changes")
             shot(app, "settings-edit-home")
         }
         func option(_ id: String, _ title: String, _ expected: String) -> XCUIElement {
@@ -377,14 +378,14 @@ final class SmokeUITests: XCTestCase {
         _ = option(vision, "Vision Board", "0")
         option(fitness, "Fitness", "1").tap()
         _ = option(fitness, "Fitness", "0")
-        control(app, "Save changes").tap()
+        visible(app, save, "Save changes").tap()
         openEditor()
         _ = option(vision, "Vision Board", "0")
         _ = option(fitness, "Fitness", "0")
-        control(app, "Restore defaults").tap()
+        visible(app, restore, "Restore defaults", scroll: true).tap()
         _ = option(vision, "Vision Board", "1")
         _ = option(fitness, "Fitness", "1")
-        control(app, "Save changes").tap()
+        visible(app, save, "Save changes").tap()
     }
 
     func testWellnessPreferences() {

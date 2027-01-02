@@ -123,7 +123,6 @@ struct EditHomeButton: View {
     @SealedStorage("homeMetrics.wellness") private var wellnessMetrics = ""
     @SealedStorage("homeGoal.faith") private var faithGoal = ""
     @SealedStorage("homeGoal.wellness") private var wellnessGoal = ""
-    @State private var editing = false
 
     init(faith: Bool, focus: Int, lifeStage: String) {
         self.faith = faith
@@ -132,13 +131,9 @@ struct EditHomeButton: View {
     }
 
     var body: some View {
-        Button { editing = true } label: {
-            SettingsRow(symbol: "slider.horizontal.3", title: homeLabel("Edit Home"),
-                        value: homeLabel("Progress, Vision Board and shortcuts"), hex: HS.goldEdgeHex)
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("edit-home")
-        .fullScreenCover(isPresented: $editing) {
+        // Use Profile's existing navigation stack, keeping the destination independent
+        // of the settings row's lifetime and other sheets presented by Profile.
+        NavigationLink {
             let available = HomeProgressVisibility.cycleAvailable(gender: store.gender, lifeStage: lifeStage)
             let applicable = HomeProgressVisibility.applicable(focus: focus, cycleAvailable: available)
             HomeLayoutEditor(
@@ -158,7 +153,14 @@ struct EditHomeButton: View {
                     wellnessGoal = goal
                 }
             }
+            .toolbar(.hidden, for: .navigationBar)
+        } label: {
+            SettingsRow(symbol: "slider.horizontal.3", title: homeLabel("Edit Home"),
+                        value: homeLabel("Progress, Vision Board and shortcuts"), hex: HS.goldEdgeHex)
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(homeLabel("Edit Home")))
+        .accessibilityIdentifier("edit-home")
     }
 }
 
@@ -224,6 +226,7 @@ private struct HomeLayoutEditor: View {
                         Text(homeLabel("Restore defaults")).font(.hs(14, .semibold)).foregroundStyle(HS.gold)
                             .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
                     }
+                    .accessibilityIdentifier("edit-home-restore")
                 }
             }
             Button {
@@ -237,6 +240,8 @@ private struct HomeLayoutEditor: View {
                 .padding(.horizontal).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 50)
                 .font(.hs(15, .bold)).foregroundStyle(HS.onGold).background(GoldSatin(shape: Capsule()))
             }
+            .accessibilityLabel(Text(homeLabel("Save changes")))
+            .accessibilityIdentifier("edit-home-save")
             .padding(.vertical, 6)
         }
         .padding(.horizontal, 18).frame(maxWidth: 560)
@@ -265,7 +270,8 @@ private struct HomeLayoutEditor: View {
             VStack(spacing: 0, content: content)
                 .frame(maxWidth: .infinity).padding(.horizontal, 14)
                 .background(RoundedRectangle(cornerRadius: 20).fill(HS.cardFill))
-                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(HS.text.opacity(0.09), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(HS.text.opacity(0.09), lineWidth: 1)
+                    .allowsHitTesting(false))
         }.padding(.top, 18)
     }
 
@@ -294,6 +300,7 @@ private struct HomeLayoutEditor: View {
                     }))
                     .labelsHidden().tint(HS.goldButton)
                     .disabled(active && shown.count == 1)
+                    .accessibilityLabel(Text(homeLabel(item.title)))
                     .accessibilityIdentifier("home-section-" + item.id)
             }
         }.frame(minHeight: 50)
@@ -327,6 +334,7 @@ private struct HomeLayoutEditor: View {
                     ))
                     .labelsHidden().tint(HS.goldButton)
                     .disabled(enabled.contains(item) && enabled.count == 1)
+                    .accessibilityLabel(Text(homeLabel(detail.title)))
                     .accessibilityIdentifier("home-metric-" + item.rawValue)
                 }.frame(minHeight: 50)
             }
