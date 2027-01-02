@@ -1,5 +1,21 @@
 import SwiftUI
 
+/// Focus limits the bottom bar. A card, search result or reminder may temporarily
+/// open a different page without changing that preference.
+struct RootTabs {
+    let bar: [Int]
+    let pages: [Int]
+    let active: Int
+
+    init(focus: Int, teen: Bool, target: Int, routedFocus: Int?) {
+        let visible = !teen && (1...3).contains(focus) ? [0, focus, 4] : Array(0..<5)
+        let temporary = routedFocus == focus && (1...3).contains(target) && !visible.contains(target)
+        bar = visible
+        pages = temporary ? (visible + [target]).sorted() : visible
+        active = pages.contains(target) ? target : 0
+    }
+}
+
 /// Adult focus mode keeps Home and Profile available alongside the chosen area.
 /// Each page maintains its own navigation and scroll position.
 struct RootTabView: View {
@@ -14,10 +30,10 @@ struct RootTabView: View {
     /// Wellness mode: the second tab is "Mind" with a neutral icon, never "Faith" with a cross (Android Navigation.kt).
     @SealedStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
     @SealedStorage("focusedTab") private var focusedTab = 0
-    private var visibleTabs: [Int] {
-        !TeenProfile.isTeen && (1...3).contains(focusedTab) ? [0, focusedTab, 4] : Array(0..<5)
+    private var layout: RootTabs {
+        RootTabs(focus: focusedTab, teen: TeenProfile.isTeen, target: router.tab, routedFocus: router.routedFocus)
     }
-    private var tab: Int { visibleTabs.contains(router.tab) ? router.tab : visibleTabs[0] }
+    private var tab: Int { layout.active }
     /// Bumped once when the tabs first appear, so every page is built fresh outside any launch animation.
     @State private var pagesBuilt = 0
     private var tabs: [(label: String, symbol: String)] {
@@ -38,7 +54,9 @@ struct RootTabView: View {
             await Account.syncWellness(into: store)
         }
         .fullScreenCover(item: $router.quick) { QuickRouteScreen(route: $0).environmentObject(store).environmentObject(i18n).environmentObject(appearance) }
-        // The activity timeline starts on the tab showing (TabRouter.tab's didSet only notes the later switches).
+        // Drop an old temporary route when switching focus. Keep Profile open while editing settings.
+        .onChange(of: focusedTab) { _ in router.tab = tab }
+        // The activity timeline starts on the tab showing. The router notes later switches.
         .onAppear {
             if router.tab != tab { router.tab = tab }
             AppTelemetry.tab(router.tab, faithSection: router.faithTab)
@@ -54,12 +72,12 @@ struct RootTabView: View {
             Color.clear.overlay {
                 ZStack {
                     HSBackground()
-                    // All five pages stay alive (each keeps its own navigation and scroll place, and the UI tests rely on it);
-                    // the chosen one is on top. Building only the chosen page (Dec 10) made a switch show the wrong page in CI,
+                    // The pages in the bar stay alive, each keeping its navigation and scroll position.
+                    // A temporary destination joins them until the next tap. Building only the chosen page broke switching in CI,
                     // so this is back to the shape that passes. What blanked the hidden pages on an upgraded iPhone was the
                     // first build happening inside the age gate's closing animation: the pages are now rebuilt once, right
                     // after the tabs appear (pagesBuilt), outside any animation, and the gate closes without one.
-                    ForEach(visibleTabs, id: \.self) { i in
+                    ForEach(layout.pages, id: \.self) { i in
                         page(i)
                             .opacity(tab == i ? 1 : 0)
                             // The shown tab sits on top, so its own navigation (pushing a screen) works.
@@ -111,7 +129,7 @@ struct RootTabView: View {
     private var bar: some View {
         let selected = HS.isLight ? Color(hex: 0x875207) : HS.peach
         return HStack(spacing: 0) {
-            ForEach(visibleTabs, id: \.self) { i in
+            ForEach(layout.bar, id: \.self) { i in
                 let item = tabs[i]
                 let active = tab == i
                 Button { router.tab = i } label: {
@@ -156,7 +174,21 @@ struct RootTabView: View {
 /// Which tab is showing, so a card on one tab can open another (Android's onNavigate to a top-level route).
 final class TabRouter: ObservableObject {
     static let shared = TabRouter()
-    @Published var tab = 0 { didSet { if tab != oldValue { FeatureUse.shared.use(Self.tabKey(tab)); AppTelemetry.tab(tab, faithSection: faithTab) } } }
+    // Publish the requested page and its origin together. Startup and bar selections
+    // are ordinary selections, never a request to reveal a hidden destination.
+    @Published private var destination: (tab: Int, routedFocus: Int?) = (0, nil) {
+        didSet {
+            if destination.tab != oldValue.tab {
+                FeatureUse.shared.use(Self.tabKey(tab))
+                AppTelemetry.tab(tab, faithSection: faithTab)
+            }
+        }
+    }
+    var tab: Int {
+        get { destination.tab }
+        set { destination = (newValue, nil) }
+    }
+    var routedFocus: Int? { destination.routedFocus }
     /// The tab's name as Android's routes call it, so both apps count the same tab the same way.
     static func tabKey(_ i: Int) -> String {
         switch i {
@@ -180,7 +212,11 @@ final class TabRouter: ObservableObject {
     /// it, or under it into the grown-up app, without the parent PIN.
     @Published var quick: QuickRoute? { didSet { if let q = quick, KidsMode.active || !TeenProfile.allows(q) { quick = nil } } }
 
-    func open(tab: Int, faith: Int? = nil) { if let faith { faithTab = faith }; self.tab = tab }
+    func open(tab: Int, faith: Int? = nil) {
+        guard (0...4).contains(tab) else { return }
+        if let faith { faithTab = faith }
+        destination = (tab, UserDefaults.hs.integer(forKey: "focusedTab"))
+    }
 
     /// Where a tapped notification goes (its userInfo "route"), like Android's open_route: "feature:<search title>",
     /// "tab:<n>", "walk", or the older "cycle" and "wellness" (the Women or Men tab).

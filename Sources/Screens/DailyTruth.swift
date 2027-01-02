@@ -155,7 +155,7 @@ private struct DailyTruthPicture {
         let wear = WearableModel.shared
         let manual = steps.manual[AppStore.dayKey()] ?? 0
         let receipt = HealthTruth.stepReceipt(health: steps.healthStepsToday, manual: manual, sources: steps.stepSources)
-        let check = CheckInStore.shared.today
+        let check = LivingHome.todayCheckIn
         let calm = CalmLog.all.last { Calendar.current.isDateInToday($0.at) }
         let rhrOff = wear.restingHR != nil && wear.restingHRUsual != nil && wear.restingHR! - wear.restingHRUsual! >= 5
         let hrvOff = wear.hrv != nil && wear.hrvUsual != nil && wear.hrvUsual! > 0 && Double(wear.hrvUsual! - wear.hrv!) / Double(wear.hrvUsual!) >= 0.15
@@ -193,6 +193,7 @@ struct DailyTruthHomeCard: View {
     @ObservedObject private var steps = StepsModel.shared
     @ObservedObject private var wear = WearableModel.shared
     @ObservedObject private var checks = CheckInStore.shared
+    @ObservedObject private var consentBox = SealedKeyBox.box(Consents.storeKey)
     let onOpen: () -> Void
     let onAction: (DailyTruth.Action) -> Void
 
@@ -250,6 +251,7 @@ struct DailyTruthView: View {
     @ObservedObject private var steps = StepsModel.shared
     @ObservedObject private var wear = WearableModel.shared
     @ObservedObject private var checks = CheckInStore.shared
+    @ObservedObject private var consentBox = SealedKeyBox.box(Consents.storeKey)
     var onAction: ((DailyTruth.Action) -> Void)? = nil
     @State private var localTarget: DailyTruth.Action?
     @State private var showCheckIn = false
@@ -316,7 +318,7 @@ struct DailyTruthView: View {
         .background(HSBackground())
         .navigationTitle(tr("Your Daily Truth"))
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $showCheckIn) { CheckInSheet() }
+        .sheet(isPresented: $showCheckIn) { FirstUseConsentGate(area: .mind) { CheckInSheet() } }
         .hsDestination(item: $localTarget) { actionDestination($0) }
     }
 

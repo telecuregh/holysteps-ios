@@ -4,6 +4,24 @@ import XCTest
 final class HomeProgressTests: XCTestCase {
     private let all: Set<HomeMetric> = [.fitness, .faith, .wellness, .cycle]
 
+    func testRetainedRecordsAreNotReadWhenAccessIsOff() {
+        let check = CheckIn(date: "2027-01-02", mood: 1, energy: 1, clarity: 2, peace: 1, sleep: "poor")
+        let flare = BodyEnergy.Day(date: check.date, flare: true)
+        let hidden = LivingHome.checkIns(allowed: false) {
+            XCTFail("No read after withdrawal")
+            return [check]
+        }
+        let body = LivingHome.bodyDay(allowed: false) {
+            XCTFail("No body log read after withdrawal")
+            return flare
+        }
+        XCTAssertTrue(hidden.isEmpty)
+        XCTAssertFalse(BodyEnergy.adjust(body).rest)
+        XCTAssertEqual(BodyEnergy.adjust(body).multiplier, 1)
+        XCTAssertEqual(LivingHome.checkIns(allowed: true) { [check] }, [check])
+        XCTAssertTrue(BodyEnergy.adjust(LivingHome.bodyDay(allowed: true) { flare }).rest)
+    }
+
     func testFocusedHomeKeepsOnlyReachableAreas() {
         XCTAssertEqual(HomeProgressVisibility.applicable(focus: 0, cycleAvailable: true), all)
         XCTAssertEqual(HomeProgressVisibility.applicable(focus: 1, cycleAvailable: true), [.faith, .wellness])

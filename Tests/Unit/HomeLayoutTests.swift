@@ -2,6 +2,25 @@ import XCTest
 @testable import HolySteps
 
 final class HomeLayoutTests: XCTestCase {
+    func testExplicitRouteOpensOutsideFocusWithoutAddingABarButton() {
+        let opened = RootTabs(focus: 1, teen: false, target: 2, routedFocus: 1)
+        XCTAssertEqual(opened.active, 2)
+        XCTAssertEqual(opened.bar, [0, 1, 4])
+        XCTAssertEqual(opened.pages, [0, 1, 2, 4])
+        let home = RootTabs(focus: 1, teen: false, target: 0, routedFocus: nil)
+        XCTAssertEqual(home.active, 0)
+        XCTAssertEqual(home.pages, opened.bar)
+    }
+
+    func testFocusChangesAndStartupDoNotRevealUnrequestedTabs() {
+        XCTAssertEqual(RootTabs(focus: 1, teen: false, target: 2, routedFocus: nil).active, 0)
+        XCTAssertEqual(RootTabs(focus: 3, teen: false, target: 2, routedFocus: 1).active, 0)
+        XCTAssertEqual(RootTabs(focus: 3, teen: false, target: 4, routedFocus: 1).active, 4)
+        XCTAssertEqual(RootTabs(focus: 3, teen: false, target: 9, routedFocus: 3).active, 0)
+        XCTAssertEqual(RootTabs(focus: 1, teen: true, target: 2, routedFocus: nil).bar, Array(0..<5))
+        XCTAssertEqual(RootTabs(focus: 0, teen: false, target: 3, routedFocus: nil).pages, Array(0..<5))
+    }
+
     func testOrderAndModeFiltering() {
         let raw = "walk,devotion,prayer,walk,unknown,week"
         XCTAssertEqual(HomeBlock.read(raw, faith: true), [.walk,.devotion,.prayer,.week])

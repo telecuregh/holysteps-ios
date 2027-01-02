@@ -481,6 +481,7 @@ struct CycleRingLegend: View {
 /// the steps on days they prayed against other days over the last 14 days.
 struct WhatHelpsYouCard: View {
     @EnvironmentObject var store: AppStore
+    @ObservedObject private var consents = SealedKeyBox.box(Consents.storeKey)
     @ObservedObject private var learning = Learning.shared
 
     var body: some View {

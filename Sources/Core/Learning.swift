@@ -207,11 +207,12 @@ final class Learning: ObservableObject {
 
     /// Home's copy of the analysis, worked out at most every 30 seconds: Home reads it while drawing, so what's learned
     /// shows the moment Home appears instead of depending on a task having run.
-    private var homeCache: (at: Date, value: Analysis)?
+    private var homeCache: (at: Date, mindAllowed: Bool, value: Analysis)?
     @MainActor func analysisForHome(store: AppStore) -> Analysis {
-        if let c = homeCache, Date().timeIntervalSince(c.at) < 30 { return c.value }
+        let mindAllowed = Consents.allowed(.mind)
+        if let c = homeCache, c.mindAllowed == mindAllowed, Date().timeIntervalSince(c.at) < 30 { return c.value }
         let a = analyze(store: store)
-        homeCache = (Date(), a)
+        homeCache = (Date(), mindAllowed, a)
         return a
     }
     func forgetHomeCache() { homeCache = nil }
@@ -422,7 +423,7 @@ enum WholeYou {
         let log = ActivityLog.shared
         let journal = Set(store.journal.map { AppStore.dayKey($0.created) })
         let prayed = store.prayerDays
-        let checks = Dictionary(CheckInStore.shared.all.map { ($0.date, $0) }, uniquingKeysWith: { _, b in b })
+        let checks = Dictionary(LivingHome.checkIns().map { ($0.date, $0) }, uniquingKeysWith: { _, b in b })
         let bibleDays = store.readDays
         let devoDays = LivingHome.days("devotional")
         let lightDays = MorningLight.days

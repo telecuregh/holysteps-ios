@@ -622,13 +622,30 @@ enum LivingHome {
 // MARK: Gathering today's data (reads the app's stores; the rules above stay pure)
 
 extension LivingHome {
+    /// Withdrawing consent can leave saved logs on the phone. Check access before
+    /// consulting either the retained store or a cached interpretation of its entries.
+    static func checkIns(allowed: Bool = Consents.allowed(.mind),
+                         read: () -> [CheckIn] = { CheckInStore.shared.all }) -> [CheckIn] {
+        allowed ? read() : []
+    }
+
+    static var todayCheckIn: CheckIn? {
+        let key = AppStore.dayKey()
+        return checkIns().last { $0.date == key }
+    }
+
+    static func bodyDay(allowed: Bool = Consents.allowed(.body),
+                        read: () -> BodyEnergy.Day? = { BodyEnergy.chosen.isEmpty ? nil : BodyEnergy.today() }) -> BodyEnergy.Day? {
+        allowed ? read() : nil
+    }
+
     /// The step target Fitness shows for today (Android's todayStepTarget), with its reasons: the goal scaled to today's
     /// energy and Body & energy, none on the Sabbath, the pacing plan's level when pacing is on.
     @MainActor static func dayTarget(store: AppStore, sabbath: Bool) -> (target: Int, reasons: [String]) {
         let goal = store.stepGoal
         if sabbath { return (0, []) }
-        let plan = Coach.plan(store: store)
-        let adjust = BodyEnergy.todayAdjust
+        let plan = Coach.plan(store: store, checkIn: todayCheckIn)
+        let adjust = BodyEnergy.adjust(bodyDay())
         let coach = max(1, Int((Double(goal) * plan.stepMultiplier * max(0.0001, adjust.multiplier)).rounded()))
         let reasons = plan.reasons + adjust.reasons
         let pacing = PacingStore.shared
@@ -671,11 +688,11 @@ extension LivingHome {
         t.sleepMin = steps.sleepLastNight.flatMap { $0 > 0 ? $0 : nil }
         t.restingHR = wear.restingHR; t.restingHRUsual = wear.restingHRUsual
         t.hrvLow = wear.hrv.flatMap { h in wear.hrvUsual.map { $0 > 0 && Double($0 - h) / Double($0) >= 0.15 } } ?? false
-        let checks = CheckInStore.shared.all
+        let checks = checkIns()
         if let c = checks.last(where: { $0.date == todayKey }) { t.mood = c.mood; t.peace = c.peace; t.energy = c.energy }
         t.yesterdayMood = checks.last(where: { $0.date == yKey })?.mood
-        let body = BodyEnergy.chosen.isEmpty ? nil : BodyEnergy.today()
-        t.bodyRest = BodyEnergy.todayAdjust.rest
+        let body = bodyDay()
+        t.bodyRest = BodyEnergy.isRest(body)
         t.flareOrPain = body.map { $0.flare || $0.pain >= 4 } ?? false
         t.perfectYesterday = days("perfect").contains(yKey)
         t.prayerStreak = store.prayerStreak
@@ -735,7 +752,7 @@ extension LivingHome {
             if next <= p.dayCount { s.programDay = next }
         }
         s.workedOutToday = t.workedOutToday || (s.programDay != nil && ActivityLog.shared.did(.walk, on: todayKey))
-        s.checkedIn = CheckInStore.shared.today != nil || store.journaledToday
+        s.checkedIn = todayCheckIn != nil || store.journaledToday
         s.mood = t.mood; s.yesterdayMood = t.yesterdayMood
         s.periodDay = t.periodDay
         s.cycleLoggedToday = CycleLog.shared.flow[todayKey] != nil || !(CycleLog.shared.symptoms[todayKey] ?? []).isEmpty

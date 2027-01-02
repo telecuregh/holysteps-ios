@@ -135,10 +135,9 @@ struct HomeView: View {
     private func progress(_ today: LivingHome.Today, target: Int) -> HomeProgress {
         let selected = metrics
         let cycle = cycleStatus
-        let canShowCheckIn = selected.contains(.wellness) && Consents.allowed(.mind)
         var energies: [String: Int] = [:]
-        if canShowCheckIn {
-            for c in checkIns.all { energies[c.date] = c.energy }
+        if selected.contains(.wellness) {
+            for c in LivingHome.checkIns() { energies[c.date] = c.energy }
         }
         var recorded: Set<String> = []
         if cycle.showsData {
@@ -290,7 +289,7 @@ struct HomeView: View {
                 learned = learning.analyze(store: store)
             }
             .onChange(of: learning.events.count) { _ in learned = learning.analyze(store: store) }
-            .onChange(of: checkIns.all.count) { _ in learned = learning.analyze(store: store) }
+            .onChange(of: LivingHome.checkIns().count) { _ in learned = learning.analyze(store: store) }
             .onChange(of: log.days) { _ in week.refresh(store: store, stepsToday: steps.today) }
             .onChange(of: account.doc?.trialUsedAt) { _ in week.refresh(store: store, stepsToday: steps.today) }
             .onChange(of: steps.today) { _ in week.refresh(store: store, stepsToday: steps.today) }
@@ -336,7 +335,7 @@ struct HomeView: View {
             if YearReviewHomeCard.shows() { YearReviewHomeCard { route = .yearReview }.padding(.horizontal, 16) }
             // The order is read from the minute timer's clock, so it changes when the hour's window does.
             let order: [HomeOrder.Section] = HomeOrder.forHour(homeHour).filter {
-                $0 != .shortcuts && $0 != .verse && ($0 != .feeling || checkIns.today == nil)
+                $0 != .shortcuts && $0 != .verse && ($0 != .feeling || LivingHome.todayCheckIn == nil)
                     && $0 != .steps
             }
             ForEach(order, id: \.self) { section in
@@ -484,7 +483,7 @@ struct HomeView: View {
     @ViewBuilder private var forYou: some View {
         if let a = learned ?? Optional(learning.analysisForHome(store: store)), a.on {
             let labels = Learning.labels(gender: store.gender)
-            let finding = a.findings.first
+            let finding = Consents.allowed(.mind) ? a.findings.first : nil
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     T(a.now.isEmpty ? "For you" : "For you now").font(.hs(16, .bold)).foregroundStyle(HS.text).accessibilityAddTraits(.isHeader)
@@ -1089,7 +1088,7 @@ struct HomeView: View {
     /// Today's tailoring variables and the four steps chosen from them (LivingHome, on this phone only).
     private func living() -> (today: LivingHome.Today, steps: [LivingHome.Step], target: Int) {
         let a = learned ?? learning.analysisForHome(store: store)
-        var t = LivingHome.today(store: store, findings: a.findings, doneCount: 0)
+        var t = LivingHome.today(store: store, findings: Consents.allowed(.mind) ? a.findings : [], doneCount: 0)
         let canShowCycle = cycleStatus.showsData
         if !canShowCycle {
             t.periodDay = nil
@@ -1115,7 +1114,7 @@ struct HomeView: View {
         case .workout: return { router.open(tab: 2) }
         case .cycleLog: return { router.open(tab: 3) }
         case .checkIn:
-            if s.done { return { route = .feature("Life & Wellness Trends") } }
+            if s.done && Consents.allowed(.mind) { return { route = .feature("Life & Wellness Trends") } }
             return { showCheckIn = true }
         }
     }
@@ -1240,6 +1239,13 @@ struct HomeView: View {
         guard t.faith, !I18n.shared.spanish, let c = LivingHome.chosenVerse(need: LivingHome.verseNeed(t)) else { return usual }
         // Grace's recording only when it reads exactly this text.
         let rec = DailyVerses.all.first { $0.ref == c.verse.ref && $0.text == c.verse.text }?.id
+        // A verse can have been selected earlier today, before consent changed.
+        switch c.need {
+        case .comfort, .peace: if !Consents.allowed(.mind) { return usual }
+        case .strength: if !Consents.allowed(.body) { return usual }
+        case .gentleness: if !cycleStatus.showsData { return usual }
+        default: break
+        }
         return TodaysVerse(ref: c.verse.ref, text: c.verse.text, recording: rec, reason: LivingHome.reasonLine(c.need))
     }
 
