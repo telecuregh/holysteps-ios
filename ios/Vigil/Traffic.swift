@@ -12,9 +12,9 @@ private func counters(_ names: Set<String>) -> [String:ByteSample] {
     while let node = current {
         let iface = node.pointee
         current = iface.ifa_next
-        guard let name = iface.ifa_name, let address = iface.ifa_addr, let data = iface.ifa_data,
+        guard let address = iface.ifa_addr, let data = iface.ifa_data,
               Int32(address.pointee.sa_family) == AF_LINK, iface.ifa_flags & UInt32(IFF_UP) != 0 else { continue }
-        let key = String(cString: name)
+        let key = String(cString: iface.ifa_name)
         guard names.contains(key) else { continue }
         let stats = data.assumingMemoryBound(to: if_data.self).pointee
         totals[key] = ByteSample(received: UInt64(stats.ifi_ibytes), sent: UInt64(stats.ifi_obytes))

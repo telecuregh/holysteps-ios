@@ -163,7 +163,8 @@ struct BrokerView:View {
 }
 
 @MainActor final class VoiceSession:ObservableObject {
-    @Published var text = "", status = ""
+    @Published var text = ""
+    @Published var status = ""
     @Published var active = false
     private let engine = AVAudioEngine()
     private var task:SFSpeechRecognitionTask?

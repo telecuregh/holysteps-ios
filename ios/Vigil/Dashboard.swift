@@ -83,7 +83,7 @@ struct RowLink: View {
                     Image(systemName:"chevron.right").foregroundStyle(.secondary).font(.caption.bold())
                 }
             }.contentShape(Rectangle())
-        }.buttonStyle(.plain)
+        }.buttonStyle(.plain).accessibilityIdentifier("row." + target.rawValue)
     }
 }
 enum MainTab: String, CaseIterable {
@@ -199,7 +199,7 @@ struct Home:View {
                                     Circle().fill(.red).frame(width:8,height:8).padding(9)
                                 }
                             }
-                    }.foregroundStyle(SL.ink.opacity(0.76)).accessibilityLabel(item.rawValue)
+                    }.foregroundStyle(SL.ink.opacity(0.76)).accessibilityLabel(item.rawValue).accessibilityIdentifier(item.rawValue)
                 }
             }.padding(.leading,17).padding(.trailing,6).frame(minHeight:61).background(SL.paper)
             ScrollView {
@@ -212,7 +212,7 @@ struct Home:View {
                         status("Voice check","mic",.voice)
                     }.padding(.vertical,8)
                     if showMeter {
-                        NavigationLink(value:Place.traffic) { TrafficCard().contentShape(Rectangle()) }.buttonStyle(.plain)
+                        NavigationLink(value:Place.traffic) { TrafficCard().contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityIdentifier("home.traffic")
                     } else { RowLink(.traffic,"Open the live meter") }
                     HStack {
                         Text("Quick checks").font(.headline.bold()).accessibilityAddTraits(.isHeader)
@@ -229,7 +229,7 @@ struct Home:View {
                                  .background(SL.paper,in:RoundedRectangle(cornerRadius:16))
                                  .overlay(RoundedRectangle(cornerRadius:16).stroke(SL.edge))
                                  .contentShape(Rectangle())
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(.plain).accessibilityIdentifier("quick." + item.rawValue)
                         }
                     }
                     NavigationLink(value:Place.sos) {

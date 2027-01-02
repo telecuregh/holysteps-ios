@@ -224,7 +224,7 @@ struct Assistant:View {
                                 Label("How can I help?",systemImage:"sparkles").font(.title2.bold())
                                 Text("Local security assistant · Leave out passwords and codes.").font(.subheadline).foregroundStyle(.secondary)
                                 ForEach(["How do I check a caller?", "Why did traffic spike?", "I clicked a suspicious link"],id:\.self) { question in
-                                    Button { prompt = question; ask() } label:{ Panel { Text(question).font(.subheadline.weight(.medium)) } }.buttonStyle(.plain)
+                                    Button { prompt = question; ask() } label:{ Panel { Text(question).font(.subheadline.weight(.medium)) } }.buttonStyle(.plain).accessibilityIdentifier(question)
                                 }
                             }
                             ForEach(chats.indices,id:\.self) { i in
@@ -261,7 +261,8 @@ struct Assistant:View {
     }
 }
 struct PaymentView:View {
-    @State private var old = "", new = ""
+    @State private var old = ""
+    @State private var new = ""
     @State private var confirmed = false
     @State private var saved = false
     @EnvironmentObject var book:Journal

@@ -1,18 +1,19 @@
-name: ShieldLark 1.0 build 218 · validation
+name: ShieldLark 1.0 build 218
 on:
   push:
     branches: [shieldlark-ios-1-0-218]
 permissions:
   contents: read
 concurrency:
-  group: shieldlark-ios-218
+  group: shieldlark-ios-218-tested
   cancel-in-progress: false
 jobs:
-  validate:
+  upload:
     if: github.repository == 'telecuregh/holysteps-ios' && github.ref == 'refs/heads/shieldlark-ios-1-0-218' && github.actor == 'telecuregh' && github.triggering_actor == 'telecuregh'
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 30
     env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       TEAM: '4N2U2W77LM'
       BUILD: '218'
     steps:
@@ -47,4 +48,68 @@ jobs:
           done
           test -s "$app/PlugIns/Calls.appex/reported.txt"
           test -s "$app/fcc-voice.bin"
+          test -n "$(plutil -extract NSMicrophoneUsageDescription raw "$app/Info.plist")"
+          test -n "$(plutil -extract NSSpeechRecognitionUsageDescription raw "$app/Info.plist")"
+          if grep -RE 'URLSession|NWConnection|NSURLConnection|WKWebView|NetworkExtension|Sentry|Firebase|Alamofire' ios/Vigil/*.swift ios/Extensions/*.swift; then exit 1; fi
+          grep -q 'requiresOnDeviceRecognition = true' ios/Vigil/Tools.swift
           test -s "$app/brokers-2026.json"
+          options="$RUNNER_TEMP/ExportOptions.plist"
+          plutil -create xml1 "$options"
+          plutil -insert method -string app-store-connect "$options"
+          plutil -insert destination -string upload "$options"
+          plutil -insert teamID -string "$TEAM" "$options"
+          plutil -insert signingStyle -string automatic "$options"
+          plutil -insert uploadSymbols -bool YES "$options"
+          plutil -insert manageAppVersionAndBuildNumber -bool NO "$options"
+          plutil -insert testFlightInternalTestingOnly -bool NO "$options"
+      - name: Run ShieldLark UI tests on an empty iPhone simulator
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          python3 tools/ios-review/project.py "$RUNNER_TEMP/review"
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          groups = json.load(sys.stdin)["devices"]
+          phones = [d for os, ds in groups.items() if "SimRuntime.iOS-" in os for d in ds]
+          for model in ("iPhone 17 Pro Max", "iPhone 16 Pro Max"):
+              match = next((d for d in phones if d["name"] == model), None)
+              if match:
+                  print(match["udid"])
+                  break
+          else:
+              sys.exit("No compatible 6.9-inch simulator is installed")
+          ')
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100
+          result="$RUNNER_TEMP/Test.xcresult"
+          xcodebuild -quiet -project "$RUNNER_TEMP/review/Vigil.xcodeproj" -scheme Vigil \
+            -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO \
+            -derivedDataPath "$RUNNER_TEMP/Derived" -resultBundlePath "$result" test
+          xcrun xcresulttool export attachments --path "$result" --output-path "$RUNNER_TEMP/attachments"
+          python3 tools/ios-review/screens.py "$RUNNER_TEMP"
+      - name: Save only verified screenshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ShieldLark-iPhone-screens
+          path: ${{ runner.temp }}/screens/*.png
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Sign for distribution and upload to App Store Connect
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$ASC_KEY_P8" && test -n "$ASC_KEY_ID" && test -n "$ASC_ISSUER_ID"
+          key=$(mktemp -d "$RUNNER_TEMP/asc.XXXXXX")/AuthKey.p8
+          trap 'rm -f "$key"' EXIT
+          printf "%s\n" "$ASC_KEY_P8" > "$key"
+          unset ASC_KEY_P8
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Vigil.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/Export" \
+            -allowProvisioningUpdates -authenticationKeyPath "$key" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          echo "Uploaded ShieldLark 1.0 ($BUILD). Check TestFlight processing." >> "$GITHUB_STEP_SUMMARY"
