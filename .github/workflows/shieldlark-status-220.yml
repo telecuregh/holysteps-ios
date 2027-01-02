@@ -1,0 +1,65 @@
+name: Check ShieldLark store and beta status
+on:
+  push:
+    branches: [codex/shieldlark-status-220]
+permissions: {}
+jobs:
+  status:
+    if: github.repository == 'telecuregh/holysteps-ios' && github.ref == 'refs/heads/codex/shieldlark-status-220' && github.actor == 'telecuregh' && github.triggering_actor == 'telecuregh'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Compare ShieldLark releases and public review status
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=commonjs - <<'NODE'
+          'use strict';
+          const { sign } = require('node:crypto');
+          const encode = obj => Buffer.from(JSON.stringify(obj)).toString('base64url');
+          function token(path) {
+            const { ASC_KEY_ID: kid, ASC_ISSUER_ID: iss, ASC_KEY_P8: key } = process.env;
+            if (!kid || !iss || !key) throw new Error();
+            const iat = Math.floor(Date.now()/1000);
+            const payload = encode({ alg:'ES256', kid, typ:'JWT' }) + '.' +
+              encode({ iss, iat, exp:iat+180, aud:'appstoreconnect-v1', scope:['GET '+path] });
+            return payload + '.' + sign('sha256', Buffer.from(payload),
+              { key, dsaEncoding:'ieee-p1363' }).toString('base64url');
+          }
+          async function get(path) {
+            const r = await fetch('https://api.appstoreconnect.apple.com'+path, {
+              method:'GET', redirect:'error', signal:AbortSignal.timeout(25000),
+              headers:{ Authorization:'Bearer '+token(path), Accept:'application/json' }
+            });
+            if (r.status !== 200) {
+              console.log('Apple status HTTP '+Number(r.status));
+              throw Error();
+            }
+            return r.json()
+          }
+          const state=s=>/^[A-Z_]{2,55}$/.test(s)?s:"UNKNOWN"
+          async function main(){
+           const bundle='app.vigil.security', app='6855144431'
+           const apps=await get('/v1/apps?filter[bundleId]=app.vigil.security&fields[apps]=bundleId')
+           if(apps.data.length!==1||apps.data[0].id!==app||apps.data[0].attributes.bundleId!==bundle)throw Error()
+           console.log("ShieldLark app ID and bundle verified")
+           const data=await get('/v1/builds?filter[app]=6855144431&sort=-uploadedDate&limit=10&fields[builds]=version,processingState,expired,app,buildBetaDetail,betaGroups&include=app,buildBetaDetail,betaGroups&fields[apps]=bundleId&fields[buildBetaDetails]=internalBuildState&fields[betaGroups]=name,isInternalGroup,publicLinkEnabled')
+           for(const version of ['218','220']){
+            const result = data.data.filter(x=>x.attributes.version===version&&x.relationships.app.data.id===app);
+            if(result.length!==1){console.log('ShieldLark build '+version+' matches '+result.length);continue}
+            const b=result[0]
+            const info = ref => data.included?.find(v=>v.type===ref?.type&&v.id===ref.id)?.attributes
+            const group=b.relationships.betaGroups?.data?.map(info).find(g=>g?.name==="ShieldLark Private")
+            const detail=info(b.relationships.buildBetaDetail?.data)
+            console.log('ShieldLark build '+version+' '+JSON.stringify({state:state(b.attributes.processingState),expired:b.attributes.expired===true,internal:state(detail?.internalBuildState),assigned:!!group,private:group?.isInternalGroup===true&&group?.publicLinkEnabled!==true}))
+           }
+           const versions=await get('/v1/apps/6855144431/appStoreVersions?filter[platform]=IOS&fields[appStoreVersions]=versionString,appStoreState,platform')
+           const current=versions.data.find(x=>x.attributes.platform==='IOS'&&x.attributes.versionString==='1.0')
+           console.log("ShieldLark public iOS 1.0 status "+ (current?state(current.attributes.appStoreState):'NO_VERSION_RECORD'))
+          }
+          main().catch(()=>{console.error('Apple listing check incomplete. No response details logged.');process.exitCode=1})
+          NODE
