@@ -136,33 +136,27 @@ struct VisionGoal: Codable, Identifiable, Equatable {
 struct VisionBook: Codable {
     var goals: [VisionGoal] = []
     var reflections: [Int: String] = [:]
-}
 
-enum VisionPin {
-    static let changed = Notification.Name("visionShortcutChanged")
-    private static let key = "visionShortcutPinned"
-    static var enabled: Bool { !PhoneProfiles.switching && UserDefaults.hs.bool(forKey: key) }
-    static func set(_ value: Bool) {
-        guard !PhoneProfiles.switching else { return }
-        UserDefaults.hs.set(value, forKey: key)
-        NotificationCenter.default.post(name: changed, object: nil)
-    }
-}
-
-struct VisionPinSwitch: View {
-    @State private var pinned = VisionPin.enabled
-    var body: some View {
-        Toggle(isOn: Binding(get: { pinned }, set: { VisionPin.set($0) })) {
-            T("Show Vision Board in Your usual").font(.hs(15)).foregroundStyle(HS.text)
-        }.tint(HS.gold).padding(.vertical, 8)
-        .onAppear { pinned = VisionPin.enabled }
-        .onReceive(NotificationCenter.default.publisher(for: VisionPin.changed)) { _ in pinned = VisionPin.enabled }
+    @MainActor static func counts(_ y: Int, store: AppStore, steps: StepsModel, log: ActivityLog, coach: CoachLog) -> [String: Int] {
+        let today = AppStore.dayKey()
+        let prefix = String(y) + "-"
+        func valid(_ day: String) -> Bool { day.hasPrefix(prefix) && day <= today }
+        var history = LivingHome.stepHistory().merging(steps.stepsByDay, uniquingKeysWith: max)
+        history[today] = max(history[today] ?? 0, steps.today)
+        let workouts = Set(coach.days.keys).union(log.days.keys.filter { log.did(.workoutSet, on: $0) })
+        return ["Steps": history.filter { valid($0.key) }.values.reduce(0,+),
+                "Workout days": workouts.filter(valid).count,
+                "Journal days": Set(store.journal.map { AppStore.dayKey($0.created) }).filter(valid).count]
     }
 }
 
 struct VisionBoardLauncher<Content: View>: View {
     let label: () -> Content
-    init(@ViewBuilder label: @escaping () -> Content) { self.label = label }
+    let featuredGoalId: String?
+    init(featuredGoalId: String? = nil, @ViewBuilder label: @escaping () -> Content) {
+        self.featuredGoalId = featuredGoalId
+        self.label = label
+    }
     @EnvironmentObject private var store: AppStore
     @ObservedObject private var steps = StepsModel.shared
     @ObservedObject private var log = ActivityLog.shared
@@ -179,7 +173,8 @@ struct VisionBoardLauncher<Content: View>: View {
     private var current: Int { Int(AppStore.dayKey().prefix(4)) ?? 2026 }
 
     private func load() {
-        guard !PhoneProfiles.switching, (UserDefaults.hs as? SealedDefaults)?.openNow(.fg) == true else { loaded = false; return }
+        guard !AppLock.shared.locked, UIApplication.shared.isProtectedDataAvailable, !PhoneProfiles.switching,
+              (UserDefaults.hs as? SealedDefaults)?.openNow(.fg) == true else { loaded = false; return }
         do {
             if let data = UserDefaults.hs.data(forKey: key) { book = try JSONDecoder().decode(VisionBook.self, from: data) }
             else { book = VisionBook() }
@@ -205,22 +200,18 @@ struct VisionBoardLauncher<Content: View>: View {
     }
 
     private func counts(_ y: Int) -> [String: Int] {
-        let today = AppStore.dayKey()
-        let prefix = String(y) + "-"
-        func valid(_ day: String) -> Bool { day.hasPrefix(prefix) && day <= today }
-        var history = LivingHome.stepHistory().merging(steps.stepsByDay, uniquingKeysWith: max)
-        history[today] = max(history[today] ?? 0, steps.today)
-        let workouts = Set(coach.days.keys).union(log.days.keys.filter { log.did(.workoutSet, on: $0) })
-        return ["Steps": history.filter { valid($0.key) }.values.reduce(0,+),
-                "Workout days": workouts.filter(valid).count,
-                "Journal days": Set(store.journal.map { AppStore.dayKey($0.created) }).filter(valid).count]
+        VisionBook.counts(y, store: store, steps: steps, log: log, coach: coach)
     }
     var body: some View {
         Button {
             load()
             if loaded {
-                year = current
-                section = 0; filter = 0; selectedGoal = nil
+                let id = featuredGoalId.flatMap(UUID.init(uuidString:))
+                let matches = book.goals.filter { $0.id == id }
+                let chosen = matches.count == 1 ? matches.first : nil
+                year = chosen?.year ?? current
+                section = 0; filter = 0; selectedGoal = chosen?.id
+                if featuredGoalId != nil && book.goals.isEmpty { edit = VisionGoal(year: year, pending: true) }
                 reflection = book.reflections[year] ?? ""
                 showing = true
             } else { error = "Your board is unavailable. Unlock this phone and try again." }

@@ -619,7 +619,7 @@ struct OnboardingView: View {
         MotivationSettings.save(on: motivationOn, topics: motivationTopics.filter { id in MotivationSettings.offered.contains { $0.id == id } })
         EngagementStore.setPersonas(faith ? personas : personas.filter { (p: EngagementStore.Persona) -> Bool in p != .faith })
         ud.set(!TeenProfile.isTeen && personas.count == 1 ? EngagementStore.openingTabIndex : 0, forKey: "focusedTab")
-        TabRouter.shared.tab = EngagementStore.openingTabIndex
+        TabRouter.shared.tab = TeenProfile.isTeen ? EngagementStore.openingTabIndex : 0
         InstallCampaign.setHeard(heard)
         ud.set(true, forKey: "onboarded")
         // Setup finished: counted once for the campaign on file, if there is one (UsageCounts decides whether it may).

@@ -2,9 +2,6 @@ import SwiftUI
 import UIKit
 import AVFoundation
 
-/// Home, as one scroll (the clarity plan): the greeting with the avatar, search and theme switch; the "Right now" pick
-/// and first-week steps; today's rings; today's verse; four big tiles (Faith, Fitness, Wellness or Cycle,
-/// Sleep); "This week" from day 7; and safety help at the bottom. Everything longer lives on the tabs.
 /// "Show everything" on the night Home, for this run of the app.
 @MainActor final class NightChoice: ObservableObject {
     static let shared = NightChoice()
@@ -12,6 +9,7 @@ import AVFoundation
 }
 
 struct HomeView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject var store: AppStore
     @EnvironmentObject var appearance: Appearance
     @ObservedObject private var steps = StepsModel.shared
@@ -24,7 +22,22 @@ struct HomeView: View {
     @ObservedObject private var devState = DevotionalState.shared
     @ObservedObject private var checkIns = CheckInStore.shared
     @ObservedObject private var learning = Learning.shared
-    @SealedStorage("cycleGoal") private var cycleGoal = "WELLNESS"
+    @ObservedObject private var consentBox = SealedKeyBox.box(Consents.storeKey)
+    @ObservedObject private var cycleLock = CycleLock.shared
+    @ObservedObject private var cycleLog = CycleLog.shared
+    @ObservedObject private var loss = PregnancyLoss.shared
+    @ObservedObject private var pacing = PacingStore.shared
+    @ObservedObject private var cycleGoal = SealedKeyBox.box("cycleGoal")
+    @ObservedObject private var cyclePause = SealedKeyBox.box("cyclePredictionsPaused")
+    @ObservedObject private var stepGoal = SealedKeyBox.box("stepGoal")
+    @ObservedObject private var restDay = SealedKeyBox.box("sabbathDay")
+    @SealedStorage("lifeStage") private var lifeStage = "CYCLING"
+    @SealedStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
+    @SealedStorage("focusedTab") private var focusedTab = 0
+    @SealedStorage("homeMetrics.faith") private var faithMetrics = ""
+    @SealedStorage("homeMetrics.wellness") private var wellnessMetrics = ""
+    @SealedStorage("homeGoal.faith") private var faithGoal = ""
+    @SealedStorage("homeGoal.wellness") private var wellnessGoal = ""
     @SealedStorage(OutcomeJourneys.doneKey) private var outcomeDoneRaw = ""
     @SealedStorage(OutcomeJourneys.startedKey) private var outcomeStartedRaw = ""
     @State private var learned: Learning.Analysis?
@@ -33,10 +46,9 @@ struct HomeView: View {
     @SealedStorage("homeLayout.faith") private var faithLayout = ""
     @SealedStorage("homeLayout.wellness") private var wellnessLayout = ""
     private var homeBlocks: [HomeBlock] {
-        HomeBlock.read(ContentMode.isFaith ? faithLayout : wellnessLayout, faith: ContentMode.isFaith)
+        HomeBlock.layout(ContentMode.isFaith ? faithLayout : wellnessLayout, faith: ContentMode.isFaith)
     }
     @State private var moreToday = false
-    @State private var visionPinned = VisionPin.enabled
     @State private var shortcutKeys: [String] = []
     @State private var showScan = false
     @State private var scanned: String?
@@ -52,6 +64,8 @@ struct HomeView: View {
     @State private var playing: Sermon?
     @ObservedObject private var nightResume = NightResume.shared
     @State private var showGoal = false
+    @State private var showSafety = false
+    @State private var showProgressWeek = false
     @Environment(\.openURL) private var openURL
     @State private var clock = Date()
     /// "Show everything" at night (Android's showAllAtNight): kept as the night it was tapped on, so it survives the
@@ -103,95 +117,82 @@ struct HomeView: View {
 
     private var male: Bool { store.gender == "male" }
     private var name: String { store.name.isEmpty ? tr(ContentMode.isFaith && ["male", "female"].contains(store.gender) ? (male ? "Brother" : "Sister") : "Friend") : store.name }
-    private var greeting: String {
-        let h = Calendar.current.component(.hour, from: Date())
-        let part = h < 12 ? "Good morning, {0}" : (h < 17 ? "Good afternoon, {0}" : "Good evening, {0}")
-        return tr(part).replacingOccurrences(of: "{0}", with: name)
+    private var metrics: Set<HomeMetric> {
+        let available = HomeProgressVisibility.cycleAvailable(gender: store.gender, lifeStage: lifeStage)
+        let applicable = HomeProgressVisibility.applicable(focus: focusedTab, cycleAvailable: available)
+        let chosen = HomeMetric.read(ContentMode.isFaith ? faithMetrics : wellnessMetrics,
+                                     includeCycle: HomeProgressVisibility.cycleDefault(store: store))
+        return applicable.intersection(chosen)
+    }
+
+    private var cycleStatus: HomeCycleStatus {
+        let show = homeBlocks.contains(.progress) && metrics.contains(.cycle)
+        let ready = show && !cycleLock.enabled && HomeProgressVisibility.cycleDefault(store: store)
+        return .resolve(visible: show, locked: cycleLock.enabled, paused: CycleMode.pausesPredictions,
+                        day: ready ? Rhythm(store: store).cycleDay : nil)
+    }
+
+    private func progress(_ today: LivingHome.Today, target: Int) -> HomeProgress {
+        let selected = metrics
+        let cycle = cycleStatus
+        let canShowCheckIn = selected.contains(.wellness) && Consents.allowed(.mind)
+        var energies: [String: Int] = [:]
+        if canShowCheckIn {
+            for c in checkIns.all { energies[c.date] = c.energy }
+        }
+        var recorded: Set<String> = []
+        if cycle.showsData {
+            recorded.formUnion(store.periodDays.keys)
+            recorded.formUnion(cycleLog.flow.keys)
+            recorded.formUnion(cycleLog.symptoms.compactMap { $0.value.isEmpty ? nil : $0.key })
+        }
+        var history = selected.contains(.fitness) ? LivingHome.stepHistory() : [:]
+        if selected.contains(.fitness) {
+            for (day, count) in steps.manual where history[day] == nil { history[day] = count }
+        }
+        let days = HomeProgress.days(now: clock, steps: history,
+                                     prayed: selected.contains(.faith) && today.faith ? store.prayerDays : [],
+                                     energy: energies, cycleLogged: recorded)
+        return HomeProgress(faith: today.faith, metrics: selected, cycle: cycle, week: days, target: target,
+                            resting: target <= 0 || today.sabbath || today.bodyRest || today.flareOrPain)
+    }
+
+    private func openMetric(_ metric: HomeMetric) {
+        switch metric {
+        case .fitness: router.open(tab: 2)
+        case .faith: router.open(tab: 1, faith: 0)
+        case .wellness: showCheckIn = true
+        case .cycle: router.open(tab: 3)
+        }
     }
 
     var body: some View {
         // Teen Mode has its own Home (TeenHomeView, the owner's Dec 10 design): no adult cards, no night screen.
         Group {
             if TeenProfile.isTeen { TeenHomeView() }
-            else { adultHome }
+            else { dashboard }
         }
         .safeAreaInset(edge: .top, spacing: 0) { RestoreRetryBar() }
-    }
-
-    private var adultHome: some View {
-        ZStack {
-            dashboard
-            // 9 PM to 5 AM: a calming screen over the full dashboard (Android's Habits.Window.NIGHT / NightHome).
-            // It sits outside the dashboard's navigation stack: inside it, the stack didn't redraw its root when
-            // "Show everything" was tapped, so the night screen stayed. Its screens open from the dashboard's covers.
-            if isNightNow && !showAllAtNight {
-                nightHome
-                    .ignoresSafeArea(edges: .top)
-                    .background(HSBackground())
-                    .transition(.opacity)
-            }
-        }
     }
 
     private var dashboard: some View {
         NavigationStack {
             Group {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        // Only what this person does: the one thing for right now, what they usually do about now, today's
-                        // four steps, the shortcuts they use most, and today's verse. Everything else lives on the tabs.
-                        // Living Home: today's tailoring variables and four steps, gathered once per drawing.
+                    VStack(alignment: .leading, spacing: 12) {
                         let live = living()
-                        if appearance.mode == .dark {
-                            signatureHome(live.today, target: live.target)
-                        } else {
-                            hero(live.today)
-                        }
-                        EditHomeButton(faith: ContentMode.isFaith)
+                        let quiet = isNightNow && !showAllAtNight
+                        hero(live.today, target: live.target)
+                            .padding(.bottom, homeBlocks.first == .progress ? -9 : 0)
                         ForEach(homeBlocks) { block in
-                            homeBlock(block, live: live)
+                            if !quiet || block == .progress || block == .vision {
+                                homeBlock(block, live: live)
+                            }
                         }
-                        // Only an install from before the age gate, and only until its age group is answered (non-blocking).
-                        AgeCatchUpCard()
-                        if activeOutcomeJourney != nil { outcomeJourneyCard.padding(.horizontal, 16) }
-                        Button { moreToday.toggle() } label: {
-                            HStack {
-                                T(moreToday ? "Show less" : "More for today")
-                                Image(systemName: moreToday ? "chevron.up" : "chevron.down")
-                            }.frame(maxWidth: .infinity, minHeight: 44)
-                        }.foregroundStyle(HS.gold)
-                        .accessibilityIdentifier("home-more-today")
-                        .accessibilityLabel(Text(tr(moreToday ? "Show less" : "More for today")))
-                        if moreToday {
-                            if appearance.mode == .dark { optionalDetails(live.today, target: live.target) }
-                            DailyTruthHomeCard(onOpen: { route = .dailyTruth }, onAction: performTruthAction)
-                                .padding(.horizontal, 16)
-                            // Home follows the day (HomeOrder, same as Android): what fits this part of the day comes first,
-                            // and as the day moves on the cards move with it. A new person's first week always leads; the week
-                            // and the help footer always end it.
-                            // At most three smart cards, the most useful first (Android's HomeRanking); the feelings question always shows.
-                            let cards = smartCards
-                            if cards.contains("firstWeek"), let day = week.step {
-                                VStack(spacing: 12) {
-                                    FirstWeekCard(day: day) { go(firstWeek: $0) }
-                                    if day == 7 { FreeWeekPanel() }
-                                }
-                                .padding(.horizontal, 16)
-                            }
-                            // Day 6 of a new account's first week: what they used most and the plans that keep it.
-                            WeekRecapCard().padding(.horizontal, 16)
-                            // December 15 through January: the year in review (Android YearReviewHomeCard).
-                            if YearReviewHomeCard.shows() { YearReviewHomeCard { route = .yearReview }.padding(.horizontal, 16) }
-                            // The order is read from the minute timer's clock, so it changes when the hour's window does.
-                            let order: [HomeOrder.Section] = HomeOrder.forHour(homeHour).filter {
-                                $0 != .shortcuts && $0 != .verse && ($0 != .feeling || checkIns.today == nil)
-                                    && $0 != .steps
-                            }
-                            ForEach(order, id: \.self) { section in
-                                homeSection(section, live: live, cards: cards)
-                            }
-                            // Insights from this phone's own data (steps, sleep, cycle, patterns), each only with enough to say.
-                            HomeInsights().padding(.horizontal, 16)
+                        if quiet {
+                            nightHome
+                        } else {
+                            daytime(live)
                         }
                         footer.padding(.horizontal, 16).padding(.bottom, 24)
                     }
@@ -199,10 +200,18 @@ struct HomeView: View {
                 .scrollIndicators(.hidden)
             }
             .ignoresSafeArea(edges: .top)
-            .background(HSBackground())
+            .background {
+                if appearance.mode == .dark { Color(hex: 0x0E1412).ignoresSafeArea() }
+                else if HS.isLight { Color(hex: 0xF6F3EC).ignoresSafeArea() }
+                else { HSBackground() }
+            }
             .toolbar(.hidden, for: .navigationBar)
-            .onAppear { visionPinned = VisionPin.enabled }
-            .onReceive(NotificationCenter.default.publisher(for: VisionPin.changed)) { _ in visionPinned = VisionPin.enabled }
+            .opacity(scenePhase == .active ? 1 : 0)
+            .onAppear { SharedCounts.shared.today() }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                clock = Date()
+                Task { await steps.refresh() }
+            }
             .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { now in
                 if Int(now.timeIntervalSince1970 / 300) != Int(clock.timeIntervalSince1970 / 300) {
                     learned = learning.analyze(store: store)
@@ -210,6 +219,7 @@ struct HomeView: View {
                 if !Calendar.current.isDate(now, equalTo: clock, toGranularity: .hour) {
                     shortcutKeys = learning.shortcuts(gender: store.gender)
                 }
+                if !Calendar.current.isDate(now, inSameDayAs: clock) { Task { await steps.refresh() } }
                 clock = now
             }
             .onChange(of: isNightNow) { stillNight in if !stillNight { showAllNightKey = ""; showAllTapped = false; nightChoice.night = "" } }
@@ -255,9 +265,16 @@ struct HomeView: View {
             .modifier(QRScanFlow(show: $showScan, scanned: $scanned))
             .sheet(isPresented: $showVerseImage) { VerseImageView(card: verseCardData) }
             .sheet(isPresented: $showNotifications) { NotificationsView() }
+            .sheet(isPresented: $showSafety) {
+                HSSheet(title: tr("Safety help")) { ScrollView { CrisisCard().padding(16) } }
+            }
+            .sheet(isPresented: $showProgressWeek) {
+                let live = living()
+                HomeProgressWeek(progress: progress(live.today, target: live.target))
+            }
             .sheet(isPresented: $showGoal) { StepGoalSheet() }
             .sheet(isPresented: $showDailyCoach) { TrainingStudioView().environmentObject(store) }
-            .sheet(isPresented: $showCheckIn) { CheckInSheet() }
+            .sheet(isPresented: $showCheckIn) { FirstUseConsentGate(area: .mind) { CheckInSheet() } }
             .fullScreenCover(item: $playing) { s in SermonPlayerView(sermon: s) }
             .task {
                 // What's learned is on this phone: show it first, before anything waits on the network or Health.
@@ -282,6 +299,54 @@ struct HomeView: View {
         }
     }
 
+    @ViewBuilder
+    private func daytime(_ live: (today: LivingHome.Today, steps: [LivingHome.Step], target: Int)) -> some View {
+        // Only an install from before the age gate, and only until its age group is answered (non-blocking).
+        AgeCatchUpCard()
+        if activeOutcomeJourney != nil { outcomeJourneyCard.padding(.horizontal, 16) }
+        Button { moreToday.toggle() } label: {
+            HStack {
+                T(moreToday ? "Show less" : "More for today")
+                Image(systemName: moreToday ? "chevron.up" : "chevron.down")
+            }.frame(maxWidth: .infinity, minHeight: 44)
+        }.font(.hs(14, .medium)).foregroundStyle(HS.textSecondary)
+        .accessibilityIdentifier("home-more-today")
+        .accessibilityLabel(Text(tr(moreToday ? "Show less" : "More for today")))
+        if moreToday {
+            if !homeBlocks.contains(.plan) { homeBlock(.plan, live: live) }
+            if !homeBlocks.contains(.shortcuts) { homeBlock(.shortcuts, live: live) }
+            optionalDetails(live.today, target: live.target)
+            DailyTruthHomeCard(onOpen: { route = .dailyTruth }, onAction: performTruthAction)
+                .padding(.horizontal, 16)
+            // Home follows the day (HomeOrder, same as Android): what fits this part of the day comes first,
+            // and as the day moves on the cards move with it. A new person's first week always leads; the week
+            // and the help footer always end it.
+            // At most three smart cards, the most useful first (Android's HomeRanking); the feelings question always shows.
+            let cards = smartCards
+            if cards.contains("firstWeek"), let day = week.step {
+                VStack(spacing: 12) {
+                    FirstWeekCard(day: day) { go(firstWeek: $0) }
+                    if day == 7 { FreeWeekPanel() }
+                }
+                .padding(.horizontal, 16)
+            }
+            // Day 6 of a new account's first week: what they used most and the plans that keep it.
+            WeekRecapCard().padding(.horizontal, 16)
+            // December 15 through January: the year in review (Android YearReviewHomeCard).
+            if YearReviewHomeCard.shows() { YearReviewHomeCard { route = .yearReview }.padding(.horizontal, 16) }
+            // The order is read from the minute timer's clock, so it changes when the hour's window does.
+            let order: [HomeOrder.Section] = HomeOrder.forHour(homeHour).filter {
+                $0 != .shortcuts && $0 != .verse && ($0 != .feeling || checkIns.today == nil)
+                    && $0 != .steps
+            }
+            ForEach(order, id: \.self) { section in
+                homeSection(section, live: live, cards: cards)
+            }
+            // Insights from this phone's own data (steps, sleep, cycle, patterns), each only with enough to say.
+            HomeInsights(showCycle: cycleStatus.showsData).padding(.horizontal, 16)
+        }
+    }
+
     // MARK: Sections (in HomeOrder's order for the hour)
 
     /// The hour Home is ordered for. UI tests run at any hour on the CI's clock: "-hs_dayHome YES" orders it as 9 AM
@@ -303,13 +368,17 @@ struct HomeView: View {
     @ViewBuilder
     private func homeBlock(_ block: HomeBlock, live: (today: LivingHome.Today, steps: [LivingHome.Step], target: Int)) -> some View {
         switch block {
+        case .progress:
+            HomeProgressSection(progress: progress(live.today, target: live.target), open: openMetric)
+        case .vision:
+            VisionHomeCard(featuredGoalId: ContentMode.isFaith ? faithGoal : wellnessGoal)
         case .shortcuts: shortcuts.padding(.horizontal, 16)
         case .verse: homeSection(.verse, live: live, cards: [])
         case .plan:
             dailyPlanCard(live.steps, target: live.target, today: live.today)
-                .padding(.horizontal, 16).onAppear { SharedCounts.shared.today() }
+                .padding(.horizontal, 16)
         case .week: weekStrip(live.today.faith).padding(.horizontal, 16)
-        case .rings: rings.padding(.horizontal, 16)
+        case .rings: rings(target: live.target, today: live.today).padding(.horizontal, 16)
         case .season: SeasonHomeCard { route = .season($0.id) }.padding(.horizontal, 16)
         default:
             Button {
@@ -318,7 +387,7 @@ struct HomeView: View {
                 case .bible: route = .bible(nil, nil, nil)
                 case .prayer: route = .prayer
                 case .walk: route = .walk
-                case .wellness: router.open(tab: 3)
+                case .wellness: showCheckIn = true
                 case .fitness: router.open(tab: 2)
                 case .journal: route = .journal
                 case .sleep: route = .sleep
@@ -365,7 +434,7 @@ struct HomeView: View {
                 if cards.contains("forYou") { forYou.padding(.horizontal, 16) }
             }
         case .rings:
-            if !homeBlocks.contains(.rings) { rings.padding(.horizontal, 16) }
+            EmptyView()
         case .shortcuts:
             shortcuts.padding(.horizontal, 16)
         }
@@ -373,143 +442,32 @@ struct HomeView: View {
 
     // MARK: Greeting
 
-    private func homeControls(light: Bool, ink: Color, chip: Color, chipEdge: Color) -> some View {
-                HStack(spacing: 6) {
-                    if appearance.mode == .dark {
-                        Image("brand_logo").resizable().scaledToFit().frame(width: 29, height: 29)
-                            .clipShape(Circle()).accessibilityHidden(true)
-                        D("HolySteps").font(.system(size: 18, weight: .semibold, design: .serif))
-                            .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-                    } else {
-                        HolyStepsMark().frame(width: 22, height: 22)
-                        D("HolySteps").font(.hs(17)).foregroundStyle(light ? Color(hex: 0x3A3135) : Color.white.opacity(0.88))
-                    }
-                    Spacer()
-                    chipButton(ink: ink, fill: chip, edge: chipEdge, label: "Search") { showSearch = true } content: {
-                        Image(systemName: "magnifyingglass").font(.scaled(15))
-                    }
-                    // Scan a QR code: invites, links, anything. A link shows its full address before it opens.
-                    chipButton(ink: ink, fill: chip, edge: chipEdge, label: "Scan a QR code") { showScan = true } content: {
-                        Image(systemName: "qrcode.viewfinder").font(.scaled(15))
-                    }
-                    let all = ThemeMode.allCases
-                    let next = all[((all.firstIndex(of: appearance.mode) ?? 0) + 1) % all.count]
-                    chipButton(ink: ink, fill: chip, edge: chipEdge, label: "Switch theme") { appearance.mode = next } content: {
-                        Image(systemName: next.symbol).font(.scaled(14))
-                    }
-                    chipButton(ink: ink, fill: chip, edge: chipEdge, label: inbox.unseen > 0 ? "Notifications, new" : "Notifications") { showNotifications = true } content: {
-                        Image(systemName: "bell").font(.scaled(15))
-                            .overlay(alignment: .topTrailing) {
-                                if inbox.unseen > 0 {
-                                    Circle().fill(RadialGradient(colors: [Color(hex: 0xFBE7B4), Color(hex: 0xD9AE5E), Color(hex: 0xB88A42)],
-                                                                 center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 5))
-                                        .frame(width: 8, height: 8).offset(x: 3, y: -2)
-                                }
-                            }
-                    }
-                }
-                .padding(.top, safeTop).padding(.leading, 20).padding(.trailing, 16)
-    }
-
-    @ViewBuilder private func signatureHome(_ today: LivingHome.Today, target: Int) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            homeControls(light: false, ink: .white, chip: HS.chipFill, chipEdge: HS.chipEdge)
-            VStack(alignment: .leading, spacing: 13) {
-                VStack(alignment: .leading, spacing: 0) {
-                    if greeting.hasSuffix(name) && !name.isEmpty {
-                        D(String(greeting.dropLast(name.count)).trimmingCharacters(in: .whitespaces))
-                        D(name).font(.system(size: 39, weight: .medium, design: .serif).italic())
-                    } else { D(greeting) }
-                }
-                .font(.system(size: 33, weight: .medium, design: .serif))
-                .foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
-                D(tr(LivingHome.heroLine(today))).font(.hs(15)).foregroundStyle(.white)
-                if target > 0 && !today.bodyRest && !today.flareOrPain && !today.shortNight &&
-                    !today.lowCheckIn && (today.energy ?? 5) > 2 && (5...19).contains(homeHour) &&
-                    account.canUse(.walkPlus) && !today.workedOutToday && !TeenProfile.isTeen {
-                    SignatureAction(label: "Daily coach", symbol: "dumbbell") { showDailyCoach = true }
-                } else if target > 0 && !today.bodyRest && !today.flareOrPain && !today.shortNight &&
-                    !today.lowCheckIn && (today.energy ?? 5) > 2 && (5...19).contains(homeHour) {
-                    SignatureAction(label: "Start a walk", symbol: "figure.walk") { route = .walk }
-                } else {
-                    SignatureAction(label: "Check in", symbol: "heart") { showCheckIn = true }
-                }
-            }.padding(.top, 32).padding(.horizontal, 20).padding(.bottom, 43)
-                .frame(maxWidth: 400, minHeight: 228, alignment: .leading)
-        }.frame(maxWidth:.infinity, alignment:.leading).background(SignaturePhoto(name: TrainerClips.art(store.gender)))
+    private func hero(_ today: LivingHome.Today, target: Int) -> some View {
+        let action = HomeHeroAction.choose(today: today, target: target, hour: homeHour, metrics: homeBlocks.contains(.progress) ? metrics : [])
+        let top = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.windows.first?.safeAreaInsets.top ?? 0
+        return HomeHero(clock: clock, hour: homeHour, name: name, safeTop: top, action: action, unread: inbox.unseen > 0) {
+            switch action {
+            case .walk: route = .walk
+            case .checkIn: showCheckIn = true
+            case .faith, .mind: openMetric(.faith)
+            case .windDown: route = .sleep
+            }
+        } scan: { showScan = true } search: { showSearch = true } notifications: { showNotifications = true }
     }
 
     @ViewBuilder private func optionalDetails(_ today: LivingHome.Today, target: Int) -> some View {
-        HomeWeekChart(faith: today.faith, target: today.bodyRest || today.flareOrPain ? 0 : target) { route = .recap }.padding(.horizontal,14)
-        WeeklyPatterns().padding(.horizontal,14)
-        SignatureSummary(goal: today.bodyRest || today.flareOrPain ? 0 : target, recap: { route = .recap }).padding(.horizontal,16)
-        LazyVGrid(columns:[GridItem(.adaptive(minimum: 300),spacing:10)],spacing:10) {
-            SignatureTile(art:TrainerClips.art(store.gender),label:"Fitness",detail:tr("My training"),symbol:"dumbbell") { router.open(tab:2) }
-        }.padding(.horizontal,16)
-    }
-
-    private func hero(_ today: LivingHome.Today) -> some View {
-        let light = HS.isLight
-        let ink = light ? Color(hex: 0x3A3135) : Color.white
-        let chip = HS.chipFill
-        let chipEdge = HS.chipEdge
-        return ZStack(alignment: .bottom) {
-            // The photo fills the width without widening the page (an image's own size never sets the layout).
-            Color.clear.frame(height: 318 + safeTop).frame(maxWidth: .infinity)
-                .overlay(alignment: .trailing) {
-                    Image(uiImage: UIImage(named: "prem_" + TrainerClips.art(store.gender) + ".jpg") ?? UIImage())
-                        .resizable().scaledToFill()
-                }
-                .overlay {
-                    let shade = light ? Color.white : Color.black
-                    LinearGradient(colors: [shade.opacity(light ? 0.86 : 0.76), shade.opacity(0.48), .clear], startPoint: .leading, endPoint: .trailing)
-                }
-                .clipped()
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.5), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
-                .accessibilityHidden(true)
-            LinearGradient(stops: [.init(color: light ? Color.white.opacity(0.45) : (HS.isRich ? Color(hex: 0x05080F, alpha: 0.55) : Color.black.opacity(0.5)), location: 0),
-                                   .init(color: .clear, location: light ? 0.25 : 0.28)], startPoint: .top, endPoint: .bottom)
-                .accessibilityHidden(true)
-            if HS.isRich && !light {
-                // The photo settles into the navy page.
-                LinearGradient(stops: [.init(color: .clear, location: 0.55), .init(color: Color(hex: 0x0D111B, alpha: 0.35), location: 1)], startPoint: .top, endPoint: .bottom)
-                    .accessibilityHidden(true)
+        if metrics.contains(.fitness) {
+            if account.canUse(.walkPlus), !today.workedOutToday,
+               case .walk = HomeHeroAction.choose(today: today, target: target, hour: homeHour, metrics: metrics) {
+                SignatureAction(label: "Daily coach", symbol: "dumbbell") { showDailyCoach = true }.padding(.horizontal, 16)
             }
-            VStack(spacing: 0) {
-                homeControls(light: light, ink: ink, chip: chip, chipEdge: chipEdge)
-                Spacer()
-                VStack(spacing: 4) {
-                    D(greeting).font(.hs(14, light ? .semibold : .regular)).tracking(0.4)
-                        .foregroundStyle(light ? Color(hex: 0x2E2529) : Color.white.opacity(0.85))
-                        .padding(.horizontal, light ? 14 : 0).padding(.vertical, light ? 4 : 0)
-                        .background(Capsule().fill(light ? Color.white.opacity(0.85) : .clear))
-                    // One plain line about today, from the person's own data (Living Home).
-                    D(tr(LivingHome.heroLine(today)))
-                        .font(.hs(18)).lineLimit(1).minimumScaleFactor(0.8)
-                        .foregroundStyle(light ? Color(hex: 0x3A3135) : Color.white.opacity(0.92))
-                    // The week at a glance (steps against the goal, days they prayed or listened), in place of the old tagline.
-                    HomeWeekChart(faith: today.faith) { route = .recap }
-                }
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 20).padding(.bottom, 10)
-            }
+            HomeWeekChart(faith: today.faith, target: today.bodyRest || today.flareOrPain ? 0 : target) { openWeek() }
+                .padding(.horizontal, 14)
+            WeeklyPatterns().padding(.horizontal, 14)
+            SignatureTile(art: TrainerClips.art(store.gender), label: "Fitness", detail: tr("My training"), symbol: "dumbbell") {
+                router.open(tab: 2)
+            }.padding(.horizontal, 16)
         }
-        .frame(height: 318 + safeTop)
-    }
-
-    private var safeTop: CGFloat {
-        (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.windows.first?.safeAreaInsets.top ?? 0
-    }
-
-    private func chipButton<C: View>(ink: Color, fill: Color, edge: Color, label: String, action: @escaping () -> Void, @ViewBuilder content: () -> C) -> some View {
-        Button(action: action) {
-            content().foregroundStyle(ink)
-                .frame(width: 32, height: 32)
-                .background(Circle().fill(fill))
-                .overlay(Circle().strokeBorder(edge, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(tr(label))
     }
 
     // MARK: Next up
@@ -634,8 +592,8 @@ struct HomeView: View {
 
     @ViewBuilder private var shortcuts: some View {
         let labels = Learning.labels(gender: store.gender)
-        let keys = learning.settings.on ? Array((shortcutKeys.isEmpty ? learning.shortcuts(gender: store.gender) : shortcutKeys).filter { labels[$0] != nil }.prefix(visionPinned ? 4 : 5)) : []
-        if !keys.isEmpty || visionPinned {
+        let keys = learning.settings.on ? Array((shortcutKeys.isEmpty ? learning.shortcuts(gender: store.gender) : shortcutKeys).filter { labels[$0] != nil }.prefix(5)) : []
+        if !keys.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 T("Your usual").font(.hs(12, .semibold)).foregroundStyle(HS.textMuted)
                 HStack(spacing: 6) {
@@ -646,10 +604,7 @@ struct HomeView: View {
                             }.buttonStyle(.plain)
                         }
                     }
-                    if visionPinned {
-                        VisionBoardLauncher { usualIcon("target", "Vision Board") }
-                    }
-                    ForEach(0..<max(0, 5 - keys.count - (visionPinned ? 1 : 0)), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                    ForEach(0..<max(0, 5 - keys.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
                 }
             }
         }
@@ -722,7 +677,7 @@ struct HomeView: View {
         let slot = ListenPlanner.Slot.now()
         if listenDue, let s = ListenPlanner.pick(slot) {
             dueSessionCard(emoji: slot.emoji, label: slot.label, session: s)
-        } else if let due = DeclarationPlanner.due() {
+        } else if ContentMode.isFaith, let due = DeclarationPlanner.due() {
             dueSessionCard(emoji: due.slot.emoji, label: due.slot.label, session: due.session)
         }
     }
@@ -781,7 +736,7 @@ struct HomeView: View {
                                                                 ("Just worked out", "dumbbell", 0x5AD2A0, "After a workout"),
                                                                 ("Period days", "drop", 0xD278AA, "Cycle care"),
                                                                 ("Menopause symptoms", "leaf", 0x8CBE78, "Menopause care")]
-                    .filter { Self.feelingShows($0.0, gender: store.gender, tracksCycle: !store.periodStarts.isEmpty, lifeStage: Profile.lifeStage) }
+                    .filter { Self.feelingShows($0.0, gender: cycleStatus.showsData ? store.gender : "", tracksCycle: cycleStatus.showsData, lifeStage: Profile.lifeStage) }
                 // Today's order (Living Home), decided when Home opened.
                 let chips = inFeelingOrder(all) { $0.0 }
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -891,7 +846,7 @@ struct HomeView: View {
         case 4: if store.gender == "female" { router.open(tab: 3) } else { showGoal = true }
         case 5: playing = sermons.current()
         case 6: route = QuizLog.shared.log[AppStore.dayKey()] == nil ? .quiz : .journal
-        default: route = .recap
+        default: openWeek()
         }
     }
 
@@ -932,7 +887,7 @@ struct HomeView: View {
             out = [NightPick(emoji: "🌙", title: tr("Sleep"), subtitle: tr("Stories, sounds and your night"), usualMinute: nil) { route = .sleep }]
         }
         // Bedtime declarations due now (on or a habit, not heard today) come first, still two rows at most.
-        if let due = DeclarationPlanner.due() {
+        if ContentMode.isFaith, let due = DeclarationPlanner.due() {
             let s = due.session
             let declarations = NightPick(emoji: due.slot.emoji, title: tr(due.slot.label), subtitle: tr(s.title) + " · " + s.durationLabel,
                                          usualMinute: nil) { UserDefaults.hs.set(s.id, forKey: "listen.autoplay"); route = .sanctuary }
@@ -941,77 +896,46 @@ struct HomeView: View {
         return out
     }
 
-    /// One area of the day for the night panel (Android's NightStat). progress nil: nothing to measure.
-    struct NightStat: Identifiable { let label: String; let value: String; let sub: String; let progress: Double?; let open: () -> Void; var id: String { label } }
-
-    /// Android's dayStats, in its order: Readiness, Sleep, Activity, Faith, the cycle/men/vitality area, resting heart rate.
-    private var nightStats: [NightStat] {
-        var out: [NightStat] = []
+    /// Wearable details stay available below the same four Home cards shown in daylight.
+    @ViewBuilder private var nightReadings: some View {
         let wear = WearableModel.shared
-        let sleepMin = steps.sleepLastNight.flatMap { $0 > 0 ? $0 : nil }
-        // HealthLogic.readiness: short sleep, resting heart rate 5+ above usual, or HRV 15% under usual → take it easy.
-        let shortSleep = (sleepMin ?? 999) < 360
-        let rhrHigh = wear.restingHR.flatMap { r in wear.restingHRUsual.map { r - $0 >= 5 } } ?? false
-        let hrvLow = wear.hrv.flatMap { h in wear.hrvUsual.map { $0 > 0 && Double($0 - h) / Double($0) >= 0.15 } } ?? false
-        let anyHealth = sleepMin != nil || wear.restingHR != nil || wear.hrv != nil
-        if anyHealth {
-            let easy = shortSleep || rhrHigh || hrvLow
-            out.append(NightStat(label: "Readiness", value: easy ? "Easy" : "Steady", sub: easy ? "go gently tomorrow" : "like your usual", progress: nil) { route = .feature("Rings & watches") })
+        let sleep = steps.sleepLastNight
+        if metrics.contains(.wellness), sleep != nil || wear.restingHR != nil || wear.hrv != nil {
+            HStack {
+                Button { route = .feature("Rings & watches") } label: {
+                    VStack {
+                        T("Readiness")
+                        T(living().today.takeItEasy ? "Easy" : "Steady")
+                    }.frame(maxWidth: .infinity, minHeight: 44)
+                }
+                if let sleep {
+                    Button { route = .sleep } label: {
+                        VStack {
+                            T("Sleep")
+                            D("\(sleep / 60)h \(sleep % 60)m")
+                        }.frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                }
+                if let rate = wear.restingHR {
+                    Button { route = .feature("Rings & watches") } label: {
+                        VStack {
+                            T("Heart rate")
+                            D("\(rate) bpm")
+                        }.frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                }
+            }
+            .font(.hs(13)).foregroundStyle(HS.textSecondary)
+            .padding(.horizontal, 16).privacySensitive()
         }
-        if let m = sleepMin { out.append(NightStat(label: "Sleep", value: "\(m / 60)h \(m % 60)m", sub: "last night", progress: min(1, Double(m) / 480)) { route = .sleep }) }
-        let goal = max(1, store.stepGoal)
-        out.append(NightStat(label: "Activity", value: steps.today.formatted(), sub: tr("of {0} steps").replacingOccurrences(of: "{0}", with: goal.formatted()),
-                             progress: min(1, Double(steps.today) / Double(goal))) { router.open(tab: 2) })
-        let prayed = store.prayerDoneToday.filter { $0 }.count
-        let streak = store.prayerStreak
-        out.append(NightStat(label: "Faith", value: "\(streak) " + tr(streak == 1 ? "day" : "days"), sub: prayed > 0 ? "prayed today" : "not yet today",
-                             progress: Double(prayed) / 4) { router.open(tab: 1) })
-        let rhythm = Rhythm(store: store)
-        if male {
-            out.append(NightStat(label: "Men", value: tr(rhythm.mens.label), sub: checkIns.today != nil ? "checked in today" : "check in tomorrow", progress: nil) { router.open(tab: 3) })
-        } else if rhythm.postMeno {
-            out.append(NightStat(label: "Vitality", value: tr(Vitality.focus().label), sub: "today's focus", progress: nil) { router.open(tab: 3) })
-        } else if cycleGoal == "PREGNANT" {
-            let week = WorkoutSafety.pregnancyWeek
-            out.append(NightStat(label: "Pregnancy", value: week.map { tr("Week {0}").replacingOccurrences(of: "{0}", with: "\($0)") } ?? tr("Set due date"),
-                                 sub: "pregnancy-safe plan", progress: week.map { min(1, Double($0) / 40) }) { router.open(tab: 3) })
-        } else if cycleGoal == "POSTPARTUM" {
-            out.append(NightStat(label: "Postpartum", value: "Recovery", sub: checkIns.today != nil ? "checked in today" : "a gentle check-in",
-                                 progress: nil) { router.open(tab: 3) })
-        } else if let day = rhythm.cycleDay, let phase = rhythm.phase {
-            out.append(NightStat(label: "Cycle", value: tr("Day {0}").replacingOccurrences(of: "{0}", with: "\(day)"), sub: phase.label,
-                                 progress: min(1, Double(day) / Double(max(1, store.cycleLength)))) { router.open(tab: 3) })
-        } else if store.gender == "female" {
-            out.append(NightStat(label: "Cycle", value: "Set up", sub: "add your last period", progress: nil) { router.open(tab: 3) })
-        }
-        if let hr = wear.restingHR {
-            out.append(NightStat(label: "Heart rate", value: "\(hr)", sub: wear.restingHRUsual.map { tr("bpm · usual") + " \($0)" } ?? tr("bpm resting"), progress: nil) { route = .feature("Rings & watches") })
-        }
-        return out
     }
 
     @ViewBuilder private var nightHome: some View {
         let picks = tonightPicks
         // The usual wind-down time on the dial: the first learned pick's minute, counted from 9 PM like Android's nowMin.
         let usual = picks.first(where: { $0.usualMinute != nil })?.usualMinute.map { $0 < 300 ? $0 + 1440 : $0 }
-        ScrollView {
-            VStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 4) {
-                    D(tr("Good night, {0}").replacingOccurrences(of: "{0}", with: name)).font(.hs(26, .light)).foregroundStyle(HS.text)
-                    if let m = steps.sleepLastNight, m > 0, m < 360 {
-                        D(tr("Short night last night ({0}h {1}m). An earlier night will help.")
-                            .replacingOccurrences(of: "{0}", with: "\(m / 60)").replacingOccurrences(of: "{1}", with: "\(m % 60)"))
-                            .font(.hs(13)).foregroundStyle(HS.textMuted)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 24).padding(.top, safeTop + 56)
-
-                let stats = nightStats
-                if !stats.isEmpty {
-                    NightTogetherPanel(stats: stats).padding(.top, 16)
-                }
-
+        VStack(spacing: 0) {
+                nightReadings
                 NightDial(nowMinutes: nightMinutesNow, usualMinutes: usual).padding(.horizontal, 8).padding(.top, 4)
 
                 VStack(alignment: .leading, spacing: 0) {
@@ -1060,10 +984,7 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 24).padding(.top, 30)
 
-                Spacer().frame(height: 100)
-            }
         }
-        .scrollIndicators(.hidden)
     }
 
     /// Android: a full-width outlined button that swaps in the full Home until the night ends.
@@ -1090,42 +1011,26 @@ struct HomeView: View {
 
     // MARK: Rings
 
-    /// Today's four numbers for the harmony rings and the night recap strip: steps, prayer, and whichever third
-    /// thing applies (post-menopause Vitality, cycle day, or — with neither — last night's sleep).
-    private func todayRingItems() -> [RingItem] {
-        let goal = max(1, store.stepGoal)
-        let prayers = store.prayerDoneToday.filter { $0 }.count
-        let rhythm = Rhythm(store: store)
-        var items: [RingItem] = [
-            RingItem(label: "Steps", value: steps.today.formatted(), hex: 0xE2BE76, progress: min(1, Double(steps.today) / Double(goal))),
-            RingItem(label: "Prayer", value: prayers > 0 ? tr("Prayed") : tr("Not yet"), hex: 0xE2BE76, progress: prayers > 0 ? 1 : 0),
-        ]
-        if rhythm.postMeno {
-            // Past menopause: the week's Vitality targets (strength, balance, active minutes), Android's vitalityProgress.
-            let w = Vitality.week()
-            let p = [Double(w.strengthDays) / Double(Vitality.strengthTarget), Double(w.balance) / Double(Vitality.balanceTarget),
-                     Double(w.minutes) / Double(Vitality.activeMinutesTarget)].map { min(1, $0) }.reduce(0, +) / 3
-            items.append(RingItem(label: "Vitality", value: tr(Vitality.focus().label), hex: 0xE2BE76, progress: p))
-        } else if cycleGoal == "PREGNANT" {
-            let week = WorkoutSafety.pregnancyWeek
-            items.append(RingItem(label: "Pregnancy", value: week.map { tr("Week {0}").replacingOccurrences(of: "{0}", with: "\($0)") } ?? tr("Set up"),
-                                  hex: 0xE2BE76, progress: min(1, Double(week ?? 0) / 40)))
-        } else if cycleGoal == "POSTPARTUM" {
-            let checked = CheckInStore.shared.today != nil
-            items.append(RingItem(label: "Postpartum", value: checked ? tr("Checked in") : tr("Check in"), hex: 0xE2BE76, progress: checked ? 1 : 0))
-        } else if !male, let day = rhythm.cycleDay, let phase = rhythm.phase {
-            items.append(RingItem(label: phase.label, value: tr("Day {0}").replacingOccurrences(of: "{0}", with: "\(day)"), hex: 0xE2BE76,
-                                  progress: min(1, Double(day) / Double(max(1, store.cycleLength)))))
-        } else if let m = steps.sleepLastNight {
-            items.append(RingItem(label: "Sleep", value: "\(m / 60)h \(String(format: "%02d", m % 60))m", hex: 0xE2BE76, progress: min(1, Double(m) / 480)))
+    /// An optional custom block. A cycle day and an energy rating are never completion targets.
+    @ViewBuilder private func rings(target: Int, today: LivingHome.Today) -> some View {
+        let active = metrics
+        if active.contains(.fitness) || (active.contains(.faith) && today.faith) {
+            let items = ringItems(active, target: target, today: today)
+            if !items.isEmpty { ringsCard(items) }
         }
-        return items
     }
 
-    /// Today's rings, without the ones still at zero (no wall of zeros on a new day); nothing at all while every ring is.
-    @ViewBuilder private var rings: some View {
-        let items = todayRingItems().filter { $0.progress > 0 || $0.label == "Prayer" }
-        if !items.isEmpty { ringsCard(items) }
+    private func ringItems(_ active: Set<HomeMetric>, target: Int, today: LivingHome.Today) -> [RingItem] {
+        var items: [RingItem] = []
+        if active.contains(.fitness), target > 0, !today.bodyRest, !today.flareOrPain, today.stepsToday > 0 {
+            items.append(RingItem(label: "Steps", value: today.stepsToday.formatted(), hex: 0xE2BE76,
+                                  progress: min(1, Double(today.stepsToday) / Double(target))))
+        }
+        if active.contains(.faith), today.faith {
+            items.append(RingItem(label: "Prayer", value: tr(today.prayedToday ? "Prayed" : "Not yet"),
+                                  hex: 0xE2BE76, progress: today.prayedToday ? 1 : 0))
+        }
+        return items
     }
 
     private func ringsCard(_ items: [RingItem]) -> some View {
@@ -1185,7 +1090,15 @@ struct HomeView: View {
     private func living() -> (today: LivingHome.Today, steps: [LivingHome.Step], target: Int) {
         let a = learned ?? learning.analysisForHome(store: store)
         var t = LivingHome.today(store: store, findings: a.findings, doneCount: 0)
-        let input = LivingHome.stepsInput(store: store, today: t, routines: a.routines)
+        let canShowCycle = cycleStatus.showsData
+        if !canShowCycle {
+            t.periodDay = nil
+            t.daysToPeriod = nil
+            t.periMeno = false
+            t.postMeno = false
+        }
+        var input = LivingHome.stepsInput(store: store, today: t, routines: a.routines)
+        if !canShowCycle { input.cycleLoggedToday = false }
         let list = LivingHome.steps(input)
         t.doneCount = list.filter(\.done).count
         return (t, list, input.sabbath ? 0 : input.target)
@@ -1214,7 +1127,7 @@ struct HomeView: View {
         }
         let doneCount = items.filter { $0.done }.count
         let perfect = doneCount == items.count
-        let gentle = today.shortNight || today.lowCheckIn || (today.energy ?? 5) <= 2 || today.bodyRest || today.flareOrPain || target <= 0
+        let gentle = today.takeItEasy || today.lowCheckIn || (today.energy ?? 5) <= 2 || today.bodyRest || today.flareOrPain || target <= 0
         let minute = homeHour * 60 + Calendar.current.component(.minute, from: clock)
         let usual = (learned?.routines ?? []).filter { abs($0.minute - minute) <= 60 }
             .sorted { abs($0.minute - minute) < abs($1.minute - minute) }.map(\.key)
@@ -1479,11 +1392,22 @@ struct HomeView: View {
 
     // MARK: This week and help
 
+    /// The older recap includes prayer and optional cycle insights. Use the filtered history
+    /// for people who have excluded those topics from Home or protected Cycle with a lock.
+    private func openWeek() {
+        if ContentMode.isFaith && metrics.contains(.faith) && metrics.contains(.fitness) &&
+            (store.gender != "female" || cycleStatus.showsData) {
+            route = .recap
+        } else {
+            showProgressWeek = true
+        }
+    }
+
     private func weekStrip(_ faith: Bool) -> some View {
         let today = AppStore.dayKey()
         let summary = LivingHome.weekSummary(faith: faith, prayedDays: LivingHome.count(store.prayerDays, days: 7, today: today),
                                              stepsByDay: LivingHome.stepHistory(), today: today)
-        return Button { route = .recap } label: {
+        return Button { openWeek() } label: {
             GlassCard(padding: 14) {
                 HStack(spacing: 12) {
                     Image(systemName: "calendar.badge.clock").font(.scaled(20)).foregroundStyle(HS.gold)
@@ -1503,8 +1427,15 @@ struct HomeView: View {
     private var footer: some View {
         HStack(spacing: 6) {
             Image(systemName: "phone").font(.scaled(13)).foregroundStyle(HS.textMuted)
-            Button { router.open(tab: 1, faith: 4) } label: { T("Safety help").font(.hs(13)).foregroundStyle(HS.textMuted) }
+            Button { showSafety = true } label: { T("Safety help").font(.hs(13)).foregroundStyle(HS.textMuted) }
             Spacer()
+            Button {
+                let all = ThemeMode.allCases
+                appearance.mode = all[((all.firstIndex(of: appearance.mode) ?? 0) + 1) % all.count]
+            } label: {
+                Image(systemName: appearance.mode.symbol).foregroundStyle(HS.textMuted).frame(width: 44, height: 44)
+            }
+            .accessibilityLabel(tr("Switch theme"))
         }
         .padding(.horizontal, 6)
     }
@@ -1713,99 +1644,6 @@ struct NightDial: View {
         }
         .frame(maxWidth: .infinity).frame(height: 250)
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// Android's NightTogetherPanel: the day's main areas (Activity, Faith, and the cycle/men/vitality area) as one
-/// heartbeat line that draws itself in, a beat per area as high as its progress, the value and label under each;
-/// ring or watch readings (readiness, sleep, resting heart rate) on a quiet line beneath. Each part opens its area.
-struct NightTogetherPanel: View {
-    let stats: [HomeView.NightStat]
-    @State private var reveal: CGFloat = 0
-    private static let extraLabels: Set<String> = ["Readiness", "Sleep", "Heart rate"]
-
-    var body: some View {
-        let main = Array(stats.filter { !Self.extraLabels.contains($0.label) }.prefix(3))
-        let extra = stats.filter { Self.extraLabels.contains($0.label) }
-        if !main.isEmpty {
-            let heights = main.map { CGFloat(min(1, max(0.08, $0.progress ?? 0.45))) }
-            VStack(spacing: 0) {
-                ZStack {
-                    BeatLine(heights: heights).stroke(HS.goldButton.opacity(0.10), lineWidth: 1)
-                    BeatLine(heights: heights).trim(from: 0, to: reveal)
-                        .stroke(HS.goldButton, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
-                    GeometryReader { g in
-                        let seg = g.size.width / CGFloat(main.count)
-                        ForEach(Array(heights.enumerated()), id: \.offset) { i, f in
-                            if f >= 0.999 && reveal >= (CGFloat(i) + 0.6) / CGFloat(main.count) {
-                                ZStack {
-                                    Circle().fill(HS.italic.opacity(0.25)).frame(width: 12, height: 12)
-                                    Circle().fill(HS.italic).frame(width: 5, height: 5)
-                                }
-                                .position(x: seg * CGFloat(i) + seg / 2, y: 4)
-                            }
-                        }
-                    }
-                    HStack(spacing: 0) {
-                        ForEach(main) { s in
-                            Button(action: s.open) { Color.clear.contentShape(Rectangle()) }.buttonStyle(.plain)
-                                .accessibilityLabel(Text(tr("Open") + " " + tr(s.label)))
-                        }
-                    }
-                }
-                .frame(height: 64)
-                HStack(spacing: 0) {
-                    ForEach(main) { s in
-                        Button(action: s.open) {
-                            VStack(spacing: 0) {
-                                D(tr(s.value)).font(.hs(13)).foregroundStyle(HS.text).lineLimit(1)
-                                T(s.label).font(.hs(10)).foregroundStyle(HS.textMuted).lineLimit(1)
-                            }.frame(maxWidth: .infinity).contentShape(Rectangle())
-                        }.buttonStyle(.plain)
-                    }
-                }
-                if !extra.isEmpty {
-                    HStack {
-                        ForEach(Array(extra.enumerated()), id: \.offset) { i, s in
-                            if i > 0 { Spacer() }
-                            Button(action: s.open) {
-                                HStack(spacing: 0) {
-                                    D(tr(s.label == "Heart rate" ? "Resting" : s.label) + " ").font(.hs(11)).foregroundStyle(HS.textMuted)
-                                    D(s.label == "Heart rate" ? s.value + " bpm" : tr(s.value)).font(.hs(11)).foregroundStyle(HS.text)
-                                }.lineLimit(1).padding(.vertical, 2)
-                            }.buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.horizontal, 4).padding(.top, 10)
-                }
-            }
-            .padding(.horizontal, 20)
-            .onAppear { withAnimation(.timingCurve(0.4, 0, 0.2, 1, duration: 1.4)) { reveal = 1 } }
-        }
-    }
-}
-
-/// The heartbeat path behind NightTogetherPanel (Android's Path in NightTogetherPanel).
-struct BeatLine: Shape {
-    let heights: [CGFloat]
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        let w = rect.width, h = rect.height, base = h * 0.66
-        let seg = w / CGFloat(max(1, heights.count))
-        p.move(to: CGPoint(x: 0, y: base))
-        for (i, f) in heights.enumerated() {
-            let cx = seg * CGFloat(i) + seg / 2
-            let up = (base - 4) * f
-            let dip = (h - base - 4) * (0.35 + 0.65 * f)
-            p.addLine(to: CGPoint(x: cx - 14, y: base))
-            p.addLine(to: CGPoint(x: cx - 8, y: base - 6 * f))
-            p.addLine(to: CGPoint(x: cx - 3, y: base + 4))
-            p.addLine(to: CGPoint(x: cx, y: base - up))
-            p.addLine(to: CGPoint(x: cx + 5, y: base + dip))
-            p.addLine(to: CGPoint(x: cx + 10, y: base))
-        }
-        p.addLine(to: CGPoint(x: w, y: base))
-        return p
     }
 }
 

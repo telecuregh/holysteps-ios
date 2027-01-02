@@ -313,12 +313,37 @@ final class SmokeUITests: XCTestCase {
         }
     }
 
+    func testEditHomeLivesInSettingsAndPersistsChoices() {
+        let app = launch(["-hs_lang", "en", "-gender", "male"])
+        home(app)
+        XCTAssertFalse(app.buttons.matching(identifier: "edit-home").allElementsBoundByIndex.contains { $0.isHittable })
+        profile(app)
+        section(app, "Settings")
+        let edit = app.buttons.matching(identifier: "edit-home")
+        let vision = app.switches.matching(identifier: "home-section-vision")
+        let fitness = app.switches.matching(identifier: "home-metric-fitness")
+        visible(app, edit, "Edit Home", scroll: true).tap()
+        let board = visible(app, vision, "Vision Board")
+        XCTAssertEqual(board.value as? String, "1")
+        XCTAssertFalse(app.switches["home-metric-cycle"].exists)
+        shot(app, "settings-edit-home")
+        board.tap()
+        visible(app, fitness, "Fitness", scroll: true).tap()
+        control(app, "Save changes").tap()
+        visible(app, edit, "Edit Home", scroll: true).tap()
+        XCTAssertEqual(visible(app, vision, "Vision Board").value as? String, "0")
+        XCTAssertEqual(visible(app, fitness, "Fitness", scroll: true).value as? String, "0")
+        control(app, "Restore defaults").tap()
+        XCTAssertEqual(visible(app, vision, "Vision Board", scroll: true).value as? String, "1")
+        control(app, "Save changes").tap()
+    }
+
     func testWellnessPreferences() {
         let app = launch(["-hs_lang", "en", "-gender", "male", "-contentMode", "WELLNESS"])
         home(app)
         profile(app)
         let family = app.buttons.matching(NSPredicate(format: "label CONTAINS 'My Faith Family'")).count
-        section(app, "App")
+        section(app, "Settings")
         let off = app.switches.matching(NSPredicate(format: "label CONTAINS 'Faith content'"))
         let toggle = visible(app, off, "Faith content", scroll: true)
         XCTAssertEqual(toggle.value as? String, "0", "Expected Wellness mode")
@@ -589,13 +614,13 @@ final class SmokeUITests: XCTestCase {
             shot(app, "31-\(mode)-faith")
             profile(app)
             shot(app, "32-\(mode)-profile")
-            section(app, "App")
+            section(app, "Settings")
             selected(theme(app, mode))
             app.terminate()
         }
         let app = launch(["-hs_lang", "en", "-themeMode", "canvasDark"])
         profile(app)
-        section(app, "App")
+        section(app, "Settings")
         selected(theme(app, "canvasDark"))
         let dark = theme(app, "dark")
         XCTAssertTrue(dark.waitForExistence(timeout: 10))
@@ -640,7 +665,7 @@ final class SmokeUITests: XCTestCase {
     }
 
     func testAdShots() {
-        capture("A01-home") { heading($0, "Your day so far") }
+        capture("A01-home") { heading($0, "Today’s progress") }
     }
 
     func testCaptureBethlehem() {
@@ -805,7 +830,7 @@ final class SmokeUITests: XCTestCase {
             shot(app, "T-\(mode)-10-profile")
             button(app, containing: "Bring your data")
             shot(app, "T-\(mode)-11-profile-more")
-            section(app, "App")
+            section(app, "Settings")
             selected(theme(app, mode))
             bottom(app, 1, "Faith")
             duels(app)
@@ -824,7 +849,7 @@ final class SmokeUITests: XCTestCase {
         XCTAssertTrue(night.wait(for: \.exists, toEqual: false, timeout: 10), "Night Home still showing after Show everything")
         XCTAssertFalse(app.buttons["night-show-everything"].exists)
         home(app)
-        heading(app, "Your day so far")
+        heading(app, "Today’s progress")
         shot(app, "90-night-base")
     }
 

@@ -1,0 +1,59 @@
+name: Home release checks
+on:
+  push:
+    tags: ['qa-home-receipt-*']
+permissions:
+  actions: read
+  checks: read
+  contents: write
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    steps:
+      # For release operators with Git access, without a personal API token.
+      # No checkout, app credentials, release keys, logs or build artifacts.
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const {repo, sha} = context
+            const phase = context.ref.endsWith('-review') ? 'review' : 'build'
+            const paths = phase === 'review' ? ['review-wellness'] : ['experience-check', 'testflight']
+            const pending = new Set(paths)
+            const seen = new Set()
+            const record = async (key, message) => {
+              const tag = 'home-check-' + context.runId + '-' + key
+              const obj = await github.rest.git.createTag({...repo, tag, message, object: sha, type:'commit'})
+              await github.rest.git.createRef({...repo, ref:'refs/tags/'+tag, sha:obj.data.sha})
+            }
+            await record('active', 'Tracking '+phase+' for '+sha)
+            for (let i=0;i<195 && pending.size;i++) {
+              const {data} = await github.rest.actions.listWorkflowRunsForRepo({...repo,head_sha:sha,event:'push',per_page:50})
+              for (const path of pending) {
+                const run = data.workflow_runs.find(r => r.path === '.github/workflows/'+path+'.yml')
+                if (!run) continue
+                const state = run.conclusion || run.status
+                const key = path + '-' + run.id + '-' + run.run_number + '-' + state
+                if (seen.has(key)) continue
+                seen.add(key)
+                const lines = [run.html_url, path+' '+state]
+                if (run.status === 'completed') {
+                  pending.delete(path)
+                  const jobs = await github.rest.actions.listJobsForWorkflowRun({...repo,run_id:run.id})
+                  for (const job of jobs.data.jobs) {
+                    for (const step of job.steps || []) if (step.conclusion === 'failure') lines.push('Failed step: '+step.name)
+                    const annotations = await github.rest.checks.listForRef({...repo, ref:sha, per_page:100})
+                    const check = annotations.data.check_runs.find(c => c.details_url === job.html_url)
+                    if (!check) continue
+                    const notes = await github.rest.checks.listAnnotations({...repo,check_run_id:check.id,per_page:100})
+                    for (const note of notes.data) {
+                      if (path === 'experience-check' && (/^Totals /.test(note.message) || /\.swift:\d+|^Unsuccessful tests/.test(note.message))) lines.push(note.message.slice(0,500))
+                      if (path === 'review-wellness' && /^Confirmed build \d+ submitted for iOS [\d.]+ with manual release$/.test(note.message)) lines.push(note.message)
+                    }
+                  }
+                }
+                await record(key,lines.slice(0,20).join('\n'))
+              }
+              if (pending.size) await new Promise(resolve => setTimeout(resolve,60000))
+            }
+            if (pending.size) core.setFailed('Timed out waiting for '+[...pending].join(', '))

@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// The five tabs with Android's Harmony tab bar (navigation/Navigation.kt HolyStepsTabBar): icons only, on a plum
-/// gradient with a hairline gold edge; the chosen tab glows violet behind a peach icon, with a gold line above it.
-/// Each tab has its own navigation, and the bar stays on every screen, as on Android.
+/// Adult focus mode keeps Home and Profile available alongside the chosen area.
+/// Each page maintains its own navigation and scroll position.
 struct RootTabView: View {
     @Environment(\.scenePhase) private var phase
     @ObservedObject private var serverAccount = ServerAccount.shared
@@ -16,13 +15,13 @@ struct RootTabView: View {
     @SealedStorage(ContentMode.key) private var contentMode = ContentMode.faith.rawValue
     @SealedStorage("focusedTab") private var focusedTab = 0
     private var visibleTabs: [Int] {
-        !TeenProfile.isTeen && (1...3).contains(focusedTab) ? [focusedTab, 4] : Array(0..<5)
+        !TeenProfile.isTeen && (1...3).contains(focusedTab) ? [0, focusedTab, 4] : Array(0..<5)
     }
     private var tab: Int { visibleTabs.contains(router.tab) ? router.tab : visibleTabs[0] }
     /// Bumped once when the tabs first appear, so every page is built fresh outside any launch animation.
     @State private var pagesBuilt = 0
     private var tabs: [(label: String, symbol: String)] {
-        [("Home", "house.fill"), contentMode == ContentMode.wellness.rawValue ? ("Mind", "figure.mind.and.body") : ("Faith", "cross"), ("Fitness", "figure.run"),
+        [("Home", "house.fill"), contentMode == ContentMode.wellness.rawValue ? ("Mind", "leaf") : ("Faith", "cross"), ("Fitness", "shoeprints.fill"),
          TeenProfile.isTeen ? (store.gender == "female" ? ("My Cycle", "arrow.triangle.2.circlepath") : ("Body & Mind", "figure.mind.and.body"))
             : store.gender == "male" ? ("Men", "dumbbell")
             : store.gender != "female" ? ("Wellness", "heart")
@@ -110,63 +109,40 @@ struct RootTabView: View {
     }
 
     private var bar: some View {
-        let light = HS.isLight
-        let labelled = false   // Pearl, the only look that used a labelled bar, is retired; every current look is icons only.
+        let selected = HS.isLight ? Color(hex: 0x875207) : HS.peach
         return HStack(spacing: 0) {
             ForEach(visibleTabs, id: \.self) { i in
-                let t = tabs[i]
-                let on = tab == i
+                let item = tabs[i]
+                let active = tab == i
                 Button { router.tab = i } label: {
-                    Group {
-                        if labelled {
-                            VStack(spacing: 4) {
-                                icon(t.symbol, size: 22)
-                                    .frame(width: 64, height: 32)
-                                    .background(Capsule().fill(on ? Color(hex: 0xEAE3D8) : .clear))
-                                T(t.label).font(.hs(11, on ? .semibold : .medium)).lineLimit(1)
-                            }
-                            .foregroundStyle(on ? Color(hex: 0x1F1B16) : HS.textMuted)
-                            .frame(height: 56)
-                        } else {
-                            VStack(spacing: 3) {
-                                ZStack {
-                                    if on {
-                                        // The selected tab's soft halo: warm gold on the rich looks (no violet), violet on the others.
-                                        Circle().fill(RadialGradient(colors: [HS.isRich ? HS.goldButton.opacity(0.22) : Color(hex: 0x9D7FEA).opacity(0.45), .clear], center: .center, startRadius: 0, endRadius: 28))
-                                            .frame(width: 48, height: 48)
-                                        Rectangle().fill(HS.goldButton.opacity(0.8)).frame(width: 48 * 0.7, height: 1.5).offset(y: -24 - 10 + 0.75)
-                                    }
-                                    icon(t.symbol, size: 22)
-                                        .foregroundStyle(on ? (light ? Color(hex: 0x8A6534) : HS.peach) : HS.textMuted)
-                                }
-                                .frame(width: 48, height: 36)
-                                T(t.label).font(.hs(10, on ? .semibold : .medium)).lineLimit(1)
-                                    .foregroundStyle(on ? (light ? Color(hex: 0x8A6534) : HS.peach) : HS.textMuted)
-                            }
-                            .frame(height: 56)
-                        }
+                    VStack(spacing: 4) {
+                        icon(item.symbol, size: 20).frame(minHeight: 23)
+                        T(item.label).font(.hs(11, active ? .bold : .medium))
+                            .lineLimit(1).minimumScaleFactor(0.8)
                     }
-                    .frame(maxWidth: .infinity)
+                    .foregroundStyle(active ? selected : HS.textMuted)
+                    .padding(.top, 9).padding(.bottom, 4)
+                    .frame(maxWidth: .infinity, minHeight: 56)
+                    .overlay(alignment: .top) {
+                        if active { Capsule().fill(selected).frame(width: 31, height: 3) }
+                    }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("bottom-\(i)")
-                .accessibilityLabel(tr(t.label))
-                .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
+                .accessibilityLabel(tr(item.label))
+                .accessibilityAddTraits(active ? [.isSelected, .isButton] : .isButton)
             }
         }
-        .padding(.top, 12).padding(.bottom, 4)
         .background(barFill.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) {
-            Rectangle().fill(labelled ? Color(hex: 0xE4DCCF) : (light ? Color.white.opacity(0.9) : HS.gold.opacity(0.24))).frame(height: 1)
-        }
+        .overlay(alignment: .top) { Rectangle().fill(HS.text.opacity(0.1)).frame(height: 1) }
     }
 
-    private var barFill: LinearGradient {
+    private var barFill: Color {
         switch appearance.mode {
-        case .dark, .canvasLight: LinearGradient(colors: [HS.tabBarTop, HS.tabBarBottom], startPoint: .top, endPoint: .bottom)
-        case .sea: LinearGradient(colors: [Color(hex: 0x222C37).opacity(0.92), Color(hex: 0x1B242E).opacity(0.97)], startPoint: .top, endPoint: .bottom)
-        case .canvasDark: LinearGradient(colors: [HS.bgMid.opacity(0.90), HS.bgBottom.opacity(0.97)], startPoint: .top, endPoint: .bottom)
+        case .dark: Color(hex: 0x151D1A)
+        case .canvasLight: Color(hex: 0xFFFDF9)
+        case .sea, .canvasDark: HS.tabBarBottom
         }
     }
 

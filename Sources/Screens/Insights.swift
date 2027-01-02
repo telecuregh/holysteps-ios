@@ -539,11 +539,12 @@ struct WhatHelpsYouCard: View {
 /// Home's insights, each only when there is enough data: the last 7 days of steps, last night's sleep, her cycle, and
 /// what helps.
 struct HomeInsights: View {
+    var showCycle = true
     var body: some View {
         VStack(spacing: 16) {
             StepsWeekInsightCard()
             SleepInsightCard()
-            CycleInsightCard()
+            if showCycle { CycleInsightCard() }
             WhatHelpsYouCard()
         }
     }

@@ -53,7 +53,7 @@ struct ProfileView: View {
                         ProfileHeaderCard(name: store.name, onTapName: { sheet = .name })
                             .padding(.top, 48).padding(.horizontal, 20).padding(.bottom, 12)
 
-                        SubTabs(tabs: ["Plan & account", "You", "App", "Help"], selected: $profileTab).padding(.bottom, 6)
+                        SubTabs(tabs: ["Plan & account", "You", "Settings", "Help"], selected: $profileTab).padding(.bottom, 6)
                         if profileTab == 0 {
                         group("Your plan") {
                             // While the free week is all they have: "Free week · ends Dec 17" (FreeWeekStatus), never a plan name.
@@ -94,6 +94,10 @@ struct ProfileView: View {
                         }
                         }
                         if profileTab == 2 {
+                        if !TeenProfile.isTeen {
+                            EditHomeButton(faith: showsFaith, focus: focusedTab, lifeStage: lifeStage)
+                                .padding(.horizontal, 20).padding(.top, 8)
+                        }
                         SectionHeader(title: "Appearance").padding(.top, 8)
                         ThemeModeToggle().padding(.horizontal, 20)
                         SectionHeader(title: "Voice pace").padding(.top, 8)
@@ -107,7 +111,6 @@ struct ProfileView: View {
                             VisionBoardLauncher {
                                 SettingsRow(symbol: "target", title: "Vision Board", value: tr("View your goals"), hex: 0x8B5CF6)
                             }
-                            VisionPinSwitch()
                         }
                         group("About you") {
                             item(store.gender == "male" ? "person" : "person", "I am",
@@ -190,7 +193,6 @@ struct ProfileView: View {
                             }
                             .sheet(isPresented: $askAI) { AIConsentSheet() }
                             if !TeenProfile.isTeen {
-                                EditHomeButton(faith: showsFaith, focused: focusedTab != 0)
                                 Picker(tr("Show in the app"), selection: $focusedTab) {
                                     T("All tabs").tag(0)
                                     if showsFaith { T("Faith only").tag(1) }
