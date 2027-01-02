@@ -2,20 +2,14 @@ name: Check ShieldLark store and beta status
 on:
   push:
     branches: [codex/shieldlark-status-220]
-permissions:
-  contents: read
+permissions: {}
 jobs:
   status:
     if: github.repository == 'telecuregh/holysteps-ios' && github.ref == 'refs/heads/codex/shieldlark-status-220' && github.actor == 'telecuregh' && github.triggering_actor == 'telecuregh'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-          ref: ec99d26573bbd3e816f6297dbdc3f813fb4a9a4e
-          sparse-checkout: screens220
-      - name: Attach verified iPhone 220 images to the existing English draft
+      - name: Send only the verified ShieldLark iOS 1.0 build 220 to review with manual release
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -70,7 +64,7 @@ jobs:
            }
            return {id:b.id,nonexempt:a.usesNonExemptEncryption,state:detail.internalBuildState,group:match[0]?.id,groups:groups.length}
           }
-          const appVersions=()=>request('GET','/v1/apps/6855144431/appStoreVersions?filter[platform]=IOS&fields[appStoreVersions]=versionString,appStoreState,platform,copyright,build&include=build&fields[builds]=version')
+          const appVersions=()=>request('GET','/v1/apps/6855144431/appStoreVersions?filter[platform]=IOS&fields[appStoreVersions]=versionString,appStoreState,platform,copyright,releaseType,build&include=build&fields[builds]=version')
           const draft=async()=>{
            const current=await get('220')
            guard(current.state==='IN_BETA_TESTING'&&current.group&&current.nonexempt===false)
@@ -78,88 +72,70 @@ jobs:
            const records=j.data.filter(x=>x.attributes.platform==='IOS'&&x.attributes.versionString==='1.0')
            guard(records.length===1&&!j.links?.next)
            const v=records[0]
-           guard(v.type==='appStoreVersions'&&uuid(v.id)&&v.attributes.appStoreState==='PREPARE_FOR_SUBMISSION')
+           guard(v.type==='appStoreVersions'&&uuid(v.id)&&['PREPARE_FOR_SUBMISSION','READY_FOR_REVIEW'].includes(v.attributes.appStoreState)&&v.attributes.releaseType==='MANUAL')
            const link=v.relationships.build.data
            guard(link===null||(link.type==='builds'&&link.id===current.id))
            return {id:v.id, build:current.id, linked:!!link, owner:v.attributes.copyright}
           }
-          const fs=require('node:fs')
-          const digest=(type,data)=>require('node:crypto').createHash(type).update(data).digest('hex')
-          const accepted=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{2,120}$/.test(id)
-          const read=async p=>request('GET','/v1/'+p)
-          const save=async (collection,id,attributes,relationships)=>{
-           const res=await request(id?'PATCH':'POST','/v1/'+collection+(id?'/'+id:''),{type:collection,...(id?{id}:{}),attributes,...(relationships?{relationships}:{})})
-           guard(res.data.type===collection&&accepted(res.data.id)&&(!id||id===res.data.id))
-           return res.data
+          const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+          const read=path=>request('GET','/v1/'+path)
+          const app={type:'apps',id:'6855144431'}
+          const link=target=>({data:target})
+          const ident=k=>typeof k==='string'&&/^[a-zA-Z0-9_-]{2,135}$/.test(k)
+          async function send(method,path,data){
+           const r=await fetch('https://api.appstoreconnect.apple.com'+path,{method,headers:{Authorization:'Bearer '+token(method,path),Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify({data}),signal:AbortSignal.timeout(25000),redirect:'error'})
+           const j=await r.json()
+           if(!r.ok){
+              console.log('Review validation HTTP '+r.status)
+              const out=(list)=>{for(const e of (list||[])){
+                const msg=(e.title||'')+' '+(e.detail||'')
+                const topics=['privacy','age rating','contact','price','copyright','availability','screenshot','agreement','content rights','export','compliance','advertising','IDFA','category','company','address','contract','license','review notes','missing','locale','build','description','support','required','seller','routing','account','tax','banking','territor','id verification','terms','distribution','accessibility','rights','metadata','DSA','trader','encryption','url','language','policy','questionnaire','regulation','declaration'].filter(t=>msg.toLowerCase().includes(t.toLowerCase()))
+                console.log("Apple issue "+JSON.stringify({code:/^[A-Z_.0-9-]{1,140}$/.test(e.code)?e.code:'OTHER',fields:topics}))
+                for(const a of Object.values(e.meta?.associatedErrors||{}))if(Array.isArray(a))out(a)
+              }}
+              out(j.errors)
+              throw Error()
+           }
+           guard(j.data?.type===data.type&&ident(j.data.id)&&(!data.id||data.id===j.data.id))
+           return j.data
           }
-          const images=[["01-home.png", "bcac83297dba580b77c0d49890d03d20a7562bb1e2678640ce0f000841512e0c"], ["04-scan.png", "35459211ad9d40a357e76f21dbd51ef192831c516fffe8b609b3fda1d3e15195"], ["07-protect.png", "55ab8113257300be5f196e22fa8f0fc98fce86aa5937c59eb82afc058af5fa3c"], ["02-traffic.png", "92e6f3291afc7c889a8e27333087be73bad01bea20cecbd698bdff60f521954b"], ["08-next-steps.png", "c209b72d7eb1316e72bec465c49b1966ac328af1e545414ced409be4e71317bd"], ["05-assistant.png", "aa61796e82e7daf318384394f778f4fc0e36115cbb0c178c6f1ca7d57bf5932e"]]
-          const status=row=>row.attributes.assetDeliveryState?.state
-          const wait=ms=>new Promise(r=>setTimeout(r,ms))
-          async function storeScreens(){
+          async function main(){
            const d=await draft()
-           guard(d.linked&&d.owner==='2026 AMDAN HOLDINGS LLC')
-           for (const [f,sha] of images) {
-            guard(/^0[1-8]-[a-z-]+\.png$/.test(f))
-            const source='screens220/'+f
-            guard(fs.lstatSync(source).isFile())
-            const b=fs.readFileSync(source)
-            guard(digest('sha256',b)===sha&&b.readUInt32BE(16)===1320&&b.readUInt32BE(20)===2868)
-           }
-           const loc=await read('appStoreVersions/'+d.id+'/appStoreVersionLocalizations?fields[appStoreVersionLocalizations]=locale')
-           const items=loc.data.filter(x=>x.attributes.locale==='en-US')
-           guard(items.length===1&&accepted(items[0].id)&&!loc.links?.next)
-           const parent=items[0].id
-           const relationships=(type,id)=>({data:{type,id}})
-           const sets=(await read('appStoreVersionLocalizations/'+parent+'/appScreenshotSets?filter[screenshotDisplayType]=APP_IPHONE_67')).data
-           guard(sets.length<=1)
-           const set=sets[0]||await save('appScreenshotSets',null,{screenshotDisplayType:'APP_IPHONE_67'},{appStoreVersionLocalization:relationships('appStoreVersionLocalizations',parent)})
-           guard(accepted(set.id)&&set.attributes.screenshotDisplayType==='APP_IPHONE_67')
-           const listing=async()=>{
-            const page=await read('appScreenshotSets/'+set.id+'/appScreenshots?fields[appScreenshots]=fileName,fileSize,sourceFileChecksum,assetDeliveryState')
-            guard(!page.links?.next&&page.data.length<=images.length)
-            for(let i=0;i<page.data.length;i++){
-             const a=page.data[i].attributes,filename=images[i][0]
-             guard(a.fileName===filename&&accepted(page.data[i].id))
-             const b=fs.readFileSync('screens220/'+filename)
-             guard(a.fileSize===b.length&&(!a.sourceFileChecksum||a.sourceFileChecksum.toLowerCase()===digest('md5',b)))
-            }
-            return page.data
-           }
-           const existing=await listing()
-           console.log('Confirmed the linked 1.0 build, US draft, prior images and all '+images.length+' verified capture hashes.')
-           for(const [index,[f]] of images.entries()){
-            const bytes=fs.readFileSync('screens220/'+f)
-            let row=existing[index]
-            if(row&&['COMPLETE','UPLOAD_COMPLETE'].includes(status(row)))continue
-            if(row){
-             guard(status(row)==='AWAITING_UPLOAD')
-             row=(await read('appScreenshots/'+row.id)).data
-            }else{
-             row=await save('appScreenshots',null,{fileName:f,fileSize:bytes.length},{appScreenshotSet:relationships('appScreenshotSets',set.id)})
-            }
-            let offset=0
-            for(const op of row.attributes.uploadOperations){
-             const u=new URL(op.url)
-             guard(u.protocol==='https:'&&/\.(apple\.com|icloud\.com|mzstatic\.com)$/i.test(u.hostname)&&!u.username&&!u.password&&!u.port&&op.method==='PUT')
-             guard(op.offset===offset&&op.length>0&&op.length+offset<=bytes.length)
-             const headers=Object.fromEntries(op.requestHeaders.map(h=>[h.name,h.value]))
-             const reply=await fetch(op.url,{method:'PUT',redirect:'error',headers,body:bytes.subarray(offset,offset+op.length),signal:AbortSignal.timeout(60000)})
-             guard(reply.ok)
-             offset+=op.length
-            }
-            guard(offset===bytes.length)
-            await save('appScreenshots',row.id,{uploaded:true,sourceFileChecksum:digest('md5',bytes)})
-            console.log('Uploaded verified capture '+f)
-           }
-           for(let i=0;i<16;i++){
-            const rows=await listing()
-            const done=rows.filter(x=>status(x)==='COMPLETE').length
-            console.log('Apple screenshots complete '+done+' of '+images.length)
-            if(done===images.length)return
-            guard(rows.every(x=>status(x)!=='FAILED'))
-            await wait(8000)
+           guard(d.owner==='2026 AMDAN HOLDINGS LLC'&&d.linked)
+           const localizations=await read('appStoreVersions/'+d.id+'/appStoreVersionLocalizations?fields[appStoreVersionLocalizations]=locale,description,supportUrl,keywords')
+           const locale=localizations.data.find(l=>l.attributes.locale==='en-US')
+           guard(ident(locale.id)&&locale.attributes.description&&locale.attributes.supportUrl&&locale.attributes.keywords)
+           const ss=await read('appStoreVersionLocalizations/'+locale.id+'/appScreenshotSets?filter[screenshotDisplayType]=APP_IPHONE_67')
+           guard(ss.data.length===1&&ident(ss.data[0].id))
+           const gallery=await read('appScreenshotSets/'+ss.data[0].id+'/appScreenshots?fields[appScreenshots]=fileName,assetDeliveryState')
+           guard(gallery.data.length===6&&gallery.data.every(s=>s.attributes.assetDeliveryState.state==='COMPLETE'))
+           console.log("Manual release, active private beta, build 220, linked iOS 1.0 metadata and six processed screenshots verified")
+           const listed=await read('apps/6855144431/reviewSubmissions?fields[reviewSubmissions]=platform,state')
+           guard(!listed.links?.next)
+           const pending=listed.data.filter(x=>x.attributes.platform==='IOS')
+           guard(pending.length===0)
+           const record=await send('POST','/v1/reviewSubmissions',{type:'reviewSubmissions',attributes:{platform:'IOS'},relationships:{app:link(app)}})
+           guard(record.attributes.state==='READY_FOR_REVIEW'&&record.attributes.platform==='IOS')
+           console.log("Created iOS review draft for ShieldLark only")
+           const submission={type:record.type,id:record.id}
+           const item=await send('POST','/v1/reviewSubmissionItems',{type:'reviewSubmissionItems',relationships:{reviewSubmission:link(submission),appStoreVersion:link({type:'appStoreVersions',id:d.id})}})
+           guard(item.attributes.state==='READY_FOR_REVIEW')
+           console.log('Added the verified iOS 1.0 version to review')
+           const items=await read('reviewSubmissions/'+record.id+'/items?include=appStoreVersion&fields[reviewSubmissionItems]=appStoreVersion,state&fields[appStoreVersions]=platform,versionString,releaseType')
+           guard(!items.links?.next&&items.data.length===1&&items.data[0].id===item.id&&items.data[0].relationships.appStoreVersion.data.id===d.id)
+           guard(items.included.some(x=>x.type==='appStoreVersions'&&x.id===d.id&&x.attributes.platform==='IOS'&&x.attributes.releaseType==='MANUAL'&&x.attributes.versionString==='1.0'))
+           const check=await draft()
+           guard(check.id===d.id&&check.build===d.build&&check.linked)
+           const result=await send('PATCH','/v1/reviewSubmissions/'+record.id,{...submission,attributes:{submitted:true}})
+           console.log('Apple review request received')
+           for(let i=0;i<8;i++){
+            const state=(await read('reviewSubmissions/'+record.id+'?fields[reviewSubmissions]=state,platform')).data.attributes
+            guard(state.platform==='IOS')
+            if(/^[A-Z_]{2,47}$/.test(state.state))console.log('ShieldLark review status '+state.state)
+            if(['WAITING_FOR_REVIEW','IN_REVIEW','COMPLETE'].includes(state.state))return
+            await delay(7000)
            }
            throw Error()
           }
-          storeScreens().catch(()=>{console.error('Review screenshot reservation, validation or upload status. No response details logged.');process.exitCode=1})
+          main().catch(()=>{console.error("Submission still requires verification. No other version or item selected.");process.exitCode=1})
           NODE
