@@ -15,9 +15,18 @@ jobs:
         with:
           script: |
             const {repo,sha}=context
+            const record = async (key, message) => {
+              const tag='home-check-'+context.runId+'-'+key
+              const obj=await github.rest.git.createTag({...repo,tag,message,object:sha,type:'commit'})
+              await github.rest.git.createRef({...repo,ref:'refs/tags/'+tag,sha:obj.data.sha})
+            }
+            await record('status','Checking iOS build outcomes')
             const lines=[]
             for (const run_id of [53325913301,53325913362,53325913618,53333930295,53333930492,53333930788,53334091220]) {
-              const {data} = await github.rest.actions.listJobsForWorkflowRun({...repo,run_id})
+              const {data} = await github.rest.actions.listJobsForWorkflowRun({...repo,run_id}).catch(e => {
+                lines.push('Job status unavailable '+run_id+' '+e.status)
+                return {data:{jobs:[]}}
+              })
               for (const j of data.jobs) {
                 if (j.conclusion==='skipped') continue
                 lines.push([run_id,j.name,j.conclusion||j.status,j.started_at,j.completed_at,...j.steps.filter(s=>s.conclusion==='failure'||s.status==='in_progress').map(s=>s.name)].join(' '))
@@ -36,6 +45,4 @@ jobs:
                 } catch(e) { lines.push('Check status unavailable '+e.status) }
               }
             }
-            const tag='home-check-'+context.runId+'-diagnosis'
-            const obj=await github.rest.git.createTag({...repo, tag, message:[...new Set(lines)].join('\n'),object:sha,type:'commit'})
-            await github.rest.git.createRef({...repo,ref:'refs/tags/'+tag,sha:obj.data.sha})
+            await record('diagnosis',[...new Set(lines)].join('\n'))
