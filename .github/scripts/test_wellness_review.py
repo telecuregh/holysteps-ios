@@ -37,7 +37,7 @@ def review(scenario):
     waiting = "WAITING_FOR_REVIEW"
     state = "IN_REVIEW" if scenario == "active" else waiting
     mode = "AFTER_APPROVAL" if scenario == "automatic" else "MANUAL"
-    build = {"other":"1229", "already":"1243"}.get(scenario, "1242")
+    build = {"other":"1229", "already":"1244"}.get(scenario, "1242")
     new_items = []
 
     def respond(method, path, body):
@@ -46,10 +46,10 @@ def review(scenario):
         version = data("ver", versionString="1.4.416", appStoreState=state, releaseType=mode)
         item = {"relationships":{"appStoreVersion":{"data":{"id":"another" if scenario=="wrong" else "ver"}}}}
         if p == "/builds":
-            return [data("1243", version="1243", processingState="VALID", expired=scenario=="expired")]
-        if p == "/builds/1243/buildBetaDetail":
+            return [data("1244", version="1244", processingState="VALID", expired=scenario=="expired")]
+        if p == "/builds/1244/buildBetaDetail":
             return data("detail", internalBuildState="PROCESSING" if scenario=="processing" else "IN_BETA_TESTING", externalBuildState="READY_FOR_BETA_SUBMISSION")
-        if p == "/builds/1243/preReleaseVersion":
+        if p == "/builds/1244/preReleaseVersion":
             return data("release", version="1.4.416")
         if p == "/apps/6839025082/appStoreVersions":
             return [version]
@@ -58,7 +58,7 @@ def review(scenario):
         if p == "/appStoreVersions/ver/appStoreVersionLocalizations":
             return [data("loc",locale="en-US",whatsNew="Earlier change.")]
         if p == "/appStoreVersionLocalizations/loc":
-            assert method=="PATCH" and build=="1243" and state=="DEVELOPER_REJECTED"
+            assert method=="PATCH" and build=="1244" and state=="DEVELOPER_REJECTED"
             text = body["attributes"]["whatsNew"]
             assert "Vision Board" in text and text.endswith("Earlier change.")
             return data("loc",whatsNew=text)
@@ -85,7 +85,7 @@ def review(scenario):
             new_items.append(item)
             return item
         if p == "/reviewSubmissions/new":
-            assert build=="1243" and body["attributes"] == {"submitted":True}
+            assert build=="1244" and body["attributes"] == {"submitted":True}
             state = waiting
             return data("new", state=state)
         raise AssertionError((method,p))
