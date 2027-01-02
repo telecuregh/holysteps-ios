@@ -10,10 +10,9 @@ concurrency:
 jobs:
   screens:
     if: github.repository == 'telecuregh/holysteps-ios' && github.ref == 'refs/heads/codex/shieldlark-screens-220' && github.actor == 'telecuregh' && github.triggering_actor == 'telecuregh'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 15
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       TEAM: '4N2U2W77LM'
       BUILD: '220'
     steps:
@@ -27,19 +26,25 @@ jobs:
           test "$(git rev-parse HEAD:ios)" = b797bd4cd351be4fda242b2a47ceb4fa1ea12a84
           test "$(git rev-parse HEAD:tools)" = 8141c3907087e27c73ea751c91c48d38a58db9cf
           python3 tools/ios-review/project.py "$RUNNER_TEMP/review"
-          device=$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
-          groups = json.load(sys.stdin)["devices"]
-          phones = [d for os, ds in groups.items() if "SimRuntime.iOS-" in os for d in ds]
-          for model in ("iPhone 17 Pro Max", "iPhone 16 Pro Max"):
-              match = next((d for d in phones if d["name"] == model), None)
-              if match:
-                  print(match["udid"])
-                  break
-          else:
-              sys.exit("No compatible 6.9-inch simulator is installed")
-          ')
-          python3 -c 'import subprocess,sys;subprocess.run(["xcrun","simctl","bootstatus",sys.argv[1],"-b"],timeout=200,check=True)' "$device"
+          device=$(python3 - <<'PYTHON'
+          import json,subprocess
+          sim=['xcrun','simctl']
+          data=json.loads(subprocess.check_output(sim+['list','-j']))
+          choices=[]
+          for runtime in data['runtimes']:
+              key=runtime['identifier']
+              if not runtime["isAvailable"] or "SimRuntime.iOS-" not in key: continue
+              available={x["identifier"] for x in runtime.get("supportedDeviceTypes",[])}
+              available.update(x.get('deviceTypeIdentifier','') for x in data['devices'].get(key,[]))
+              for candidate in available:
+                  if candidate.endswith(('iPhone-17-Pro-Max','iPhone-16-Pro-Max')):
+                      choices.append((tuple(map(int,runtime["version"].split('.'))),candidate,key))
+          _,kind,rt=max(choices)
+          print(subprocess.check_output(sim+['create','ShieldLark 220 Screens',kind,rt],text=True).strip())
+          PYTHON
+          )
+          trap 'xcrun simctl shutdown "$device" || :; xcrun simctl delete "$device" || :' EXIT
+          xcrun simctl bootstatus "$device" -b
           xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100
           result="$RUNNER_TEMP/Test.xcresult"
           xcodebuild -quiet -project "$RUNNER_TEMP/review/Vigil.xcodeproj" -scheme Vigil \
