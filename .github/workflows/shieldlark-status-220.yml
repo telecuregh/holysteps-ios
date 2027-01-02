@@ -1,4 +1,4 @@
-name: Check ShieldLark store and beta status
+name: ShieldLark 220 private distribution
 on:
   push:
     branches: [codex/shieldlark-status-220]
@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - name: Check Apple processing and any validation codes for ShieldLark 220
+      - name: Apply approved answer for iOS 220 and verify ShieldLark Private
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -21,52 +21,81 @@ jobs:
           'use strict';
           const { sign } = require('node:crypto');
           const encode = obj => Buffer.from(JSON.stringify(obj)).toString('base64url');
-          function token(path) {
+          function token(method,path) {
             const { ASC_KEY_ID: kid, ASC_ISSUER_ID: iss, ASC_KEY_P8: key } = process.env;
             if (!kid || !iss || !key) throw new Error();
             const iat = Math.floor(Date.now()/1000);
             const payload = encode({ alg:'ES256', kid, typ:'JWT' }) + '.' +
-              encode({ iss, iat, exp:iat+180, aud:'appstoreconnect-v1', scope:['GET '+path] });
+              encode({ iss, iat, exp:iat+180, aud:'appstoreconnect-v1', scope:[method+' '+path] });
             return payload + '.' + sign('sha256', Buffer.from(payload),
               { key, dsaEncoding:'ieee-p1363' }).toString('base64url');
           }
-          async function get(path) {
-            const r = await fetch('https://api.appstoreconnect.apple.com'+path, {
-              method:'GET', redirect:'error', signal:AbortSignal.timeout(25000),
-              headers:{ Authorization:'Bearer '+token(path), Accept:'application/json' }
-            });
-            if (r.status !== 200) {
-              console.log('Apple status HTTP '+Number(r.status));
-              throw Error();
+          const guard = (ok, msg) => { if(!ok) throw Error(msg) }
+          const uuid = x => typeof x==="string"&&/^[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}$/.test(x)
+          async function request(method,path,body) {
+            const r=await fetch("https://api.appstoreconnect.apple.com"+path, {
+              method, redirect:"error", signal:AbortSignal.timeout(20000),
+              headers:{Authorization:'Bearer '+token(method,path),Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},
+              ...(body?{body:JSON.stringify({data:body})}:{})
+            })
+            if (r.status!==(method==='POST'?204:200)){
+              console.error('Apple '+method+' returned HTTP '+Number(r.status))
+              throw Error()
             }
-            return r.json()
+            return r.status===204?null:r.json()
           }
-          const state=s=>/^[A-Z_]{2,55}$/.test(s)?s:"UNKNOWN"
+          const get=async number=>{
+           const path='/v1/builds?filter[app]=6855144431&filter[version]='+number+'&filter[preReleaseVersion.version]=1.0&filter[preReleaseVersion.platform]=IOS&include=app,preReleaseVersion,buildBetaDetail,betaGroups&fields[builds]=version,processingState,expired,usesNonExemptEncryption,app,preReleaseVersion,buildBetaDetail,betaGroups&fields[apps]=bundleId&fields[preReleaseVersions]=platform,version&fields[buildBetaDetails]=internalBuildState&fields[betaGroups]=name,isInternalGroup,publicLinkEnabled&limit[betaGroups]=20'
+           const j=await request('GET',path)
+           guard(j.data.length===1&&!j.links?.next)
+           const b=j.data[0],a=b.attributes,r=b.relationships
+           const find=ref=>j.included.find(s=>s.type===ref.type&&s.id===ref.id).attributes
+           guard(b.type==='builds'&&uuid(b.id)&&r.app.data.id==='6855144431'&&find(r.app.data).bundleId==='app.vigil.security')
+           const v=find(r.preReleaseVersion.data)
+           guard(v.platform==='IOS'&&v.version==='1.0'&&a.version===number&&a.processingState==='VALID'&&a.expired===false)
+           const detail=find(r.buildBetaDetail.data)
+           const groups=r.betaGroups.data
+           guard(Array.isArray(groups)&&groups.length<20&&!r.betaGroups.links?.next)
+           const match=groups.filter(ref=>find(ref).name==='ShieldLark Private')
+           guard(match.length<=1)
+           if(match.length) {
+             const g=find(match[0])
+             guard(match[0].type==='betaGroups'&&uuid(match[0].id)&&g.isInternalGroup===true&&g.publicLinkEnabled!==true)
+           }
+           return {id:b.id,nonexempt:a.usesNonExemptEncryption,state:detail.internalBuildState,group:match[0]?.id,groups:groups.length}
+          }
+          const pause=()=>new Promise(resolve=>setTimeout(resolve,14000))
           async function main(){
-           const bundle='app.vigil.security', app='6855144431'
-           const apps=await get('/v1/apps?filter[bundleId]=app.vigil.security&fields[apps]=bundleId')
-           if(apps.data.length!==1||apps.data[0].id!==app||apps.data[0].attributes.bundleId!==bundle)throw Error()
-           console.log("ShieldLark app ID and bundle verified")
-           const uploads=await get('/v1/apps/6855144431/buildUploads?filter[platform]=IOS&filter[cfBundleShortVersionString]=1.0&filter[cfBundleVersion]=220&fields[buildUploads]=platform,cfBundleShortVersionString,cfBundleVersion,state')
-           for (const {attributes:a} of uploads.data) {
-             if(a.platform!=='IOS'||a.cfBundleVersion!=='220'||a.cfBundleShortVersionString!=='1.0')throw Error()
-             const codes=rows=>(rows||[]).map(item=>/^[0-9A-Z_.-]{1,70}$/.test(item.code)?item.code:'other')
-             console.log("ShieldLark transfer 220 " + JSON.stringify({status:state(a.state.state),warnings:codes(a.state.warnings),errors:codes(a.state.errors)}))
+           console.log('Checking prior private group and both release identities')
+           const prior=await get('218')
+           guard(prior.group&&prior.nonexempt===false&&prior.state==='IN_BETA_TESTING')
+           let current=await get('220')
+           const id=current.id
+           guard(prior.id!==id&&current.groups===(current.group?1:0)&&(!current.group||current.group===prior.group))
+           console.log('Both build identities and prior private group confirmed.')
+           if(current.nonexempt==null) {
+             guard(current.state==='MISSING_EXPORT_COMPLIANCE'&&!current.group)
+             const answer=await request("PATCH",'/v1/builds/'+id,{id,type:'builds',attributes:{usesNonExemptEncryption:false}})
+             guard(answer.data.id===id&&answer.data.attributes.usesNonExemptEncryption===false)
+             console.log('Submitted the approved export answer for ShieldLark 1.0 (220).')
            }
-           console.log('ShieldLark upload records '+Number(uploads.data.length))
-           const data=await get('/v1/builds?filter[app]=6855144431&sort=-uploadedDate&limit=10&fields[builds]=version,processingState,expired,app,buildBetaDetail,betaGroups&include=app,buildBetaDetail,betaGroups&fields[apps]=bundleId&fields[buildBetaDetails]=internalBuildState&fields[betaGroups]=name,isInternalGroup,publicLinkEnabled')
-           for(const version of ['218','220']){
-            const result = data.data.filter(x=>x.attributes.version===version&&x.relationships.app.data.id===app);
-            if(result.length!==1){console.log('ShieldLark build '+version+' matches '+result.length);continue}
-            const b=result[0]
-            const info = ref => data.included?.find(v=>v.type===ref?.type&&v.id===ref.id)?.attributes
-            const group=b.relationships.betaGroups?.data?.map(info).find(g=>g?.name==="ShieldLark Private")
-            const detail=info(b.relationships.buildBetaDetail?.data)
-            console.log('ShieldLark build '+version+' '+JSON.stringify({state:state(b.attributes.processingState),expired:b.attributes.expired===true,internal:state(detail?.internalBuildState),assigned:!!group,private:group?.isInternalGroup===true&&group?.publicLinkEnabled!==true}))
+           let sent=false
+           for(let i=0;i<15;i++) {
+             current=await get('220')
+             guard(current.id===id&&current.nonexempt!==true&&current.groups===(current.group?1:0)&&(!current.group||current.group===prior.group))
+             if(current.nonexempt===false&&current.group===prior.group&&current.state==='IN_BETA_TESTING'){
+               console.log('Verified ShieldLark 1.0 (220) VALID IN_BETA_TESTING in ShieldLark Private.')
+               return
+             }
+             if(!sent&&current.nonexempt===false&&!current.group&&['READY_FOR_BETA_TESTING','IN_BETA_TESTING'].includes(current.state)){
+                console.log('Adding only build 220 to the existing private group')
+                await request('POST','/v1/betaGroups/'+prior.group+'/relationships/builds',[{type:'builds',id}])
+                sent=true
+             }
+             console.log('Waiting for Apple to update membership')
+             await pause()
            }
-           const versions=await get('/v1/apps/6855144431/appStoreVersions?filter[platform]=IOS&fields[appStoreVersions]=versionString,appStoreState,platform')
-           const current=versions.data.find(x=>x.attributes.platform==='IOS'&&x.attributes.versionString==='1.0')
-           console.log("ShieldLark public iOS 1.0 status "+ (current?state(current.attributes.appStoreState):'NO_VERSION_RECORD'))
+           throw Error()
           }
-          main().catch(()=>{console.error('Apple listing check incomplete. No response details logged.');process.exitCode=1})
+          main().catch(()=>{ console.error("Stopped before confirmation. Check the latest Apple status before making a change.");process.exitCode=1 })
           NODE
