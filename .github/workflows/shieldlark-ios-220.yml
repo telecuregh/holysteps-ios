@@ -90,14 +90,6 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/Derived" -resultBundlePath "$result" -only-testing:Screens test
           xcrun xcresulttool export attachments --path "$result" --output-path "$RUNNER_TEMP/attachments"
           python3 tools/ios-review/screens.py "$RUNNER_TEMP"
-      - name: Save only verified screenshots
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: ShieldLark-iPhone-screens
-          path: ${{ runner.temp }}/screens/*.png
-          if-no-files-found: error
-          retention-days: 7
-
       - name: Sign for distribution and upload to App Store Connect
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
