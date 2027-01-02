@@ -1,11 +1,10 @@
 name: Submit HolySteps Home update for manual release
 on:
   push:
-    tags: ['review-home-416-1244-b']
+    tags: ['review-home-416-1245-b']
 permissions:
   contents: read
   actions: read
-  checks: read
 concurrency:
   group: review-fitness-416
   cancel-in-progress: false
@@ -20,35 +19,16 @@ jobs:
           script: |
             const deadline = Date.now() + 200*60*1000
             for (const [run_id,sha,workflow] of [
-              [53334524699, '07332dade92df7cc285070790cff58514bffcf41', 'experience-check'],
-              [53333930492, 'b59b9d2ca5e162722188bd177645de6793ff6faf', 'testflight']
+              [53341962519, 'c127bc09071e3d1f0169370a8eb739524d6c3ac8', 'experience-check'],
+              [53342012529, '074c06449047a64291d5248dc57f4cec09ead37c', 'testflight']
             ]) {
               for (;;) {
                 const {data} = await github.rest.actions.getWorkflowRun({...context.repo,run_id})
                 if (data.head_sha !== sha || data.path !== '.github/workflows/'+workflow+'.yml' ||
-                    (workflow === 'testflight' && data.run_number !== 244))
+                    (workflow === 'testflight' && data.run_number !== 245))
                   throw Error('Unexpected release input '+run_id)
                 if (data.status === 'completed') {
-                  if (data.conclusion !== 'success') {
-                    if (workflow !== 'testflight' || data.conclusion !== 'failure') throw Error('Failed checks or upload '+run_id)
-                    // The runner sends the archive directly to Apple. GitHub's optional copy
-                    // of the log files has a separate storage quota, checked after upload.
-                    const {data:jobs} = await github.rest.actions.listJobsForWorkflowRun({...context.repo,run_id})
-                    const upload = jobs.jobs.find(j=>j.name==='upload')
-                    const required = ['Archive for distribution signing during export',
-                      'Verify login configuration and release frameworks before distribution signing',
-                      'Upload to App Store Connect (TestFlight)', 'Remove the key']
-                    if (!upload || jobs.jobs.some(j=>j!==upload && j.conclusion!=='skipped' && j.conclusion!=='success') ||
-                        required.some(name=>!upload.steps.some(s=>s.name===name && s.conclusion==='success')) ||
-                        !upload.steps.some(s=>s.name==='Keep the logs' && s.conclusion==='failure') ||
-                        upload.steps.some(s=>s.name!=='Keep the logs' && !['success','skipped'].includes(s.conclusion)))
-                      throw Error('Failed signing or upload step')
-                    const check_run_id=Number(upload.check_run_url.split('/').pop())
-                    const notes = await github.rest.checks.listAnnotations({...context.repo,check_run_id,per_page:100})
-                    if (!notes.data.some(n=>n.message.includes('Artifact storage quota has been hit')))
-                      throw Error('Unknown artifact failure')
-                    core.warning('Signed upload succeeded. GitHub log storage is full. Checking the actual build with Apple.')
-                  }
+                  if (data.conclusion !== 'success') throw Error('Failed checks or upload '+run_id)
                   core.info('Verified '+run_id)
                   break
                 }
@@ -65,9 +45,9 @@ jobs:
         run: python3 .github/scripts/test_wellness_review.py
       - name: Verify the app matches the tested commit
         run: |
-          git diff --exit-code 07332dade92df7cc285070790cff58514bffcf41 HEAD -- . ':(exclude).github'
-          git diff --exit-code b59b9d2ca5e162722188bd177645de6793ff6faf HEAD -- . ':(exclude).github' ':(exclude)Tests/UI/SmokeUITests.swift'
-      - name: Replace only waiting 1242 with valid 1244 and verify submission
+          git diff --exit-code c127bc09071e3d1f0169370a8eb739524d6c3ac8 HEAD -- . ':(exclude).github'
+          git diff --exit-code 074c06449047a64291d5248dc57f4cec09ead37c HEAD -- . ':(exclude).github'
+      - name: Replace only waiting 1242 with valid 1245 and verify submission
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
