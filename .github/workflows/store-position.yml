@@ -1,0 +1,56 @@
+name: HolySteps store positioning
+on:
+  push:
+    tags: ['hs-position-v1']
+permissions:
+  contents: read
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pip3 install --quiet cryptography
+      - name: Apply only permitted English marketing fields and verify
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: python3 .github/scripts/store_position.py
+  screenshots:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Capture marketing screens on a clean simulator without production accounts
+        run: |
+          set -euo pipefail
+          if test -f Resources/GoogleService-Info.plist; then mv Resources/GoogleService-Info.plist "$RUNNER_TEMP/"; fi
+          curl --retry 3 --max-time 90 -fsSL https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o "$RUNNER_TEMP/generator.zip"
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/generator.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/generator.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d,reverse=True) if 'iOS' in k for x in d[k] if 'Pro Max' in x['name']))")
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl status_bar "$id" override --time '9:41' --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+          mkdir -p screenshots
+          opts=()
+          for test in AdShots CaptureBethlehem CaptureFaithToday CaptureWorkoutEntry CapturePrayerWalk CaptureBibleEntry CaptureFitnessEntry CaptureBibleWalk TodayGracePrayer; do
+            opts+=("-only-testing:HolyStepsUITests/SmokeUITests/test$test")
+          done
+          TEST_RUNNER_SCREENSHOT_DIR="$PWD/screenshots" xcodebuild test -jobs 3 -project HolySteps.xcodeproj -scheme HolySteps -destination "id=$id" -parallel-testing-enabled NO "${opts[@]}" COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee "$RUNNER_TEMP/run.log" | grep --line-buffered -E 'QA screen reached|error:|Test Case .* (passed|failed)|TEST (SUCCEEDED|FAILED)' || true
+          ls -l screenshots/
+          grep -q 'TEST SUCCEEDED' "$RUNNER_TEMP/run.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iPhone-HolySteps
+          path: |
+            screenshots/A*.png
+            screenshots/today-grace-ready.png
+          if-no-files-found: error
+          retention-days: 14
