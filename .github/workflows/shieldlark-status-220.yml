@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - name: Check configured storefronts and base price on the app record
+      - name: Inspect only ShieldLark market links, current assignments and free tier
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -77,25 +77,33 @@ jobs:
            guard(link===null||(link.type==='builds'&&link.id===current.id))
            return {id:v.id, build:current.id, linked:!!link, owner:v.attributes.copyright}
           }
+          const appPath='/v1/apps/6855144431'
+          async function readRecord(path,label){
+           const res=await fetch('https://api.appstoreconnect.apple.com'+path,{headers:{Authorization:'Bearer '+token("GET",path),Accept:'application/json'},redirect:"error",signal:AbortSignal.timeout(15000)})
+           const data=await res.json()
+           if(!res.ok){
+             const sample=(data.errors||[]).map(e=>({type:String(e.code).replace(/[^A-Z0-9_.]/g,"").slice(0,55),missing:/no such|does not exist|has no|not found/i.test(e.detail||""),availability:/availability/i.test(e.detail||""),price:/price/i.test(e.detail||""),permissions:/permission|access/i.test(e.detail||"")}))
+             console.log('Apple '+label+' '+res.status+' '+JSON.stringify(sample));return null
+           }
+           console.log("Apple "+label+" "+res.status+" "+JSON.stringify({record:!!data.data,total:data.meta?.paging?.total,baseUSA:data.data?.relationships?.baseTerritory?.data?.id==="USA",manual:data.data?.relationships?.manualPrices?.meta?.paging?.total,regions:data.data?.relationships?.territoryAvailabilities?.meta?.paging?.total}))
+           return data
+          }
           async function main(){
            const d=await draft()
-           guard(d.linked&&d.owner==='2026 AMDAN HOLDINGS LLC')
-           for(const [name,p] of [['Availability','appAvailabilityV2?include=territoryAvailabilities&fields[territoryAvailabilities]=available,preOrderEnabled&limit[territoryAvailabilities]=50'],['Prices','appPriceSchedule?include=manualPrices,baseTerritory&fields[appPrices]=manual,startDate,endDate,appPricePoint&fields[territories]=currency&limit[manualPrices]=50']]){
-             console.log('Checking '+name)
-             try{
-              const j=await request('GET','/v1/apps/6855144431/'+p)
-              const rel=j.data.relationships||{}
-              console.log(name+' record '+JSON.stringify({exists:!!j.data.id,appId:j.data.id==='6855144431',regionCount:rel.territoryAvailabilities?.meta?.paging?.total,activeSample:j.included?.filter(x=>x.attributes?.available===true).length,priceCount:rel.manualPrices?.meta?.paging?.total,manualSample:rel.manualPrices?.data?.length,usd:rel.baseTerritory?.data?.id==='USA'}))
-              if(name==='Prices'&&rel.manualPrices?.data?.length){
-               const known=j.included.find(x=>x.type==='appPrices'&&!x.attributes.endDate)
-               const ref=known?.relationships?.appPricePoint?.data?.id
-               if(ref&&/^[a-zA-Z0-9_=-]+$/.test(ref)){
-                 const r=await request('GET','/v3/appPricePoints/'+ref+'?fields[appPricePoints]=customerPrice')
-                 console.log('Zero price for manual entry '+(Number(r.data.attributes.customerPrice)===0))
-               }
-              }
-             }catch{console.log('No further '+name+' data received.')}
+           guard(d.linked&&d.owner==="2026 AMDAN HOLDINGS LLC")
+           for(const key of ["appAvailabilityV2","appPriceSchedule"]){
+            const r=await readRecord(appPath+'/relationships/'+key,key+" relationship")
+            const entry=await readRecord(appPath+'/'+key,key+" record")
+            if(entry?.data?.id){
+             const id=entry.data.id
+             guard(/^[a-zA-Z0-9_=-]+$/.test(id))
+             const path=key==='appPriceSchedule'?'/v1/appPriceSchedules/'+id+'/manualPrices':'/v2/appAvailabilities/'+id+'/territoryAvailabilities'
+             const result=await readRecord(path,key+' assignment')
+             if(result?.data)console.log('Apple assignment count '+result.data.length)
+            }
            }
+           const tiers=await readRecord(appPath+'/appPricePoints?filter[territory]=USA&fields[appPricePoints]=customerPrice&limit=200','US price points')
+           console.log('Apple zero price available '+!!tiers?.data?.find(x=>x.attributes.customerPrice!=null&&Number(x.attributes.customerPrice)===0))
           }
-          main().catch(()=>{console.error("Draft did not match.");process.exitCode=1})
+          main().catch(()=>{console.error("Stopped before confirmation.");process.exitCode=1})
           NODE
