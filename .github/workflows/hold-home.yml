@@ -1,0 +1,31 @@
+name: Hold Home submission for consent checks
+on:
+  push:
+    tags: ['qa-hold-home-1243']
+permissions:
+  actions: write
+  contents: write
+jobs:
+  hold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const repo = context.repo, run_id = 53329076306
+            const {data} = await github.rest.actions.getWorkflowRun({...repo,run_id})
+            if (data.head_sha !== '9ac57cffd4102c7a9e2b13fbb00d4329478a55b1' || data.path !== '.github/workflows/review-wellness.yml') throw Error('Unexpected run')
+            const jobs = async id => (await github.rest.actions.listJobsForWorkflowRun({...repo,run_id:id})).data.jobs
+            const info = (await jobs(run_id))[0]
+            const active = info.steps.find(s=>s.status === 'in_progress')
+            if (active?.name === 'Verify the signed upload and the iPhone test results') {
+              await github.rest.actions.cancelWorkflowRun({...repo,run_id})
+            }
+            const lines = [info.name+' '+info.status+' '+active?.name]
+            for (const id of [53325913301, 53325913362, run_id]) {
+              for (const j of await jobs(id)) lines.push(id+' '+j.name+' '+(j.conclusion || j.status)+' '+(j.steps.find(s=>s.status === 'in_progress')?.name || ''))
+            }
+            const tag='home-check-'+context.runId+'-hold'
+            const obj=await github.rest.git.createTag({...repo,tag,message:lines.join('\n'),object:context.sha,type:'commit'})
+            await github.rest.git.createRef({...repo,ref:'refs/tags/'+tag,sha:obj.data.sha})
