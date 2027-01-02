@@ -26,7 +26,7 @@ jobs:
             if (!kid || !iss || !key) throw new Error();
             const iat = Math.floor(Date.now()/1000);
             const payload = encode({ alg:'ES256', kid, typ:'JWT' }) + '.' +
-              encode({ iss, iat, exp:iat+180, aud:'appstoreconnect-v1', scope:[method+' '+path] });
+              encode({ iss, iat, exp:iat+45, aud:'appstoreconnect-v1', ...(method==='GET'?{scope:['GET '+path]}:{}) });
             return payload + '.' + sign('sha256', Buffer.from(payload),
               { key, dsaEncoding:'ieee-p1363' }).toString('base64url');
           }
@@ -39,7 +39,7 @@ jobs:
               ...(body?{body:JSON.stringify({data:body})}:{})
             })
             if (r.status!==(method==='POST'?204:200)){
-              console.error('Apple '+method+' returned HTTP '+Number(r.status))
+              console.error('Apple '+method+' returned HTTP '+Number(r.status), (await r.json().catch(()=>({}))).errors?.map(e=>/^[A-Z_.0-9]{2,80}$/.test(e.code)?e.code:'other'))
               throw Error()
             }
             return r.status===204?null:r.json()
