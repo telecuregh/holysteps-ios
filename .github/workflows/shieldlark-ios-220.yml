@@ -4,6 +4,7 @@ on:
     branches: [codex/shieldlark-ios-1-0-220]
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: shieldlark-ios-220-tested
   cancel-in-progress: false
@@ -65,31 +66,32 @@ jobs:
           plutil -insert uploadSymbols -bool YES "$options"
           plutil -insert manageAppVersionAndBuildNumber -bool NO "$options"
           plutil -insert testFlightInternalTestingOnly -bool NO "$options"
-      - name: Run ShieldLark UI tests on an empty iPhone simulator
+      - name: Verify the successful simulator tests and screenshot checks on this exact source
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          cd "$GITHUB_WORKSPACE"
-          python3 tools/ios-review/project.py "$RUNNER_TEMP/review"
-          device=$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
-          groups = json.load(sys.stdin)["devices"]
-          phones = [d for os, ds in groups.items() if "SimRuntime.iOS-" in os for d in ds]
-          for model in ("iPhone 17 Pro Max", "iPhone 16 Pro Max"):
-              match = next((d for d in phones if d["name"] == model), None)
-              if match:
-                  print(match["udid"])
-                  break
-          else:
-              sys.exit("No compatible 6.9-inch simulator is installed")
-          ')
-          xcrun simctl bootstatus "$device" -b
-          xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100
-          result="$RUNNER_TEMP/Test.xcresult"
-          xcodebuild -quiet -project "$RUNNER_TEMP/review/Vigil.xcodeproj" -scheme Vigil \
-            -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO \
-            -derivedDataPath "$RUNNER_TEMP/Derived" -resultBundlePath "$result" -only-testing:Screens test
-          xcrun xcresulttool export attachments --path "$result" --output-path "$RUNNER_TEMP/attachments"
-          python3 tools/ios-review/screens.py "$RUNNER_TEMP"
+          test "$(git rev-parse HEAD:ios)" = b797bd4cd351be4fda242b2a47ceb4fa1ea12a84
+          test "$(git rev-parse HEAD:tools)" = 8141c3907087e27c73ea751c91c48d38a58db9cf
+          gh api repos/telecuregh/holysteps-ios/actions/jobs/165157946470 > "$RUNNER_TEMP/ui-proof.json"
+          gh api repos/telecuregh/holysteps-ios/actions/jobs/165160431993 > "$RUNNER_TEMP/skipped-proof.json"
+          python3 - "$RUNNER_TEMP/ui-proof.json" "$RUNNER_TEMP/skipped-proof.json" <<'PY'
+          import json,sys
+          previous=json.load(open(sys.argv[2]))
+          if previous["run_id"]!=53330731742 or previous["conclusion"]!="cancelled":
+              sys.exit("Check previous attempt before continuing")
+          if any(s["conclusion"]!="skipped" for s in previous["steps"] if s["name"].startswith("Sign for distribution")):
+              sys.exit("Check prior upload status")
+          j=json.load(open(sys.argv[1]))
+          if j["head_sha"]!="f6aaa9754ccc79319de6ee1d660d58c34b46b50d" or j["run_id"]!=53329961772:
+              sys.exit("Unexpected test run")
+          seen={s["name"]:s["conclusion"] for s in j["steps"]}
+          for name in ("Check project, run iPhone rules and verify the archive", "Run ShieldLark UI tests on an empty iPhone simulator"):
+              if seen.get(name)!="success":sys.exit("Missing successful check: "+name)
+              print(name + " passed on the identical build and test trees")
+          if seen.get("Sign for distribution and upload to App Store Connect")!="skipped":
+              sys.exit("Verify previous signing status")
+          PY
       - name: Sign for distribution and upload to App Store Connect
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
@@ -108,3 +110,98 @@ jobs:
             -allowProvisioningUpdates -authenticationKeyPath "$key" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
           echo "Uploaded ShieldLark 1.0 ($BUILD). Check TestFlight processing." >> "$GITHUB_STEP_SUMMARY"
+  status:
+    needs: upload
+    permissions: {}
+    if: github.repository == 'telecuregh/holysteps-ios' && github.ref == 'refs/heads/codex/shieldlark-ios-1-0-220' && github.actor == 'telecuregh' && github.triggering_actor == 'telecuregh'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check Apple processing and private beta availability
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for iteration in {1..10}; do
+            outcome=0
+            node --input-type=commonjs - <<'NODE' || outcome=$?
+          'use strict';
+          // ShieldLark 1.0 (220). One GET, no tester data, no raw responses or credentials in logs.
+          const { sign } = require('node:crypto');
+          const path = '/v1/builds?' + [
+            'filter[app]=6855144431', 'filter[version]=220',
+            'filter[preReleaseVersion.version]=1.0', 'filter[preReleaseVersion.platform]=IOS',
+            'include=app,preReleaseVersion,buildBetaDetail,betaGroups',
+            'fields[builds]=version,processingState,expired,buildAudienceType,app,preReleaseVersion,buildBetaDetail,betaGroups',
+            'fields[apps]=bundleId', 'fields[preReleaseVersions]=platform,version',
+            'fields[buildBetaDetails]=internalBuildState,externalBuildState',
+            'fields[betaGroups]=name,isInternalGroup,publicLinkEnabled', 'limit[betaGroups]=20'
+          ].join('&');
+          const encode = obj => Buffer.from(JSON.stringify(obj)).toString('base64url');
+
+          function token() {
+            const { ASC_KEY_ID: kid, ASC_ISSUER_ID: iss, ASC_KEY_P8: key } = process.env;
+            if (!kid || !iss || !key) throw new Error();
+            const iat = Math.floor(Date.now()/1000);
+            const payload = encode({ alg:'ES256', kid, typ:'JWT' }) + '.' +
+              encode({ iss, iat, exp:iat+180, aud:'appstoreconnect-v1', scope:['GET '+path] });
+            return payload + '.' + sign('sha256', Buffer.from(payload),
+              { key, dsaEncoding:'ieee-p1363' }).toString('base64url');
+          }
+
+          const known = (value, list) => list.split(' ').includes(value) ? value : 'UNKNOWN';
+          const bool = x => typeof x === 'boolean' ? x : null;
+          function summary(body) {
+            if (!Array.isArray(body.data) || body.links?.next || body.data.length > 1) throw new Error();
+            if (body.data.length === 0) return { visible:false };
+            const b = body.data[0], rel = b.relationships, a = b.attributes;
+            const find = (ref, type) => ref?.id && ref.type === type ?
+              body.included?.find(x => x.id === ref.id && x.type === type)?.attributes : undefined;
+            const app = find(rel.app?.data,'apps'), version = find(rel.preReleaseVersion?.data,'preReleaseVersions');
+            if (b.type !== 'builds' || a.version !== '220' || rel.app?.data?.id !== '6855144431' ||
+                app?.bundleId !== 'app.vigil.security' || version?.platform !== 'IOS' || version.version !== '1.0')
+              throw new Error();
+            const detail = find(rel.buildBetaDetail?.data,'buildBetaDetails');
+            const baseStates = 'PROCESSING PROCESSING_EXCEPTION MISSING_EXPORT_COMPLIANCE READY_FOR_BETA_TESTING IN_BETA_TESTING EXPIRED IN_EXPORT_COMPLIANCE_REVIEW';
+            const refs = rel.betaGroups?.data;
+            const groups = Array.isArray(refs) ? refs.map(ref => find(ref,'betaGroups')) : [];
+            const total = rel.betaGroups?.meta?.paging?.total;
+            const complete = Array.isArray(refs) && !rel.betaGroups.links?.next &&
+              (Number.isInteger(total) ? total === groups.length : groups.length < 20) &&
+              groups.every(group => typeof group?.name === 'string');
+            const group = groups.find(g => g?.name === 'ShieldLark Private');
+            return {
+              visible:true, processing:known(a.processingState,'VALID PROCESSING FAILED INVALID'),
+              expired:bool(a.expired), audience:known(a.buildAudienceType,'INTERNAL_ONLY APP_STORE_ELIGIBLE'),
+              internal:known(detail?.internalBuildState,baseStates),
+              external:known(detail?.externalBuildState,baseStates + ' READY_FOR_BETA_SUBMISSION WAITING_FOR_BETA_REVIEW IN_BETA_REVIEW BETA_REJECTED BETA_APPROVED NOT_APPLICABLE'),
+              privateGroupAssigned:group ? true : complete ? false : null,
+              privateGroupInternal:bool(group?.isInternalGroup), privateGroupPublicLinkEnabled:bool(group?.publicLinkEnabled)
+            };
+          }
+
+          async function main() {
+            const r = await fetch('https://api.appstoreconnect.apple.com' + path, {
+              method:'GET', redirect:'error', signal:AbortSignal.timeout(25000),
+              headers:{ Authorization:'Bearer '+token(), Accept:'application/json' }
+            });
+            if (r.status !== 200) {
+              console.error('Apple status check HTTP ' + Number(r.status));
+              process.exitCode = 1;
+              return;
+            }
+            const row = summary(await r.json());
+            console.log('ShieldLark iOS 1.0 (220) ' + JSON.stringify(row));
+            if (!row.visible || row.processing !== 'VALID' || row.expired !== false ||
+                row.privateGroupAssigned !== true || row.privateGroupInternal !== true ||
+                row.internal !== 'IN_BETA_TESTING') process.exitCode = 2;
+          }
+          main().catch(() => { console.error('Apple status check incomplete. No response data disclosed.'); process.exitCode = 1; });
+          NODE
+            if [[ "$outcome" = 0 ]];then echo "ShieldLark 1.0 (220) is available in private testing." >> "$GITHUB_STEP_SUMMARY";exit 0;fi
+            if [[ "$outcome" != 2 || "$iteration" = 10 ]];then exit "$outcome";fi
+            sleep 55
+          done
