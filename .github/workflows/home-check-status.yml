@@ -22,7 +22,9 @@ jobs:
             }
             await record('status','Checking iOS build outcomes')
             const lines=[]
-            for (const run_id of [53325913301,53325913362,53325913618,53333930295,53333930492,53333930788,53334091220]) {
+            const latest = await github.rest.actions.listWorkflowRunsForRepo({...repo, head_sha:'07332dade92df7cc285070790cff58514bffcf41', event:'push', per_page:10})
+            const checks = latest.data.workflow_runs.filter(r => r.path === '.github/workflows/experience-check.yml')
+            for (const run_id of [53333930295,53333930492,53334091220,...checks.map(r=>r.id)]) {
               const {data} = await github.rest.actions.listJobsForWorkflowRun({...repo,run_id}).catch(e => {
                 lines.push('Job status unavailable '+run_id+' '+e.status)
                 return {data:{jobs:[]}}
@@ -30,6 +32,7 @@ jobs:
               for (const j of data.jobs) {
                 if (j.conclusion==='skipped') continue
                 lines.push([run_id,j.name,j.conclusion||j.status,j.started_at,j.completed_at,...j.steps.filter(s=>s.conclusion==='failure'||s.status==='in_progress').map(s=>s.name)].join(' '))
+                if (j.name==='upload') for (const step of j.steps) if (step.name.startsWith('Upload to App Store Connect') || step.name==='Remove the key') lines.push(step.name+' '+(step.conclusion||step.status))
                 if (!j.check_run_url || !j.conclusion) continue
                 const check_run_id=Number(j.check_run_url.split('/').pop())
                 try {
