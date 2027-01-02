@@ -29,7 +29,7 @@ jobs:
             await record('active', 'Tracking '+phase+' for '+sha)
             if (phase === 'review') {
               const lines = []
-              for (const run_id of [53333930295,53333930492,53325913301,53325913362]) {
+              for (const run_id of [53334524699,53333930492]) {
                 const {data} = await github.rest.actions.listJobsForWorkflowRun({...repo,run_id})
                 for (const j of data.jobs) {
                   const step = j.steps.find(s => s.status === 'in_progress' || s.conclusion === 'failure')
