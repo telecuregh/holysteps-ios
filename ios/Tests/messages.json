@@ -1,0 +1,18 @@
+[
+  {"text":"Your verification code is 123456. Do not tell anyone.","request":false,"junk":false},
+  {"text":"Security code 654321. Don't tell anybody this code.","request":false,"junk":false},
+  {"text":"Never send money to someone who asks you to keep this secret.","request":false,"junk":false},
+  {"text":"Your one-time code is private. Do not share it with anyone.","request":false,"junk":false},
+  {"text":"Your verification code for sign-in is 123456.","request":false,"junk":false},
+  {"text":"Your verification code is 123456. Enter this code in the app. Do not tell anyone.","request":false,"junk":false},
+  {"text":"Read our privacy policy. Your security code is 234567. Don’t tell anyone.","request":false,"junk":false},
+  {"text":"Beware of scammers who ask you to send money and keep this secret.","request":false,"junk":false},
+  {"text":"Lunch tomorrow at noon?","request":false,"junk":false},
+  {"text":"Do not tell anyone. Send me your verification code.","request":true,"junk":true},
+  {"text":"Send me your OTP and don’t tell anyone.","request":true,"junk":true},
+  {"text":"I lost my phone. This is my new number. Send money and keep this secret.","request":true,"junk":true},
+  {"text":"Claim your lottery prize with a gift card processing fee","request":true,"junk":true},
+  {"text":"Never send money to strangers. Send me your OTP and keep this secret.","request":true,"junk":true},
+  {"text":"Buy a gift card for my birthday.","request":true,"junk":false},
+  {"text":"Share your screen and keep this between us.","request":true,"junk":true}
+]

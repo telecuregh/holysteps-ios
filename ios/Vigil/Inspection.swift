@@ -7,17 +7,24 @@ struct Inspection: Sendable {
     }
     let signals: [Signal]
     let hosts: [String]
+    let hasActiveRequest: Bool
+    private var reviewHeading: String?
+    private var reviewSummary: String?
+    private(set) var excerpt: String?
     var heading: String {
+        if let reviewHeading { return reviewHeading }
         if signals.count >= 2 { return "Pause before acting" }
         return signals.isEmpty ? "No common signs found" : "Check before responding"
     }
     var summary: String {
-        signals.first?.advice ?? "This check can miss scams. Verify the sender independently before sharing information or paying."
+        reviewSummary ?? signals.first?.advice ?? "This check can miss scams. Verify the sender independently before sharing information or paying."
     }
 
-    init(_ input: String) {
+    init(_ input: String, receipt: Bool = false) {
         let text = String(input.prefix(12000))
         let lower = text.lowercased()
+        let activeRequest = MessageRequest.present(in: lower)
+        hasActiveRequest = activeRequest
         var flags = [Signal]()
         func flag(_ title: String, _ advice: String) {
             if !flags.contains(where: { $0.title == title }) {
@@ -25,7 +32,10 @@ struct Inspection: Sendable {
             }
         }
         func has(_ terms: [String]) -> Bool { terms.contains { lower.contains($0) } }
-        if has(["one-time", "one time code", "verification code", "your password", "login code", "your pin", "security code", "recovery phrase", "pairing code", "read me the six digits", "send me your otp"]) {
+        if MobilePayment.needsReview(lower) {
+            flag("Verify the payment in your own account", MobilePayment.advice)
+        }
+        if has(["one-time code", "one-time pass", "one time code", "verification code", "your password", "login code", "your pin", "security code", "recovery phrase", "pairing code", "read me the six digits", "send me your otp"]) {
             flag("Private information", "Keep codes and passwords private. Open the official app yourself to check the request.")
         }
         if has(["gift card", "wire transfer", "bitcoin", "crypto wallet", "send money", "processing fee", "new bank details", "release fee", "replacement account", "clearance fee", "pay with vouchers"]) {
@@ -40,7 +50,7 @@ struct Inspection: Sendable {
         if has(["screen sharing", "remote access", "anydesk", "teamviewer", "share your screen"]) {
             flag("Remote access", "Do not let an unexpected caller take control of your device.")
         }
-        if has(["don't tell", "do not tell", "keep this secret", "keep this between us"]) {
+        if activeRequest && has(["don't tell", "don’t tell", "do not tell", "keep this secret", "keep this between us"]) {
             flag("Secrecy", "Talk to someone you trust before making a decision.")
         }
         if text.unicodeScalars.contains(where: { (0x202A...0x202E).contains(Int($0.value)) || (0x2066...0x2069).contains(Int($0.value)) || $0.value == 0x200B }) {
@@ -80,6 +90,39 @@ struct Inspection: Sendable {
         }
         signals = flags
         hosts = found
+        if receipt {
+            reviewHeading = flags.isEmpty ? "Payment unconfirmed" : "Review this payment"
+            reviewSummary = MobilePayment.advice
+        }
+    }
+}
+
+/// A review cue only. A sender label, amount or transaction ID cannot authenticate a credit.
+enum MobilePayment {
+    static let advice = "Open your wallet or banking app yourself. Check the transaction, amount and recipient before handing over goods or sending money back. Use the provider’s support for a disputed transfer."
+    static let paymentContext = #"\b(?:mo[\s-]?mo|mobile money|m[\s-]?pesa|airtel money|orange money|wave money|telecel cash|upi|pix|gcash|paytm|bkash|easypaisa|jazzcash|nequi|yape|mercado pago|wallet|billetera|carteira|payment|transfer|transaction|refund|money|pago|pago recibido|pagamento|paiement|transfert)\b"#
+    static let paymentCredit = #"\b(?:received|credited|paid you|sent you|transferred to you|sent by mistake|wrong number|payment (?:successful|complete|confirmed|sent)|amount paid|has recibido|te envié|umepokea|depósito recibido|recebeu|pagamento enviado|vous avez reçu|transfert effectué)\b"#
+    static let paymentReturn = #"\b(?:send back (?:the money|the funds|the difference|the payment)|send (?:it|the money|the funds|the difference|the excess|the payment) back|return (?:it|the money|the funds|the difference|the balance)|refund (?:me|the difference|the excess|to)|reverse (?:it|the payment|the transfer|to)|devuélveme|devuelve el dinero|envíame el dinero de vuelta|nirudishie|rudisha pesa|devolva|reenvie para|renvoyez|remboursez|ship (?:it|the goods|the order) now|release (?:the goods|the parcel|the order))\b"#
+    static let paymentApproval = #"\b(?:approve|authorize|accept|enter (?:your |the )?(?:upi |wallet |momo )?pin|scan (?:the |this )?qr|aprueba|acepta|autoriza|aprove|aceite|approuvez|validez)\b[^.!?\n]{0,72}\b(?:to (?:receive|collect|claim|unlock|cancel|reverse)|para (?:recibir|cobrar|receber|cancelar)|pour (?:recevoir|annuler))\b[^.!?\n]{0,42}\b(?:money|funds|cash|refund|payment|credit|debit|transfer|dinero|pago|reembolso|pagamento|dinheiro|argent|paiement|transfert)\b"#
+    static let paymentNegation = #"\b(?:never|don['’]t|do not|must not|no|nunca|não|ne|usijaribu|avoid|declined|rejected|cancelled|canceled)\s+(?:ever\s+)?(?:send|return|reverse|refund|approve|accept|authorize|scan|enter|ship|release|devuelvas|devuelva|envíes|rudisha|nirudishie|apruebes|aceptes|devolva|aceite|approuvez|renvoyez)\b"#
+    static func needsReview(_ lower: String) -> Bool {
+        let text = lower.replacingOccurrences(of: paymentNegation, with: " ", options: .regularExpression)
+        func has(_ expression: String) -> Bool { text.range(of: expression, options: .regularExpression) != nil }
+        return has(paymentContext) && (has(paymentApproval) || (has(paymentCredit) && has(paymentReturn)))
+    }
+}
+
+/// Exclude a protective instruction without suppressing a separate request later
+/// in the message. Ordinary sign-in notices often say both "enter" and "do not tell".
+enum MessageRequest {
+    static let caution = #"\b(?:beware of|watch out for|avoid|report)\s+(?:any\s+)?(?:scammers?|people|anyone|messages?)\b[^.!?\n]{0,160}"#
+    static let negated = #"\b(?:never|do not|don['’]?t|will not|won['’]?t|avoid)\s+(?:ever\s+)?(?:send|share|read|give|tell|pay|transfer|buy|wire|forward|enter|provide|install|allow|scan|reveal|disclose|claim|purchase|reply|text)\b"#
+    static let direct = #"\b(?:send|share|give|read|forward|provide|reveal|disclose|reply with|tell me|text me)\b[^.!?\n]{0,56}\b(?:code|digits|otp|password|pin|phrase|money|funds|cash|bitcoin|card|screen|it to me)\b|\b(?:pay|transfer|buy|wire|claim|purchase|install|allow|scan)\b[^.!?\n]{0,56}\b(?:fee|money|prize|card|voucher|vouchers|bitcoin|funds|account|access|screen|anydesk|teamviewer|qr)\b|\b(?:enter|submit)\b[^.!?\n]{0,80}(?:https?://|bit\.ly/|tinyurl\.com/)"#
+
+    static func present(in lower: String) -> Bool {
+        let request = lower.replacingOccurrences(of: caution, with:"", options:.regularExpression)
+            .replacingOccurrences(of: negated, with:"", options:.regularExpression)
+        return request.range(of:direct, options:.regularExpression) != nil
     }
 }
 
@@ -151,21 +194,87 @@ SOFTWARE.
 }
 
 
-extension Inspection {
-    static func privacyReview(_ value: String, notice: Bool) -> String {
-        let lower = value.lowercased()
-        if notice {
-            let sentences = value.components(separatedBy: CharacterSet(charactersIn: ".!?\n"))
-            let relevant = sentences.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { phrase in
-                ["sell", "sale of", "targeted advertising", "share personal", "by default", "opt out", "opt-out"].contains { phrase.lowercased().contains($0) }
+/// Reviews only supplied policy text. This cannot observe consent or change another app.
+enum NoticeLanguage {
+    enum Kind: Int {
+        case none, terms, choice, sale, defaultSale
+        var heading: String {
+            switch self {
+            case .none: return "No explicit sale or advertising terms found"
+            case .terms: return "Review the privacy terms"
+            case .choice: return "Notice offers a data sale opt-out"
+            case .sale: return "Notice mentions selling data"
+            case .defaultSale: return "Notice describes sale on by default"
             }
-            if relevant.isEmpty { return "No explicit sale or advertising terms found in this excerpt. Other sections may apply." }
-            return "Review the exact wording. Your current account choice is unknown.\n\n" + relevant.prefix(4).map { String($0.prefix(420)) }.joined(separator:"\n\n")
         }
+    }
+    static let noticeChoice = #"^(?:(?:do not sell my (?:data|personal (?:information|data))|no vender (?:mis datos personales|mi información personal))$|(?:to |you (?:may|can|have the right to) )?opt[ -]out of (?:having your (?:personal )?(?:data|information) sold|(?:the )?sale of (?:(?:your|my) )?personal (?:data|information))\b|puedes? (?:oponerte a|oponerse a|rechazar) la venta de (?:tus|sus) datos personales\b)"#
+    static let noticeInstructions = #",? (?:but you (?:may|can) opt[ -]out|unless you opt[ -]out)\b.*$"#
+    static let noticePrefix = #"^(?:by default|por defecto|de forma predeterminada),? "#
+    static let noticeSuffix = #" (?:by default|por defecto|de forma predeterminada)$"#
+    static let noticePractice = #"^(?:(?:we sell (?:your (?:data|information|e-?mail address|phone number)|(?:your )?personal (?:information|data))|your (?:personal )?(?:data|information) is sold)(?: to (?:third parties|(?:our )?(?:advertisers|advertising partners)))?|(?:vendemos|se venden) (?:tus|sus|los) datos personales(?: a (?:terceros|anunciantes))?)$"#
+    static let noticeControl = #"^(?:(?:(?:personal )?data sales?|(?:the )?sale of (?:your |my )?personal (?:information|data)) (?:is |are )?(?:turned on|on|enabled|permitted|allowed)|(?:la )?venta de (?:tus|sus|mis) datos personales está (?:activada|habilitada|permitida))$"#
+    static let noticeTerms = #"\b(?:targeted advertising|personali[sz]ed ads|publicidad (?:personalizada|dirigida)|(?:personal )?data sales?|(?:sell|selling|sold|sale of|share|sharing|vender|vendemos|venden|venta de|compartimos) (?:or share |of )?(?:(?:your|my|tu|su|tus|sus|mis|los) )?(?:personal (?:information|data)|data(?! (?:plans?|bundles?)\b)|information|e-?mail address|phone number|datos personales|información personal)|(?:your (?:data|information)|personal (?:data|information)|datos personales) (?:is |are |may be |se )?(?:not |never )?(?:sold|shared|venden))\b"#
+
+    static func classify(_ phrase: String) -> Kind {
+        let line = phrase.lowercased().split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+            .replacingOccurrences(of: #"[“”"]"#, with: "", options: .regularExpression)
+        if line.range(of: noticeChoice, options: .regularExpression) != nil { return .choice }
+        let statement = line.replacingOccurrences(of: noticeInstructions, with: "", options: .regularExpression)
+        let practice = statement.replacingOccurrences(of: noticePrefix, with: "", options: .regularExpression)
+            .replacingOccurrences(of: noticeSuffix, with: "", options: .regularExpression)
+        let sells = practice.range(of: noticePractice, options: .regularExpression) != nil
+        if statement != practice && (sells || practice.range(of: noticeControl, options: .regularExpression) != nil) {
+            return .defaultSale
+        }
+        if sells { return .sale }
+        return line.range(of: noticeTerms, options: .regularExpression) == nil ? .none : .terms
+    }
+}
+
+extension Inspection {
+    private init(heading: String, summary: String, warning: Bool, excerpt: String? = nil) {
+        reviewHeading = heading
+        reviewSummary = summary
+        self.excerpt = excerpt
+        hasActiveRequest = false
+        signals = warning ? [Signal(title: heading, advice: summary)] : []
+        hosts = []
+    }
+
+    // Only the visible panel receives policy excerpts. Speech and Cases use the
+    // same heading and summary, with no raw text, addresses, codes or numbers.
+    static func privacy(_ input: String, notice: Bool) -> Inspection {
+        let value = String(input.prefix(12000))
+        if notice {
+            var relevant = [(kind: NoticeLanguage.Kind, text: String)]()
+            for raw in value.components(separatedBy: CharacterSet(charactersIn: ".!\n")) {
+                let phrase = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !phrase.isEmpty else { continue }
+                let kind = NoticeLanguage.classify(phrase)
+                if kind != .none { relevant.append((kind, phrase)) }
+            }
+            relevant.sort { $0.kind.rawValue > $1.kind.rawValue }
+            guard let first = relevant.first else {
+                return Inspection(heading: NoticeLanguage.Kind.none.heading,
+                                  summary: "This check covers only the excerpt. Other sections may apply.", warning: false)
+            }
+            return Inspection(heading: first.kind.heading,
+                              summary: "This check covers only the excerpt. Your account choices are unknown. Check the app’s privacy settings for your current choice.",
+                              warning: true, excerpt: relevant.prefix(4).map { String($0.text.prefix(420)) }.joined(separator:"\n\n"))
+        }
+        let lower = value.lowercased()
         var items = [String]()
-        if lower.contains("@") { items.append("email address") }
+        if lower.range(of: #"[^\s@]+@[^\s@]+"#, options: .regularExpression) != nil { items.append("email address") }
         if lower.range(of: #"(?:[0-9][ ().-]?){9,19}"#,options:.regularExpression) != nil { items.append("long number") }
-        if ["code","password","pin:","secret","recovery phrase"].contains(where:lower.contains) { items.append("account credential") }
-        return items.isEmpty ? "No common personal details detected. Review manually before sharing." : "Review or remove: " + items.joined(separator:", ") + "."
+        if lower.range(of: #"\b(?:password|passcode|otp|pin(?:\s*[:=]\s*|\s+)[0-9]+|secret key|recovery phrase|(?:one[- ]time|verification|login|security|recovery|access) code)\b|(?:^|\n)code\s*[:=]\s*[0-9]"#, options:.regularExpression) != nil {
+            items.append("account credential")
+        }
+        if items.isEmpty {
+            return Inspection(heading: "No common personal details detected",
+                              summary: "Review manually before sharing.", warning: false)
+        }
+        return Inspection(heading: "Check personal details before sharing",
+                          summary: "Review or remove the following details. " + items.joined(separator:", ") + ".", warning: true)
     }
 }

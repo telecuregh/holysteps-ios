@@ -12,10 +12,46 @@ struct Entry: Identifiable {
 }
 @MainActor final class Journal:ObservableObject {
     @Published var entries:[Entry] = []
-    @Published var callsEnabled = false
+    @Published private(set) var callStatus = "Checking calls…"
+    private var refreshing = false
+    private var loadedDay: Int?
+    private let callID = (Bundle.main.bundleIdentifier ?? "app.vigil.security") + ".Calls"
+    var callsEnabled: Bool { callStatus == "Labels loaded" && CallerLabels.bundled?.current() == true }
+
     func refreshCalls() {
-        CXCallDirectoryManager.sharedInstance.getEnabledStatusForExtension(withIdentifier:"app.vigil.security.Calls") { [weak self] status, error in
-            DispatchQueue.main.async { self?.callsEnabled = error == nil && status == .enabled }
+        guard !refreshing else { return }
+        refreshing = true
+        CXCallDirectoryManager.sharedInstance.getEnabledStatusForExtension(withIdentifier:callID) { [weak self] status, error in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                guard error == nil && status == .enabled else {
+                    self.loadedDay = nil
+                    self.callStatus = error == nil && status == .disabled ? "Calls off" : "Status unknown"
+                    self.refreshing = false
+                    return
+                }
+                guard let labels = CallerLabels.bundled else {
+                    self.callStatus = "Labels unavailable"
+                    self.refreshing = false
+                    return
+                }
+                let day = Int(Date().timeIntervalSince1970 / 86400)
+                if self.loadedDay == day {
+                    self.refreshing = false
+                    return
+                }
+                // A reload also clears previously installed entries on expiry.
+                self.callStatus = labels.current() ? "Loading labels…" : "Labels expired"
+                CXCallDirectoryManager.sharedInstance.reloadExtension(withIdentifier:self.callID) { [weak self] loadError in
+                    DispatchQueue.main.async {
+                        guard let self else { return }
+                        self.refreshing = false
+                        self.loadedDay = loadError == nil ? day : nil
+                        if loadError != nil { self.callStatus = "Reload failed" }
+                        else { self.callStatus = labels.current() ? "Labels loaded" : "Labels expired" }
+                    }
+                }
+            }
         }
     }
     func note(_ title:String,warning:Bool, advice:[Inspection.Signal] = []) {
@@ -156,7 +192,12 @@ struct SectionPage:View {
             case .screen:
                 Panel {
                     Label("Screen incoming calls",systemImage:"phone").font(.headline)
-                    Text(book.callsEnabled ? "Caller identification on" : "Caller identification off or unavailable").font(.subheadline.weight(.semibold))
+                    Text(book.callStatus).font(.subheadline.weight(.semibold))
+                    if let labels = CallerLabels.bundled {
+                        Text("FCC label list · " + labels.stamp + " UTC").font(.footnote)
+                        if !labels.current() { Text("Update the app for current labels. Previously loaded labels may remain if a reload fails.").font(.footnote) }
+                    }
+                    Button("Refresh status") { book.refreshCalls() }
                     Text("In Settings → Apps → Phone → Call Blocking & Identification, enable ShieldLark. It labels numbers with repeated FCC complaints. It never rejects calls.").font(.subheadline)
                     Button("Open identification settings") {
                         CXCallDirectoryManager.sharedInstance.openSettings { e in
@@ -194,7 +235,7 @@ struct DeviceCheck:View {
                 Text(meter.network)
                 Divider()
                 Text("Caller identification").font(.headline)
-                Text(book.callsEnabled ? "Enabled" : "Off or unavailable")
+                Text(book.callStatus)
             }
             Text("iOS does not give this scan access to other apps’ files or all their permissions.").font(.footnote).foregroundStyle(.secondary)
             RowLink(.screen); RowLink(.traffic); RowLink(.report)
@@ -256,38 +297,79 @@ struct Assistant:View {
         let report = Inspection(question)
         let answer = Advisor.answer(question,report:report)
         chats += [question,answer]
-        if !report.signals.isEmpty { book.checked("Ask AI",report) }
+        let recovery = Advisor.recovery(question)
+        if !recovery.isEmpty {
+            book.note("Ask AI · Recovery guidance", warning:true, advice:recovery)
+        } else if !report.signals.isEmpty { book.checked("Ask AI",report) }
         prompt = ""
     }
 }
 struct PaymentView:View {
+    @Environment(\.scenePhase) private var phase
+    private enum Field { case original, proposed }
+    @FocusState private var editing: Field?
+    private func clear() {
+        editing = nil
+        old = ""; new = ""; invalidOld = false; invalidNew = false
+        confirmed = false; saved = false
+    }
     @State private var old = ""
     @State private var new = ""
     @State private var confirmed = false
     @State private var saved = false
+    @State private var invalidOld = false
+    @State private var invalidNew = false
+    private var canRecord: Bool {
+        !invalidOld && !invalidNew && ((old.isEmpty && new.isEmpty) || (PaymentDigits.valid(old) && PaymentDigits.valid(new)))
+    }
+    private func digits(_ value: Binding<String>, invalid: Binding<Bool>) -> Binding<String> {
+        Binding(get: { value.wrappedValue }, set: { input in
+            // Reject the whole paste. Never store or silently shorten a full account number.
+            let rejected = input.utf8.count > 4 || !input.utf8.allSatisfy { (48...57).contains($0) }
+            value.wrappedValue = rejected ? "" : input
+            invalid.wrappedValue = rejected
+            confirmed = false
+            saved = false
+        })
+    }
     @EnvironmentObject var book:Journal
     var body:some View {
         Page {
             Panel {
                 Label("Compare payment details",systemImage:"creditcard").font(.headline)
                 Text("Use only the final four digits. A match doesn’t verify the full account.").font(.subheadline)
-                SecureField("Saved account · last 4",text:$old).keyboardType(.numberPad).textFieldStyle(.roundedBorder)
-                SecureField("New request · last 4",text:$new).keyboardType(.numberPad).textFieldStyle(.roundedBorder)
-                if old.count == 4 && new.count == 4 {
+                SecureField("Saved account · last 4",text:digits($old, invalid:$invalidOld)).keyboardType(.numberPad).textFieldStyle(.roundedBorder)
+                    .focused($editing, equals: .original).accessibilityIdentifier("payment.original")
+                if invalidOld || (!old.isEmpty && !PaymentDigits.valid(old)) {
+                    Text("Enter exactly four digits for the saved account.").font(.footnote)
+                }
+                SecureField("New request · last 4",text:digits($new, invalid:$invalidNew)).keyboardType(.numberPad).textFieldStyle(.roundedBorder)
+                    .focused($editing, equals: .proposed).accessibilityIdentifier("payment.proposed")
+                if invalidNew || (!new.isEmpty && !PaymentDigits.valid(new)) {
+                    Text("Enter exactly four digits for the new request.").font(.footnote)
+                }
+                if PaymentDigits.valid(old) && PaymentDigits.valid(new) {
                     Text(old == new ? "Last four match. Confirm by phone." : "Account details changed. Pause payment.").font(.headline)
                 }
             }
             Panel {
                 Text("Call a number you already trust. Verify the payee, amount and full destination.").font(.subheadline)
-                Toggle("I verified by callback",isOn:$confirmed)
+                Toggle("I verified by callback",isOn:$confirmed).disabled(!canRecord).accessibilityIdentifier("payment.confirm")
+                if !old.isEmpty || !new.isEmpty || invalidOld || invalidNew {
+                    Button("Clear both fields", action:clear)
+                }
                 Button(saved ? "Recorded in Cases" : "Record callback") {
                     book.note("Payment callback confirmed by you",warning:false)
                     saved = true
-                }.disabled(!confirmed || saved)
+                }.disabled(!canRecord || !confirmed || saved).accessibilityIdentifier("payment.record")
             }
             RowLink(.receipt);RowLink(.detective)
-        }.onChange(of:old) { _,v in old = String(v.filter(\.isNumber).prefix(4)); confirmed = false; saved = false }
-         .onChange(of:new) { _,v in new = String(v.filter(\.isNumber).prefix(4)); confirmed = false; saved = false }
+        }
+        .toolbar { ToolbarItemGroup(placement:.keyboard) { Spacer(); Button("Done") { editing = nil } } }
+        .onChange(of:phase) { _, state in
+            // A stale callback confirmation must not carry over from an interrupted comparison.
+            if state == .background { clear() }
+        }
     }
 }
 struct EmergencyView:View {

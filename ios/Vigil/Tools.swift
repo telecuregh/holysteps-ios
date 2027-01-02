@@ -5,10 +5,12 @@ import AVFoundation
 import Speech
 
 enum ImportError: LocalizedError {
-    case tooLarge, unreadable
+    case tooLarge, unreadable, locked, noTextInFirstPages
     var errorDescription:String? {
         switch self {
-        case .tooLarge: return "Choose a file smaller than 8 MB."
+        case .tooLarge: return "Choose a file up to 8 MiB."
+        case .locked: return "The PDF is locked. Choose an unlocked copy."
+        case .noTextInFirstPages: return "No readable text on the first 50 pages. Check a smaller excerpt or a screenshot."
         case .unreadable: return "No readable text found. Check a screenshot instead."
         }
     }
@@ -34,7 +36,7 @@ struct FileCheck:View {
         Page {
             Panel {
                 Text("PDF or plain text").font(.headline)
-                Text("Checks up to 12,000 characters for suspicious requests and links. It can’t rule out malware or examine embedded files.").font(.subheadline)
+                Text("Checks up to 12,000 characters from the first 50 PDF pages or a text file for suspicious requests and links. It can’t rule out malware or examine embedded files.").font(.subheadline)
                 Button("Choose document") { choose = true }.buttonStyle(.borderedProminent)
             }
             if !summary.isEmpty {
@@ -51,26 +53,29 @@ struct FileCheck:View {
             guard let url = source else { return }
             summary = "Checking document…"; signals = []; truncated = false
             do {
-                let text = try await Task.detached(priority:.userInitiated) { () -> String in
+                let (text, partial) = try await Task.detached(priority:.userInitiated) { () -> (String, Bool) in
                     let data = try readBounded(url)
                     var raw = ""
+                    var morePages = false
                     if data.starts(with:Data("%PDF-".utf8)) {
-                        guard let pdf = PDFDocument(data:data),!pdf.isLocked else { throw ImportError.unreadable }
+                        guard let pdf = PDFDocument(data:data) else { throw ImportError.unreadable }
+                        guard !pdf.isLocked else { throw ImportError.locked }
+                        morePages = pdf.pageCount > 50
                         for i in 0..<min(50,pdf.pageCount) {
                             raw += (pdf.page(at:i)?.string ?? "") + "\n"
                             if raw.count > 12000 { break }
                         }
-                        if pdf.pageCount > 50 && raw.count <= 12000 { throw ImportError.unreadable }
+                        if morePages && raw.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty { throw ImportError.noTextInFirstPages }
                     } else { raw = String(data:data,encoding:.utf8) ?? "" }
                     guard !raw.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else { throw ImportError.unreadable }
-                    return String(raw.prefix(12001))
+                    return (String(raw.prefix(12000)), morePages || raw.count > 12000)
                 }.value
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, source == url else { return }
                 let scan = Inspection(text)
-                summary = scan.heading; signals = scan.signals; truncated = text.count > 12000
-                book.checked("Document",scan)
-            } catch { if !Task.isCancelled { summary = error.localizedDescription } }
-            if !Task.isCancelled { source = nil }
+                summary = scan.heading; signals = scan.signals; truncated = partial
+                book.checked(partial ? "Document (partial check)" : "Document",scan)
+            } catch { if !Task.isCancelled && source == url { summary = error.localizedDescription } }
+            if !Task.isCancelled && source == url { source = nil }
         }
     }
 }
@@ -79,6 +84,7 @@ struct PrivacyReportView:View {
     @State private var choose = false
     @State private var apps = [String:Set<String>]()
     @State private var note = ""
+    @State private var loadID = UUID()
     var body:some View {
         Panel {
             Label("App Privacy Report",systemImage:"chart.bar.doc.horizontal").font(.headline)
@@ -88,6 +94,8 @@ struct PrivacyReportView:View {
         }.fileImporter(isPresented:$choose,allowedContentTypes:[.data],allowsMultipleSelection:false) { result in
             guard let url = try? result.get().first else { return }
             apps = [:]
+            let request = UUID()
+            loadID = request
             note = "Reading on this iPhone…"
             Task {
                 do {
@@ -102,14 +110,17 @@ struct PrivacyReportView:View {
                         }
                         return grouped
                     }.value
+                    guard request == loadID else { return }
                     apps = values
                     note = values.isEmpty ? "No app and domain pairs found in this file." : "\(values.count) apps · Up to 40,000 records"
-                } catch { note = error.localizedDescription }
+                } catch { if request == loadID { note = error.localizedDescription } }
             }
         }
-        if !note.isEmpty { Text(note).font(.subheadline) }
+        if !note.isEmpty {
+            Text(note).font(.subheadline)
+            Button("Clear report") { loadID = UUID(); apps = [:]; note = "" }
+        }
         if !apps.isEmpty {
-            Button("Clear report") { apps = [:]; note = "" }
             ForEach(apps.keys.sorted(),id:\.self) { app in
                 Panel {
                     let names = apps[app,default:[]].sorted()
@@ -123,12 +134,21 @@ struct PrivacyReportView:View {
 }
 
 struct BrokerView:View {
-    struct Broker:Decodable,Identifiable { let id:String, name:String, hosts:[String]?, notice:String? }
+    struct Broker:Decodable,Identifiable {
+        let id:String, name:String, hosts:[String]?, notice:String?
+        var noticeURL:URL? {
+            guard let text = notice, let url = URL(string:text),
+                  url.scheme?.lowercased() == "https", url.host?.isEmpty == false,
+                  url.user == nil, url.password == nil else { return nil }
+            return url
+        }
+    }
     static let all:[Broker] = {
         guard let file = Bundle.main.url(forResource:"brokers-2026",withExtension:"json"),
               let data = try? Data(contentsOf:file),let values = try? JSONDecoder().decode([Broker].self,from:data) else { return [] }
-        return values.filter { $0.notice?.hasPrefix("https://") == true }
+        return values
     }()
+    static let linked = all.filter { $0.noticeURL != nil }.count
     @State private var query = ""
     @AppStorage("requestedBrokers") private var requested = ""
     var body:some View {
@@ -138,16 +158,19 @@ struct BrokerView:View {
             Panel {
                 Text("Removal tracker").font(.headline)
                 Text("This directory lists privacy offices. It doesn’t establish that a company holds your information. Submit requests on the provider’s site.").font(.subheadline)
+                Text("\(Self.all.count) companies · \(Self.linked) listed HTTPS notices. Links may change.").font(.footnote)
                 TextField("Company or website",text:$query).textFieldStyle(.roundedBorder)
                 Text("\(saved.count) marked requested · \(matches.count) results").font(.footnote)
             }
-            if matches.isEmpty { EmptyNote("No matching privacy page",icon:"magnifyingglass") }
+            if matches.isEmpty { EmptyNote(Self.all.isEmpty ? "Directory unavailable" : "No matching companies",icon:"magnifyingglass") }
             LazyVStack(spacing:10) {
                 ForEach(matches.sorted { saved.contains($0.id) && !saved.contains($1.id) }) { broker in
                     Panel {
                         Text(broker.name).font(.headline)
-                        if let site = URL(string:broker.notice ?? ""),let host = site.host, site.scheme == "https" {
+                        if let site = broker.noticeURL, let host = site.host {
                             Link("Privacy options · \(host)",destination:site).font(.subheadline)
+                        } else {
+                            Text("No privacy notice listed. Check the company’s official website.").font(.footnote)
                         }
                         Toggle("I sent a request",isOn:Binding(get:{ saved.contains(broker.id) },set:{ active in
                             var next = saved

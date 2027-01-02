@@ -8,7 +8,7 @@ extension Inspection {
         let sensitive = !titles.isDisjoint(with: ["Payment request", "Private information", "Remote access", "QR sign-in request"])
         let deception = !titles.isDisjoint(with: ["Change of contact", "Payment tied to work", "Secrecy", "Hidden formatting", "Unusual host", "Misleading address", "Prize fee"])
         let pressure = titles.contains("Pressure to act") && titles.contains("Possible phishing request") && titles.contains("Shortened link")
-        return sensitive && (deception || pressure)
+        return hasActiveRequest && sensitive && (deception || pressure)
     }
 }
 
@@ -90,11 +90,65 @@ struct ComplaintIndex {
     }
 }
 
+enum PaymentDigits {
+    static func valid(_ text: String) -> Bool {
+        text.utf8.count == 4 && text.utf8.allSatisfy { (48...57).contains($0) }
+    }
+}
+
+// The app and its CallKit extension load the identical dated resource and
+// expire it on the same UTC day. The manual complaint index has its own date.
+struct CallerLabels {
+    let stamp: String
+    let day: Int
+    let numbers: [Int64]
+    init?(_ text: String) {
+        let rows = text.split(separator: "\n")
+        guard let first = rows.first,
+              let parsed = ISO8601DateFormatter().date(from: String(first) + "T00:00:00Z") else { return nil }
+        let values = rows.dropFirst().compactMap { Int64($0) }
+        guard !values.isEmpty, values.count == rows.count - 1,
+              values.allSatisfy({ $0 > 11999999999 && $0 < 20000000000 }) else { return nil }
+        numbers = Set(values).sorted()
+        day = Int(parsed.timeIntervalSince1970 / 86400)
+        stamp = String(first)
+    }
+    func current(at date: Date = Date()) -> Bool {
+        (0...120).contains(Int(date.timeIntervalSince1970 / 86400) - day)
+    }
+    static let bundled = Bundle.main.url(forResource:"reported",withExtension:"txt")
+        .flatMap { try? String(contentsOf:$0, encoding:.utf8) }.flatMap { CallerLabels($0) }
+}
+
 enum Advisor {
+    static func recovery(_ text: String) -> [Inspection.Signal] {
+        // Keep unrelated denials out of the recovery advice. A later affirmative
+        // disclosure still receives its own guidance.
+        let s = text.lowercased().replacingOccurrences(
+            of: #"\b(?:never|not|haven['’]t|didn['’]t|no)\s+(?:(?:sent|shared|entered|gave|told|revealed|typed|provided|disclosed|forwarded|paid)\s+)?(?:(?:my|the|a|any|their|one-time|verification|login|security|bank)\s+){0,3}(?:password|passphrase|credentials|pin|code|otp|passcode|money|payment|funds|cash|transfer|dollars|euros|pounds|cedis)\b"#,
+            with: "", options:.regularExpression)
+        func matches(_ pattern: String) -> Bool { s.range(of: pattern, options:.regularExpression) != nil }
+        let shared = matches(#"\b(?:sent|shared|entered|gave|told|revealed|typed|provided|disclosed|forwarded)\b"#)
+        var steps = [Inspection.Signal]()
+        if shared && matches(#"\b(?:password|passphrase|credentials|pin)\b"#) {
+            steps.append(.init(title: "Password or PIN shared", advice: "Open the official app yourself. Change the password or PIN now, sign out other devices and change any reused passwords."))
+        }
+        if shared && matches(#"\b(?:code|otp|passcode)\b"#) && !matches(#"\b(?:postal|zip|area|country|discount) code\b"#) {
+            steps.append(.init(title: "Code shared", advice: "Contact the service through its official app now. Report the shared code and check sign-ins. Keep any new code private."))
+        }
+        if matches(#"\b(?:already paid|paid them|transferred funds|wired money|made a payment)\b"#) ||
+            (shared && matches(#"\b(?:money|payment|funds|cash|transfer|dollars|euros|pounds|cedis)\b|[$£€₵]\s*[0-9]"#)) {
+            steps.append(.init(title: "Payment sent", advice: "Contact the bank or payment service through its app now. Ask it to stop or recall the transfer. Keep your receipt and the conversation."))
+        }
+        return steps
+    }
+
     static func answer(_ text: String, report: Inspection) -> String {
         let s = text.lowercased()
-        if s.contains("already paid") || s.contains("sent money") || s.contains("already sent") {
-            return "Contact the bank or payment service through its app now. Ask it to stop or recall the transfer. Keep your receipt and the conversation."
+        let steps = recovery(s)
+        if !steps.isEmpty { return steps.map(\.advice).joined(separator:"\n\n") }
+        if s.contains("already sent") || s.contains("already shared") || s.contains("i sent") || s.contains("i shared") {
+            return "What did you send? Describe the type of information or payment. Leave out actual codes, passwords and account numbers."
         }
         if s.contains("clicked") || s.contains("entered my password") {
             return "Close the page. If you entered credentials, open the official app yourself, reset the password and review signed-in devices."

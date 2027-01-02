@@ -35,9 +35,9 @@ enum Place: String, CaseIterable, Identifiable {
     case traffic = "Live traffic", calls = "Calls & voice", sms = "SMS & links", pay = "Before paying"
     case voice = "Voice check", email = "Email scanner", qr = "Look at this", guide = "Next steps", privacy = "Privacy"
     case broker = "Data Broker Removal", report = "App privacy report", ads = "Ad privacy", files = "Scan files", account = "Account and more"
-    case settings = "Settings", setup = "Feature setup", sos = "Emergency SOS", history = "Full history", alerts = "Alerts"
+    case settings = "Settings", setup = "Feature setup", sos = "SOS instructions", history = "Full history", alerts = "Alerts"
     case shortcuts = "Edit shortcuts", device = "Device security scan", detective = "ShieldLark Detective", screen = "Calls & texts"
-    case protect = "Protection overview", links = "Link scanner", sharing = "Safe to share", notes = "App privacy notices", receipt = "Receipt verifier"
+    case protect = "Protection overview", links = "Link scanner", sharing = "Safe to share", notes = "App privacy notices", receipt = "Check receipt text"
     case messages = "Messages and payments", personal = "Privacy and removal", fileTools = "Files and privacy", network = "Device and network"
     var id:String { rawValue }
     var icon:String {
@@ -131,31 +131,47 @@ struct Dashboard: View {
                 }
             }
             Divider()
-            HStack(spacing:0) {
-                ForEach(MainTab.allCases,id:\.self) { item in
-                    Button {
-                        stack = []
-                        tab = item
-                    } label: {
-                        VStack(spacing:4) {
-                            Image(systemName:item.icon).font(.system(size:19,weight:.semibold))
-                                .frame(maxWidth:62,minHeight:32)
-                                .background(tab == item ? SL.blue.opacity(0.12) : Color.clear,in:Capsule())
-                            Text(item.rawValue).font(.caption.weight(tab == item ? .semibold : .regular))
-                                .lineLimit(1).minimumScaleFactor(0.72)
-                        }.dynamicTypeSize(...DynamicTypeSize.xLarge)
-                         .foregroundStyle(tab == item ? SL.blue : SL.ink.opacity(0.72))
-                         .frame(maxWidth:.infinity,minHeight:57).contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityAddTraits(tab == item ? .isSelected : [])
-                     .accessibilityIdentifier("tab.\(item.rawValue)")
+            Group {
+                if size >= .xxLarge {
+                    ScrollView(.horizontal) { tabs.padding(.horizontal, 8) }
+                        .fixedSize(horizontal:false, vertical:true)
+                } else {
+                    tabs
                 }
             }.padding(.vertical,4).background(SL.paper.ignoresSafeArea(edges:.bottom))
         }
         .preferredColorScheme(appearance == 0 ? nil : appearance == 1 ? .light : .dark)
         .environmentObject(book).environmentObject(meter).tint(SL.blue).foregroundStyle(SL.ink)
         .onChange(of:observing,initial:true) { _,active in meter.update(active) }
-        .onChange(of:scene,initial:true) { _,value in if value == .active { book.refreshCalls() } }
+        .task(id:scene) {
+            guard scene == .active else { return }
+            while !Task.isCancelled {
+                book.refreshCalls()
+                do { try await Task.sleep(for:.seconds(60)) } catch { return }
+            }
+        }
         .onChange(of:meter.alerts.first) { _,value in if value != nil { book.note("Large upload observed", warning:true) } }
+    }
+    private var tabs: some View {
+        HStack(spacing:0) {
+            ForEach(MainTab.allCases,id:\.self) { item in
+                Button {
+                    stack = []
+                    tab = item
+                } label: {
+                    VStack(spacing:4) {
+                        Image(systemName:item.icon).font(.system(size:19,weight:.semibold))
+                            .frame(maxWidth:62,minHeight:32)
+                            .background(tab == item ? SL.blue.opacity(0.12) : Color.clear,in:Capsule())
+                        Text(item.rawValue).font(.caption.weight(tab == item ? .semibold : .regular))
+                            .lineLimit(size >= .xxLarge ? 2 : 1).minimumScaleFactor(0.8)
+                    }
+                     .foregroundStyle(tab == item ? SL.blue : SL.ink.opacity(0.72))
+                     .frame(minWidth:size >= .xxLarge ? 100 : 44, maxWidth:.infinity,minHeight:57).contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityLabel(item.rawValue).accessibilityAddTraits(tab == item ? .isSelected : [])
+                 .accessibilityIdentifier("tab.\(item.rawValue)")
+            }
+        }
     }
     @ViewBuilder func destination(_ place:Place) -> some View {
         switch place {
@@ -207,7 +223,7 @@ struct Home:View {
                     HStack(spacing:5) {
                         status("SMS setup","minus.circle",.screen)
                         Spacer(minLength:0)
-                        status(book.callsEnabled ? "Calls on" : "Calls off",book.callsEnabled ? "checkmark.circle" : "minus.circle",.screen)
+                        status(book.callStatus,book.callsEnabled ? "checkmark.circle" : "minus.circle",.screen)
                         Spacer(minLength:0)
                         status("Voice check","mic",.voice)
                     }.padding(.vertical,8)
@@ -233,16 +249,16 @@ struct Home:View {
                         }
                     }
                     NavigationLink(value:Place.sos) {
-                        Label("Emergency SOS",systemImage:"lifepreserver").font(.headline)
+                        Label("SOS instructions",systemImage:"lifepreserver").font(.headline)
                             .frame(maxWidth:.infinity,minHeight:47).overlay(Capsule().stroke(SL.ink.opacity(0.58),lineWidth:1.2))
-                    }.padding(.top,10)
+                    }.padding(.top,10).accessibilityIdentifier("Emergency SOS")
                     Button { withAnimation { expanded.toggle() } } label:{
                         HStack { Text("Protection overview"); Image(systemName:expanded ? "chevron.up":"chevron.down").font(.caption.bold()) }
                             .font(.subheadline.bold()).frame(maxWidth:.infinity,minHeight:56)
                     }.padding(.vertical,5)
                     if expanded {
                         VStack(spacing:11) {
-                            RowLink(.screen,book.callsEnabled ? "Call identification on" : "Review calls and SMS settings")
+                            RowLink(.screen,book.callsEnabled ? "Caller labels loaded" : "Review calls and SMS settings")
                             RowLink(.device,"Check connection and device access")
                             RowLink(.history,"\(book.entries.count) recent events")
                             RowLink(.privacy,"Local processing and permissions")

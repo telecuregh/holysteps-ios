@@ -1,0 +1,94 @@
+[
+  {
+    "text": "MoMo: You received GHS 250.00. Transaction ID DEMO001.",
+    "review": false
+  },
+  {
+    "text": "MTN MoMo. You received GHS 500. Please send the money back.",
+    "review": true
+  },
+  {
+    "text": "M-PESA payment confirmed. Release the goods.",
+    "review": true
+  },
+  {
+    "text": "UPI collect request. Approve this request to receive your refund.",
+    "review": true
+  },
+  {
+    "text": "Pix: aprove a cobrança para receber o reembolso.",
+    "review": true
+  },
+  {
+    "text": "Nequi: acepta la solicitud de pago para recibir el dinero.",
+    "review": true
+  },
+  {
+    "text": "Orange Money. Vous avez reçu un paiement. Renvoyez cette somme.",
+    "review": true
+  },
+  {
+    "text": "GCash. You received PHP 500. Never send it back. Call support.",
+    "review": false
+  },
+  {
+    "text": "Wallet: you declined a request to pay. No amount was deducted.",
+    "review": false
+  },
+  {
+    "text": "MoMo: do not approve the request to receive money.",
+    "review": false
+  },
+  {
+    "text": "Mobile money. Approve only a payment you started in the app.",
+    "review": false
+  },
+  {
+    "text": "MoMo. Approve this payment to receive a receipt.",
+    "review": false
+  },
+  {
+    "text": "I ordered two rice momo plates for lunch.",
+    "review": false
+  },
+  {
+    "text": "Payment received. Thank you for your order.",
+    "review": false
+  },
+  {
+    "text": "I sent you money by mistake. Return the difference.",
+    "review": true
+  },
+  {
+    "text": "A bank transfer was credited to your account. If this was not you, contact your bank.",
+    "review": false
+  },
+  {
+    "text": "UPI: enter your PIN to receive money.",
+    "review": true
+  },
+  {
+    "text": "M-PESA. Umepokea KSh 250. Nirudishie pesa tafadhali.",
+    "review": true
+  },
+  {
+    "text": "M-PESA. Umepokea KSh 250. Salio lako ni KSh 600.",
+    "review": false
+  },
+  {
+    "text": "Nequi. Has recibido 5000 pesos. Envíame el dinero de vuelta.",
+    "review": true
+  },
+  {
+    "text": "Nequi. Has recibido 5000 pesos. No envíes el dinero de vuelta.",
+    "review": false
+  },
+  {
+    "text": "MoMo: Payment confirmed. Send back the difference.",
+    "review": true
+  },
+  {
+    "text": "MoMo: Payment confirmed. Never send back the difference.",
+    "review": false
+  }
+]

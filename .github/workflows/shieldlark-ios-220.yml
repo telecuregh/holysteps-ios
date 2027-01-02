@@ -1,21 +1,21 @@
-name: ShieldLark 1.0 build 218
+name: ShieldLark 1.0 build 220
 on:
   push:
-    branches: [shieldlark-ios-1-0-218]
+    branches: [codex/shieldlark-ios-1-0-220]
 permissions:
   contents: read
 concurrency:
-  group: shieldlark-ios-218-tested
+  group: shieldlark-ios-220-tested
   cancel-in-progress: false
 jobs:
   upload:
-    if: github.repository == 'telecuregh/holysteps-ios' && github.ref == 'refs/heads/shieldlark-ios-1-0-218' && github.actor == 'telecuregh' && github.triggering_actor == 'telecuregh'
+    if: github.repository == 'telecuregh/holysteps-ios' && github.ref == 'refs/heads/codex/shieldlark-ios-1-0-220' && github.actor == 'telecuregh' && github.triggering_actor == 'telecuregh'
     runs-on: macos-15
     timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       TEAM: '4N2U2W77LM'
-      BUILD: '218'
+      BUILD: '220'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -24,6 +24,8 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild -version
+          python3 -B ios/Tests/check-assets.py
+          python3 -B ios/Tests/preflight.py --portable
           sdk=$(xcrun --sdk iphoneos --show-sdk-version)
           [[ "${sdk%%.*}" -ge 26 ]]
           xcrun --sdk macosx swiftc ios/Vigil/Inspection.swift ios/Vigil/Checks.swift ios/Tests/main.swift -o "$RUNNER_TEMP/rules"
@@ -36,6 +38,7 @@ jobs:
             CURRENT_PROJECT_VERSION="$BUILD" archive
           app="$archive/Products/Applications/Vigil.app"
           test -x "$app/Vigil"
+          python3 -B ios/Tests/preflight.py --bundle "$app"
           test -s "$app/Assets.car"
           plutil -lint "$app/PrivacyInfo.xcprivacy"
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = app.vigil.security
@@ -84,7 +87,7 @@ jobs:
           result="$RUNNER_TEMP/Test.xcresult"
           xcodebuild -quiet -project "$RUNNER_TEMP/review/Vigil.xcodeproj" -scheme Vigil \
             -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO \
-            -derivedDataPath "$RUNNER_TEMP/Derived" -resultBundlePath "$result" test
+            -derivedDataPath "$RUNNER_TEMP/Derived" -resultBundlePath "$result" -only-testing:Screens test
           xcrun xcresulttool export attachments --path "$result" --output-path "$RUNNER_TEMP/attachments"
           python3 tools/ios-review/screens.py "$RUNNER_TEMP"
       - name: Save only verified screenshots

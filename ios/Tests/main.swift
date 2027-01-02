@@ -37,13 +37,82 @@ require(!Inspection("Your one-time code is private. Do not share it with anyone.
 require(!Inspection("Payment received. Thanks.").shouldFilter,"Receipt")
 require(!Inspection("Reminder: urgent meeting").shouldFilter,"Urgency alone")
 require(Inspection("Claim your lottery prize with a gift card processing fee").shouldFilter,"Prize fee")
-require(Inspection.privacyReview("We do not sell personal information.",notice:true).contains("do not sell"),"Keep negation")
+let notice = Inspection.privacy("We do not sell personal information.",notice:true)
+require(notice.excerpt?.contains("do not sell") == true, "Keep negation")
+require(!notice.summary.contains("do not sell") && !notice.signals.isEmpty, "Keep excerpts out of the journal and speech")
+let address = Inspection.privacy("test@example.org",notice:false)
+require(address.summary.contains("email address") && !address.summary.contains("example.org"), "Only categories in advice")
+require(Inspection.privacy("Postal code 12345",notice:false).signals.isEmpty, "Postal code is not a sign-in code")
+require(!Inspection.privacy("PIN: 0123",notice:false).signals.isEmpty, "Detect a PIN")
+require(!Inspection.privacy("Your login code is 123456",notice:false).signals.isEmpty, "Security codes")
+require(Inspection.privacy("Lunch tomorrow?",notice:false).signals.isEmpty, "Ordinary sharing")
+struct MessageFixture: Decodable {
+    let text: String
+    let request: Bool
+    let junk: Bool
+}
+let testRoot = FileManager.default.fileExists(atPath:"ios/Tests/messages.json") ? "ios/" : ""
+struct NoticeFixture: Decodable {
+    let text: String
+    let kind: String
+}
+let notices = try JSONDecoder().decode([NoticeFixture].self, from: Data(contentsOf: URL(fileURLWithPath: testRoot + "Tests/notices.json")))
+require(!notices.isEmpty, "Missing privacy notice fixtures")
+let noticeKinds: [String: NoticeLanguage.Kind] = [
+    "none": .none, "terms": .terms, "choice": .choice, "sale": .sale, "defaultSale": .defaultSale
+]
+for (index, sample) in notices.enumerated() {
+    let result = Inspection.privacy(sample.text, notice:true)
+    require(result.heading == noticeKinds[sample.kind]?.heading, "Privacy notice mismatch at fixture \(index)")
+    require((result.excerpt == nil) == (sample.kind == "none"), "Privacy evidence mismatch at fixture \(index)")
+    require(!result.shouldFilter, "A privacy notice cannot cause a Junk verdict")
+}
+let combined = Inspection.privacy("Personalized ads. We sell your data by default. You may opt out.", notice:true)
+require(combined.excerpt?.hasPrefix("We sell your data by default") == true, "Surface sale before advertising")
+require(combined.summary.contains("unknown"), "A policy cannot establish account consent")
+struct PaymentFixture: Decodable {
+    let text: String
+    let review: Bool
+}
+let payments = try JSONDecoder().decode([PaymentFixture].self, from: Data(contentsOf: URL(fileURLWithPath: testRoot + "Tests/payments.json")))
+require(!payments.isEmpty, "Missing payment fixtures")
+for (index, sample) in payments.enumerated() {
+    let report = Inspection(sample.text)
+    let hasCue = report.signals.contains { $0.advice == MobilePayment.advice }
+    require(hasCue == sample.review, "Payment cue mismatch at fixture \(index)")
+    require(!report.shouldFilter, "Payment cue alone must not trigger Junk at fixture \(index)")
+    let receipt = Inspection(sample.text, receipt: true)
+    require(receipt.summary == MobilePayment.advice, "Missing independent payment check")
+}
+let fixtures = try JSONDecoder().decode([MessageFixture].self, from:Data(contentsOf:URL(fileURLWithPath:testRoot + "Tests/messages.json")))
+require(!fixtures.isEmpty, "Missing message fixtures")
+for (index, sample) in fixtures.enumerated() {
+    let report = Inspection(sample.text)
+    require(report.hasActiveRequest == sample.request, "Request mismatch at fixture \(index)")
+    require(report.shouldFilter == sample.junk, "Junk mismatch at fixture \(index)")
+}
+require(!PaymentDigits.valid("12341111") && !PaymentDigits.valid("12342222"), "Reject long pastes")
+require(!PaymentDigits.valid("") && !PaymentDigits.valid(" 1234") && !PaymentDigits.valid("12x4"), "Invalid digit input")
+require(PaymentDigits.valid("0001"), "Leading zeros")
+let snap = CallerLabels("2027-01-02\n12125551234\n")!
+let firstDay = Date(timeIntervalSince1970: Double(snap.day * 86400))
+require(!snap.current(at:firstDay.addingTimeInterval(-1)), "Future labels")
+require(snap.current(at:firstDay.addingTimeInterval(121*86400-1)), "Full last UTC day")
+require(!snap.current(at:firstDay.addingTimeInterval(121*86400)), "Expired labels")
+require(CallerLabels("2027-01-02\n") == nil, "Cannot load an empty directory")
+require(Advisor.recovery("I already sent my password").map(\.title) == ["Password or PIN shared"], "Credential incident")
+require(Advisor.recovery("I already shared my code").map(\.title) == ["Code shared"], "Code incident")
+require(Advisor.recovery("I sent money and my password").count == 2, "Combined incident")
+require(Advisor.recovery("I sent my password but no money").count == 1, "Ignore unrelated denial")
+require(Advisor.recovery("I sent my postal code").isEmpty, "Postal code is not an account code")
+require(Advisor.answer("I already sent it",report:Inspection("I already sent it")).contains("What did you send"), "Clarify ambiguity")
 require(Advisor.answer("I already paid",report:Inspection("I already paid")).contains("recall"),"Recovery")
-if FileManager.default.fileExists(atPath:"ios/Vigil/fcc-voice.bin") {
-    let raw = try Data(contentsOf:URL(fileURLWithPath:"ios/Vigil/fcc-voice.bin"))
+let root = FileManager.default.fileExists(atPath:"ios/Vigil/fcc-voice.bin") ? "ios/" : ""
+do {
+    let raw = try Data(contentsOf:URL(fileURLWithPath:root + "Vigil/fcc-voice.bin"))
     guard let lookup = ComplaintIndex(raw) else { fatalError("Invalid FCC asset") }
     require(lookup.count > 1000,"FCC coverage")
-    let labels = try String(contentsOfFile:"ios/Extensions/reported.txt",encoding:.utf8).split(separator:"\n").dropFirst().map(String.init)
+    let labels = try String(contentsOfFile:root + "Extensions/reported.txt",encoding:.utf8).split(separator:"\n").dropFirst().map(String.init)
     require(labels.count > 10 && labels == Set(labels).sorted(),"Call directory entries")
     require(labels.contains(where:{ lookup.lookup("+"+$0,today:lookup.day) != nil }),"No real complaint matches")
     require(lookup.lookup("+"+labels[0],today:lookup.day + 121) == nil,"Expired reports")

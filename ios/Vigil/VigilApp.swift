@@ -52,7 +52,7 @@ struct CheckView: View {
         case .sharing: "Check before sharing"
         case .email: "Check an email"
         case .qr: "Read text or a QR code"
-        case .receipt: "Check a receipt"
+        case .receipt: "Check receipt text"
         case .links: "Check a link"
         default: "Check a message"
         }
@@ -75,11 +75,21 @@ struct CheckView: View {
                     VStack(alignment: .leading, spacing: 16) {
                         VigilHeader(icon: "shield.lefthalf.filled", label: "ON THIS IPHONE",
                                     title: title,
-                                    detail: "Paste text or select a screenshot. Links stay closed.")
+                                    detail: mode == .receipt ? "Checks text for suspicious requests. It cannot confirm that a payment arrived." : "Paste text or select a screenshot. Links stay closed.")
                         HStack {
                             Text(mode == .notes ? "Policy text" : "Message or link").font(.headline)
                             Spacer()
-                            if !text.isEmpty { Button("Clear") { text = ""; notice = ""; typing = false } }
+                            if !text.isEmpty || importing || !notice.isEmpty {
+                                Button("Clear") {
+                                    image = nil
+                                    importing = false
+                                    text = ""
+                                    result = nil
+                                    notice = ""
+                                    typing = false
+                                    speaker.stopSpeaking(at: .immediate)
+                                }
+                            }
                         }
                         TextEditor(text: $text)
                             .focused($typing).frame(minHeight: 142, maxHeight: 280)
@@ -105,9 +115,6 @@ struct CheckView: View {
                         if !notice.isEmpty { Text(notice).font(.footnote) }
                         if text.count > 12000 { Text("Shorten this to 12,000 characters or fewer.").foregroundStyle(.red) }
                         if let report = result {
-                            if mode == .notes || mode == .sharing {
-                                Panel { Text(Inspection.privacyReview(text, notice: mode == .notes)).font(.subheadline) }
-                            }
                             Button {
                                 typing = false
                                 if !logged { book.checked(mode.rawValue,report); logged = true }
@@ -136,21 +143,35 @@ struct CheckView: View {
             let input = text
             guard !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, input.count <= 12000 else { return }
             do { try await Task.sleep(for: .milliseconds(450)) } catch { return }
-            let check = await Task.detached(priority: .userInitiated) { Inspection(input) }.value
+            let privacy = mode == .notes || mode == .sharing
+            let noticeMode = mode == .notes
+            let receipt = mode == .receipt
+            let check = await Task.detached(priority: .userInitiated) {
+                privacy ? Inspection.privacy(input, notice: noticeMode) : Inspection(input, receipt: receipt)
+            }.value
             guard !Task.isCancelled, input == text else { return }
             result = check
         }
         .task(id: image) {
             guard let selected = image else { return }
             importing = true
-            defer { importing = false; image = nil }
+            defer {
+                if !Task.isCancelled && image == selected {
+                    importing = false
+                    image = nil
+                }
+            }
             do {
                 guard let data = try await selected.loadTransferable(type: Data.self) else { throw ScanError.noText }
+                guard !Task.isCancelled, image == selected else { return }
                 let words = try await Task.detached(priority: .userInitiated) { try recognize(data) }.value
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, image == selected else { return }
                 text = words
                 notice = "Correct any recognition errors. Results update automatically."
-            } catch { notice = "Couldn’t read this image. Try a clearer screenshot or type the text." }
+            } catch {
+                guard !Task.isCancelled, image == selected else { return }
+                notice = "Couldn’t read this image. Try a clearer screenshot or type the text."
+            }
         }
     }
     private var importButton: some View {
@@ -167,17 +188,25 @@ struct CheckView: View {
                 .font(.title3.bold())
                 .foregroundStyle(check.signals.isEmpty ? Color.primary : (scheme == .dark ? Color.orange : Color(red: 0.6, green: 0.23, blue: 0.03)))
                 .accessibilityAddTraits(.isHeader)
-            if check.signals.isEmpty { Text(check.summary) }
+            if check.signals.isEmpty || (mode == .receipt && !check.signals.contains(where: { $0.advice == check.summary })) {
+                Text(check.summary)
+            }
             ForEach(check.signals, id: \.title) { signal in
                 Divider()
-                Text(signal.title).font(.headline)
+                if signal.title != check.heading { Text(signal.title).font(.headline) }
                 Text(signal.advice).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
             }
+            if let excerpt = check.excerpt { Text(verbatim: excerpt).font(.subheadline) }
             if !check.hosts.isEmpty {
                 Text("Domains in this message").font(.headline)
-                ForEach(check.hosts, id: \.self) { host in Text(verbatim: host).font(.body.monospaced()).textSelection(.enabled) }
+                ForEach(check.hosts, id: \.self) { host in
+                    Text(verbatim: host).font(.body.monospaced()).textSelection(.enabled)
+                        .accessibilityIdentifier("findings.host")
+                }
             }
-            Text("These clues don’t verify who sent the message or prove fraud.").font(.footnote).foregroundStyle(.secondary)
+            if mode != .notes && mode != .sharing {
+                Text("These clues don’t verify who sent the message or prove fraud.").font(.footnote).foregroundStyle(.secondary)
+            }
             ViewThatFits {
                 HStack { voiceButtons(check) }
                 VStack(alignment: .leading) { voiceButtons(check) }
