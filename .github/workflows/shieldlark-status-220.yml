@@ -2,14 +2,20 @@ name: Check ShieldLark store and beta status
 on:
   push:
     branches: [codex/shieldlark-status-220]
-permissions: {}
+permissions:
+  contents: read
 jobs:
   status:
     if: github.repository == 'telecuregh/holysteps-ios' && github.ref == 'refs/heads/codex/shieldlark-status-220' && github.actor == 'telecuregh' && github.triggering_actor == 'telecuregh'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - name: Check free pricing and initialize missing iPhone availability only
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ec99d26573bbd3e816f6297dbdc3f813fb4a9a4e
+          sparse-checkout: screens220
+      - name: Attach verified iPhone 220 images to the existing English draft
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -64,7 +70,7 @@ jobs:
            }
            return {id:b.id,nonexempt:a.usesNonExemptEncryption,state:detail.internalBuildState,group:match[0]?.id,groups:groups.length}
           }
-          const appVersions=()=>request('GET','/v1/apps/6855144431/appStoreVersions?filter[platform]=IOS&fields[appStoreVersions]=versionString,appStoreState,platform,copyright,releaseType,build&include=build&fields[builds]=version')
+          const appVersions=()=>request('GET','/v1/apps/6855144431/appStoreVersions?filter[platform]=IOS&fields[appStoreVersions]=versionString,appStoreState,platform,copyright,build&include=build&fields[builds]=version')
           const draft=async()=>{
            const current=await get('220')
            guard(current.state==='IN_BETA_TESTING'&&current.group&&current.nonexempt===false)
@@ -77,73 +83,83 @@ jobs:
            guard(link===null||(link.type==='builds'&&link.id===current.id))
            return {id:v.id, build:current.id, linked:!!link, owner:v.attributes.copyright}
           }
-          const app={type:'apps',id:'6855144431'}
-          const check=async(method,path,body)=>{
-           const r=await fetch('https://api.appstoreconnect.apple.com'+path,{method,headers:{Authorization:'Bearer '+token(method,path),Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},redirect:'error',signal:AbortSignal.timeout(30000),...(body?{body:JSON.stringify(body)}:{})})
-           const j=await r.json()
-           if(method==='GET'&&r.status===404&&j.errors?.[0]?.code==='NOT_FOUND')return null
-           if(r.status!==(method==='GET'?200:201)){
-            console.log("Apple "+method+" "+Number(r.status)+" "+JSON.stringify((j.errors||[]).map(e=>/^[A-Z_.0-9]{2,80}$/.test(e.code)?e.code:'other')))
-            throw Error()
-           }
-           return j
+          const fs=require('node:fs')
+          const digest=(type,data)=>require('node:crypto').createHash(type).update(data).digest('hex')
+          const accepted=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{2,120}$/.test(id)
+          const read=async p=>request('GET','/v1/'+p)
+          const save=async (collection,id,attributes,relationships)=>{
+           const res=await request(id?'PATCH':'POST','/v1/'+collection+(id?'/'+id:''),{type:collection,...(id?{id}:{}),attributes,...(relationships?{relationships}:{})})
+           guard(res.data.type===collection&&accepted(res.data.id)&&(!id||id===res.data.id))
+           return res.data
           }
-          const load=path=>check("GET",path)
-          const ref=(type,id)=>({data:{type,id}})
-          const idOK=s=>typeof s==='string'&&/^[0-9A-Za-z_=-]{2,190}$/.test(s)
-          const route='/v1/apps/'+app.id
-          async function free(){
-           const schedule=await load(route+'/appPriceSchedule')
-           const id=schedule.data.id
-           guard(idOK(id))
-           const prefix='/v1/appPriceSchedules/'+id
-           const manual=await load(prefix+'/manualPrices')
-           const other=await load(prefix+'/automaticPrices')
-           if(manual===null&&other===null){
-             const base=await load(route+'/appPriceSchedule?include=baseTerritory&fields[appPriceSchedules]=baseTerritory&fields[territories]=currency')
-             const code=base.data.relationships.baseTerritory.data.id
-             guard(/^[A-Z]{3}$/.test(code))
-             const choices=await load(route+'/appPricePoints?filter[territory]='+code+'&fields[appPricePoints]=customerPrice&limit=200')
-             const zero=choices.data.filter(p=>p.type==='appPricePoints'&&p.attributes.customerPrice!=null&&Number(p.attributes.customerPrice)===0)
-             guard(zero.length===1&&idOK(zero[0].id))
-             const item={type:'appPrices',id:'${price0}'}
-             const body={data:{type:'appPriceSchedules',relationships:{app:{data:app},baseTerritory:ref('territories',code),manualPrices:{data:[item]}}},included:[{...item,attributes:{startDate:null},relationships:{appPricePoint:ref('appPricePoints',zero[0].id)}}]}
-             console.log("Initializing free iPhone price for empty schedule")
-             await check("POST",'/v1/appPriceSchedules',body)
-           }else console.log("Existing price configuration left in place")
-           const latest=await load(route+'/appPriceSchedule')
-           guard(idOK(latest.data.id))
-           const readback=await load('/v1/appPriceSchedules/'+latest.data.id+'/manualPrices?include=appPricePoint&fields[appPrices]=endDate,appPricePoint&fields[appPricePoints]=customerPrice&limit=200')
-           if(!readback)return false
-           const values=readback.data.filter(x=>!x.attributes?.endDate).map(x=>readback.included?.find(t=>t.type==='appPricePoints'&&t.id===x.relationships.appPricePoint.data.id)?.attributes.customerPrice)
-           const ok=values.length>0&&values.every(x=>x!=null&&Number(x)===0)&&!readback.links?.next
-           console.log('Apple zero pricing confirmed '+ok+' for '+values.length+' manual entries')
-           return ok
-          }
-          async function availability(){
-           const endpoint=route+'/appAvailabilityV2'
-           const prior=await load(endpoint)
-           if(!prior){
-            guard(await load(route+'/relationships/appAvailabilityV2')===null)
-            const regions=await load('/v1/territories?limit=200')
-            const ids=regions.data.map(t=>t.id)
-            guard(!regions.links?.next&&ids.length>=150&&ids.includes("GHA")&&ids.includes("USA")&&new Set(ids).size===ids.length&&ids.every(id=>/^[A-Z]{3}$/.test(id)))
-            const data=ids.map(code=>({id:'${store'+code+'}',type:'territoryAvailabilities'}))
-            console.log('Preparing availability for '+ids.length+' current territories. No preorders or automatic future expansion.')
-            await check('POST','/v2/appAvailabilities',{data:{type:'appAvailabilities',attributes:{availableInNewTerritories:false},relationships:{app:{data:app},territoryAvailabilities:{data}}},included:data.map((item,i)=>({...item,attributes:{available:true,preOrderEnabled:false},relationships:{territory:ref('territories',ids[i])}}))})
-           }
-           const configured=await load(endpoint)
-           guard(idOK(configured.data.id))
-           const t=await load('/v2/appAvailabilities/'+configured.data.id+'/territoryAvailabilities?limit=200&fields[territoryAvailabilities]=available,preOrderEnabled')
-           console.log('Apple enabled regions '+t.data.filter(x=>x.attributes.available===true).length+' of '+t.data.length+' preorders '+t.data.filter(x=>x.attributes.preOrderEnabled===true).length)
-          }
-          async function main(){
+          const images=[["01-home.png", "bcac83297dba580b77c0d49890d03d20a7562bb1e2678640ce0f000841512e0c"], ["04-scan.png", "35459211ad9d40a357e76f21dbd51ef192831c516fffe8b609b3fda1d3e15195"], ["07-protect.png", "55ab8113257300be5f196e22fa8f0fc98fce86aa5937c59eb82afc058af5fa3c"], ["02-traffic.png", "92e6f3291afc7c889a8e27333087be73bad01bea20cecbd698bdff60f521954b"], ["08-next-steps.png", "c209b72d7eb1316e72bec465c49b1966ac328af1e545414ced409be4e71317bd"], ["05-assistant.png", "aa61796e82e7daf318384394f778f4fc0e36115cbb0c178c6f1ca7d57bf5932e"]]
+          const status=row=>row.attributes.assetDeliveryState?.state
+          const wait=ms=>new Promise(r=>setTimeout(r,ms))
+          async function storeScreens(){
            const d=await draft()
            guard(d.linked&&d.owner==='2026 AMDAN HOLDINGS LLC')
-           const v=(await appVersions()).data.find(x=>x.id===d.id)
-           guard(v.attributes.releaseType==='MANUAL')
-           guard(await free())
-           await availability()
+           for (const [f,sha] of images) {
+            guard(/^0[1-8]-[a-z-]+\.png$/.test(f))
+            const source='screens220/'+f
+            guard(fs.lstatSync(source).isFile())
+            const b=fs.readFileSync(source)
+            guard(digest('sha256',b)===sha&&b.readUInt32BE(16)===1320&&b.readUInt32BE(20)===2868)
+           }
+           const loc=await read('appStoreVersions/'+d.id+'/appStoreVersionLocalizations?fields[appStoreVersionLocalizations]=locale')
+           const items=loc.data.filter(x=>x.attributes.locale==='en-US')
+           guard(items.length===1&&accepted(items[0].id)&&!loc.links?.next)
+           const parent=items[0].id
+           const relationships=(type,id)=>({data:{type,id}})
+           const sets=(await read('appStoreVersionLocalizations/'+parent+'/appScreenshotSets?filter[screenshotDisplayType]=APP_IPHONE_67')).data
+           guard(sets.length<=1)
+           const set=sets[0]||await save('appScreenshotSets',null,{screenshotDisplayType:'APP_IPHONE_67'},{appStoreVersionLocalization:relationships('appStoreVersionLocalizations',parent)})
+           guard(accepted(set.id)&&set.attributes.screenshotDisplayType==='APP_IPHONE_67')
+           const listing=async()=>{
+            const page=await read('appScreenshotSets/'+set.id+'/appScreenshots?fields[appScreenshots]=fileName,fileSize,sourceFileChecksum,assetDeliveryState')
+            guard(!page.links?.next&&page.data.length<=images.length)
+            for(let i=0;i<page.data.length;i++){
+             const a=page.data[i].attributes,filename=images[i][0]
+             guard(a.fileName===filename&&accepted(page.data[i].id))
+             const b=fs.readFileSync('screens220/'+filename)
+             guard(a.fileSize===b.length&&(!a.sourceFileChecksum||a.sourceFileChecksum.toLowerCase()===digest('md5',b)))
+            }
+            return page.data
+           }
+           const existing=await listing()
+           console.log('Confirmed the linked 1.0 build, US draft, prior images and all '+images.length+' verified capture hashes.')
+           for(const [index,[f]] of images.entries()){
+            const bytes=fs.readFileSync('screens220/'+f)
+            let row=existing[index]
+            if(row&&['COMPLETE','UPLOAD_COMPLETE'].includes(status(row)))continue
+            if(row){
+             guard(status(row)==='AWAITING_UPLOAD')
+             row=(await read('appScreenshots/'+row.id)).data
+            }else{
+             row=await save('appScreenshots',null,{fileName:f,fileSize:bytes.length},{appScreenshotSet:relationships('appScreenshotSets',set.id)})
+            }
+            let offset=0
+            for(const op of row.attributes.uploadOperations){
+             const u=new URL(op.url)
+             guard(u.protocol==='https:'&&/\.(apple\.com|icloud\.com|mzstatic\.com)$/i.test(u.hostname)&&!u.username&&!u.password&&!u.port&&op.method==='PUT')
+             guard(op.offset===offset&&op.length>0&&op.length+offset<=bytes.length)
+             const headers=Object.fromEntries(op.requestHeaders.map(h=>[h.name,h.value]))
+             const reply=await fetch(op.url,{method:'PUT',redirect:'error',headers,body:bytes.subarray(offset,offset+op.length),signal:AbortSignal.timeout(60000)})
+             guard(reply.ok)
+             offset+=op.length
+            }
+            guard(offset===bytes.length)
+            await save('appScreenshots',row.id,{uploaded:true,sourceFileChecksum:digest('md5',bytes)})
+            console.log('Uploaded verified capture '+f)
+           }
+           for(let i=0;i<16;i++){
+            const rows=await listing()
+            const done=rows.filter(x=>status(x)==='COMPLETE').length
+            console.log('Apple screenshots complete '+done+' of '+images.length)
+            if(done===images.length)return
+            guard(rows.every(x=>status(x)!=='FAILED'))
+            await wait(8000)
+           }
+           throw Error()
           }
-          main().catch(()=>{console.error("Review the Apple price or territory state before proceeding.");process.exitCode=1})
+          storeScreens().catch(()=>{console.error('Review screenshot reservation, validation or upload status. No response details logged.');process.exitCode=1})
           NODE
