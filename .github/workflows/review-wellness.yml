@@ -1,7 +1,7 @@
 name: Submit HolySteps Home update for manual release
 on:
   push:
-    tags: ['review-home-416-1245-b']
+    tags: ['review-home-416-1246-b']
 permissions:
   contents: read
   actions: read
@@ -19,13 +19,13 @@ jobs:
           script: |
             const deadline = Date.now() + 200*60*1000
             for (const [run_id,sha,workflow] of [
-              [53341962519, 'c127bc09071e3d1f0169370a8eb739524d6c3ac8', 'experience-check'],
-              [53342012529, '074c06449047a64291d5248dc57f4cec09ead37c', 'testflight']
+              [53343825498, 'c127bc09071e3d1f0169370a8eb739524d6c3ac8', 'experience-check'],
+              [53343868438, '074c06449047a64291d5248dc57f4cec09ead37c', 'testflight']
             ]) {
               for (;;) {
                 const {data} = await github.rest.actions.getWorkflowRun({...context.repo,run_id})
                 if (data.head_sha !== sha || data.path !== '.github/workflows/'+workflow+'.yml' ||
-                    (workflow === 'testflight' && data.run_number !== 245))
+                    (workflow === 'testflight' && data.run_number !== 246))
                   throw Error('Unexpected release input '+run_id)
                 if (data.status === 'completed') {
                   if (data.conclusion !== 'success') throw Error('Failed checks or upload '+run_id)
@@ -47,7 +47,7 @@ jobs:
         run: |
           git diff --exit-code c127bc09071e3d1f0169370a8eb739524d6c3ac8 HEAD -- . ':(exclude).github'
           git diff --exit-code 074c06449047a64291d5248dc57f4cec09ead37c HEAD -- . ':(exclude).github'
-      - name: Replace only waiting 1242 with valid 1245 and verify submission
+      - name: Replace only waiting 1242 with valid 1246 and verify submission
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
