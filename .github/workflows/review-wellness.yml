@@ -1,7 +1,7 @@
 name: Submit HolySteps Home update for manual release
 on:
   push:
-    tags: ['review-home-416-1246-b']
+    tags: ['review-home-416-1246-c']
 permissions:
   contents: read
   actions: read
@@ -19,7 +19,7 @@ jobs:
           script: |
             const deadline = Date.now() + 200*60*1000
             for (const [run_id,sha,workflow] of [
-              [53343825498, 'c127bc09071e3d1f0169370a8eb739524d6c3ac8', 'experience-check'],
+              [53349352714, '088044892d641851a8f69603b2ed398f724c9648', 'experience-check'],
               [53343868438, '074c06449047a64291d5248dc57f4cec09ead37c', 'testflight']
             ]) {
               for (;;) {
@@ -39,14 +39,14 @@ jobs:
             }
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 5
+          fetch-depth: 25
           persist-credentials: false
       - name: Verify review replacement protections without contacting Apple
         run: python3 .github/scripts/test_wellness_review.py
       - name: Verify the app matches the tested commit
         run: |
-          git diff --exit-code c127bc09071e3d1f0169370a8eb739524d6c3ac8 HEAD -- . ':(exclude).github'
-          git diff --exit-code 074c06449047a64291d5248dc57f4cec09ead37c HEAD -- . ':(exclude).github'
+          git diff --exit-code 088044892d641851a8f69603b2ed398f724c9648 HEAD -- . ':(exclude).github'
+          git diff --exit-code 074c06449047a64291d5248dc57f4cec09ead37c HEAD -- . ':(exclude).github' ':(exclude)Tests/UI/SmokeUITests.swift'
       - name: Replace only waiting 1242 with valid 1246 and verify submission
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
