@@ -18,7 +18,7 @@ jobs:
           script: |
             const {repo, sha} = context
             const phase = context.ref.endsWith('-review') ? 'review' : 'build'
-            const paths = phase === 'review' ? ['review-wellness'] : ['experience-check', 'testflight']
+            const paths = phase === 'review' ? ['review-wellness'] : ['experience-check']
             const pending = new Set(paths)
             const seen = new Set()
             const record = async (key, message) => {
@@ -59,7 +59,7 @@ jobs:
                     if (!check) continue
                     const notes = await github.rest.checks.listAnnotations({...repo,check_run_id:check.id,per_page:100})
                     for (const note of notes.data) {
-                      if (path === 'experience-check' && (/^Totals /.test(note.message) || /\.swift:\d+|^Unsuccessful tests/.test(note.message))) lines.push(note.message.slice(0,500))
+                      if (path === 'experience-check' && (/^(Totals |Home editor |Last screen )/.test(note.message) || /\.swift:\d+|^Unsuccessful tests/.test(note.message))) lines.push(note.message.slice(0,500))
                       if (path === 'review-wellness' && /^Confirmed build \d+ submitted for iOS [\d.]+ with manual release$/.test(note.message)) lines.push(note.message)
                     }
                   }

@@ -86,6 +86,8 @@ jobs:
           s = open('/tmp/checks.log', errors='replace').read()
           cases = re.findall(r"Test Case '([^']+)' (passed|failed|skipped)", s)
           print('::notice::Totals '+str(dict(collections.Counter(x for _,x in cases))))
+          for signal in re.findall(r'QA editor ([A-Za-z0-9,/ .-]{1,180})',s)[:10]:
+              print('::notice::Home editor '+signal)
           # The runner limits notices. Put failures before synthetic transfer data.
           failed = [c for c,r in cases if r != 'passed']
           if failed: print('::notice::Unsuccessful tests ' + ' | '.join(failed)[:2400])

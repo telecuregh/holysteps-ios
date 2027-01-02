@@ -322,19 +322,52 @@ final class SmokeUITests: XCTestCase {
         let edit = app.buttons.matching(identifier: "edit-home")
         let any = app.descendants(matching: .any)
         func openEditor() {
-            visible(app, edit, "Edit Home", scroll: true).tap()
-            // Wait for the cover to be on screen before resolving its controls.
-            control(app, "Save changes")
+            let entry = visible(app, edit, "Edit Home", scroll: true)
+            entry.tap()
+            let save = app.buttons.matching(NSPredicate(format: "label == %@", "Save changes"))
+            if !save.firstMatch.waitForExistence(timeout: 10) && entry.isHittable {
+                // A tap can stop the settings list's deceleration.
+                entry.tap()
+            }
+            let back = app.buttons.matching(identifier: "edit-home-back").firstMatch
+            print("QA editor back " + String(back.exists) + " save " + String(save.firstMatch.exists))
+            visible(app, save, "Save changes")
             shot(app, "settings-edit-home")
         }
         func option(_ id: String, _ title: String, _ expected: String) -> XCUIElement {
-            // SwiftUI can expose the identifier on a toggle's container and the
-            // switch separately. Match the actual value instead of tapping a title.
-            let matches = any.matching(NSPredicate(format:
-                "(identifier == %@ OR label == %@) AND (value == '0' OR value == '1')", id, title))
-            let element = visible(app, matches, title, scroll: true)
-            XCTAssertEqual(element.value as? String, expected, title)
-            return element
+            // SwiftUI can place a Toggle's identifier on its enclosing element
+            // while reporting the state or hit target on its native switch.
+            let candidates = any.matching(NSPredicate(format:"identifier == %@ OR label == %@", id, title))
+            var last: [String] = []
+            for drag in 0...4 {
+                var frame = CGRect.zero
+                let controls = candidates.allElementsBoundByIndex
+                for element in controls {
+                    let targets = [element] + element.descendants(matching: .switch).allElementsBoundByIndex
+                    for target in targets where target.elementType == .switch || target.identifier == id {
+                        frame = target.frame
+                        let raw = (target.value as? String) ?? (target.value as? NSNumber)?.stringValue
+                        let value = ["On":"1", "Off":"0"][raw ?? ""] ?? raw
+                        let tapTarget = target.isHittable ? target : element
+                        last.append(String(target.elementType.rawValue) + "/" + (value ?? "nil") + "/" + String(tapTarget.isHittable))
+                        if let value, ["0","1"].contains(value), tapTarget.isHittable {
+                            XCTAssertEqual(value, expected, title)
+                            return tapTarget
+                        }
+                    }
+                }
+                if drag==0 {
+                    print("QA editor " + id + " candidates " + String(controls.count) + " switches " + String(app.switches.count) + " values " + last.joined(separator: ","))
+                }
+                if drag<4 {
+                    let up = frame.isEmpty ? drag<2 : frame.midY > app.frame.midY
+                    let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.46, dy: up ? 0.7 : 0.3))
+                    let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.46, dy: up ? 0.3 : 0.7))
+                    start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.15)
+                }
+            }
+            XCTFail("Missing editor switch " + id + " " + last.suffix(4).joined(separator: ","))
+            return candidates.firstMatch
         }
         let vision = "home-section-vision"
         let fitness = "home-metric-fitness"
