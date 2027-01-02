@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - name: Compare ShieldLark releases and public review status
+      - name: Check Apple processing and any validation codes for ShieldLark 220
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -47,6 +47,13 @@ jobs:
            const apps=await get('/v1/apps?filter[bundleId]=app.vigil.security&fields[apps]=bundleId')
            if(apps.data.length!==1||apps.data[0].id!==app||apps.data[0].attributes.bundleId!==bundle)throw Error()
            console.log("ShieldLark app ID and bundle verified")
+           const uploads=await get('/v1/apps/6855144431/buildUploads?filter[platform]=IOS&filter[cfBundleShortVersionString]=1.0&filter[cfBundleVersion]=220&fields[buildUploads]=platform,cfBundleShortVersionString,cfBundleVersion,state')
+           for (const {attributes:a} of uploads.data) {
+             if(a.platform!=='IOS'||a.cfBundleVersion!=='220'||a.cfBundleShortVersionString!=='1.0')throw Error()
+             const codes=rows=>(rows||[]).map(item=>/^[0-9A-Z_.-]{1,70}$/.test(item.code)?item.code:'other')
+             console.log("ShieldLark transfer 220 " + JSON.stringify({status:state(a.state.state),warnings:codes(a.state.warnings),errors:codes(a.state.errors)}))
+           }
+           console.log('ShieldLark upload records '+Number(uploads.data.length))
            const data=await get('/v1/builds?filter[app]=6855144431&sort=-uploadedDate&limit=10&fields[builds]=version,processingState,expired,app,buildBetaDetail,betaGroups&include=app,buildBetaDetail,betaGroups&fields[apps]=bundleId&fields[buildBetaDetails]=internalBuildState&fields[betaGroups]=name,isInternalGroup,publicLinkEnabled')
            for(const version of ['218','220']){
             const result = data.data.filter(x=>x.attributes.version===version&&x.relationships.app.data.id===app);
