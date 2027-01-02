@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - name: Send only the verified ShieldLark iOS 1.0 build 220 to review with manual release
+      - name: Identify the missing review fields and check contact presence only
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -89,8 +89,8 @@ jobs:
               console.log('Review validation HTTP '+r.status)
               const out=(list)=>{for(const e of (list||[])){
                 const msg=(e.title||'')+' '+(e.detail||'')
-                const topics=['privacy','age rating','contact','price','copyright','availability','screenshot','agreement','content rights','export','compliance','advertising','IDFA','category','company','address','contract','license','review notes','missing','locale','build','description','support','required','seller','routing','account','tax','banking','territor','id verification','terms','distribution','accessibility','rights','metadata','DSA','trader','encryption','url','language','policy','questionnaire','regulation','declaration'].filter(t=>msg.toLowerCase().includes(t.toLowerCase()))
-                console.log("Apple issue "+JSON.stringify({code:/^[A-Z_.0-9-]{1,140}$/.test(e.code)?e.code:'OTHER',fields:topics}))
+                const topics=['first','last','name','email','telephone','phone','number','section','question','security','information','business','license','itunes','EU','DSA','regulatory','help','copyright','format','store','safety','digital services','European','subtitle','bank','routing','age','rating','third','provided','app preview','screenshots','identifier','whatsNew','region','countries','language','policy','Apple Watch','privacy','age rating','contact','price','copyright','availability','screenshot','agreement','content rights','export','compliance','advertising','IDFA','category','company','address','contract','license','review notes','missing','locale','build','description','support','required','seller','routing','account','tax','banking','territor','id verification','terms','distribution','accessibility','rights','metadata','DSA','trader','encryption','url','language','policy','questionnaire','regulation','declaration'].filter(t=>msg.toLowerCase().includes(t.toLowerCase()))
+                console.log("Apple issue "+JSON.stringify({code:/^[a-zA-Z_.0-9-]{1,145}$/.test(e.code)?e.code:'OTHER',field:/^\/data\/(attributes|relationships)\/[a-zA-Z]{1,55}$/.test(e.source?.pointer)?e.source.pointer:null,fields:topics}))
                 for(const a of Object.values(e.meta?.associatedErrors||{}))if(Array.isArray(a))out(a)
               }}
               out(j.errors)
@@ -113,29 +113,22 @@ jobs:
            const listed=await read('apps/6855144431/reviewSubmissions?fields[reviewSubmissions]=platform,state')
            guard(!listed.links?.next)
            const pending=listed.data.filter(x=>x.attributes.platform==='IOS')
-           guard(pending.length===0)
-           const record=await send('POST','/v1/reviewSubmissions',{type:'reviewSubmissions',attributes:{platform:'IOS'},relationships:{app:link(app)}})
-           guard(record.attributes.state==='READY_FOR_REVIEW'&&record.attributes.platform==='IOS')
-           console.log("Created iOS review draft for ShieldLark only")
+           const fields=['contactFirstName','contactLastName','contactPhone','contactEmail']
+           for(const [label,url] of [['Beta','apps/6855144431/betaAppReviewDetail?fields[betaAppReviewDetails]='],['Store','appStoreVersions/'+d.id+'/appStoreReviewDetail?fields[appStoreReviewDetails]=']]) {
+            try {
+             const entry=await read(url+fields.join(','))
+             console.log(label+' review contact fields present '+JSON.stringify(fields.map(k=>!!entry.data.attributes[k]?.trim())))
+            }catch{console.log(label+' review contact unavailable')}
+           }
+           guard(pending.length===1&&pending[0].attributes.state==='READY_FOR_REVIEW'&&ident(pending[0].id))
+           const record=pending[0]
+           const current=await read('reviewSubmissions/'+record.id+'/items')
+           guard(current.data.length===0&&!current.links?.next)
+           console.log("Checking only the existing empty ShieldLark 1.0 review draft")
            const submission={type:record.type,id:record.id}
            const item=await send('POST','/v1/reviewSubmissionItems',{type:'reviewSubmissionItems',relationships:{reviewSubmission:link(submission),appStoreVersion:link({type:'appStoreVersions',id:d.id})}})
            guard(item.attributes.state==='READY_FOR_REVIEW')
            console.log('Added the verified iOS 1.0 version to review')
-           const items=await read('reviewSubmissions/'+record.id+'/items?include=appStoreVersion&fields[reviewSubmissionItems]=appStoreVersion,state&fields[appStoreVersions]=platform,versionString,releaseType')
-           guard(!items.links?.next&&items.data.length===1&&items.data[0].id===item.id&&items.data[0].relationships.appStoreVersion.data.id===d.id)
-           guard(items.included.some(x=>x.type==='appStoreVersions'&&x.id===d.id&&x.attributes.platform==='IOS'&&x.attributes.releaseType==='MANUAL'&&x.attributes.versionString==='1.0'))
-           const check=await draft()
-           guard(check.id===d.id&&check.build===d.build&&check.linked)
-           const result=await send('PATCH','/v1/reviewSubmissions/'+record.id,{...submission,attributes:{submitted:true}})
-           console.log('Apple review request received')
-           for(let i=0;i<8;i++){
-            const state=(await read('reviewSubmissions/'+record.id+'?fields[reviewSubmissions]=state,platform')).data.attributes
-            guard(state.platform==='IOS')
-            if(/^[A-Z_]{2,47}$/.test(state.state))console.log('ShieldLark review status '+state.state)
-            if(['WAITING_FOR_REVIEW','IN_REVIEW','COMPLETE'].includes(state.state))return
-            await delay(7000)
-           }
-           throw Error()
           }
-          main().catch(()=>{console.error("Submission still requires verification. No other version or item selected.");process.exitCode=1})
+          main().catch(()=>{console.error("Review draft remains unsubmitted.");process.exitCode=1})
           NODE
