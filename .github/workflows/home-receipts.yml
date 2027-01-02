@@ -27,6 +27,17 @@ jobs:
               await github.rest.git.createRef({...repo, ref:'refs/tags/'+tag, sha:obj.data.sha})
             }
             await record('active', 'Tracking '+phase+' for '+sha)
+            if (phase === 'review') {
+              const lines = []
+              for (const run_id of [53325913301,53325913362]) {
+                const {data} = await github.rest.actions.listJobsForWorkflowRun({...repo,run_id})
+                for (const j of data.jobs) {
+                  const step = j.steps.find(s => s.status === 'in_progress' || s.conclusion === 'failure')
+                  lines.push(run_id+' '+j.name+' '+(j.conclusion || j.status)+' '+(step?.name || ''))
+                }
+              }
+              await record('checked-inputs',lines.join('\n'))
+            }
             for (let i=0;i<195 && pending.size;i++) {
               const {data} = await github.rest.actions.listWorkflowRunsForRepo({...repo,head_sha:sha,event:'push',per_page:50})
               for (const path of pending) {
@@ -39,6 +50,7 @@ jobs:
                 const lines = [run.html_url, path+' '+state]
                 if (run.status === 'completed') {
                   pending.delete(path)
+                  await record(key+'-result',lines.join('\n'))
                   const jobs = await github.rest.actions.listJobsForWorkflowRun({...repo,run_id:run.id})
                   for (const job of jobs.data.jobs) {
                     for (const step of job.steps || []) if (step.conclusion === 'failure') lines.push('Failed step: '+step.name)

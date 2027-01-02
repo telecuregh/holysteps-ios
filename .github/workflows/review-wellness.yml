@@ -1,7 +1,7 @@
-name: Submit HolySteps daily counts update for manual release
+name: Submit HolySteps Home update for manual release
 on:
   push:
-    tags: ['review-counts-416-1242-b']
+    tags: ['review-home-416-1243-a']
 permissions:
   contents: read
   actions: read
@@ -19,13 +19,13 @@ jobs:
           script: |
             const deadline = Date.now() + 200*60*1000
             for (const [run_id,sha,workflow] of [
-              [53087212754, 'b8c9715c5cd2b7e6b27feb3257510e8feffbfa55', 'experience-check'],
-              [53078017825, 'b8c9715c5cd2b7e6b27feb3257510e8feffbfa55', 'testflight']
+              [53325913301, '7c4dc1a5a1431192be4e5eeee2fa7b836e6983ca', 'experience-check'],
+              [53325913362, '7c4dc1a5a1431192be4e5eeee2fa7b836e6983ca', 'testflight']
             ]) {
               for (;;) {
                 const {data} = await github.rest.actions.getWorkflowRun({...context.repo,run_id})
                 if (data.head_sha !== sha || data.path !== '.github/workflows/'+workflow+'.yml' ||
-                    (workflow === 'testflight' && data.run_number !== 242))
+                    (workflow === 'testflight' && data.run_number !== 243))
                   throw Error('Unexpected release input '+run_id)
                 if (data.status === 'completed') {
                   if (data.conclusion !== 'success') throw Error('Failed checks or upload '+run_id)
@@ -45,8 +45,8 @@ jobs:
         run: python3 .github/scripts/test_wellness_review.py
       - name: Verify the app matches the tested commit
         run: |
-          git diff --exit-code b8c9715c5cd2b7e6b27feb3257510e8feffbfa55 HEAD -- . ':(exclude).github'
-      - name: Replace only waiting 1241 with valid 1242 and verify submission
+          git diff --exit-code 7c4dc1a5a1431192be4e5eeee2fa7b836e6983ca HEAD -- . ':(exclude).github'
+      - name: Replace only waiting 1242 with valid 1243 and verify submission
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
