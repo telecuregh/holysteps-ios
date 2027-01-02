@@ -320,21 +320,37 @@ final class SmokeUITests: XCTestCase {
         profile(app)
         section(app, "Settings")
         let edit = app.buttons.matching(identifier: "edit-home")
-        let vision = app.switches.matching(identifier: "home-section-vision")
-        let fitness = app.switches.matching(identifier: "home-metric-fitness")
-        visible(app, edit, "Edit Home", scroll: true).tap()
-        let board = visible(app, vision, "Vision Board")
-        XCTAssertEqual(board.value as? String, "1")
-        XCTAssertFalse(app.switches["home-metric-cycle"].exists)
-        shot(app, "settings-edit-home")
-        board.tap()
-        visible(app, fitness, "Fitness", scroll: true).tap()
+        let any = app.descendants(matching: .any)
+        func openEditor() {
+            visible(app, edit, "Edit Home", scroll: true).tap()
+            // Wait for the cover to be on screen before resolving its controls.
+            control(app, "Save changes")
+            shot(app, "settings-edit-home")
+        }
+        func option(_ id: String, _ title: String, _ expected: String) -> XCUIElement {
+            // SwiftUI can expose the identifier on a toggle's container and the
+            // switch separately. Match the actual value instead of tapping a title.
+            let matches = any.matching(NSPredicate(format:
+                "(identifier == %@ OR label == %@) AND (value == '0' OR value == '1')", id, title))
+            let element = visible(app, matches, title, scroll: true)
+            XCTAssertEqual(element.value as? String, expected, title)
+            return element
+        }
+        let vision = "home-section-vision"
+        let fitness = "home-metric-fitness"
+        openEditor()
+        XCTAssertFalse(any.matching(identifier: "home-metric-cycle").firstMatch.exists)
+        option(vision, "Vision Board", "1").tap()
+        _ = option(vision, "Vision Board", "0")
+        option(fitness, "Fitness", "1").tap()
+        _ = option(fitness, "Fitness", "0")
         control(app, "Save changes").tap()
-        visible(app, edit, "Edit Home", scroll: true).tap()
-        XCTAssertEqual(visible(app, vision, "Vision Board").value as? String, "0")
-        XCTAssertEqual(visible(app, fitness, "Fitness", scroll: true).value as? String, "0")
+        openEditor()
+        _ = option(vision, "Vision Board", "0")
+        _ = option(fitness, "Fitness", "0")
         control(app, "Restore defaults").tap()
-        XCTAssertEqual(visible(app, vision, "Vision Board", scroll: true).value as? String, "1")
+        _ = option(vision, "Vision Board", "1")
+        _ = option(fitness, "Fitness", "1")
         control(app, "Save changes").tap()
     }
 
