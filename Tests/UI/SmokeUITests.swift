@@ -358,7 +358,7 @@ final class SmokeUITests: XCTestCase {
                     }
                 }
                 if drag==0 {
-                    print("QA editor " + id + " candidates " + String(controls.count) + " switches " + String(app.switches.count) + " values " + last.joined(separator: ","))
+                    print("QA editor", id, "candidates", controls.count, "switches", app.switches.count, "values", last.joined(separator: ","))
                 }
                 if drag<4 {
                     let up = frame.isEmpty ? drag<2 : frame.midY > app.frame.midY
