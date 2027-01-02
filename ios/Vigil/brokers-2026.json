@@ -1,0 +1,6527 @@
+[
+ {
+  "id": "1000",
+  "name": "01Advertising Inc.",
+  "alias": "",
+  "hosts": [
+   "01advertising.com"
+  ],
+  "email": "privacy@01advertising.com",
+  "notice": "https://www.01advertising.com/legal/dsar/"
+ },
+ {
+  "id": "1001",
+  "name": "Swarm Holdings, Inc.",
+  "alias": "",
+  "hosts": [
+   "theswarm.com"
+  ],
+  "email": "privcy@theswarm.com",
+  "notice": "https://www.theswarm.com/privacy"
+ },
+ {
+  "id": "1002",
+  "name": "Acronymix LLC",
+  "alias": "",
+  "hosts": [
+   "acronymix.com"
+  ],
+  "email": "privacy@acronymix.com",
+  "notice": ""
+ },
+ {
+  "id": "1003",
+  "name": "Brooks Integrated Marketing, LLC",
+  "alias": "",
+  "hosts": [
+   "brooksim.com"
+  ],
+  "email": "privacy@brooksim.com",
+  "notice": "https://www.brooksim.com/privacy-policy"
+ },
+ {
+  "id": "1004",
+  "name": "Bachmanity, Inc.",
+  "alias": "Aviato",
+  "hosts": [
+   "aviato.co"
+  ],
+  "email": "privacy@aviato.co",
+  "notice": "https://www.aviato.co/legal/privacy"
+ },
+ {
+  "id": "1005",
+  "name": "AggKnowledge Inc.",
+  "alias": "",
+  "hosts": [
+   "aggknowledge.ai"
+  ],
+  "email": "privacy@aggknowledge.ai",
+  "notice": "https://www.aggknowledge.ai/privacypolicy"
+ },
+ {
+  "id": "1006",
+  "name": "Global Source Data Solutions Inc",
+  "alias": "",
+  "hosts": [
+   "gsdsi.com"
+  ],
+  "email": "privacy@gsdsi.com",
+  "notice": "https://gsdsi.com/privacy"
+ },
+ {
+  "id": "1007",
+  "name": "EAB Global, Inc.",
+  "alias": "",
+  "hosts": [
+   "eab.com"
+  ],
+  "email": "legal@eab.com",
+  "notice": "https://eab.com/privacy-policy/"
+ },
+ {
+  "id": "1008",
+  "name": "HealthWise Data",
+  "alias": "",
+  "hosts": [
+   "healthwisedata.com"
+  ],
+  "email": "privacy@healthwisedata.com",
+  "notice": "https://www.healthwisedata.com"
+ },
+ {
+  "id": "1009",
+  "name": "Compact Information Systems, LLC",
+  "alias": "Deep Sync",
+  "hosts": [
+   "deepsync.com"
+  ],
+  "email": "privacy.compliance@deepsync.com",
+  "notice": ""
+ },
+ {
+  "id": "1010",
+  "name": "DealerDirect LLC",
+  "alias": "FordDirect",
+  "hosts": [
+   "forddirect.com"
+  ],
+  "email": "dprivacy@forddirect.com",
+  "notice": ""
+ },
+ {
+  "id": "1011",
+  "name": "MedPro Systems, LLC",
+  "alias": "MedPro Systems",
+  "hosts": [
+   "medprosystems.com"
+  ],
+  "email": "privacy@medprosystems.com",
+  "notice": ""
+ },
+ {
+  "id": "1012",
+  "name": "SalesIntel Research, Inc.",
+  "alias": "",
+  "hosts": [
+   "salesintel.io"
+  ],
+  "email": "support@salesintel.io",
+  "notice": ""
+ },
+ {
+  "id": "1013",
+  "name": "Vistar Media Inc.",
+  "alias": "",
+  "hosts": [
+   "vistarmedia.com"
+  ],
+  "email": "privacy@vistarmedia.com",
+  "notice": "https://www.vistarmedia.com"
+ },
+ {
+  "id": "1014",
+  "name": "True Blue Analytics LLC",
+  "alias": "",
+  "hosts": [
+   "trueblueanalytics.org"
+  ],
+  "email": "Privacy@trueblueanalytics.org",
+  "notice": "https://trueblueanalytics.org/"
+ },
+ {
+  "id": "1015",
+  "name": "OWMN, LTD.",
+  "alias": "BRIDGE",
+  "hosts": [
+   "thebridgecorp.com"
+  ],
+  "email": "privacy@thebridgecorp.com",
+  "notice": ""
+ },
+ {
+  "id": "1016",
+  "name": "BECAUSAL, INC.",
+  "alias": "",
+  "hosts": [
+   "becausal.com"
+  ],
+  "email": "privacy@becausal.com",
+  "notice": "https://www.becausal.com/personal-information"
+ },
+ {
+  "id": "1017",
+  "name": "Aidentified, Inc.",
+  "alias": "",
+  "hosts": [
+   "aidentified.com"
+  ],
+  "email": "privacy@aidentified.com",
+  "notice": "https://www.aidentified.com/privacy--policy"
+ },
+ {
+  "id": "1018",
+  "name": "Lookify.io",
+  "alias": "",
+  "hosts": [
+   "lookify.io"
+  ],
+  "email": "support@lookify.io",
+  "notice": ""
+ },
+ {
+  "id": "1020",
+  "name": "InfoPay, Inc",
+  "alias": "InfoTracer; GoodCar; Propertychecker; EntityCheck; Sentinex; Courtcasefinder; Statecourts; Thepublicindex; IDStrong; CourtRecords; StateRecords; RecordsFinder",
+  "hosts": [
+   "courtcasefinder.com",
+   "courtrecords.us",
+   "entitycheck.com",
+   "goodcar.com",
+   "idstrong.com",
+   "infopay.com",
+   "infotracer.com",
+   "propertychecker.com",
+   "recordsfinder.com",
+   "sentinex.org",
+   "statecourts.org",
+   "staterecords.org",
+   "thepublicindex.org"
+  ],
+  "email": "compliance@infopay.com",
+  "notice": ""
+ },
+ {
+  "id": "1021",
+  "name": "Ownco, LLC",
+  "alias": "MonitorBase",
+  "hosts": [
+   "monitorbase.com"
+  ],
+  "email": "privacy@monitorbase.com",
+  "notice": "https://my.monitorbase.com/privacypolicy"
+ },
+ {
+  "id": "1022",
+  "name": "Key Marketing Advantage",
+  "alias": "Key Marketing Advantage",
+  "hosts": [
+   "keymarketingadvantage.com"
+  ],
+  "email": "lbridson@keymarketingadvantage.com",
+  "notice": ""
+ },
+ {
+  "id": "1023",
+  "name": "Message Digital LLC",
+  "alias": "",
+  "hosts": [
+   "messagedigital.com"
+  ],
+  "email": "privacy@messagedigital.com",
+  "notice": "https://messagedigital.com/my-data"
+ },
+ {
+  "id": "1024",
+  "name": "Data Axle Inc.",
+  "alias": "Data Axle",
+  "hosts": [
+   "data-axle.com"
+  ],
+  "email": "privacyteam@data-axle.com",
+  "notice": "https://www.data-axle.com"
+ },
+ {
+  "id": "1025",
+  "name": "Consumerbase, LLC",
+  "alias": "Exact Data",
+  "hosts": [
+   "exactdata.com"
+  ],
+  "email": "privacy@exactdata.com",
+  "notice": "https://www.exactdata.com"
+ },
+ {
+  "id": "1026",
+  "name": "Epsilon Data Management, LLC",
+  "alias": "",
+  "hosts": [
+   "epsilon.com"
+  ],
+  "email": "privacy@epsilon.com",
+  "notice": "https://legal.epsilon.com/dsr/"
+ },
+ {
+  "id": "1027",
+  "name": "Buyerlink Inc.",
+  "alias": "",
+  "hosts": [
+   "buyerlink.co"
+  ],
+  "email": "legal@buyerlink.com",
+  "notice": ""
+ },
+ {
+  "id": "1028",
+  "name": "People Data Labs",
+  "alias": "",
+  "hosts": [
+   "peopledatalabs.com"
+  ],
+  "email": "privacy@peopledatalabs.com",
+  "notice": "https://privacy.peopledatalabs.com/policies?name=privacy-policy"
+ },
+ {
+  "id": "1029",
+  "name": "DonorBase, Inc.",
+  "alias": "DonorBase",
+  "hosts": [
+   "donorbase.com"
+  ],
+  "email": "doba_privacy@donorbase.com",
+  "notice": ""
+ },
+ {
+  "id": "1030",
+  "name": "AutoWeb, Inc.",
+  "alias": "",
+  "hosts": [
+   "autoweb.com"
+  ],
+  "email": "AutoLegal@autoweb.com",
+  "notice": ""
+ },
+ {
+  "id": "1031",
+  "name": "Valassis Communications, Inc.",
+  "alias": "Valassis Communications, Inc., an RRD Company",
+  "hosts": [
+   "rrd.com"
+  ],
+  "email": "valassisprivacy.request@rrd.com",
+  "notice": "https://www.rrd.com/privacy-policy/valassis"
+ },
+ {
+  "id": "1032",
+  "name": "Veeva Systems Inc.",
+  "alias": "",
+  "hosts": [
+   "veeva.com"
+  ],
+  "email": "privacy@veeva.com",
+  "notice": ""
+ },
+ {
+  "id": "1033",
+  "name": "Unearth Campaigns LLC",
+  "alias": "Atlas Influence Targeting",
+  "hosts": [
+   "atlasinfluence.com",
+   "unearthcampaigns.com"
+  ],
+  "email": "privacy@unearthcampaigns.com",
+  "notice": "https://www.unearthcampaigns.com/privacy-policy/#ca"
+ },
+ {
+  "id": "1034",
+  "name": "Demandbase, Inc.",
+  "alias": "",
+  "hosts": [
+   "demandbase.com"
+  ],
+  "email": "privacy@demandbase.com",
+  "notice": "https://www.demandbase.com/privacy-center.html?ketch_preferences_tab=rightsTab"
+ },
+ {
+  "id": "1035",
+  "name": "Melissa Data Corporation",
+  "alias": "Melissa",
+  "hosts": [
+   "melissa.com"
+  ],
+  "email": "compliance+ccpa@melissa.com",
+  "notice": ""
+ },
+ {
+  "id": "1036",
+  "name": "Censia, Inc.",
+  "alias": "Censia",
+  "hosts": [
+   "censia.com"
+  ],
+  "email": "support@censia.com",
+  "notice": ""
+ },
+ {
+  "id": "1037",
+  "name": "adsquare GmbH",
+  "alias": "",
+  "hosts": [
+   "adsquare.com"
+  ],
+  "email": "privacy@adsquare.com",
+  "notice": "https://adsquare.com/"
+ },
+ {
+  "id": "1038",
+  "name": "Sovrn, Inc.",
+  "alias": "",
+  "hosts": [
+   "sovrn.com"
+  ],
+  "email": "privacy@sovrn.com",
+  "notice": ""
+ },
+ {
+  "id": "1039",
+  "name": "Modigie Inc",
+  "alias": "Modigie",
+  "hosts": [
+   "modigie.com"
+  ],
+  "email": "kleclaire@modigie.com",
+  "notice": "https://modigie.com/privacy-policy/"
+ },
+ {
+  "id": "1040",
+  "name": "REAL INTENT INC",
+  "alias": "",
+  "hosts": [
+   "realintent.co"
+  ],
+  "email": "privacy@realintent.co",
+  "notice": ""
+ },
+ {
+  "id": "1041",
+  "name": "Precisely Software Incorporated",
+  "alias": "Precisely",
+  "hosts": [
+   "cloud.precisely.com",
+   "cloudnative.precisely.com",
+   "data.precisely.com",
+   "developer.precisely.com",
+   "geotax.com",
+   "mapinfomarketplace.precisely.com",
+   "portal.spectrum.precisely.com",
+   "precisely.com"
+  ],
+  "email": "privacy@precisely.com",
+  "notice": "https://www.precisely.com/legal/california-notice-at-collection-and-privacy-notice"
+ },
+ {
+  "id": "1042",
+  "name": "Nuwber Inc",
+  "alias": "",
+  "hosts": [
+   "nuwber.com"
+  ],
+  "email": "support@nuwber.com",
+  "notice": "https://nuwber.com/policy"
+ },
+ {
+  "id": "1043",
+  "name": "Explorium Inc.",
+  "alias": "Explorium",
+  "hosts": [
+   "explorium.ai"
+  ],
+  "email": "contact@explorium.ai",
+  "notice": ""
+ },
+ {
+  "id": "1044",
+  "name": "Samba TV, Inc.",
+  "alias": "",
+  "hosts": [
+   "samba.tv"
+  ],
+  "email": "jagdip.sekhon@samba.tv",
+  "notice": ""
+ },
+ {
+  "id": "1045",
+  "name": "Juicebox App, Inc.",
+  "alias": "",
+  "hosts": [
+   "juicebox.ai"
+  ],
+  "email": "privacy@juicebox.work",
+  "notice": "https://juicebox.ai/"
+ },
+ {
+  "id": "1046",
+  "name": "Azira, LLC",
+  "alias": "Azira. LLC",
+  "hosts": [
+   "azira.com"
+  ],
+  "email": "privacy@azira.com",
+  "notice": "https://azira.com/privacy-policy"
+ },
+ {
+  "id": "1047",
+  "name": "L.S Mobile Apps Holdings LTD",
+  "alias": "",
+  "hosts": [
+   "lsmapps.com"
+  ],
+  "email": "guy.hamawi@lsmapps.com",
+  "notice": "https://www.lsmapps.com/ccpa"
+ },
+ {
+  "id": "1048",
+  "name": "Cision",
+  "alias": "Cision",
+  "hosts": [
+   "cision.com"
+  ],
+  "email": "dpo@cision.com",
+  "notice": "https://portals.dporganizer.com/fa778b0e-817f-4c96-b13d-e2b614470033"
+ },
+ {
+  "id": "1049",
+  "name": "Crimson Hexagon",
+  "alias": "Brandwatch",
+  "hosts": [
+   "brandwatch.com"
+  ],
+  "email": "dpo@cision.com",
+  "notice": "https://portals.dporganizer.com/fa778b0e-817f-4c96-b13d-e2b614470033"
+ },
+ {
+  "id": "1050",
+  "name": "A Direct Marketing Inc",
+  "alias": "Bookyourdata",
+  "hosts": [
+   "bookyourdata.com"
+  ],
+  "email": "data@bookyourdata.com",
+  "notice": "https://www.bookyourdata.com"
+ },
+ {
+  "id": "1051",
+  "name": "VentiveIQ LLC",
+  "alias": "",
+  "hosts": [
+   "ventiveiq.com"
+  ],
+  "email": "privacy@ventiveiq.com",
+  "notice": "https://ventiveiq.com"
+ },
+ {
+  "id": "1052",
+  "name": "Lusha Systems, Inc",
+  "alias": "Lusha",
+  "hosts": [
+   "lusha.com"
+  ],
+  "email": "legal@lusha.com",
+  "notice": "https://www.lusha.com/legal/privacy-notice/"
+ },
+ {
+  "id": "1053",
+  "name": "AnalyticsIQ Inc",
+  "alias": "",
+  "hosts": [
+   "analytics-iq.com"
+  ],
+  "email": "privacy@analyticsiq.com",
+  "notice": "https://analytics-iq.com/privacy-policy/"
+ },
+ {
+  "id": "1054",
+  "name": "TripleLift, Inc.",
+  "alias": "TripleLift, Inc.",
+  "hosts": [
+   "triplelift.com"
+  ],
+  "email": "privacy@triplelift.com",
+  "notice": "https://triplelift.com/user-rights-policy-and-opt-out/"
+ },
+ {
+  "id": "1055",
+  "name": "ACH, Address Clearing House",
+  "alias": "",
+  "hosts": [
+   "achcoop.com"
+  ],
+  "email": "privacy@achcoop.com",
+  "notice": "https://www.achcoop.com/"
+ },
+ {
+  "id": "1056",
+  "name": "M1 Data & Analytics, LLC",
+  "alias": "",
+  "hosts": [
+   "m1-data.com"
+  ],
+  "email": "service@m1-data.com",
+  "notice": "https://m1-data.com/unsubscribe/"
+ },
+ {
+  "id": "1057",
+  "name": "Alliant Cooperative Data Solutions LLC",
+  "alias": "",
+  "hosts": [
+   "alliantinsight.com"
+  ],
+  "email": "compliance@alliantdata.com",
+  "notice": "https://alliantinsight.com/alliant-privacy-policy/"
+ },
+ {
+  "id": "1058",
+  "name": "Definitive Healthcare LLC",
+  "alias": "NA",
+  "hosts": [
+   "definitivehc.com"
+  ],
+  "email": "privacy@definitivehc.com",
+  "notice": "https://www.definitivehc.com/privacy-center"
+ },
+ {
+  "id": "1059",
+  "name": "Data Partners, Inc.",
+  "alias": "DataPartners",
+  "hosts": [
+   "datapartners.com"
+  ],
+  "email": "info@datapartners.com",
+  "notice": "https://datapartners.com/donotsellmyinformation/"
+ },
+ {
+  "id": "1060",
+  "name": "Statara Solutions LLC",
+  "alias": "",
+  "hosts": [
+   "statara.com"
+  ],
+  "email": "privacy@statara.com",
+  "notice": "https://statara.com/privacy/"
+ },
+ {
+  "id": "1061",
+  "name": "TargetSmart Communications LLC",
+  "alias": "",
+  "hosts": [
+   "targetsmart.com"
+  ],
+  "email": "privacy@targetsmart.com",
+  "notice": "https://privacy.targetsmart.com/"
+ },
+ {
+  "id": "1062",
+  "name": "Focus USA, Inc.",
+  "alias": "Focus USA",
+  "hosts": [
+   "focus-usa.com"
+  ],
+  "email": "privacy@focus-usa.com",
+  "notice": "https://www.focus-usa.com/your-privacy-choices/"
+ },
+ {
+  "id": "1063",
+  "name": "upcell, LLC",
+  "alias": "upcell",
+  "hosts": [
+   "upcell.io"
+  ],
+  "email": "policy@upcell.io",
+  "notice": "https://www.upcell.io/data-claim"
+ },
+ {
+  "id": "1064",
+  "name": "LeadIQ, Inc",
+  "alias": "",
+  "hosts": [
+   "leadiq.com"
+  ],
+  "email": "privacy@leadiq.com",
+  "notice": "https://leadiq.com/privacy-center"
+ },
+ {
+  "id": "1065",
+  "name": "6sense Insights, Inc.",
+  "alias": "",
+  "hosts": [
+   "6sense.com"
+  ],
+  "email": "privacy@6sense.com",
+  "notice": ""
+ },
+ {
+  "id": "1066",
+  "name": "Magnite Inc",
+  "alias": "",
+  "hosts": [
+   "magnite.com"
+  ],
+  "email": "privacy@magnite.com",
+  "notice": ""
+ },
+ {
+  "id": "1067",
+  "name": "Catalina Marketing Corporation",
+  "alias": "Catalina Marketing",
+  "hosts": [
+   "catalina.com"
+  ],
+  "email": "privacyteam@catalina.com",
+  "notice": ""
+ },
+ {
+  "id": "1068",
+  "name": "Simio Cloud, LLC",
+  "alias": "",
+  "hosts": [
+   "simiocloud.com"
+  ],
+  "email": "privacy@simiocloud.com",
+  "notice": "https://simiocloud.com/simiocloud-products-services-privacy-policy/"
+ },
+ {
+  "id": "1069",
+  "name": "Collective Data Solutions, LLC",
+  "alias": "",
+  "hosts": [
+   "collectivedata.io"
+  ],
+  "email": "legal@collectivedata.io",
+  "notice": ""
+ },
+ {
+  "id": "1070",
+  "name": "DecisionLinks LLC",
+  "alias": "DecisionLinks",
+  "hosts": [
+   "decisionlinks.com"
+  ],
+  "email": "support@decisionlinks.com",
+  "notice": ""
+ },
+ {
+  "id": "1071",
+  "name": "Clearview AI, Inc.",
+  "alias": "",
+  "hosts": [
+   "clearview.ai"
+  ],
+  "email": "privacy-requests@clearview.ai",
+  "notice": "https://www.clearview.ai/privacy-and-requests"
+ },
+ {
+  "id": "1072",
+  "name": "Seamless Contacts, Inc.",
+  "alias": "Seamless",
+  "hosts": [
+   "seamless.ai"
+  ],
+  "email": "privacy@seamlessleads.com",
+  "notice": "https://preferences.seamless.ai/"
+ },
+ {
+  "id": "1073",
+  "name": "Quad Graphics, Inc.",
+  "alias": "Quad; Rise",
+  "hosts": [
+   "quad.com"
+  ],
+  "email": "DataBroker@quad.com",
+  "notice": "https://www.quad.com/legal/privacy-policy"
+ },
+ {
+  "id": "1074",
+  "name": "HubSpot, Inc.",
+  "alias": "",
+  "hosts": [
+   "clearbit.com",
+   "hubspot.com"
+  ],
+  "email": "Privacy@hubspot.com",
+  "notice": ""
+ },
+ {
+  "id": "1075",
+  "name": "Pacific East Research Inc",
+  "alias": "PacificEast Research",
+  "hosts": [
+   "pacificeast.com"
+  ],
+  "email": "privacy@pacificeast.com",
+  "notice": ""
+ },
+ {
+  "id": "1076",
+  "name": "Carry Technologies Inc.",
+  "alias": "Hightouch",
+  "hosts": [
+   "hightouch.com"
+  ],
+  "email": "legal@hightouch.com",
+  "notice": ""
+ },
+ {
+  "id": "1077",
+  "name": "LightBox Parent, L.P.",
+  "alias": "LightBox Parent, L.P.",
+  "hosts": [
+   "lightboxre.com"
+  ],
+  "email": "privacyinfo@lightboxre.com",
+  "notice": ""
+ },
+ {
+  "id": "1078",
+  "name": "Datonics LLC",
+  "alias": "",
+  "hosts": [
+   "datonics.com"
+  ],
+  "email": "data-broker-ca@datonics.com",
+  "notice": "https://datonics.com/"
+ },
+ {
+  "id": "1079",
+  "name": "Crunchbase, Inc.",
+  "alias": "Crunchbase",
+  "hosts": [
+   "crunchbase.com"
+  ],
+  "email": "legal@crunchbase.com",
+  "notice": "https://about.crunchbase.com/terms-of-service/privacy-policy"
+ },
+ {
+  "id": "1080",
+  "name": "MaxMind, Inc.",
+  "alias": "MaxMind",
+  "hosts": [
+   "maxmind.com"
+  ],
+  "email": "tgonzalez@maxmind.com",
+  "notice": "https://www.maxmind.com/en/privacy-policy"
+ },
+ {
+  "id": "1081",
+  "name": "MULTIMEDIA LISTS, INC.",
+  "alias": "MULTIMEDIA LISTS, INC.",
+  "hosts": [
+   "multimedialists.com"
+  ],
+  "email": "daniel@multimedialists.com",
+  "notice": ""
+ },
+ {
+  "id": "1082",
+  "name": "Vertical Int, Inc.",
+  "alias": "Enrich Layer",
+  "hosts": [
+   "enrichlayer.com"
+  ],
+  "email": "privacy@enrichlayer.com",
+  "notice": "https://enrichlayer.com/privacy-policy"
+ },
+ {
+  "id": "1083",
+  "name": "ContactOut Limited",
+  "alias": "",
+  "hosts": [
+   "contactout.com"
+  ],
+  "email": "albert@contactout.io",
+  "notice": "https://contactout.com/privacy_data_subjects"
+ },
+ {
+  "id": "1084",
+  "name": "ProspectBase UK Limited",
+  "alias": "",
+  "hosts": [
+   "prospectbase.com"
+  ],
+  "email": "privacyrequests@prospectbase.com",
+  "notice": ""
+ },
+ {
+  "id": "1085",
+  "name": "TechTarget, Inc",
+  "alias": "Informa TechTarget",
+  "hosts": [
+   "informatechtarget.com",
+   "techtarget.com"
+  ],
+  "email": "privacy@techtarget.com",
+  "notice": "https://techtarget.zendesk.com/hc/en-us/requests/new?ticket_form_id=360004852434"
+ },
+ {
+  "id": "1086",
+  "name": "Anteriad, LLC",
+  "alias": "Anteriad, LLC",
+  "hosts": [
+   "anteriad.com"
+  ],
+  "email": "privacy@anteriad.com",
+  "notice": ""
+ },
+ {
+  "id": "1087",
+  "name": "iWave Information Systems",
+  "alias": "Kindsight",
+  "hosts": [
+   "kindsight.io"
+  ],
+  "email": "privacy+california@iwave.com",
+  "notice": ""
+ },
+ {
+  "id": "1088",
+  "name": "Zenleads, Inc.",
+  "alias": "Apollo.io",
+  "hosts": [
+   "apollo.io"
+  ],
+  "email": "dpo@apollo.io",
+  "notice": ""
+ },
+ {
+  "id": "1089",
+  "name": "LiveRamp Holdings, Inc.",
+  "alias": "",
+  "hosts": [
+   "liveramp.com"
+  ],
+  "email": "consumercare@liveramp.com",
+  "notice": ""
+ },
+ {
+  "id": "1090",
+  "name": "Tagis Inc",
+  "alias": "Amplemarket",
+  "hosts": [
+   "amplemarket.com"
+  ],
+  "email": "legal@amplemarket.com",
+  "notice": ""
+ },
+ {
+  "id": "1091",
+  "name": "Yobi Ventures, Inc.",
+  "alias": "Yobi AI",
+  "hosts": [
+   "yobi.ai"
+  ],
+  "email": "privacy@yobi.ai",
+  "notice": "https://www.yobi.ai/opt-out"
+ },
+ {
+  "id": "1092",
+  "name": "Revenue Roll Inc.",
+  "alias": "Tie",
+  "hosts": [
+   "meettie.com"
+  ],
+  "email": "info@meettie.com",
+  "notice": ""
+ },
+ {
+  "id": "1093",
+  "name": "The Segerdahl LLC",
+  "alias": "SG360",
+  "hosts": [
+   "sg360.com"
+  ],
+  "email": "charlesg@sg360.com",
+  "notice": "https://sg360.com/do-not-sell-my-info/"
+ },
+ {
+  "id": "1094",
+  "name": "Experian Information Solutions, Inc",
+  "alias": "",
+  "hosts": [
+   "experian.com"
+  ],
+  "email": "CA_DROP_FSD@experian.com",
+  "notice": ""
+ },
+ {
+  "id": "1095",
+  "name": "Outlogic, LLC",
+  "alias": "",
+  "hosts": [
+   "outlogic.io"
+  ],
+  "email": "privacy@outlogic.io",
+  "notice": ""
+ },
+ {
+  "id": "1096",
+  "name": "Altair Data Resources, Inc",
+  "alias": "",
+  "hosts": [
+   "altairdata.com"
+  ],
+  "email": "dciriello@altairci.com",
+  "notice": "https://www.altairdata.com/consumer-info"
+ },
+ {
+  "id": "1097",
+  "name": "Matchbook Data, LLC",
+  "alias": "",
+  "hosts": [
+   "matchbookdata.com"
+  ],
+  "email": "privacy@matchbookdata.com",
+  "notice": ""
+ },
+ {
+  "id": "1098",
+  "name": "HealthLink Dimensions",
+  "alias": "HealthLink Dimensions",
+  "hosts": [
+   "healthlinkdimensions.com"
+  ],
+  "email": "privacy@healthlinkdimensions.com",
+  "notice": "https://healthlinkdimensions.com/consumerprivacyrights"
+ },
+ {
+  "id": "1099",
+  "name": "Online Media Group Inc.",
+  "alias": "MixRank",
+  "hosts": [
+   "mixrank.com",
+   "omginc.xyz"
+  ],
+  "email": "privacy@omginc.xyz",
+  "notice": ""
+ },
+ {
+  "id": "1100",
+  "name": "Predactiv",
+  "alias": "ShareThis",
+  "hosts": [
+   "predactiv.com"
+  ],
+  "email": "privacy@predactiv.com",
+  "notice": ""
+ },
+ {
+  "id": "1101",
+  "name": "BDO GCI, LLC",
+  "alias": "",
+  "hosts": [
+   "bdo.com"
+  ],
+  "email": "privacy@bdo-gci.com",
+  "notice": ""
+ },
+ {
+  "id": "1102",
+  "name": "Altrata, Inc.",
+  "alias": "",
+  "hosts": [
+   "altrata.com"
+  ],
+  "email": "legal@altrata.com",
+  "notice": "https://altrata.com/privacy-policy"
+ },
+ {
+  "id": "1103",
+  "name": "Mobile Technology Corporation",
+  "alias": "OnSpot Data",
+  "hosts": [
+   "onspotdata.com"
+  ],
+  "email": "accounting@onspotdata.com",
+  "notice": "https://www.onspotdata.com/privacy-policy/"
+ },
+ {
+  "id": "1104",
+  "name": "Anchor Computer Inc.",
+  "alias": "",
+  "hosts": [
+   "anchorcomputer.com"
+  ],
+  "email": "privacyteam@anchorcomputer.com",
+  "notice": "https://www.anchorcomputer.com/privacy-policy/"
+ },
+ {
+  "id": "1105",
+  "name": "Stirista, LLC",
+  "alias": "Stirista; 123Push; LBDigital; Media Source Solutions; Customer Portfolios; Portfolio Solutions; Ameribase Digital; Lighthouse Lists; Andrews Wharton; Adstir; List Builder 360; List Connection; Magnetik",
+  "hosts": [
+   "ameribase.com",
+   "andrewswharton.com",
+   "lbdigitaldata.com",
+   "lighthouselist.com",
+   "listconnection.net",
+   "magnetik.com",
+   "mediasourcesolutions.com",
+   "stirista.com"
+  ],
+  "email": "info@stirista.com",
+  "notice": ""
+ },
+ {
+  "id": "1106",
+  "name": "illumin Inc.",
+  "alias": "illumin Inc.",
+  "hosts": [
+   "illumin.com"
+  ],
+  "email": "itops@illumin.com",
+  "notice": ""
+ },
+ {
+  "id": "1107",
+  "name": "PossibleNOW, Inc.",
+  "alias": "",
+  "hosts": [
+   "possiblenow.com"
+  ],
+  "email": "californiadrop@possiblenowmarketing.com",
+  "notice": ""
+ },
+ {
+  "id": "1108",
+  "name": "FourthWall Media, Inc.",
+  "alias": "FourthWall",
+  "hosts": [
+   "fourthwall.tv"
+  ],
+  "email": "californiadrop@fourthwall.tv",
+  "notice": ""
+ },
+ {
+  "id": "1109",
+  "name": "First Direct, Inc.",
+  "alias": "First Direct; National List Services; FirstDirect360",
+  "hosts": [
+   "firstdirectmarketing.com",
+   "nationallistcounts.com"
+  ],
+  "email": "privacy@firstdirectmarketing.com",
+  "notice": "https://compliance.firstdirectmarketing.com/"
+ },
+ {
+  "id": "1110",
+  "name": "Optable Technologies US Inc.",
+  "alias": "Optable",
+  "hosts": [
+   "optable.co"
+  ],
+  "email": "legal@optable.co",
+  "notice": "https://terms.optable.co/privacy/privacy-policies/products-and-services"
+ },
+ {
+  "id": "1111",
+  "name": "SheerID, Inc.",
+  "alias": "SheerID",
+  "hosts": [
+   "sheerid.com"
+  ],
+  "email": "privacy@sheerid.com",
+  "notice": ""
+ },
+ {
+  "id": "1112",
+  "name": "West Publishing Corp",
+  "alias": "",
+  "hosts": [
+   "thomsonreuters.com"
+  ],
+  "email": "privacy.enquiries@thomsonreuters.com",
+  "notice": "https://www.thomsonreuters.com/en/privacy-statement"
+ },
+ {
+  "id": "1113",
+  "name": "NextRoll, Inc.",
+  "alias": "NextRoll Inc",
+  "hosts": [
+   "nextroll.com"
+  ],
+  "email": "legal@nextroll.com",
+  "notice": ""
+ },
+ {
+  "id": "1114",
+  "name": "Health Union, LLC",
+  "alias": "",
+  "hosts": [
+   "health-union.com"
+  ],
+  "email": "privacy@health-union.com",
+  "notice": ""
+ },
+ {
+  "id": "1115",
+  "name": "Neptune Ops LLC",
+  "alias": "",
+  "hosts": [
+   "neptuneops.com"
+  ],
+  "email": "databrokerregistry@neptuneops.com",
+  "notice": "https://neptuneaii.com/legal/privacy-policy"
+ },
+ {
+  "id": "1117",
+  "name": "StackAdapt Inc.",
+  "alias": "StackAdapt",
+  "hosts": [
+   "stackadapt.com"
+  ],
+  "email": "privacy@stackadapt.com",
+  "notice": ""
+ },
+ {
+  "id": "1118",
+  "name": "Semasio GmbH",
+  "alias": "Semasio",
+  "hosts": [
+   "semasio.com"
+  ],
+  "email": "info@semasio.com",
+  "notice": "https://www.semasio.com/legal/semasio-privacy-policy"
+ },
+ {
+  "id": "1119",
+  "name": "Bridg, a division of Cardlytics, Inc.",
+  "alias": "",
+  "hosts": [
+   "bridg.com"
+  ],
+  "email": "legalnotices@cardlytics.com",
+  "notice": "https://www.bridg.com/privacy-policy"
+ },
+ {
+  "id": "1120",
+  "name": "GETEMAILS LLC",
+  "alias": "RETENTION.COM; RB2B",
+  "hosts": [
+   "rb2b.com",
+   "retention.com"
+  ],
+  "email": "support@retention.com",
+  "notice": ""
+ },
+ {
+  "id": "1121",
+  "name": "US Data Corporation",
+  "alias": "",
+  "hosts": [
+   "usdatacorporation.com"
+  ],
+  "email": "privacy@usdatacorporation.com",
+  "notice": ""
+ },
+ {
+  "id": "1122",
+  "name": "Madhive, Inc.",
+  "alias": "Madhive",
+  "hosts": [
+   "madhive.com"
+  ],
+  "email": "privacy@madhive.com",
+  "notice": "https://www.madhive.com/legal/privacy-policy"
+ },
+ {
+  "id": "1123",
+  "name": "Endgame Labs, Inc.",
+  "alias": "Endgame",
+  "hosts": [
+   "endgame.io"
+  ],
+  "email": "info@endgame.io",
+  "notice": "https://docs.endgame.io/trust/privacy"
+ },
+ {
+  "id": "1124",
+  "name": "Fraiser LLC",
+  "alias": "",
+  "hosts": [
+   "fraiser.org"
+  ],
+  "email": "privacy@fraiser.org",
+  "notice": ""
+ },
+ {
+  "id": "1125",
+  "name": "VRTCAL Markets Inc.",
+  "alias": "",
+  "hosts": [
+   "vrtcal.com"
+  ],
+  "email": "privacy@vrtcal.com",
+  "notice": ""
+ },
+ {
+  "id": "1126",
+  "name": "Aristotle International, Inc.",
+  "alias": "",
+  "hosts": [
+   "aristotle.com"
+  ],
+  "email": "dpo@aristotle.com",
+  "notice": "https://www.aristotle.com/privacy/addendum-for-california-residents/"
+ },
+ {
+  "id": "1127",
+  "name": "Merkle Inc.",
+  "alias": "",
+  "hosts": [
+   "merkle.com"
+  ],
+  "email": "americas.dpo@dentsu.com",
+  "notice": "https://www.merkle.com/en/privacy-policy.html"
+ },
+ {
+  "id": "1128",
+  "name": "ZS Associates, Inc.",
+  "alias": "",
+  "hosts": [
+   "zs.com"
+  ],
+  "email": "dataprivacy@zs.com",
+  "notice": ""
+ },
+ {
+  "id": "1129",
+  "name": "Foursquare Labs, Inc.",
+  "alias": "",
+  "hosts": [
+   "foursquare.com"
+  ],
+  "email": "privacyteam@foursquare.com",
+  "notice": "https://foursquare.com"
+ },
+ {
+  "id": "1130",
+  "name": "Blue Hill Marketing Solutions, Inc",
+  "alias": "LiftEngine",
+  "hosts": [
+   "launchpadltv.com",
+   "liftbasedata.com",
+   "liftengine.com"
+  ],
+  "email": "Dataprivacy@liftbasedata.com",
+  "notice": "https://www.liftbasedata.com/request-to-know/"
+ },
+ {
+  "id": "1131",
+  "name": "HireTeamMate, Inc.",
+  "alias": "hireEZ",
+  "hosts": [
+   "hireez.com"
+  ],
+  "email": "privacy@hireez.com",
+  "notice": "https://app.hireez.com/ownyourdata"
+ },
+ {
+  "id": "1132",
+  "name": "ModFx Labs Pvt Ltd",
+  "alias": "ModFx Labs",
+  "hosts": [
+   "modfxlabs.com"
+  ],
+  "email": "mandeep@modfxlabs.com",
+  "notice": "https://modfxlabs.com/privacy"
+ },
+ {
+  "id": "1133",
+  "name": "Foo Monk, LLC",
+  "alias": "Instantly.ai",
+  "hosts": [
+   "instantly.ai"
+  ],
+  "email": "privacy@instantly.ai",
+  "notice": ""
+ },
+ {
+  "id": "1134",
+  "name": "Guidestar Direct, Corp.",
+  "alias": "Carney Direct Marketing",
+  "hosts": [
+   "carneydirect.com"
+  ],
+  "email": "privacy@carneydirect.com",
+  "notice": "https://www.carneydirect.com/privacy-policy/"
+ },
+ {
+  "id": "1135",
+  "name": "The Alesco Group LLC",
+  "alias": "Alesco Data LLC; Response Solutions LLC; Statlistics Resource Group LLC",
+  "hosts": [
+   "alescodata.com"
+  ],
+  "email": "legal@alescodata.com",
+  "notice": ""
+ },
+ {
+  "id": "1136",
+  "name": "Forager.ai, LLC",
+  "alias": "",
+  "hosts": [
+   "forager.ai"
+  ],
+  "email": "privacy@forager.ai",
+  "notice": ""
+ },
+ {
+  "id": "1137",
+  "name": "ZoomInfo Technologies, LLC",
+  "alias": "ZoomInfo",
+  "hosts": [
+   "zoominfo.com"
+  ],
+  "email": "privacy@zoominfo.com",
+  "notice": "https://www.zoominfo.com/trust-center/your-privacy"
+ },
+ {
+  "id": "1138",
+  "name": "xAd, Inc.",
+  "alias": "GroundTruth",
+  "hosts": [
+   "groundtruth.com"
+  ],
+  "email": "legal@groundtruth.com",
+  "notice": "https://www.groundtruth.com/privacy-policy/"
+ },
+ {
+  "id": "1139",
+  "name": "PitchBook Data Inc",
+  "alias": "",
+  "hosts": [
+   "pitchbook.com"
+  ],
+  "email": "legal@pitchbook.com",
+  "notice": "https://pitchbook.com/privacy-policy"
+ },
+ {
+  "id": "1140",
+  "name": "Allant Group, LLC",
+  "alias": "Allant Group, LLC",
+  "hosts": [
+   "allantgroup.com"
+  ],
+  "email": "privacy@allantgroup.com",
+  "notice": "https://allantgroup.com/privacy-policy"
+ },
+ {
+  "id": "1141",
+  "name": "Baron App, Inc.",
+  "alias": "",
+  "hosts": [
+   "cameo.com",
+   "candl.app"
+  ],
+  "email": "safety@cameo.com",
+  "notice": "https://legal.cameo.com/privacypolicy"
+ },
+ {
+  "id": "1142",
+  "name": "Consumer Canvas, LLC",
+  "alias": "No",
+  "hosts": [
+   "consumercanvas.net"
+  ],
+  "email": "privacy@consumercanvas.net",
+  "notice": "https://www.consumercanvas.net/privacy/"
+ },
+ {
+  "id": "1143",
+  "name": "Deloitte Consulting LLP",
+  "alias": "",
+  "hosts": [
+   "deloitte.com",
+   "giveprism.ai",
+   "healthprism.ai",
+   "peopleprism.ai"
+  ],
+  "email": "usprivacyquestions@deloitte.com",
+  "notice": "https://datasubject.deloitte.com/"
+ },
+ {
+  "id": "1144",
+  "name": "Deloitte Financial Advisory Services LLP",
+  "alias": "",
+  "hosts": [
+   "deloitte.com"
+  ],
+  "email": "usprivacyquestions@deloitte.com",
+  "notice": "https://datasubject.deloitte.com"
+ },
+ {
+  "id": "1145",
+  "name": "Redmob LLC",
+  "alias": "Redmob",
+  "hosts": [
+   "redmob.io"
+  ],
+  "email": "privacy@redmob.io",
+  "notice": "https://redmob.io/"
+ },
+ {
+  "id": "1147",
+  "name": "Intent IQ LLC",
+  "alias": "",
+  "hosts": [
+   "intentiq.com"
+  ],
+  "email": "privacy@intentiq.com",
+  "notice": ""
+ },
+ {
+  "id": "1148",
+  "name": "Ray CDP, Inc.",
+  "alias": "Ray Insights, Inc.",
+  "hosts": [
+   "raycdp.com",
+   "rayinsights.com"
+  ],
+  "email": "privacy@raycdp.com",
+  "notice": ""
+ },
+ {
+  "id": "1149",
+  "name": "Blackbaud, Inc",
+  "alias": "",
+  "hosts": [
+   "blackbaud.com"
+  ],
+  "email": "privacy@blackbaud.com",
+  "notice": ""
+ },
+ {
+  "id": "1150",
+  "name": "Site Impact LLC",
+  "alias": "",
+  "hosts": [
+   "siteimpact.com"
+  ],
+  "email": "dataprivacy@siteimpact.com",
+  "notice": "https://www.siteimpact.com/privacypolicy.php"
+ },
+ {
+  "id": "1151",
+  "name": "Speedeon Data LLC",
+  "alias": "Speedeon Data, LLC",
+  "hosts": [
+   "speedeondata.com"
+  ],
+  "email": "accounting@speedeondata.com",
+  "notice": ""
+ },
+ {
+  "id": "1152",
+  "name": "SpyCloud Inc.",
+  "alias": "",
+  "hosts": [
+   "spycloud.com"
+  ],
+  "email": "privacy@spycloud.com",
+  "notice": ""
+ },
+ {
+  "id": "1153",
+  "name": "LeadPost LLC",
+  "alias": "",
+  "hosts": [
+   "leadpost.com"
+  ],
+  "email": "amanda@leadpost.com",
+  "notice": "https://leadpost.com/privacy-policy/"
+ },
+ {
+  "id": "1154",
+  "name": "Lead Intelligence Inc.",
+  "alias": "InfutorData",
+  "hosts": [
+   "infutor.com"
+  ],
+  "email": "privacy@infutor.com",
+  "notice": "https://infutor.com/privacy-center/"
+ },
+ {
+  "id": "1155",
+  "name": "Meltwater News US, Inc.",
+  "alias": "",
+  "hosts": [
+   "meltwater.com"
+  ],
+  "email": "privacy@meltwater.com",
+  "notice": ""
+ },
+ {
+  "id": "1156",
+  "name": "Pipl, Inc.",
+  "alias": "",
+  "hosts": [
+   "pipl.com"
+  ],
+  "email": "privacy@pipl.com",
+  "notice": "https://pipl.com"
+ },
+ {
+  "id": "1157",
+  "name": "ROR Partners, LLC",
+  "alias": "ROR Partners",
+  "hosts": [
+   "rorpartners.com"
+  ],
+  "email": "privacy@rorpartners.com",
+  "notice": "https://rorpartners.com/privacy-policy"
+ },
+ {
+  "id": "1158",
+  "name": "BH Marketing Group LLC",
+  "alias": "Us marketing Group",
+  "hosts": [
+   "usmarketinggrp.com"
+  ],
+  "email": "privacy@usmarketinggrp.com",
+  "notice": "https://usmarketinggrp.com/privacy-policy"
+ },
+ {
+  "id": "1159",
+  "name": "Truthed, Inc",
+  "alias": "",
+  "hosts": [
+   "truthed.com"
+  ],
+  "email": "anita@truthed.com",
+  "notice": "https://www.truthed.com/optout"
+ },
+ {
+  "id": "1160",
+  "name": "Share Local Media, Inc.",
+  "alias": "",
+  "hosts": [
+   "sharelocalmedia.com"
+  ],
+  "email": "privacy-team@sharelocalmedia.com",
+  "notice": "https://www.sharelocalmedia.com/privacy-policy"
+ },
+ {
+  "id": "1161",
+  "name": "Apollo Interactive, LLC",
+  "alias": "",
+  "hosts": [
+   "affordablehealthquotesforyou.com",
+   "apollointeractive.com",
+   "autopolicymarket.com",
+   "bestautoinsurance.com",
+   "blueskycoverage.com",
+   "direct-mortgage-quotes.com",
+   "final-expense-quotes.com",
+   "greatlifeinsurancegroup.com",
+   "healthplanmarket.com",
+   "healthplansamerica.org",
+   "insuranceplanmarket.com",
+   "lifeinsurancepro.org",
+   "medicare-providers.net",
+   "medicarecoveragefinder.com",
+   "medicareinfo.org",
+   "medicaremarket.com",
+   "medicareplan.net",
+   "mortgageratespro.com",
+   "nationalautoquotes.com",
+   "nationalhomequotes.com",
+   "online-health-insurance.com",
+   "online-mortgage-loans.com",
+   "petinsurancemarket.com",
+   "yourpolicyguide.com"
+  ],
+  "email": "requests@apollointeractive.com",
+  "notice": "https://www.apollointeractive.com/privacy-policy.php"
+ },
+ {
+  "id": "1162",
+  "name": "33Across, Inc.",
+  "alias": "",
+  "hosts": [
+   "33across.com"
+  ],
+  "email": "privacy@33across.com",
+  "notice": ""
+ },
+ {
+  "id": "1163",
+  "name": "Addapptation, Inc.",
+  "alias": "Propensity",
+  "hosts": [
+   "propensity.com"
+  ],
+  "email": "infosec@propensity.com",
+  "notice": "https://www.propensity.com/"
+ },
+ {
+  "id": "1164",
+  "name": "Resonate",
+  "alias": "",
+  "hosts": [
+   "resonate.com"
+  ],
+  "email": "CA-drop@resonate.com",
+  "notice": "https://www.resonate.com/privacy-policy/"
+ },
+ {
+  "id": "1165",
+  "name": "RELX Inc.",
+  "alias": "LexisNexis",
+  "hosts": [
+   "lexisnexis.com"
+  ],
+  "email": "privacy.inquiries@lexisnexis.com",
+  "notice": "https://www.lexisnexis.com/global/privacy/en/privacy-center-us.page"
+ },
+ {
+  "id": "1166",
+  "name": "Predictive Pop, Inc.",
+  "alias": "Audigent",
+  "hosts": [
+   "audigent.com"
+  ],
+  "email": "CA_DROP_Audigent@experian.com",
+  "notice": "https://audigent.com/privacy-center"
+ },
+ {
+  "id": "1167",
+  "name": "Data Decisions Group",
+  "alias": "Data Decisions Group",
+  "hosts": [
+   "datadecisionsgroup.com"
+  ],
+  "email": "privacy@datadecisionsgroup.com",
+  "notice": "https://datadecisionsgroup.com/privacy-policy/"
+ },
+ {
+  "id": "1168",
+  "name": "PlaceIQ, Inc.",
+  "alias": "PlaceIQ; PIQ",
+  "hosts": [
+   "precisely.com"
+  ],
+  "email": "placeiq.privacy@precisely.com",
+  "notice": "https://www.precisely.com/legal/placeiq-california-notice-at-collection-and-privacy-notice"
+ },
+ {
+  "id": "1169",
+  "name": "Live Data Technologies, Inc.",
+  "alias": "",
+  "hosts": [
+   "livedatatechnologies.com"
+  ],
+  "email": "support@livedatatechnologies.com",
+  "notice": "https://www.livedatatechnologies.com/opt-out"
+ },
+ {
+  "id": "1170",
+  "name": "Whitepages, Inc",
+  "alias": "",
+  "hosts": [
+   "whitepages.com"
+  ],
+  "email": "legal@whitepages.com",
+  "notice": ""
+ },
+ {
+  "id": "1171",
+  "name": "Informa Group Limited",
+  "alias": "",
+  "hosts": [
+   "informa.com"
+  ],
+  "email": "privacysupport@informa.com",
+  "notice": "https://privacy.informa.com/policies/en/"
+ },
+ {
+  "id": "1172",
+  "name": "Bombora, Inc.",
+  "alias": "",
+  "hosts": [
+   "bombora.com"
+  ],
+  "email": "legal@bombora.com",
+  "notice": "https://www.bombora.com"
+ },
+ {
+  "id": "1173",
+  "name": "WINR Data Pty Ltd",
+  "alias": "WINR Data",
+  "hosts": [
+   "winrdata.com"
+  ],
+  "email": "privacyoffice@winrdata.com",
+  "notice": "https://www.winrdata.com/privacy-policy-us/"
+ },
+ {
+  "id": "1174",
+  "name": "Hivestack Technologies Inc.",
+  "alias": "Perion",
+  "hosts": [
+   "perion.com"
+  ],
+  "email": "privacy@hivestack.com",
+  "notice": ""
+ },
+ {
+  "id": "1175",
+  "name": "Acxiom LLC",
+  "alias": "",
+  "hosts": [
+   "acxiom.com"
+  ],
+  "email": "askprivacy@acxiom.com",
+  "notice": ""
+ },
+ {
+  "id": "1176",
+  "name": "CTAM LeadShare Corp.",
+  "alias": "",
+  "hosts": [
+   "smartmove.us"
+  ],
+  "email": "compliance@ctam.com",
+  "notice": ""
+ },
+ {
+  "id": "1177",
+  "name": "DTN, LLC",
+  "alias": "",
+  "hosts": [
+   "dtn.com"
+  ],
+  "email": "privacy@dtn.com",
+  "notice": ""
+ },
+ {
+  "id": "1178",
+  "name": "RocketReach LLC",
+  "alias": "",
+  "hosts": [
+   "rocketreach.co"
+  ],
+  "email": "privacy@rocketreach.co",
+  "notice": "https://rocketreach.co/privacy"
+ },
+ {
+  "id": "1179",
+  "name": "Digital Viking Media Inc",
+  "alias": "Digital Viking Media Inc",
+  "hosts": [
+   "digitalvikingmedia.com"
+  ],
+  "email": "privacy@digitalvikingmedia.com",
+  "notice": "https://www.digitalvikingmedia.com/privacy-policy"
+ },
+ {
+  "id": "1180",
+  "name": "Peoplefinders, LLC",
+  "alias": "FindANeighborhood; StudorDud.com",
+  "hosts": [
+   "findaneighborhood.com",
+   "peoplefinders.com",
+   "studordud.com"
+  ],
+  "email": "customercare@peoplefinders.com",
+  "notice": ""
+ },
+ {
+  "id": "1181",
+  "name": "i360, LLC",
+  "alias": "",
+  "hosts": [
+   "i-360.com"
+  ],
+  "email": "privacy@i-360.com",
+  "notice": "https://www.i-360.com/ccpa"
+ },
+ {
+  "id": "1182",
+  "name": "National Opinion Institute, LLC",
+  "alias": "",
+  "hosts": [
+   "nationalopinioninstitute.com"
+  ],
+  "email": "privacy@nationalopinioninstitute.com",
+  "notice": "https://nationalopinioninstitute.com/ca-privacy"
+ },
+ {
+  "id": "1183",
+  "name": "Rushmore Labs, LLC",
+  "alias": "Censai Analytics",
+  "hosts": [
+   "censaianalytics.com",
+   "rushmorelabs.com"
+  ],
+  "email": "privacy@rushmorelabs.com",
+  "notice": ""
+ },
+ {
+  "id": "1184",
+  "name": "Ripple Effect Strategies",
+  "alias": "ROI",
+  "hosts": [
+   "ripple-roi.com"
+  ],
+  "email": "roi@ripple-fx.com",
+  "notice": "https://www.ripple-roi.com/privacy-policy"
+ },
+ {
+  "id": "1185",
+  "name": "RealSource, Inc",
+  "alias": "",
+  "hosts": [
+   "realsourcedata.com"
+  ],
+  "email": "privacy@realsourcedata.com",
+  "notice": ""
+ },
+ {
+  "id": "1186",
+  "name": "Connatix Native Exchange Inc.",
+  "alias": "",
+  "hosts": [
+   "jwx.com"
+  ],
+  "email": "privacy@connatix.com",
+  "notice": ""
+ },
+ {
+  "id": "1187",
+  "name": "RampedUp",
+  "alias": "RampedUp",
+  "hosts": [
+   "rampedup.io"
+  ],
+  "email": "privacy@rampedup.io",
+  "notice": "https://basic.rampedup.io/app/donotsell"
+ },
+ {
+  "id": "1188",
+  "name": "Webbula, LLC",
+  "alias": "",
+  "hosts": [
+   "webbula.com"
+  ],
+  "email": "legal@webbula.com",
+  "notice": "https://webbula.com/privacy-center/"
+ },
+ {
+  "id": "1189",
+  "name": "Salutary Data LLC.",
+  "alias": "",
+  "hosts": [
+   "salutarydata.com"
+  ],
+  "email": "privacy@salutarydata.com",
+  "notice": "https://salutarydata.com"
+ },
+ {
+  "id": "1190",
+  "name": "Slashdot Media, LLC",
+  "alias": "Slashdot Media; Sourceforge; VoipReview; Slashdot; Linux Journal; My Rate Plan; Wirefly",
+  "hosts": [
+   "linuxjournal.com",
+   "myrateplan.com",
+   "slashdot.org",
+   "slashdotmedia.com",
+   "sourceforge.net",
+   "voipreview.org",
+   "wirefly.com"
+  ],
+  "email": "roger.abbott@slashdotmedia.com",
+  "notice": "https://slashdotmedia.com/privacy-statement/"
+ },
+ {
+  "id": "1191",
+  "name": "Ocean Global Inc",
+  "alias": "Ocean Global Inc",
+  "hosts": [
+   "ocean.io"
+  ],
+  "email": "global@ocean.io",
+  "notice": "https://www.ocean.io/privacy"
+ },
+ {
+  "id": "1192",
+  "name": "Similarweb Ltd.",
+  "alias": "",
+  "hosts": [
+   "similarweb.com"
+  ],
+  "email": "legal@similarweb.com",
+  "notice": "https://similarweb.com/"
+ },
+ {
+  "id": "1193",
+  "name": "The Data Group, LLC",
+  "alias": "",
+  "hosts": [
+   "thedatagroup.com"
+  ],
+  "email": "compliance@thedatagroup.com",
+  "notice": "https://thedatagroup.com/california-consumer-privacy-act/"
+ },
+ {
+  "id": "1194",
+  "name": "Hunter Web Services, Inc",
+  "alias": "",
+  "hosts": [
+   "hunter.io"
+  ],
+  "email": "matt@hunter.io",
+  "notice": "https://hunter.io/dashboard"
+ },
+ {
+  "id": "1195",
+  "name": "Clickagy LLC",
+  "alias": "Clickagy",
+  "hosts": [
+   "clickagy.com"
+  ],
+  "email": "privacy@clickagy.com",
+  "notice": "https://www.clickagy.com/privacy-center/"
+ },
+ {
+  "id": "1196",
+  "name": "Gigabite Inc",
+  "alias": "Boam AI",
+  "hosts": [
+   "boam.ai"
+  ],
+  "email": "privacy@boam.com",
+  "notice": "https://boam.ai/"
+ },
+ {
+  "id": "1197",
+  "name": "Civis Analytics, Inc.",
+  "alias": "",
+  "hosts": [
+   "civisanalytics.com"
+  ],
+  "email": "dataprotectionmail@civisanalytics.com",
+  "notice": "https://www.civisanalytics.com/legal-pages/supplemental-privacy-notice"
+ },
+ {
+  "id": "1198",
+  "name": "Marriott International, Inc.",
+  "alias": "",
+  "hosts": [
+   "marriott.com"
+  ],
+  "email": "privacy@marriott.com",
+  "notice": "https://www.marriott.com/about/privacy.mi"
+ },
+ {
+  "id": "1199",
+  "name": "Fideo Intelligence, Inc.",
+  "alias": "",
+  "hosts": [
+   "fideo.ai"
+  ],
+  "email": "dpo@fideo.ai",
+  "notice": "https://app.fideo.ai/your-privacy-choices"
+ },
+ {
+  "id": "1200",
+  "name": "Datanyze LLC",
+  "alias": "Datanyze",
+  "hosts": [
+   "datanyze.com"
+  ],
+  "email": "privacy@datanyze.com",
+  "notice": "https://www.datanyze.com/privacy-center"
+ },
+ {
+  "id": "1201",
+  "name": "Austin Consolidated Holdings, Inc.",
+  "alias": "",
+  "hosts": [
+   "equifax.com"
+  ],
+  "email": "usprivacy@equifax.com",
+  "notice": "https://www.equifax.com/personal/my-privacy/"
+ },
+ {
+  "id": "1202",
+  "name": "Fourleaf LLC",
+  "alias": "",
+  "hosts": [
+   "fourleafdata.com"
+  ],
+  "email": "privacy@fourleafdata.com",
+  "notice": "https://www.fourleafdata.com/"
+ },
+ {
+  "id": "1204",
+  "name": "CB Information Services, Inc.",
+  "alias": "CB Insights",
+  "hosts": [
+   "cbinsights.com"
+  ],
+  "email": "privacy@cbinsights.com",
+  "notice": ""
+ },
+ {
+  "id": "1205",
+  "name": "Subgraph, Inc",
+  "alias": "",
+  "hosts": [
+   "subgraph.tech"
+  ],
+  "email": "privacy@subgraph.tech",
+  "notice": "https://subgraph.tech/privacy-rights"
+ },
+ {
+  "id": "1206",
+  "name": "Property Reach, L.P.",
+  "alias": "LeadSherpa",
+  "hosts": [
+   "leadsherpa.com",
+   "propertyreach.com"
+  ],
+  "email": "compliance@propertyreach.com",
+  "notice": ""
+ },
+ {
+  "id": "1207",
+  "name": "Evorra Ltd",
+  "alias": "",
+  "hosts": [
+   "evorra.com"
+  ],
+  "email": "privacy@evorra.com",
+  "notice": "https://evorra.com/privacy-data-policies/product-privacy-policy/"
+ },
+ {
+  "id": "1208",
+  "name": "Black Pearl Group Limited",
+  "alias": "",
+  "hosts": [
+   "blackpearl.com"
+  ],
+  "email": "privacy@blackpearl.com",
+  "notice": "https://www.blackpearl.com/your-privacy-choices"
+ },
+ {
+  "id": "1209",
+  "name": "Choreograph LLC",
+  "alias": "",
+  "hosts": [
+   "choreograph.com"
+  ],
+  "email": "datagovernance@choreograph.com",
+  "notice": "https://www.choreograph.com"
+ },
+ {
+  "id": "1210",
+  "name": "Uplead LLC",
+  "alias": "",
+  "hosts": [
+   "uplead.com"
+  ],
+  "email": "techteam@uplead.com",
+  "notice": "https://www.uplead.com/opt-out/"
+ },
+ {
+  "id": "1211",
+  "name": "Labels & Lists, Inc",
+  "alias": "L2, Inc",
+  "hosts": [
+   "l2-data.com"
+  ],
+  "email": "lauren.pembo@l2political.com",
+  "notice": "https://www.l2-data.com/wp-content/uploads/2025/08/L2-Privacy-Notice-19Aug25v3.pdf"
+ },
+ {
+  "id": "1212",
+  "name": "Dice Career Solutions, Inc.",
+  "alias": "Dice.com",
+  "hosts": [
+   "dice.com"
+  ],
+  "email": "support@dice.com",
+  "notice": ""
+ },
+ {
+  "id": "1213",
+  "name": "Cognism",
+  "alias": "Cognism",
+  "hosts": [
+   "cognism.com"
+  ],
+  "email": "privacy@cognism.com",
+  "notice": ""
+ },
+ {
+  "id": "1214",
+  "name": "UPS Capital Corporation",
+  "alias": "",
+  "hosts": [
+   "insureshield.com",
+   "upscapital.com"
+  ],
+  "email": "upscprivacyinfosec@ups.com",
+  "notice": ""
+ },
+ {
+  "id": "1215",
+  "name": "Lob.com, Inc.",
+  "alias": "",
+  "hosts": [
+   "lob.com"
+  ],
+  "email": "privacy.inbox@lob.com",
+  "notice": "https://www.lob.com/privacy"
+ },
+ {
+  "id": "1217",
+  "name": "Blueprint Audiences",
+  "alias": "",
+  "hosts": [
+   "blueprintaudiences.com"
+  ],
+  "email": "privacy@blueprintaudiences.com",
+  "notice": "https://blueprintaudiences.com"
+ },
+ {
+  "id": "1218",
+  "name": "Infinite Media Concepts, Inc.",
+  "alias": "Mailinglists.com",
+  "hosts": [
+   "mailinglists.com"
+  ],
+  "email": "unsubscribe@mailinglists.com",
+  "notice": "https://mailinglists.com/about/privacy-policy"
+ },
+ {
+  "id": "1219",
+  "name": "Minerva BI Inc",
+  "alias": "Minerva",
+  "hosts": [
+   "minerva.io"
+  ],
+  "email": "privacy@minerva.io",
+  "notice": "https://preferences.minerva.io/"
+ },
+ {
+  "id": "1220",
+  "name": "Digital Media Solutions, LLC",
+  "alias": "",
+  "hosts": [
+   "digitalmediasolutions.com"
+  ],
+  "email": "ComplianceDept@dmsgroup.com",
+  "notice": ""
+ },
+ {
+  "id": "1221",
+  "name": "Project Affinity, Inc.",
+  "alias": "Affinity",
+  "hosts": [
+   "affinity.co"
+  ],
+  "email": "privacy@affinity.co",
+  "notice": "https://www.affinity.co/legal/privacy-policy"
+ },
+ {
+  "id": "1222",
+  "name": "Wiland, Inc.",
+  "alias": "",
+  "hosts": [
+   "wiland.com"
+  ],
+  "email": "privacy@wiland.com",
+  "notice": "https://wiland.com/privacy-choices/"
+ },
+ {
+  "id": "1223",
+  "name": "Summit Resources, LLC",
+  "alias": "Client Command",
+  "hosts": [
+   "clientcommand.com"
+  ],
+  "email": "legal@clientcommand.com",
+  "notice": "https://clientcommand.com/client-command-privacy-notice/"
+ },
+ {
+  "id": "1224",
+  "name": "DSPolitical, LLC",
+  "alias": "",
+  "hosts": [
+   "dspolitical.com"
+  ],
+  "email": "privacy@dspolitical.com",
+  "notice": "https://www.dspolitical.com/privacy-policy/"
+ },
+ {
+  "id": "1225",
+  "name": "Edvisors Network, Inc.",
+  "alias": "",
+  "hosts": [
+   "edvisors.com"
+  ],
+  "email": "customerservice@edvisors.com",
+  "notice": "https://www.edvisors.com/your-privacy-choices/"
+ },
+ {
+  "id": "1226",
+  "name": "Reklaim Ltd.",
+  "alias": "Reklaim",
+  "hosts": [
+   "reklaimyours.com"
+  ],
+  "email": "Privacy@reklaimyours.com",
+  "notice": "https://www.reklaimyours.com/privacy-policy"
+ },
+ {
+  "id": "1227",
+  "name": "Windfall Data, Inc.",
+  "alias": "",
+  "hosts": [
+   "windfall.com"
+  ],
+  "email": "privacy@windfall.com",
+  "notice": "https://www.windfall.com/your-privacy-choices"
+ },
+ {
+  "id": "1228",
+  "name": "DataDelivers, LLC",
+  "alias": "",
+  "hosts": [
+   "datadelivers.com"
+  ],
+  "email": "privacy@datadelivers.com",
+  "notice": ""
+ },
+ {
+  "id": "1229",
+  "name": "Leadspace Inc",
+  "alias": "",
+  "hosts": [
+   "leadspace.com"
+  ],
+  "email": "compliance_privacy@leadspace.com",
+  "notice": "https://www.leadspace.com/do-not-sell-form"
+ },
+ {
+  "id": "1230",
+  "name": "USADATA, Inc",
+  "alias": "USADATA Inc",
+  "hosts": [
+   "usadata.com"
+  ],
+  "email": "privacy@usadata.com",
+  "notice": "https://www.usadata.com/ccpa"
+ },
+ {
+  "id": "1231",
+  "name": "Command Precision Inc.",
+  "alias": "Persistent.id",
+  "hosts": [
+   "persistent.id"
+  ],
+  "email": "privacy@persistent.id",
+  "notice": "https://persistent.id/privacy-policy"
+ },
+ {
+  "id": "1232",
+  "name": "Kargo Global LLC",
+  "alias": "",
+  "hosts": [
+   "kargo.com"
+  ],
+  "email": "ccparequest@kargo.com",
+  "notice": "https://kargo.com"
+ },
+ {
+  "id": "1233",
+  "name": "MediaWallah Inc",
+  "alias": "",
+  "hosts": [
+   "mediawallah.com"
+  ],
+  "email": "privacy@mediawallah.com",
+  "notice": ""
+ },
+ {
+  "id": "1234",
+  "name": "TSG Holdco, LLC",
+  "alias": "",
+  "hosts": [
+   "finthrive.com"
+  ],
+  "email": "tsg@finthrive.com",
+  "notice": ""
+ },
+ {
+  "id": "1235",
+  "name": "Specialists Marketing Services, Inc.",
+  "alias": "Specialists Marketing Services, Inc.",
+  "hosts": [
+   "sms-inc.com"
+  ],
+  "email": "dataprivacyteam@sms-inc.com",
+  "notice": ""
+ },
+ {
+  "id": "1236",
+  "name": "FinThrive Healthcare, Inc.",
+  "alias": "None",
+  "hosts": [
+   "finthrive.com"
+  ],
+  "email": "tuhc@finthrive.com",
+  "notice": "https://finthrive.com/privacy-policy-overview"
+ },
+ {
+  "id": "1237",
+  "name": "Intermedia Ventures, LLC",
+  "alias": "StateRecords; CourtRecords",
+  "hosts": [
+   "californiacourtrecords.us",
+   "courtrecords.us",
+   "staterecords.org"
+  ],
+  "email": "compliance@intermedia.team",
+  "notice": ""
+ },
+ {
+  "id": "1238",
+  "name": "Exact Opco, LLC",
+  "alias": "Exact Customer",
+  "hosts": [
+   "exactcustomer.com"
+  ],
+  "email": "info@exactcustomer.com",
+  "notice": ""
+ },
+ {
+  "id": "1239",
+  "name": "Adttribution Inc",
+  "alias": "Adttribution",
+  "hosts": [
+   "adttribution.com"
+  ],
+  "email": "hello@adttribution.com",
+  "notice": "https://adttribution.com/privacy-policy.php"
+ },
+ {
+  "id": "1241",
+  "name": "TruthFinder, LLC",
+  "alias": "TruthFinder",
+  "hosts": [
+   "backgroundchecks.us",
+   "courthousedirectory.us",
+   "courtlocations.com",
+   "getfullreport.com",
+   "locaterecord.net",
+   "recordlocator.net",
+   "truthfinder.com",
+   "unitedstatesbackgroundchecks.com"
+  ],
+  "email": "privacy@truthfinder.com",
+  "notice": "https://www.truthfinder.com/privacy-center/"
+ },
+ {
+  "id": "1242",
+  "name": "Intelius, LLC",
+  "alias": "Intelius, US Search, US Search Pro",
+  "hosts": [
+   "addresses.com",
+   "arrestrecordsearch.com",
+   "brbpub.com",
+   "callercomplaints.com",
+   "courtreference.com",
+   "criminalrecords.com",
+   "easybackgroundchecks.com",
+   "freebackgroundchecksusa.com",
+   "intelius.com",
+   "onlinesearches.com",
+   "peoplefind.com",
+   "peoplefinder.com",
+   "peoplelookup.com",
+   "pro.ussearch.com",
+   "publicrecords.com",
+   "publicrecords.onlinesearches.com",
+   "publicrecords360.com",
+   "reversephonelookup.com",
+   "snoopstation.com",
+   "telephonenumberlookups.com",
+   "ussearch.com",
+   "zabasearch.com"
+  ],
+  "email": "privacy@intelius.com",
+  "notice": ""
+ },
+ {
+  "id": "1243",
+  "name": "Instant Checkmate LLC",
+  "alias": "Instant Checkmate",
+  "hosts": [
+   "cellphonedirectory.com",
+   "cheaterslie.com",
+   "freepeople-search.com",
+   "instantcheckmate.com"
+  ],
+  "email": "privacy@instantcheckmate.com",
+  "notice": ""
+ },
+ {
+  "id": "1244",
+  "name": "J2 Global Canada Inc.",
+  "alias": "Campaigner; SMTP",
+  "hosts": [
+   "campaigner.com",
+   "smtp.com"
+  ],
+  "email": "privacy@ziffdavis.com",
+  "notice": ""
+ },
+ {
+  "id": "1245",
+  "name": "Enformion, LLC",
+  "alias": "Tracers.com; EnformionGO",
+  "hosts": [
+   "enformion.com",
+   "go.enformion.com",
+   "tracers.com"
+  ],
+  "email": "support@enformion.com",
+  "notice": ""
+ },
+ {
+  "id": "1246",
+  "name": "Sterling Data Company LLC",
+  "alias": "",
+  "hosts": [
+   "sterling.ai"
+  ],
+  "email": "privacy@sterling.ai",
+  "notice": ""
+ },
+ {
+  "id": "1247",
+  "name": "Accurate Append Inc.",
+  "alias": "",
+  "hosts": [
+   "accurateappend.com"
+  ],
+  "email": "shawn@accurateappend.com",
+  "notice": "https://accurateappend.com/privacy-policy/"
+ },
+ {
+  "id": "1248",
+  "name": "InMarket Media, LLC",
+  "alias": "InMarket",
+  "hosts": [
+   "inmarket.com"
+  ],
+  "email": "privacy@inmarket.com",
+  "notice": ""
+ },
+ {
+  "id": "1249",
+  "name": "Clay Labs, Inc.",
+  "alias": "",
+  "hosts": [
+   "clay.com"
+  ],
+  "email": "privacy@clay.com",
+  "notice": "https://privacy.clay.com/policies"
+ },
+ {
+  "id": "1250",
+  "name": "Globicom Inc",
+  "alias": "Records Finder Inc",
+  "hosts": [
+   "peoplepublicrecords.org",
+   "recordsfinder.com"
+  ],
+  "email": "aregsakanyan@gmail.com",
+  "notice": "https://recordsfinder.com/optout/"
+ },
+ {
+  "id": "1251",
+  "name": "Hunt Club Inc",
+  "alias": "Atlas",
+  "hosts": [
+   "app.exploreatlas.io"
+  ],
+  "email": "scott@huntclub.com",
+  "notice": "https://www.huntclub.com/privacy"
+ },
+ {
+  "id": "1252",
+  "name": "Realeflow LLC",
+  "alias": "",
+  "hosts": [
+   "leadflow.com",
+   "realeflow.com"
+  ],
+  "email": "privacy@realeflow.com",
+  "notice": ""
+ },
+ {
+  "id": "1253",
+  "name": "Demand Science US, LLC",
+  "alias": "Demand Science",
+  "hosts": [
+   "demandscience.com"
+  ],
+  "email": "legal@demandscience.com",
+  "notice": "https://demandscience.com/"
+ },
+ {
+  "id": "1254",
+  "name": "Healthcare Inc",
+  "alias": "Healthcare.com",
+  "hosts": [
+   "healthcare.com",
+   "pivothealth.com"
+  ],
+  "email": "security@healthcare.com",
+  "notice": "https://www.healthcare.com/privacy-policy"
+ },
+ {
+  "id": "1255",
+  "name": "StatSocial",
+  "alias": "StatSocial",
+  "hosts": [
+   "statsocial.com"
+  ],
+  "email": "privacy@statsocial.com",
+  "notice": "https://www.statsocial.com/privacy-policy"
+ },
+ {
+  "id": "1257",
+  "name": "Attribits",
+  "alias": "",
+  "hosts": [
+   "attribits.com"
+  ],
+  "email": "compliance@allgoodmediagroup.com",
+  "notice": "https://www.attribits.com/privacy-policy"
+ },
+ {
+  "id": "1258",
+  "name": "Swoop.com Inc",
+  "alias": "",
+  "hosts": [
+   "swoop.com"
+  ],
+  "email": "privacyrights@swoop.com",
+  "notice": "https://swoop.com/your-privacy-choices/"
+ },
+ {
+  "id": "1259",
+  "name": "Lightcast, LLC",
+  "alias": "Economic Modeling; Rhetorik",
+  "hosts": [
+   "lightcast.io",
+   "rhetorik.com"
+  ],
+  "email": "privacy@lightcast.io",
+  "notice": "https://lightcast.io/legal/privacy-request"
+ },
+ {
+  "id": "1260",
+  "name": "Adstra LLC",
+  "alias": "",
+  "hosts": [
+   "adstradata.com"
+  ],
+  "email": "privacy.officer@adstradata.com",
+  "notice": "https://www.adstradata.com/privacy-policy/"
+ },
+ {
+  "id": "1261",
+  "name": "Accudata Integrated Marketing, LLC",
+  "alias": "",
+  "hosts": [
+   "acculeads.com",
+   "deepsync.com"
+  ],
+  "email": "legal@deepsync.com",
+  "notice": "https://deepsync.com/accudata/"
+ },
+ {
+  "id": "1262",
+  "name": "Effyis, Inc.",
+  "alias": "Socialgist; Boardreader",
+  "hosts": [
+   "socialgist.ai"
+  ],
+  "email": "cwolfe@socialgist.com",
+  "notice": "https://www.socialgist.ai/privacy-and-terms"
+ },
+ {
+  "id": "1263",
+  "name": "Sports Innovation Lab, inc.",
+  "alias": "",
+  "hosts": [
+   "sportsilab.com"
+  ],
+  "email": "privacy@sportsilab.com",
+  "notice": "https://www.sportsilab.com/privacy-choices"
+ },
+ {
+  "id": "1264",
+  "name": "Helix Campaigns LLC",
+  "alias": "",
+  "hosts": [
+   "helixcampaigns.com"
+  ],
+  "email": "info@helixcampaigns.com",
+  "notice": "https://www.helixcampaigns.com/privacy"
+ },
+ {
+  "id": "1265",
+  "name": "Task Genie, Inc.",
+  "alias": "Datalane",
+  "hosts": [
+   "datalane.com"
+  ],
+  "email": "admin@datalane.com",
+  "notice": ""
+ },
+ {
+  "id": "1266",
+  "name": "IQVIA Digital Inc.",
+  "alias": "",
+  "hosts": [
+   "iqvia.com",
+   "iqviadigital.com"
+  ],
+  "email": "privacyofficer@iqvia.com",
+  "notice": "https://privacyportal.onetrust.com/webform/07e8dc4d-6686-403e-9b11-39fe7347d2f4/2f999bd2-c826-498c-a504-894eaf543b6f"
+ },
+ {
+  "id": "1267",
+  "name": "Buxton Company, LLC",
+  "alias": "",
+  "hosts": [
+   "buxtonco.com"
+  ],
+  "email": "consumerprivacy@buxtonco.com",
+  "notice": "https://www.buxtonco.com/privacy"
+ },
+ {
+  "id": "1268",
+  "name": "Quadrant Global Pte. Ltd.",
+  "alias": "",
+  "hosts": [
+   "quadrant.io"
+  ],
+  "email": "privacy@quadrant.io",
+  "notice": ""
+ },
+ {
+  "id": "1269",
+  "name": "Datamentors LLC",
+  "alias": "PGM Solutions; Porch Group Media",
+  "hosts": [
+   "porchgroupmedia.com"
+  ],
+  "email": "lchiodo@porchgroupmedia.com",
+  "notice": ""
+ },
+ {
+  "id": "1270",
+  "name": "Circana, LLC",
+  "alias": "",
+  "hosts": [
+   "circana.com"
+  ],
+  "email": "privacy@circana.com",
+  "notice": "https://www.circana.com/the-circana-group-global-privacy-policy-and-notice"
+ },
+ {
+  "id": "1271",
+  "name": "SEMANTIQ INC",
+  "alias": "",
+  "hosts": [
+   "semantiqhealth.com"
+  ],
+  "email": "privacy-inbox@semantiqhealth.com",
+  "notice": "https://semantiqhealth.com/privacy-policy"
+ },
+ {
+  "id": "1272",
+  "name": "DealerX Partners LLC",
+  "alias": "",
+  "hosts": [
+   "dealerx.com"
+  ],
+  "email": "privacy@dealerx.com",
+  "notice": "https://dealerx.com/privacy-options/"
+ },
+ {
+  "id": "1273",
+  "name": "MarketOps LLC",
+  "alias": "",
+  "hosts": [
+   "marketops.com"
+  ],
+  "email": "privacy@marketops.com",
+  "notice": "https://marketops.com/privacy-options/"
+ },
+ {
+  "id": "1274",
+  "name": "NFocus Consulting, Inc.",
+  "alias": "NFocus",
+  "hosts": [
+   "n-focus.com"
+  ],
+  "email": "consumer@n-focus.com",
+  "notice": "https://www.n-focus.com/privacy-policy/"
+ },
+ {
+  "id": "1276",
+  "name": "M&R Strategic Services, Inc.",
+  "alias": "M+R",
+  "hosts": [
+   "mrss.com"
+  ],
+  "email": "Privacy@mrss.com",
+  "notice": ""
+ },
+ {
+  "id": "1277",
+  "name": "LiveIntent",
+  "alias": "",
+  "hosts": [
+   "liveintent.com"
+  ],
+  "email": "privacy@zetaglobal.com",
+  "notice": "https://www.liveintent.com/privacy-policy/"
+ },
+ {
+  "id": "1278",
+  "name": "LeadCrunch",
+  "alias": "GetRev",
+  "hosts": [
+   "getrev.ai"
+  ],
+  "email": "privacy@getrev.ai",
+  "notice": ""
+ },
+ {
+  "id": "1279",
+  "name": "Marketing Architects, Inc.",
+  "alias": "",
+  "hosts": [
+   "marketingarchitects.com"
+  ],
+  "email": "privacy@markarch.com",
+  "notice": "https://www.marketingarchitects.com/privacy-policy-ProductAndService"
+ },
+ {
+  "id": "1280",
+  "name": "Dataline, Inc.",
+  "alias": "",
+  "hosts": [
+   "datalinedata.com"
+  ],
+  "email": "privacy.officer@datalinedata.com",
+  "notice": "https://datalinedata.com/privacy-portal/"
+ },
+ {
+  "id": "1281",
+  "name": "Semcasting, Inc.",
+  "alias": "",
+  "hosts": [
+   "semcasting.com"
+  ],
+  "email": "privacychoice@semcasting.com",
+  "notice": "https://privacychoice.com/"
+ },
+ {
+  "id": "1283",
+  "name": "Faraday, Inc.",
+  "alias": "",
+  "hosts": [
+   "faraday.ai"
+  ],
+  "email": "ccpa@faraday.io",
+  "notice": "https://faraday.ai/privacy-options"
+ },
+ {
+  "id": "1284",
+  "name": "JDM LIST SERVICES",
+  "alias": "JDM LIST SERVICES",
+  "hosts": [
+   "jdmlistservices.com"
+  ],
+  "email": "chrissy@jdmlistservices.com",
+  "notice": "https://jdmlistservices.com/privacy-policy"
+ },
+ {
+  "id": "1285",
+  "name": "Exa Labs Inc.",
+  "alias": "Exa",
+  "hosts": [
+   "exa.ai"
+  ],
+  "email": "compliance@exa.ai",
+  "notice": ""
+ },
+ {
+  "id": "1286",
+  "name": "Findem, Inc.",
+  "alias": "",
+  "hosts": [
+   "findem.ai"
+  ],
+  "email": "privacy@findem.ai",
+  "notice": ""
+ },
+ {
+  "id": "1287",
+  "name": "Online Advertising Network sp. z o.o.",
+  "alias": "OAN; Online Advertising Network",
+  "hosts": [
+   "ai.oan.pl",
+   "oan.pl"
+  ],
+  "email": "privacy@oan.pl",
+  "notice": "https://oan.pl/do-not-sell-my-personal-info/"
+ },
+ {
+  "id": "1288",
+  "name": "Media.net Advertising FZ, LLC",
+  "alias": "",
+  "hosts": [
+   "media.net"
+  ],
+  "email": "privacy@media.net",
+  "notice": "https://www.media.net/privacy-policy/"
+ },
+ {
+  "id": "1289",
+  "name": "Warmly, Inc.",
+  "alias": "",
+  "hosts": [
+   "warmly.ai"
+  ],
+  "email": "privacy@warmly.ai",
+  "notice": "https://www.warmly.ai/p/privacy-policy"
+ },
+ {
+  "id": "1290",
+  "name": "Affinity Answers Corporation",
+  "alias": "",
+  "hosts": [
+   "affinityanswers.com"
+  ],
+  "email": "dataprivacy@affinityanswers.com",
+  "notice": "https://www.affinityanswers.com/your-privacy-choices/"
+ },
+ {
+  "id": "1291",
+  "name": "Irys, Inc",
+  "alias": "",
+  "hosts": [
+   "irys.us"
+  ],
+  "email": "Privacy@irys.us",
+  "notice": "https://irys.us/do-not-sell-ccpa"
+ },
+ {
+  "id": "1292",
+  "name": "Response America, Inc.",
+  "alias": "",
+  "hosts": [
+   "responseamerica.net"
+  ],
+  "email": "ncoa@responseamerica.net",
+  "notice": "https://responseamerica.net/privacy_dec.html"
+ },
+ {
+  "id": "1293",
+  "name": "Swordfish AI Inc",
+  "alias": "Swordfish AI",
+  "hosts": [
+   "swordfish.ai"
+  ],
+  "email": "contact@swordfish.ai",
+  "notice": ""
+ },
+ {
+  "id": "1294",
+  "name": "Heartbeat.AI Inc",
+  "alias": "Heartbeat AI",
+  "hosts": [
+   "heartbeat.ai"
+  ],
+  "email": "contact@heartbeat.ai",
+  "notice": ""
+ },
+ {
+  "id": "1295",
+  "name": "Nexxen Inc",
+  "alias": "",
+  "hosts": [
+   "nexxen.com"
+  ],
+  "email": "compliance@nexxen.com",
+  "notice": ""
+ },
+ {
+  "id": "1296",
+  "name": "Moody's Corporation",
+  "alias": "",
+  "hosts": [
+   "moodys.com"
+  ],
+  "email": "Privacy@moodys.com",
+  "notice": "https://www.moodys.com/web/en/us/legal/privacy-policy.html"
+ },
+ {
+  "id": "1297",
+  "name": "FreeWheel Media Inc",
+  "alias": "",
+  "hosts": [
+   "freewheel.com"
+  ],
+  "email": "legalnotices@freewheel.com",
+  "notice": ""
+ },
+ {
+  "id": "1298",
+  "name": "Beeswax",
+  "alias": "",
+  "hosts": [
+   "beeswax.com"
+  ],
+  "email": "privacy@beeswax.com",
+  "notice": ""
+ },
+ {
+  "id": "1299",
+  "name": "Telesign Corporation",
+  "alias": "",
+  "hosts": [
+   "telesign.com"
+  ],
+  "email": "california-opt-out@telesign.com",
+  "notice": ""
+ },
+ {
+  "id": "1300",
+  "name": "GrayHair Software LLC",
+  "alias": "",
+  "hosts": [
+   "grayhairsoftware.com"
+  ],
+  "email": "compliance@grayhairsoftware.com",
+  "notice": "https://grayhairsoftware.com/privacy-policy/"
+ },
+ {
+  "id": "1301",
+  "name": "THE LINEA 1 MKT SL",
+  "alias": "",
+  "hosts": [
+   "tl1mkt.com"
+  ],
+  "email": "privacy@tl1mkt.com",
+  "notice": ""
+ },
+ {
+  "id": "1302",
+  "name": "Fushia Media, LLC",
+  "alias": "",
+  "hosts": [
+   "fushiamedia.com"
+  ],
+  "email": "lgold@fushiamedia.com",
+  "notice": "https://www.fushiamedia.com/request-delete"
+ },
+ {
+  "id": "1304",
+  "name": "Biointelli Corporation",
+  "alias": "Biointelli",
+  "hosts": [
+   "biointelli.com"
+  ],
+  "email": "privacy@biointelli.net",
+  "notice": ""
+ },
+ {
+  "id": "1305",
+  "name": "Complete Medical Lists, Inc.",
+  "alias": "",
+  "hosts": [
+   "completemedicallists.com"
+  ],
+  "email": "tburnell@completemedicallists.com",
+  "notice": ""
+ },
+ {
+  "id": "1306",
+  "name": "Nordic Data Resources AS",
+  "alias": "",
+  "hosts": [
+   "nordicdataresources.com"
+  ],
+  "email": "privacy@nordicdataresources.com",
+  "notice": ""
+ },
+ {
+  "id": "1307",
+  "name": "RGR Marketing LLC",
+  "alias": "",
+  "hosts": [
+   "rgrmarketing.com"
+  ],
+  "email": "drop@rgrmarketing.com",
+  "notice": "https://www.rgrmarketing.com/"
+ },
+ {
+  "id": "1308",
+  "name": "Reveal Mobile, Inc.",
+  "alias": "",
+  "hosts": [
+   "revealmobile.com"
+  ],
+  "email": "info@revealmobile.com",
+  "notice": "https://revealmobile.com/privacy/"
+ },
+ {
+  "id": "1309",
+  "name": "Pludo Inc",
+  "alias": "Cashmere",
+  "hosts": [
+   "cashmereai.com"
+  ],
+  "email": "privacy@cashmereai.com",
+  "notice": ""
+ },
+ {
+  "id": "1310",
+  "name": "Index Exchange Inc.",
+  "alias": "",
+  "hosts": [
+   "indexexchange.com"
+  ],
+  "email": "privacy@indexexchange.com",
+  "notice": ""
+ },
+ {
+  "id": "1311",
+  "name": "PropertyRadar, Inc.",
+  "alias": "",
+  "hosts": [
+   "propertyradar.com"
+  ],
+  "email": "privacy@propertyradar.com",
+  "notice": ""
+ },
+ {
+  "id": "1312",
+  "name": "Famous Birthdays LLC",
+  "alias": "",
+  "hosts": [
+   "famousbirthdays.com",
+   "pro.famousbirthdays.com"
+  ],
+  "email": "privacy@famousbirthdays.com",
+  "notice": "https://www.famousbirthdays.com/privacy/"
+ },
+ {
+  "id": "1313",
+  "name": "Audience Acuity LLC",
+  "alias": "Audience Acuity",
+  "hosts": [
+   "audienceacuity.com"
+  ],
+  "email": "privacy@audienceacuity.com",
+  "notice": "https://audienceacuity.com/"
+ },
+ {
+  "id": "1314",
+  "name": "Redi-Data Inc",
+  "alias": "",
+  "hosts": [
+   "redidata.com"
+  ],
+  "email": "privacy@redidata.com",
+  "notice": "https://www.redidata.com/privacy-policy/"
+ },
+ {
+  "id": "1315",
+  "name": "El Toro.com, LLC",
+  "alias": "",
+  "hosts": [
+   "eltoro.com"
+  ],
+  "email": "privacy@eltoro.com",
+  "notice": ""
+ },
+ {
+  "id": "1316",
+  "name": "Trans Union LLC",
+  "alias": "TransUnion",
+  "hosts": [
+   "transunion.com"
+  ],
+  "email": "privacy@transunion.com",
+  "notice": ""
+ },
+ {
+  "id": "1317",
+  "name": "DT Client Services, LLC",
+  "alias": "Data Trust",
+  "hosts": [
+   "thedatatrust.com"
+  ],
+  "email": "info@thedatatrust.com",
+  "notice": "https://thedatatrust.com/do-not-sell-my-personal-information/"
+ },
+ {
+  "id": "1318",
+  "name": "Teads Inc",
+  "alias": "",
+  "hosts": [
+   "teads.com"
+  ],
+  "email": "dpo@teads.com",
+  "notice": "https://privacy-policy.teads.com"
+ },
+ {
+  "id": "1319",
+  "name": "Teads Holding Co",
+  "alias": "",
+  "hosts": [
+   "outbrain.com"
+  ],
+  "email": "privacy@teads.com",
+  "notice": "https://www.outbrain.com/privacy/user-policy"
+ },
+ {
+  "id": "1320",
+  "name": "Wiza, Inc.",
+  "alias": "",
+  "hosts": [
+   "wiza.com"
+  ],
+  "email": "harrison@wiza.com",
+  "notice": ""
+ },
+ {
+  "id": "1321",
+  "name": "Komodo Health, Inc.",
+  "alias": "Komodo Health, Inc.",
+  "hosts": [
+   "komodohealth.com"
+  ],
+  "email": "trust-and-safety@komodohealth.com",
+  "notice": "https://www.komodohealth.com/"
+ },
+ {
+  "id": "1322",
+  "name": "BeenVerified, LLC and its subsidiaries and affiliates",
+  "alias": "",
+  "hosts": [
+   "beenverified.com",
+   "bumper.com",
+   "emailfinder.com",
+   "famfinder.com",
+   "freephonetracer.com",
+   "moneybot5000.com",
+   "neighborwho.com",
+   "numberguru.com",
+   "ownerly.com",
+   "peoplelooker.com",
+   "peoplesmart.com",
+   "reversephone.com",
+   "wingmate.com"
+  ],
+  "email": "privacy@beenverified.com",
+  "notice": "https://www.beenverified.com/svc/optout/search/comprehensive_optouts"
+ },
+ {
+  "id": "1323",
+  "name": "RevOptimal, LLC",
+  "alias": "",
+  "hosts": [
+   "revoptimal.com"
+  ],
+  "email": "privacy@revoptimal.com",
+  "notice": "https://revoptimal.com/privacy/"
+ },
+ {
+  "id": "1324",
+  "name": "First Orion Corp",
+  "alias": "First Orion Corp",
+  "hosts": [
+   "firstorion.com"
+  ],
+  "email": "snichols@firstorion.com",
+  "notice": ""
+ },
+ {
+  "id": "1325",
+  "name": "Rainbarrel USA LLC",
+  "alias": "",
+  "hosts": [
+   "knowertech.com"
+  ],
+  "email": "privacy@rbarrel.com",
+  "notice": "https://www.rbarrel.com/opt-out"
+ },
+ {
+  "id": "1326",
+  "name": "Wunderkind Corporation",
+  "alias": "Wunderkind",
+  "hosts": [
+   "wunderkind.co"
+  ],
+  "email": "legal@wunderkind.co",
+  "notice": "https://www.wunderkind.co/privacy/"
+ },
+ {
+  "id": "1327",
+  "name": "SBFE, LLC",
+  "alias": "",
+  "hosts": [
+   "sbfe.org"
+  ],
+  "email": "info@sbfe.org",
+  "notice": "https://www.sbfe.org/connect/ccpa"
+ },
+ {
+  "id": "1328",
+  "name": "Connected Investors, LLC",
+  "alias": "",
+  "hosts": [
+   "connectedinvestors.com"
+  ],
+  "email": "dataprivacy@connectedinvestors.com",
+  "notice": ""
+ },
+ {
+  "id": "1329",
+  "name": "ASL Marketing",
+  "alias": "",
+  "hosts": [
+   "deepsync.com"
+  ],
+  "email": "privacy.compliance@deepsync.com",
+  "notice": "https://deepsync.com"
+ },
+ {
+  "id": "1330",
+  "name": "General Motors LLC",
+  "alias": "",
+  "hosts": [
+   "gm.com"
+  ],
+  "email": "privacy@gm.com",
+  "notice": "https://www.gm.com/consumer-privacy"
+ },
+ {
+  "id": "1331",
+  "name": "Narvar, Inc",
+  "alias": "",
+  "hosts": [
+   "corp.narvar.com"
+  ],
+  "email": "legal@narvar.com",
+  "notice": "https://corp.narvar.com/legal/privacy-policy"
+ },
+ {
+  "id": "1332",
+  "name": "Outward Media Inc.",
+  "alias": "Outward Media Inc.",
+  "hosts": [
+   "outwardmedia.com"
+  ],
+  "email": "privacy@outwardmedia.com",
+  "notice": "https://outwardmedia.com/privacypolicy"
+ },
+ {
+  "id": "1333",
+  "name": "Elevar, LLC",
+  "alias": "Chris Holbert",
+  "hosts": [
+   "getelevar.com"
+  ],
+  "email": "privacy@getelevar.com",
+  "notice": ""
+ },
+ {
+  "id": "1334",
+  "name": "BuyersRoad, Inc",
+  "alias": "Experience.com",
+  "hosts": [
+   "experience.com"
+  ],
+  "email": "privacy@experience.com",
+  "notice": "https://www.experience.com/privacy-notice"
+ },
+ {
+  "id": "1335",
+  "name": "Experian Marketing Solutions, LLC",
+  "alias": "",
+  "hosts": [
+   "experian.com"
+  ],
+  "email": "CA_DROP_EMS@experian.com",
+  "notice": ""
+ },
+ {
+  "id": "1336",
+  "name": "Huge Legal Technology Company, Inc",
+  "alias": "Trust & Will",
+  "hosts": [
+   "trustandwill.com"
+  ],
+  "email": "privacy@hugelegaltech.com",
+  "notice": "https://trustandwill.com/security/privacy-policy"
+ },
+ {
+  "id": "1337",
+  "name": "RecruitBot",
+  "alias": "",
+  "hosts": [
+   "recruitbot.com"
+  ],
+  "email": "privacy@salesbot.io",
+  "notice": "https://recruitbot.com/ccpa/"
+ },
+ {
+  "id": "1338",
+  "name": "Azerion US Inc.",
+  "alias": "",
+  "hosts": [
+   "azerion.com"
+  ],
+  "email": "dpo_hybridtheory@azerion.com",
+  "notice": "https://www.hybridtheory.com/privacy-notice/"
+ },
+ {
+  "id": "1339",
+  "name": "Path2Response, LLC",
+  "alias": "Path2Response, LLC",
+  "hosts": [
+   "path2response.com"
+  ],
+  "email": "privacyinfo@path2response.com",
+  "notice": "https://privacyportal-cdn.onetrust.com/dsarwebform/2de26f06-de6f-45a7-8e1d-7d1148a3f301/draft/7a5dc7d1-cc7e-43a8-9f24-702807deb65b.html"
+ },
+ {
+  "id": "1340",
+  "name": "Tapad",
+  "alias": "",
+  "hosts": [
+   "experian.com"
+  ],
+  "email": "CA_DROP_TAPAD@experian.com",
+  "notice": "https://tapad.com/global-privacy-notice"
+ },
+ {
+  "id": "1341",
+  "name": "Datadesk Inc.",
+  "alias": "Datadesk",
+  "hosts": [
+   "datadesk.io"
+  ],
+  "email": "privacy@datadesk.io",
+  "notice": "https://datadesk.io/help/do-not-sell-my-personal-info"
+ },
+ {
+  "id": "1343",
+  "name": "Institutional Shareholder Services Inc.",
+  "alias": "",
+  "hosts": [
+   "issgovernance.com"
+  ],
+  "email": "dataprotectionofficer@issgovernance.com",
+  "notice": "https://www.issgovernance.com/privacy-legal/ccpa/"
+ },
+ {
+  "id": "1344",
+  "name": "Catalist LLC",
+  "alias": "",
+  "hosts": [
+   "catalist.us"
+  ],
+  "email": "privacy@catalist.us",
+  "notice": ""
+ },
+ {
+  "id": "1346",
+  "name": "Free Data Services, LLC",
+  "alias": "TruePeopleSearch.com",
+  "hosts": [
+   "truepeoplesearch.com"
+  ],
+  "email": "support@truepeoplesearch.com",
+  "notice": ""
+ },
+ {
+  "id": "1347",
+  "name": "Family Tree Now, LLC",
+  "alias": "",
+  "hosts": [
+   "familytreenow.com"
+  ],
+  "email": "privacy@familytreenow.com",
+  "notice": ""
+ },
+ {
+  "id": "1348",
+  "name": "Belardi Ostroy, ALC, LLC",
+  "alias": "",
+  "hosts": [
+   "belardiwong.com"
+  ],
+  "email": "privacy.officer@belardiwong.com",
+  "notice": "https://belardiwong.com/"
+ },
+ {
+  "id": "1349",
+  "name": "Asset International, Inc.",
+  "alias": "",
+  "hosts": [
+   "issmarketintelligence.com"
+  ],
+  "email": "dataprotectionofficer@iss-stoxx.com",
+  "notice": "https://www.issgovernance.com/privacy-legal/ccpa/"
+ },
+ {
+  "id": "1350",
+  "name": "PubMatic Inc.",
+  "alias": "",
+  "hosts": [
+   "pubmatic.com"
+  ],
+  "email": "privacy@pubmatic.com",
+  "notice": "https://pubmatic.com/"
+ },
+ {
+  "id": "1351",
+  "name": "AtData, LLC",
+  "alias": "",
+  "hosts": [
+   "atdata.com"
+  ],
+  "email": "privacy_support@atdata.com",
+  "notice": "https://www.atdata.com"
+ },
+ {
+  "id": "1352",
+  "name": "ONAUDIENCE LTD",
+  "alias": "",
+  "hosts": [
+   "onaudience.com"
+  ],
+  "email": "privacy@onaudience.com",
+  "notice": "https://onaudience.com/do-not-sell-my-personal-info/"
+ },
+ {
+  "id": "1353",
+  "name": "TransUnion Risk and Alternative Data Solutions, Inc.",
+  "alias": "",
+  "hosts": [
+   "transunion.com"
+  ],
+  "email": "privacy@transunion.com",
+  "notice": ""
+ },
+ {
+  "id": "1354",
+  "name": "Taboola, Inc.",
+  "alias": "",
+  "hosts": [
+   "taboola.com"
+  ],
+  "email": "privacy@taboola.com",
+  "notice": "https://www.taboola.com/"
+ },
+ {
+  "id": "1355",
+  "name": "Virtual Marketing LLC",
+  "alias": "Fusion92",
+  "hosts": [
+   "fusion92.com"
+  ],
+  "email": "databroker@fusion92.com",
+  "notice": "https://www.fusion92.com/privacy-policy"
+ },
+ {
+  "id": "1356",
+  "name": "Buildertrend Solutions, Inc.",
+  "alias": "",
+  "hosts": [
+   "buildertrend.com",
+   "toolbeltdata.com"
+  ],
+  "email": "privacy@buildertrend.com",
+  "notice": "https://buildertrend.com/privacy-notice/"
+ },
+ {
+  "id": "1357",
+  "name": "Airlines Reporting Corporation",
+  "alias": "",
+  "hosts": [
+   "arccorp.com"
+  ],
+  "email": "legalteam@arccorp.com",
+  "notice": "https://www2.arccorp.com/site-privacy-policy/"
+ },
+ {
+  "id": "1358",
+  "name": "Dstillery, Inc.",
+  "alias": "",
+  "hosts": [
+   "dstillery.com"
+  ],
+  "email": "privacy@dstillery.com",
+  "notice": ""
+ },
+ {
+  "id": "1359",
+  "name": "AdeptID, Inc.",
+  "alias": "",
+  "hosts": [
+   "adept-id.com"
+  ],
+  "email": "privacy@adept-id.com",
+  "notice": "https://www.adept-id.com/opt-out-preferences/"
+ },
+ {
+  "id": "1360",
+  "name": "ClearCompany, LLC",
+  "alias": "ClearCo",
+  "hosts": [
+   "clearcompany.com"
+  ],
+  "email": "privacy@clearcompany.com",
+  "notice": "https://www.clearcompany.com/privacy-policy/"
+ },
+ {
+  "id": "1361",
+  "name": "Spokeo, Inc.",
+  "alias": "Spokeo.com; Freepeopledirectory.com; Thatsthem.com; Peoplewin.com; Anywho.com; Family.me",
+  "hosts": [
+   "anywho.com",
+   "family.me",
+   "freepeopledirectory.com",
+   "peoplewin.com",
+   "spokeo.com",
+   "thatsthem.com"
+  ],
+  "email": "jmatthes@spokeo.com",
+  "notice": ""
+ },
+ {
+  "id": "1362",
+  "name": "Roq.ad Inc.",
+  "alias": "",
+  "hosts": [
+   "roq.ad"
+  ],
+  "email": "contact@roq.ad",
+  "notice": "https://www.roq.ad/white-papers/#optout"
+ },
+ {
+  "id": "1363",
+  "name": "BDEX, LLC",
+  "alias": "",
+  "hosts": [
+   "bdex.com"
+  ],
+  "email": "privacy@bdex.com",
+  "notice": "https://www.bdex.com/privacy-policy/"
+ },
+ {
+  "id": "1364",
+  "name": "Unacast, Inc.",
+  "alias": "Unacast",
+  "hosts": [
+   "unacast.com"
+  ],
+  "email": "privacy@unacast.com",
+  "notice": "https://www.unacast.com/privacy-policy"
+ },
+ {
+  "id": "1365",
+  "name": "Datafy, LLC",
+  "alias": "",
+  "hosts": [
+   "datafy.com"
+  ],
+  "email": "opt-out@datafy.com",
+  "notice": "https://www.datafy.com/opt-out"
+ },
+ {
+  "id": "1366",
+  "name": "Mississippi Tornado Alley, LLC",
+  "alias": "CyberBackgroundChecks.com; AdvancedBackgroundChecks.com; FastBackgroundCheck.com; PeopleSearchNow.com; Phonebooks.com; SearchPeopleFree.com; SmartBackgroundChecks.com; USA-People-Search.com; USPhoneBook.com; FastPeopleSearch.com",
+  "hosts": [
+   "advancedbackgroundchecks.com",
+   "cyberbackgroundchecks.com",
+   "fastbackgroundcheck.com",
+   "fastpeoplesearch.com",
+   "peoplesearchnow.com",
+   "phonebooks.com",
+   "searchpeoplefree.com",
+   "smartbackgroundchecks.com",
+   "usa-people-search.com",
+   "usphonebook.com"
+  ],
+  "email": "support@fastpeoplesearch.com",
+  "notice": ""
+ },
+ {
+  "id": "1367",
+  "name": "Versar Data Solutions Inc",
+  "alias": "Versium Analytics, Inc.",
+  "hosts": [
+   "datafinder.com",
+   "versium.com"
+  ],
+  "email": "privacy@versium.com",
+  "notice": "https://versium.com/california-privacy-policy/"
+ },
+ {
+  "id": "1368",
+  "name": "NEXT WAVE MARKETING STRATEGIES, INC",
+  "alias": "agedleadstore.com",
+  "hosts": [
+   "agedleadstore.com",
+   "nextwavemarketingstrategies.com"
+  ],
+  "email": "privacy_requests@nextwavemarketingstrategies.com",
+  "notice": ""
+ },
+ {
+  "id": "1369",
+  "name": "Kloudend, Inc.",
+  "alias": "",
+  "hosts": [
+   "ipapi.co"
+  ],
+  "email": "privacy@kloudend.com",
+  "notice": "https://ipapi.co/donotsell/"
+ },
+ {
+  "id": "1370",
+  "name": "Interactive Data, LLC",
+  "alias": "",
+  "hosts": [
+   "ididata.com"
+  ],
+  "email": "statebasedprivacy@ididata.com",
+  "notice": "https://www.ididata.com/idis-privacy-statement/"
+ },
+ {
+  "id": "1371",
+  "name": "PeoplefindersDaaS",
+  "alias": "PFD; PFDAAS",
+  "hosts": [
+   "peoplefindersdaas.com"
+  ],
+  "email": "bryce@peoplefindersdaas.com",
+  "notice": ""
+ },
+ {
+  "id": "1373",
+  "name": "Fetch Rewards, LLC",
+  "alias": "",
+  "hosts": [
+   "fetch.com"
+  ],
+  "email": "privacy@fetch.com",
+  "notice": ""
+ },
+ {
+  "id": "1374",
+  "name": "OpenX Technologies, Inc.",
+  "alias": "",
+  "hosts": [
+   "openx.com"
+  ],
+  "email": "privacy@openx.com",
+  "notice": "https://www.openx.com/privacy-center/"
+ },
+ {
+  "id": "1375",
+  "name": "Blis Global Ltd",
+  "alias": "",
+  "hosts": [
+   "blis.com"
+  ],
+  "email": "drop@blis.com",
+  "notice": "https://www.blis.com"
+ },
+ {
+  "id": "1376",
+  "name": "Comscore, Inc",
+  "alias": "Comscore Inc",
+  "hosts": [
+   "comscore.com"
+  ],
+  "email": "privacy@comscore.com",
+  "notice": "https://www.comscore.com/About/Privacy-Policy"
+ },
+ {
+  "id": "1377",
+  "name": "e.Republic, LLC",
+  "alias": "",
+  "hosts": [
+   "erepublic.com",
+   "governing.com",
+   "govtech.com",
+   "insider.govtech.com",
+   "marketing.governmentnavigator.com"
+  ],
+  "email": "privacy@erepublic.com",
+  "notice": "https://erepublic.my.salesforce-sites.com/PrivacyRequest/"
+ },
+ {
+  "id": "1378",
+  "name": "LionShare Marketing, Inc",
+  "alias": "LionShare Marketing, Inc",
+  "hosts": [
+   "lionsharemarketing.com"
+  ],
+  "email": "ap@lionsharemarketing.com",
+  "notice": ""
+ },
+ {
+  "id": "1379",
+  "name": "IXI Corporation",
+  "alias": "",
+  "hosts": [
+   "equifax.com"
+  ],
+  "email": "usprivacy@equifax.com",
+  "notice": "https://www.equifax.com/personal/my-privacy/"
+ },
+ {
+  "id": "1380",
+  "name": "Knowledge Works, Inc.",
+  "alias": "PayNet",
+  "hosts": [
+   "sbinsights.paynetonline.com"
+  ],
+  "email": "usprivacy@equifax.com",
+  "notice": "https://www.equifax.com/personal/my-privacy/"
+ },
+ {
+  "id": "1381",
+  "name": "Equifax Workforce Solutions LLC",
+  "alias": "",
+  "hosts": [
+   "theworknumber.com"
+  ],
+  "email": "usprivacy@equifax.com",
+  "notice": "https://www.equifax.com/personal/my-privacy/"
+ },
+ {
+  "id": "1382",
+  "name": "Venntel, Inc.",
+  "alias": "Venntel",
+  "hosts": [
+   "venntel.com"
+  ],
+  "email": "privacy@venntel.com",
+  "notice": "https://www.venntel.com/privacy-policy"
+ },
+ {
+  "id": "1383",
+  "name": "ActivImpact, LLC",
+  "alias": "ActivImpact",
+  "hosts": [
+   "activimpact.ai"
+  ],
+  "email": "privacy@activimpact.ai",
+  "notice": "https://activimpact.ai/privacy-policy"
+ },
+ {
+  "id": "1384",
+  "name": "Inmar-OIQ, LLC",
+  "alias": "",
+  "hosts": [
+   "inmar.com"
+  ],
+  "email": "databroker@inmar.com",
+  "notice": "https://www.inmar.com/about/privacy-policy/owneriq"
+ },
+ {
+  "id": "1385",
+  "name": "Peoplewhiz, Inc",
+  "alias": "",
+  "hosts": [
+   "peoplewhiz.com"
+  ],
+  "email": "cyrus@peoplewhiz.com",
+  "notice": "https://www.peoplewhiz.com"
+ },
+ {
+  "id": "1386",
+  "name": "Postie, Inc",
+  "alias": "",
+  "hosts": [
+   "postie.com"
+  ],
+  "email": "legal@postie.com",
+  "notice": "https://postie.com/your-privacy-choices/"
+ },
+ {
+  "id": "1387",
+  "name": "Insightbridge LLC",
+  "alias": "",
+  "hosts": [
+   "mylife.com"
+  ],
+  "email": "membersupport@mylife.com",
+  "notice": "https://www.mylife.com"
+ },
+ {
+  "id": "1388",
+  "name": "iLeads.com, LLC",
+  "alias": "",
+  "hosts": [
+   "ileads.com"
+  ],
+  "email": "remove@ileads.com",
+  "notice": ""
+ },
+ {
+  "id": "1389",
+  "name": "Plunge, LLC",
+  "alias": "Plunge Digital",
+  "hosts": [
+   "plungedigital.com"
+  ],
+  "email": "privacy@plungedigital.com",
+  "notice": ""
+ },
+ {
+  "id": "1390",
+  "name": "J2 Martech Corp",
+  "alias": "Full Contact, Blackbox, Alfred",
+  "hosts": [
+   "fullcontact.com"
+  ],
+  "email": "privacy@fullcontact.com",
+  "notice": ""
+ },
+ {
+  "id": "1391",
+  "name": "AWL Holdings, LLC",
+  "alias": "",
+  "hosts": [
+   "affordable-health-insurance-plans.org",
+   "affordable-home-insurance.org",
+   "affordable-life-insurance-rates.org",
+   "allwebleads.com",
+   "discount-car-insurance-rates.com",
+   "general-liability-insurance-rates.com",
+   "insurancequotes.com",
+   "usinsuranceonline.com"
+  ],
+  "email": "onlineops@awl.com",
+  "notice": "https://privacyportal-eu.onetrust.com/webform/031dc37f-2093-4055-9d04-22f83329fe9f/a4fb8ed6-8389-4a17-a3be-ca808c6b300e"
+ },
+ {
+  "id": "1392",
+  "name": "Trestle Solutions, Inc.",
+  "alias": "",
+  "hosts": [
+   "trestleiq.com"
+  ],
+  "email": "privacy@trestleiq.com",
+  "notice": "https://trestleiq.com/privacy-policy/"
+ },
+ {
+  "id": "1393",
+  "name": "Spy Labs AdCo, LLC",
+  "alias": "Spydialer.com",
+  "hosts": [
+   "spydialer.com"
+  ],
+  "email": "info@spydialer.com",
+  "notice": "https://spydialer.com/privacy.aspx"
+ },
+ {
+  "id": "1394",
+  "name": "Datasys Group, Inc.",
+  "alias": "Datasys",
+  "hosts": [
+   "datasys.com"
+  ],
+  "email": "privacy@datasys.com",
+  "notice": "https://datasys.com/privacy-policy"
+ },
+ {
+  "id": "1395",
+  "name": "We Inform LLC",
+  "alias": "",
+  "hosts": [
+   "truthrecord.org",
+   "weinform.org"
+  ],
+  "email": "support@weinform.org",
+  "notice": ""
+ },
+ {
+  "id": "1396",
+  "name": "The People Searchers LLC",
+  "alias": "",
+  "hosts": [
+   "peoplesearcher.com",
+   "secretinfo.org"
+  ],
+  "email": "support@peoplesearcher.com",
+  "notice": ""
+ },
+ {
+  "id": "1397",
+  "name": "Infomatics LLC",
+  "alias": "",
+  "hosts": [
+   "mugshotlook.com",
+   "privatereports.com",
+   "publicsearcher.com"
+  ],
+  "email": "support@privatereports.com",
+  "notice": ""
+ },
+ {
+  "id": "1398",
+  "name": "Truth Now LLC",
+  "alias": "",
+  "hosts": [
+   "checksecrets.com",
+   "inmatesearcher.com",
+   "peoplesearchusa.org",
+   "sealedrecords.net"
+  ],
+  "email": "support@checksecrets.com",
+  "notice": ""
+ },
+ {
+  "id": "1399",
+  "name": "Private Records LLC",
+  "alias": "",
+  "hosts": [
+   "backgroundcheckers.net",
+   "peoplesearch123.com",
+   "personsearchers.com",
+   "privaterecords.net"
+  ],
+  "email": "support@privaterecords.net",
+  "notice": ""
+ },
+ {
+  "id": "1400",
+  "name": "ExlService.com, LLC",
+  "alias": "not applicable",
+  "hosts": [
+   "exlservice.com"
+  ],
+  "email": "privacy@exlservice.com",
+  "notice": ""
+ },
+ {
+  "id": "1401",
+  "name": "TrueData Solutions, Inc.",
+  "alias": "TrueData",
+  "hosts": [
+   "truedata.co"
+  ],
+  "email": "privacy@truedata.co",
+  "notice": "https://www.truedata.co/wp-content/uploads/2026/01/TD-Privacy-Policy-effective-16-Jan-2026.pdf"
+ },
+ {
+  "id": "1402",
+  "name": "Place Exchange, Inc.",
+  "alias": "",
+  "hosts": [
+   "placeexchange.com"
+  ],
+  "email": "privacy@placeexchange.com",
+  "notice": "https://www.placeexchange.com/privacy"
+ },
+ {
+  "id": "1403",
+  "name": "Dresden Direct inc.",
+  "alias": "Dresden Direct inc.",
+  "hosts": [
+   "dresdendirect.com"
+  ],
+  "email": "phil@dresdendirect.com",
+  "notice": ""
+ },
+ {
+  "id": "1405",
+  "name": "BIGDBM",
+  "alias": "PublicNSA LLC dba BIGDBM",
+  "hosts": [
+   "bigdbm.com",
+   "optout.bigdbm.com"
+  ],
+  "email": "privacy@bigdbm.com",
+  "notice": ""
+ },
+ {
+  "id": "1406",
+  "name": "Visual Visitor L.L.C.",
+  "alias": "",
+  "hosts": [
+   "visualvisitor.com"
+  ],
+  "email": "privacy@visualvisitor.com",
+  "notice": "https://www.visualvisitor.com/legal-agreements/"
+ },
+ {
+  "id": "1407",
+  "name": "IDMAP Inc",
+  "alias": "",
+  "hosts": [
+   "idmap.ai"
+  ],
+  "email": "michael.belsky@idmap.ai",
+  "notice": "https://idmap.ai/privacy-policy.html"
+ },
+ {
+  "id": "1408",
+  "name": "TransUnion Digital LLC",
+  "alias": "",
+  "hosts": [
+   "transunion.com"
+  ],
+  "email": "privacy@transunion.com",
+  "notice": ""
+ },
+ {
+  "id": "1409",
+  "name": "TransUnion Interactive, Inc.",
+  "alias": "",
+  "hosts": [
+   "transunion.com"
+  ],
+  "email": "privacy@transunion.com",
+  "notice": ""
+ },
+ {
+  "id": "1410",
+  "name": "Commerce Signals, Inc.",
+  "alias": "",
+  "hosts": [
+   "commercesignals.com"
+  ],
+  "email": "info@commercesignals.com",
+  "notice": ""
+ },
+ {
+  "id": "1411",
+  "name": "iovation Inc.",
+  "alias": "",
+  "hosts": [
+   "transunion.com"
+  ],
+  "email": "privacy@transunion.com",
+  "notice": ""
+ },
+ {
+  "id": "1412",
+  "name": "Drivers History Information Sales, LLC",
+  "alias": "",
+  "hosts": [
+   "transunion.com"
+  ],
+  "email": "privacy@transunion.com",
+  "notice": ""
+ },
+ {
+  "id": "1413",
+  "name": "Datalink Services, Inc",
+  "alias": "",
+  "hosts": [
+   "transunion.com"
+  ],
+  "email": "privacy@transunion.com",
+  "notice": ""
+ },
+ {
+  "id": "1414",
+  "name": "PostPilot, Inc.",
+  "alias": "",
+  "hosts": [
+   "postpilot.com"
+  ],
+  "email": "privacy@postpilot.com",
+  "notice": "https://www.postpilot.com/privacy-policy"
+ },
+ {
+  "id": "1415",
+  "name": "Snovio Inc",
+  "alias": "",
+  "hosts": [
+   "snov.io"
+  ],
+  "email": "v.budkevych@snov.io",
+  "notice": ""
+ },
+ {
+  "id": "1416",
+  "name": "Criteo Corp.",
+  "alias": "",
+  "hosts": [
+   "criteo.com"
+  ],
+  "email": "dpo@criteo.com",
+  "notice": "https://www.criteo.com/privacy/"
+ },
+ {
+  "id": "1417",
+  "name": "Preqin Ltd",
+  "alias": "",
+  "hosts": [
+   "preqin.com"
+  ],
+  "email": "preqin.dp@blackrock.com",
+  "notice": ""
+ },
+ {
+  "id": "1418",
+  "name": "T-Mobile USA, Inc.",
+  "alias": "",
+  "hosts": [
+   "t-mobile.com"
+  ],
+  "email": "mmp-privacy@t-mobile.com",
+  "notice": "https://www.t-mobile.com/advertising-solutions"
+ },
+ {
+  "id": "1419",
+  "name": "Disco Technology Inc",
+  "alias": "",
+  "hosts": [
+   "disconetwork.com"
+  ],
+  "email": "privacy@disconetwork.com",
+  "notice": ""
+ },
+ {
+  "id": "1420",
+  "name": "Pop Acta Media, LLC",
+  "alias": "Pop Acta Media",
+  "hosts": [
+   "popacta.com"
+  ],
+  "email": "legal@popacta.com",
+  "notice": "https://popacta.com/privacy-policy/"
+ },
+ {
+  "id": "1421",
+  "name": "Innovative Database Solutions, Inc.",
+  "alias": "",
+  "hosts": [
+   "idatabasesolutions.com"
+  ],
+  "email": "justin@idatabasesolutions.com",
+  "notice": ""
+ },
+ {
+  "id": "1422",
+  "name": "Cybba Inc.",
+  "alias": "",
+  "hosts": [
+   "cybba.com"
+  ],
+  "email": "privacy@cybba.com",
+  "notice": "https://cybba.com"
+ },
+ {
+  "id": "1423",
+  "name": "Revelio Labs, Inc.",
+  "alias": "",
+  "hosts": [
+   "reveliolabs.com"
+  ],
+  "email": "privacy@reveliolabs.com",
+  "notice": "https://www.reveliolabs.com/privacy/"
+ },
+ {
+  "id": "1424",
+  "name": "Equifax Information Services LLC",
+  "alias": "",
+  "hosts": [
+   "equifax.com"
+  ],
+  "email": "usprivacy@equifax.com",
+  "notice": "https://www.equifax.com/personal/my-privacy/"
+ },
+ {
+  "id": "1425",
+  "name": "Cross Pixel Media, Inc.",
+  "alias": "",
+  "hosts": [
+   "crosspixel.net"
+  ],
+  "email": "privacy@rbarrel.com",
+  "notice": ""
+ },
+ {
+  "id": "1426",
+  "name": "WealthFeed, Inc.",
+  "alias": "",
+  "hosts": [
+   "wealthfeed.com"
+  ],
+  "email": "privacy@wealthfeed.com",
+  "notice": ""
+ },
+ {
+  "id": "1427",
+  "name": "LexisNexis Risk Solutions FL Inc.",
+  "alias": "",
+  "hosts": [
+   "risk.lexisnexis.com"
+  ],
+  "email": "consumer.documents@lexisnexisrisk.com",
+  "notice": ""
+ },
+ {
+  "id": "1428",
+  "name": "Autodata Solutions, Inc.",
+  "alias": "",
+  "hosts": [
+   "jdpower.com"
+  ],
+  "email": "jdpowerprivacy@jdpa.com",
+  "notice": "https://www.jdpower.com/privacy/california"
+ },
+ {
+  "id": "1429",
+  "name": "Decide Technologies Inc.",
+  "alias": "Decide",
+  "hosts": [
+   "decide.co"
+  ],
+  "email": "privacy@decide.co",
+  "notice": "https://decide.co/privacy"
+ },
+ {
+  "id": "1430",
+  "name": "Babel Street, Inc.",
+  "alias": "",
+  "hosts": [
+   "babelstreet.com"
+  ],
+  "email": "privacy@babelstreet.com",
+  "notice": "https://www.babelstreet.com/privacy"
+ },
+ {
+  "id": "1431",
+  "name": "PaeDae, Inc.",
+  "alias": "",
+  "hosts": [
+   "infillion.com"
+  ],
+  "email": "privacy@infillion.com",
+  "notice": "https://infillion.com/privacy-policy/"
+ },
+ {
+  "id": "1432",
+  "name": "VideoAmp, Inc.",
+  "alias": "",
+  "hosts": [
+   "videoamp.com"
+  ],
+  "email": "privacy@videoamp.com",
+  "notice": ""
+ },
+ {
+  "id": "1433",
+  "name": "BB Direct Inc",
+  "alias": "BB Direct Inc",
+  "hosts": [
+   "bbdirect.com"
+  ],
+  "email": "privacy@bbdirect.com",
+  "notice": "https://www.bbdirect.com/about/privacy-compliance.html"
+ },
+ {
+  "id": "1434",
+  "name": "AlikeAudience Inc",
+  "alias": "AlikeAudience",
+  "hosts": [
+   "alikeaudience.com"
+  ],
+  "email": "privacy@alikeaudience.com",
+  "notice": "https://www.alikeaudience.com/"
+ },
+ {
+  "id": "1436",
+  "name": "LoopMe Ltd",
+  "alias": "LoopMe PurchaseLoop; LoopMe Intelligent Marketplace; LoopMe, Inc.",
+  "hosts": [
+   "loopme.com"
+  ],
+  "email": "optout@loopme.com",
+  "notice": ""
+ },
+ {
+  "id": "1438",
+  "name": "Sharethrough",
+  "alias": "",
+  "hosts": [
+   "sharethrough.com"
+  ],
+  "email": "dataprotection@sharethrough.com",
+  "notice": "https://www.sharethrough.com/"
+ },
+ {
+  "id": "1439",
+  "name": "Qualfon",
+  "alias": "Dialog Direct",
+  "hosts": [
+   "qualfon.com"
+  ],
+  "email": "consumerprivacy@qualfon.com",
+  "notice": "https://www.qualfon.com/privacy-policy/consumer-privacy-choices/"
+ },
+ {
+  "id": "1440",
+  "name": "GetVector, Inc.",
+  "alias": "Vector",
+  "hosts": [
+   "vector.co"
+  ],
+  "email": "security@vector.co",
+  "notice": "https://www.vector.co/opt-out"
+ },
+ {
+  "id": "1441",
+  "name": "Randall-Reilly, LLC",
+  "alias": "Fusable",
+  "hosts": [
+   "fusable.com"
+  ],
+  "email": "privacy@fusable.com",
+  "notice": "https://fusable.com/legal/website-terms-and-privacy-notice/"
+ },
+ {
+  "id": "1442",
+  "name": "Zeta Global",
+  "alias": "",
+  "hosts": [
+   "zetaglobal.com"
+  ],
+  "email": "privacy@zetaglobal.com",
+  "notice": ""
+ },
+ {
+  "id": "1443",
+  "name": "VisitIQ LLC",
+  "alias": "",
+  "hosts": [
+   "visitiq.io"
+  ],
+  "email": "james.dunay@visitiq.io",
+  "notice": "https://visitiq.io/opt-out/"
+ },
+ {
+  "id": "1444",
+  "name": "Giant Partners, Inc.",
+  "alias": "",
+  "hosts": [
+   "giantpartners.com",
+   "listgiant.com"
+  ],
+  "email": "nikki@giantpartners.com",
+  "notice": ""
+ },
+ {
+  "id": "1445",
+  "name": "Complete Mailing Lists LLC",
+  "alias": "Complete Mailing Lists LLC",
+  "hosts": [
+   "completemailinglists.com"
+  ],
+  "email": "ewoolf@CompleteMailingLists.com",
+  "notice": "https://completemailinglists.com/do-not-sell-my-information"
+ },
+ {
+  "id": "1448",
+  "name": "Audience Mix LLC",
+  "alias": "AudienceMix",
+  "hosts": [
+   "audiencemix.net"
+  ],
+  "email": "privacy@audiencemix.net",
+  "notice": "https://www.audiencemix.net/do-no-sell-or-share-my-personal-informat"
+ },
+ {
+  "id": "1450",
+  "name": "Milestone Marketing Solutions",
+  "alias": "Milestone Marketing Solutions",
+  "hosts": [
+   "milestonemarketingsolutions.com"
+  ],
+  "email": "accounting@milestonemarketingsolutions.com",
+  "notice": "https://www.milestonemarketingsolutions.com/privacy-policy"
+ },
+ {
+  "id": "1452",
+  "name": "DealerSocket, LLC (US)",
+  "alias": "",
+  "hosts": [
+   "dealersocket.com"
+  ],
+  "email": "dealersocketprivacy@solera.com",
+  "notice": "https://dealersocket.com/privacy-policy/"
+ },
+ {
+  "id": "1453",
+  "name": "Affinity Solutions Inc.",
+  "alias": "",
+  "hosts": [
+   "affinity.solutions"
+  ],
+  "email": "privacy@affinitysolutions.com",
+  "notice": "https://affinitysolutions-privacy.my.onetrust.com/webform/a564cfa1-53bf-4c10-bf95-cd907432d7e8/7e4e6bf3-6562-454e-8c73-6a7bd1f4b336"
+ },
+ {
+  "id": "1454",
+  "name": "Pen-Link, Ltd.",
+  "alias": "Penlink",
+  "hosts": [
+   "penlink.com"
+  ],
+  "email": "privacy@penlink.com",
+  "notice": "https://www.penlink.com/privacy-policy/"
+ },
+ {
+  "id": "1455",
+  "name": "NumLookup LLC.",
+  "alias": "",
+  "hosts": [
+   "numlookup.com"
+  ],
+  "email": "hello@numlookup.com",
+  "notice": "https://www.numlookup.com/privacy-policy"
+ },
+ {
+  "id": "1456",
+  "name": "Electronic Voice Services, Inc.",
+  "alias": "",
+  "hosts": [
+   "telephonelists.biz"
+  ],
+  "email": "richard@evs7.com",
+  "notice": ""
+ },
+ {
+  "id": "1457",
+  "name": "Cadent LLC",
+  "alias": "",
+  "hosts": [
+   "cadent.tv"
+  ],
+  "email": "privacy@Cadent.tv",
+  "notice": ""
+ },
+ {
+  "id": "1458",
+  "name": "Vendelux, Inc.",
+  "alias": "Vendelux",
+  "hosts": [
+   "vendelux.com"
+  ],
+  "email": "ben@vendelux.com",
+  "notice": "https://vendelux.com/privacy-center/"
+ },
+ {
+  "id": "1459",
+  "name": "Round Sky, Inc.",
+  "alias": "",
+  "hosts": [
+   "roundsky.com"
+  ],
+  "email": "legal@roundsky.com",
+  "notice": "https://www.roundsky.com/supplemental-privacy-notice/"
+ },
+ {
+  "id": "1460",
+  "name": "EquiMine Inc.",
+  "alias": "BatchLeads",
+  "hosts": [
+   "batchleads.io"
+  ],
+  "email": "ops@equimine.com",
+  "notice": ""
+ },
+ {
+  "id": "1461",
+  "name": "33 Mile Radius LLC",
+  "alias": "",
+  "hosts": [
+   "33mileradius.com"
+  ],
+  "email": "operations@ignitevisibility.com",
+  "notice": ""
+ },
+ {
+  "id": "1462",
+  "name": "JMR Media Consulting, Inc.",
+  "alias": "JMR Media",
+  "hosts": [
+   "jmr-media.com"
+  ],
+  "email": "jon@jmr-media.com",
+  "notice": "https://jmr-media.com/privacy-notice"
+ },
+ {
+  "id": "1464",
+  "name": "ID5 Technology Ltd",
+  "alias": "ID5",
+  "hosts": [
+   "id5.io"
+  ],
+  "email": "privacy@id5.io",
+  "notice": "https://id5.io"
+ },
+ {
+  "id": "1465",
+  "name": "Qurium Solutions, Inc.",
+  "alias": "Supplier.io",
+  "hosts": [
+   "supplier.io"
+  ],
+  "email": "dj.merino@supplier.io",
+  "notice": "https://supplier.io/privacy-policy"
+ },
+ {
+  "id": "1466",
+  "name": "RelPro, Inc.",
+  "alias": "",
+  "hosts": [
+   "relpro.com"
+  ],
+  "email": "info@relpro.com",
+  "notice": "https://relpro.com/privacy-policy"
+ },
+ {
+  "id": "1467",
+  "name": "Source Path Digital",
+  "alias": "",
+  "hosts": [
+   "sourcepathdigital.com"
+  ],
+  "email": "privacy@sourcepathdigital.com",
+  "notice": ""
+ },
+ {
+  "id": "1468",
+  "name": "eContext.ai LLC",
+  "alias": "Complementics",
+  "hosts": [
+   "complementics.com"
+  ],
+  "email": "privacy@complementics.com",
+  "notice": "https://www.complementics.com/optout-donotsell"
+ },
+ {
+  "id": "1469",
+  "name": "Bushwick Growbots LLC",
+  "alias": "",
+  "hosts": [
+   "growbots.com"
+  ],
+  "email": "operations@growbots.com",
+  "notice": ""
+ },
+ {
+  "id": "1470",
+  "name": "Tauxbe Data Inc.",
+  "alias": "",
+  "hosts": [
+   "natcrim.com",
+   "tauxbe.com"
+  ],
+  "email": "sourcing@tauxbe.com",
+  "notice": "https://www.tauxbe.com/privacy-policy"
+ },
+ {
+  "id": "1471",
+  "name": "Inbound Insight, LLC",
+  "alias": "Inbound Insight",
+  "hosts": [
+   "inboundinsight.com"
+  ],
+  "email": "privacy@inboundinsight.com",
+  "notice": ""
+ },
+ {
+  "id": "1472",
+  "name": "MH Sub I, LLC",
+  "alias": "",
+  "hosts": [
+   "internetbrands.com"
+  ],
+  "email": "privacy@internetbrands.com",
+  "notice": ""
+ },
+ {
+  "id": "1473",
+  "name": "PulsePoint, Inc.",
+  "alias": "PulsePoint",
+  "hosts": [
+   "pulsepoint.com"
+  ],
+  "email": "dataprivacy@pulsepoint.com",
+  "notice": "https://www.pulsepoint.com/legal/platform-privacy-policy"
+ },
+ {
+  "id": "1474",
+  "name": "Intentsify, LLC",
+  "alias": "",
+  "hosts": [
+   "intentsify.io"
+  ],
+  "email": "legal@intentsify.io",
+  "notice": ""
+ },
+ {
+  "id": "1475",
+  "name": "5x5 US, LLC",
+  "alias": "",
+  "hosts": [
+   "5x5data.com"
+  ],
+  "email": "contact@join5x5.com",
+  "notice": ""
+ },
+ {
+  "id": "1476",
+  "name": "Lead411 Corporation",
+  "alias": "Lead411 Corporation",
+  "hosts": [
+   "growjo.com",
+   "lead411.com",
+   "quickenrich.io"
+  ],
+  "email": "tom@lead411.io",
+  "notice": "https://www.lead411.com/your-privacy-choices/"
+ },
+ {
+  "id": "1477",
+  "name": "Exact Match Marketing Inc",
+  "alias": "",
+  "hosts": [
+   "app.exactmatchmarketing.com",
+   "exactmatch.io",
+   "exactmatchmarketing.com"
+  ],
+  "email": "datarequest@exactmatch.io",
+  "notice": "https://exactmatchmarketing.com/privacy-policy"
+ },
+ {
+  "id": "1478",
+  "name": "Blue Action Inc.",
+  "alias": "",
+  "hosts": [
+   "blueaction.io"
+  ],
+  "email": "info@blueaction.io",
+  "notice": "https://blueaction.io/do-not-sell/"
+ },
+ {
+  "id": "1480",
+  "name": "PMG Worldwide, LLC",
+  "alias": "",
+  "hosts": [
+   "pmg.com"
+  ],
+  "email": "dataprivacy@pmg.com",
+  "notice": "https://www.pmg.com"
+ },
+ {
+  "id": "1481",
+  "name": "Koddi, Inc",
+  "alias": "",
+  "hosts": [
+   "koddi.com"
+  ],
+  "email": "dataprivacy@koddi.com",
+  "notice": "https://koddi.com"
+ },
+ {
+  "id": "1482",
+  "name": "Strategic Data Intelligence, LLC",
+  "alias": "",
+  "hosts": [
+   "strategicdataintelligence.com"
+  ],
+  "email": "m.curtis@sdintelligence.com",
+  "notice": ""
+ },
+ {
+  "id": "1483",
+  "name": "Leidos Digital Solutions, Inc.",
+  "alias": "",
+  "hosts": [
+   "leidosiq.com"
+  ],
+  "email": "privacy@leidos.com",
+  "notice": ""
+ },
+ {
+  "id": "1484",
+  "name": "Rich Media LLC",
+  "alias": "",
+  "hosts": [
+   "richmediallc.com"
+  ],
+  "email": "jeff@richmediallc.com",
+  "notice": ""
+ },
+ {
+  "id": "1486",
+  "name": "EverView HoldCo, Inc",
+  "alias": "EverTrue; DonorSearch",
+  "hosts": [
+   "evertrue.com"
+  ],
+  "email": "privacy@evertrue.com",
+  "notice": ""
+ },
+ {
+  "id": "1487",
+  "name": "Innovation Brands Corp",
+  "alias": "Dojomojo",
+  "hosts": [
+   "proxima.ai"
+  ],
+  "email": "privacy@proxima.ai",
+  "notice": ""
+ },
+ {
+  "id": "1488",
+  "name": "Clarivate",
+  "alias": "Clarivate",
+  "hosts": [
+   "clarivate.com"
+  ],
+  "email": "drgdsr@clarivate.com",
+  "notice": ""
+ },
+ {
+  "id": "1489",
+  "name": "Malvern Media Inc.",
+  "alias": "",
+  "hosts": [
+   "malvernmedia.com"
+  ],
+  "email": "info@malvernmedia.com",
+  "notice": "https://www.malvernmedia.com/privacy-policy"
+ },
+ {
+  "id": "1490",
+  "name": "Best Pick Reports, LLC",
+  "alias": "",
+  "hosts": [
+   "bestpickreports.com"
+  ],
+  "email": "operations@ignitevisibility.com",
+  "notice": ""
+ },
+ {
+  "id": "1491",
+  "name": "Home Contractors Review, LLC",
+  "alias": "Five Star Rated",
+  "hosts": [
+   "fivestarrated.com"
+  ],
+  "email": "operations@ignitevisibility.com",
+  "notice": "https://www.fivestarrated.com"
+ },
+ {
+  "id": "1492",
+  "name": "Keyword Connects LLC",
+  "alias": "",
+  "hosts": [
+   "keywordconnects.com"
+  ],
+  "email": "operations@ignitevisibility.com",
+  "notice": "https://keywordconnects.com/"
+ },
+ {
+  "id": "1493",
+  "name": "Remodeling.com, LLC",
+  "alias": "",
+  "hosts": [
+   "remodeling.com"
+  ],
+  "email": "operations@ignitevisibility.com",
+  "notice": "https://remodeling.com"
+ },
+ {
+  "id": "1494",
+  "name": "Neustar Information Services, Inc.",
+  "alias": "",
+  "hosts": [
+   "transunion.com"
+  ],
+  "email": "ns_privacy@transunion.com",
+  "notice": ""
+ },
+ {
+  "id": "1495",
+  "name": "TRUSTID, Inc.",
+  "alias": "",
+  "hosts": [
+   "transunion.com"
+  ],
+  "email": "ns_privacy@transunion.com",
+  "notice": ""
+ },
+ {
+  "id": "1496",
+  "name": "MarketShare Partners, LLC",
+  "alias": "",
+  "hosts": [
+   "transunion.com"
+  ],
+  "email": "ns_privacy@transunion.com",
+  "notice": ""
+ },
+ {
+  "id": "1497",
+  "name": "NEUSTAR IP INTELLIGENCE, INC.",
+  "alias": "",
+  "hosts": [
+   "transunion.com"
+  ],
+  "email": "ns_privacy@transunion.com",
+  "notice": ""
+ },
+ {
+  "id": "1499",
+  "name": "Subdirect LLC",
+  "alias": "360 Media Direct; bPerx; AdSmith; Subco; ClicknRead; WRSS",
+  "hosts": [
+   "www360mediadirect.com"
+  ],
+  "email": "privacy@360mediadirect.com",
+  "notice": "https://360-media-direct.privacy.saymine.io/360_Media_Direct"
+ },
+ {
+  "id": "1500",
+  "name": "Integrated Direct Marketing, LLC",
+  "alias": "IDM, LLC",
+  "hosts": [
+   "idm.us.com"
+  ],
+  "email": "ccpa@idm.us.com",
+  "notice": "https://www.idm.us.com/do-not-sell-my-personal-information/"
+ },
+ {
+  "id": "1501",
+  "name": "Agile Education Marketing, LLC",
+  "alias": "",
+  "hosts": [
+   "agile-ed.com"
+  ],
+  "email": "personal_data_opt_out@agile-ed.com",
+  "notice": ""
+ },
+ {
+  "id": "1502",
+  "name": "Disqus",
+  "alias": "Disqus",
+  "hosts": [
+   "disqus.com"
+  ],
+  "email": "privacy@disqus.com",
+  "notice": ""
+ },
+ {
+  "id": "1503",
+  "name": "MV Digital Group, LLC",
+  "alias": "CinqDI",
+  "hosts": [
+   "cinqdi.com"
+  ],
+  "email": "support@cinqdi.com",
+  "notice": "https://www.cinqdi.com/privacy-policy/#section-rights"
+ },
+ {
+  "id": "1504",
+  "name": "Intalytics, Inc.",
+  "alias": "Kalibrate",
+  "hosts": [
+   "intalytics.com"
+  ],
+  "email": "privacy@kalibrate.com",
+  "notice": "https://kalibrate.com/data-subject-access-request-form/"
+ },
+ {
+  "id": "1505",
+  "name": "Chartboost, LLC",
+  "alias": "Chartboost; LoopMe",
+  "hosts": [
+   "loopme.com"
+  ],
+  "email": "privacy@loopme.com",
+  "notice": "https://loopme.ai/chartboost/"
+ },
+ {
+  "id": "1506",
+  "name": "RevContent, LLC",
+  "alias": "",
+  "hosts": [
+   "revcontent.com"
+  ],
+  "email": "privacy@revcontent.com",
+  "notice": ""
+ },
+ {
+  "id": "1507",
+  "name": "Dun and Bradstreet Inc.",
+  "alias": "Dun and Bradstreet Inc.",
+  "hosts": [
+   "dnb.com"
+  ],
+  "email": "privacyofficer@dnb.com",
+  "notice": ""
+ },
+ {
+  "id": "1508",
+  "name": "Converge Marketing LLC",
+  "alias": "",
+  "hosts": [
+   "convergemarketing.com"
+  ],
+  "email": "privacy@convergemarketing.com",
+  "notice": "https://www.convergemarketing.com/privacy/"
+ },
+ {
+  "id": "1509",
+  "name": "Adprime Media LLC",
+  "alias": "Adprime",
+  "hosts": [
+   "adprime.com"
+  ],
+  "email": "privacy@adprime.com",
+  "notice": "https://www.adprime.com/privacy-policy"
+ },
+ {
+  "id": "1510",
+  "name": "Paramount Lists, Inc.",
+  "alias": "Paramount Direct Marketing",
+  "hosts": [
+   "paramountdirectmarketing.com"
+  ],
+  "email": "ccpa@paramountdirectmarketing.com",
+  "notice": "https://www.paramountdirectmarketing.com/privacy-policy.php"
+ },
+ {
+  "id": "1511",
+  "name": "Graze Social PBC",
+  "alias": "",
+  "hosts": [
+   "graze.social"
+  ],
+  "email": "devin@graze.social",
+  "notice": "https://www.graze.social/privacy-policy"
+ },
+ {
+  "id": "1512",
+  "name": "Mobilewalla, Inc.",
+  "alias": "Mobilewalla",
+  "hosts": [
+   "mobilewalla.com"
+  ],
+  "email": "jclark@mobilewalla.com",
+  "notice": "https://www.mobilewalla.com/global-opt-out-request"
+ },
+ {
+  "id": "1513",
+  "name": "Great Lakes List, Inc.",
+  "alias": "Great Lakes List Management",
+  "hosts": [
+   "greatlakeslists.com"
+  ],
+  "email": "ccpa@greatlakeslists.com",
+  "notice": "https://greatlakeslists.com/privacy-policy"
+ },
+ {
+  "id": "1514",
+  "name": "Vi Technologies, Inc.",
+  "alias": "",
+  "hosts": [
+   "vi.co"
+  ],
+  "email": "privacy@vi.co",
+  "notice": ""
+ },
+ {
+  "id": "1515",
+  "name": "AGR Marketing Solutions LLC",
+  "alias": "",
+  "hosts": [
+   "agrmarketingsolutions.com"
+  ],
+  "email": "info@agrmarketingsolutions.com",
+  "notice": ""
+ },
+ {
+  "id": "1516",
+  "name": "KB Synergy Inc",
+  "alias": "KB Synergy",
+  "hosts": [
+   "kbsynergy.com"
+  ],
+  "email": "info@kbsynergy.com",
+  "notice": "https://kbsynergy.com/privacy-policy-ccpa-do-not-sell-my-information/#do-not-sell"
+ },
+ {
+  "id": "1517",
+  "name": "Grassroots Analytics",
+  "alias": "",
+  "hosts": [
+   "grassrootsanalytics.com"
+  ],
+  "email": "operations@grassrootsanalytics.com",
+  "notice": "https://www.grassrootsanalytics.com/california-consumer-privacy-act-ccpa"
+ },
+ {
+  "id": "1518",
+  "name": "ListKit LLC",
+  "alias": "",
+  "hosts": [
+   "listkit.io"
+  ],
+  "email": "andre@listkit.io",
+  "notice": ""
+ },
+ {
+  "id": "1519",
+  "name": "Viant US LLC",
+  "alias": "Adelphic LLC; Viant Technology LLC",
+  "hosts": [
+   "viantinc.com"
+  ],
+  "email": "privacy@viantinc.com",
+  "notice": ""
+ },
+ {
+  "id": "1520",
+  "name": "eXelate, Inc.",
+  "alias": "Nielsen Marketing Cloud",
+  "hosts": [
+   "nielsen.com"
+  ],
+  "email": "privacy.department@nielsen.com",
+  "notice": ""
+ },
+ {
+  "id": "1522",
+  "name": "Scalable Commerce LLC",
+  "alias": "kidslivesafe.com, quickpublicrecords.com",
+  "hosts": [
+   "kidslivesafe.com",
+   "quickpublicrecords.com"
+  ],
+  "email": "privacyinfo@kidslivesafe.com",
+  "notice": ""
+ },
+ {
+  "id": "1523",
+  "name": "Convex Labs LLC",
+  "alias": "",
+  "hosts": [
+   "convex.com"
+  ],
+  "email": "support@convexlabs.io",
+  "notice": "https://www.convex.com"
+ },
+ {
+  "id": "1524",
+  "name": "LizDev,Inc",
+  "alias": "",
+  "hosts": [
+   "lizdev.com"
+  ],
+  "email": "privacyanddatacompliancereview@lizdev.com",
+  "notice": "https://lizdev.com/privacy-policy/"
+ },
+ {
+  "id": "1525",
+  "name": "ListsOnline.com, Inc.",
+  "alias": "Everleads; ListsOnline; Internet Directory Publishers; Stanford Direct",
+  "hosts": [
+   "everleads.com"
+  ],
+  "email": "privacy@everleads.com",
+  "notice": "https://www.everleads.com/privacy"
+ },
+ {
+  "id": "1526",
+  "name": "NetWise Data, LLC",
+  "alias": "Dun and Bradstreet AB",
+  "hosts": [
+   "netwisedata.com"
+  ],
+  "email": "privacyofficer@dnb.com",
+  "notice": ""
+ },
+ {
+  "id": "1527",
+  "name": "Eyeota Pte Ltd",
+  "alias": "",
+  "hosts": [
+   "eyeota.com"
+  ],
+  "email": "privacy@eyeota.com",
+  "notice": ""
+ },
+ {
+  "id": "1528",
+  "name": "Dealfront Group GmbH",
+  "alias": "",
+  "hosts": [
+   "leadfeeder.com"
+  ],
+  "email": "legal@dealfront.com",
+  "notice": "https://www.leadfeeder.com/privacy/privacy-notice/"
+ },
+ {
+  "id": "1529",
+  "name": "Dealfront Finland Oy",
+  "alias": "",
+  "hosts": [
+   "leadfeeder.com"
+  ],
+  "email": "dpo@leadfeeder.com",
+  "notice": "https://www.leadfeeder.com/privacy/privacy-notice/"
+ },
+ {
+  "id": "1530",
+  "name": "SciLeads Ltd",
+  "alias": "SciLeads Ltd",
+  "hosts": [
+   "scileads.com"
+  ],
+  "email": "privacy@scileads.com",
+  "notice": "https://scileads.com/privacy-policy/"
+ },
+ {
+  "id": "1531",
+  "name": "Anne Lewis Strategies LLC",
+  "alias": "MissionWired",
+  "hosts": [
+   "missionwired.com"
+  ],
+  "email": "info@missionwired.com",
+  "notice": "https://info.missionwired.com/coop-optout"
+ },
+ {
+  "id": "1532",
+  "name": "CHECKPEOPLE, LLC",
+  "alias": "",
+  "hosts": [
+   "checkpeople.com"
+  ],
+  "email": "compliance@checkpeople.com",
+  "notice": "https://checkpeople.com/privacy-rights"
+ },
+ {
+  "id": "1533",
+  "name": "INFORMATION.COM, LLC",
+  "alias": "",
+  "hosts": [
+   "information.com"
+  ],
+  "email": "compliance@information.com",
+  "notice": "https://information.com/privacy-rights/"
+ },
+ {
+  "id": "1534",
+  "name": "UNMASK, LLC",
+  "alias": "",
+  "hosts": [
+   "unmask.com"
+  ],
+  "email": "compliance@unmask.com",
+  "notice": "https://unmask.com/privacy-rights/"
+ },
+ {
+  "id": "1535",
+  "name": "FREEPEOPLESEARCH.COM, LLC",
+  "alias": "",
+  "hosts": [
+   "freepeoplesearch.com"
+  ],
+  "email": "compliance@freepeoplesearch.com",
+  "notice": "https://freepeoplesearch.com/privacy-rights/"
+ },
+ {
+  "id": "1536",
+  "name": "USPeopleSearch.com, LLC",
+  "alias": "",
+  "hosts": [
+   "uspeoplesearch.com"
+  ],
+  "email": "compliance@uspeoplesearch.com",
+  "notice": "https://uspeoplesearch.com/privacy-rights/"
+ },
+ {
+  "id": "1537",
+  "name": "LearnMore, LLC",
+  "alias": "",
+  "hosts": [
+   "learnmore.com"
+  ],
+  "email": "compliance@learnmore.com",
+  "notice": "https://learnmore.com/privacy-rights/"
+ },
+ {
+  "id": "1539",
+  "name": "DonorBureau LLC",
+  "alias": "DonorBureau",
+  "hosts": [
+   "donorbureau.com"
+  ],
+  "email": "CCPA@donorbureau.com",
+  "notice": "https://donorbureau.com/california-privacy-rights-for-california-residents-only/"
+ },
+ {
+  "id": "1540",
+  "name": "Four Corner Media Corp",
+  "alias": "",
+  "hosts": [
+   "bennetandsons.com",
+   "fourcornerhome.com",
+   "jacksgutters.com"
+  ],
+  "email": "privacy@fourcornermediaprivacy.com",
+  "notice": ""
+ },
+ {
+  "id": "1542",
+  "name": "Inmar Brand Solutions, Inc.",
+  "alias": "",
+  "hosts": [
+   "inmar.com"
+  ],
+  "email": "privacy_office@inmar.com",
+  "notice": "https://www.inmar.com/about/privacy-policy"
+ },
+ {
+  "id": "1543",
+  "name": "Digital Safety Products, LLC",
+  "alias": "spyfly.com, publicrecordreports.com",
+  "hosts": [
+   "publicrecordreports.com",
+   "spyfly.com"
+  ],
+  "email": "privacyinfo@spyfly.com",
+  "notice": ""
+ },
+ {
+  "id": "1544",
+  "name": "Jun Group Productions, LLC",
+  "alias": "Verve for Advertisers",
+  "hosts": [
+   "jungroup.com"
+  ],
+  "email": "ccpa@jungroup.com",
+  "notice": ""
+ },
+ {
+  "id": "1545",
+  "name": "PublicRecordCom, LLC",
+  "alias": "",
+  "hosts": [
+   "publicrecord.com"
+  ],
+  "email": "compliance@publicrecord.com",
+  "notice": "https://publicrecord.com/privacy-rights/"
+ },
+ {
+  "id": "1546",
+  "name": "AdsWizz, Inc.",
+  "alias": "",
+  "hosts": [
+   "adswizz.com"
+  ],
+  "email": "privacyrequests@adswizz.com",
+  "notice": ""
+ },
+ {
+  "id": "1548",
+  "name": "National Data Analytics, LLC",
+  "alias": "publicdatacheck.com",
+  "hosts": [
+   "publicdatacheck.com"
+  ],
+  "email": "privacyinfo@publicdatacheck.com",
+  "notice": ""
+ },
+ {
+  "id": "1549",
+  "name": "iSpot.tv, Inc.",
+  "alias": "",
+  "hosts": [
+   "ispot.tv"
+  ],
+  "email": "privacy@ispot.tv",
+  "notice": "https://www.ispot.tv/privacy"
+ },
+ {
+  "id": "1551",
+  "name": "Information Data Resources, LLC",
+  "alias": "publicinfoservices.com",
+  "hosts": [
+   "publicinfoservices.com"
+  ],
+  "email": "privacyinfo@publicinfoservices.com",
+  "notice": ""
+ },
+ {
+  "id": "1552",
+  "name": "The Nielsen Company, LLC",
+  "alias": "Nielsen Marketing Cloud",
+  "hosts": [
+   "nielsen.com"
+  ],
+  "email": "nielsenprivacy@nielsen.com",
+  "notice": ""
+ },
+ {
+  "id": "1553",
+  "name": "Civil Data Research, LLC",
+  "alias": "searchpublicrecords.com",
+  "hosts": [
+   "searchpublicrecords.com"
+  ],
+  "email": "privacyinfo@searchpublicrecords.com",
+  "notice": ""
+ },
+ {
+  "id": "1554",
+  "name": "AdvisorTarget, LLC",
+  "alias": "FinSum",
+  "hosts": [
+   "finsum.com"
+  ],
+  "email": "privacy@broadridge.com",
+  "notice": "https://www.finsum.com/what-we-do/your-privacy-choices"
+ },
+ {
+  "id": "1556",
+  "name": "Captify Technologies",
+  "alias": "",
+  "hosts": [
+   "captifytechnologies.com"
+  ],
+  "email": "legal-captify@verve.com",
+  "notice": "https://www.captifytechnologies.com/data-subject-rights-request/"
+ },
+ {
+  "id": "1557",
+  "name": "Veraset, LLC",
+  "alias": "",
+  "hosts": [
+   "veraset.com"
+  ],
+  "email": "tax@veraset.com",
+  "notice": "https://www.veraset.com/legal/do-not-sell-request#consumer-opt-out-do-not-sell-request"
+ },
+ {
+  "id": "1558",
+  "name": "Date Detective Inc",
+  "alias": "Date Detective",
+  "hosts": [
+   "date-detective.app",
+   "date-detective.com"
+  ],
+  "email": "info@date-detective.app",
+  "notice": "https://www.date-detective.app/agreements/privacy-policy"
+ },
+ {
+  "id": "1561",
+  "name": "Nachal Inc.",
+  "alias": "Liminal; iFish Digital; Lead Lure",
+  "hosts": [
+   "getliminal.com"
+  ],
+  "email": "privacy@getliminal.com",
+  "notice": ""
+ },
+ {
+  "id": "1562",
+  "name": "Connection Holdings",
+  "alias": "Solar Direct Marketing",
+  "hosts": [
+   "connectionholdings.com"
+  ],
+  "email": "amanda@connectionholdings.com",
+  "notice": ""
+ },
+ {
+  "id": "1563",
+  "name": "Astoria Company",
+  "alias": "Astoria Company",
+  "hosts": [
+   "astoriacompany.com"
+  ],
+  "email": "bizdev@astoriacompany.com",
+  "notice": "https://astoriacompany.com"
+ },
+ {
+  "id": "1564",
+  "name": "DR Decision Resources, LLC",
+  "alias": "",
+  "hosts": [
+   "insiraglobal.com"
+  ],
+  "email": "kristyn.sama@clarivate.com",
+  "notice": ""
+ },
+ {
+  "id": "1565",
+  "name": "Coast Technology, LLC",
+  "alias": "",
+  "hosts": [
+   "coasttechnology.com"
+  ],
+  "email": "info@dealershiptoolkit.com",
+  "notice": ""
+ },
+ {
+  "id": "1566",
+  "name": "Above Data, Inc.",
+  "alias": "Above Data",
+  "hosts": [
+   "abovedata.io"
+  ],
+  "email": "privacy@abovedata.io",
+  "notice": ""
+ },
+ {
+  "id": "1567",
+  "name": "Think Data Group Inc",
+  "alias": "Think Data Group",
+  "hosts": [
+   "thinkdatagroup.com"
+  ],
+  "email": "barry.gold@thinkdatagroup.com",
+  "notice": ""
+ },
+ {
+  "id": "1569",
+  "name": "Biscred",
+  "alias": "",
+  "hosts": [
+   "biscred.com"
+  ],
+  "email": "privacy@biscred.com",
+  "notice": ""
+ },
+ {
+  "id": "1570",
+  "name": "Tunnl, LLC",
+  "alias": "",
+  "hosts": [
+   "tunnldata.com"
+  ],
+  "email": "notice@tunnldata.com",
+  "notice": ""
+ },
+ {
+  "id": "1571",
+  "name": "Deep Root Analytics, LLC",
+  "alias": "",
+  "hosts": [
+   "deeprootanalytics.com"
+  ],
+  "email": "notice@deeprootanalytics.com",
+  "notice": ""
+ },
+ {
+  "id": "1572",
+  "name": "FI Navigator Corporation",
+  "alias": "",
+  "hosts": [
+   "fi-navigator.com"
+  ],
+  "email": "privacy@fi-navigator.com",
+  "notice": "https://www.fi-navigator.com/remove/"
+ },
+ {
+  "id": "1573",
+  "name": "Xcelerated Data LLC",
+  "alias": "",
+  "hosts": [
+   "xcelerated.com"
+  ],
+  "email": "privacy@xcelerated.com",
+  "notice": ""
+ },
+ {
+  "id": "1574",
+  "name": "Cuebiq Group, LLC",
+  "alias": "",
+  "hosts": [
+   "cuebiq.com"
+  ],
+  "email": "legal@cuebiq.com",
+  "notice": "https://cuebiq.com/privacy-request/"
+ },
+ {
+  "id": "1575",
+  "name": "BV Insights LLC",
+  "alias": "",
+  "hosts": [
+   "big-village.com"
+  ],
+  "email": "jp.sardi@brightmountainmedia.com",
+  "notice": "https://big-village.com/privacy-policy/"
+ },
+ {
+  "id": "1576",
+  "name": "SMARTe Inc",
+  "alias": "SMARTe Inc",
+  "hosts": [
+   "smarte.pro"
+  ],
+  "email": "privacy@smarteprivacy.com",
+  "notice": ""
+ },
+ {
+  "id": "1577",
+  "name": "Fifty Technology Ltd",
+  "alias": "Fifty; Fifty.io",
+  "hosts": [
+   "fifty.io"
+  ],
+  "email": "privacy@fifty.io",
+  "notice": "https://fifty.io/privacy-policy"
+ },
+ {
+  "id": "1578",
+  "name": "Enigma Technologies, Inc.",
+  "alias": "",
+  "hosts": [
+   "enigma.com"
+  ],
+  "email": "privacy@enigma.com",
+  "notice": "https://enigma.com/company/privacy-policy"
+ },
+ {
+  "id": "1579",
+  "name": "Orgio, Inc.",
+  "alias": "The Org",
+  "hosts": [
+   "theorg.com"
+  ],
+  "email": "privacy@theorg.com",
+  "notice": "https://theorg.com/do-not-sell"
+ },
+ {
+  "id": "1580",
+  "name": "Steppingblocks, Inc.",
+  "alias": "",
+  "hosts": [
+   "steppingblocks.com"
+  ],
+  "email": "privacy@steppingblocks.com",
+  "notice": "https://www.steppingblocks.com/privacy-ccpa"
+ },
+ {
+  "id": "1581",
+  "name": "Sabio Inc",
+  "alias": "Sabio Inc",
+  "hosts": [
+   "sabioctv.com"
+  ],
+  "email": "privacy@sabio.inc",
+  "notice": "https://www.sabioctv.com/"
+ },
+ {
+  "id": "1582",
+  "name": "Mogean, Inc.",
+  "alias": "",
+  "hosts": [
+   "mogean.com"
+  ],
+  "email": "reid@mogean.com",
+  "notice": ""
+ },
+ {
+  "id": "1583",
+  "name": "Traackr, Inc.",
+  "alias": "",
+  "hosts": [
+   "traackr.com"
+  ],
+  "email": "legal@traackr.com",
+  "notice": ""
+ },
+ {
+  "id": "1584",
+  "name": "CDK Global, LLC",
+  "alias": "CDK",
+  "hosts": [
+   "cdkglobal.com"
+  ],
+  "email": "james.kinzer@cdk.com",
+  "notice": ""
+ },
+ {
+  "id": "1585",
+  "name": "LocateSmarter, LLC",
+  "alias": "LocateSmarter, LLC",
+  "hosts": [
+   "locatesmarter.com"
+  ],
+  "email": "teri.ettelson@locatesmarter.com",
+  "notice": ""
+ },
+ {
+  "id": "1586",
+  "name": "Lead Me Media LLC",
+  "alias": "Lead Me Media LLC",
+  "hosts": [
+   "leadmemedia.com"
+  ],
+  "email": "californiaregistry@leadmemedia.com",
+  "notice": ""
+ },
+ {
+  "id": "1587",
+  "name": "Crisil Irvena US LLC",
+  "alias": "",
+  "hosts": [
+   "greenwich.com"
+  ],
+  "email": "Privacy1@Crisil.com",
+  "notice": "https://www.crisil.com/content/crisilcom/en/home/crisil-privacy-notice.html"
+ },
+ {
+  "id": "1588",
+  "name": "App Science, Inc",
+  "alias": "",
+  "hosts": [
+   "appscience.ai"
+  ],
+  "email": "privacy@appscience.inc",
+  "notice": "https://www.appscience.ai/"
+ },
+ {
+  "id": "1589",
+  "name": "CITYDATA Inc.",
+  "alias": "CityData.AI",
+  "hosts": [
+   "citydata.ai"
+  ],
+  "email": "business@citydata.ai",
+  "notice": "https://www.citydata.ai/privacy"
+ },
+ {
+  "id": "1594",
+  "name": "S&P Global Inc",
+  "alias": "S&P Global Inc",
+  "hosts": [
+   "spglobal.com"
+  ],
+  "email": "privacy@spglobal.com",
+  "notice": "https://www.spglobal.com/en"
+ },
+ {
+  "id": "1595",
+  "name": "H1 Insights, Inc.",
+  "alias": "",
+  "hosts": [
+   "h1.co"
+  ],
+  "email": "inquiries@h1.co",
+  "notice": ""
+ },
+ {
+  "id": "1597",
+  "name": "Plug Chargers LLC",
+  "alias": "Plug Industries",
+  "hosts": [
+   "plug-industries.com"
+  ],
+  "email": "blakehogan@plug-industries.com",
+  "notice": ""
+ },
+ {
+  "id": "1598",
+  "name": "Claritas LLC",
+  "alias": "Claritas LLC",
+  "hosts": [
+   "claritas.com"
+  ],
+  "email": "rhonda.rich@claritas.com",
+  "notice": ""
+ },
+ {
+  "id": "1599",
+  "name": "ZipStorm, Inc.",
+  "alias": "SeekOut",
+  "hosts": [
+   "seekout.com"
+  ],
+  "email": "legal@seekout.com",
+  "notice": "https://www.seekout.com/privacy/choices"
+ },
+ {
+  "id": "1605",
+  "name": "Kontext Data",
+  "alias": "Kontext Data",
+  "hosts": [
+   "kontextdata.com"
+  ],
+  "email": "info@kontextdata.com",
+  "notice": ""
+ },
+ {
+  "id": "1606",
+  "name": "eLocal USA, LLC",
+  "alias": "",
+  "hosts": [
+   "elocal.com"
+  ],
+  "email": "privacy@elocal.com",
+  "notice": ""
+ },
+ {
+  "id": "1607",
+  "name": "Podible Inc",
+  "alias": "Podscribe",
+  "hosts": [
+   "podscribe.com"
+  ],
+  "email": "privacy@podscribe.com",
+  "notice": "https://podscribe.com/privacy"
+ },
+ {
+  "id": "1616",
+  "name": "Aniline, Inc.",
+  "alias": "SalesAssistIQ",
+  "hosts": [
+   "aniline.ai",
+   "salesassistiq.ai"
+  ],
+  "email": "jen@aniline.io",
+  "notice": "https://salesassistiq.ai/about"
+ },
+ {
+  "id": "1618",
+  "name": "Opensend Inc",
+  "alias": "Opensend",
+  "hosts": [
+   "opensend.com"
+  ],
+  "email": "privacy@opensend.com",
+  "notice": ""
+ },
+ {
+  "id": "1619",
+  "name": "Skydeo Inc.",
+  "alias": "",
+  "hosts": [
+   "skydeo.com"
+  ],
+  "email": "privacy@skydeo.com",
+  "notice": ""
+ },
+ {
+  "id": "1622",
+  "name": "Enlyft Inc.",
+  "alias": "Enlyft",
+  "hosts": [
+   "enlyft.com"
+  ],
+  "email": "chirag@enlyft.com",
+  "notice": ""
+ },
+ {
+  "id": "1624",
+  "name": "Alphonso Inc.",
+  "alias": "",
+  "hosts": [
+   "alphonso.tv"
+  ],
+  "email": "tom.cushing@lgads.tv",
+  "notice": "https://alphonso.tv/privacy/consumer"
+ },
+ {
+  "id": "1625",
+  "name": "New Mexico Data Insights",
+  "alias": "",
+  "hosts": [
+   "newmexicodatainsights.com"
+  ],
+  "email": "privacy@eleris.com",
+  "notice": ""
+ },
+ {
+  "id": "1627",
+  "name": "PrivCo Holding Inc",
+  "alias": "PrivCo Media LLC",
+  "hosts": [
+   "privco.com"
+  ],
+  "email": "legal@privco.com",
+  "notice": "https://www.privco.com/privacy-policy"
+ },
+ {
+  "id": "1629",
+  "name": "Urban Science Applications, Inc.",
+  "alias": "Urban Science; USAI",
+  "hosts": [
+   "urbanscience.com"
+  ],
+  "email": "USDataBroker@urbanscience.com",
+  "notice": "https://www.urbanscience.com/privacy/"
+ },
+ {
+  "id": "1631",
+  "name": "MobileFuse LLC",
+  "alias": "MobileFuse",
+  "hosts": [
+   "mobilefuse.com"
+  ],
+  "email": "privacy@mobilefuse.com",
+  "notice": "https://mobilefuse.com"
+ },
+ {
+  "id": "1632",
+  "name": "Yieldmo, Inc.",
+  "alias": "",
+  "hosts": [
+   "yieldmo.com"
+  ],
+  "email": "privacy@yieldmo.com",
+  "notice": "https://yieldmo.com"
+ },
+ {
+  "id": "1633",
+  "name": "GrowthCode, LLC",
+  "alias": "",
+  "hosts": [
+   "growthcode.io"
+  ],
+  "email": "jonathon@growthcode.io",
+  "notice": "https://growthcode.io/do-not-sell-or-share-my-personal-information"
+ },
+ {
+  "id": "1643",
+  "name": "Dataman Group Inc",
+  "alias": "Dataman Group Inc",
+  "hosts": [
+   "datamangroup.com"
+  ],
+  "email": "privacy@datamangroup.com",
+  "notice": ""
+ },
+ {
+  "id": "1652",
+  "name": "Ogury Ltd",
+  "alias": "",
+  "hosts": [
+   "ogury.com"
+  ],
+  "email": "legal@ogury.co",
+  "notice": "https://privacy.ogury.com/"
+ },
+ {
+  "id": "1653",
+  "name": "Draup, Inc.",
+  "alias": "",
+  "hosts": [
+   "draup.com"
+  ],
+  "email": "privacy@draup.com",
+  "notice": "https://www.draup.com"
+ },
+ {
+  "id": "1659",
+  "name": "ZeroToOne.AI Inc.",
+  "alias": "",
+  "hosts": [
+   "zerotoone.ai"
+  ],
+  "email": "legal@zerotoone.ai",
+  "notice": "https://www.zerotoone.ai/privacy-policy"
+ },
+ {
+  "id": "1660",
+  "name": "R.L. Polk & Co.",
+  "alias": "Mobility Global; S&P Global",
+  "hosts": [
+   "mobilityglobal.com",
+   "spglobal.com"
+  ],
+  "email": "privacy@mobilityglobal.com",
+  "notice": ""
+ },
+ {
+  "id": "1664",
+  "name": "RevenueBase, Inc",
+  "alias": "RevenueBase",
+  "hosts": [
+   "revenuebase.ai"
+  ],
+  "email": "privacy@revenuebase.ai",
+  "notice": "https://revenuebase.ai/privacy-policy"
+ },
+ {
+  "id": "1666",
+  "name": "Quorum Analytics, LLC",
+  "alias": "",
+  "hosts": [
+   "quorum.us"
+  ],
+  "email": "ccpa@quorum.us",
+  "notice": "https://www.quorum.us/privacy-policy/"
+ },
+ {
+  "id": "1683",
+  "name": "Fog Data Science LLC",
+  "alias": "",
+  "hosts": [
+   "fogdatascience.com"
+  ],
+  "email": "privacy@fogdatascience.com",
+  "notice": ""
+ },
+ {
+  "id": "1703",
+  "name": "AppLovin Corporation",
+  "alias": "",
+  "hosts": [
+   "applovin.com"
+  ],
+  "email": "datarequests@applovin.com",
+  "notice": ""
+ },
+ {
+  "id": "1710",
+  "name": "Onfocus SAS",
+  "alias": "Adagio",
+  "hosts": [
+   "adagio.io"
+  ],
+  "email": "dpo@adagio.io",
+  "notice": "https://adagio.io"
+ },
+ {
+  "id": "1715",
+  "name": "Voxtur Data Services",
+  "alias": "Benutech Inc",
+  "hosts": [
+   "benutech.com"
+  ],
+  "email": "chad.brown@benutech.com",
+  "notice": ""
+ },
+ {
+  "id": "1721",
+  "name": "Networx Systems Inc.",
+  "alias": "Networx Systems Inc",
+  "hosts": [
+   "networx.com"
+  ],
+  "email": "privacy@networx.com",
+  "notice": "https://www.networx.com/privacy"
+ },
+ {
+  "id": "1728",
+  "name": "Populi LLC",
+  "alias": "Definitive Healthcare",
+  "hosts": [
+   "definitivehc.com"
+  ],
+  "email": "populidrop@definitivehc.com",
+  "notice": "https://www.definitivehc.com"
+ },
+ {
+  "id": "1730",
+  "name": "Monocl AB",
+  "alias": "Definitive Healthcare",
+  "hosts": [
+   "account.monocl.com",
+   "definitivehc.com"
+  ],
+  "email": "monocldrop@definitivehc.com",
+  "notice": ""
+ },
+ {
+  "id": "1733",
+  "name": "Sprout Social, Inc.",
+  "alias": "",
+  "hosts": [
+   "sproutsocial.com"
+  ],
+  "email": "privacy@sproutsocial.com",
+  "notice": "https://sproutsocial.com/legal/privacy-policy/"
+ },
+ {
+  "id": "1738",
+  "name": "Sojern, Inc",
+  "alias": "Sojern",
+  "hosts": [
+   "sojern.com"
+  ],
+  "email": "sojernprivacy@sojern.com",
+  "notice": ""
+ },
+ {
+  "id": "1744",
+  "name": "WURL, LLC",
+  "alias": "WURL",
+  "hosts": [
+   "wurl.com"
+  ],
+  "email": "dataprotection@wurl.com",
+  "notice": ""
+ },
+ {
+  "id": "1746",
+  "name": "DealMachine Operations Inc.",
+  "alias": "DealMachine",
+  "hosts": [
+   "dealmachine.com"
+  ],
+  "email": "support@dealmachine.com",
+  "notice": ""
+ },
+ {
+  "id": "1751",
+  "name": "Kind Skiptracing, Inc",
+  "alias": "",
+  "hosts": [
+   "kindskiptracing.com"
+  ],
+  "email": "compliance@kindskiptracing.com",
+  "notice": "https://kindskiptracing.com"
+ },
+ {
+  "id": "1752",
+  "name": "Quorum Data, Inc",
+  "alias": "",
+  "hosts": [
+   "app.quorum.live",
+   "quorum.inc"
+  ],
+  "email": "privacy@quorum.inc",
+  "notice": ""
+ },
+ {
+  "id": "1753",
+  "name": "Cox Automotive, Inc.",
+  "alias": "",
+  "hosts": [
+   "autotrader.com",
+   "coxautoinc.com",
+   "fordblueadvantage.com",
+   "kbb.com"
+  ],
+  "email": "consumer-privacy-ops@coxautoinc.com",
+  "notice": ""
+ },
+ {
+  "id": "1754",
+  "name": "Ziff Davis LLC",
+  "alias": "Ziff Davis LLC",
+  "hosts": [
+   "ziffdavis.com"
+  ],
+  "email": "privacy@ziffdavis.com",
+  "notice": "https://www.ziffdavis.com"
+ },
+ {
+  "id": "1757",
+  "name": "LEAD ENHANCE LLC",
+  "alias": "LEAD ENHANCE LLC",
+  "hosts": [
+   "lead-enhance.com"
+  ],
+  "email": "info@lead-enhance.com",
+  "notice": "https://bathroom-remodel-today.com/privacy/"
+ },
+ {
+  "id": "1758",
+  "name": "VIZIO Services, LLC",
+  "alias": "",
+  "hosts": [
+   "inscape.tv",
+   "vizio.com"
+  ],
+  "email": "privacy@vizio.com",
+  "notice": ""
+ },
+ {
+  "id": "1762",
+  "name": "Captiv8 Inc.",
+  "alias": "",
+  "hosts": [
+   "captiv8.io"
+  ],
+  "email": "privacy@captiv8.io",
+  "notice": ""
+ },
+ {
+  "id": "1763",
+  "name": "Solar Connect, LLC",
+  "alias": "Blue Fire Leads; Home Upgrade Professionals; Home Upgrade Pros; Stratos Media; Verified Solar; Solar Partnr; Home Heroes",
+  "hosts": [
+   "americanroofers.org",
+   "betterhousenow.com",
+   "bluefireleads.com",
+   "homeupgradeprofessionals.com",
+   "homeupgradeprofessionals.net",
+   "homeupgradeprofessionals.us",
+   "homeupgradepros.io",
+   "homeupgradepros.net",
+   "homeupgradepros.org",
+   "homeupgradepros.us",
+   "kwik-kitchen.com",
+   "kwikac.com",
+   "kwikroofs.com",
+   "kwiksiding.com",
+   "upgradepros.services",
+   "xpertroofers.com"
+  ],
+  "email": "legal@homeupgradepros.us",
+  "notice": "https://www.bluefireleads.com/privacy-policy.php"
+ },
+ {
+  "id": "1766",
+  "name": "Social Catfish, LLC",
+  "alias": "Social Catfish, LLC",
+  "hosts": [
+   "socialcatfish.com"
+  ],
+  "email": "PrivacyRequests@socialcatfish.com",
+  "notice": "https://socialcatfish.com"
+ },
+ {
+  "id": "1775",
+  "name": "Start.io Inc.",
+  "alias": "Start.io",
+  "hosts": [
+   "start.io"
+  ],
+  "email": "omer@start.io",
+  "notice": "https://www.start.io/policy/privacy-policy-site/"
+ },
+ {
+  "id": "1776",
+  "name": "Obra, Inc.",
+  "alias": "Obra",
+  "hosts": [
+   "obra.co"
+  ],
+  "email": "hello@obrajobs.com",
+  "notice": ""
+ },
+ {
+  "id": "1780",
+  "name": "AdSwapper Inc",
+  "alias": "TopTop Leads",
+  "hosts": [
+   "betterbathquote.com",
+   "roofremake.com",
+   "saveonautoplans.com",
+   "toptopleads.com",
+   "toptopservices.com",
+   "windowsrenew.com"
+  ],
+  "email": "ops@adswapper.co",
+  "notice": "https://www.toptopleads.com/privacy-policy"
+ },
+ {
+  "id": "1782",
+  "name": "Delivr.ai Inc.",
+  "alias": "Delivr.ai",
+  "hosts": [
+   "delivr.ai"
+  ],
+  "email": "privacy@delivr.ai",
+  "notice": ""
+ },
+ {
+  "id": "1827",
+  "name": "Peanuts SaaS Studio SAS",
+  "alias": "Findymail",
+  "hosts": [
+   "findymail.com"
+  ],
+  "email": "privacy@findymail.com",
+  "notice": "https://www.findymail.com/ccpa/"
+ },
+ {
+  "id": "1860",
+  "name": "Upwork, Inc.",
+  "alias": "",
+  "hosts": [
+   "upwork.com"
+  ],
+  "email": "privacy@upwork.com",
+  "notice": "https://www.upwork.com/legal#privacy"
+ },
+ {
+  "id": "1861",
+  "name": "MobileMonkey, Inc",
+  "alias": "Customers.ai",
+  "hosts": [
+   "customers.ai"
+  ],
+  "email": "privacy@customers.ai",
+  "notice": ""
+ },
+ {
+  "id": "1864",
+  "name": "Brightquery Inc",
+  "alias": "",
+  "hosts": [
+   "brightquery.com"
+  ],
+  "email": "privacy@brightquery.com",
+  "notice": "https://brightquery.com/pages/privacy"
+ },
+ {
+  "id": "1869",
+  "name": "Lempire SAS",
+  "alias": "lemlist",
+  "hosts": [
+   "lemlist.com"
+  ],
+  "email": "privacy@lempire.co",
+  "notice": "https://www.lemlist.com/legal/privacy-policy"
+ },
+ {
+  "id": "1872",
+  "name": "MMS Inc",
+  "alias": "Medical Marketing Service Inc",
+  "hosts": [
+   "mmslists.com"
+  ],
+  "email": "privacy@mmslists.com",
+  "notice": "https://www.mmslists.com/privacy-policy"
+ },
+ {
+  "id": "1874",
+  "name": "LogicTree, Inc.",
+  "alias": "Data247, EZCNAM",
+  "hosts": [
+   "data247.com",
+   "ezcnam.com",
+   "logictree.com"
+  ],
+  "email": "marc@logictree.com",
+  "notice": "https://www.data247.com/privacy"
+ },
+ {
+  "id": "1879",
+  "name": "Commercial Real Estate Exchange, Inc.",
+  "alias": "CREXI",
+  "hosts": [
+   "crexi.com"
+  ],
+  "email": "privacy@crexi.com",
+  "notice": ""
+ },
+ {
+  "id": "1880",
+  "name": "SenioROI, LLC",
+  "alias": "",
+  "hosts": [
+   "senioroi.com"
+  ],
+  "email": "privacy@senioroi.com",
+  "notice": ""
+ },
+ {
+  "id": "1890",
+  "name": "Common Room, Inc.",
+  "alias": "",
+  "hosts": [
+   "commonroom.io"
+  ],
+  "email": "compliance@commonroom.io",
+  "notice": ""
+ },
+ {
+  "id": "1894",
+  "name": "Feedzai, Inc.",
+  "alias": "",
+  "hosts": [
+   "feedzai.com"
+  ],
+  "email": "privacy@dsr.feedzai.cloud",
+  "notice": ""
+ },
+ {
+  "id": "1904",
+  "name": "Scryer,Inc",
+  "alias": "Reonomy",
+  "hosts": [
+   "reonomy.com"
+  ],
+  "email": "privacy@reonomy.com",
+  "notice": "https://www.reonomy.com/legal/california-resident-privacy-notice/"
+ },
+ {
+  "id": "1907",
+  "name": "Haines & Co.",
+  "alias": "Haines",
+  "hosts": [
+   "haines.com"
+  ],
+  "email": "optout@haines.com",
+  "notice": ""
+ },
+ {
+  "id": "1923",
+  "name": "Alpine Digital Group, Inc.",
+  "alias": "Alpine Digital Group",
+  "hosts": [
+   "alpinedigitalgroup.com",
+   "remodel-guru.com",
+   "selectmypolicy.com",
+   "selectyourinsurance.com",
+   "selecymyquotes.com"
+  ],
+  "email": "privacy@mg.alpinedigitalgroup.com",
+  "notice": "https://alpinedigitalgroup.com/privacy-rights"
+ },
+ {
+  "id": "1930",
+  "name": "B.I Science (2009) Ltd",
+  "alias": "B.I Science",
+  "hosts": [
+   "biscience.com"
+  ],
+  "email": "privacy@biscience.com",
+  "notice": "https://biscience.com/privacy-policy"
+ },
+ {
+  "id": "1931",
+  "name": "Urban Cyber Security Inc.",
+  "alias": "",
+  "hosts": [
+   "urban-vpn.com"
+  ],
+  "email": "privacy@urban-vpn.com",
+  "notice": "https://www.urban-vpn.com/about-us/privacy"
+ },
+ {
+  "id": "1935",
+  "name": "BMG Services, LLC",
+  "alias": "Bulldog Media Group",
+  "hosts": [
+   "bulldogmediagroup.com"
+  ],
+  "email": "privacy@bulldogmedia.com",
+  "notice": ""
+ },
+ {
+  "id": "1940",
+  "name": "Tracerfy LLC",
+  "alias": "",
+  "hosts": [
+   "app.fastappend.com",
+   "tracerfy.com"
+  ],
+  "email": "compliance@tracerfy.com",
+  "notice": "https://www.tracerfy.com"
+ },
+ {
+  "id": "1953",
+  "name": "POPL CO",
+  "alias": "POPL",
+  "hosts": [
+   "popl.co"
+  ],
+  "email": "compliance@popl.co",
+  "notice": ""
+ },
+ {
+  "id": "1963",
+  "name": "Pipeline 360 Inc.",
+  "alias": "",
+  "hosts": [
+   "pipeline360.com"
+  ],
+  "email": "drop-compliance@pipeline-360.com",
+  "notice": "https://www.pipeline360.com/privacy-policy/"
+ },
+ {
+  "id": "1970",
+  "name": "AutoHook, LLC",
+  "alias": "AutoHook",
+  "hosts": [
+   "urbanscience.com"
+  ],
+  "email": "ahdatabroker@urbanscience.com",
+  "notice": ""
+ },
+ {
+  "id": "1971",
+  "name": "Channelvantage, Inc.",
+  "alias": "Channelvantage",
+  "hosts": [
+   "urbanscience.com"
+  ],
+  "email": "cvidatabroker@urbanscience.com",
+  "notice": ""
+ },
+ {
+  "id": "1975",
+  "name": "American Spirit Data Solutions",
+  "alias": "Aspire North",
+  "hosts": [
+   "aspire-north.com"
+  ],
+  "email": "privacy@privacy.aspire-north.com",
+  "notice": "https://www.americanspiritcorp.com/data-services-and-website-privacy-policy.html"
+ },
+ {
+  "id": "1976",
+  "name": "The Data Guru Group Llc",
+  "alias": "Spectrum Mailing Lists",
+  "hosts": [
+   "onlinelists.com",
+   "spectrummailinglists.com"
+  ],
+  "email": "privacy@spectrumlists.com",
+  "notice": "https://spectrummailinglists.com/privacy-statement/"
+ }
+]

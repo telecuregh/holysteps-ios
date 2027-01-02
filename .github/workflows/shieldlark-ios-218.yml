@@ -1,0 +1,50 @@
+name: ShieldLark 1.0 build 218 · validation
+on:
+  push:
+    branches: [shieldlark-ios-1-0-218]
+permissions:
+  contents: read
+concurrency:
+  group: shieldlark-ios-218
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.repository == 'telecuregh/holysteps-ios' && github.ref == 'refs/heads/shieldlark-ios-1-0-218' && github.actor == 'telecuregh' && github.triggering_actor == 'telecuregh'
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      TEAM: '4N2U2W77LM'
+      BUILD: '218'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check project, run iPhone rules and verify the archive
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          [[ "${sdk%%.*}" -ge 26 ]]
+          xcrun --sdk macosx swiftc ios/Vigil/Inspection.swift ios/Vigil/Checks.swift ios/Tests/main.swift -o "$RUNNER_TEMP/rules"
+          "$RUNNER_TEMP/rules"
+          plutil -lint ios/Vigil/PrivacyInfo.xcprivacy
+          archive="$RUNNER_TEMP/Vigil.xcarchive"
+          xcodebuild -quiet -project ios/Vigil.xcodeproj -scheme Vigil -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/Vigil" \
+            -archivePath "$archive" DEVELOPMENT_TEAM="$TEAM" CODE_SIGNING_ALLOWED=NO \
+            CURRENT_PROJECT_VERSION="$BUILD" archive
+          app="$archive/Products/Applications/Vigil.app"
+          test -x "$app/Vigil"
+          test -s "$app/Assets.car"
+          plutil -lint "$app/PrivacyInfo.xcprivacy"
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = app.vigil.security
+          test "$(plutil -extract CFBundleDisplayName raw "$app/Info.plist")" = ShieldLark
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")" = 1.0
+          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = "$BUILD"
+          for ext in Calls Messages; do
+            test -x "$app/PlugIns/$ext.appex/$ext"
+            test "$(plutil -extract CFBundleIdentifier raw "$app/PlugIns/$ext.appex/Info.plist")" = "app.vigil.security.$ext"
+          done
+          test -s "$app/PlugIns/Calls.appex/reported.txt"
+          test -s "$app/fcc-voice.bin"
+          test -s "$app/brokers-2026.json"
